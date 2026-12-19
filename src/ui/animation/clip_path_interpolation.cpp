@@ -6,6 +6,7 @@
 // grammar.
 
 #include "clip_path_interpolation.hpp"
+#include "tessera/ui/style/values/clip_path_parse.hpp"
 
 #include <algorithm>
 #include <cmath>

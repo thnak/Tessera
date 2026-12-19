@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/detail/text_util.hpp"
+#include "tessera/foundation/value/color_value.hpp"
+#include "tessera/foundation/value/typed_value.hpp"
 #include "tessera/ui/animation/transition_runtime.hpp"
 #include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
-#include "tessera/ui/style/core/typed_value.hpp"
 
 #include <algorithm>
 #include <cctype>

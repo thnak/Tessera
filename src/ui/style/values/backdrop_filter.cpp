@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/detail/text_util.hpp"
-#include "tessera/ui/style/core/parse_counters.hpp"
-#include "tessera/ui/style/values/backdrop_filter.hpp"
+#include "tessera/foundation/value/backdrop_filter.hpp"
+#include "tessera/foundation/value/parse_counters.hpp"
+#include "tessera/ui/style/values/backdrop_filter_parse.hpp"
 
 #include <algorithm>
 #include <cctype>

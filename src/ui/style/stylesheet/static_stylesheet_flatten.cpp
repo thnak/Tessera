@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/foundation/value/aggregate_values.hpp"
+#include "tessera/foundation/value/typed_print.hpp"
+#include "tessera/foundation/value/typed_tables.hpp"
 #include "tessera/ui/style/stylesheet/static_stylesheet.hpp"
-#include "tessera/ui/style/values/aggregate_values.hpp"
 #include "tessera/ui/style/values/typed_parse.hpp"
-#include "tessera/ui/style/values/typed_tables.hpp"
 
 #include <algorithm>
 #include <cstddef>

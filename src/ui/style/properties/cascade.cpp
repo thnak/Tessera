@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 #include "accent_signal.hpp"
+#include "tessera/foundation/value/typed_semantics.hpp"
 #include "tessera/ui/style/properties/cascade.hpp"
-#include "values/computed_value_internal.hpp"
 
 #include <algorithm>
 #include <cctype>

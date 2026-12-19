@@ -5,8 +5,9 @@
 // `window.titleBar` (section 9) and the caption geometry of the framework title bar (section 8.1).
 
 #include "tessera/app/window_chrome.hpp"
+#include "tessera/foundation/value/typed_print.hpp"
+#include "tessera/foundation/value/typed_tables.hpp"
 #include "tessera/ui/style/values/typed_parse.hpp"
-#include "tessera/ui/style/values/typed_tables.hpp"
 
 #include <algorithm>
 #include <cctype>

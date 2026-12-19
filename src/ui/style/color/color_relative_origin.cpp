@@ -6,6 +6,7 @@
 
 #include "color_relative.hpp"
 #include "tessera/detail/text_util.hpp"
+#include "tessera/ui/style/color/color.hpp"
 
 #include <optional>
 #include <utility>

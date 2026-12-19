@@ -6,12 +6,12 @@
 // turn that answer into the node's dirty marks, so the frame policy stays on the tree and this TU
 // never touches geometry or scroll state.
 
+#include "tessera/foundation/value/symbol.hpp"
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/node_metadata.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
-#include "tessera/ui/style/core/symbol.hpp"
 
 #include <algorithm>
 #include <cstddef>

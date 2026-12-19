@@ -5,13 +5,15 @@
 // `background` shorthand's position / size / repeat expansion, and the footprint rule that a node
 // setting no geometry longhand stores no geometry entry.
 
+#include "tessera/foundation/value/layer_geometry.hpp"
+#include "tessera/foundation/value/typed_print.hpp"
+#include "tessera/foundation/value/typed_tables.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
 #include "tessera/ui/style/properties/supports.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
-#include "tessera/ui/style/values/layer_geometry.hpp"
+#include "tessera/ui/style/values/layer_geometry_parse.hpp"
 #include "tessera/ui/style/values/typed_parse.hpp"
-#include "tessera/ui/style/values/typed_tables.hpp"
 
 #include <cmath>
 #include <string>

@@ -3,10 +3,10 @@
 // Filter list readers split out of paint_properties.cpp (source-size budget).
 
 #include "paint_properties.hpp"
-#include "tessera/ui/style/text/text_readers.hpp"
-#include "tessera/ui/style/values/backdrop_filter.hpp"
-#include "tessera/ui/style/values/filter_value.hpp"
-#include "tessera/ui/style/values/sampled_paint_values.hpp"
+#include "tessera/foundation/value/backdrop_filter.hpp"
+#include "tessera/foundation/value/filter_value.hpp"
+#include "tessera/foundation/value/sampled_paint_values.hpp"
+#include "tessera/foundation/value/value_codec.hpp"
 
 #include <optional>
 #include <string_view>

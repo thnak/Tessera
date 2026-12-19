@@ -3,8 +3,9 @@
 // CSS transform / transform-origin resolution: function semantics (left-to-right composition,
 // origin handling, percentages, angle units) and rejection of invalid values.
 
+#include "tessera/foundation/value/transform_types.hpp"
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/values/transform.hpp"
+#include "tessera/ui/style/transform/transform.hpp"
 
 #include <cmath>
 #include <optional>

@@ -8,13 +8,15 @@
 // tick sample captures, how two ticks blend at an alpha, and the guarantees that layout-feeding
 // state is never captured and that skewed transforms hold instead of wobbling.
 
+#include "tessera/foundation/value/sampled_paint_values.hpp"
+#include "tessera/foundation/value/transform_types.hpp"
+#include "tessera/foundation/value/typed_print.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/values/sampled_paint_values.hpp"
-#include "tessera/ui/style/values/transform.hpp"
+#include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <cmath>

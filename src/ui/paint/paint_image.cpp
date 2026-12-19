@@ -9,11 +9,11 @@
 #include "paint_image.hpp"
 #include "paint_typed.hpp"
 #include "tessera/detail/text_util.hpp"
+#include "tessera/foundation/value/aggregate_values.hpp"
+#include "tessera/foundation/value/layer_geometry.hpp"
 #include "tessera/ui/paint/image_fit.hpp"
 #include "tessera/ui/paint/image_source.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/values/aggregate_values.hpp"
-#include "tessera/ui/style/values/layer_geometry.hpp"
 
 #include <variant>
 

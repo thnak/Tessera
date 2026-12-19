@@ -19,10 +19,10 @@
 
 #include "tessera/app/window.hpp"
 #include "tessera/diagnostics/log.hpp"
+#include "tessera/foundation/value/property_id.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/core/property_id.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
 #include <array>

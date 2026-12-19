@@ -5,7 +5,7 @@
 // the old text interpolators (%.4f numbers, css-round colours).
 
 #include "animation_paint_values.hpp"
-#include "tessera/ui/style/color/color.hpp"
+#include "tessera/foundation/value/color_value.hpp"
 
 #include <algorithm>
 #include <cmath>

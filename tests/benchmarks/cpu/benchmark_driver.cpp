@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
 #include "benchmark_driver.hpp"
+#include "tessera/foundation/value/typed_print.hpp"
 #include "tessera/ui/layout/layout_signature.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
-#include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <chrono>
 #include <string>

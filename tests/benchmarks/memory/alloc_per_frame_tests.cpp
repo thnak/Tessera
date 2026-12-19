@@ -32,13 +32,13 @@
 #include "frame_alloc_sites.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/detail/aligned_alloc.hpp"
+#include "tessera/foundation/value/parse_counters.hpp"
+#include "tessera/foundation/value/string_op_counters.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
-#include "tessera/ui/style/core/parse_counters.hpp"
-#include "tessera/ui/style/core/string_op_counters.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
 #include <cstddef>

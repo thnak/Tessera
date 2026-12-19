@@ -13,6 +13,7 @@
 // The build also reports the vocabulary cost the spike measures: how many tokens the theme defines
 // against how many the components actually read.
 
+#include "tessera/foundation/value/color_value.hpp"
 #include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/theme/theme_source.hpp"
 

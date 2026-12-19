@@ -5,10 +5,10 @@
 // four live in the one lazily allocated `ComponentMetadata` record, so they move together; split
 // out of node_metadata.cpp to keep that TU under the 500-line cap as the record grew.
 
+#include "tessera/foundation/value/class_list.hpp"
+#include "tessera/foundation/value/symbol.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/node_metadata.hpp"
-#include "tessera/ui/style/core/class_list.hpp"
-#include "tessera/ui/style/core/symbol.hpp"
 
 #include <algorithm>
 #include <cstddef>

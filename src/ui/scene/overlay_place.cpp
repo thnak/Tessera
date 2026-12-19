@@ -5,8 +5,8 @@
 // after layout, once per frame.
 
 #include "overlay_entry.hpp"
+#include "tessera/foundation/value/typed_print.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <algorithm>
 #include <array>

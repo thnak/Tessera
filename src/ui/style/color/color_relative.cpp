@@ -4,12 +4,13 @@
 // from `color_spaces.cpp` because the channel-expression evaluator is a second responsibility
 // beside the absolute space grammars, following the `color_functions.cpp` split precedent.
 
+#include "color/math_function.hpp"
 #include "color_relative.hpp"
 #include "color_relative_internal.hpp"
 #include "color_space_convert.hpp"
 #include "color_spaces_internal.hpp"
-#include "core/math_function.hpp"
 #include "tessera/detail/text_util.hpp"
+#include "tessera/ui/style/color/color.hpp"
 
 #include <algorithm>
 #include <array>

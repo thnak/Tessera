@@ -9,6 +9,7 @@
 #include "layer_geometry_interpolation.hpp"
 #include "shadow_interpolation.hpp"
 #include "tessera/detail/text_util.hpp"
+#include "tessera/foundation/value/color_value.hpp"
 #include "tessera/ui/style/color/color.hpp"
 #include "transform_interpolation.hpp"
 

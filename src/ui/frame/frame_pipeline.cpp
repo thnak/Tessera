@@ -7,6 +7,7 @@
 #include "painted_geometry.hpp"
 #include "redraw_cull.hpp"
 #include "style_diff.hpp"
+#include "tessera/foundation/value/sampled_paint_values.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/ui/animation/loop_bridge.hpp"
 #include "tessera/ui/animation/property_dirty.hpp"
@@ -15,7 +16,6 @@
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/values/sampled_paint_values.hpp"
 #include "tessera/ui/style_apply/interaction_style_sync.hpp"
 
 #include <algorithm>

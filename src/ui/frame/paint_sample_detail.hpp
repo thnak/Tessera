@@ -4,10 +4,10 @@
 // interpolation.cpp for the source-size budget. Not a public header.
 #pragma once
 
+#include "tessera/foundation/value/sampled_paint_values.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/style/syntax/parser.hpp"
-#include "tessera/ui/style/values/sampled_paint_values.hpp"
 
 #include <cstddef>
 #include <memory>

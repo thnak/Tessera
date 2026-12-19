@@ -2,10 +2,10 @@
 
 #pragma once
 
+#include "tessera/foundation/value/stable_vector.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
+#include "tessera/ui/scene/restyle_log.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
-#include "tessera/ui/style/core/restyle_log.hpp"
-#include "tessera/ui/style/core/stable_vector.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 #include "tessera/ui/style/stylesheet/slot_table.hpp"
 #include "tessera/ui/style/stylesheet/style_memo.hpp"

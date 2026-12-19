@@ -1,10 +1,16 @@
 # SPDX-License-Identifier: MIT
 
+# The easing curves: pure math with no style dependency, so a consumer that only evaluates a curve
+# (the chart tween) does not link the cascade through tessera_animation.
+add_library(tessera_easing STATIC
+    easing.cpp
+    easing_linear.cpp)
+target_include_directories(tessera_easing PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(tessera_easing PUBLIC cxx_std_23)
+
 add_library(tessera_animation STATIC
     animated_scalar.cpp
     clip_path_interpolation.cpp
-    easing.cpp
-    easing_linear.cpp
     keyframe_text.cpp
     keyframes.cpp
     keyframes_paint.cpp
@@ -45,7 +51,7 @@ add_library(tessera_animation STATIC
 target_include_directories(tessera_animation PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
 
-target_link_libraries(tessera_animation PUBLIC tessera_style_properties)
+target_link_libraries(tessera_animation PUBLIC tessera_easing tessera_style_properties)
 
 target_compile_features(tessera_animation PUBLIC cxx_std_23)
 

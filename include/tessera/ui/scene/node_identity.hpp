@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/detail/cache_line.hpp"
+#include "tessera/foundation/value/name_ids.hpp"
 #include "tessera/rendering/gpu/blend_mode.hpp"
 #include "tessera/ui/dirty.hpp"
 #include "tessera/ui/scene/aria_key.hpp"
@@ -10,7 +11,6 @@
 #include "tessera/ui/scene/node_metadata.hpp"
 #include "tessera/ui/scene/node_paint_extent.hpp"
 #include "tessera/ui/scene/node_types.hpp"
-#include "tessera/ui/style/core/name_ids.hpp"
 #include "tessera/ui/style/layout/touch_action.hpp"
 #include "tessera/ui/style/selector/pseudo_state.hpp"
 

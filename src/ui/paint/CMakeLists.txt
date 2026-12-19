@@ -65,8 +65,7 @@ target_link_libraries(tessera_paint PUBLIC
     tessera_style_apply
     tessera_style_computed
     tessera_style_text
-    tessera_style_values
-    tessera_style_color
+    tessera_style_transform
     tessera_style_query
     tessera_gpu
     tessera_text_render
@@ -86,7 +85,7 @@ if (TESSERA_BUILD_TESTS)
 
     add_executable(paint_vector_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/paint_vector_tests.cpp)
-    target_link_libraries(paint_vector_tests PRIVATE
+    target_link_libraries(paint_vector_tests PRIVATE tessera_style_assign
         tessera_paint
         tessera_rhi_null)
     add_test(NAME paint_vector COMMAND paint_vector_tests)
@@ -155,7 +154,7 @@ if (TESSERA_BUILD_TESTS)
     tessera_embed_assets(cpu_vector_golden_tests
         MANIFEST ${PROJECT_SOURCE_DIR}/tests/fixtures/assets/icons.manifest
         NAMESPACE tessera::poc::batched2d::fixtures)
-    target_link_libraries(cpu_vector_golden_tests PRIVATE
+    target_link_libraries(cpu_vector_golden_tests PRIVATE tessera_style_assign
         tessera_paint
         tessera_software
         tessera_path
@@ -211,7 +210,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/gpu/paint_shadow_cpu_tests.cpp)
     target_include_directories(paint_shadow_cpu_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tools/poc/batched2d)
-    target_link_libraries(paint_shadow_cpu_tests PRIVATE
+    target_link_libraries(paint_shadow_cpu_tests PRIVATE tessera_style_assign
         tessera_paint
         tessera_software
         tessera_path
@@ -227,7 +226,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/glass_paint_tests.cpp)
     target_include_directories(paint_glass_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tools/poc/batched2d)
-    target_link_libraries(paint_glass_tests PRIVATE
+    target_link_libraries(paint_glass_tests PRIVATE tessera_style_assign
         tessera_paint
         tessera_software
         tessera_path
@@ -241,7 +240,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/table_collapsed_border_paint_tests.cpp)
     target_include_directories(table_collapsed_border_paint_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tools/poc/batched2d)
-    target_link_libraries(table_collapsed_border_paint_tests PRIVATE
+    target_link_libraries(table_collapsed_border_paint_tests PRIVATE tessera_style_assign
         tessera_paint
         tessera_software
         tessera_path
@@ -276,7 +275,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/paint_image_tests.cpp)
     target_include_directories(paint_image_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/ui/paint)
-    target_link_libraries(paint_image_tests PRIVATE
+    target_link_libraries(paint_image_tests PRIVATE tessera_style_assign
         tessera_paint
         tessera_rhi_null)
     add_test(NAME paint_image COMMAND paint_image_tests)
@@ -329,7 +328,7 @@ if (TESSERA_BUILD_TESTS)
     add_executable(paint_cache_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/paint_cache_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/paint_cache_bounds_tests.cpp)
-    target_link_libraries(paint_cache_tests PRIVATE tessera_paint)
+    target_link_libraries(paint_cache_tests PRIVATE tessera_style_assign tessera_paint)
     add_test(NAME paint_cache COMMAND paint_cache_tests)
 
     # The per-style `background-image` parse cache (issue #733 item 2): identity keying, the
@@ -338,7 +337,7 @@ if (TESSERA_BUILD_TESTS)
     # the other paint tests.
     add_executable(background_layer_cache_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/background_layer_cache_tests.cpp)
-    target_link_libraries(background_layer_cache_tests PRIVATE tessera_paint)
+    target_link_libraries(background_layer_cache_tests PRIVATE tessera_style_assign tessera_paint)
     add_test(NAME background_layer_cache COMMAND background_layer_cache_tests)
 
     # Vulkan-free CPU raster-image golden: embedded PNG -> decode cache -> textured blit, compared
@@ -351,7 +350,7 @@ if (TESSERA_BUILD_TESTS)
     tessera_embed_assets(cpu_image_golden_tests
         MANIFEST ${PROJECT_SOURCE_DIR}/tests/fixtures/assets/images.manifest
         NAMESPACE tessera::poc::batched2d::image_fixtures)
-    target_link_libraries(cpu_image_golden_tests PRIVATE
+    target_link_libraries(cpu_image_golden_tests PRIVATE tessera_style_assign
         tessera_paint
         tessera_software
         tessera_image
@@ -373,7 +372,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_embed_assets(paint_image_gpu_tests
             MANIFEST ${PROJECT_SOURCE_DIR}/tests/fixtures/assets/images.manifest
             NAMESPACE tessera::ui::paint::paint_image_gpu_fixtures)
-        target_link_libraries(paint_image_gpu_tests PRIVATE
+        target_link_libraries(paint_image_gpu_tests PRIVATE tessera_style_assign
             tessera_paint
             tessera_image
             tessera_asset_image
@@ -388,7 +387,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_embed_assets(paint_vector_gpu_tests
             MANIFEST ${PROJECT_SOURCE_DIR}/tests/fixtures/assets/icons.manifest
             NAMESPACE tessera::ui::paint::fixtures)
-        target_link_libraries(paint_vector_gpu_tests PRIVATE
+        target_link_libraries(paint_vector_gpu_tests PRIVATE tessera_style_assign
             tessera_paint
             tessera_asset_svg
             tessera_gpu

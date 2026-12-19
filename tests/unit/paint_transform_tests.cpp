@@ -4,11 +4,12 @@
 // local frame (push_transform / local rects / pop_transform), nested transforms compose, scroll and
 // overflow clips map through the frame, and sinks without matrix support keep the AABB fallback.
 
+#include "tessera/foundation/value/transform_types.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/clipped_paint_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/values/transform.hpp"
+#include "tessera/ui/style/transform/transform.hpp"
 
 #include <cmath>
 #include <map>

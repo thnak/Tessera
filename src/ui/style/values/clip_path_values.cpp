@@ -4,7 +4,9 @@
 // `prepare`/inline setters (through the aggregate table), the paint adapter and the animation
 // interpolator. Shapes keep their lengths unresolved so no consumer re-parses text.
 
-#include "tessera/ui/style/values/clip_path_values.hpp"
+#include "tessera/foundation/value/clip_path_values.hpp"
+#include "tessera/foundation/value/value_codec.hpp"
+#include "tessera/ui/style/values/clip_path_parse.hpp"
 
 #include <cctype>
 #include <cmath>
@@ -355,5 +357,15 @@ bool clip_path_value_interpolable(const ClipPathValue& value) noexcept {
            (value.kind != ClipPathValue::Kind::Polygon ||
             value.vertex_count <= kMaxClipPolygonVertices);
 }
+
+namespace {
+
+[[maybe_unused]] const bool kClipPathTextParserInstalled = [] {
+    install_clip_path_text_parser(
+        [](std::string_view text) { return parse_clip_path_value(text); });
+    return true;
+}();
+
+} // namespace
 
 } // namespace tessera::ui::style

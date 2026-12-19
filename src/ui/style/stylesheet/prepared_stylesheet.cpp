@@ -2,10 +2,11 @@
 
 #include "scope_prelude.hpp"
 #include "tessera/detail/text_util.hpp"
+#include "tessera/foundation/value/typed_print.hpp"
+#include "tessera/foundation/value/typed_tables.hpp"
 #include "tessera/ui/style/properties/supports.hpp"
 #include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
 #include "tessera/ui/style/values/typed_parse.hpp"
-#include "tessera/ui/style/values/typed_tables.hpp"
 
 #include <algorithm>
 #include <cctype>

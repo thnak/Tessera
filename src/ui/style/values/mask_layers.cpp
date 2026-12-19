@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/detail/text_util.hpp"
-#include "tessera/ui/style/values/mask_layers.hpp"
+#include "tessera/foundation/value/mask_layers.hpp"
+#include "tessera/ui/style/values/mask_parse.hpp"
 
 #include <string>
 #include <string_view>

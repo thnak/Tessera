@@ -16,6 +16,7 @@
 // Skips cleanly when the machine has no Vulkan device.
 
 #include "chromium_color_filter.hpp"
+#include "tessera/foundation/value/filter_value.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
@@ -26,7 +27,7 @@
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/values/filter_value.hpp"
+#include "tessera/ui/style/values/filter_parse.hpp"
 
 #include <array>
 #include <cstddef>

@@ -5,9 +5,10 @@
 // repeats cyclically, an invalid list drops its declaration with a diagnostic, and `mask` expands
 // every longhand per layer.
 
+#include "tessera/foundation/value/mask_layers.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
-#include "tessera/ui/style/values/mask_layers.hpp"
+#include "tessera/ui/style/values/mask_parse.hpp"
 
 #include <cmath>
 #include <string>

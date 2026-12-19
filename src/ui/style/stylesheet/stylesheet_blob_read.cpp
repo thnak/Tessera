@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 
-#include "core/blob_io.hpp"
+#include "stylesheet/blob_io.hpp"
+#include "tessera/foundation/value/aggregate_values.hpp"
+#include "tessera/foundation/value/typed_tables.hpp"
 #include "tessera/ui/style/stylesheet/stylesheet_blob.hpp"
-#include "tessera/ui/style/values/aggregate_values.hpp"
-#include "tessera/ui/style/values/typed_tables.hpp"
+#include "tessera/ui/style/values/aggregate_parse.hpp"
 
 #include <memory>
 #include <utility>
@@ -334,7 +335,7 @@ load_stylesheet_blob(std::span<const std::uint8_t> bytes,
             break;
         }
         if (const auto index =
-                prepared.typed_tables->aggregates.parse_and_intern(kind, text, false);
+                parse_and_intern(prepared.typed_tables->aggregates, kind, text, false);
             !index || *index != static_cast<std::uint32_t>(i)) {
             in.fail();
         }

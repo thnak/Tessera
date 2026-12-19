@@ -4,11 +4,11 @@
 // validator, `@supports` and the paint pass, the registry row (initial `normal`, not inherited),
 // and the cascade through a stylesheet.
 
+#include "tessera/foundation/value/blend_mode.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
 #include "tessera/ui/style/properties/supports.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
-#include "tessera/ui/style/values/blend_mode.hpp"
 
 #include <string>
 

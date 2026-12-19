@@ -34,7 +34,7 @@ def run(files: dict[str, str]) -> tuple[int, str]:
 
 UMBRELLA_DEF = (
     "add_library(tessera_style INTERFACE)\n"
-    "target_link_libraries(tessera_style INTERFACE tessera_style_core)\n"
+    "target_link_libraries(tessera_style INTERFACE tessera_value)\n"
 )
 
 

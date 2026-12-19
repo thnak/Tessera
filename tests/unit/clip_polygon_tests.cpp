@@ -11,6 +11,7 @@
 #include "tessera/rendering/software/cpu_canvas.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/clip_path.hpp"
+#include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <cmath>
 #include <cstdint>
@@ -187,6 +188,9 @@ void test_canvas() {
 } // namespace
 
 int main() {
+    // These tests hand raw clip-path text to the paint pass, which reads it through the boundary
+    // readers; the parsers behind them are installed explicitly because nothing here parses.
+    tessera::ui::style::install_text_parsers();
     test_parse();
     test_record();
     test_convex();

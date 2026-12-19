@@ -3,13 +3,12 @@
 #include "paint_properties.hpp"
 #include "paint_typed.hpp"
 #include "tessera/detail/text_util.hpp"
+#include "tessera/foundation/value/background_layers.hpp"
+#include "tessera/foundation/value/color_value.hpp"
+#include "tessera/foundation/value/sampled_paint_values.hpp"
+#include "tessera/foundation/value/style_value.hpp"
+#include "tessera/foundation/value/value_codec.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/color/color.hpp"
-#include "tessera/ui/style/core/style_value.hpp"
-#include "tessera/ui/style/text/text_readers.hpp"
-#include "tessera/ui/style/values/background_layers.hpp"
-#include "tessera/ui/style/values/blend_mode.hpp"
-#include "tessera/ui/style/values/sampled_paint_values.hpp"
 
 #include <algorithm>
 #include <cctype>

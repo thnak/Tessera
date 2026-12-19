@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/detail/text_util.hpp"
+#include "tessera/foundation/value/parse_counters.hpp"
 #include "tessera/ui/animation/transition.hpp"
-#include "tessera/ui/style/core/parse_counters.hpp"
 
 #include <algorithm>
 #include <cctype>

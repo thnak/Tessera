@@ -16,6 +16,7 @@
 //   5. the vocabulary cost is reported: which tokens the components read, and which the theme
 //      defines that nothing reads.
 
+#include "tessera/foundation/value/color_value.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/color/color.hpp"

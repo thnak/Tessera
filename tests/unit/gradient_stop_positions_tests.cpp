@@ -6,10 +6,11 @@
 // repeating ramp. Chromium measurements of the same values live in
 // tests/gpu/batched2d/gradient_chromium_gpu_tests.cpp.
 
+#include "tessera/foundation/value/gradient.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/values/gradient.hpp"
+#include "tessera/ui/style/values/gradient_parse.hpp"
 
 #include <array>
 #include <cmath>

@@ -6,10 +6,10 @@
 
 #include "appfw_i18n_test_support.hpp"
 #include "tessera/appfw/i18n_scope.hpp"
+#include "tessera/foundation/value/typed_print.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 #include "tessera/ui/style/stylesheet/scene_style.hpp"
-#include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <memory>
 #include <string>

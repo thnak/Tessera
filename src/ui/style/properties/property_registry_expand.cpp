@@ -5,7 +5,7 @@
 
 #include "property_registry_declaration.hpp"
 #include "property_registry_shorthand.hpp"
-#include "tessera/ui/style/core/parse_counters.hpp"
+#include "tessera/foundation/value/parse_counters.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
 
 #include <cctype>

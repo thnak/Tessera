@@ -17,4 +17,4 @@ target_include_directories(tessera_style_query
     PUBLIC ${PROJECT_SOURCE_DIR}/include
     PRIVATE ${PROJECT_SOURCE_DIR}/src/ui/style)
 target_compile_features(tessera_style_query PUBLIC cxx_std_23)
-target_link_libraries(tessera_style_query PUBLIC tessera_style_core tessera_hal_metrics)
+target_link_libraries(tessera_style_query PUBLIC tessera_value tessera_hal_metrics)

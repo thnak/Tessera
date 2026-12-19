@@ -1632,6 +1632,253 @@ constant include/tessera/extension/version.hpp tessera::extension::kFrameworkVer
 constant include/tessera/extension/version.hpp tessera::extension::kFrameworkVersionMinor
 constant include/tessera/extension/version.hpp tessera::extension::kFrameworkVersionPatch
 
+header include/tessera/foundation/value/aggregate_values.hpp
+struct include/tessera/foundation/value/aggregate_values.hpp tessera::ui::style::AggregateValue
+struct include/tessera/foundation/value/aggregate_values.hpp tessera::ui::style::BorderSpacingValue
+struct include/tessera/foundation/value/aggregate_values.hpp tessera::ui::style::BoxShadowListValue
+struct include/tessera/foundation/value/aggregate_values.hpp tessera::ui::style::BoxShadowValue
+struct include/tessera/foundation/value/aggregate_values.hpp tessera::ui::style::ScrollbarColorValue
+struct include/tessera/foundation/value/aggregate_values.hpp tessera::ui::style::TextShadowListValue
+struct include/tessera/foundation/value/aggregate_values.hpp tessera::ui::style::TextShadowValue
+enum include/tessera/foundation/value/aggregate_values.hpp tessera::ui::style::AggregateKind
+constant include/tessera/foundation/value/aggregate_values.hpp tessera::ui::style::kMaxTypedBoxShadows
+constant include/tessera/foundation/value/aggregate_values.hpp tessera::ui::style::kMaxTypedTextShadows
+
+header include/tessera/foundation/value/backdrop_filter.hpp
+struct include/tessera/foundation/value/backdrop_filter.hpp tessera::ui::style::BackdropFilter
+struct include/tessera/foundation/value/backdrop_filter.hpp tessera::ui::style::BackdropFilterParseResult
+constant include/tessera/foundation/value/backdrop_filter.hpp tessera::ui::style::kMaxBackdropFilterFunctions
+
+header include/tessera/foundation/value/background_layers.hpp
+struct include/tessera/foundation/value/background_layers.hpp tessera::ui::style::BackgroundLayer
+struct include/tessera/foundation/value/background_layers.hpp tessera::ui::style::BackgroundLayerList
+enum include/tessera/foundation/value/background_layers.hpp tessera::ui::style::BackgroundLayerKind
+constant include/tessera/foundation/value/background_layers.hpp tessera::ui::style::kMaxBackgroundLayers
+
+header include/tessera/foundation/value/blend_mode.hpp
+enum include/tessera/foundation/value/blend_mode.hpp tessera::ui::style::BlendMode
+function include/tessera/foundation/value/blend_mode.hpp tessera::ui::style::blend_mode_keyword
+function include/tessera/foundation/value/blend_mode.hpp tessera::ui::style::is_supported_blend_mode
+function include/tessera/foundation/value/blend_mode.hpp tessera::ui::style::parse_blend_mode
+
+header include/tessera/foundation/value/class_list.hpp
+class include/tessera/foundation/value/class_list.hpp tessera::ui::style::ClassListTable
+function include/tessera/foundation/value/class_list.hpp tessera::ui::style::class_lists
+
+header include/tessera/foundation/value/clip_path_values.hpp
+struct include/tessera/foundation/value/clip_path_values.hpp tessera::ui::style::ClipPathLength
+struct include/tessera/foundation/value/clip_path_values.hpp tessera::ui::style::ClipPathValue
+struct include/tessera/foundation/value/clip_path_values.hpp tessera::ui::style::ClipPathValueResult
+constant include/tessera/foundation/value/clip_path_values.hpp tessera::ui::style::kMaxClipPolygonVertices
+
+header include/tessera/foundation/value/color_value.hpp
+struct include/tessera/foundation/value/color_value.hpp tessera::ui::style::ColorParseResult
+struct include/tessera/foundation/value/color_value.hpp tessera::ui::style::ColorRgba
+function include/tessera/foundation/value/color_value.hpp tessera::ui::style::format_color
+function include/tessera/foundation/value/color_value.hpp tessera::ui::style::format_color_into
+function include/tessera/foundation/value/color_value.hpp tessera::ui::style::interpolate_color
+
+header include/tessera/foundation/value/filter_value.hpp
+struct include/tessera/foundation/value/filter_value.hpp tessera::ui::style::Filter
+struct include/tessera/foundation/value/filter_value.hpp tessera::ui::style::FilterFunction
+struct include/tessera/foundation/value/filter_value.hpp tessera::ui::style::FilterParseResult
+constant include/tessera/foundation/value/filter_value.hpp tessera::ui::style::kColorFunctionsPerOp
+constant include/tessera/foundation/value/filter_value.hpp tessera::ui::style::kMaxFilterFunctions
+constant include/tessera/foundation/value/filter_value.hpp tessera::ui::style::kMaxFilterOps
+
+header include/tessera/foundation/value/gradient.hpp
+struct include/tessera/foundation/value/gradient.hpp tessera::ui::style::ConicGradientValue
+struct include/tessera/foundation/value/gradient.hpp tessera::ui::style::GradientStopValue
+struct include/tessera/foundation/value/gradient.hpp tessera::ui::style::GradientValue
+struct include/tessera/foundation/value/gradient.hpp tessera::ui::style::LinearGradientValue
+struct include/tessera/foundation/value/gradient.hpp tessera::ui::style::RadialGradientValue
+struct include/tessera/foundation/value/gradient.hpp tessera::ui::style::RadialPosition
+struct include/tessera/foundation/value/gradient.hpp tessera::ui::style::StopPositions
+enum include/tessera/foundation/value/gradient.hpp tessera::ui::style::RadialShape
+enum include/tessera/foundation/value/gradient.hpp tessera::ui::style::RadialSize
+function include/tessera/foundation/value/gradient.hpp tessera::ui::style::detail::fix_up_stop_offsets
+function include/tessera/foundation/value/gradient.hpp tessera::ui::style::expand_repeating_stops
+function include/tessera/foundation/value/gradient.hpp tessera::ui::style::intern_mixed_stops
+function include/tessera/foundation/value/gradient.hpp tessera::ui::style::mixed_stop_fraction
+function include/tessera/foundation/value/gradient.hpp tessera::ui::style::resolve_stop_positions
+constant include/tessera/foundation/value/gradient.hpp tessera::ui::style::kMaxGradientStops
+constant include/tessera/foundation/value/gradient.hpp tessera::ui::style::kMaxRepeatingStops
+
+header include/tessera/foundation/value/inline_list.hpp
+class include/tessera/foundation/value/inline_list.hpp tessera::ui::style::InlineList
+
+header include/tessera/foundation/value/layer_geometry.hpp
+struct include/tessera/foundation/value/layer_geometry.hpp tessera::ui::style::LayerLength
+struct include/tessera/foundation/value/layer_geometry.hpp tessera::ui::style::LayerPosition
+struct include/tessera/foundation/value/layer_geometry.hpp tessera::ui::style::LayerPositionAxis
+struct include/tessera/foundation/value/layer_geometry.hpp tessera::ui::style::LayerRepeat
+struct include/tessera/foundation/value/layer_geometry.hpp tessera::ui::style::LayerSize
+struct include/tessera/foundation/value/layer_geometry.hpp tessera::ui::style::LayerValueList
+enum include/tessera/foundation/value/layer_geometry.hpp tessera::ui::style::LayerRepeatKind
+alias include/tessera/foundation/value/layer_geometry.hpp tessera::ui::style::LayerPositionList
+alias include/tessera/foundation/value/layer_geometry.hpp tessera::ui::style::LayerRepeatList
+alias include/tessera/foundation/value/layer_geometry.hpp tessera::ui::style::LayerSizeList
+function include/tessera/foundation/value/layer_geometry.hpp tessera::ui::style::is_initial_layer_position
+function include/tessera/foundation/value/layer_geometry.hpp tessera::ui::style::is_initial_layer_repeat
+function include/tessera/foundation/value/layer_geometry.hpp tessera::ui::style::is_initial_layer_size
+
+header include/tessera/foundation/value/mask_layers.hpp
+enum include/tessera/foundation/value/mask_layers.hpp tessera::ui::style::MaskBox
+enum include/tessera/foundation/value/mask_layers.hpp tessera::ui::style::MaskComposite
+enum include/tessera/foundation/value/mask_layers.hpp tessera::ui::style::MaskMode
+alias include/tessera/foundation/value/mask_layers.hpp tessera::ui::style::MaskLength
+alias include/tessera/foundation/value/mask_layers.hpp tessera::ui::style::MaskPosition
+alias include/tessera/foundation/value/mask_layers.hpp tessera::ui::style::MaskPositionAxis
+alias include/tessera/foundation/value/mask_layers.hpp tessera::ui::style::MaskRepeat
+alias include/tessera/foundation/value/mask_layers.hpp tessera::ui::style::MaskRepeatKind
+alias include/tessera/foundation/value/mask_layers.hpp tessera::ui::style::MaskSize
+alias include/tessera/foundation/value/mask_layers.hpp tessera::ui::style::MaskValueList
+
+header include/tessera/foundation/value/name_ids.hpp
+enum include/tessera/foundation/value/name_ids.hpp tessera::ui::style::ClassList
+enum include/tessera/foundation/value/name_ids.hpp tessera::ui::style::Symbol
+
+header include/tessera/foundation/value/outline_values.hpp
+function include/tessera/foundation/value/outline_values.hpp tessera::ui::style::is_outline_style_keyword
+function include/tessera/foundation/value/outline_values.hpp tessera::ui::style::outline_style_paints
+function include/tessera/foundation/value/outline_values.hpp tessera::ui::style::parse_outline_offset
+function include/tessera/foundation/value/outline_values.hpp tessera::ui::style::parse_outline_width
+
+header include/tessera/foundation/value/parse_counters.hpp
+enum include/tessera/foundation/value/parse_counters.hpp tessera::ui::style::ParseKind
+function include/tessera/foundation/value/parse_counters.hpp tessera::ui::style::count_parse
+function include/tessera/foundation/value/parse_counters.hpp tessera::ui::style::parse_count
+function include/tessera/foundation/value/parse_counters.hpp tessera::ui::style::reset_parse_counts
+constant include/tessera/foundation/value/parse_counters.hpp tessera::ui::style::kParseCountersEnabled
+constant include/tessera/foundation/value/parse_counters.hpp tessera::ui::style::kParseKindCount
+
+header include/tessera/foundation/value/property_id.hpp
+struct include/tessera/foundation/value/property_id.hpp tessera::ui::style::PropertyDef
+enum include/tessera/foundation/value/property_id.hpp tessera::ui::style::PropertyId
+function include/tessera/foundation/value/property_id.hpp tessera::ui::style::detail::property_table_sorted
+function include/tessera/foundation/value/property_id.hpp tessera::ui::style::property_enum_name
+function include/tessera/foundation/value/property_id.hpp tessera::ui::style::property_id
+function include/tessera/foundation/value/property_id.hpp tessera::ui::style::property_name
+constant include/tessera/foundation/value/property_id.hpp tessera::ui::style::kPropertyCount
+constant include/tessera/foundation/value/property_id.hpp tessera::ui::style::kPropertyTable
+
+header include/tessera/foundation/value/sampled_paint_values.hpp
+struct include/tessera/foundation/value/sampled_paint_values.hpp tessera::ui::style::SampledPaintValues
+struct include/tessera/foundation/value/sampled_paint_values.hpp tessera::ui::style::SampledRawPaintValues
+
+header include/tessera/foundation/value/stable_vector.hpp
+class include/tessera/foundation/value/stable_vector.hpp tessera::ui::style::StableVector
+
+header include/tessera/foundation/value/static_names.hpp
+struct include/tessera/foundation/value/static_names.hpp tessera::ui::style::StaticClassListEntry
+struct include/tessera/foundation/value/static_names.hpp tessera::ui::style::StaticSymbolEntry
+struct include/tessera/foundation/value/static_names.hpp tessera::ui::style::detail::FixedText
+function include/tessera/foundation/value/static_names.hpp tessera::ui::style::detail::class_blank
+function include/tessera/foundation/value/static_names.hpp tessera::ui::style::detail::fnv1a31
+function include/tessera/foundation/value/static_names.hpp tessera::ui::style::find_static_class_list
+function include/tessera/foundation/value/static_names.hpp tessera::ui::style::find_static_symbol
+function include/tessera/foundation/value/static_names.hpp tessera::ui::style::install_static_class_lists
+function include/tessera/foundation/value/static_names.hpp tessera::ui::style::install_static_names_or_terminate
+function include/tessera/foundation/value/static_names.hpp tessera::ui::style::install_static_symbols
+function include/tessera/foundation/value/static_names.hpp tessera::ui::style::is_static
+function include/tessera/foundation/value/static_names.hpp tessera::ui::style::static_class_list
+function include/tessera/foundation/value/static_names.hpp tessera::ui::style::static_class_list_count
+function include/tessera/foundation/value/static_names.hpp tessera::ui::style::static_class_list_entry
+function include/tessera/foundation/value/static_names.hpp tessera::ui::style::static_symbol
+function include/tessera/foundation/value/static_names.hpp tessera::ui::style::static_symbol_count
+function include/tessera/foundation/value/static_names.hpp tessera::ui::style::static_symbol_name
+constant include/tessera/foundation/value/static_names.hpp tessera::ui::style::detail::kClassSeed
+constant include/tessera/foundation/value/static_names.hpp tessera::ui::style::detail::kSymbolSeed
+constant include/tessera/foundation/value/static_names.hpp tessera::ui::style::kClassList
+constant include/tessera/foundation/value/static_names.hpp tessera::ui::style::kStaticBit
+constant include/tessera/foundation/value/static_names.hpp tessera::ui::style::kSymbol
+
+header include/tessera/foundation/value/string_op_counters.hpp
+enum include/tessera/foundation/value/string_op_counters.hpp tessera::ui::style::StringOpKind
+function include/tessera/foundation/value/string_op_counters.hpp tessera::ui::style::count_string_op
+function include/tessera/foundation/value/string_op_counters.hpp tessera::ui::style::reset_string_op_counts
+function include/tessera/foundation/value/string_op_counters.hpp tessera::ui::style::string_op_count
+constant include/tessera/foundation/value/string_op_counters.hpp tessera::ui::style::kStringOpCountersEnabled
+constant include/tessera/foundation/value/string_op_counters.hpp tessera::ui::style::kStringOpKindCount
+
+header include/tessera/foundation/value/style_value.hpp
+class include/tessera/foundation/value/style_value.hpp tessera::ui::style::StyleValue
+function include/tessera/foundation/value/style_value.hpp tessera::ui::style::keyword_equals
+
+header include/tessera/foundation/value/svg_paint_values.hpp
+enum include/tessera/foundation/value/svg_paint_values.hpp tessera::ui::style::SvgStrokeLineCap
+function include/tessera/foundation/value/svg_paint_values.hpp tessera::ui::style::parse_stroke_linecap
+function include/tessera/foundation/value/svg_paint_values.hpp tessera::ui::style::parse_stroke_width
+
+header include/tessera/foundation/value/symbol.hpp
+class include/tessera/foundation/value/symbol.hpp tessera::ui::style::SymbolTable
+function include/tessera/foundation/value/symbol.hpp tessera::ui::style::symbols
+
+header include/tessera/foundation/value/transform_types.hpp
+struct include/tessera/foundation/value/transform_types.hpp tessera::ui::style::RotateValue
+struct include/tessera/foundation/value/transform_types.hpp tessera::ui::style::ScaleValue
+struct include/tessera/foundation/value/transform_types.hpp tessera::ui::style::TransformOp
+struct include/tessera/foundation/value/transform_types.hpp tessera::ui::style::TransformOriginComponent
+struct include/tessera/foundation/value/transform_types.hpp tessera::ui::style::TransformOriginValue
+struct include/tessera/foundation/value/transform_types.hpp tessera::ui::style::TransformValue
+struct include/tessera/foundation/value/transform_types.hpp tessera::ui::style::TranslateValue
+constant include/tessera/foundation/value/transform_types.hpp tessera::ui::style::kMaxTransformFunctions
+constant include/tessera/foundation/value/transform_types.hpp tessera::ui::style::kMaxTransformOps
+
+header include/tessera/foundation/value/typed_print.hpp
+struct include/tessera/foundation/value/typed_print.hpp tessera::ui::style::ColorRgba
+struct include/tessera/foundation/value/typed_print.hpp tessera::ui::style::TypedTables
+function include/tessera/foundation/value/typed_print.hpp tessera::ui::style::inline_color_value
+function include/tessera/foundation/value/typed_print.hpp tessera::ui::style::inline_keyword_value
+function include/tessera/foundation/value/typed_print.hpp tessera::ui::style::inline_value_text
+function include/tessera/foundation/value/typed_print.hpp tessera::ui::style::scalar_value_text
+function include/tessera/foundation/value/typed_print.hpp tessera::ui::style::unit_suffix
+function include/tessera/foundation/value/typed_print.hpp tessera::ui::style::value_to_text
+
+header include/tessera/foundation/value/typed_semantics.hpp
+function include/tessera/foundation/value/typed_semantics.hpp tessera::ui::style::derived_value_text
+function include/tessera/foundation/value/typed_semantics.hpp tessera::ui::style::rebase_typed_value
+function include/tessera/foundation/value/typed_semantics.hpp tessera::ui::style::same_typed_semantics
+
+header include/tessera/foundation/value/typed_tables.hpp
+class include/tessera/foundation/value/typed_tables.hpp tessera::ui::style::AggregateTable
+class include/tessera/foundation/value/typed_tables.hpp tessera::ui::style::ColorTable
+class include/tessera/foundation/value/typed_tables.hpp tessera::ui::style::KeywordTable
+struct include/tessera/foundation/value/typed_tables.hpp tessera::ui::style::TypedTables
+function include/tessera/foundation/value/typed_tables.hpp tessera::ui::style::inline_typed_tables
+
+header include/tessera/foundation/value/typed_theme_tokens.hpp
+struct include/tessera/foundation/value/typed_theme_tokens.hpp tessera::ui::style::TypedThemeToken
+alias include/tessera/foundation/value/typed_theme_tokens.hpp tessera::ui::style::TypedThemeTokens
+
+header include/tessera/foundation/value/typed_value.hpp
+struct include/tessera/foundation/value/typed_value.hpp tessera::ui::style::ComputedValue
+enum include/tessera/foundation/value/typed_value.hpp tessera::ui::style::Unit
+enum include/tessera/foundation/value/typed_value.hpp tessera::ui::style::ValueTag
+
+header include/tessera/foundation/value/value_codec.hpp
+alias include/tessera/foundation/value/value_codec.hpp tessera::ui::style::AggregateTextParser
+alias include/tessera/foundation/value/value_codec.hpp tessera::ui::style::ClipPathTextParser
+alias include/tessera/foundation/value/value_codec.hpp tessera::ui::style::ColorTextParser
+function include/tessera/foundation/value/value_codec.hpp tessera::ui::style::aggregate_value_from_text
+function include/tessera/foundation/value/value_codec.hpp tessera::ui::style::blend_mode_from_text
+function include/tessera/foundation/value/value_codec.hpp tessera::ui::style::clip_path_value_from_text
+function include/tessera/foundation/value/value_codec.hpp tessera::ui::style::color_from_text
+function include/tessera/foundation/value/value_codec.hpp tessera::ui::style::install_aggregate_text_parser
+function include/tessera/foundation/value/value_codec.hpp tessera::ui::style::install_clip_path_text_parser
+function include/tessera/foundation/value/value_codec.hpp tessera::ui::style::install_color_text_parser
+function include/tessera/foundation/value/value_codec.hpp tessera::ui::style::outline_offset_from_text
+function include/tessera/foundation/value/value_codec.hpp tessera::ui::style::outline_width_from_text
+function include/tessera/foundation/value/value_codec.hpp tessera::ui::style::stroke_linecap_from_text
+function include/tessera/foundation/value/value_codec.hpp tessera::ui::style::stroke_width_from_text
+
+header include/tessera/foundation/value/value_fwd.hpp
+struct include/tessera/foundation/value/value_fwd.hpp tessera::ui::style::AggregateValue
+struct include/tessera/foundation/value/value_fwd.hpp tessera::ui::style::ColorRgba
+struct include/tessera/foundation/value/value_fwd.hpp tessera::ui::style::SampledPaintValues
+struct include/tessera/foundation/value/value_fwd.hpp tessera::ui::style::SampledRawPaintValues
+struct include/tessera/foundation/value/value_fwd.hpp tessera::ui::style::TypedTables
+
 header include/tessera/hal/appearance.hpp
 struct include/tessera/hal/appearance.hpp tessera::hal::AppearancePreference
 struct include/tessera/hal/appearance.hpp tessera::hal::ResolvedColorScheme
@@ -6528,6 +6775,9 @@ function include/tessera/ui/scene/regex_ops.hpp tessera::ui::regex_valid
 header include/tessera/ui/scene/regex_parser.hpp
 class include/tessera/ui/scene/regex_parser.hpp tessera::ui::regex_detail::Parser
 
+header include/tessera/ui/scene/restyle_log.hpp
+class include/tessera/ui/scene/restyle_log.hpp tessera::ui::style::RestyleLog
+
 header include/tessera/ui/scene/scroll.hpp
 function include/tessera/ui/scene/scroll.hpp tessera::ui::advance_scroll_animation
 function include/tessera/ui/scene/scroll.hpp tessera::ui::advance_scroll_animations
@@ -6643,6 +6893,9 @@ constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarThinHitWi
 constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarThinThumbWidth
 constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarThumbWidth
 
+header include/tessera/ui/scene/slot_index.hpp
+class include/tessera/ui/scene/slot_index.hpp tessera::ui::style::SlotIndex
+
 header include/tessera/ui/scene/state_snapshot.hpp
 struct include/tessera/ui/scene/state_snapshot.hpp tessera::ui::StateCell
 alias include/tessera/ui/scene/state_snapshot.hpp tessera::ui::StateScalar
@@ -6731,11 +6984,6 @@ function include/tessera/ui/scene_style/settle_style.hpp tessera::ui::layout::re
 
 header include/tessera/ui/style/color/color.hpp
 struct include/tessera/ui/style/color/color.hpp tessera::ui::style::ColorContext
-struct include/tessera/ui/style/color/color.hpp tessera::ui::style::ColorParseResult
-struct include/tessera/ui/style/color/color.hpp tessera::ui::style::ColorRgba
-function include/tessera/ui/style/color/color.hpp tessera::ui::style::format_color
-function include/tessera/ui/style/color/color.hpp tessera::ui::style::format_color_into
-function include/tessera/ui/style/color/color.hpp tessera::ui::style::interpolate_color
 function include/tessera/ui/style/color/color.hpp tessera::ui::style::parse_color
 constant include/tessera/ui/style/color/color.hpp tessera::ui::style::kMaxColorFunctionDepth
 
@@ -6794,100 +7042,6 @@ constant include/tessera/ui/style/computed/text_decoration.hpp tessera::ui::styl
 constant include/tessera/ui/style/computed/text_decoration.hpp tessera::ui::style::kSubShiftEm
 constant include/tessera/ui/style/computed/text_decoration.hpp tessera::ui::style::kSuperShiftEm
 constant include/tessera/ui/style/computed/text_decoration.hpp tessera::ui::style::kUnderlineOffsetAuto
-
-header include/tessera/ui/style/core/class_list.hpp
-class include/tessera/ui/style/core/class_list.hpp tessera::ui::style::ClassListTable
-function include/tessera/ui/style/core/class_list.hpp tessera::ui::style::class_lists
-
-header include/tessera/ui/style/core/inline_list.hpp
-class include/tessera/ui/style/core/inline_list.hpp tessera::ui::style::InlineList
-
-header include/tessera/ui/style/core/name_ids.hpp
-enum include/tessera/ui/style/core/name_ids.hpp tessera::ui::style::ClassList
-enum include/tessera/ui/style/core/name_ids.hpp tessera::ui::style::Symbol
-
-header include/tessera/ui/style/core/parse_counters.hpp
-enum include/tessera/ui/style/core/parse_counters.hpp tessera::ui::style::ParseKind
-function include/tessera/ui/style/core/parse_counters.hpp tessera::ui::style::count_parse
-function include/tessera/ui/style/core/parse_counters.hpp tessera::ui::style::parse_count
-function include/tessera/ui/style/core/parse_counters.hpp tessera::ui::style::reset_parse_counts
-constant include/tessera/ui/style/core/parse_counters.hpp tessera::ui::style::kParseCountersEnabled
-constant include/tessera/ui/style/core/parse_counters.hpp tessera::ui::style::kParseKindCount
-
-header include/tessera/ui/style/core/property_id.hpp
-struct include/tessera/ui/style/core/property_id.hpp tessera::ui::style::PropertyDef
-enum include/tessera/ui/style/core/property_id.hpp tessera::ui::style::PropertyId
-function include/tessera/ui/style/core/property_id.hpp tessera::ui::style::detail::property_table_sorted
-function include/tessera/ui/style/core/property_id.hpp tessera::ui::style::property_enum_name
-function include/tessera/ui/style/core/property_id.hpp tessera::ui::style::property_id
-function include/tessera/ui/style/core/property_id.hpp tessera::ui::style::property_name
-constant include/tessera/ui/style/core/property_id.hpp tessera::ui::style::kPropertyCount
-constant include/tessera/ui/style/core/property_id.hpp tessera::ui::style::kPropertyTable
-
-header include/tessera/ui/style/core/restyle_log.hpp
-class include/tessera/ui/style/core/restyle_log.hpp tessera::ui::style::RestyleLog
-
-header include/tessera/ui/style/core/slot_index.hpp
-class include/tessera/ui/style/core/slot_index.hpp tessera::ui::style::SlotIndex
-
-header include/tessera/ui/style/core/stable_vector.hpp
-class include/tessera/ui/style/core/stable_vector.hpp tessera::ui::style::StableVector
-
-header include/tessera/ui/style/core/static_names.hpp
-struct include/tessera/ui/style/core/static_names.hpp tessera::ui::style::StaticClassListEntry
-struct include/tessera/ui/style/core/static_names.hpp tessera::ui::style::StaticSymbolEntry
-struct include/tessera/ui/style/core/static_names.hpp tessera::ui::style::detail::FixedText
-function include/tessera/ui/style/core/static_names.hpp tessera::ui::style::detail::class_blank
-function include/tessera/ui/style/core/static_names.hpp tessera::ui::style::detail::fnv1a31
-function include/tessera/ui/style/core/static_names.hpp tessera::ui::style::find_static_class_list
-function include/tessera/ui/style/core/static_names.hpp tessera::ui::style::find_static_symbol
-function include/tessera/ui/style/core/static_names.hpp tessera::ui::style::install_static_class_lists
-function include/tessera/ui/style/core/static_names.hpp tessera::ui::style::install_static_names_or_terminate
-function include/tessera/ui/style/core/static_names.hpp tessera::ui::style::install_static_symbols
-function include/tessera/ui/style/core/static_names.hpp tessera::ui::style::is_static
-function include/tessera/ui/style/core/static_names.hpp tessera::ui::style::static_class_list
-function include/tessera/ui/style/core/static_names.hpp tessera::ui::style::static_class_list_count
-function include/tessera/ui/style/core/static_names.hpp tessera::ui::style::static_class_list_entry
-function include/tessera/ui/style/core/static_names.hpp tessera::ui::style::static_symbol
-function include/tessera/ui/style/core/static_names.hpp tessera::ui::style::static_symbol_count
-function include/tessera/ui/style/core/static_names.hpp tessera::ui::style::static_symbol_name
-constant include/tessera/ui/style/core/static_names.hpp tessera::ui::style::detail::kClassSeed
-constant include/tessera/ui/style/core/static_names.hpp tessera::ui::style::detail::kSymbolSeed
-constant include/tessera/ui/style/core/static_names.hpp tessera::ui::style::kClassList
-constant include/tessera/ui/style/core/static_names.hpp tessera::ui::style::kStaticBit
-constant include/tessera/ui/style/core/static_names.hpp tessera::ui::style::kSymbol
-
-header include/tessera/ui/style/core/string_op_counters.hpp
-enum include/tessera/ui/style/core/string_op_counters.hpp tessera::ui::style::StringOpKind
-function include/tessera/ui/style/core/string_op_counters.hpp tessera::ui::style::count_string_op
-function include/tessera/ui/style/core/string_op_counters.hpp tessera::ui::style::reset_string_op_counts
-function include/tessera/ui/style/core/string_op_counters.hpp tessera::ui::style::string_op_count
-constant include/tessera/ui/style/core/string_op_counters.hpp tessera::ui::style::kStringOpCountersEnabled
-constant include/tessera/ui/style/core/string_op_counters.hpp tessera::ui::style::kStringOpKindCount
-
-header include/tessera/ui/style/core/style_value.hpp
-class include/tessera/ui/style/core/style_value.hpp tessera::ui::style::StyleValue
-function include/tessera/ui/style/core/style_value.hpp tessera::ui::style::keyword_equals
-
-header include/tessera/ui/style/core/symbol.hpp
-class include/tessera/ui/style/core/symbol.hpp tessera::ui::style::SymbolTable
-function include/tessera/ui/style/core/symbol.hpp tessera::ui::style::symbols
-
-header include/tessera/ui/style/core/typed_theme_tokens.hpp
-struct include/tessera/ui/style/core/typed_theme_tokens.hpp tessera::ui::style::TypedThemeToken
-alias include/tessera/ui/style/core/typed_theme_tokens.hpp tessera::ui::style::TypedThemeTokens
-
-header include/tessera/ui/style/core/typed_value.hpp
-struct include/tessera/ui/style/core/typed_value.hpp tessera::ui::style::ComputedValue
-enum include/tessera/ui/style/core/typed_value.hpp tessera::ui::style::Unit
-enum include/tessera/ui/style/core/typed_value.hpp tessera::ui::style::ValueTag
-
-header include/tessera/ui/style/core/value_fwd.hpp
-struct include/tessera/ui/style/core/value_fwd.hpp tessera::ui::style::AggregateValue
-struct include/tessera/ui/style/core/value_fwd.hpp tessera::ui::style::ColorRgba
-struct include/tessera/ui/style/core/value_fwd.hpp tessera::ui::style::SampledPaintValues
-struct include/tessera/ui/style/core/value_fwd.hpp tessera::ui::style::SampledRawPaintValues
-struct include/tessera/ui/style/core/value_fwd.hpp tessera::ui::style::TypedTables
 
 header include/tessera/ui/style/layout/grid_values.hpp
 struct include/tessera/ui/style/layout/grid_values.hpp tessera::ui::style::GridArea
@@ -7221,17 +7375,9 @@ function include/tessera/ui/style/text/list_style.hpp tessera::ui::style::parse_
 function include/tessera/ui/style/text/list_style.hpp tessera::ui::style::parse_list_style_type
 
 header include/tessera/ui/style/text/text_readers.hpp
-function include/tessera/ui/style/text/text_readers.hpp tessera::ui::style::aggregate_value_from_text
-function include/tessera/ui/style/text/text_readers.hpp tessera::ui::style::blend_mode_from_text
-function include/tessera/ui/style/text/text_readers.hpp tessera::ui::style::clip_path_value_from_text
-function include/tessera/ui/style/text/text_readers.hpp tessera::ui::style::color_from_text
 function include/tessera/ui/style/text/text_readers.hpp tessera::ui::style::list_style_image_from_text
 function include/tessera/ui/style/text/text_readers.hpp tessera::ui::style::list_style_type_from_text
 function include/tessera/ui/style/text/text_readers.hpp tessera::ui::style::media_query_list_from_text
-function include/tessera/ui/style/text/text_readers.hpp tessera::ui::style::outline_offset_from_text
-function include/tessera/ui/style/text/text_readers.hpp tessera::ui::style::outline_width_from_text
-function include/tessera/ui/style/text/text_readers.hpp tessera::ui::style::stroke_linecap_from_text
-function include/tessera/ui/style/text/text_readers.hpp tessera::ui::style::stroke_width_from_text
 
 header include/tessera/ui/style/theme/contrast.hpp
 struct include/tessera/ui/style/theme/contrast.hpp tessera::ui::style::ContrastFinding
@@ -7312,186 +7458,87 @@ function include/tessera/ui/style/theme/theme_source.hpp tessera::ui::style::par
 function include/tessera/ui/style/theme/theme_source.hpp tessera::ui::style::theme_key_selector
 function include/tessera/ui/style/theme/theme_source.hpp tessera::ui::style::theme_source_error_code_name
 
-header include/tessera/ui/style/values/aggregate_values.hpp
-struct include/tessera/ui/style/values/aggregate_values.hpp tessera::ui::style::AggregateValue
-struct include/tessera/ui/style/values/aggregate_values.hpp tessera::ui::style::BorderSpacingValue
-struct include/tessera/ui/style/values/aggregate_values.hpp tessera::ui::style::BoxShadowListValue
-struct include/tessera/ui/style/values/aggregate_values.hpp tessera::ui::style::BoxShadowValue
-struct include/tessera/ui/style/values/aggregate_values.hpp tessera::ui::style::ScrollbarColorValue
-struct include/tessera/ui/style/values/aggregate_values.hpp tessera::ui::style::TextShadowListValue
-struct include/tessera/ui/style/values/aggregate_values.hpp tessera::ui::style::TextShadowValue
-enum include/tessera/ui/style/values/aggregate_values.hpp tessera::ui::style::AggregateKind
-function include/tessera/ui/style/values/aggregate_values.hpp tessera::ui::style::aggregate_kind_for
-function include/tessera/ui/style/values/aggregate_values.hpp tessera::ui::style::parse_aggregate_value
-function include/tessera/ui/style/values/aggregate_values.hpp tessera::ui::style::parse_box_shadow_list
-function include/tessera/ui/style/values/aggregate_values.hpp tessera::ui::style::parse_text_shadow_list
-constant include/tessera/ui/style/values/aggregate_values.hpp tessera::ui::style::kMaxTypedBoxShadows
-constant include/tessera/ui/style/values/aggregate_values.hpp tessera::ui::style::kMaxTypedTextShadows
+header include/tessera/ui/style/transform/transform.hpp
+struct include/tessera/ui/style/transform/transform.hpp tessera::ui::style::IndividualTransforms
+function include/tessera/ui/style/transform/transform.hpp tessera::ui::style::compute_transform
+function include/tessera/ui/style/transform/transform.hpp tessera::ui::style::valid_individual_transform
 
-header include/tessera/ui/style/values/backdrop_filter.hpp
-struct include/tessera/ui/style/values/backdrop_filter.hpp tessera::ui::style::BackdropFilter
-struct include/tessera/ui/style/values/backdrop_filter.hpp tessera::ui::style::BackdropFilterParseResult
-function include/tessera/ui/style/values/backdrop_filter.hpp tessera::ui::style::parse_backdrop_filter
-constant include/tessera/ui/style/values/backdrop_filter.hpp tessera::ui::style::kMaxBackdropFilterFunctions
+header include/tessera/ui/style/values/aggregate_parse.hpp
+function include/tessera/ui/style/values/aggregate_parse.hpp tessera::ui::style::aggregate_kind_for
+function include/tessera/ui/style/values/aggregate_parse.hpp tessera::ui::style::parse_aggregate_value
+function include/tessera/ui/style/values/aggregate_parse.hpp tessera::ui::style::parse_and_intern
+function include/tessera/ui/style/values/aggregate_parse.hpp tessera::ui::style::parse_box_shadow_list
+function include/tessera/ui/style/values/aggregate_parse.hpp tessera::ui::style::parse_text_shadow_list
 
-header include/tessera/ui/style/values/background_layers.hpp
-struct include/tessera/ui/style/values/background_layers.hpp tessera::ui::style::BackgroundLayer
-struct include/tessera/ui/style/values/background_layers.hpp tessera::ui::style::BackgroundLayerList
-enum include/tessera/ui/style/values/background_layers.hpp tessera::ui::style::BackgroundLayerKind
-function include/tessera/ui/style/values/background_layers.hpp tessera::ui::style::format_background_layers
-function include/tessera/ui/style/values/background_layers.hpp tessera::ui::style::interpolate_background_layers
-function include/tessera/ui/style/values/background_layers.hpp tessera::ui::style::parse_background_layers
-constant include/tessera/ui/style/values/background_layers.hpp tessera::ui::style::kMaxBackgroundLayers
+header include/tessera/ui/style/values/backdrop_filter_parse.hpp
+function include/tessera/ui/style/values/backdrop_filter_parse.hpp tessera::ui::style::parse_backdrop_filter
 
-header include/tessera/ui/style/values/blend_mode.hpp
-enum include/tessera/ui/style/values/blend_mode.hpp tessera::ui::style::BlendMode
-function include/tessera/ui/style/values/blend_mode.hpp tessera::ui::style::blend_mode_keyword
-function include/tessera/ui/style/values/blend_mode.hpp tessera::ui::style::is_supported_blend_mode
-function include/tessera/ui/style/values/blend_mode.hpp tessera::ui::style::parse_blend_mode
+header include/tessera/ui/style/values/background_layers_parse.hpp
+function include/tessera/ui/style/values/background_layers_parse.hpp tessera::ui::style::format_background_layers
+function include/tessera/ui/style/values/background_layers_parse.hpp tessera::ui::style::interpolate_background_layers
+function include/tessera/ui/style/values/background_layers_parse.hpp tessera::ui::style::parse_background_layers
 
-header include/tessera/ui/style/values/clip_path_values.hpp
-struct include/tessera/ui/style/values/clip_path_values.hpp tessera::ui::style::ClipPathLength
-struct include/tessera/ui/style/values/clip_path_values.hpp tessera::ui::style::ClipPathValue
-struct include/tessera/ui/style/values/clip_path_values.hpp tessera::ui::style::ClipPathValueResult
-function include/tessera/ui/style/values/clip_path_values.hpp tessera::ui::style::clip_path_value_interpolable
-function include/tessera/ui/style/values/clip_path_values.hpp tessera::ui::style::parse_clip_path_value
-constant include/tessera/ui/style/values/clip_path_values.hpp tessera::ui::style::kMaxClipPolygonVertices
+header include/tessera/ui/style/values/clip_path_parse.hpp
+function include/tessera/ui/style/values/clip_path_parse.hpp tessera::ui::style::clip_path_value_interpolable
+function include/tessera/ui/style/values/clip_path_parse.hpp tessera::ui::style::parse_clip_path_value
 
-header include/tessera/ui/style/values/filter_value.hpp
-struct include/tessera/ui/style/values/filter_value.hpp tessera::ui::style::Filter
-struct include/tessera/ui/style/values/filter_value.hpp tessera::ui::style::FilterFunction
-struct include/tessera/ui/style/values/filter_value.hpp tessera::ui::style::FilterParseResult
-function include/tessera/ui/style/values/filter_value.hpp tessera::ui::style::parse_filter
-constant include/tessera/ui/style/values/filter_value.hpp tessera::ui::style::kColorFunctionsPerOp
-constant include/tessera/ui/style/values/filter_value.hpp tessera::ui::style::kMaxFilterFunctions
-constant include/tessera/ui/style/values/filter_value.hpp tessera::ui::style::kMaxFilterOps
+header include/tessera/ui/style/values/filter_parse.hpp
+function include/tessera/ui/style/values/filter_parse.hpp tessera::ui::style::parse_filter
 
-header include/tessera/ui/style/values/gradient.hpp
-struct include/tessera/ui/style/values/gradient.hpp tessera::ui::style::ConicGradientValue
-struct include/tessera/ui/style/values/gradient.hpp tessera::ui::style::GradientStopValue
-struct include/tessera/ui/style/values/gradient.hpp tessera::ui::style::GradientValue
-struct include/tessera/ui/style/values/gradient.hpp tessera::ui::style::LinearGradientValue
-struct include/tessera/ui/style/values/gradient.hpp tessera::ui::style::RadialGradientValue
-struct include/tessera/ui/style/values/gradient.hpp tessera::ui::style::RadialPosition
-struct include/tessera/ui/style/values/gradient.hpp tessera::ui::style::StopPositions
-enum include/tessera/ui/style/values/gradient.hpp tessera::ui::style::RadialShape
-enum include/tessera/ui/style/values/gradient.hpp tessera::ui::style::RadialSize
-function include/tessera/ui/style/values/gradient.hpp tessera::ui::style::expand_repeating_stops
-function include/tessera/ui/style/values/gradient.hpp tessera::ui::style::intern_mixed_stops
-function include/tessera/ui/style/values/gradient.hpp tessera::ui::style::is_gradient_function
-function include/tessera/ui/style/values/gradient.hpp tessera::ui::style::mixed_stop_fraction
-function include/tessera/ui/style/values/gradient.hpp tessera::ui::style::parse_gradient
-function include/tessera/ui/style/values/gradient.hpp tessera::ui::style::parse_linear_gradient
-function include/tessera/ui/style/values/gradient.hpp tessera::ui::style::resolve_stop_positions
-constant include/tessera/ui/style/values/gradient.hpp tessera::ui::style::kMaxGradientStops
-constant include/tessera/ui/style/values/gradient.hpp tessera::ui::style::kMaxRepeatingStops
+header include/tessera/ui/style/values/gradient_parse.hpp
+function include/tessera/ui/style/values/gradient_parse.hpp tessera::ui::style::is_gradient_function
+function include/tessera/ui/style/values/gradient_parse.hpp tessera::ui::style::parse_gradient
+function include/tessera/ui/style/values/gradient_parse.hpp tessera::ui::style::parse_linear_gradient
 
-header include/tessera/ui/style/values/layer_geometry.hpp
-struct include/tessera/ui/style/values/layer_geometry.hpp tessera::ui::style::LayerLength
-struct include/tessera/ui/style/values/layer_geometry.hpp tessera::ui::style::LayerPosition
-struct include/tessera/ui/style/values/layer_geometry.hpp tessera::ui::style::LayerPositionAxis
-struct include/tessera/ui/style/values/layer_geometry.hpp tessera::ui::style::LayerRepeat
-struct include/tessera/ui/style/values/layer_geometry.hpp tessera::ui::style::LayerSize
-struct include/tessera/ui/style/values/layer_geometry.hpp tessera::ui::style::LayerValueList
-enum include/tessera/ui/style/values/layer_geometry.hpp tessera::ui::style::LayerRepeatKind
-alias include/tessera/ui/style/values/layer_geometry.hpp tessera::ui::style::LayerPositionList
-alias include/tessera/ui/style/values/layer_geometry.hpp tessera::ui::style::LayerRepeatList
-alias include/tessera/ui/style/values/layer_geometry.hpp tessera::ui::style::LayerSizeList
-function include/tessera/ui/style/values/layer_geometry.hpp tessera::ui::style::is_initial_layer_position
-function include/tessera/ui/style/values/layer_geometry.hpp tessera::ui::style::is_initial_layer_repeat
-function include/tessera/ui/style/values/layer_geometry.hpp tessera::ui::style::is_initial_layer_size
-function include/tessera/ui/style/values/layer_geometry.hpp tessera::ui::style::parse_layer_position
-function include/tessera/ui/style/values/layer_geometry.hpp tessera::ui::style::parse_layer_position_list
-function include/tessera/ui/style/values/layer_geometry.hpp tessera::ui::style::parse_layer_repeat
-function include/tessera/ui/style/values/layer_geometry.hpp tessera::ui::style::parse_layer_repeat_list
-function include/tessera/ui/style/values/layer_geometry.hpp tessera::ui::style::parse_layer_size
-function include/tessera/ui/style/values/layer_geometry.hpp tessera::ui::style::parse_layer_size_list
+header include/tessera/ui/style/values/layer_geometry_parse.hpp
+function include/tessera/ui/style/values/layer_geometry_parse.hpp tessera::ui::style::parse_layer_position
+function include/tessera/ui/style/values/layer_geometry_parse.hpp tessera::ui::style::parse_layer_position_list
+function include/tessera/ui/style/values/layer_geometry_parse.hpp tessera::ui::style::parse_layer_repeat
+function include/tessera/ui/style/values/layer_geometry_parse.hpp tessera::ui::style::parse_layer_repeat_list
+function include/tessera/ui/style/values/layer_geometry_parse.hpp tessera::ui::style::parse_layer_size
+function include/tessera/ui/style/values/layer_geometry_parse.hpp tessera::ui::style::parse_layer_size_list
 
-header include/tessera/ui/style/values/mask_layers.hpp
-enum include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::MaskBox
-enum include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::MaskComposite
-enum include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::MaskMode
-alias include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::MaskLength
-alias include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::MaskPosition
-alias include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::MaskPositionAxis
-alias include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::MaskRepeat
-alias include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::MaskRepeatKind
-alias include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::MaskSize
-alias include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::MaskValueList
-function include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::parse_mask_clip
-function include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::parse_mask_clip_list
-function include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::parse_mask_composite
-function include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::parse_mask_composite_list
-function include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::parse_mask_mode
-function include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::parse_mask_mode_list
-function include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::parse_mask_origin
-function include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::parse_mask_origin_list
-function include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::parse_mask_position
-function include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::parse_mask_position_list
-function include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::parse_mask_repeat
-function include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::parse_mask_repeat_list
-function include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::parse_mask_size
-function include/tessera/ui/style/values/mask_layers.hpp tessera::ui::style::parse_mask_size_list
+header include/tessera/ui/style/values/mask_parse.hpp
+function include/tessera/ui/style/values/mask_parse.hpp tessera::ui::style::parse_mask_clip
+function include/tessera/ui/style/values/mask_parse.hpp tessera::ui::style::parse_mask_clip_list
+function include/tessera/ui/style/values/mask_parse.hpp tessera::ui::style::parse_mask_composite
+function include/tessera/ui/style/values/mask_parse.hpp tessera::ui::style::parse_mask_composite_list
+function include/tessera/ui/style/values/mask_parse.hpp tessera::ui::style::parse_mask_mode
+function include/tessera/ui/style/values/mask_parse.hpp tessera::ui::style::parse_mask_mode_list
+function include/tessera/ui/style/values/mask_parse.hpp tessera::ui::style::parse_mask_origin
+function include/tessera/ui/style/values/mask_parse.hpp tessera::ui::style::parse_mask_origin_list
+function include/tessera/ui/style/values/mask_parse.hpp tessera::ui::style::parse_mask_position
+function include/tessera/ui/style/values/mask_parse.hpp tessera::ui::style::parse_mask_position_list
+function include/tessera/ui/style/values/mask_parse.hpp tessera::ui::style::parse_mask_repeat
+function include/tessera/ui/style/values/mask_parse.hpp tessera::ui::style::parse_mask_repeat_list
+function include/tessera/ui/style/values/mask_parse.hpp tessera::ui::style::parse_mask_size
+function include/tessera/ui/style/values/mask_parse.hpp tessera::ui::style::parse_mask_size_list
 
-header include/tessera/ui/style/values/outline_values.hpp
-function include/tessera/ui/style/values/outline_values.hpp tessera::ui::style::is_outline_color
-function include/tessera/ui/style/values/outline_values.hpp tessera::ui::style::is_outline_style_keyword
-function include/tessera/ui/style/values/outline_values.hpp tessera::ui::style::outline_style_paints
-function include/tessera/ui/style/values/outline_values.hpp tessera::ui::style::parse_outline_offset
-function include/tessera/ui/style/values/outline_values.hpp tessera::ui::style::parse_outline_width
+header include/tessera/ui/style/values/outline_parse.hpp
+function include/tessera/ui/style/values/outline_parse.hpp tessera::ui::style::is_outline_color
 
-header include/tessera/ui/style/values/sampled_paint_values.hpp
-struct include/tessera/ui/style/values/sampled_paint_values.hpp tessera::ui::style::SampledPaintValues
-struct include/tessera/ui/style/values/sampled_paint_values.hpp tessera::ui::style::SampledRawPaintValues
+header include/tessera/ui/style/values/svg_paint_parse.hpp
+function include/tessera/ui/style/values/svg_paint_parse.hpp tessera::ui::style::is_svg_paint_color
+function include/tessera/ui/style/values/svg_paint_parse.hpp tessera::ui::style::is_svg_paint_property
+function include/tessera/ui/style/values/svg_paint_parse.hpp tessera::ui::style::svg_paint_value_message
+function include/tessera/ui/style/values/svg_paint_parse.hpp tessera::ui::style::svg_paint_value_valid
 
-header include/tessera/ui/style/values/svg_paint_values.hpp
-enum include/tessera/ui/style/values/svg_paint_values.hpp tessera::ui::style::SvgStrokeLineCap
-function include/tessera/ui/style/values/svg_paint_values.hpp tessera::ui::style::is_svg_paint_color
-function include/tessera/ui/style/values/svg_paint_values.hpp tessera::ui::style::is_svg_paint_property
-function include/tessera/ui/style/values/svg_paint_values.hpp tessera::ui::style::parse_stroke_linecap
-function include/tessera/ui/style/values/svg_paint_values.hpp tessera::ui::style::parse_stroke_width
-function include/tessera/ui/style/values/svg_paint_values.hpp tessera::ui::style::svg_paint_value_message
-function include/tessera/ui/style/values/svg_paint_values.hpp tessera::ui::style::svg_paint_value_valid
-
-header include/tessera/ui/style/values/transform.hpp
-struct include/tessera/ui/style/values/transform.hpp tessera::ui::style::IndividualTransforms
-struct include/tessera/ui/style/values/transform.hpp tessera::ui::style::RotateValue
-struct include/tessera/ui/style/values/transform.hpp tessera::ui::style::ScaleValue
-struct include/tessera/ui/style/values/transform.hpp tessera::ui::style::TransformOp
-struct include/tessera/ui/style/values/transform.hpp tessera::ui::style::TransformOriginComponent
-struct include/tessera/ui/style/values/transform.hpp tessera::ui::style::TransformOriginValue
-struct include/tessera/ui/style/values/transform.hpp tessera::ui::style::TransformValue
-struct include/tessera/ui/style/values/transform.hpp tessera::ui::style::TranslateValue
-function include/tessera/ui/style/values/transform.hpp tessera::ui::style::compute_transform
-function include/tessera/ui/style/values/transform.hpp tessera::ui::style::parse_rotate_value
-function include/tessera/ui/style/values/transform.hpp tessera::ui::style::parse_scale_value
-function include/tessera/ui/style/values/transform.hpp tessera::ui::style::parse_transform_origin_value
-function include/tessera/ui/style/values/transform.hpp tessera::ui::style::parse_transform_value
-function include/tessera/ui/style/values/transform.hpp tessera::ui::style::parse_translate_value
-function include/tessera/ui/style/values/transform.hpp tessera::ui::style::valid_individual_transform
-constant include/tessera/ui/style/values/transform.hpp tessera::ui::style::kMaxTransformFunctions
-constant include/tessera/ui/style/values/transform.hpp tessera::ui::style::kMaxTransformOps
+header include/tessera/ui/style/values/transform_parse.hpp
+function include/tessera/ui/style/values/transform_parse.hpp tessera::ui::style::parse_rotate_value
+function include/tessera/ui/style/values/transform_parse.hpp tessera::ui::style::parse_scale_value
+function include/tessera/ui/style/values/transform_parse.hpp tessera::ui::style::parse_transform_origin_value
+function include/tessera/ui/style/values/transform_parse.hpp tessera::ui::style::parse_transform_value
+function include/tessera/ui/style/values/transform_parse.hpp tessera::ui::style::parse_translate_value
 
 header include/tessera/ui/style/values/typed_parse.hpp
 struct include/tessera/ui/style/values/typed_parse.hpp tessera::ui::style::ColorRgba
 struct include/tessera/ui/style/values/typed_parse.hpp tessera::ui::style::TypedTables
-function include/tessera/ui/style/values/typed_parse.hpp tessera::ui::style::inline_color_value
-function include/tessera/ui/style/values/typed_parse.hpp tessera::ui::style::inline_keyword_value
-function include/tessera/ui/style/values/typed_parse.hpp tessera::ui::style::inline_value_text
+function include/tessera/ui/style/values/typed_parse.hpp tessera::ui::style::detail::ensure_text_parsers_installed
+function include/tessera/ui/style/values/typed_parse.hpp tessera::ui::style::install_text_parsers
 function include/tessera/ui/style/values/typed_parse.hpp tessera::ui::style::parse_inline_typed_value
 function include/tessera/ui/style/values/typed_parse.hpp tessera::ui::style::parse_length_component
 function include/tessera/ui/style/values/typed_parse.hpp tessera::ui::style::parse_typed_token_value
 function include/tessera/ui/style/values/typed_parse.hpp tessera::ui::style::parse_typed_value
-function include/tessera/ui/style/values/typed_parse.hpp tessera::ui::style::scalar_value_text
-function include/tessera/ui/style/values/typed_parse.hpp tessera::ui::style::unit_suffix
-function include/tessera/ui/style/values/typed_parse.hpp tessera::ui::style::value_to_text
-
-header include/tessera/ui/style/values/typed_tables.hpp
-class include/tessera/ui/style/values/typed_tables.hpp tessera::ui::style::AggregateTable
-class include/tessera/ui/style/values/typed_tables.hpp tessera::ui::style::ColorTable
-class include/tessera/ui/style/values/typed_tables.hpp tessera::ui::style::KeywordTable
-struct include/tessera/ui/style/values/typed_tables.hpp tessera::ui::style::TypedTables
-function include/tessera/ui/style/values/typed_tables.hpp tessera::ui::style::inline_typed_tables
 
 header include/tessera/ui/style/var/property_registration.hpp
 struct include/tessera/ui/style/var/property_registration.hpp tessera::ui::style::PropertyRegistration

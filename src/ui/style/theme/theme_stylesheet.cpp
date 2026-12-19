@@ -4,9 +4,10 @@
 // (docs/specs/stylesheet-v1.md sections 9.1 and 9.2). The sheet is resolved through the ordinary
 // cascade with `Origin::Theme`; there is no separate token lookup at paint time.
 
+#include "tessera/foundation/value/typed_print.hpp"
+#include "tessera/foundation/value/typed_tables.hpp"
 #include "tessera/ui/style/theme/theme_asset.hpp"
 #include "tessera/ui/style/values/typed_parse.hpp"
-#include "tessera/ui/style/values/typed_tables.hpp"
 
 #include <string>
 #include <string_view>

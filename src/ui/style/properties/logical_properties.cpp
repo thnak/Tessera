@@ -8,6 +8,7 @@
 // `direction`, so one stylesheet mirrors between LTR and RTL.
 
 #include "tessera/detail/text_util.hpp"
+#include "tessera/foundation/value/color_value.hpp"
 #include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
 #include "var/substitution.hpp"

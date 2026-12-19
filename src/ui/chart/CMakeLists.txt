@@ -185,7 +185,7 @@ target_link_libraries(tessera_chart_host PUBLIC tessera_chart tessera_scene)
 add_library(tessera_chart_tween STATIC chart_tween.cpp)
 target_include_directories(tessera_chart_tween PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_compile_features(tessera_chart_tween PUBLIC cxx_std_23)
-target_link_libraries(tessera_chart_tween PUBLIC tessera_path tessera_rhi tessera_animation)
+target_link_libraries(tessera_chart_tween PUBLIC tessera_path tessera_rhi tessera_easing)
 
 # TreeChart (docs/design/chart-companion-types.md section 3): the scene component over the pure
 # layout and edge units. A separate target so tessera_chart keeps no scene dependency.
@@ -260,7 +260,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/chart_surface_host_inpass_tests.cpp)
     target_include_directories(chart_surface_host_inpass_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/unit)
-    target_link_libraries(chart_surface_host_inpass_tests PRIVATE
+    target_link_libraries(chart_surface_host_inpass_tests PRIVATE tessera_style_assign
         tessera_chart_host tessera_paint tessera_rhi_null tessera_accessibility)
     add_test(NAME chart_surface_host_inpass COMMAND chart_surface_host_inpass_tests)
 
@@ -285,7 +285,7 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(chart_area_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
     target_compile_definitions(chart_area_golden_tests PRIVATE
         TESSERA_CHART_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_line")
-    target_link_libraries(chart_area_golden_tests PRIVATE
+    target_link_libraries(chart_area_golden_tests PRIVATE tessera_style_assign
         tessera_chart tessera_chart_host tessera_gpu tessera_golden tessera_stb)
     add_test(NAME chart_area_golden COMMAND chart_area_golden_tests)
 
@@ -320,7 +320,7 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(chart_options_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
     target_compile_definitions(chart_options_golden_tests PRIVATE
         TESSERA_CHART_OPTIONS_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_options")
-    target_link_libraries(chart_options_golden_tests PRIVATE
+    target_link_libraries(chart_options_golden_tests PRIVATE tessera_style_assign
         tessera_chart tessera_chart_host tessera_gpu tessera_golden tessera_stb)
     add_test(NAME chart_options_golden COMMAND chart_options_golden_tests)
     set_tests_properties(chart_options_golden PROPERTIES
@@ -347,7 +347,7 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(chart_options_fill_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
     target_compile_definitions(chart_options_fill_golden_tests PRIVATE
         TESSERA_CHART_FILL_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_options_fill")
-    target_link_libraries(chart_options_fill_golden_tests PRIVATE
+    target_link_libraries(chart_options_fill_golden_tests PRIVATE tessera_style_assign
         tessera_chart tessera_chart_host tessera_gpu tessera_golden tessera_stb)
     add_test(NAME chart_options_fill_golden COMMAND chart_options_fill_golden_tests)
     set_tests_properties(chart_options_fill_golden PROPERTIES
@@ -486,7 +486,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/gpu/hosted_dashboard_golden_tests.cpp)
     target_compile_definitions(hosted_dashboard_golden_tests PRIVATE
         TESSERA_HOSTED_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/stream_dashboard_hosted")
-    target_link_libraries(hosted_dashboard_golden_tests PRIVATE
+    target_link_libraries(hosted_dashboard_golden_tests PRIVATE tessera_style_assign
         tessera_stream_dashboard_hosted tessera_golden tessera_stb tessera_gpu)
     add_test(NAME hosted_dashboard_golden COMMAND hosted_dashboard_golden_tests)
     set_tests_properties(hosted_dashboard_golden PROPERTIES

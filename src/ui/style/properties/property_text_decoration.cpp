@@ -2,6 +2,7 @@
 
 #include "property_text_decoration.hpp"
 #include "tessera/detail/text_util.hpp"
+#include "tessera/foundation/value/color_value.hpp"
 #include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/computed/text_decoration.hpp"
 

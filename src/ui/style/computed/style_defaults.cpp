@@ -4,31 +4,15 @@
 // and F; ADR-085 slice 7d). See the header for why the table exists; this file builds the typed
 // initials from the canonical property table and answers the id-indexed reads.
 
+#include "tessera/foundation/value/property_id.hpp"
+#include "tessera/foundation/value/typed_tables.hpp"
 #include "tessera/ui/style/computed/style_defaults.hpp"
-#include "tessera/ui/style/core/property_id.hpp"
-#include "tessera/ui/style/values/typed_tables.hpp"
-#include "values/typed_parse_internal.hpp"
 
 #include <cstddef>
 #include <memory>
 #include <string_view>
 
 namespace tessera::ui::style {
-
-StyleDefaults::StyleDefaults()
-    : typed_tables_(std::make_unique<TypedTables>()) {
-    for (std::size_t i = 0; i < kPropertyCount; ++i) {
-        const std::string_view initial(kPropertyTable[i].initial);
-        if (initial.empty()) {
-            continue;
-        }
-        const PropertyId property = static_cast<PropertyId>(i);
-        if (const auto typed =
-                detail::parse_typed_default_value(property, initial, *typed_tables_)) {
-            typed_initials_[i] = *typed;
-        }
-    }
-}
 
 StyleDefaults::~StyleDefaults() = default;
 

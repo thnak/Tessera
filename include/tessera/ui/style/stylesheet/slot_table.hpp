@@ -3,7 +3,7 @@
 #pragma once
 
 #include "tessera/ui/scene/node_fwd.hpp"
-#include "tessera/ui/style/core/slot_index.hpp"
+#include "tessera/ui/scene/slot_index.hpp"
 
 #include <cstddef>
 #include <cstdint>

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "color/color_functions.hpp"
+#include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/properties/cascade.hpp"
 
 #include <vector>

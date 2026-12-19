@@ -3,8 +3,8 @@
 #pragma once
 
 #include "tessera/detail/cache_line.hpp"
-#include "tessera/ui/style/core/class_list.hpp"
-#include "tessera/ui/style/core/symbol.hpp"
+#include "tessera/foundation/value/class_list.hpp"
+#include "tessera/foundation/value/symbol.hpp"
 #include "tessera/ui/style/selector/pseudo_state.hpp"
 #include "tessera/ui/style/selector/selector.hpp"
 

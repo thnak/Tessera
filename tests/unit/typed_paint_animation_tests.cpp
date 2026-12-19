@@ -4,13 +4,13 @@
 // background layers/geometry, filters and mask-image) sample, blend, overlay and paint without
 // any CSS text parse. Deterministic: no clock, fonts, network or GPU.
 
+#include "tessera/foundation/value/parse_counters.hpp"
+#include "tessera/foundation/value/sampled_paint_values.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/runtime.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/core/parse_counters.hpp"
-#include "tessera/ui/style/values/sampled_paint_values.hpp"
 
 #include <limits>
 #include <map>

@@ -7,6 +7,7 @@
 // library components), so this seam is the engine consumer; the paint test at the end shows the
 // resulting fill colour through a real paint sink.
 
+#include "tessera/foundation/value/color_value.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"

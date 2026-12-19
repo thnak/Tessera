@@ -5,9 +5,10 @@
 // property list that is a single scalar must type, and print back to something that parses to the
 // same value.
 
+#include "tessera/foundation/value/typed_print.hpp"
+#include "tessera/foundation/value/typed_tables.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/values/typed_parse.hpp"
-#include "tessera/ui/style/values/typed_tables.hpp"
 
 #include <cstdint>
 #include <string>

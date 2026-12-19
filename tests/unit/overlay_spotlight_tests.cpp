@@ -6,10 +6,10 @@
 // anchor-press dismissal rule, through a real AppHost.
 
 #include "overlay_test_fixture.hpp"
+#include "tessera/foundation/value/typed_print.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/overlay/overlay_binding.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
-#include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <cmath>
 #include <string>

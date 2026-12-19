@@ -7,7 +7,7 @@
 #include "layout_length.hpp"
 #include "layout_style.hpp"
 #include "table_engine.hpp"
-#include "tessera/ui/style/values/aggregate_values.hpp"
+#include "tessera/foundation/value/aggregate_values.hpp"
 
 #include <algorithm>
 #include <cstddef>

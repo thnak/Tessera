@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "tessera/ui/style/values/gradient.hpp"
+#include "tessera/foundation/value/gradient.hpp"
 
 #include <string_view>
 

@@ -1,6 +1,17 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/ui/style/values/aggregate_values.hpp"
+#include "tessera/foundation/value/aggregate_values.hpp"
+#include "tessera/foundation/value/typed_print.hpp"
+#include "tessera/foundation/value/value_codec.hpp"
+#include "tessera/ui/style/color/color.hpp"
+#include "tessera/ui/style/values/aggregate_parse.hpp"
+#include "tessera/ui/style/values/backdrop_filter_parse.hpp"
+#include "tessera/ui/style/values/background_layers_parse.hpp"
+#include "tessera/ui/style/values/clip_path_parse.hpp"
+#include "tessera/ui/style/values/filter_parse.hpp"
+#include "tessera/ui/style/values/layer_geometry_parse.hpp"
+#include "tessera/ui/style/values/mask_parse.hpp"
+#include "tessera/ui/style/values/transform_parse.hpp"
 #include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <cctype>
@@ -263,5 +274,28 @@ std::optional<AggregateValue> parse_aggregate_value(AggregateKind kind, std::str
     }
     return std::nullopt;
 }
+
+std::optional<std::uint32_t> parse_and_intern(AggregateTable& table, AggregateKind kind,
+                                              std::string_view text, bool count) {
+    auto parsed = parse_aggregate_value(kind, text, count);
+    if (!parsed) {
+        return std::nullopt;
+    }
+    return table.intern(kind, text, std::move(*parsed));
+}
+
+namespace {
+
+// A parser that is linked installs itself, so a program that links this object reads text values
+// through `aggregate_value_from_text` without calling anything (`text_parsers.cpp` installs the
+// same set for the programs that reach the parsers through another object).
+[[maybe_unused]] const bool kAggregateTextParserInstalled = [] {
+    install_aggregate_text_parser([](AggregateKind kind, std::string_view text) {
+        return parse_aggregate_value(kind, text);
+    });
+    return true;
+}();
+
+} // namespace
 
 } // namespace tessera::ui::style

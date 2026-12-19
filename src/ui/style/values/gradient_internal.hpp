@@ -3,7 +3,7 @@
 #pragma once
 
 #include "tessera/detail/text_util.hpp"
-#include "tessera/ui/style/values/gradient.hpp"
+#include "tessera/foundation/value/gradient.hpp"
 
 #include <array>
 #include <optional>
@@ -60,11 +60,5 @@ enum class StopDomain : std::uint8_t { Line, Turn };
 bool parse_stop_list(const std::vector<std::string_view>& parts, std::size_t first,
                      StopDomain domain, std::array<GradientStopValue, kMaxGradientStops>& stops,
                      StopPositions& positions, std::size_t& count);
-
-// CSS Images 3 section 3.4.3 colour-stop fix-up over `count` authored positions: a missing
-// first/last position is 0/100 %, a missing middle one is spread evenly between its neighbours, and
-// a position behind an earlier one is raised to it. Resolves `positions` in place.
-void fix_up_stop_offsets(std::array<std::optional<float>, kMaxGradientStops>& positions,
-                         std::size_t count);
 
 } // namespace tessera::ui::style::detail

@@ -4,10 +4,10 @@
 // `property_list.def`, `StyleDefaults` ids are `PropertyId` values, initial values and inheritance
 // match the table, and the name to id lookup works at compile time.
 
+#include "tessera/foundation/value/property_id.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/style/computed/style_defaults.hpp"
-#include "tessera/ui/style/core/property_id.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
 
 #include <cstdint>

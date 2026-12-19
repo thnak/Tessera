@@ -2,10 +2,13 @@
 
 #include "property_background.hpp"
 #include "tessera/detail/text_util.hpp"
+#include "tessera/foundation/value/background_layers.hpp"
+#include "tessera/foundation/value/color_value.hpp"
+#include "tessera/foundation/value/gradient.hpp"
+#include "tessera/foundation/value/layer_geometry.hpp"
 #include "tessera/ui/style/color/color.hpp"
-#include "tessera/ui/style/values/background_layers.hpp"
-#include "tessera/ui/style/values/gradient.hpp"
-#include "tessera/ui/style/values/layer_geometry.hpp"
+#include "tessera/ui/style/values/gradient_parse.hpp"
+#include "tessera/ui/style/values/layer_geometry_parse.hpp"
 
 #include <cctype>
 #include <string>

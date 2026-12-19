@@ -4,8 +4,9 @@
 // the four operators, nesting, and the declarations that stay invalid (mixed types, context units,
 // division by zero, a negative blur or amount).
 
+#include "tessera/foundation/value/filter_value.hpp"
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/values/filter_value.hpp"
+#include "tessera/ui/style/values/filter_parse.hpp"
 
 #include <cmath>
 #include <string>

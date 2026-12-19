@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 #include "gradient_internal.hpp"
-#include "tessera/ui/style/core/parse_counters.hpp"
+#include "tessera/foundation/value/parse_counters.hpp"
+#include "tessera/ui/style/color/color.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -288,40 +289,6 @@ bool parse_stop_list(const std::vector<std::string_view>& parts, std::size_t fir
         stops[index].offset = fractions[index].value();
     }
     return true;
-}
-
-void fix_up_stop_offsets(std::array<std::optional<float>, kMaxGradientStops>& positions,
-                         std::size_t count) {
-    if (count == 0) {
-        return;
-    }
-    if (!positions[0]) {
-        positions[0] = 0.0f;
-    }
-    if (!positions[count - 1]) {
-        positions[count - 1] = 1.0f;
-    }
-    float highest = positions[0].value();
-    for (std::size_t index = 1; index < count; ++index) {
-        if (positions[index]) {
-            positions[index] = std::max(*positions[index], highest);
-            highest = *positions[index];
-        }
-    }
-    for (std::size_t index = 1; index + 1 < count; ++index) {
-        if (positions[index]) {
-            continue;
-        }
-        std::size_t next = index + 1;
-        while (!positions[next]) {
-            ++next;
-        }
-        const float from = positions[index - 1].value();
-        const float step = (*positions[next] - from) / static_cast<float>(next - index + 1);
-        for (std::size_t fill = index; fill < next; ++fill) {
-            positions[fill] = from + step * static_cast<float>(fill - index + 1);
-        }
-    }
 }
 
 } // namespace tessera::ui::style::detail

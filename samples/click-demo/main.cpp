@@ -18,8 +18,8 @@
 #include "stb_image_write.h"
 #include "tessera/app/behavior_host.hpp"
 #include "tessera/app/window.hpp"
+#include "tessera/foundation/value/typed_value.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
-#include "tessera/ui/style/core/typed_value.hpp"
 
 #include <algorithm>
 #include <cstdint>

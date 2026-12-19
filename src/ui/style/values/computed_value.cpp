@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: MIT
 
 #include "color/color_names.hpp"
-#include "tessera/ui/style/core/parse_counters.hpp"
-#include "tessera/ui/style/core/symbol.hpp"
+#include "tessera/foundation/value/parse_counters.hpp"
+#include "tessera/foundation/value/symbol.hpp"
+#include "tessera/foundation/value/typed_print.hpp"
+#include "tessera/foundation/value/typed_tables.hpp"
+#include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/query/viewport_units.hpp"
+#include "tessera/ui/style/values/aggregate_parse.hpp"
 #include "tessera/ui/style/values/typed_parse.hpp"
-#include "tessera/ui/style/values/typed_tables.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -273,28 +276,6 @@ bool assign_number_suffix(ComputedValue& value, float number, std::string_view s
 
 } // namespace
 
-float ComputedValue::as_float() const noexcept {
-    float value = 0.0f;
-    std::memcpy(&value, &payload, sizeof(value));
-    return value;
-}
-
-std::uint32_t KeywordTable::intern(std::string_view keyword) {
-    std::string key = lower(keyword);
-    const auto found = index_.find(key);
-    if (found != index_.end()) {
-        return found->second;
-    }
-    const auto index = static_cast<std::uint32_t>(keywords_.size());
-    keywords_.push_back(key);
-    index_.emplace(std::move(key), index);
-    return index;
-}
-
-std::string_view KeywordTable::text(std::uint32_t index) const {
-    return index < keywords_.size() ? std::string_view(keywords_[index]) : std::string_view{};
-}
-
 namespace {
 
 // Grid line/track grammars are open-ended token lists (`2 / span 3`, `[a] 100px [b]`): a bare
@@ -340,7 +321,7 @@ std::optional<ComputedValue> parse_typed_value_impl(PropertyId property, std::st
     if (const AggregateKind kind = aggregate_kind_for(property); kind != AggregateKind::None) {
         if (!is_css_wide_keyword(lowered_text) && lowered_text != "none" &&
             !holds_deferred_color_call(lowered_text)) {
-            if (const auto index = tables.aggregates.parse_and_intern(kind, text, count)) {
+            if (const auto index = parse_and_intern(tables.aggregates, kind, text, count)) {
                 value.tag = inline_values ? ValueTag::InlineRef : ValueTag::Ref;
                 value.payload = *index;
                 return value;
@@ -407,14 +388,17 @@ std::optional<ComputedValue> parse_typed_value_impl(PropertyId property, std::st
 
 std::optional<ComputedValue> parse_typed_value(PropertyId property, std::string_view text,
                                                TypedTables& tables) {
+    detail::ensure_text_parsers_installed();
     return parse_typed_value_impl(property, text, tables, true, false);
 }
 
 std::optional<ComputedValue> parse_inline_typed_value(PropertyId property, std::string_view text) {
+    detail::ensure_text_parsers_installed();
     return parse_typed_value_impl(property, text, inline_typed_tables(), true, true);
 }
 
 std::optional<ComputedValue> parse_typed_token_value(std::string_view text, TypedTables& tables) {
+    detail::ensure_text_parsers_installed();
     while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front())) != 0) {
         text.remove_prefix(1);
     }

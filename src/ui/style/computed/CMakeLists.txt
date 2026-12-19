@@ -23,4 +23,4 @@ target_include_directories(tessera_style_computed
     PUBLIC ${PROJECT_SOURCE_DIR}/include
     PRIVATE ${PROJECT_SOURCE_DIR}/src/ui/style)
 target_compile_features(tessera_style_computed PUBLIC cxx_std_23)
-target_link_libraries(tessera_style_computed PUBLIC tessera_style_values tessera_style_layout)
+target_link_libraries(tessera_style_computed PUBLIC tessera_value tessera_style_layout tessera_scene)

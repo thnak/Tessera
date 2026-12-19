@@ -5,9 +5,9 @@
 // holds the style-derived facts and was at the file-size limit.
 
 #include "paint_properties.hpp"
+#include "tessera/foundation/value/sampled_paint_values.hpp"
+#include "tessera/foundation/value/value_codec.hpp"
 #include "tessera/ui/paint/clip_path.hpp"
-#include "tessera/ui/style/text/text_readers.hpp"
-#include "tessera/ui/style/values/sampled_paint_values.hpp"
 
 #include <cmath>
 #include <utility>

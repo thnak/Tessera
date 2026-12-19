@@ -5,12 +5,12 @@
 // for the Studio/devtools text path (and the legacy text reader), never stored beside it. Also the
 // writers that keep the raw and typed deltas disjoint and drop a write equal to its default.
 
-#include "tessera/ui/style/color/color.hpp"
+#include "tessera/foundation/value/color_value.hpp"
+#include "tessera/foundation/value/symbol.hpp"
+#include "tessera/foundation/value/typed_print.hpp"
+#include "tessera/foundation/value/typed_semantics.hpp"
+#include "tessera/foundation/value/typed_tables.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
-#include "tessera/ui/style/core/symbol.hpp"
-#include "tessera/ui/style/values/typed_parse.hpp"
-#include "tessera/ui/style/values/typed_tables.hpp"
-#include "values/computed_value_internal.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -228,19 +228,6 @@ bool ComputedStyle::contains_normalized(std::string_view normalized) const {
     return id != PropertyId::Count && properties_ != nullptr && find_typed(id).has_value();
 }
 
-void ComputedStyle::set_normalized(std::string_view normalized, std::string value) {
-    if (!is_custom_name(normalized)) {
-        const PropertyId id = property_id(normalized);
-        if (id != PropertyId::Count) {
-            if (const auto parsed = parse_inline_typed_value(id, value)) {
-                write_typed(id, *parsed);
-                return;
-            }
-        }
-    }
-    write_raw(normalized, std::move(value));
-}
-
 void ComputedStyle::write_raw(std::string_view normalized, std::string value) {
     if (is_custom_name(normalized)) {
         // No registry default exists for a custom property, so nothing is redundant; but writing
@@ -417,15 +404,6 @@ void ComputedStyle::erase_all(std::vector<std::string> names) {
     if (custom_present) {
         Entries& mutable_values = mutable_custom();
         std::erase_if(mutable_values, [&](const auto& entry) { return matches(entry.first); });
-    }
-}
-
-void ComputedStyle::merge_missing(const Entries& defaults) {
-    const Entries source = defaults;
-    for (const auto& [name, value] : source) {
-        if (!contains_normalized(name)) {
-            set_normalized(name, value);
-        }
     }
 }
 

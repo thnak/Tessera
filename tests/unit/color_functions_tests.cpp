@@ -7,6 +7,7 @@
 // relative colour with a `from currentColor` origin), and the `color-scheme` property the first
 // one reads.
 
+#include "tessera/foundation/value/color_value.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/properties/cascade.hpp"

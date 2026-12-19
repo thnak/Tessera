@@ -9,13 +9,14 @@
 // height under a taller box.
 
 #include "cpu_paint_sink.hpp"
+#include "tessera/foundation/value/sampled_paint_values.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
-#include "tessera/ui/style/values/sampled_paint_values.hpp"
+#include "tessera/ui/style/values/layer_geometry_parse.hpp"
 
 #include <array>
 #include <cmath>

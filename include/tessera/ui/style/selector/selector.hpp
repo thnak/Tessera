@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "tessera/ui/style/core/symbol.hpp"
+#include "tessera/foundation/value/symbol.hpp"
 
 #include <compare>
 #include <cstddef>

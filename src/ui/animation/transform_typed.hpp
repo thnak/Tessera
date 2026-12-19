@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "tessera/ui/style/values/transform.hpp"
+#include "tessera/foundation/value/transform_types.hpp"
 
 #include <optional>
 #include <string>

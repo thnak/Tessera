@@ -5,8 +5,9 @@
 // that is not a gradient is left to the caller's 50 % switch.
 
 #include "../../src/ui/animation/gradient_interpolation.hpp"
+#include "tessera/foundation/value/gradient.hpp"
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/values/gradient.hpp"
+#include "tessera/ui/style/values/gradient_parse.hpp"
 
 #include <cmath>
 #include <string>

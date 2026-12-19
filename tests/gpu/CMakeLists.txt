@@ -102,7 +102,7 @@ tessera_add_test_executable(sampled_target_tests TEST sampled_target
 # without a glass node keeps its single-pass stream. Runs everywhere.
 add_executable(glass_paint_null_tests
     batched2d/glass_paint_null_tests.cpp)
-target_link_libraries(glass_paint_null_tests PRIVATE
+target_link_libraries(glass_paint_null_tests PRIVATE tessera_style_assign
     tessera_gpu tessera_paint tessera_rhi_null)
 add_test(NAME glass_paint_null COMMAND glass_paint_null_tests)
 
@@ -156,7 +156,7 @@ tessera_add_test_executable(layer_filter_null_tests TEST layer_filter_null
 # region copy or resample of it), unlike glass. Counters before/after on a filter-only scene.
 add_executable(filter_frame_target_tests
     batched2d/filter_frame_target_tests.cpp)
-target_link_libraries(filter_frame_target_tests PRIVATE
+target_link_libraries(filter_frame_target_tests PRIVATE tessera_style_assign
     tessera_gpu tessera_paint tessera_rhi_null)
 add_test(NAME filter_frame_target COMMAND filter_frame_target_tests)
 
@@ -311,7 +311,7 @@ tessera_embed_assets(texture_batch_measure
     MANIFEST ${PROJECT_SOURCE_DIR}/tests/fixtures/assets/images.manifest
     NAMESPACE tessera::test::texture_batch_measure::fixtures
     STEM texture_batch_measure)
-target_link_libraries(texture_batch_measure PRIVATE
+target_link_libraries(texture_batch_measure PRIVATE tessera_style_assign
     tessera_gpu tessera_paint tessera_text_render tessera_image tessera_asset_image
     tessera_rhi_null)
 if (TARGET tessera_rhi_vulkan)
@@ -438,7 +438,7 @@ target_include_directories(cpu_wide_golden_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/tools/poc/batched2d)
 target_compile_definitions(cpu_wide_golden_tests PRIVATE
     TESSERA_CPU_WIDE_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/cpu_wide")
-target_link_libraries(cpu_wide_golden_tests PRIVATE
+target_link_libraries(cpu_wide_golden_tests PRIVATE tessera_style_assign
     tessera_paint
     tessera_software
     tessera_golden
@@ -477,7 +477,7 @@ add_executable(cpu_layer_sink_tests
     cpu_layer_sink_tests.cpp)
 target_include_directories(cpu_layer_sink_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/tools/poc/batched2d)
-target_link_libraries(cpu_layer_sink_tests PRIVATE
+target_link_libraries(cpu_layer_sink_tests PRIVATE tessera_style_assign
     tessera_paint
     tessera_software)
 add_test(NAME cpu_layer_sink COMMAND cpu_layer_sink_tests)
@@ -488,7 +488,7 @@ add_executable(cpu_color_filter_tests
 target_include_directories(cpu_color_filter_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/tools/poc/batched2d
     ${PROJECT_SOURCE_DIR}/tests/fixtures)
-target_link_libraries(cpu_color_filter_tests PRIVATE
+target_link_libraries(cpu_color_filter_tests PRIVATE tessera_style_assign
     tessera_paint
     tessera_software)
 add_test(NAME cpu_color_filter COMMAND cpu_color_filter_tests)
@@ -619,7 +619,7 @@ if (TARGET tessera_rhi_vulkan)
     # renderer's Gaussian quad and through the paint pass for both the sharp and the blurred path.
     add_executable(shadow_clip_gpu_tests
         batched2d/shadow_clip_gpu_tests.cpp)
-    target_link_libraries(shadow_clip_gpu_tests PRIVATE
+    target_link_libraries(shadow_clip_gpu_tests PRIVATE tessera_style_assign
         tessera_gpu tessera_paint tessera_rhi_vulkan)
     add_test(NAME shadow_clip_gpu COMMAND shadow_clip_gpu_tests)
     set_tests_properties(shadow_clip_gpu PROPERTIES
@@ -632,7 +632,7 @@ if (TARGET tessera_rhi_vulkan)
     add_executable(inset_shadow_gpu_tests
         batched2d/inset_shadow_gpu_tests.cpp)
     target_include_directories(inset_shadow_gpu_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/batched2d)
-    target_link_libraries(inset_shadow_gpu_tests PRIVATE tessera_gpu tessera_paint tessera_rhi_vulkan)
+    target_link_libraries(inset_shadow_gpu_tests PRIVATE tessera_style_assign tessera_gpu tessera_paint tessera_rhi_vulkan)
     add_test(NAME inset_shadow_gpu COMMAND inset_shadow_gpu_tests)
     set_tests_properties(inset_shadow_gpu PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped"
@@ -849,7 +849,7 @@ if (TARGET tessera_rhi_vulkan)
     # validation-clean.
     add_executable(glass_paint_gpu_tests
         batched2d/glass_paint_gpu_tests.cpp)
-    target_link_libraries(glass_paint_gpu_tests PRIVATE
+    target_link_libraries(glass_paint_gpu_tests PRIVATE tessera_style_assign
         tessera_gpu tessera_paint tessera_rhi_vulkan)
     add_test(NAME glass_paint_gpu COMMAND glass_paint_gpu_tests)
     set_tests_properties(glass_paint_gpu PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
@@ -859,7 +859,7 @@ if (TARGET tessera_rhi_vulkan)
     # scissor bounds, validation-clean. Skips without a Vulkan device.
     add_executable(layer_gpu_tests
         batched2d/layer_gpu_tests.cpp)
-    target_link_libraries(layer_gpu_tests PRIVATE tessera_gpu tessera_paint tessera_rhi_vulkan)
+    target_link_libraries(layer_gpu_tests PRIVATE tessera_style_assign tessera_gpu tessera_paint tessera_rhi_vulkan)
     add_test(NAME layer_gpu COMMAND layer_gpu_tests)
     set_tests_properties(layer_gpu PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
 
@@ -869,7 +869,7 @@ if (TARGET tessera_rhi_vulkan)
     # sampled target, RHI 1.27).
     add_executable(layer_blend_gpu_tests
         batched2d/layer_blend_gpu_tests.cpp)
-    target_link_libraries(layer_blend_gpu_tests PRIVATE tessera_gpu tessera_paint tessera_rhi_vulkan)
+    target_link_libraries(layer_blend_gpu_tests PRIVATE tessera_style_assign tessera_gpu tessera_paint tessera_rhi_vulkan)
     add_test(NAME layer_blend_gpu COMMAND layer_blend_gpu_tests)
     set_tests_properties(layer_blend_gpu PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
 
@@ -878,7 +878,7 @@ if (TARGET tessera_rhi_vulkan)
     # validation-clean. Skips without a Vulkan device.
     add_executable(layer_mask_gpu_tests
         batched2d/layer_mask_gpu_tests.cpp)
-    target_link_libraries(layer_mask_gpu_tests PRIVATE tessera_gpu tessera_paint tessera_rhi_vulkan)
+    target_link_libraries(layer_mask_gpu_tests PRIVATE tessera_style_assign tessera_gpu tessera_paint tessera_rhi_vulkan)
     add_test(NAME layer_mask_gpu COMMAND layer_mask_gpu_tests)
     set_tests_properties(layer_mask_gpu PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
     # `mask-composite` (issue #617, RHI 1.21) on a real device: subtract, intersect and exclude of a
@@ -894,7 +894,7 @@ if (TARGET tessera_rhi_vulkan)
     # without a Vulkan device.
     add_executable(layer_retain_gpu_tests
         batched2d/layer_retain_gpu_tests.cpp)
-    target_link_libraries(layer_retain_gpu_tests PRIVATE tessera_gpu tessera_paint tessera_rhi_vulkan)
+    target_link_libraries(layer_retain_gpu_tests PRIVATE tessera_style_assign tessera_gpu tessera_paint tessera_rhi_vulkan)
     add_test(NAME layer_retain_gpu COMMAND layer_retain_gpu_tests)
     set_tests_properties(layer_retain_gpu PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
     # Generic layer promotion (issue #1014) on a real device: a promoted frame is byte-identical to the
@@ -902,20 +902,20 @@ if (TARGET tessera_rhi_vulkan)
     # the node turns dirty. Skips without a Vulkan device.
     add_executable(layer_promotion_gpu_tests
         batched2d/layer_promotion_gpu_tests.cpp)
-    target_link_libraries(layer_promotion_gpu_tests PRIVATE tessera_gpu tessera_paint tessera_rhi_vulkan)
+    target_link_libraries(layer_promotion_gpu_tests PRIVATE tessera_style_assign tessera_gpu tessera_paint tessera_rhi_vulkan)
     add_test(NAME layer_promotion_gpu COMMAND layer_promotion_gpu_tests)
     set_tests_properties(layer_promotion_gpu PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
     # Frame cost of retained layers, retained vs uncached on the null backend and Vulkan. A tool for the
     # measurements in docs/design/gpu/offscreen-layers-retention.md, not a test.
     add_executable(layer_retain_bench
         batched2d/layer_retain_bench.cpp)
-    target_link_libraries(layer_retain_bench PRIVATE tessera_gpu tessera_paint tessera_rhi_null
+    target_link_libraries(layer_retain_bench PRIVATE tessera_style_assign tessera_gpu tessera_paint tessera_rhi_null
                           tessera_rhi_vulkan)
     # ADR-083 phase-0 measurement: full vs partial redraw and the composite copies on a real device.
     # A tool, not a test.
     add_executable(frame_target_measure
         batched2d/frame_target_measure.cpp)
-    target_link_libraries(frame_target_measure PRIVATE tessera_gpu tessera_paint tessera_rhi_vulkan)
+    target_link_libraries(frame_target_measure PRIVATE tessera_style_assign tessera_gpu tessera_paint tessera_rhi_vulkan)
     # Per-fragment gradients (ADR-076) on a real device: every kind against the CPU twin, the ramp
     # rules, transforms, clips, one-draw batching, the table limit and frames in flight. Skips
     # without a Vulkan device.
@@ -930,14 +930,14 @@ if (TARGET tessera_rhi_vulkan)
     add_executable(gradient_chromium_gpu_tests
         batched2d/gradient_chromium_gpu_tests.cpp)
     target_include_directories(gradient_chromium_gpu_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/batched2d)
-    target_link_libraries(gradient_chromium_gpu_tests PRIVATE tessera_gpu tessera_paint tessera_rhi_vulkan)
+    target_link_libraries(gradient_chromium_gpu_tests PRIVATE tessera_style_assign tessera_gpu tessera_paint tessera_rhi_vulkan)
     add_test(NAME gradient_chromium_gpu COMMAND gradient_chromium_gpu_tests)
     set_tests_properties(gradient_chromium_gpu PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
     # Layer filters (issue #617): blur() and drop-shadow() pixels against the analytic Gaussian,
     # the filter-before-mask order, the paint path, the fallbacks. Skips without a Vulkan device.
     add_executable(layer_filter_gpu_tests
         batched2d/layer_filter_gpu_tests.cpp)
-    target_link_libraries(layer_filter_gpu_tests PRIVATE tessera_gpu tessera_paint tessera_rhi_vulkan)
+    target_link_libraries(layer_filter_gpu_tests PRIVATE tessera_style_assign tessera_gpu tessera_paint tessera_rhi_vulkan)
     add_test(NAME layer_filter_gpu COMMAND layer_filter_gpu_tests)
     set_tests_properties(layer_filter_gpu PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
 
@@ -946,7 +946,7 @@ if (TARGET tessera_rhi_vulkan)
         batched2d/layer_color_filter_gpu_tests.cpp)
     target_include_directories(layer_color_filter_gpu_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/fixtures)
-    target_link_libraries(layer_color_filter_gpu_tests PRIVATE tessera_gpu tessera_paint tessera_rhi_vulkan)
+    target_link_libraries(layer_color_filter_gpu_tests PRIVATE tessera_style_assign tessera_style_values tessera_gpu tessera_paint tessera_rhi_vulkan)
     add_test(NAME layer_color_filter_gpu COMMAND layer_color_filter_gpu_tests)
     set_tests_properties(layer_color_filter_gpu PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
     # The offscreen layer pool on a real device (issue #617, offscreen-layers.md section 5e): six and
@@ -989,7 +989,7 @@ if (TARGET tessera_rhi_vulkan)
         ${PROJECT_SOURCE_DIR}/tools/poc/batched2d)
     target_compile_definitions(layer_mask_golden_tests PRIVATE
         TESSERA_MASK_GOLDEN_PATH="${PROJECT_SOURCE_DIR}/tests/golden/gpu/mask_image.png")
-    target_link_libraries(layer_mask_golden_tests PRIVATE
+    target_link_libraries(layer_mask_golden_tests PRIVATE tessera_style_assign
         tessera_gpu tessera_paint tessera_software tessera_harness_image tessera_rhi_vulkan)
     if (UNIX)
         find_file(TESSERA_MASK_LAVAPIPE_ICD
@@ -1016,7 +1016,7 @@ if (TARGET tessera_rhi_vulkan)
         ${PROJECT_SOURCE_DIR}/tools/poc/batched2d)
     target_compile_definitions(layer_blend_golden_tests PRIVATE
         TESSERA_BLEND_GOLDEN_PATH="${PROJECT_SOURCE_DIR}/tests/golden/gpu/mix_blend.png")
-    target_link_libraries(layer_blend_golden_tests PRIVATE
+    target_link_libraries(layer_blend_golden_tests PRIVATE tessera_style_assign
         tessera_gpu tessera_paint tessera_software tessera_harness_image tessera_rhi_vulkan)
     if (UNIX)
         find_file(TESSERA_BLEND_LAVAPIPE_ICD
@@ -1089,7 +1089,7 @@ if (TARGET tessera_rhi_vulkan)
     target_include_directories(rounded_twin_gpu_tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
         ${PROJECT_SOURCE_DIR}/tools/poc/batched2d)
-    target_link_libraries(rounded_twin_gpu_tests PRIVATE
+    target_link_libraries(rounded_twin_gpu_tests PRIVATE tessera_style_assign
         tessera_gpu tessera_paint tessera_software tessera_rhi_vulkan)
     add_test(NAME rounded_twin_gpu COMMAND rounded_twin_gpu_tests)
     set_tests_properties(rounded_twin_gpu PROPERTIES
@@ -1111,7 +1111,7 @@ if (TARGET tessera_rhi_vulkan)
 
     add_executable(paint_text_gpu_tests
         text/paint_text_tests.cpp)
-    target_link_libraries(paint_text_gpu_tests PRIVATE
+    target_link_libraries(paint_text_gpu_tests PRIVATE tessera_style_assign
         tessera_paint tessera_text_render tessera_gpu tessera_rhi_vulkan)
     add_test(NAME paint_text_gpu COMMAND paint_text_gpu_tests "${TESSERA_FONT_FIXTURE}")
     set_tests_properties(paint_text_gpu PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
@@ -1119,7 +1119,7 @@ if (TARGET tessera_rhi_vulkan)
         paint_gradient_tests.cpp)
     target_include_directories(paint_gradient_gpu_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tools/poc/batched2d)
-    target_link_libraries(paint_gradient_gpu_tests PRIVATE
+    target_link_libraries(paint_gradient_gpu_tests PRIVATE tessera_style_assign
         tessera_paint tessera_text_render tessera_gpu tessera_rhi_vulkan tessera_software)
     add_test(NAME paint_gradient_gpu COMMAND paint_gradient_gpu_tests)
     set_tests_properties(paint_gradient_gpu PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
@@ -1133,7 +1133,7 @@ if (TARGET tessera_rhi_vulkan)
 
     add_executable(paint_bidi_gpu_tests
         text/paint_bidi_tests.cpp)
-    target_link_libraries(paint_bidi_gpu_tests PRIVATE
+    target_link_libraries(paint_bidi_gpu_tests PRIVATE tessera_style_assign
         tessera_paint tessera_text_render tessera_gpu tessera_rhi_vulkan)
     add_test(NAME paint_bidi_gpu
         COMMAND paint_bidi_gpu_tests "${TESSERA_BIDI_FONT_FIXTURE}")
@@ -1150,7 +1150,7 @@ if (TARGET tessera_rhi_vulkan)
 
     add_executable(damage_min_tests
         batched2d/damage_min_tests.cpp)
-    target_link_libraries(damage_min_tests PRIVATE
+    target_link_libraries(damage_min_tests PRIVATE tessera_style_assign
         tessera_gpu tessera_paint tessera_rhi_vulkan)
     add_test(NAME damage_min COMMAND damage_min_tests)
     set_tests_properties(damage_min PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")

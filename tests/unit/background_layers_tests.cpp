@@ -7,11 +7,12 @@
 // is painted first and the FIRST layer ends up on top. V1 implements `linear-gradient()` layers and
 // `none`; a `url()` layer is out of scope and is rejected with a diagnostic.
 
+#include "tessera/foundation/value/background_layers.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
-#include "tessera/ui/style/values/background_layers.hpp"
+#include "tessera/ui/style/values/background_layers_parse.hpp"
 
 #include <cmath>
 #include <map>

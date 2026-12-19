@@ -2,9 +2,9 @@
 
 #pragma once
 
+#include "tessera/foundation/value/background_layers.hpp"
 #include "tessera/ui/paint/background_layer_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
-#include "tessera/ui/style/values/background_layers.hpp"
 
 #include <optional>
 

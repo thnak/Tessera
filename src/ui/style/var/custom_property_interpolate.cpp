@@ -7,6 +7,7 @@
 
 #include "property_syntax.hpp"
 #include "tessera/detail/text_util.hpp"
+#include "tessera/foundation/value/color_value.hpp"
 #include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/var/property_registration.hpp"
 

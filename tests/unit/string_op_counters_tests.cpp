@@ -5,11 +5,11 @@
 // repeated lookup increments nothing, reads of existing kinds increment nothing, and a reset clears
 // every row. Without the counters compiled in (TESSERA_STRING_OP_COUNTERS=OFF) the reads are 0.
 
+#include "tessera/foundation/value/class_list.hpp"
+#include "tessera/foundation/value/string_op_counters.hpp"
+#include "tessera/foundation/value/symbol.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/element_kind.hpp"
-#include "tessera/ui/style/core/class_list.hpp"
-#include "tessera/ui/style/core/string_op_counters.hpp"
-#include "tessera/ui/style/core/symbol.hpp"
 
 #include <cstdint>
 

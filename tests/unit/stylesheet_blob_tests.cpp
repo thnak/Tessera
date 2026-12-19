@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/foundation/value/aggregate_values.hpp"
+#include "tessera/foundation/value/color_value.hpp"
+#include "tessera/foundation/value/parse_counters.hpp"
+#include "tessera/foundation/value/typed_tables.hpp"
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/color/color.hpp"
-#include "tessera/ui/style/core/parse_counters.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 #include "tessera/ui/style/stylesheet/stylesheet_blob.hpp"
-#include "tessera/ui/style/values/aggregate_values.hpp"
-#include "tessera/ui/style/values/typed_tables.hpp"
 
 #include <cstdint>
 #include <span>

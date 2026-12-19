@@ -3,8 +3,8 @@
 // The special members of `TypedTablesBox` (prepared_stylesheet.hpp): out of line so the header does
 // not need the complete `TypedTables`.
 
+#include "tessera/foundation/value/typed_tables.hpp"
 #include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
-#include "tessera/ui/style/values/typed_tables.hpp"
 
 #include <memory>
 

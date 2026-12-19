@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/detail/text_util.hpp"
+#include "tessera/foundation/value/color_value.hpp"
+#include "tessera/foundation/value/svg_paint_values.hpp"
 #include "tessera/ui/style/color/color.hpp"
-#include "tessera/ui/style/values/svg_paint_values.hpp"
+#include "tessera/ui/style/values/svg_paint_parse.hpp"
 
 #include <charconv>
 #include <cmath>
@@ -49,49 +51,6 @@ bool is_svg_paint_color(std::string_view text) {
         return true;
     }
     return parse_color(text).ok;
-}
-
-std::optional<float> parse_stroke_width(std::string_view text) {
-    std::string token = lower(trim(text));
-    if (token.empty()) {
-        return std::nullopt;
-    }
-    if (token.front() == '+') {
-        token.erase(token.begin());
-    }
-    if (token.empty()) {
-        return std::nullopt;
-    }
-    double parsed = 0.0;
-    const char* const first = token.data();
-    const auto result = std::from_chars(first, first + token.size(), parsed);
-    if (result.ec != std::errc{} || !std::isfinite(parsed)) {
-        return std::nullopt;
-    }
-    const std::size_t used = static_cast<std::size_t>(result.ptr - first);
-    const std::string_view suffix(token.data() + used, token.size() - used);
-    if (!suffix.empty() && suffix != "px") {
-        return std::nullopt;
-    }
-    const float value = static_cast<float>(parsed);
-    if (!std::isfinite(value) || value < 0.0f) {
-        return std::nullopt;
-    }
-    return value;
-}
-
-std::optional<SvgStrokeLineCap> parse_stroke_linecap(std::string_view text) {
-    const std::string token = lower(trim(text));
-    if (token == "butt") {
-        return SvgStrokeLineCap::butt;
-    }
-    if (token == "round") {
-        return SvgStrokeLineCap::round;
-    }
-    if (token == "square") {
-        return SvgStrokeLineCap::square;
-    }
-    return std::nullopt;
 }
 
 bool svg_paint_value_valid(std::string_view property, std::string_view value) {

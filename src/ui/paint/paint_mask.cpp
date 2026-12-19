@@ -8,14 +8,14 @@
 #include "paint_mask.hpp"
 #include "paint_mask_tiles.hpp"
 #include "paint_properties.hpp"
+#include "tessera/foundation/value/background_layers.hpp"
+#include "tessera/foundation/value/gradient.hpp"
+#include "tessera/foundation/value/mask_layers.hpp"
+#include "tessera/foundation/value/sampled_paint_values.hpp"
+#include "tessera/foundation/value/value_codec.hpp"
 #include "tessera/rendering/gpu/mask_composite.hpp"
 #include "tessera/ui/paint/background_layer_cache.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/text/text_readers.hpp"
-#include "tessera/ui/style/values/background_layers.hpp"
-#include "tessera/ui/style/values/gradient.hpp"
-#include "tessera/ui/style/values/mask_layers.hpp"
-#include "tessera/ui/style/values/sampled_paint_values.hpp"
 
 #include <algorithm>
 #include <array>

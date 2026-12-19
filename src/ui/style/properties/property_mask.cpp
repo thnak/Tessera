@@ -3,9 +3,11 @@
 #include "property_background.hpp"
 #include "property_mask.hpp"
 #include "tessera/detail/text_util.hpp"
-#include "tessera/ui/style/values/background_layers.hpp"
-#include "tessera/ui/style/values/gradient.hpp"
-#include "tessera/ui/style/values/mask_layers.hpp"
+#include "tessera/foundation/value/background_layers.hpp"
+#include "tessera/foundation/value/gradient.hpp"
+#include "tessera/foundation/value/mask_layers.hpp"
+#include "tessera/ui/style/values/gradient_parse.hpp"
+#include "tessera/ui/style/values/mask_parse.hpp"
 
 #include <string>
 #include <string_view>

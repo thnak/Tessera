@@ -8,12 +8,12 @@
 // list would put it, the extent of the list is preserved, and every fallback realizes every row.
 
 #include "Feed.hpp"
+#include "tessera/foundation/value/typed_value.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
-#include "tessera/ui/style/core/typed_value.hpp"
 #include "tessera/ui/style/selector/pseudo_state.hpp"
 
 #include <algorithm>

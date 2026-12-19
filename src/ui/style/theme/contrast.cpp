@@ -4,6 +4,7 @@
 // generator solves against the same table the checker lints with, so a role cannot be generated
 // against one floor and reported against another.
 
+#include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/color/color_oklch.hpp"
 #include "tessera/ui/style/theme/contrast.hpp"
 #include "tessera/ui/style/theme/theme_asset.hpp"

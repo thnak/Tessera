@@ -5,11 +5,11 @@
 // `resize`, `appearance`, `object-fit`, `object-position`, `touch-action`, `anchor-name` and
 // `position-anchor`. Grammar, expansion, inheritance and `@supports` all answer from one validator.
 
+#include "tessera/foundation/value/outline_values.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/properties/cascade.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
 #include "tessera/ui/style/properties/supports.hpp"
-#include "tessera/ui/style/values/outline_values.hpp"
 
 #include <string>
 

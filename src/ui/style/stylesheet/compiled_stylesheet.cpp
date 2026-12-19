@@ -3,8 +3,8 @@
 #include "scope_resolve.hpp"
 #include "selector/selector_locality.hpp"
 #include "selector/selector_text.hpp"
+#include "tessera/foundation/value/typed_tables.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
-#include "tessera/ui/style/values/typed_tables.hpp"
 #include "values/typed_tables_internal.hpp"
 
 #include <algorithm>

@@ -4,8 +4,8 @@
 // letter (no lock, no hash); any other name goes through a mutex-guarded table that never frees, so
 // a returned view stays valid, and whose published prefix is read without the lock.
 
+#include "tessera/foundation/value/string_op_counters.hpp"
 #include "tessera/ui/scene/element_kind.hpp"
-#include "tessera/ui/style/core/string_op_counters.hpp"
 
 #include <algorithm>
 #include <array>

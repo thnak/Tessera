@@ -2,6 +2,7 @@
 
 #include "builder_internal.hpp"
 #include "tessera/diagnostics/trace.hpp"
+#include "tessera/foundation/value/color_value.hpp"
 #include "tessera/stage/builder.hpp"
 #include "tessera/ui/style/color/color.hpp"
 #include "tier0_mesh.hpp"

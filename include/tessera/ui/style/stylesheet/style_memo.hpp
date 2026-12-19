@@ -2,8 +2,8 @@
 
 #pragma once
 
+#include "tessera/foundation/value/stable_vector.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
-#include "tessera/ui/style/core/stable_vector.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
 #include <cstddef>

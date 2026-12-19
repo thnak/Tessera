@@ -10,13 +10,14 @@ add_library(tessera_style_text STATIC
     list_style.cpp
     counters.cpp
     font_variant.cpp
-    font_feature_values.cpp
-    font_variant_alternates.cpp
     text_readers.cpp
+    font_feature_values.cpp
+    font_feature_values_parse.cpp
+    font_variant_alternates.cpp
     text_flow_values.cpp)
 
 target_include_directories(tessera_style_text
     PUBLIC ${PROJECT_SOURCE_DIR}/include
     PRIVATE ${PROJECT_SOURCE_DIR}/src/ui/style)
 target_compile_features(tessera_style_text PUBLIC cxx_std_23)
-target_link_libraries(tessera_style_text PUBLIC tessera_style_values)
+target_link_libraries(tessera_style_text PUBLIC tessera_value tessera_style_query)

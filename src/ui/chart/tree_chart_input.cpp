@@ -2,10 +2,10 @@
 //
 // TreeChart view (pan, zoom, fit, reveal), keyboard navigation and hit testing (tree_chart.hpp).
 
+#include "tessera/foundation/value/typed_value.hpp"
 #include "tessera/ui/chart/tree_chart.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/focus.hpp"
-#include "tessera/ui/style/core/typed_value.hpp"
 
 #include <algorithm>
 #include <cmath>

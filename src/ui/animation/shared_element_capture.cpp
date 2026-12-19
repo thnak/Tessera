@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/foundation/value/typed_print.hpp"
 #include "tessera/ui/animation/shared_element.hpp"
 #include "tessera/ui/scene/element_kind.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
-#include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <algorithm>
 #include <cctype>

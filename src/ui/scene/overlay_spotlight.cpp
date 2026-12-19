@@ -5,8 +5,8 @@
 // the host's own layer subtrees.
 
 #include "overlay_entry.hpp"
+#include "tessera/foundation/value/typed_print.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <string_view>
 

@@ -12,7 +12,7 @@
 
 // Build-time names of a component (ADR-086, ADR-120): the literal `className` lists and `id`
 // symbols its build() writes, as constants, plus the constexpr tables that let the process registry
-// resolve them (include/tessera/ui/style/core/static_names.hpp).
+// resolve them (include/tessera/foundation/value/static_names.hpp).
 namespace tessera::compiler::codegen::internal {
 
 struct StaticNames {

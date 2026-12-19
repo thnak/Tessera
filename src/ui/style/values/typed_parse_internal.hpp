@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "tessera/ui/style/values/typed_tables.hpp"
+#include "tessera/foundation/value/typed_tables.hpp"
 
 #include <optional>
 #include <string_view>

@@ -1403,7 +1403,7 @@ if (TESSERA_BUILD_TESTS)
                     TEST codegen_canvas_tsx_runtime
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_canvas_tsx_runtime_tests.cpp
                             ${_tessera_canvas_tsx_dir}/CanvasPage.g.hpp
-                    LIBS tessera_canvas tessera_paint tessera_scene tessera_runtime
+                    LIBS tessera_style_assign tessera_canvas tessera_paint tessera_scene tessera_runtime
                     INCLUDES ${_tessera_canvas_tsx_dir} ${_tessera_codegen_base_dev_dir}/canvas_tsx ${PROJECT_SOURCE_DIR}/tests/unit
                     FEATURES cxx_std_23)
                 # Issue #1432 slice 6: the CustomElement TSX path end to end - a page with
@@ -3161,7 +3161,7 @@ if (TESSERA_BUILD_TESTS)
                 ${_tessera_codegen_base_fixture_dir}/vicon)
         # The generated base and asset bundle are written by the fixture tool's custom command.
         add_dependencies(codegen_vector_paint_golden_tests codegen_base_fixtures_compile)
-        target_link_libraries(codegen_vector_paint_golden_tests PRIVATE
+        target_link_libraries(codegen_vector_paint_golden_tests PRIVATE tessera_style_assign
             tessera_paint
             tessera_scene
             tessera_software

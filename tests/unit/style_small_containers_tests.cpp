@@ -5,9 +5,9 @@
 // promises the callers rely on: an `InlineList` is one contiguous range whether or not it spilled,
 // and a `StableVector` element never moves once appended.
 
+#include "tessera/foundation/value/inline_list.hpp"
+#include "tessera/foundation/value/stable_vector.hpp"
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/core/inline_list.hpp"
-#include "tessera/ui/style/core/stable_vector.hpp"
 
 #include <string_view>
 #include <vector>

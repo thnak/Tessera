@@ -3,8 +3,7 @@
 #include "paint_frame.hpp"
 #include "paint_outline.hpp"
 #include "paint_properties.hpp"
-#include "tessera/ui/style/text/text_readers.hpp"
-#include "tessera/ui/style/values/outline_values.hpp"
+#include "tessera/foundation/value/value_codec.hpp"
 
 #include <algorithm>
 #include <optional>

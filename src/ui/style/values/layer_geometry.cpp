@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/detail/text_util.hpp"
-#include "tessera/ui/style/values/layer_geometry.hpp"
+#include "tessera/foundation/value/layer_geometry.hpp"
+#include "tessera/ui/style/values/layer_geometry_parse.hpp"
 
 #include <array>
 #include <charconv>
@@ -300,20 +301,6 @@ std::optional<LayerPositionList> parse_layer_position_list(std::string_view text
 std::optional<LayerRepeatList> parse_layer_repeat_list(std::string_view text) {
     return parse_list<LayerRepeat>(
         text, [](std::string_view entry) { return parse_layer_repeat(entry); });
-}
-
-bool is_initial_layer_size(const LayerSize& size) noexcept {
-    return !size.cover && !size.contain && size.width.kind == LayerLength::Kind::Auto &&
-           size.height.kind == LayerLength::Kind::Auto;
-}
-
-bool is_initial_layer_position(const LayerPosition& position) noexcept {
-    return position.x.fraction == 0.0f && position.x.px == 0.0f && position.y.fraction == 0.0f &&
-           position.y.px == 0.0f;
-}
-
-bool is_initial_layer_repeat(const LayerRepeat& repeat) noexcept {
-    return repeat.x == LayerRepeatKind::Repeat && repeat.y == LayerRepeatKind::Repeat;
 }
 
 } // namespace tessera::ui::style

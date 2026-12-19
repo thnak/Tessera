@@ -4,9 +4,9 @@
 // it replaced. These pin the one distinction callers rely on (absent is not empty) and the
 // pointer-like surface the call sites use.
 
+#include "tessera/foundation/value/style_value.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
-#include "tessera/ui/style/core/style_value.hpp"
 
 #include <string>
 #include <string_view>

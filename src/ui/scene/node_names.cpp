@@ -3,9 +3,9 @@
 // The text overloads of `NodeNames`: they intern into the process-wide symbol and class-list
 // tables, which node_identity.hpp deliberately does not include.
 
+#include "tessera/foundation/value/class_list.hpp"
+#include "tessera/foundation/value/symbol.hpp"
 #include "tessera/ui/scene/node_identity.hpp"
-#include "tessera/ui/style/core/class_list.hpp"
-#include "tessera/ui/style/core/symbol.hpp"
 
 #include <string_view>
 

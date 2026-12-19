@@ -5,10 +5,10 @@
 // update and idle behaviour. The unit half (placement, queue, morph) is live_capsule_tests.
 
 #include "overlay_test_fixture.hpp"
+#include "tessera/foundation/value/typed_print.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/capsule/live_capsule.hpp"
 #include "tessera/ui/capsule/slot_measure.hpp"
-#include "tessera/ui/style/values/typed_parse.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
 #include <memory>

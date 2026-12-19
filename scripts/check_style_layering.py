@@ -21,27 +21,29 @@ import sys
 from pathlib import Path
 
 AREAS = (
-    "core",
     "color",
     "syntax",
     "query",
+    "transform",
     "values",
     "text",
     "layout",
     "var",
     "selector",
     "computed",
+    "assign",
     "properties",
     "stylesheet",
     "theme",
 )
 
-# The scene-side libraries read a computed style and never run the cascade, so they include no header of
-# the producing areas and their own link lines name none of them (the `computed` area is the seam;
+# The scene-side libraries read a computed style and never run the cascade or the value parsers, so
+# they include no header of the producing areas (the cascade, the stylesheet, the themes, the text
+# writers, the value grammars, colour parsing, the tokenizer parser and custom properties) and their own link lines name none of them (the `computed` area is the seam;
 # docs/architecture/style-areas.md). Whatever has to ask a stylesheet for a style links the glue in
 # `src/ui/scene_style`, above both.
 CASCADE_FREE = ("layout", "paint", "text", "accessibility", "scene", "style_apply")
-CASCADE_AREAS = ("properties", "stylesheet", "theme")
+CASCADE_AREAS = ("properties", "stylesheet", "theme", "assign", "values", "color", "syntax", "var")
 CASCADE_FREE_TARGETS = tuple(f"tessera_{name}" for name in CASCADE_FREE)
 _CASCADE_INCLUDE = re.compile(
     r'^\s*#\s*include\s*[<"]tessera/ui/style/(' + "|".join(CASCADE_AREAS) + r')/', re.MULTILINE

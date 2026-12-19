@@ -5,7 +5,9 @@
 // fallback for hand-built raw styles.
 
 #include "tessera/detail/text_util.hpp"
-#include "tessera/ui/style/values/aggregate_values.hpp"
+#include "tessera/foundation/value/aggregate_values.hpp"
+#include "tessera/ui/style/color/color.hpp"
+#include "tessera/ui/style/values/aggregate_parse.hpp"
 
 #include <cctype>
 #include <cmath>

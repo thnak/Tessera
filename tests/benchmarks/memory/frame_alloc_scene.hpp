@@ -7,11 +7,11 @@
 
 #pragma once
 
+#include "tessera/foundation/value/property_id.hpp"
+#include "tessera/foundation/value/typed_value.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
-#include "tessera/ui/style/core/property_id.hpp"
-#include "tessera/ui/style/core/typed_value.hpp"
 
 #include <cstddef>
 #include <cstdint>

@@ -289,6 +289,7 @@ include(cmake/TesseraWayland.cmake)
 # run or collide with the Tessera package (cmake/tessera_sdk.cmake installs their archives and
 # notices explicitly). Linking targets still build them as dependencies.
 add_subdirectory(third_party EXCLUDE_FROM_ALL)
+add_subdirectory(src/foundation)
 add_subdirectory(src/rendering/rhi)
 add_subdirectory(src/rendering/frame_graph)
 add_subdirectory(src/rendering/memory)

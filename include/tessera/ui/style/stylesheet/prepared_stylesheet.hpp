@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "tessera/ui/style/core/value_fwd.hpp"
+#include "tessera/foundation/value/value_fwd.hpp"
 #include "tessera/ui/style/properties/cascade.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
 #include "tessera/ui/style/query/container_query.hpp"

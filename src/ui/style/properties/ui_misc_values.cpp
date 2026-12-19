@@ -2,8 +2,10 @@
 
 #include "property_outline.hpp"
 #include "tessera/detail/text_util.hpp"
+#include "tessera/foundation/value/color_value.hpp"
+#include "tessera/foundation/value/outline_values.hpp"
 #include "tessera/ui/style/color/color.hpp"
-#include "tessera/ui/style/values/outline_values.hpp"
+#include "tessera/ui/style/values/outline_parse.hpp"
 #include "ui_misc_values.hpp"
 
 #include <algorithm>

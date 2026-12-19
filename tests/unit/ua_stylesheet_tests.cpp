@@ -3,6 +3,7 @@
 // The user-agent stylesheet (issue #602, ADR-063): an unstyled control behaves the way a browser's
 // does, and any author declaration beats it regardless of specificity or order.
 
+#include "tessera/foundation/value/color_value.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"

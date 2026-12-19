@@ -5,9 +5,9 @@
 // typed delta, falling back to the registry's typed initial; inline typed values (ADR-085 slice 7b)
 // index the process-wide inline tables (`ValueTag::Inline*`).
 
+#include "tessera/foundation/value/symbol.hpp"
+#include "tessera/foundation/value/typed_tables.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
-#include "tessera/ui/style/core/symbol.hpp"
-#include "tessera/ui/style/values/typed_tables.hpp"
 
 #include <algorithm>
 #include <optional>

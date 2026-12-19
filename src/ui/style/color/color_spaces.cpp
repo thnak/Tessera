@@ -5,6 +5,7 @@
 #include "color_spaces.hpp"
 #include "color_spaces_internal.hpp"
 #include "tessera/detail/text_util.hpp"
+#include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/color/color_oklch.hpp"
 
 #include <algorithm>

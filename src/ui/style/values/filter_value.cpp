@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 
-#include "core/math_function.hpp"
+#include "color/math_function.hpp"
 #include "tessera/detail/text_util.hpp"
-#include "tessera/ui/style/core/parse_counters.hpp"
-#include "tessera/ui/style/values/filter_value.hpp"
+#include "tessera/foundation/value/filter_value.hpp"
+#include "tessera/foundation/value/parse_counters.hpp"
+#include "tessera/ui/style/color/color.hpp"
+#include "tessera/ui/style/values/filter_parse.hpp"
 
 #include <algorithm>
 #include <charconv>

@@ -10,6 +10,7 @@
 #include "color_functions.hpp"
 #include "color_space_convert.hpp"
 #include "tessera/detail/text_util.hpp"
+#include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/color/color_oklch.hpp"
 
 #include <algorithm>

@@ -4,6 +4,7 @@
 // OKLab transforms (MIT); see docs/specs/theme-generation-v1.md for the reference vectors the unit
 // test pins them against.
 
+#include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/color/color_oklch.hpp"
 
 #include <algorithm>

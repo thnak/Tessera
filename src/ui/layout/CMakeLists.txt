@@ -62,25 +62,25 @@ if (TESSERA_BUILD_TESTS)
 
     add_executable(grid_layout_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/grid_layout_tests.cpp)
-    target_link_libraries(grid_layout_tests PRIVATE tessera_layout)
+    target_link_libraries(grid_layout_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME grid_layout COMMAND grid_layout_tests)
 
     # The component-host default (issue #1237, ADR-136): `display: contents` lets a callee root's
     # flex sizing reach the caller's parent, proven against hand-derived boxes.
     add_executable(component_host_layout_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/component_host_layout_tests.cpp)
-    target_link_libraries(component_host_layout_tests PRIVATE tessera_layout)
+    target_link_libraries(component_host_layout_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME component_host_layout COMMAND component_host_layout_tests)
 
     add_executable(grid_auto_repeat_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/grid_auto_repeat_tests.cpp)
-    target_link_libraries(grid_auto_repeat_tests PRIVATE tessera_layout)
+    target_link_libraries(grid_auto_repeat_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME grid_auto_repeat COMMAND grid_auto_repeat_tests)
 
     # The grid remainder (issue #1305): auto tracks, named lines, areas, fit-content() and dense.
     add_executable(grid_extras_layout_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/grid_extras_layout_tests.cpp)
-    target_link_libraries(grid_extras_layout_tests PRIVATE tessera_layout)
+    target_link_libraries(grid_extras_layout_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME grid_extras_layout COMMAND grid_extras_layout_tests)
 
     # Hostile-CSS limits (issues #1479, #1480): an over-track span must terminate, and a span large
@@ -90,41 +90,41 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/grid_limits_tests.cpp)
     target_include_directories(grid_limits_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/ui/layout)
-    target_link_libraries(grid_limits_tests PRIVATE tessera_layout)
+    target_link_libraries(grid_limits_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME grid_limits COMMAND grid_limits_tests)
 
     # HTML table layout (issue #543): the hand-computed corpus and the signature coverage of spans.
     add_executable(table_layout_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/table_layout_tests.cpp)
-    target_link_libraries(table_layout_tests PRIVATE tessera_layout)
+    target_link_libraries(table_layout_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME table_layout COMMAND table_layout_tests)
 
     # Table gaps of issue #1049 (baseline alignment, collapsed-border resolution, wrapper, caption).
     add_executable(table_gap_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/table_gap_tests.cpp)
-    target_link_libraries(table_gap_tests PRIVATE tessera_layout)
+    target_link_libraries(table_gap_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME table_gap COMMAND table_gap_tests)
 
     # Table heights (#1093): point and percentage heights exclude the captions, and box-sizing
     # reads percentage padding in the height.
     add_executable(table_height_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/table_height_tests.cpp)
-    target_link_libraries(table_height_tests PRIVATE tessera_layout)
+    target_link_libraries(table_height_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME table_height COMMAND table_height_tests)
 
     add_executable(table_row_border_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/table_row_border_tests.cpp)
-    target_link_libraries(table_row_border_tests PRIVATE tessera_layout)
+    target_link_libraries(table_row_border_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME table_row_border COMMAND table_row_border_tests)
 
     add_executable(grid_signature_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/grid_signature_tests.cpp)
-    target_link_libraries(grid_signature_tests PRIVATE tessera_layout)
+    target_link_libraries(grid_signature_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME grid_signature COMMAND grid_signature_tests)
 
     add_executable(layout_intrinsic_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/layout_intrinsic_tests.cpp)
-    target_link_libraries(layout_intrinsic_tests PRIVATE tessera_layout)
+    target_link_libraries(layout_intrinsic_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME layout_intrinsic COMMAND layout_intrinsic_tests)
 
     # The retained tree's acceptance gate (issue #735, slice D): a randomized edit sequence whose
@@ -134,7 +134,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/layout_retained_tests.cpp)
     target_include_directories(layout_retained_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/ui/layout)
-    target_link_libraries(layout_retained_tests PRIVATE tessera_layout)
+    target_link_libraries(layout_retained_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME layout_retained COMMAND layout_retained_tests)
 
     # The bulk child-list rebuild of the retained tree (layout_retained_reconcile.cpp), against the
@@ -143,7 +143,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/layout_retained_bulk_tests.cpp)
     target_include_directories(layout_retained_bulk_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/ui/layout)
-    target_link_libraries(layout_retained_bulk_tests PRIVATE tessera_layout)
+    target_link_libraries(layout_retained_bulk_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME layout_retained_bulk COMMAND layout_retained_bulk_tests)
 
     # What a keyed-list reorder costs Yoga: the visit and dirty counters of the retained tree.
@@ -151,7 +151,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/layout_retained_cache_tests.cpp)
     target_include_directories(layout_retained_cache_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/ui/layout)
-    target_link_libraries(layout_retained_cache_tests PRIVATE tessera_layout)
+    target_link_libraries(layout_retained_cache_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME layout_retained_cache COMMAND layout_retained_cache_tests)
 
     # The Yoga node arena after rows were parked: leaves are re-created in the lowest chunks so the
@@ -160,7 +160,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/layout_retained_compact_tests.cpp)
     target_include_directories(layout_retained_compact_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/ui/layout)
-    target_link_libraries(layout_retained_compact_tests PRIVATE tessera_layout)
+    target_link_libraries(layout_retained_compact_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME layout_retained_compact COMMAND layout_retained_compact_tests)
 
     # The retained node's cache-line groups: layout facts, round trip through each group, slot reuse
@@ -169,7 +169,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/retained_groups_tests.cpp)
     target_include_directories(retained_groups_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/ui/layout)
-    target_link_libraries(retained_groups_tests PRIVATE tessera_layout)
+    target_link_libraries(retained_groups_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME retained_groups COMMAND retained_groups_tests)
 
     # Siblings sharing a computed style copy one application's result; the retained boxes must still
@@ -178,6 +178,6 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/layout_style_template_tests.cpp)
     target_include_directories(layout_style_template_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/ui/layout)
-    target_link_libraries(layout_style_template_tests PRIVATE tessera_layout)
+    target_link_libraries(layout_style_template_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME layout_style_template COMMAND layout_style_template_tests)
 endif()

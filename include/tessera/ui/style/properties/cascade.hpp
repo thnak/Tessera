@@ -2,12 +2,12 @@
 
 #pragma once
 
+#include "tessera/foundation/value/property_id.hpp"
+#include "tessera/foundation/value/style_value.hpp"
+#include "tessera/foundation/value/typed_theme_tokens.hpp"
+#include "tessera/foundation/value/typed_value.hpp"
+#include "tessera/foundation/value/value_fwd.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
-#include "tessera/ui/style/core/property_id.hpp"
-#include "tessera/ui/style/core/style_value.hpp"
-#include "tessera/ui/style/core/typed_theme_tokens.hpp"
-#include "tessera/ui/style/core/typed_value.hpp"
-#include "tessera/ui/style/core/value_fwd.hpp"
 #include "tessera/ui/style/query/style_environment.hpp"
 #include "tessera/ui/style/selector/selector.hpp"
 #include "tessera/ui/style/syntax/parser.hpp"

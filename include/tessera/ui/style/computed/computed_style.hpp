@@ -12,11 +12,11 @@
 #pragma once
 
 #include "tessera/detail/cache_line.hpp"
+#include "tessera/foundation/value/property_id.hpp"
+#include "tessera/foundation/value/style_value.hpp"
+#include "tessera/foundation/value/typed_value.hpp"
+#include "tessera/foundation/value/value_fwd.hpp"
 #include "tessera/ui/style/computed/style_defaults.hpp"
-#include "tessera/ui/style/core/property_id.hpp"
-#include "tessera/ui/style/core/style_value.hpp"
-#include "tessera/ui/style/core/typed_value.hpp"
-#include "tessera/ui/style/core/value_fwd.hpp"
 
 #include <atomic>
 #include <cstddef>

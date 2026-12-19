@@ -6,7 +6,7 @@
 
 #include "accent_signal.hpp"
 #include "tessera/detail/text_util.hpp"
-#include "tessera/ui/style/color/color.hpp"
+#include "tessera/foundation/value/color_value.hpp"
 
 #include <optional>
 #include <string>

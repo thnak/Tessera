@@ -5,6 +5,7 @@
 // carries its theme version, and meets WCAG 2.2 AA contrast for every text/background and
 // indicator/background token pair of each theme (high-contrast text meets 7:1).
 
+#include "tessera/foundation/value/color_value.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/theme/theme_asset.hpp"

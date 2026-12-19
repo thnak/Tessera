@@ -2,12 +2,12 @@
 
 #pragma once
 
+#include "tessera/foundation/value/property_id.hpp"
+#include "tessera/foundation/value/symbol.hpp"
+#include "tessera/foundation/value/transform_types.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/animation/scroll_timeline.hpp"
 #include "tessera/ui/dirty.hpp"
-#include "tessera/ui/style/core/property_id.hpp"
-#include "tessera/ui/style/core/symbol.hpp"
-#include "tessera/ui/style/values/transform.hpp"
 
 #include <cstddef>
 #include <cstdint>

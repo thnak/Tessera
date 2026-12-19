@@ -5,9 +5,9 @@
 // once at prepare or an inline setter; this file only resolves percentages against the reference
 // box.
 
+#include "tessera/foundation/value/parse_counters.hpp"
+#include "tessera/foundation/value/value_codec.hpp"
 #include "tessera/ui/paint/clip_path.hpp"
-#include "tessera/ui/style/core/parse_counters.hpp"
-#include "tessera/ui/style/text/text_readers.hpp"
 
 #include <algorithm>
 #include <cmath>

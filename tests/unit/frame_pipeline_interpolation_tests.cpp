@@ -6,10 +6,11 @@
 // `mask-image` (issue #1738) blend-or-hold between two ticks. Split out of
 // frame_pipeline_style_sync_tests.cpp, which keeps the sync and numeric/transform blending.
 
+#include "tessera/foundation/value/sampled_paint_values.hpp"
+#include "tessera/foundation/value/typed_print.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/values/sampled_paint_values.hpp"
 #include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <cmath>

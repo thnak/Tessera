@@ -4,9 +4,9 @@
 
 #pragma once
 
+#include "tessera/foundation/value/property_id.hpp"
+#include "tessera/foundation/value/style_value.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
-#include "tessera/ui/style/core/property_id.hpp"
-#include "tessera/ui/style/core/style_value.hpp"
 
 #include <string_view>
 

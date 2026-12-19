@@ -2,8 +2,8 @@
 
 #pragma once
 
+#include "tessera/foundation/value/mask_layers.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
-#include "tessera/ui/style/values/mask_layers.hpp"
 
 #include <array>
 #include <cstddef>

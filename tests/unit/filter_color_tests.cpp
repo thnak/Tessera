@@ -13,9 +13,10 @@
 
 #include "chromium_color_filter.hpp"
 #include "paint_filter.hpp"
+#include "tessera/foundation/value/filter_value.hpp"
 #include "tessera/rendering/gpu/color_filter.hpp"
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/values/filter_value.hpp"
+#include "tessera/ui/style/values/filter_parse.hpp"
 
 #include <cmath>
 #include <cstdlib>

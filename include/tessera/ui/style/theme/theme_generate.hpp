@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "tessera/ui/style/color/color.hpp"
+#include "tessera/foundation/value/color_value.hpp"
 #include "tessera/ui/style/theme/theme_asset.hpp"
 
 #include <cstdint>

@@ -17,6 +17,7 @@ Gate order:
   7. source-size     C++ files within the 500-line hard limit (ratchet baseline, #327)
   7a. include-reach  no header rebuilds more translation units than its budget (include_reach.py)
   7a2. style-layering  a style area includes only the areas beneath it (check_style_layering.py)
+  7a2b. foundation-layering  the foundation value layer includes and links nothing above it (check_foundation_layering.py)
   7a3. style-consumers  no target outside the allowlist links the tessera_style umbrella
   7b. hot-path-strings  hot-path string operations stay within the allowlist ratchet (ADR-086)
   8. enum-size       every enum class names an explicit base type (issue #734)
@@ -120,6 +121,12 @@ BASE_GATES: List[Gate] = [
         "check_style_layering.py",
         (),
         "a style area includes only the areas beneath it, so the area libraries stay cycle-free",
+    ),
+    Gate(
+        "foundation-layering",
+        "check_foundation_layering.py",
+        (),
+        "the foundation value layer includes and links nothing above it (docs/architecture/foundation-value.md)",
     ),
     Gate(
         "style-consumers",

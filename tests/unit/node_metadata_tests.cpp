@@ -3,10 +3,10 @@
 // Scene node element metadata (docs/design/scene-graph.md section 5): get/set/clear, dirty-style
 // coupling, no-op-on-unchanged, borrowed view length caps and the accessibility pair cap. No GPU.
 
+#include "tessera/foundation/value/symbol.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
-#include "tessera/ui/style/core/symbol.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 #include "tessera/ui/style/stylesheet/scene_style.hpp"
 #include "tessera/ui/virtual/inline_px.hpp"

@@ -3,9 +3,9 @@
 // TreeChart: data, layout, tween and scene realization (tree_chart.hpp). View and keyboard
 // handling are in tree_chart_input.cpp.
 
+#include "tessera/foundation/value/typed_value.hpp"
 #include "tessera/ui/chart/tree_chart.hpp"
 #include "tessera/ui/scene/focus.hpp"
-#include "tessera/ui/style/core/typed_value.hpp"
 
 #include <algorithm>
 #include <cmath>

@@ -5,9 +5,10 @@
 // ComputedValue)` overload and the storage primitive live in `tessera_scene` so a scene-level
 // writer can build a typed value without the style library.
 
+#include "tessera/foundation/value/property_id.hpp"
+#include "tessera/foundation/value/typed_print.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/node_metadata.hpp"
-#include "tessera/ui/style/core/property_id.hpp"
 #include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <algorithm>

@@ -3,6 +3,8 @@
 #include "host_impl.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/diagnostics/trace.hpp"
+#include "tessera/foundation/value/property_id.hpp"
+#include "tessera/foundation/value/typed_value.hpp"
 #include "tessera/hal/safe_area.hpp"
 #include "tessera/runtime/frame_time_source.hpp"
 #include "tessera/ui/key_code.hpp"
@@ -12,8 +14,6 @@
 #include "tessera/ui/scene/scrollbar.hpp"
 #include "tessera/ui/scene/text_wrap.hpp"
 #include "tessera/ui/scene_style/scene_style_provider.hpp"
-#include "tessera/ui/style/core/property_id.hpp"
-#include "tessera/ui/style/core/typed_value.hpp"
 #include "tessera/ui/style/stylesheet/ua_stylesheet.hpp"
 
 #include <algorithm>

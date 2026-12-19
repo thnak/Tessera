@@ -7,7 +7,9 @@
 // layer carries beyond "is it a gradient at all".
 
 #include "tessera/detail/text_util.hpp"
-#include "tessera/ui/style/values/background_layers.hpp"
+#include "tessera/foundation/value/background_layers.hpp"
+#include "tessera/ui/style/values/background_layers_parse.hpp"
+#include "tessera/ui/style/values/gradient_parse.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -192,27 +194,6 @@ BackgroundLayer blend_layers(const BackgroundLayer& from, const BackgroundLayer&
 }
 
 } // namespace
-
-bool BackgroundLayer::operator==(const BackgroundLayer& other) const {
-    if (kind != other.kind) {
-        return false;
-    }
-    if (kind == BackgroundLayerKind::None) {
-        return true;
-    }
-    if (gradient.kind != other.gradient.kind || gradient.repeating != other.gradient.repeating) {
-        return false;
-    }
-    switch (gradient.kind) {
-    case GradientValue::Kind::Linear:
-        return gradient.linear == other.gradient.linear;
-    case GradientValue::Kind::Radial:
-        return gradient.radial == other.gradient.radial;
-    case GradientValue::Kind::Conic:
-        return gradient.conic == other.gradient.conic;
-    }
-    return false;
-}
 
 std::optional<BackgroundLayerList> parse_background_layers(std::string_view text) {
     const std::string_view body = trim(text);

@@ -19,10 +19,10 @@
 #endif
 
 #include "tessera/detail/aligned_alloc.hpp"
+#include "tessera/foundation/value/class_list.hpp"
+#include "tessera/foundation/value/static_names.hpp"
+#include "tessera/foundation/value/symbol.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/core/class_list.hpp"
-#include "tessera/ui/style/core/static_names.hpp"
-#include "tessera/ui/style/core/symbol.hpp"
 
 #include <array>
 #include <cstddef>

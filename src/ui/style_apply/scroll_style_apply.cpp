@@ -6,9 +6,9 @@
 
 #include "scroll_snap_apply.hpp"
 #include "tessera/detail/text_util.hpp"
+#include "tessera/foundation/value/aggregate_values.hpp"
+#include "tessera/foundation/value/typed_value.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/core/typed_value.hpp"
-#include "tessera/ui/style/values/aggregate_values.hpp"
 #include "tessera/ui/style_apply/scroll_style_apply.hpp"
 
 #include <algorithm>

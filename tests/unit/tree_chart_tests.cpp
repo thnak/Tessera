@@ -6,10 +6,10 @@
 // testing and the idle rule. No window, no gallery: the chart is mounted under a plain scene root.
 
 #include "chart_fill_support.hpp"
+#include "tessera/foundation/value/typed_print.hpp"
 #include "tessera/ui/chart/tree_chart.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/focus.hpp"
-#include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <cstdio>
 #include <cstdlib>

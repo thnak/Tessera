@@ -3,7 +3,7 @@
 #pragma once
 
 #include "color_space_convert.hpp"
-#include "tessera/ui/style/color/color.hpp"
+#include "tessera/foundation/value/color_value.hpp"
 
 #include <array>
 #include <optional>

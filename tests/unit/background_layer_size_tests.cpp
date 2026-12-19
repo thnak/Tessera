@@ -10,9 +10,9 @@
 // tests/golden/perf/memory_budget.json, which catches a change on a lane that does not compile this
 // test.
 
+#include "tessera/foundation/value/background_layers.hpp"
+#include "tessera/foundation/value/gradient.hpp"
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/values/background_layers.hpp"
-#include "tessera/ui/style/values/gradient.hpp"
 
 #include <cstddef>
 

@@ -32,7 +32,7 @@ set(TESSERA_LAYOUT_PARITY_FONT
 
 tessera_add_test_executable(layout_parity_tests TEST layout_parity
     SOURCES layout_parity_tests.cpp
-    LIBS tessera_layout_parity tessera_layout tessera_text
+    LIBS tessera_style_assign tessera_layout_parity tessera_layout tessera_text
     TEST_TAIL
         --snapshots "${PROJECT_SOURCE_DIR}/tests/golden/layout"
         --baseline "${PROJECT_SOURCE_DIR}/tests/golden/perf/layout_parity_baseline.txt"

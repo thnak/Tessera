@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
-#include "core/blob_io.hpp"
+#include "stylesheet/blob_io.hpp"
+#include "tessera/foundation/value/aggregate_values.hpp"
+#include "tessera/foundation/value/typed_tables.hpp"
 #include "tessera/ui/style/stylesheet/stylesheet_blob.hpp"
-#include "tessera/ui/style/values/aggregate_values.hpp"
-#include "tessera/ui/style/values/typed_tables.hpp"
 
 #include <cstddef>
 

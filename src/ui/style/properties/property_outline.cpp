@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 #include "property_outline.hpp"
-#include "tessera/ui/style/values/outline_values.hpp"
+#include "tessera/foundation/value/outline_values.hpp"
+#include "tessera/ui/style/values/outline_parse.hpp"
 
 #include <cctype>
 #include <string>

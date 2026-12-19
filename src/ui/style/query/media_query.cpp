@@ -2,7 +2,7 @@
 
 #include "media_query_internal.hpp"
 #include "tessera/detail/text_util.hpp"
-#include "tessera/ui/style/core/parse_counters.hpp"
+#include "tessera/foundation/value/parse_counters.hpp"
 #include "tessera/ui/style/query/media_query.hpp"
 #include "tessera/ui/style/query/viewport_units.hpp"
 

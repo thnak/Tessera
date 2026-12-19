@@ -7,11 +7,11 @@
 // static shadow instead of leaving it painted. The sink is the flattening recording sink (no
 // one-shape shadow), so the CPU twin path proves the overlay the same way the GPU path does.
 
+#include "tessera/foundation/value/sampled_paint_values.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/values/sampled_paint_values.hpp"
 
 #include <map>
 #include <memory>

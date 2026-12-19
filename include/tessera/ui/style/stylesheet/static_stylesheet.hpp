@@ -2,10 +2,10 @@
 
 #pragma once
 
-#include "tessera/ui/style/color/color.hpp"
-#include "tessera/ui/style/core/static_names.hpp"
-#include "tessera/ui/style/core/symbol.hpp"
-#include "tessera/ui/style/core/typed_value.hpp"
+#include "tessera/foundation/value/color_value.hpp"
+#include "tessera/foundation/value/static_names.hpp"
+#include "tessera/foundation/value/symbol.hpp"
+#include "tessera/foundation/value/typed_value.hpp"
 #include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
 
 #include <cstdint>

@@ -7,6 +7,7 @@
 
 add_library(tessera_style_color STATIC
     color.cpp
+    math_function.cpp
     color_functions.cpp
     color_spaces.cpp
     color_relative.cpp
@@ -20,4 +21,4 @@ target_include_directories(tessera_style_color
     PUBLIC ${PROJECT_SOURCE_DIR}/include
     PRIVATE ${PROJECT_SOURCE_DIR}/src/ui/style)
 target_compile_features(tessera_style_color PUBLIC cxx_std_23)
-target_link_libraries(tessera_style_color PUBLIC tessera_style_core)
+target_link_libraries(tessera_style_color PUBLIC tessera_value)

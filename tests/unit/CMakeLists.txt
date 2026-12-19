@@ -2299,7 +2299,7 @@ tessera_add_test_executable(yoga_node_groups_tests TEST yoga_node_groups
 
 tessera_add_test_executable(layout_tests TEST layout
     SOURCES layout_tests.cpp
-    LIBS tessera_layout)
+    LIBS tessera_style_assign tessera_layout)
 
 tessera_add_test_executable(logical_layout_tests TEST logical_layout
     SOURCES logical_layout_tests.cpp
@@ -2307,7 +2307,7 @@ tessera_add_test_executable(logical_layout_tests TEST logical_layout
 
 tessera_add_test_executable(layout_cache_tests TEST layout_cache
     SOURCES layout_cache_tests.cpp
-    LIBS tessera_layout)
+    LIBS tessera_style_assign tessera_layout)
 
 # Layout's text-fit fact (issue #490): a node's plain-text payload provably stays inside the content
 # box paint uses (the border box minus the `padding-*` longhands, with paint's own wrap decision), so
@@ -2316,7 +2316,7 @@ tessera_add_test_executable(layout_cache_tests TEST layout_cache
 add_executable(layout_text_fit_tests
     layout_text_fit_tests.cpp)
 
-target_link_libraries(layout_text_fit_tests PRIVATE
+target_link_libraries(layout_text_fit_tests PRIVATE tessera_style_assign
     tessera_layout
     tessera_text)
 
@@ -2324,7 +2324,7 @@ add_test(NAME layout_text_fit COMMAND layout_text_fit_tests)
 
 tessera_add_test_executable(text_measure_tests TEST text_measure
     SOURCES text_measure_tests.cpp
-    LIBS tessera_text)
+    LIBS tessera_style_assign tessera_text)
 
 tessera_add_test_executable(text_measure_cache_tests TEST text_measure_cache
     SOURCES text_measure_cache_tests.cpp
@@ -2364,7 +2364,7 @@ add_test(NAME freetype_metrics COMMAND freetype_metrics_tests "${TESSERA_FONT_FI
 add_executable(text_measure_paint_tests
     text_measure_paint_tests.cpp)
 
-target_link_libraries(text_measure_paint_tests PRIVATE tessera_layout tessera_text)
+target_link_libraries(text_measure_paint_tests PRIVATE tessera_style_assign tessera_layout tessera_text)
 
 add_test(NAME text_measure_paint COMMAND text_measure_paint_tests "${TESSERA_FONT_FIXTURE}")
 
@@ -2407,7 +2407,7 @@ target_link_libraries(font_features_tests PRIVATE tessera_paint tessera_text tes
 
 add_test(NAME font_features COMMAND font_features_tests "${TESSERA_FONT_FIXTURE}")
 
-target_link_libraries(font_features_caps_tests PRIVATE tessera_paint tessera_text)
+target_link_libraries(font_features_caps_tests PRIVATE tessera_style_assign tessera_paint tessera_text)
 add_test(NAME font_features_caps COMMAND font_features_caps_tests "${TESSERA_FONT_FIXTURE}")
 
 # `@font-feature-values` name resolution (issue #1031 part 1): rule parsing, the retained per-family
@@ -2488,7 +2488,7 @@ tessera_add_test_executable(text_paint_tests TEST text_paint
 # counter, both measure paths, both cache keys, the paint advance sum, and determinism.
 tessera_add_test_executable(word_spacing_tests TEST word_spacing
     SOURCES word_spacing_tests.cpp
-    LIBS tessera_paint tessera_text)
+    LIBS tessera_style_assign tessera_paint tessera_text)
 
 # `text-overflow: ellipsis` (docs/design/text.md section 6.3): registry/cascade value, the fit rules
 # at the text layer, layout invariance, and the end-to-end paint path.
@@ -2507,7 +2507,7 @@ tessera_add_test_executable(text_flow_tests TEST text_flow
 add_executable(text_transform_tests
     text_transform_tests.cpp)
 
-target_link_libraries(text_transform_tests PRIVATE tessera_paint tessera_text)
+target_link_libraries(text_transform_tests PRIVATE tessera_style_assign tessera_paint tessera_text)
 
 target_include_directories(text_transform_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/src/ui/text)
@@ -2524,11 +2524,11 @@ tessera_add_test_executable(text_hit_test_tests TEST text_hit_test
 
 tessera_add_test_executable(paint_bidi_tests TEST paint_bidi
     SOURCES paint_bidi_tests.cpp
-    LIBS tessera_paint tessera_text)
+    LIBS tessera_style_assign tessera_paint tessera_text)
 
 tessera_add_test_executable(paint_gradient_tests TEST paint_gradient
     SOURCES paint_gradient_tests.cpp
-    LIBS tessera_paint tessera_text)
+    LIBS tessera_style_assign tessera_paint tessera_text)
 
 # Gradient colour-stop positions (#617, CSS Images 4 section 3.5): two positions, px lengths, conic
 # angles, out-of-range fractions and what paint hands the renderer for a repeating ramp.
@@ -2598,12 +2598,12 @@ tessera_add_test_executable(layout_apply_tests TEST layout_apply
 # The incremental box path against the from-scratch one over a random edit sequence (3.4i).
 tessera_add_test_executable(layout_incremental_tests TEST layout_incremental
     SOURCES layout_incremental_tests.cpp
-    LIBS tessera_layout)
+    LIBS tessera_style_assign tessera_layout)
 
 add_executable(layout_splice_tests
     layout_splice_tests.cpp)
 
-target_link_libraries(layout_splice_tests PRIVATE tessera_layout)
+target_link_libraries(layout_splice_tests PRIVATE tessera_style_assign tessera_layout)
 
 target_compile_features(layout_splice_tests PRIVATE cxx_std_23)
 
@@ -2643,7 +2643,7 @@ tessera_add_test_executable(layout_observer_settle_tests TEST layout_observer_se
 
 tessera_add_test_executable(layout_read_model_tests TEST layout_read_model
     SOURCES layout_read_model_tests.cpp
-    LIBS tessera_layout)
+    LIBS tessera_style_assign tessera_layout)
 
 tessera_add_test_executable(pixel_snap_tests TEST pixel_snap
     SOURCES pixel_snap_tests.cpp
@@ -3144,7 +3144,7 @@ add_test(NAME paint_pass COMMAND paint_pass_tests)
 add_executable(subtree_paint_cache_tests
     subtree_paint_cache_tests.cpp)
 
-target_link_libraries(subtree_paint_cache_tests PRIVATE
+target_link_libraries(subtree_paint_cache_tests PRIVATE tessera_style_assign
     tessera_paint)
 
 add_test(NAME subtree_paint_cache COMMAND subtree_paint_cache_tests)
@@ -3156,7 +3156,7 @@ add_test(NAME subtree_paint_cache COMMAND subtree_paint_cache_tests)
 add_executable(paint_cull_tests
     paint_cull_tests.cpp)
 
-target_link_libraries(paint_cull_tests PRIVATE
+target_link_libraries(paint_cull_tests PRIVATE tessera_style_assign
     tessera_paint
     tessera_software)
 
@@ -3166,7 +3166,7 @@ add_test(NAME paint_cull COMMAND paint_cull_tests)
 add_executable(paint_cull_records_tests
     paint_cull_records_tests.cpp)
 
-target_link_libraries(paint_cull_records_tests PRIVATE
+target_link_libraries(paint_cull_records_tests PRIVATE tessera_style_assign
     tessera_paint
     tessera_software)
 
@@ -3194,7 +3194,7 @@ add_test(NAME paint_cull_text_fit COMMAND paint_cull_text_fit_tests)
 add_executable(paint_subtree_cull_tests
     paint_subtree_cull_tests.cpp)
 
-target_link_libraries(paint_subtree_cull_tests PRIVATE
+target_link_libraries(paint_subtree_cull_tests PRIVATE tessera_style_assign
     tessera_paint)
 
 add_test(NAME paint_subtree_cull COMMAND paint_subtree_cull_tests)
@@ -3222,7 +3222,7 @@ tessera_add_test_executable(wide_children_tests TEST wide_children
 add_executable(paint_wide_cull_tests
     paint_wide_cull_tests.cpp)
 
-target_link_libraries(paint_wide_cull_tests PRIVATE
+target_link_libraries(paint_wide_cull_tests PRIVATE tessera_style_assign
     tessera_paint)
 
 add_test(NAME paint_wide_cull COMMAND paint_wide_cull_tests)
@@ -3254,15 +3254,15 @@ add_test(NAME paint_canvas_background COMMAND paint_canvas_background_tests)
 # (opacity 1, translate-only) and the paint cache's record/replay of the mark.
 tessera_add_test_executable(paint_lcd_eligibility_tests TEST paint_lcd_eligibility
     SOURCES paint_lcd_eligibility_tests.cpp
-    LIBS tessera_paint)
+    LIBS tessera_style_assign tessera_paint)
 
 tessera_add_test_executable(z_order_tests TEST z_order
     SOURCES z_order_tests.cpp
-    LIBS tessera_paint)
+    LIBS tessera_style_assign tessera_paint)
 
 tessera_add_test_executable(transform_tests TEST transform
     SOURCES transform_tests.cpp
-    LIBS tessera_style_values)
+    LIBS tessera_style_transform tessera_style_values)
 
 tessera_add_test_executable(individual_transform_scroll_snap_tests TEST individual_transform_scroll_snap
     SOURCES individual_transform_scroll_snap_tests.cpp
@@ -3272,7 +3272,7 @@ add_executable(paint_shadow_tests
     paint_shadow_tests.cpp)
 
 target_include_directories(paint_shadow_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/ui/paint)
-target_link_libraries(paint_shadow_tests PRIVATE tessera_paint)
+target_link_libraries(paint_shadow_tests PRIVATE tessera_style_assign tessera_paint)
 
 add_test(NAME paint_shadow COMMAND paint_shadow_tests)
 
@@ -3282,15 +3282,15 @@ tessera_add_test_executable(paint_shadow_overlay_tests TEST paint_shadow_overlay
 
 tessera_add_test_executable(paint_transform_tests TEST paint_transform
     SOURCES paint_transform_tests.cpp
-    LIBS tessera_paint)
+    LIBS tessera_style_assign tessera_paint)
 
 tessera_add_test_executable(scene_style_sync_tests TEST scene_style_sync
     SOURCES scene_style_sync_tests.cpp
-    LIBS tessera_paint tessera_layout)
+    LIBS tessera_style_assign tessera_paint tessera_layout)
 
 tessera_add_test_executable(paint_clip_tests TEST paint_clip
     SOURCES paint_clip_tests.cpp
-    LIBS tessera_paint)
+    LIBS tessera_style_assign tessera_paint)
 
 # The isolated-layer sink seam (issue #227 slice 1): default off, forwarded by the recorder, stored as
 # a push op plus a pop flag (per node) or a pop op (subtree list).
@@ -3391,13 +3391,13 @@ add_test(NAME filter_color COMMAND filter_color_tests)
 # the coverage rule the CPU reference and the shader share.
 tessera_add_test_executable(clip_path_tests TEST clip_path
     SOURCES clip_path_tests.cpp
-    LIBS tessera_paint tessera_software)
+    LIBS tessera_paint tessera_software tessera_style_values)
 
 # `clip-path: polygon()` (ADR-068 slice 5, issue #673): the parser, the record, and the fill-rule
 # coverage the CPU reference and the shader share.
 tessera_add_test_executable(clip_polygon_tests TEST clip_polygon
     SOURCES clip_polygon_tests.cpp
-    LIBS tessera_paint tessera_software)
+    LIBS tessera_paint tessera_software tessera_style_values)
 
 tessera_add_test_executable(paint_text_tests TEST paint_text
     SOURCES paint_text_tests.cpp
@@ -3407,7 +3407,7 @@ tessera_add_test_executable(paint_text_tests TEST paint_text
 # included), the bounded blur stack, the opacity fold, and the layout/ink-box invariants.
 tessera_add_test_executable(paint_text_shadow_tests TEST paint_text_shadow
     SOURCES paint_text_shadow_tests.cpp
-    LIBS tessera_paint tessera_scene)
+    LIBS tessera_style_assign tessera_paint tessera_scene)
 
 # Issue #1252 item 3: a long Text in a column Stack/card must wrap at the container width, and
 # paint must draw the line boxes layout measured. Runs the real layout engine, applies its boxes,
@@ -3415,7 +3415,7 @@ tessera_add_test_executable(paint_text_shadow_tests TEST paint_text_shadow
 add_executable(layout_paint_text_wrap_tests
     layout_paint_text_wrap_tests.cpp)
 
-target_link_libraries(layout_paint_text_wrap_tests PRIVATE tessera_paint tessera_layout
+target_link_libraries(layout_paint_text_wrap_tests PRIVATE tessera_style_assign tessera_paint tessera_layout
     tessera_scene tessera_text)
 
 add_test(NAME layout_paint_text_wrap COMMAND layout_paint_text_wrap_tests)
@@ -3428,7 +3428,7 @@ tessera_add_test_executable(paint_text_wrap_tests TEST paint_text_wrap
 # reached the 500-line limit).
 tessera_add_test_executable(paint_text_align_tests TEST paint_text_align
     SOURCES paint_text_align_tests.cpp
-    LIBS tessera_paint tessera_scene tessera_text)
+    LIBS tessera_style_assign tessera_paint tessera_scene tessera_text)
 
 tessera_add_test_executable(cpu_canvas_tests TEST cpu_canvas
     SOURCES cpu_canvas_tests.cpp
@@ -3457,7 +3457,7 @@ tessera_add_test_executable(cpu_canvas_corpus_tests TEST cpu_canvas_corpus
 add_executable(cpu_canvas_scene_corpus_tests
     cpu_canvas_scene_corpus_tests.cpp)
 
-target_link_libraries(cpu_canvas_scene_corpus_tests PRIVATE
+target_link_libraries(cpu_canvas_scene_corpus_tests PRIVATE tessera_style_assign
     tessera_paint
     tessera_software)
 
@@ -3476,7 +3476,7 @@ add_test(NAME damage_equivalence_cpu COMMAND damage_equivalence_cpu_tests)
 
 tessera_add_test_executable(paint_text_layout_cache_tests TEST paint_text_layout_cache
     SOURCES paint_text_layout_cache_tests.cpp
-    LIBS tessera_paint tessera_text)
+    LIBS tessera_style_assign tessera_paint tessera_text)
 
 add_executable(paint_text_decoration_tests
     paint_text_decoration_tests.cpp)
@@ -3496,7 +3496,7 @@ add_test(NAME paint_text_decoration_extra COMMAND paint_text_decoration_extra_te
 add_executable(paint_text_preedit_tests
     paint_text_preedit_tests.cpp)
 
-target_link_libraries(paint_text_preedit_tests PRIVATE
+target_link_libraries(paint_text_preedit_tests PRIVATE tessera_style_assign
     tessera_paint tessera_text_edit)
 
 add_test(NAME paint_text_preedit COMMAND paint_text_preedit_tests)
@@ -3554,7 +3554,7 @@ tessera_add_test_executable(key_binding_matches_tests TEST key_binding_matches
 
 tessera_add_test_executable(scroll_tests TEST scroll_core
     SOURCES scroll_tests.cpp
-    LIBS tessera_scene tessera_paint tessera_layout)
+    LIBS tessera_style_assign tessera_scene tessera_paint tessera_layout)
 
 tessera_add_test_executable(scroll_pan_tests TEST scroll_pan
     SOURCES scroll_pan_tests.cpp
@@ -3570,11 +3570,11 @@ tessera_add_test_executable(scroll_focus_tests TEST scroll_focus
 
 tessera_add_test_executable(scroll_insets_tests TEST scroll_insets
     SOURCES scroll_insets_tests.cpp
-    LIBS tessera_scene tessera_paint)
+    LIBS tessera_style_assign tessera_scene tessera_paint)
 
 tessera_add_test_executable(a11y_tree_tests TEST a11y_tree
     SOURCES a11y_tree_tests.cpp a11y_semantics_tests.cpp
-    LIBS tessera_accessibility)
+    LIBS tessera_style_assign tessera_accessibility)
 
 # A hosted custom element in the a11y tree (issue #1432 slice 4, spec section 10): the bridge's
 # semantics source wired into build_a11y_tree - role/name/value/description precedence,
@@ -3673,21 +3673,21 @@ tessera_add_test_executable(image_diff_tests TEST image_diff
 
 tessera_add_test_executable(layout_scheduler_tests TEST layout_scheduler
     SOURCES layout_scheduler_tests.cpp
-    LIBS tessera_layout)
+    LIBS tessera_style_assign tessera_layout)
 
 tessera_add_test_executable(layout_signature_tests TEST layout_signature
     SOURCES layout_signature_tests.cpp
-    LIBS tessera_layout)
+    LIBS tessera_style_assign tessera_layout)
 
 # Yoga's cached "no absolute descendant" must drop on every edit that could add one (third_party
 # patch, docs/design/performance-findings.md 3.4b).
 tessera_add_test_executable(layout_absolute_cache_tests TEST layout_absolute_cache
     SOURCES layout_absolute_cache_tests.cpp
-    LIBS tessera_layout)
+    LIBS tessera_style_assign tessera_layout)
 
 tessera_add_test_executable(layout_block_fill_tests TEST layout_block_fill
     SOURCES layout_block_fill_tests.cpp
-    LIBS tessera_layout)
+    LIBS tessera_style_assign tessera_layout)
 
 tessera_add_test_executable(paint_wrap_policy_tests TEST paint_wrap_policy
     SOURCES paint_wrap_policy_tests.cpp
@@ -4035,7 +4035,7 @@ tessera_add_test_executable(ir_inline_span_tests TEST ir_inline_span
 
 tessera_add_test_executable(paint_text_span_tests TEST paint_text_span
     SOURCES paint_text_span_tests.cpp
-    LIBS tessera_paint tessera_scene)
+    LIBS tessera_style_assign tessera_paint tessera_scene)
 
 tessera_add_test_executable(list_style_tests TEST list_style
     SOURCES list_style_tests.cpp
@@ -4059,7 +4059,7 @@ add_test(NAME list_style_inside COMMAND list_style_inside_tests)
 
 tessera_add_test_executable(a11y_span_tests TEST a11y_span
     SOURCES a11y_span_tests.cpp
-    LIBS tessera_accessibility)
+    LIBS tessera_style_assign tessera_accessibility)
 
 tessera_add_test_executable(a11y_table_tests TEST a11y_table
     SOURCES a11y_table_tests.cpp
@@ -4659,7 +4659,7 @@ add_test(NAME library_tour_lowering COMMAND library_tour_tests)
 # Border widths snap to whole device pixels at paint time (display-aware-rendering.md S3).
 tessera_add_test_executable(paint_border_snap_tests TEST paint_border_snap
     SOURCES paint_border_snap_tests.cpp
-    LIBS tessera_paint)
+    LIBS tessera_style_assign tessera_paint)
 
 # CSS `text-decoration` and `vertical-align` (docs/design/text-decoration.md): value grammar,
 # registry/shorthand/@supports, the computed-value mapping, and the painted rules and baseline shift.
@@ -4677,6 +4677,12 @@ tessera_add_test_executable(text_decoration_tests TEST text_decoration
 tessera_add_test_executable(scene_style_memo_tests TEST scene_style_memo
     SOURCES scene_style_memo_tests.cpp
     LIBS tessera_style_stylesheet)
+
+# The foundation value layer alone (ADR-148): links tessera_value and nothing else, so it also proves
+# the layer is self-contained. The boundary readers stay empty until a parser installs itself.
+tessera_add_test_executable(value_codec_tests TEST value_codec
+    SOURCES value_codec_tests.cpp
+    LIBS tessera_value)
 
 # The symbol table of ADR-086 (slice 1): idempotent interning, dense stable ids, find without
 # interning, and name stability under growth. Appended, so no existing entry moves.

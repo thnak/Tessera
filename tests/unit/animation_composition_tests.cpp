@@ -3,11 +3,11 @@
 // `animation-composition` (issue #1313): add and accumulate compose onto the underlying value, and
 // animations stack in start order.
 
+#include "tessera/foundation/value/color_value.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/animation_style.hpp"
 #include "tessera/ui/animation/composition.hpp"
 #include "tessera/ui/animation/style_overlay.hpp"
-#include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
 
 #include <string>

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/foundation/value/aggregate_values.hpp"
+#include "tessera/foundation/value/typed_tables.hpp"
 #include "tessera/ui/style/stylesheet/static_stylesheet.hpp"
-#include "tessera/ui/style/values/aggregate_values.hpp"
-#include "tessera/ui/style/values/typed_tables.hpp"
+#include "tessera/ui/style/values/aggregate_parse.hpp"
 
 #include <cstddef>
 #include <memory>
@@ -26,7 +27,7 @@ public:
         }
         for (const StaticAggregate& aggregate : view_.aggregates) {
             const auto kind = static_cast<AggregateKind>(aggregate.kind);
-            if (!prepared.typed_tables->aggregates.parse_and_intern(kind, aggregate.text, false)) {
+            if (!parse_and_intern(prepared.typed_tables->aggregates, kind, aggregate.text, false)) {
                 (void)prepared.typed_tables->aggregates.intern(kind, aggregate.text, {});
             }
         }

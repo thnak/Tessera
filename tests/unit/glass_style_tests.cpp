@@ -4,10 +4,11 @@
 // `backdrop-filter` / `-webkit-backdrop-filter` grammar, the UnsupportedValue diagnostic that
 // ignores the whole declaration, the initial value, the alias rewrite and `@supports`.
 
+#include "tessera/foundation/value/backdrop_filter.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
 #include "tessera/ui/style/properties/supports.hpp"
-#include "tessera/ui/style/values/backdrop_filter.hpp"
+#include "tessera/ui/style/values/backdrop_filter_parse.hpp"
 
 #include <cmath>
 #include <string>

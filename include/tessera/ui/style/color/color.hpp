@@ -2,23 +2,15 @@
 
 #pragma once
 
+#include "tessera/foundation/value/color_value.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 
 namespace tessera::ui::style {
-
-struct ColorRgba {
-    float r = 0.0f;
-    float g = 0.0f;
-    float b = 0.0f;
-    float a = 1.0f;
-    [[nodiscard]] bool operator==(const ColorRgba&) const = default;
-};
-
-struct ColorParseResult {
-    ColorRgba color;
-    bool ok = false;
-};
 
 // The resolved `color-scheme` a colour value is evaluated against. `light-dark()` is the only
 // function that reads it (CSS Color 5 section 3): every other colour is scheme-independent, so a
@@ -50,10 +42,5 @@ inline constexpr int kMaxColorFunctionDepth = 16;
 // nested deeper than `kMaxColorFunctionDepth` is an invalid colour rather than a stack overflow.
 ColorParseResult parse_color(std::string_view text, const ColorContext& context = {},
                              int depth = 0);
-std::string format_color(const ColorRgba& color);
-// The retained form of `format_color`: the same text written into `out` in place (its buffer is
-// reused), so a caller formatting into a retained declaration allocates nothing per sample.
-void format_color_into(std::string& out, const ColorRgba& color);
-ColorRgba interpolate_color(const ColorRgba& from, const ColorRgba& to, float t);
 
 } // namespace tessera::ui::style

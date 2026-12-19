@@ -39,4 +39,4 @@ target_include_directories(tessera_style_stylesheet
     PUBLIC ${PROJECT_SOURCE_DIR}/include
     PRIVATE ${PROJECT_SOURCE_DIR}/src/ui/style)
 target_compile_features(tessera_style_stylesheet PUBLIC cxx_std_23)
-target_link_libraries(tessera_style_stylesheet PUBLIC tessera_style_properties)
+target_link_libraries(tessera_style_stylesheet PUBLIC tessera_scene tessera_style_properties)

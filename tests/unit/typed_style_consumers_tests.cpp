@@ -5,12 +5,13 @@
 // Deterministic: no clock, fonts, network or GPU.
 
 #include "../../src/ui/paint/paint_properties.hpp"
+#include "tessera/foundation/value/parse_counters.hpp"
+#include "tessera/foundation/value/typed_print.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
-#include "tessera/ui/style/core/parse_counters.hpp"
+#include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
-#include "tessera/ui/style/values/typed_parse.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
 #include <cmath>

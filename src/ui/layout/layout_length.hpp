@@ -11,9 +11,9 @@
 
 #pragma once
 
+#include "tessera/foundation/value/style_value.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
-#include "tessera/ui/style/core/style_value.hpp"
 
 #include <cstdint>
 #include <optional>

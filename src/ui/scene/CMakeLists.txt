@@ -12,12 +12,6 @@ add_library(tessera_scene STATIC
     node_geometry.cpp
     node_interaction.cpp
     element_kind.cpp
-    # The name table the node identity (element id) and the style engine both intern into; it lives
-    # here because `tessera_style` links this library and not the other way round.
-    symbol_table.cpp
-    class_list.cpp
-    static_names.cpp
-    inline_value_tables.cpp
     node_metadata.cpp
     node_metadata_inline.cpp
     node_names.cpp
@@ -66,7 +60,7 @@ add_library(tessera_scene STATIC
 target_include_directories(tessera_scene PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
 
-target_link_libraries(tessera_scene PUBLIC tessera_rhi tessera_input)
+target_link_libraries(tessera_scene PUBLIC tessera_value tessera_rhi tessera_input)
 
 target_compile_features(tessera_scene PUBLIC cxx_std_23)
 

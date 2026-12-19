@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/foundation/value/color_value.hpp"
+#include "tessera/foundation/value/property_id.hpp"
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/color/color.hpp"
-#include "tessera/ui/style/core/property_id.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
 #include "tessera/ui/style/properties/supports.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"

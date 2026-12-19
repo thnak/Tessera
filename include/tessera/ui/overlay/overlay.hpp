@@ -6,9 +6,9 @@
 // tree, in four ordered layers. The host owns the layer nodes and the entries inside them; nothing
 // is reparented, and nothing opens or closes mid-frame.
 
+#include "tessera/foundation/value/color_value.hpp"
 #include "tessera/ui/overlay/placement.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
-#include "tessera/ui/style/color/color.hpp"
 
 #include <array>
 #include <cstddef>

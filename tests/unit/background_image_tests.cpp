@@ -4,11 +4,12 @@
 // linear, radial and the two repeating forms, the `background` shorthand, and the paint pass
 // drawing the gradient from the resolved style.
 
+#include "tessera/foundation/value/gradient.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
-#include "tessera/ui/style/values/gradient.hpp"
+#include "tessera/ui/style/values/gradient_parse.hpp"
 
 #include <array>
 #include <cmath>

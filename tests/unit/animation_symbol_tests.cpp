@@ -12,10 +12,10 @@
 #endif
 
 #include "tessera/detail/aligned_alloc.hpp"
+#include "tessera/foundation/value/property_id.hpp"
+#include "tessera/foundation/value/symbol.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/runtime.hpp"
-#include "tessera/ui/style/core/property_id.hpp"
-#include "tessera/ui/style/core/symbol.hpp"
 
 #include <cstddef>
 #include <cstdio>

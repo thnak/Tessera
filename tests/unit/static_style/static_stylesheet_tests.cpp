@@ -9,14 +9,15 @@
 
 #include "corpus_tables.hpp"
 #include "static_stylesheet_corpus.hpp"
+#include "tessera/foundation/value/aggregate_values.hpp"
+#include "tessera/foundation/value/typed_tables.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/testing/expect.hpp"
 #include "tessera/testing/test_app.hpp"
 #include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
 #include "tessera/ui/style/stylesheet/static_stylesheet.hpp"
 #include "tessera/ui/style/stylesheet/stylesheet_blob.hpp"
-#include "tessera/ui/style/values/aggregate_values.hpp"
-#include "tessera/ui/style/values/typed_tables.hpp"
+#include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <array>
 #include <cstddef>

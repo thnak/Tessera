@@ -28,6 +28,7 @@
 
 #include "tessera/detail/aligned_alloc.hpp"
 #include "tessera/diagnostics/memory.hpp"
+#include "tessera/foundation/value/background_layers.hpp"
 #include "tessera/runtime/frame_counters.hpp"
 #include "tessera/runtime/frame_pacer.hpp"
 #include "tessera/ui/input.hpp"
@@ -37,7 +38,6 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
-#include "tessera/ui/style/values/background_layers.hpp"
 
 #include <cstddef>
 #include <cstdio>

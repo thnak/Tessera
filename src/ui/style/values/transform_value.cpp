@@ -4,8 +4,10 @@
 // budget. The text overloads in transform.cpp stay for animation interpolation and raw styles.
 
 #include "tessera/detail/text_util.hpp"
-#include "tessera/ui/style/core/parse_counters.hpp"
-#include "tessera/ui/style/values/transform.hpp"
+#include "tessera/foundation/value/parse_counters.hpp"
+#include "tessera/foundation/value/transform_types.hpp"
+#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/ui/style/values/transform_parse.hpp"
 
 #include <algorithm>
 #include <cctype>

@@ -2,14 +2,14 @@
 
 #pragma once
 
+#include "tessera/foundation/value/color_value.hpp"
+#include "tessera/foundation/value/transform_types.hpp"
+#include "tessera/foundation/value/value_fwd.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
-#include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
-#include "tessera/ui/style/core/value_fwd.hpp"
 #include "tessera/ui/style/syntax/parser.hpp"
-#include "tessera/ui/style/values/transform.hpp"
 
 #include <algorithm>
 #include <array>

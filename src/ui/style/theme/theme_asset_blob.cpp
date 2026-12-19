@@ -4,7 +4,7 @@
 // "Theme asset blob"). The app loads this at startup instead of parsing JSON; the CLI writes it
 // once at build time.
 
-#include "core/blob_io.hpp"
+#include "stylesheet/blob_io.hpp"
 #include "tessera/ui/style/theme/theme_asset.hpp"
 
 #include <cstddef>

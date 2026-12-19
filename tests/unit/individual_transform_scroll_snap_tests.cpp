@@ -5,10 +5,11 @@
 // initial values, `@supports`). `scroll-snap-stop` is validated and computed only; the rest of
 // the family drives the controller (see scroll_snap_tests).
 
+#include "tessera/foundation/value/transform_types.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
 #include "tessera/ui/style/properties/supports.hpp"
-#include "tessera/ui/style/values/transform.hpp"
+#include "tessera/ui/style/transform/transform.hpp"
 
 #include <cmath>
 #include <string>

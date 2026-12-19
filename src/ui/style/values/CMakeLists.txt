@@ -8,28 +8,23 @@
 
 add_library(tessera_style_values STATIC
     backdrop_filter.cpp
-    blend_mode.cpp
     filter_value.cpp
-    computed_value_text.cpp
     computed_value.cpp
-    aggregate_table.cpp
+    text_parsers.cpp
     aggregate_values.cpp
     clip_path_values.cpp
     shadow_values.cpp
     transform_value.cpp
-    transform_eval.cpp
     gradient.cpp
     background_layers.cpp
     layer_geometry.cpp
     mask_layers.cpp
     gradient_internal.cpp
-    gradient_mixed.cpp
     gradient_linear.cpp
     gradient_radial.cpp
     gradient_conic.cpp
     outline_values.cpp
-    svg_paint_values.cpp
-    transform.cpp)
+    svg_paint_values.cpp)
 
 target_include_directories(tessera_style_values
     PUBLIC ${PROJECT_SOURCE_DIR}/include

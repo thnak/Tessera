@@ -4,9 +4,10 @@
 // switched, and `var()` reading a theme token resolves to that typed value. Computation after the
 // switch parses nothing.
 
+#include "tessera/foundation/value/color_value.hpp"
+#include "tessera/foundation/value/parse_counters.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/color/color.hpp"
-#include "tessera/ui/style/core/parse_counters.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 #include "tessera/ui/style/theme/theme_asset.hpp"
 

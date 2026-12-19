@@ -11,10 +11,10 @@
 // each control as a named button node for the accessibility bridge.
 
 #include "tessera/app/window_chrome.hpp"
+#include "tessera/foundation/value/typed_value.hpp"
 #include "tessera/ui/scene/event_type.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
-#include "tessera/ui/style/core/typed_value.hpp"
 
 #include <cstdio>
 #include <string>

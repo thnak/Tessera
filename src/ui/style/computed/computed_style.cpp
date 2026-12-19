@@ -16,10 +16,6 @@
 
 namespace tessera::ui::style {
 
-void ComputedStyle::set(std::string property, std::string value) {
-    set_normalized(normalize_property(property), std::move(value));
-}
-
 const ComputedStyle::Entries& ComputedStyle::empty_entries() {
     static const Entries kEmpty;
     return kEmpty;

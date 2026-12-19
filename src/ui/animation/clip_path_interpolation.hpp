@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "tessera/ui/style/values/clip_path_values.hpp"
+#include "tessera/foundation/value/clip_path_values.hpp"
 
 #include <optional>
 #include <string>

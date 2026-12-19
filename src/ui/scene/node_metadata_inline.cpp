@@ -9,9 +9,9 @@
 // static canonical property name and its text is derived on demand, so the node owns no canonical
 // value text (slice 7c). A raw text declaration stores the caller's borrowed name and value views.
 
+#include "tessera/foundation/value/typed_tables.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/node_metadata.hpp"
-#include "tessera/ui/style/values/typed_tables.hpp"
 
 #include <algorithm>
 #include <cstddef>

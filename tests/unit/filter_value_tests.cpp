@@ -5,12 +5,13 @@
 // invalidates the whole declaration, and the registry reports it once while `@supports` agrees with
 // it.
 
+#include "tessera/foundation/value/filter_value.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/properties/cascade.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
 #include "tessera/ui/style/properties/supports.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
-#include "tessera/ui/style/values/filter_value.hpp"
+#include "tessera/ui/style/values/filter_parse.hpp"
 
 #include <cmath>
 #include <string>

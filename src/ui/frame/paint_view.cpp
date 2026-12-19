@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/foundation/value/sampled_paint_values.hpp"
+#include "tessera/foundation/value/typed_print.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
-#include "tessera/ui/style/values/sampled_paint_values.hpp"
-#include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <string>
 

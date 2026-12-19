@@ -9,6 +9,9 @@
 #include "tessera/appfw/query_types.hpp"
 #include "tessera/appfw/service_id.hpp"
 #include "tessera/appfw/window_registry.hpp"
+#include "tessera/foundation/value/color_value.hpp"
+#include "tessera/foundation/value/inline_list.hpp"
+#include "tessera/foundation/value/typed_value.hpp"
 #include "tessera/runtime/timer_queue.hpp"
 #include "tessera/stage/scene.hpp"
 #include "tessera/ui/paint/image_draw.hpp"
@@ -16,9 +19,6 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/string_map.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
-#include "tessera/ui/style/color/color.hpp"
-#include "tessera/ui/style/core/inline_list.hpp"
-#include "tessera/ui/style/core/typed_value.hpp"
 #include "tessera/ui/virtual/virtual_item.hpp"
 
 #include <memory>

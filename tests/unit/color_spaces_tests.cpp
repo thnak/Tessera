@@ -6,6 +6,7 @@
 // instead of clipping, alpha, `none`, case-insensitivity and malformed calls. CSS Color 5 relative
 // colour syntax (`from <color>`) is covered by `relative_syntax()` below.
 
+#include "tessera/foundation/value/color_value.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/color/color_oklch.hpp"

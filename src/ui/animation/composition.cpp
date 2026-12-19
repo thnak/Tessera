@@ -2,6 +2,7 @@
 
 #include "composition_apply.hpp"
 #include "tessera/detail/text_util.hpp"
+#include "tessera/foundation/value/color_value.hpp"
 #include "tessera/ui/animation/composition.hpp"
 #include "tessera/ui/style/color/color.hpp"
 
