@@ -7,7 +7,7 @@
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/node_clip.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
-#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/style/values/backdrop_filter.hpp"
 #include "tessera/ui/style/values/filter_value.hpp"
 

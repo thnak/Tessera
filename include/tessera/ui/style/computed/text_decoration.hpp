@@ -9,7 +9,7 @@
 // Value grammar of `text-decoration-*` and `vertical-align` (docs/design/text-decoration.md). One
 // definition shared by the registry validator, `@supports`, the shorthand expansion and
 // `text_style_from`, so a value the stylesheet accepts is a value the paint pass can draw.
-#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
 
 namespace tessera::ui::style {
 

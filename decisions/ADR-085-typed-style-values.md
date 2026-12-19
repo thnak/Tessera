@@ -5,7 +5,7 @@
 - Area: styling
 - Issues: #701, #711, #731, #732, #735, #1281
 - Amends: ADR-016, ADR-048
-- Evidence: [cascade_typed_readers.cpp](../src/ui/style/properties/cascade_typed_readers.cpp) and [computed_style_text.cpp](../src/ui/style/properties/computed_style_text.cpp) implement typed style values and property ids (#1871 complete).
+- Evidence: [cascade_typed_readers.cpp](../src/ui/style/computed/cascade_typed_readers.cpp) and [computed_style_text.cpp](../src/ui/style/computed/computed_style_text.cpp) implement typed style values and property ids (#1871 complete).
 - Related: [ADR-089](ADR-089-structure-journal.md) (the structural cost this does not address),
   [ADR-086](ADR-086-symbols-not-strings.md) (identifiers as symbols; this ADR's property ids are the
   style half of it), issues #711, #735 slices E and F, #731, #732, #701,

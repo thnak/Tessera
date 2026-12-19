@@ -176,16 +176,6 @@ bool cascades_over(const CascadeDeclaration& candidate, const CascadeDeclaration
     return cascades_over(cascade_key(candidate), cascade_key(current));
 }
 
-std::string normalize_property(std::string_view property) {
-    if (property.size() >= 2 && property[0] == '-' && property[1] == '-') {
-        return std::string(property);
-    }
-    std::string result(property);
-    std::transform(result.begin(), result.end(), result.begin(),
-                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return result;
-}
-
 void CascadeTable::set_typed_tables(std::shared_ptr<const TypedTables> tables) {
     typed_tables_ = std::move(tables);
 }

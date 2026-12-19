@@ -6,8 +6,8 @@
 // writers that keep the raw and typed deltas disjoint and drop a write equal to its default.
 
 #include "tessera/ui/style/color/color.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/style/core/symbol.hpp"
-#include "tessera/ui/style/properties/cascade.hpp"
 #include "tessera/ui/style/values/typed_parse.hpp"
 #include "tessera/ui/style/values/typed_tables.hpp"
 #include "values/computed_value_internal.hpp"

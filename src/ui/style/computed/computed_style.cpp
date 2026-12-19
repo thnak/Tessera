@@ -5,7 +5,7 @@
 // descendants, copy on write, and the derived-value cache. The text projection of typed entries is
 // derived on demand in `computed_style_text.cpp` (ADR-085 slice 7e), never stored.
 
-#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
 
 #include <algorithm>
 #include <array>
@@ -230,6 +230,16 @@ void ComputedStyle::invalidate_derived() const noexcept {
     if (properties_ != nullptr) {
         delete properties_->derived.exchange(nullptr, std::memory_order_acq_rel);
     }
+}
+
+std::string normalize_property(std::string_view property) {
+    if (property.size() >= 2 && property[0] == '-' && property[1] == '-') {
+        return std::string(property);
+    }
+    std::string result(property);
+    std::transform(result.begin(), result.end(), result.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return result;
 }
 
 } // namespace tessera::ui::style

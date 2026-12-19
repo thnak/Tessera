@@ -16,7 +16,7 @@
 #include "layout_style.hpp"
 #include "tessera/ui/layout/layout_signature.hpp"
 #include "tessera/ui/perf_counters.hpp"
-#include "tessera/ui/style/properties/layout_digest.hpp"
+#include "tessera/ui/style/computed/layout_digest.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 #include "tessera/ui/text/text_measure_cache.hpp"
 

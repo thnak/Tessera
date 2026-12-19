@@ -7,7 +7,7 @@
 // per style (slice 7e). The custom block (`--x`) is walked first: its names sort before every
 // other name.
 
-#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
 
 #include <algorithm>
 #include <cstddef>

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/ui/style/properties/grid_style.hpp"
+#include "tessera/ui/style/computed/grid_style.hpp"
 
 namespace tessera::ui::style {
 

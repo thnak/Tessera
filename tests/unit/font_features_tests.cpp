@@ -8,7 +8,7 @@
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/paint/text_layout_cache.hpp"
 #include "tessera/ui/perf_counters.hpp"
-#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
 #include "tessera/ui/text/font_face.hpp"
 #include "tessera/ui/text/font_features.hpp"

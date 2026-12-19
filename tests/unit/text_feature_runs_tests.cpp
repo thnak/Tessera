@@ -8,7 +8,7 @@
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/perf_counters.hpp"
-#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/style/text/font_feature_values.hpp"
 #include "tessera/ui/text/text_feature_runs.hpp"
 #include "tessera/ui/text/text_layout.hpp"

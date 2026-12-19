@@ -9,7 +9,7 @@
 // `child_layout_order` and `text_style_from` read, minus the paint-only `text-overflow`. It is kept
 // here, beside the digest, so there is one list rather than two that can drift.
 
-#include "tessera/ui/style/properties/layout_digest.hpp"
+#include "tessera/ui/style/computed/layout_digest.hpp"
 
 #include <algorithm>
 #include <array>

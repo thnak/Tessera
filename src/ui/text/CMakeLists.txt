@@ -32,7 +32,7 @@ target_include_directories(tessera_text PUBLIC
 
 # Third-party headers stay private: public text headers must not include them.
 target_link_libraries(tessera_text
-    PUBLIC tessera_style_properties tessera_scale
+    PUBLIC tessera_style_computed tessera_style_text tessera_scale
     PRIVATE tessera_freetype tessera_harfbuzz tessera_sheenbidi)
 
 target_compile_features(tessera_text PUBLIC cxx_std_23)

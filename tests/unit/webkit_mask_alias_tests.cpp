@@ -16,7 +16,7 @@
 // to `mask` and the shorthand is expanded from the canonical name, not from the alias.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
 
 #include <algorithm>

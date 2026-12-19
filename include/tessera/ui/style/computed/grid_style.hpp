@@ -7,8 +7,8 @@
 
 #pragma once
 
+#include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/style/layout/grid_values.hpp"
-#include "tessera/ui/style/properties/cascade.hpp"
 
 namespace tessera::ui::style {
 

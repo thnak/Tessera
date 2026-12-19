@@ -6,7 +6,7 @@
 // memo history produces.
 
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/style/properties/matched_style_memo.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 

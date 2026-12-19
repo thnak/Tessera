@@ -370,4 +370,8 @@ ComputedStyle PropertyRegistry::compute_with_initial(
     return style;
 }
 
+void PropertyRegistry::build_defaults() {
+    defaults_ = std::make_shared<const StyleDefaults>();
+}
+
 } // namespace tessera::ui::style

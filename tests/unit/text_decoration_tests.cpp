@@ -7,10 +7,10 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
+#include "tessera/ui/style/computed/text_decoration.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
 #include "tessera/ui/style/properties/supports.hpp"
-#include "tessera/ui/style/properties/text_decoration.hpp"
 #include "tessera/ui/text/font_metrics.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 

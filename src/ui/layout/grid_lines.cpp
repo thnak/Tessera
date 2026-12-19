@@ -6,7 +6,7 @@
 // placement pass runs, so placement itself never sees a name.
 
 #include "grid_engine.hpp"
-#include "tessera/ui/style/properties/grid_style.hpp"
+#include "tessera/ui/style/computed/grid_style.hpp"
 
 #include <algorithm>
 #include <cstddef>

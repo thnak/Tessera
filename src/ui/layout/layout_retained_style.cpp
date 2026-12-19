@@ -8,7 +8,7 @@
 #include "layout_measure.hpp"
 #include "layout_retained.hpp"
 #include "layout_style.hpp"
-#include "tessera/ui/style/properties/layout_digest.hpp"
+#include "tessera/ui/style/computed/layout_digest.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
 #include <bit>

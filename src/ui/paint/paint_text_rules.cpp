@@ -3,7 +3,7 @@
 #include "paint_properties.hpp"
 #include "paint_text_rules.hpp"
 #include "tessera/detail/text_util.hpp"
-#include "tessera/ui/style/properties/text_decoration.hpp"
+#include "tessera/ui/style/computed/text_decoration.hpp"
 
 #include <algorithm>
 #include <cctype>

@@ -80,7 +80,7 @@ target_include_directories(tessera_accessibility PRIVATE
 target_link_libraries(tessera_accessibility PUBLIC
     tessera_dbus
     tessera_scene
-    tessera_style_properties
+    tessera_style_computed
     tessera_schema
     Threads::Threads)
 

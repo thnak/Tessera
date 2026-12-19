@@ -1,7 +1,7 @@
 # Style areas
 
 The CSS-compatible style engine lives in `src/ui/style/` and `include/tessera/ui/style/`, split into
-twelve **areas**. Each area is a folder in both trees and its own static library, so an edit
+thirteen **areas**. Each area is a folder in both trees and its own static library, so an edit
 rebuilds and relinks its own area and the areas above it, not the whole engine. The split replaced
 one flat folder of 196 files (and one `tessera_style` library) on 2026-12-19; the measured effect is in
 [the implementation-log entry](implementation-log/style-areas-2026-12-19.md).
@@ -23,7 +23,8 @@ link edges, listed here as the direct (transitively reduced) dependencies.
 | `layout` | `tessera_style_layout` | `query` | 4 | 2 | 2 |
 | `var` | `tessera_style_var` | `color`, `syntax`, `query` | 5 | 5 | 1 |
 | `selector` | `tessera_style_selector` | `syntax` | 10 | 4 | 3 |
-| `properties` | `tessera_style_properties` | `text`, `layout`, `var`, `selector` | 41 | 17 | 15 |
+| `computed` | `tessera_style_computed` | `values`, `layout` | 9 | 0 | 5 |
+| `properties` | `tessera_style_properties` | `computed`, `text`, `layout`, `var`, `selector` | 32 | 17 | 11 |
 | `stylesheet` | `tessera_style_stylesheet` | `properties` | 25 | 2 | 11 |
 | `theme` | `tessera_style_theme` | `stylesheet` | 13 | 2 | 5 |
 
@@ -43,8 +44,12 @@ What lives where:
   grammars. ("layout" here is style-side value parsing; the Yoga adapter is `src/ui/layout`.)
 - **var**: custom properties, `var()` scanning and substitution, `@property` syntax.
 - **selector**: parse, specificity, index, match, `:has()`, `::part()`, printing.
-- **properties**: property registry and shorthands, cascade, computed style, `@supports`, and the
-  typed readers over a computed style. The registry, the cascade and the `property_*` value hooks
+- **computed**: the value-only result of the cascade and its readers: `ComputedStyle` (copy-on-write,
+  delta over the registry's defaults), `StyleDefaults`, the typed readers, the layout digest, the
+  grid and text-decoration readers. No registry, cascade or stylesheet. Layout, paint and text link
+  this area, so an edit to the cascade does not relink them.
+- **properties**: property registry and shorthands, the cascade that produces a computed style and
+  `@supports`. The registry, the cascade and the `property_*` value hooks
   reference each other (one strongly connected include cycle of 21 stems), so they are one library.
 - **stylesheet**: compiled, prepared and static stylesheets, the blob format, the UA sheet, scene
   attachment and capture.
@@ -52,7 +57,7 @@ What lives where:
 
 ## Linking the areas
 
-`tessera_style` is an `INTERFACE` umbrella over all twelve areas. **Do not link it.** A target links
+`tessera_style` is an `INTERFACE` umbrella over all thirteen areas. **Do not link it.** A target links
 the `tessera_style_<area>` libraries whose symbols it calls, at the highest area it needs (the area
 dependency table above supplies the lower ones): the tokenizer test links `tessera_css_tokenizer`,
 colour math `color`, the cascade `properties`, the stylesheet pipeline `stylesheet`, themes `theme`.

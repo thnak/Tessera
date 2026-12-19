@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/ui/style/properties/cascade.hpp"
-#include "tessera/ui/style/properties/text_decoration.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
+#include "tessera/ui/style/computed/text_decoration.hpp"
 
 #include <algorithm>
 #include <cctype>

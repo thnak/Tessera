@@ -28,6 +28,7 @@ AREAS = (
     "layout",
     "var",
     "selector",
+    "computed",
     "properties",
     "stylesheet",
     "theme",

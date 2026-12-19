@@ -4,7 +4,7 @@
 # links only the areas beneath it, so an edit rebuilds and relinks its own area and the areas above,
 # not the whole engine. `tessera_style` is the umbrella consumers link; it adds no code.
 
-foreach (area IN ITEMS core color syntax query values text layout var selector properties stylesheet theme)
+foreach (area IN ITEMS core color syntax query values text layout var selector computed properties stylesheet theme)
     add_subdirectory(${area})
 endforeach ()
 
@@ -19,6 +19,7 @@ target_link_libraries(tessera_style INTERFACE
     tessera_style_layout
     tessera_style_var
     tessera_style_selector
+    tessera_style_computed
     tessera_style_properties
     tessera_style_stylesheet
     tessera_style_theme)

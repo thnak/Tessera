@@ -10,7 +10,7 @@
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/text/font_face.hpp"
 
 #if defined(__GLIBC__)

@@ -8,7 +8,7 @@
 #include "tessera/ui/animation/composition.hpp"
 #include "tessera/ui/animation/style_overlay.hpp"
 #include "tessera/ui/style/color/color.hpp"
-#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
 
 #include <string>
 #include <vector>

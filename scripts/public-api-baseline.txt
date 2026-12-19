@@ -6734,6 +6734,40 @@ function include/tessera/ui/style/color/color_oklch.hpp tessera::ui::style::to_h
 function include/tessera/ui/style/color/color_oklch.hpp tessera::ui::style::to_oklch
 function include/tessera/ui/style/color/color_oklch.hpp tessera::ui::style::to_srgb
 
+header include/tessera/ui/style/computed/computed_style.hpp
+class include/tessera/ui/style/computed/computed_style.hpp tessera::ui::style::ComputedStyle
+function include/tessera/ui/style/computed/computed_style.hpp tessera::ui::style::TESSERA_CACHE_LINE_GROUP
+function include/tessera/ui/style/computed/computed_style.hpp tessera::ui::style::normalize_property
+
+header include/tessera/ui/style/computed/grid_style.hpp
+struct include/tessera/ui/style/computed/grid_style.hpp tessera::ui::style::GridParsedStyle
+function include/tessera/ui/style/computed/grid_style.hpp tessera::ui::style::grid_parsed_style
+
+header include/tessera/ui/style/computed/layout_digest.hpp
+function include/tessera/ui/style/computed/layout_digest.hpp tessera::ui::style::is_layout_property
+function include/tessera/ui/style/computed/layout_digest.hpp tessera::ui::style::layout_digest
+
+header include/tessera/ui/style/computed/style_defaults.hpp
+class include/tessera/ui/style/computed/style_defaults.hpp tessera::ui::style::StyleDefaults
+
+header include/tessera/ui/style/computed/text_decoration.hpp
+function include/tessera/ui/style/computed/text_decoration.hpp tessera::ui::style::is_supported_text_decoration_style
+function include/tessera/ui/style/computed/text_decoration.hpp tessera::ui::style::is_supported_text_decoration_thickness
+function include/tessera/ui/style/computed/text_decoration.hpp tessera::ui::style::is_supported_text_underline_offset
+function include/tessera/ui/style/computed/text_decoration.hpp tessera::ui::style::is_supported_vertical_align
+function include/tessera/ui/style/computed/text_decoration.hpp tessera::ui::style::parse_decoration_length
+function include/tessera/ui/style/computed/text_decoration.hpp tessera::ui::style::parse_text_decoration_line
+function include/tessera/ui/style/computed/text_decoration.hpp tessera::ui::style::text_decoration_thickness
+function include/tessera/ui/style/computed/text_decoration.hpp tessera::ui::style::text_underline_offset
+function include/tessera/ui/style/computed/text_decoration.hpp tessera::ui::style::vertical_align_shift
+function include/tessera/ui/style/computed/text_decoration.hpp tessera::ui::style::vertical_align_shift_typed
+constant include/tessera/ui/style/computed/text_decoration.hpp tessera::ui::style::kDecorationLineThrough
+constant include/tessera/ui/style/computed/text_decoration.hpp tessera::ui::style::kDecorationOverline
+constant include/tessera/ui/style/computed/text_decoration.hpp tessera::ui::style::kDecorationUnderline
+constant include/tessera/ui/style/computed/text_decoration.hpp tessera::ui::style::kSubShiftEm
+constant include/tessera/ui/style/computed/text_decoration.hpp tessera::ui::style::kSuperShiftEm
+constant include/tessera/ui/style/computed/text_decoration.hpp tessera::ui::style::kUnderlineOffsetAuto
+
 header include/tessera/ui/style/core/class_list.hpp
 class include/tessera/ui/style/core/class_list.hpp tessera::ui::style::ClassListTable
 function include/tessera/ui/style/core/class_list.hpp tessera::ui::style::class_lists
@@ -6866,19 +6900,16 @@ constant include/tessera/ui/style/layout/touch_action.hpp tessera::ui::style::kT
 
 header include/tessera/ui/style/properties/cascade.hpp
 class include/tessera/ui/style/properties/cascade.hpp tessera::ui::style::CascadeTable
-class include/tessera/ui/style/properties/cascade.hpp tessera::ui::style::ComputedStyle
 struct include/tessera/ui/style/properties/cascade.hpp tessera::ui::style::CascadeDeclaration
 struct include/tessera/ui/style/properties/cascade.hpp tessera::ui::style::CascadeKey
 struct include/tessera/ui/style/properties/cascade.hpp tessera::ui::style::StyleDiagnostic
 enum include/tessera/ui/style/properties/cascade.hpp tessera::ui::style::Origin
 enum include/tessera/ui/style/properties/cascade.hpp tessera::ui::style::StyleDiagnosticKind
-function include/tessera/ui/style/properties/cascade.hpp tessera::ui::style::TESSERA_CACHE_LINE_GROUP
 function include/tessera/ui/style/properties/cascade.hpp tessera::ui::style::cascade_key
 function include/tessera/ui/style/properties/cascade.hpp tessera::ui::style::cascades_over
 function include/tessera/ui/style/properties/cascade.hpp tessera::ui::style::compute_style
 function include/tessera/ui/style/properties/cascade.hpp tessera::ui::style::inherit_size_uses
 function include/tessera/ui/style/properties/cascade.hpp tessera::ui::style::is_inherited_property
-function include/tessera/ui/style/properties/cascade.hpp tessera::ui::style::normalize_property
 function include/tessera/ui/style/properties/cascade.hpp tessera::ui::style::resolve_font_size
 function include/tessera/ui/style/properties/cascade.hpp tessera::ui::style::resolve_variables
 constant include/tessera/ui/style/properties/cascade.hpp tessera::ui::style::kUnlayeredLayer
@@ -6892,10 +6923,6 @@ function include/tessera/ui/style/properties/cursor_value.hpp tessera::ui::style
 function include/tessera/ui/style/properties/cursor_value.hpp tessera::ui::style::parse_cursor_kind
 function include/tessera/ui/style/properties/cursor_value.hpp tessera::ui::style::report_unsupported_cursor_value
 
-header include/tessera/ui/style/properties/grid_style.hpp
-struct include/tessera/ui/style/properties/grid_style.hpp tessera::ui::style::GridParsedStyle
-function include/tessera/ui/style/properties/grid_style.hpp tessera::ui::style::grid_parsed_style
-
 header include/tessera/ui/style/properties/interaction_style.hpp
 struct include/tessera/ui/style/properties/interaction_style.hpp tessera::ui::style::InteractionStyleSyncResult
 alias include/tessera/ui/style/properties/interaction_style.hpp tessera::ui::style::InteractionStyleFn
@@ -6906,10 +6933,6 @@ header include/tessera/ui/style/properties/interaction_values.hpp
 function include/tessera/ui/style/properties/interaction_values.hpp tessera::ui::style::is_interaction_value_property
 function include/tessera/ui/style/properties/interaction_values.hpp tessera::ui::style::is_supported_interaction_value
 function include/tessera/ui/style/properties/interaction_values.hpp tessera::ui::style::report_unsupported_interaction_value
-
-header include/tessera/ui/style/properties/layout_digest.hpp
-function include/tessera/ui/style/properties/layout_digest.hpp tessera::ui::style::is_layout_property
-function include/tessera/ui/style/properties/layout_digest.hpp tessera::ui::style::layout_digest
 
 header include/tessera/ui/style/properties/matched_style_memo.hpp
 class include/tessera/ui/style/properties/matched_style_memo.hpp tessera::ui::style::MatchedStyleMemo
@@ -6929,9 +6952,6 @@ function include/tessera/ui/style/properties/safe_area_style.hpp tessera::ui::st
 function include/tessera/ui/style/properties/safe_area_style.hpp tessera::ui::style::is_safe_area_node
 function include/tessera/ui/style/properties/safe_area_style.hpp tessera::ui::style::read_safe_area_spec
 
-header include/tessera/ui/style/properties/style_defaults.hpp
-class include/tessera/ui/style/properties/style_defaults.hpp tessera::ui::style::StyleDefaults
-
 header include/tessera/ui/style/properties/style_interner.hpp
 class include/tessera/ui/style/properties/style_interner.hpp tessera::ui::style::StyleInterner
 
@@ -6944,24 +6964,6 @@ function include/tessera/ui/style/properties/supports.hpp tessera::ui::style::pa
 
 header include/tessera/ui/style/properties/sync_memo.hpp
 class include/tessera/ui/style/properties/sync_memo.hpp tessera::ui::style::SyncMemo
-
-header include/tessera/ui/style/properties/text_decoration.hpp
-function include/tessera/ui/style/properties/text_decoration.hpp tessera::ui::style::is_supported_text_decoration_style
-function include/tessera/ui/style/properties/text_decoration.hpp tessera::ui::style::is_supported_text_decoration_thickness
-function include/tessera/ui/style/properties/text_decoration.hpp tessera::ui::style::is_supported_text_underline_offset
-function include/tessera/ui/style/properties/text_decoration.hpp tessera::ui::style::is_supported_vertical_align
-function include/tessera/ui/style/properties/text_decoration.hpp tessera::ui::style::parse_decoration_length
-function include/tessera/ui/style/properties/text_decoration.hpp tessera::ui::style::parse_text_decoration_line
-function include/tessera/ui/style/properties/text_decoration.hpp tessera::ui::style::text_decoration_thickness
-function include/tessera/ui/style/properties/text_decoration.hpp tessera::ui::style::text_underline_offset
-function include/tessera/ui/style/properties/text_decoration.hpp tessera::ui::style::vertical_align_shift
-function include/tessera/ui/style/properties/text_decoration.hpp tessera::ui::style::vertical_align_shift_typed
-constant include/tessera/ui/style/properties/text_decoration.hpp tessera::ui::style::kDecorationLineThrough
-constant include/tessera/ui/style/properties/text_decoration.hpp tessera::ui::style::kDecorationOverline
-constant include/tessera/ui/style/properties/text_decoration.hpp tessera::ui::style::kDecorationUnderline
-constant include/tessera/ui/style/properties/text_decoration.hpp tessera::ui::style::kSubShiftEm
-constant include/tessera/ui/style/properties/text_decoration.hpp tessera::ui::style::kSuperShiftEm
-constant include/tessera/ui/style/properties/text_decoration.hpp tessera::ui::style::kUnderlineOffsetAuto
 
 header include/tessera/ui/style/query/container_query.hpp
 class include/tessera/ui/style/query/container_query.hpp tessera::ui::style::ContainerSizeSource

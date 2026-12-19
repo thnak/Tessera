@@ -7,7 +7,7 @@
 #pragma once
 
 #include "tessera/ui/paint/paint_pass.hpp"
-#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
 
 namespace tessera::ui::paint::detail {
 

@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/style/values/background_layers.hpp"
 
 #include <cstddef>

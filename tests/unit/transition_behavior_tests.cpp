@@ -8,7 +8,7 @@
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/animation/style_overlay.hpp"
 #include "tessera/ui/animation/transition_runtime.hpp"
-#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
 
 #include <string>

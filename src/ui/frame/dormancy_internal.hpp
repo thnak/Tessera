@@ -6,9 +6,9 @@
 #pragma once
 
 #include "tessera/detail/text_util.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/style/core/property_id.hpp"
 #include "tessera/ui/style/core/style_value.hpp"
-#include "tessera/ui/style/properties/cascade.hpp"
 
 #include <charconv>
 #include <cmath>

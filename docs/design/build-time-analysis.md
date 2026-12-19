@@ -73,7 +73,7 @@ change to it rebuilds. Ten headers are included by more than 25% of all TUs.
 | `include/tessera/ui/style/selector/selector.hpp` | 788 | 26.3 | 127 |
 | `include/tessera/ui/style/query/style_environment.hpp` | 779 | 26.0 | 92 |
 | `include/tessera/ui/style/properties/cascade.hpp` | 776 | 25.9 | 451 |
-| `include/tessera/ui/style/properties/style_defaults.hpp` | 776 | 25.9 | 96 |
+| `include/tessera/ui/style/computed/style_defaults.hpp` | 776 | 25.9 | 96 |
 | `include/tessera/ui/style/core/style_value.hpp` | 776 | 25.9 | 57 |
 | `include/tessera/hal/geometry.hpp` | 765 | 25.6 | 30 |
 | `include/tessera/ui/scene/node_types.hpp` | 756 | 25.3 | 76 |

@@ -26,7 +26,7 @@
 #include "tessera/ui/paint/text_field_geometry.hpp"
 #include "tessera/ui/paint/text_layout_cache.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/text/font_face.hpp"
 
 #include <cstddef>

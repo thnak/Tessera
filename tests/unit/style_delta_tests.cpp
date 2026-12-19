@@ -7,10 +7,10 @@
 // style, and `identity`/`cached_digest` keep their meaning across the change.
 
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/style/computed/layout_digest.hpp"
+#include "tessera/ui/style/computed/style_defaults.hpp"
 #include "tessera/ui/style/properties/cascade.hpp"
-#include "tessera/ui/style/properties/layout_digest.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
-#include "tessera/ui/style/properties/style_defaults.hpp"
 #include "tessera/ui/style/properties/style_interner.hpp"
 #include "tessera/ui/style/values/typed_parse.hpp"
 #include "tessera/ui/style/values/typed_tables.hpp"

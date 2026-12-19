@@ -5,7 +5,7 @@
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
-#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
 
 #include <array>
 #include <cstddef>

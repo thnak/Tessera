@@ -98,7 +98,7 @@ registry-default probe) before looking at the children. A leaf has nothing to wr
 `children.empty()` first and reads `display` once per container. Behaviour is identical (same predicate,
 cheaper evaluation order); the anonymous-table tests are unchanged.
 
-### 3.3 `layout_digest` (`src/ui/style/properties/layout_digest.cpp`)
+### 3.3 `layout_digest` (`src/ui/style/computed/layout_digest.cpp`)
 
 The digest folds the layout-affecting properties of the effective style, which is sorted by name, as is
 the 85-name table. A forward cursor over the table replaces a binary search per property. The hashed

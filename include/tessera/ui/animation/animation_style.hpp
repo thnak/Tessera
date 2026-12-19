@@ -4,7 +4,7 @@
 
 #include "tessera/ui/animation/animation_start.hpp"
 #include "tessera/ui/animation/transition.hpp"
-#include "tessera/ui/style/properties/cascade.hpp"
+#include "tessera/ui/style/computed/computed_style.hpp"
 
 #include <cstdint>
 #include <vector>
