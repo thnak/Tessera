@@ -522,15 +522,13 @@ too). Same machine (28 cores, Linux), Release, cold, no compiler cache:
 | Build directory | 400 MB | 483 MB |
 | One-file UI edit, rebuild | 0.39 s | 1.28 s |
 
-Caveats: Tessera also builds `tessera_codegen` while Rust ships its tools prebuilt, and against an
-installed SDK this is just the app build. The GPUI window has far less UI; the cold-build gap is the
-framework build itself (2.8x wall), not the edit loop.
+Caveats: Tessera also builds `tessera_codegen` while Rust ships its tools prebuilt; against an
+installed SDK this is just the app build, and the 2.8x wall gap is the framework build, not the loop.
 
 The comparison also exposed a build-correctness bug in `tessera_add_app()`: only the amalgamation was
-a declared codegen output, and the compiler writes only changed files, so a TSX edit that changed a
-generated header but not the amalgamation left the app stale for one build (and could mix an old
-generated layout with new code). The rule now touches the amalgamation on every codegen run and the
-project's own sources depend on it (`OBJECT_DEPENDS`), so one build applies an edit.
+a declared codegen output and the compiler writes only changed files, so a TSX edit that changed a
+generated header but not the amalgamation left the app stale for one build; the rule now touches the
+amalgamation on every codegen run and the project's sources depend on it (`OBJECT_DEPENDS`).
 
 ### Framework build: the standard-header PCH as the default
 
@@ -565,13 +563,15 @@ Two portability findings from the Clang build: `emit_common.cpp` used `std::find
 `<algorithm>` (fixed), and Clang reports `-Wreturn-stack-address` in generated `PinInput.g.hpp` where
 GCC stays silent; the gallery is GCC-built, so this is an open codegen investigation.
 
-### Compiler-stack architecture: out-of-line recursive destructors
+### Compiler-stack build choices: out-of-line destructors and `-O2`
 
 `ir::Expr`, `ir::Component`, `ir::Node`, `jsx::Expr`, `jsx::JsxNode` and `jsx::TypeNode` own
 `vector<Self>` children, so their implicit destructors are recursive and every owning unit emitted a
-weak copy (`nm -S -C` found over a hundred). Defining each once in `ir.cpp` / `ast.cpp` cut the parser
-TU 2.86 -> 2.24 s and `binding_lowering.cpp` 5.36 -> 5.02 s CPU; the framework build went 108.6 ->
-103.9 s wall / 2,673 -> 2,565 s CPU (-4%), with byte-identical codegen output and unchanged runtime.
+weak copy (`nm -S -C` found over a hundred); defining each once in `ir.cpp` / `ast.cpp` took the
+framework build 108.6 -> 103.9 s wall / 2,673 -> 2,565 s CPU (-4%). Building the compiler libraries at
+`-O2` (`TESSERA_FAST_COMPILER_BUILD`, default ON; the runtime targets under `src/compiler` and every
+generated app keep `-O3`) saved a further 12.6% (103.9 -> 91.1 s / 2,565 -> 2,247 s CPU), with
+byte-identical codegen output and an unchanged compiler runtime (0.06-0.08 s on a 250-file corpus).
 
 ## Ranked recommendation
 

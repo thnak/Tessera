@@ -48,6 +48,7 @@ endif()
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 include(cmake/PrecompileStdHeaders.cmake)
 include(cmake/tessera_component_pch.cmake)
+include(cmake/CompilerOptimization.cmake)
 include(cmake/CompilerCache.cmake)
 include(cmake/TesseraTesting.cmake)
 
@@ -394,6 +395,10 @@ add_subdirectory(src/compiler/codegen)
 # links the scene-free tokenizer only, so it sits beside codegen rather than under `src/ui`.
 add_subdirectory(src/compiler/css_module)
 add_subdirectory(src/compiler/format)
+# The compiler libraries at -O2 (cmake/CompilerOptimization.cmake): a faster framework build without
+# changing the compiler's behaviour, and the runtime targets under the same tree keep the project
+# flags.
+tessera_optimize_compiler_libraries()
 # The build-host tools an application needs (`tessera new`/identity generation and, transitively,
 # the codegen CLI) are always built; a subproject cannot generate its app without them.
 if (TESSERA_BUILD_TOOLS)

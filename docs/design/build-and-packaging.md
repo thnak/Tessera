@@ -20,8 +20,12 @@ Updates/signing/notarization: [`updates-and-distribution-v1.md`](../specs/update
     `TESSERA_NO_STD_PCH` property). The generated code is the same (a few objects differ in function order only). With ccache the CMake launcher sets
     `CCACHE_SLOPPINESS=pch_defines,time_macros` (the CI ccache action exports it too); MSVC with
     sccache/ccache turns the option off by itself because those tools cannot cache MSVC PCH compiles.
-    `release`, the sanitizer presets and the mobile/wasm presets keep it OFF. Measurements:
+    The sanitizer, mobile and wasm presets keep it OFF. Measurements:
     [build-time-analysis.md](build-time-analysis.md)
+  - `TESSERA_FAST_COMPILER_BUILD=ON` (default): the compiler-time libraries (analyzer, rules, IR,
+    lowering, codegen, CSS modules) build at `-O2` in optimised builds, while the runtime targets
+    under `src/compiler` and every generated app keep the project flags
+    ([`cmake/CompilerOptimization.cmake`](../../cmake/CompilerOptimization.cmake)).
   - `TESSERA_BUILD_POC=ON`, `TESSERA_BUILD_TESTS=ON`, `TESSERA_BUILD_VULKAN=ON`
   - `TESSERA_ENABLE_TRACING=OFF` (default): span tracing is a development and automation feature,
     so the production profile compiles it out entirely (section 2.1).
