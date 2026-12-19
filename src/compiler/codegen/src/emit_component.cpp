@@ -38,6 +38,7 @@
 #include "emit_stage.hpp"
 #include "emit_suspense.hpp"
 #include "emit_virtual.hpp"
+#include "expr_hoist.hpp"
 #include "form_binding.hpp"
 #include "interpolation.hpp"
 
@@ -382,11 +383,34 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     }
     // ADR-040: the developer class owns every binding body, so no stub is emitted here.
     (void)bindings;
+    if (const ExprHoister* hoister = active_hoister(); hoister != nullptr && !hoister->empty()) {
+        hoister->write_definitions(writer, component.name);
+    }
     writer.close("");
     writer.close("");
     file.path = component.name + ".cpp";
     file.text = std::move(writer.text);
     return true;
+}
+
+// The hoisted functions are private members of the base: declared in the class body right before
+// `build()`, which every component declares exactly once.
+void declare_hoisted_expressions(const ExprHoister& hoister, std::string& header) {
+    if (hoister.empty()) {
+        return;
+    }
+    const std::string anchor = "void build(tessera::ui::Node& parent);";
+    const std::size_t at = header.find(anchor);
+    if (at == std::string::npos) {
+        return;
+    }
+    const std::size_t line_start = header.rfind('\n', at) + 1;
+    const std::string indent = header.substr(line_start, at - line_start);
+    std::string block;
+    for (const std::string& line : hoister.declarations()) {
+        block += indent + line + "\n";
+    }
+    header.insert(line_start, block);
 }
 
 } // namespace
@@ -458,11 +482,18 @@ bool emit_component(const ir::Component& component, const ir::IrModule& module,
     }
     GeneratedFile source;
     LineMapMarkers markers;
-    if (!emit_source(component, module, owned, dynamic_text, dynamic_metadata, controlled_inputs,
-                     plan, forms, instances, custom_elements,
-                     options.line_directives ? &markers : nullptr, source, error)) {
+    ExprHoister hoister;
+    bool emitted = false;
+    {
+        const ExprHoistScope hoisting(hoister);
+        emitted = emit_source(component, module, owned, dynamic_text, dynamic_metadata,
+                              controlled_inputs, plan, forms, instances, custom_elements,
+                              options.line_directives ? &markers : nullptr, source, error);
+    }
+    if (!emitted) {
         return false;
     }
+    declare_hoisted_expressions(hoister, header.text);
     GeneratedFile generated;
     if (!emit_generated_base(component, owned, header.text, source.text, generated, error,
                              options.line_directives ? &markers : nullptr)) {

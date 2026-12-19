@@ -259,6 +259,10 @@ namespace topnav_demo {
       bool mounted_ = false;
       // The owner's scheduler, so late items and presence transitions join it.
       tessera::ui::UpdateScheduler* scheduler_ = nullptr;
+      // Pure subexpressions emitted once and called from every use (expr_hoist.hpp).
+      auto tessera_expr_1() const;
+      auto tessera_expr_2() const;
+      auto tessera_expr_3() const;
     public:
       void build(tessera::ui::Node& parent);
       // Callee side of the static children slot: `slot` is the caller's content and
@@ -852,8 +856,8 @@ namespace topnav_demo {
         if (dirty_.intersects(kDirty_cond_11)) {
           TESSERA_BINDING_RAN(this, "cond:11");
           std::uint64_t branch_11_hash = tessera::ui::kEffectHashSeed;
-          branch_11_hash = tessera::ui::effect_hash(branch_11_hash, (beh_overflow_overflowing() || (((tessera::ui::length_of(prop_items_) > 0) ? (tessera::ui::length_of(prop_items_) - ((tessera::ui::length_of(prop_items_) > 0) ? std::clamp(static_cast<int>(beh_overflow_count()), 0, tessera::ui::length_of(prop_items_)) : 0)) : 0) > 0)));
-          const bool branch_11_show = (beh_overflow_overflowing() || (((tessera::ui::length_of(prop_items_) > 0) ? (tessera::ui::length_of(prop_items_) - ((tessera::ui::length_of(prop_items_) > 0) ? std::clamp(static_cast<int>(beh_overflow_count()), 0, tessera::ui::length_of(prop_items_)) : 0)) : 0) > 0));
+          branch_11_hash = tessera::ui::effect_hash(branch_11_hash, tessera_expr_3());
+          const bool branch_11_show = (tessera_expr_3());
           if (!branch_11_set_ || branch_11_hash != branch_11_hash_ || branch_11_show != branch_11_present_) {
             branch_11_hash_ = branch_11_hash;
             branch_11_set_ = true;
@@ -1576,6 +1580,24 @@ namespace topnav_demo {
       }
       update_behavior_options();
       schedule_update();
+    }
+    // A pure subexpression shared by every use (see expr_hoist.hpp).
+    template <class Self>
+    inline auto TopNavBase<Self>::tessera_expr_1() const {
+      using namespace TopNav_detail;
+      return (((tessera::ui::length_of(prop_items_) > 0) ? (tessera::ui::length_of(prop_items_) - ((tessera::ui::length_of(prop_items_) > 0) ? std::clamp(static_cast<int>(beh_overflow_count()), 0, tessera::ui::length_of(prop_items_)) : 0)) : 0));
+    }
+    // A pure subexpression shared by every use (see expr_hoist.hpp).
+    template <class Self>
+    inline auto TopNavBase<Self>::tessera_expr_2() const {
+      using namespace TopNav_detail;
+      return ((tessera_expr_1() > 0));
+    }
+    // A pure subexpression shared by every use (see expr_hoist.hpp).
+    template <class Self>
+    inline auto TopNavBase<Self>::tessera_expr_3() const {
+      using namespace TopNav_detail;
+      return ((beh_overflow_overflowing() || tessera_expr_2()));
     }
   }
   namespace TopNav_ids {

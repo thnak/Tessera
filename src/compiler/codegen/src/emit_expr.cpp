@@ -13,6 +13,7 @@
 #include "codegen_internal.hpp"
 #include "emit_expr_calls.hpp"
 #include "emit_resources.hpp"
+#include "expr_hoist.hpp"
 #include "tessera/compiler/ir/handler_type.hpp"
 #include "value_ops.hpp"
 
@@ -116,8 +117,32 @@ const LocalBinding* find_local(const LocalBindings& locals, std::string_view id)
     return nullptr;
 }
 
+namespace {
+
+ExprEmission emit_expr_direct(const ir::Expr& expr, const ir::Component& component,
+                              const LocalBindings& locals, std::span<const ir::RecordType> records);
+
+} // namespace
+
+// A large pure subtree with no loop or payload locals becomes a call of a generated member
+// function while a hoister is active (expr_hoist.hpp); everything else is spelled in place.
 ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
                        const LocalBindings& locals, std::span<const ir::RecordType> records) {
+    if (ExprHoister* hoister = active_hoister(); hoister != nullptr && locals.empty()) {
+        if (std::optional<ExprEmission> hoisted = hoister->hoist(
+                expr, [&] { return emit_expr_direct(expr, component, locals, records); },
+                [&] { return infer_type(expr, component, records, locals); })) {
+            return *std::move(hoisted);
+        }
+    }
+    return emit_expr_direct(expr, component, locals, records);
+}
+
+namespace {
+
+ExprEmission emit_expr_direct(const ir::Expr& expr, const ir::Component& component,
+                              const LocalBindings& locals,
+                              std::span<const ir::RecordType> records) {
     (void)component;
     switch (expr.kind) {
     case ir::ExprKind::Literal:
@@ -457,5 +482,7 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
     }
     return fail("unsupported expression kind");
 }
+
+} // namespace
 
 } // namespace tessera::compiler::codegen::internal

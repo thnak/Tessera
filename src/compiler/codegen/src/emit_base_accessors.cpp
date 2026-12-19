@@ -170,8 +170,9 @@ std::vector<std::string> apply_access(const std::vector<std::string>& struct_bod
                             !starts_with(name, "form_") && !starts_with(name, "kBit_");
         } else {
             for (const std::string& line : item.code) {
-                wants_private =
-                    wants_private || line.find("static_cast<Self&>(*this).") != std::string::npos;
+                wants_private = wants_private ||
+                                line.find("static_cast<Self&>(*this).") != std::string::npos ||
+                                line.find(" tessera_expr_") != std::string::npos;
             }
         }
         set_access(wants_private);

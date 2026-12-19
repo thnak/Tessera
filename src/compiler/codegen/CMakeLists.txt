@@ -52,6 +52,7 @@ add_library(tessera_codegen STATIC
     src/emit_expr_operand.cpp
     src/emit_mixed_concat.cpp
     src/emit_expr_tail.cpp
+    src/expr_hoist.cpp
     src/emit_expr_actions.cpp
     src/emit_expr_calls.cpp
     src/emit_record_set.cpp
@@ -1031,6 +1032,13 @@ if (TESSERA_BUILD_TESTS)
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_binding_reads_tests.cpp
         LIBS tessera_codegen
         INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/tests/unit)
+
+    # Expression hoisting: a pure subtree lowering inlined per use becomes one member function.
+    tessera_add_test_executable(codegen_expr_hoist_tests
+        TEST codegen_expr_hoist
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_expr_hoist_tests.cpp
+        LIBS tessera_codegen
+        INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
     # A Button's text-only children are its `label` prop; the native generator must paint it (the
     # counter template drew empty buttons). Hand-built IR over the generator and the read-set

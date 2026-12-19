@@ -546,3 +546,15 @@ Four issues on one path — the viewport clamp (#690 slice a), the device scale 
 size gate (#598) and the drag-resize handles (#690 slice b), plus the `-webkit-mask*` aliases that
 closed #617. Split out for size:
 [implementation-log/canvas-viewport-2026-11-27.md](implementation-log/canvas-viewport-2026-11-27.md).
+
+## 2026-12-19: generated code is linear in the TSX for body locals
+
+Lowering inlines a component-body `const` into each use (decision 8), so a chain of locals that
+read each other reaches the IR as a tree with exponentially many nodes, and the codegen printed it
+in full (`DatePicker.g.hpp` had one 84,025-character line and an `apply_state` of 4.49 MB of
+machine code). The IR is unchanged; the codegen now emits a pure subtree of at least 20 nodes
+once, as a private member of the generated base (`tessera_expr_<n>()`), and every structurally
+equal occurrence calls it (`src/compiler/codegen/src/expr_hoist.*`). A call sits where the text
+was, so a binding that is not dirty still never evaluates it, evaluation order is unchanged, and
+the dirty-mask reads (computed from the IR) are unchanged. Numbers and bools return by value;
+strings keep the expression's own value category so a member read is not copied.

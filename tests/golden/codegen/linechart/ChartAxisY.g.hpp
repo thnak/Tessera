@@ -88,6 +88,24 @@ namespace line_chart_demo {
       std::string meta_1_aria_aria_hidden_value_;
       std::uint64_t meta_1_aria_aria_hidden_hash_ = 0;
       bool meta_1_aria_aria_hidden_set_ = false;
+      // Pure subexpressions emitted once and called from every use (expr_hoist.hpp).
+      auto tessera_expr_1() const;
+      auto tessera_expr_2() const;
+      auto tessera_expr_3() const;
+      auto tessera_expr_4() const;
+      auto tessera_expr_5() const;
+      auto tessera_expr_6() const;
+      auto tessera_expr_7() const;
+      auto tessera_expr_8() const;
+      auto tessera_expr_9() const;
+      auto tessera_expr_10() const;
+      auto tessera_expr_11() const;
+      auto tessera_expr_12() const;
+      auto tessera_expr_13() const;
+      auto tessera_expr_14() const;
+      auto tessera_expr_15() const;
+      auto tessera_expr_16() const;
+      auto tessera_expr_17() const;
     public:
       void build(tessera::ui::Node& parent);
       // Lifecycle: mount() runs effects once; update_effects() re-runs changed deps;
@@ -238,12 +256,12 @@ namespace line_chart_demo {
       if (dirty_.intersects(kDirty_text_2)) {
         TESSERA_BINDING_RAN(this, "text:2");
         std::uint64_t hash_2 = tessera::ui::kEffectHashSeed;
-        hash_2 = tessera::ui::effect_hash(hash_2, tessera::ui::string_toFixed(prop_max_, ((std::abs(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) - std::round((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4))))) <= (1e-06 * (((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) >= 1) ? (static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) : 1))) ? 0 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) : 1))) ? 1 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) : 1))) ? 2 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) : 1))) ? 3 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) : 1))) ? 4 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) : 1))) ? 5 : 6))))))));
+        hash_2 = tessera::ui::effect_hash(hash_2, tessera_expr_13());
         if (!text_node_2_set_ || hash_2 != text_node_2_hash_) {
             text_node_2_hash_ = hash_2;
             text_node_2_set_ = true;
             std::string next_2;
-            next_2 += format_value(tessera::ui::string_toFixed(prop_max_, ((std::abs(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) - std::round((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4))))) <= (1e-06 * (((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) >= 1) ? (static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) : 1))) ? 0 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) : 1))) ? 1 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) : 1))) ? 2 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) : 1))) ? 3 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) : 1))) ? 4 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) : 1))) ? 5 : 6))))))));
+            next_2 += format_value(tessera_expr_13());
             text_node_2_value_ = std::move(next_2);
             tessera::ui::PaintData paint_2;
             paint_2.text = text_node_2_value_;
@@ -253,12 +271,12 @@ namespace line_chart_demo {
       if (dirty_.intersects(kDirty_text_3)) {
         TESSERA_BINDING_RAN(this, "text:3");
         std::uint64_t hash_3 = tessera::ui::kEffectHashSeed;
-        hash_3 = tessera::ui::effect_hash(hash_3, tessera::ui::string_toFixed((prop_min_ + (static_cast<double>(((prop_max_ - prop_min_) * 3)) / static_cast<double>(4))), ((std::abs(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) - std::round((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4))))) <= (1e-06 * (((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) >= 1) ? (static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) : 1))) ? 0 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) : 1))) ? 1 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) : 1))) ? 2 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) : 1))) ? 3 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) : 1))) ? 4 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) : 1))) ? 5 : 6))))))));
+        hash_3 = tessera::ui::effect_hash(hash_3, tessera_expr_14());
         if (!text_node_3_set_ || hash_3 != text_node_3_hash_) {
             text_node_3_hash_ = hash_3;
             text_node_3_set_ = true;
             std::string next_3;
-            next_3 += format_value(tessera::ui::string_toFixed((prop_min_ + (static_cast<double>(((prop_max_ - prop_min_) * 3)) / static_cast<double>(4))), ((std::abs(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) - std::round((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4))))) <= (1e-06 * (((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) >= 1) ? (static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) : 1))) ? 0 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) : 1))) ? 1 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) : 1))) ? 2 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) : 1))) ? 3 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) : 1))) ? 4 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) : 1))) ? 5 : 6))))))));
+            next_3 += format_value(tessera_expr_14());
             text_node_3_value_ = std::move(next_3);
             tessera::ui::PaintData paint_3;
             paint_3.text = text_node_3_value_;
@@ -268,12 +286,12 @@ namespace line_chart_demo {
       if (dirty_.intersects(kDirty_text_4)) {
         TESSERA_BINDING_RAN(this, "text:4");
         std::uint64_t hash_4 = tessera::ui::kEffectHashSeed;
-        hash_4 = tessera::ui::effect_hash(hash_4, tessera::ui::string_toFixed((prop_min_ + (static_cast<double>((prop_max_ - prop_min_)) / static_cast<double>(2))), ((std::abs(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) - std::round((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4))))) <= (1e-06 * (((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) >= 1) ? (static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) : 1))) ? 0 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) : 1))) ? 1 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) : 1))) ? 2 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) : 1))) ? 3 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) : 1))) ? 4 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) : 1))) ? 5 : 6))))))));
+        hash_4 = tessera::ui::effect_hash(hash_4, tessera_expr_15());
         if (!text_node_4_set_ || hash_4 != text_node_4_hash_) {
             text_node_4_hash_ = hash_4;
             text_node_4_set_ = true;
             std::string next_4;
-            next_4 += format_value(tessera::ui::string_toFixed((prop_min_ + (static_cast<double>((prop_max_ - prop_min_)) / static_cast<double>(2))), ((std::abs(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) - std::round((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4))))) <= (1e-06 * (((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) >= 1) ? (static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) : 1))) ? 0 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) : 1))) ? 1 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) : 1))) ? 2 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) : 1))) ? 3 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) : 1))) ? 4 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) : 1))) ? 5 : 6))))))));
+            next_4 += format_value(tessera_expr_15());
             text_node_4_value_ = std::move(next_4);
             tessera::ui::PaintData paint_4;
             paint_4.text = text_node_4_value_;
@@ -283,12 +301,12 @@ namespace line_chart_demo {
       if (dirty_.intersects(kDirty_text_5)) {
         TESSERA_BINDING_RAN(this, "text:5");
         std::uint64_t hash_5 = tessera::ui::kEffectHashSeed;
-        hash_5 = tessera::ui::effect_hash(hash_5, tessera::ui::string_toFixed((prop_min_ + (static_cast<double>((prop_max_ - prop_min_)) / static_cast<double>(4))), ((std::abs(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) - std::round((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4))))) <= (1e-06 * (((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) >= 1) ? (static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) : 1))) ? 0 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) : 1))) ? 1 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) : 1))) ? 2 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) : 1))) ? 3 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) : 1))) ? 4 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) : 1))) ? 5 : 6))))))));
+        hash_5 = tessera::ui::effect_hash(hash_5, tessera_expr_16());
         if (!text_node_5_set_ || hash_5 != text_node_5_hash_) {
             text_node_5_hash_ = hash_5;
             text_node_5_set_ = true;
             std::string next_5;
-            next_5 += format_value(tessera::ui::string_toFixed((prop_min_ + (static_cast<double>((prop_max_ - prop_min_)) / static_cast<double>(4))), ((std::abs(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) - std::round((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4))))) <= (1e-06 * (((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) >= 1) ? (static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) : 1))) ? 0 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) : 1))) ? 1 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) : 1))) ? 2 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) : 1))) ? 3 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) : 1))) ? 4 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) : 1))) ? 5 : 6))))))));
+            next_5 += format_value(tessera_expr_16());
             text_node_5_value_ = std::move(next_5);
             tessera::ui::PaintData paint_5;
             paint_5.text = text_node_5_value_;
@@ -298,12 +316,12 @@ namespace line_chart_demo {
       if (dirty_.intersects(kDirty_text_6)) {
         TESSERA_BINDING_RAN(this, "text:6");
         std::uint64_t hash_6 = tessera::ui::kEffectHashSeed;
-        hash_6 = tessera::ui::effect_hash(hash_6, tessera::ui::string_toFixed(prop_min_, ((std::abs(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) - std::round((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4))))) <= (1e-06 * (((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) >= 1) ? (static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) : 1))) ? 0 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) : 1))) ? 1 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) : 1))) ? 2 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) : 1))) ? 3 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) : 1))) ? 4 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) : 1))) ? 5 : 6))))))));
+        hash_6 = tessera::ui::effect_hash(hash_6, tessera_expr_17());
         if (!text_node_6_set_ || hash_6 != text_node_6_hash_) {
             text_node_6_hash_ = hash_6;
             text_node_6_set_ = true;
             std::string next_6;
-            next_6 += format_value(tessera::ui::string_toFixed(prop_min_, ((std::abs(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) - std::round((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4))))) <= (1e-06 * (((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) >= 1) ? (static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) : 1))) ? 0 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) : 1))) ? 1 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) : 1))) ? 2 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) : 1))) ? 3 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) : 1))) ? 4 : ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) : 1))) ? 5 : 6))))))));
+            next_6 += format_value(tessera_expr_17());
             text_node_6_value_ = std::move(next_6);
             tessera::ui::PaintData paint_6;
             paint_6.text = text_node_6_value_;
@@ -384,6 +402,108 @@ namespace line_chart_demo {
       using namespace ChartAxisY_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;
+    }
+    // A pure subexpression shared by every use (see expr_hoist.hpp).
+    template <class Self>
+    inline auto ChartAxisYBase<Self>::tessera_expr_1() const {
+      using namespace ChartAxisY_detail;
+      return ((std::abs(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) - std::round((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4))))) <= (1e-06 * (((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) >= 1) ? (static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) : 1))));
+    }
+    // A pure subexpression shared by every use (see expr_hoist.hpp).
+    template <class Self>
+    inline auto ChartAxisYBase<Self>::tessera_expr_2() const {
+      using namespace ChartAxisY_detail;
+      return ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) : 1))));
+    }
+    // A pure subexpression shared by every use (see expr_hoist.hpp).
+    template <class Self>
+    inline auto ChartAxisYBase<Self>::tessera_expr_3() const {
+      using namespace ChartAxisY_detail;
+      return ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) : 1))));
+    }
+    // A pure subexpression shared by every use (see expr_hoist.hpp).
+    template <class Self>
+    inline auto ChartAxisYBase<Self>::tessera_expr_4() const {
+      using namespace ChartAxisY_detail;
+      return ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) : 1))));
+    }
+    // A pure subexpression shared by every use (see expr_hoist.hpp).
+    template <class Self>
+    inline auto ChartAxisYBase<Self>::tessera_expr_5() const {
+      using namespace ChartAxisY_detail;
+      return ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) : 1))));
+    }
+    // A pure subexpression shared by every use (see expr_hoist.hpp).
+    template <class Self>
+    inline auto ChartAxisYBase<Self>::tessera_expr_6() const {
+      using namespace ChartAxisY_detail;
+      return ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) : 1))));
+    }
+    // A pure subexpression shared by every use (see expr_hoist.hpp).
+    template <class Self>
+    inline auto ChartAxisYBase<Self>::tessera_expr_7() const {
+      using namespace ChartAxisY_detail;
+      return ((tessera_expr_6() ? 5 : 6));
+    }
+    // A pure subexpression shared by every use (see expr_hoist.hpp).
+    template <class Self>
+    inline auto ChartAxisYBase<Self>::tessera_expr_8() const {
+      using namespace ChartAxisY_detail;
+      return ((tessera_expr_5() ? 4 : tessera_expr_7()));
+    }
+    // A pure subexpression shared by every use (see expr_hoist.hpp).
+    template <class Self>
+    inline auto ChartAxisYBase<Self>::tessera_expr_9() const {
+      using namespace ChartAxisY_detail;
+      return ((tessera_expr_4() ? 3 : tessera_expr_8()));
+    }
+    // A pure subexpression shared by every use (see expr_hoist.hpp).
+    template <class Self>
+    inline auto ChartAxisYBase<Self>::tessera_expr_10() const {
+      using namespace ChartAxisY_detail;
+      return ((tessera_expr_3() ? 2 : tessera_expr_9()));
+    }
+    // A pure subexpression shared by every use (see expr_hoist.hpp).
+    template <class Self>
+    inline auto ChartAxisYBase<Self>::tessera_expr_11() const {
+      using namespace ChartAxisY_detail;
+      return ((tessera_expr_2() ? 1 : tessera_expr_10()));
+    }
+    // A pure subexpression shared by every use (see expr_hoist.hpp).
+    template <class Self>
+    inline auto ChartAxisYBase<Self>::tessera_expr_12() const {
+      using namespace ChartAxisY_detail;
+      return ((tessera_expr_1() ? 0 : tessera_expr_11()));
+    }
+    // A pure subexpression shared by every use (see expr_hoist.hpp).
+    template <class Self>
+    inline auto ChartAxisYBase<Self>::tessera_expr_13() const {
+      using namespace ChartAxisY_detail;
+      return (tessera::ui::string_toFixed(prop_max_, tessera_expr_12()));
+    }
+    // A pure subexpression shared by every use (see expr_hoist.hpp).
+    template <class Self>
+    inline auto ChartAxisYBase<Self>::tessera_expr_14() const {
+      using namespace ChartAxisY_detail;
+      return (tessera::ui::string_toFixed((prop_min_ + (static_cast<double>(((prop_max_ - prop_min_) * 3)) / static_cast<double>(4))), tessera_expr_12()));
+    }
+    // A pure subexpression shared by every use (see expr_hoist.hpp).
+    template <class Self>
+    inline auto ChartAxisYBase<Self>::tessera_expr_15() const {
+      using namespace ChartAxisY_detail;
+      return (tessera::ui::string_toFixed((prop_min_ + (static_cast<double>((prop_max_ - prop_min_)) / static_cast<double>(2))), tessera_expr_12()));
+    }
+    // A pure subexpression shared by every use (see expr_hoist.hpp).
+    template <class Self>
+    inline auto ChartAxisYBase<Self>::tessera_expr_16() const {
+      using namespace ChartAxisY_detail;
+      return (tessera::ui::string_toFixed((prop_min_ + (static_cast<double>((prop_max_ - prop_min_)) / static_cast<double>(4))), tessera_expr_12()));
+    }
+    // A pure subexpression shared by every use (see expr_hoist.hpp).
+    template <class Self>
+    inline auto ChartAxisYBase<Self>::tessera_expr_17() const {
+      using namespace ChartAxisY_detail;
+      return (tessera::ui::string_toFixed(prop_min_, tessera_expr_12()));
     }
   }
   namespace ChartAxisY_ids {
