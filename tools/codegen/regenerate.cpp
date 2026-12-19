@@ -37,6 +37,7 @@
 #include "tessera/compiler/rules/analyze.hpp"
 #include "tessera/compiler/services/manifest.hpp"
 #include "tessera/compiler/services/typings.hpp"
+#include "tessera/detail/write_if_changed.hpp"
 #include "tessera/harness/json_parse.hpp"
 
 #include <algorithm>
@@ -443,9 +444,8 @@ void write_output_list(const Options& options, Outcome& outcome) {
     for (const std::string& path : paths) {
         text += path + "\n";
     }
-    std::ofstream out(options.list_outputs_path, std::ios::binary | std::ios::trunc);
-    out << text;
-    if (!out) {
+    if (tessera::detail::write_if_changed(options.list_outputs_path, text) ==
+        tessera::detail::WriteResult::Failed) {
         report(outcome, true, "tessera_codegen: cannot write `" + options.list_outputs_path + "`");
         outcome.exit_code = 2;
     }

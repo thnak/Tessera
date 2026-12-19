@@ -16,6 +16,7 @@
 
 #include "diagnostics_json.hpp"
 #include "tessera/compiler/ir/json_value.hpp"
+#include "tessera/detail/write_if_changed.hpp"
 
 #include <fstream>
 #include <utility>
@@ -94,13 +95,7 @@ std::string write_diagnostics_json(std::string_view primary_file,
 bool write_diagnostics_file(const std::string& path, std::string_view primary_file,
                             const std::vector<DiagnosticRecord>& diagnostics, std::string& error) {
     const std::string text = write_diagnostics_json(primary_file, diagnostics);
-    std::ofstream out(path, std::ios::binary | std::ios::trunc);
-    if (!out) {
-        error = "cannot write `" + path + "`";
-        return false;
-    }
-    out << text;
-    if (!out) {
+    if (tessera::detail::write_if_changed(path, text) == tessera::detail::WriteResult::Failed) {
         error = "cannot write `" + path + "`";
         return false;
     }

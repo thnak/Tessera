@@ -19,3 +19,6 @@ to 2026-11-21). It is at its 600-line hard limit, so later days are split out he
 - [`style-consumers-2026-12-19.md`](style-consumers-2026-12-19.md) — every target links the style areas it
   calls (found with `nm`), the `style-consumers` gate, the consumer matrix and the relink numbers
   (theme edit 1185 to 534 executables; values/selector/colour/properties barely move, and why).
+- [`generator-writes-2026-12-19.md`](generator-writes-2026-12-19.md) — build-time generators write only
+  when the content differs (`tessera::detail::write_if_changed`): a theme edit goes from 534 relinks and
+  56 recompiles to 268 and 1, a properties edit from 1149 to 903 relinks.

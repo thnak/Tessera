@@ -5,6 +5,7 @@
 #include "regenerate_emit.hpp"
 #include "style_coverage.hpp"
 #include "tessera/compiler/ir/ir_json.hpp"
+#include "tessera/detail/write_if_changed.hpp"
 #include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
 
 #include <filesystem>
@@ -62,11 +63,11 @@ void emit_single_output(const Options& options, const ProjectIdentity& identity,
         }
     }
     if (!options.emit_ir_path.empty() || !options.style_coverage_path.empty()) {
-        std::ofstream out(target, std::ios::binary | std::ios::trunc);
-        out << (!options.emit_ir_path.empty()
-                    ? ir::write_ir_json(module)
-                    : style_coverage_text(options, identity, module, stylesheets));
-        if (!out) {
+        const std::string text = !options.emit_ir_path.empty()
+                                     ? ir::write_ir_json(module)
+                                     : style_coverage_text(options, identity, module, stylesheets);
+        if (tessera::detail::write_if_changed(target, text) ==
+            tessera::detail::WriteResult::Failed) {
             report(outcome, true, "tessera_codegen: cannot write `" + target.string() + "`");
             outcome.exit_code = 2;
             return;

@@ -7,6 +7,7 @@
 #include "project_identity.hpp"
 #include "regenerate_developer.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/detail/write_if_changed.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -92,9 +93,8 @@ void handle_developer_files(const ir::IrModule& module, const fs::path& output_d
                 if (fs::path(stub.path).stem().string() != component) {
                     continue;
                 }
-                std::ofstream out(home / stub.path, std::ios::binary | std::ios::trunc);
-                out << stub.text;
-                if (!out) {
+                if (tessera::detail::write_if_changed(home / stub.path, stub.text) ==
+                    tessera::detail::WriteResult::Failed) {
                     report(outcome, true,
                            "tessera_codegen: cannot write `" + (home / stub.path).string() + "`");
                     outcome.exit_code = 2;

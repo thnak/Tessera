@@ -10,6 +10,7 @@
 #include "tessera/compiler/ir/component.hpp"
 #include "tessera/compiler/ir/expr.hpp"
 #include "tessera/compiler/ir/node.hpp"
+#include "tessera/detail/write_if_changed.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -414,13 +415,7 @@ bool emit_library_components_cpp(const ir::IrModule& module, const std::string& 
     out += "} // namespace tessera::compiler::lowering::generated\n";
     out += "// clang-format on\n";
 
-    std::ofstream stream(path, std::ios::binary | std::ios::trunc);
-    if (!stream) {
-        error = "cannot write `" + path + "`";
-        return false;
-    }
-    stream << out;
-    if (!stream) {
+    if (tessera::detail::write_if_changed(path, out) == tessera::detail::WriteResult::Failed) {
         error = "cannot write `" + path + "`";
         return false;
     }

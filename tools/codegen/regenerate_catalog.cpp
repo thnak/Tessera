@@ -3,6 +3,7 @@
 #include "catalog_keys.hpp"
 #include "regenerate_catalog.hpp"
 #include "tessera/compiler/jsx/i18next_import.hpp"
+#include "tessera/detail/write_if_changed.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -125,9 +126,7 @@ void write_catalog(const Options& options, const fs::path& path,
     }
     std::error_code error;
     fs::create_directories(path.parent_path(), error);
-    std::ofstream out(path, std::ios::binary | std::ios::trunc);
-    out.write(text.data(), static_cast<std::streamsize>(text.size()));
-    if (!out) {
+    if (tessera::detail::write_if_changed(path, text) == tessera::detail::WriteResult::Failed) {
         report(outcome, true, "tessera_codegen: cannot write " + path.generic_string());
         outcome.exit_code = 2;
     } else if (options.verbose) {

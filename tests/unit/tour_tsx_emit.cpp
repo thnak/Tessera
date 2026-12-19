@@ -12,6 +12,7 @@
 #include "tessera/compiler/jsx/parser.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
+#include "tessera/detail/write_if_changed.hpp"
 #include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
@@ -149,8 +150,7 @@ int main(int argc, char** argv) {
     }
     std::filesystem::create_directories(out);
     for (const codegen::GeneratedFile& file : *generated) {
-        std::ofstream stream(out / file.path, std::ios::binary);
-        stream << file.text;
+        tessera::detail::write_if_changed(out / file.path, file.text);
     }
     return 0;
 }

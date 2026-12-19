@@ -6,10 +6,10 @@
 // executable and drives `manifests()` and `register_factories()`.
 
 #include "elements_manifest.hpp"
+#include "tessera/detail/write_if_changed.hpp"
 #include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
-#include <fstream>
 #include <string>
 
 namespace {
@@ -87,16 +87,13 @@ int main(int argc, char** argv) {
     const std::string header = cli::write_elements_registry_header("demo", elements);
     const std::string source = cli::write_elements_registry("demo", elements);
     {
-        std::ofstream out(dir / "elements.g.hpp", std::ios::binary);
-        out << header;
+        tessera::detail::write_if_changed(dir / "elements.g.hpp", header);
     }
     {
-        std::ofstream out(dir / "elements.g.cpp", std::ios::binary);
-        out << source;
+        tessera::detail::write_if_changed(dir / "elements.g.cpp", source);
     }
     {
-        std::ofstream out(dir / "ui" / "elements" / "Gauge.cpp", std::ios::binary);
-        out << kGaugeSource;
+        tessera::detail::write_if_changed(dir / "ui" / "elements" / "Gauge.cpp", kGaugeSource);
     }
     return 0;
 }

@@ -12,6 +12,7 @@
 #include "tessera/compiler/jsx/shim_expansion.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
+#include "tessera/detail/write_if_changed.hpp"
 #include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
@@ -85,8 +86,7 @@ bool write_all(const codegen::CodegenResult& files, const std::filesystem::path&
         if (headers_only && !file.path.ends_with(".hpp")) {
             continue;
         }
-        std::ofstream stream(out / file.path, std::ios::binary);
-        stream << file.text;
+        tessera::detail::write_if_changed(out / file.path, file.text);
     }
     return true;
 }

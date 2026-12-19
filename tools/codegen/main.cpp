@@ -8,6 +8,7 @@
 
 #include "regenerate.hpp"
 #include "tessera/compiler/jsx/forms_codemod.hpp"
+#include "tessera/detail/write_if_changed.hpp"
 
 #include <fstream>
 #include <iostream>
@@ -131,8 +132,11 @@ int run_forms_codemod(const std::vector<std::string>& inputs, bool in_place) {
         if (!in_place) {
             std::cout << result.text;
         } else if (result.changed) {
-            std::ofstream out(path, std::ios::binary | std::ios::trunc);
-            out << result.text;
+            if (tessera::detail::write_if_changed(path, result.text) ==
+                tessera::detail::WriteResult::Failed) {
+                std::cerr << "tessera_codegen: cannot write `" << path << "`\n";
+                exit_code = 1;
+            }
         }
     }
     return exit_code;

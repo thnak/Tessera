@@ -1418,6 +1418,12 @@ function include/tessera/detail/text_util.hpp tessera::detail::split_top_level
 function include/tessera/detail/text_util.hpp tessera::detail::trim
 constant include/tessera/detail/text_util.hpp tessera::detail::kCssWhitespace
 
+header include/tessera/detail/write_if_changed.hpp
+enum include/tessera/detail/write_if_changed.hpp tessera::detail::WriteResult
+function include/tessera/detail/write_if_changed.hpp tessera::detail::file_holds
+function include/tessera/detail/write_if_changed.hpp tessera::detail::process_id
+function include/tessera/detail/write_if_changed.hpp tessera::detail::write_if_changed
+
 header include/tessera/diagnostics/crash.hpp
 struct include/tessera/diagnostics/crash.hpp tessera::diagnostics::CrashBreadcrumb
 struct include/tessera/diagnostics/crash.hpp tessera::diagnostics::CrashFrame

@@ -13,9 +13,8 @@
 #include "stage_ir_sample.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/stage/element_tree.hpp"
+#include "tessera/detail/write_if_changed.hpp"
 #include "tessera/testing/err_stream.hpp"
-
-#include <fstream>
 
 namespace {
 
@@ -89,8 +88,8 @@ int main(int argc, char** argv) {
                                 out)) {
                 return 1;
             }
-            std::ofstream(std::filesystem::path(argv[1]) / "evaluated.txt", std::ios::binary)
-                << out;
+            tessera::detail::write_if_changed(std::filesystem::path(argv[1]) / "evaluated.txt",
+                                              out);
             return 0;
         });
 }

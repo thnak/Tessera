@@ -7,6 +7,7 @@
 
 #include "library_thumbnail_fixture.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/detail/write_if_changed.hpp"
 #include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
@@ -43,8 +44,7 @@ int main(int argc, char** argv) {
     for (const auto& file : *generated) {
         const std::filesystem::path path = std::filesystem::path(argv[1]) / file.path;
         std::filesystem::create_directories(path.parent_path());
-        std::ofstream out(path, std::ios::binary);
-        out << file.text;
+        tessera::detail::write_if_changed(path, file.text);
     }
     return 0;
 }

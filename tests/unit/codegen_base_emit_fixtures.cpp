@@ -12,10 +12,10 @@
 #include "codegen_virtual_module.hpp"
 #include "forms_codegen_fixture.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/detail/write_if_changed.hpp"
 #include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
-#include <fstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -134,7 +134,7 @@ bool emit(const ir::IrModule& module, const std::filesystem::path& dir) {
     for (const codegen::GeneratedFile& file : *result) {
         const std::filesystem::path path = dir / module.name / file.path;
         std::filesystem::create_directories(path.parent_path());
-        std::ofstream(path, std::ios::binary | std::ios::trunc) << file.text;
+        tessera::detail::write_if_changed(path, file.text);
     }
     return true;
 }
@@ -151,7 +151,7 @@ bool emit_with_scaffold(const ir::IrModule& module, const std::filesystem::path&
     std::filesystem::create_directories(dir);
     for (const auto* files : {&*base, &*stubs}) {
         for (const codegen::GeneratedFile& file : *files) {
-            std::ofstream(dir / file.path, std::ios::binary | std::ios::trunc) << file.text;
+            tessera::detail::write_if_changed(dir / file.path, file.text);
         }
     }
     return true;

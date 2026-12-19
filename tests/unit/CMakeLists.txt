@@ -852,6 +852,11 @@ tessera_add_test_executable(text_util_tests TEST text_util
     SOURCES text_util_tests.cpp
     LIBS)
 
+# The shared generator write helper: header-only, writes a file only when its bytes change.
+tessera_add_test_executable(write_if_changed_tests TEST write_if_changed
+    SOURCES write_if_changed_tests.cpp
+    LIBS)
+
 # The paint cache's per-op size budget (issue #731): the assertions are compile-time, so this target
 # exists to compile them on every lane.
 tessera_add_test_executable(paint_op_size_tests TEST paint_op_size

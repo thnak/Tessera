@@ -14,6 +14,7 @@
 #include "tessera/compiler/jsx/parser.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
+#include "tessera/detail/write_if_changed.hpp"
 #include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
@@ -115,16 +116,14 @@ inline int emit_project(std::vector<SourceFile> files, int argc, char** argv,
     }
     int status = 0;
     for (const codegen::GeneratedFile& file : *generated) {
-        std::ofstream out(std::filesystem::path(argv[1]) / file.path, std::ios::binary);
-        out << file.text;
+        tessera::detail::write_if_changed(std::filesystem::path(argv[1]) / file.path, file.text);
         if (mode.empty()) {
             continue;
         }
         const std::filesystem::path golden = std::filesystem::path(argv[3]) / file.path;
         if (mode == "--write") {
             std::filesystem::create_directories(golden.parent_path());
-            std::ofstream golden_out(golden, std::ios::binary);
-            golden_out << file.text;
+            tessera::detail::write_if_changed(golden, file.text);
             continue;
         }
         if (read_text(golden) != file.text) {

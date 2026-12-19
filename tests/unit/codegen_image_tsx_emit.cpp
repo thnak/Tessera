@@ -13,10 +13,10 @@
 #include "tessera/compiler/jsx/parser.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
+#include "tessera/detail/write_if_changed.hpp"
 #include "tessera/testing/err_stream.hpp"
 
 #include <filesystem>
-#include <fstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -124,8 +124,7 @@ int main(int argc, char** argv) {
         return 1;
     }
     for (const codegen::GeneratedFile& file : *generated) {
-        std::ofstream out(std::filesystem::path(argv[1]) / file.path, std::ios::binary);
-        out << file.text;
+        tessera::detail::write_if_changed(std::filesystem::path(argv[1]) / file.path, file.text);
     }
     return 0;
 }

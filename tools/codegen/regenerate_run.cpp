@@ -8,6 +8,7 @@
 #include "tessera/compiler/ids/assign_identity.hpp"
 #include "tessera/compiler/ids/manifest.hpp"
 #include "tessera/compiler/ir/validate.hpp"
+#include "tessera/detail/write_if_changed.hpp"
 
 #include <algorithm>
 #include <filesystem>
@@ -175,13 +176,12 @@ void write_generated_files(const Options& options, const ProjectIdentity& identi
             report(outcome, true, target.string() + ": out of date");
             continue;
         }
-        std::ofstream out(target, std::ios::binary | std::ios::trunc);
-        if (!out) {
+        if (tessera::detail::write_if_changed(target, content) ==
+            tessera::detail::WriteResult::Failed) {
             report(outcome, true, "tessera_codegen: cannot write `" + target.string() + "`");
             outcome.exit_code = 2;
             return;
         }
-        out << content;
         if (options.verbose) {
             report(outcome, false, target.string() + ": written");
         }
@@ -257,9 +257,8 @@ void write_generated_files(const Options& options, const ProjectIdentity& identi
             }
             text += "#include \"" + relative.generic_string() + "\"\n";
         }
-        std::ofstream out(amalgamation, std::ios::binary | std::ios::trunc);
-        out << text;
-        if (!out) {
+        if (tessera::detail::write_if_changed(amalgamation, text) ==
+            tessera::detail::WriteResult::Failed) {
             report(outcome, true, "tessera_codegen: cannot write `" + amalgamation.string() + "`");
             outcome.exit_code = 2;
             return;
