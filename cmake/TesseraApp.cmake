@@ -140,6 +140,12 @@ function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_input
         COMMAND $<TARGET_FILE:${_tool}> --write --out "${gen}" --namespace "${ns}"
                 --root "${root}" --dev-dir "${dev_dir}"
                 --amalgamate "${_amalgamation}" ${_tsx_abs}
+        # The compiler writes only changed files, so a generated header can change while the
+        # amalgamation does not. Stamp the amalgamation on every run: it is the declared OUTPUT,
+        # so the objects that depend on it (its own and, through OBJECT_DEPENDS, the project's) are
+        # rebuilt in this same invocation. Without this a TSX edit took two builds to take effect
+        # and a stale object could use an old generated layout.
+        COMMAND ${CMAKE_COMMAND} -E touch "${_amalgamation}"
         DEPENDS ${_tool} ${_tsx_abs} ${_inputs} ${_addon_inputs}
         WORKING_DIRECTORY "${root}"
         COMMENT "Generating ${target} from TSX"
@@ -207,6 +213,11 @@ function(tessera_add_app target)
 
     set(_sources ${ARG_SOURCES})
     add_executable(${target} ${_sources} "${_amalgamation}")
+    if (_sources)
+        # A project source includes the generated base (its members and layout), so it must rebuild
+        # when the stamped amalgamation does (issue #1893).
+        set_source_files_properties(${_sources} PROPERTIES OBJECT_DEPENDS "${_amalgamation}")
+    endif ()
     target_include_directories(${target} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}"
         "${_root}/src"
@@ -280,6 +291,10 @@ function(tessera_add_component_library target)
         "${_packages}" "${ARG_TSX}" _amalgamation)
 
     add_library(${target} STATIC ${ARG_SOURCES} "${_amalgamation}")
+    if (ARG_SOURCES)
+        # Same rebuild rule as tessera_add_app (issue #1893).
+        set_source_files_properties(${ARG_SOURCES} PROPERTIES OBJECT_DEPENDS "${_amalgamation}")
+    endif ()
     target_include_directories(${target} PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}"
         "${_root}/src"

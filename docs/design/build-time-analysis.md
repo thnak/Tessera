@@ -507,6 +507,31 @@ LLVM inline threshold on that TU (`-mllvm -inline-threshold=100`) compiles it in
 `=50` in 20.9 s (-23%) with a slightly larger object, but that trades runtime code quality for build
 time and needs a benchmark before it becomes a flag. `-O2` instead of `-O3` saves only 5%.
 
+### Cross-framework yardstick: a minimal GPUI app
+
+To judge whether the remaining cost matters, a minimal Rust [GPUI](https://gpui.rs) app (`gpui 0.3.0`,
+241 crates, rustc 1.103.0-nightly) was built beside the minimal Tessera consumer
+(`tests/consume/minimal` through FetchContent, so the framework and the codegen compiler are compiled
+too). Same machine (28 cores, Linux), Release, cold, no compiler cache:
+
+| | GPUI minimal | Tessera minimal, from source |
+|---|---|---|
+| Cold wall | 46.9 s | 132.0 s |
+| Cold CPU | 722 s | 3,154 s |
+| Build directory | 400 MB | 483 MB |
+| One-file UI edit, rebuild | 0.39 s | 1.28 s |
+
+Caveats: the Tessera route also builds `tessera_codegen` (the TSX compiler), while Rust ships its
+tools prebuilt; an app against an installed Tessera SDK skips the framework and the compiler, so this
+is the "build the framework yourself" comparison. The GPUI window has far less UI than the gallery.
+The remaining cold-build gap is the framework build itself (2.8x wall), not the edit loop.
+
+The comparison also exposed a build-correctness bug in `tessera_add_app()`: only the amalgamation was
+a declared codegen output, and the compiler writes only changed files, so a TSX edit that changed a
+generated header but not the amalgamation left the app stale for one build (and could mix an old
+generated layout with new code). The rule now touches the amalgamation on every codegen run and the
+project's own sources depend on it (`OBJECT_DEPENDS`), so one build applies an edit.
+
 Two portability findings from building the same tree with Clang: `emit_common.cpp` used `std::find`
 without `<algorithm>` (now included), and Clang reports `-Wreturn-stack-address` in generated
 `PinInput.g.hpp` where GCC stays silent; the gallery is built with GCC, so the warning has not been
