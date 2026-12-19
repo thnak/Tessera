@@ -416,6 +416,10 @@ install(FILES
     "${PROJECT_SOURCE_DIR}/cmake/TesseraAssets.cmake"
     "${PROJECT_SOURCE_DIR}/cmake/TesseraAddOns.cmake"
     "${PROJECT_SOURCE_DIR}/cmake/embed_assets.cmake"
+    # The generated-component PCH (issue #1893): TesseraApp.cmake includes this module and the
+    # module compiles the installed header for each generated target.
+    "${PROJECT_SOURCE_DIR}/cmake/tessera_component_pch.cmake"
+    "${PROJECT_SOURCE_DIR}/cmake/tessera_component_pch.hpp"
     DESTINATION "${TESSERA_SDK_CMAKEDIR}")
 
 install(EXPORT TesseraTargets

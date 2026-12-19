@@ -25,6 +25,8 @@ include_guard(GLOBAL)
 
 include("${CMAKE_CURRENT_LIST_DIR}/TesseraAssets.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/TesseraAddOns.cmake" OPTIONAL)
+# The generated-component precompiled header (issue #1893); installed next to this file in the SDK.
+include("${CMAKE_CURRENT_LIST_DIR}/tessera_component_pch.cmake")
 
 # The compiler executable: the build-tree target in a checkout, the installed imported executable
 # (`Tessera::codegen_cli`) from a find_package() prefix, or an explicit TESSERA_CODEGEN_EXECUTABLE.
@@ -212,6 +214,9 @@ function(tessera_add_app target)
         "${_gen}"
         "${_gen}/src")
     target_compile_features(${target} PRIVATE cxx_std_23)
+    # One amalgamation TU carries every generated base, so the framework and standard include set is
+    # parsed there; precompile it once (issue #1893). Option TESSERA_PRECOMPILE_COMPONENT_HEADERS.
+    tessera_precompile_component_headers(${target})
 
     set(_libs ${ARG_LIBRARIES})
     if (NOT _libs)
@@ -282,6 +287,8 @@ function(tessera_add_component_library target)
         "${_gen}"
         "${_gen}/src")
     target_compile_features(${target} PUBLIC cxx_std_23)
+    # Same generated-code include set as tessera_add_app (issue #1893).
+    tessera_precompile_component_headers(${target})
 
     set(_libs ${ARG_LIBRARIES})
     if (NOT _libs)

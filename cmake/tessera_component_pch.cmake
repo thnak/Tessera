@@ -10,12 +10,16 @@
 # project headers, which read project macros, so a target with different definitions cannot reuse
 # another's. The function opts the target out of the shared std PCH (TESSERA_NO_STD_PCH), because a
 # target can only reuse one precompiled header.
-include_guard(GLOBAL)
+#
+# The header path is a global property, not a directory variable: under FetchContent this module is
+# included inside the Tessera subproject, while tessera_add_app() is called from the consuming
+# project, and CMake functions see the caller's directory scope, where a module-level variable is
+# gone.
+set_property(GLOBAL PROPERTY TESSERA_COMPONENT_PCH_HEADER
+    "${CMAKE_CURRENT_LIST_DIR}/tessera_component_pch.hpp")
 
 option(TESSERA_PRECOMPILE_COMPONENT_HEADERS
        "Precompile the generated-component header set per target (issue #1893)" ON)
-
-set(_tessera_component_pch_header "${CMAKE_CURRENT_LIST_DIR}/tessera_component_pch.hpp")
 
 function(tessera_precompile_component_headers target)
     if (NOT TESSERA_PRECOMPILE_COMPONENT_HEADERS)
@@ -32,7 +36,8 @@ function(tessera_precompile_component_headers target)
     if (_own OR _reuse)
         return()
     endif()
+    get_property(_header GLOBAL PROPERTY TESSERA_COMPONENT_PCH_HEADER)
     set_property(TARGET ${target} PROPERTY TESSERA_NO_STD_PCH TRUE)
     target_precompile_headers(${target} PRIVATE
-        "$<$<COMPILE_LANGUAGE:CXX>:${_tessera_component_pch_header}>")
+        "$<$<COMPILE_LANGUAGE:CXX>:${_header}>")
 endfunction()
