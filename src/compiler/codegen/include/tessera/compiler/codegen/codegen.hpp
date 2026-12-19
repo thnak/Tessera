@@ -184,7 +184,14 @@ struct RequiredBinding {
 // declares `<Component> final : public gen::<Component>Base<<Component>>` with one private member
 // per binding and the friend declaration, `<Component>.cpp` defines them with a TODO body. The CLI
 // writes these only when they do not exist and never rewrites them.
-[[nodiscard]] CodegenResult scaffold(const ir::IrModule& module);
+//
+// `compile_once` adds the explicit-instantiation pair that compiles the generated base once:
+// `extern template struct gen::<Component>Base<<Component>>;` after the class in the header and
+// the matching `template struct ...;` in the source. The stubs then only work when
+// `<Component>.cpp` is linked wherever `<Component>.hpp` is used, which is what the CLI's own
+// build rules (`tessera_add_app`, `tessera_add_component_library`) guarantee; an in-process
+// caller that writes only the header (an inline-only component) leaves it off.
+[[nodiscard]] CodegenResult scaffold(const ir::IrModule& module, bool compile_once = false);
 
 // Non-fatal findings for `module`, one `TESSERA_CG_*: ...` string each, in a deterministic order.
 // Today: a stylesheet of the module that the caller supplied no blob for is

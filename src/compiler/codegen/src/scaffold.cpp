@@ -47,7 +47,8 @@ std::string location(const ir::Binding& binding) {
 }
 
 std::string stub_header(const ir::IrModule& module, const ir::Component& component,
-                        const std::vector<const ir::Binding*>& bindings, std::string& error) {
+                        const std::vector<const ir::Binding*>& bindings, bool compile_once,
+                        std::string& error) {
     const std::string& name = component.name;
     std::string text;
     text += "// SPDX-License-Identifier: MIT\n";
@@ -69,12 +70,23 @@ std::string stub_header(const ir::IrModule& module, const ir::Component& compone
         text += "    " + internal::binding_signature(*binding, *shape) + ";\n";
     }
     text += "};\n\n";
+    if (compile_once) {
+        // Compiled once: the matching `template struct` is in `<Name>.cpp`, so every other
+        // translation unit sees the base's declarations only and does not instantiate and optimize
+        // its member bodies again (implementation-log/codegen-compile-once-2026-12-19.md).
+        text += "// The base's member bodies are compiled once, in " + name +
+                ".cpp. Delete this line and the\n";
+        text += "// matching `template struct` there to compile them in every translation unit "
+                "again.\n";
+        text += "extern template struct gen::" + name + "Base<" + name + ">;\n\n";
+    }
     text += "} // namespace " + module.name + "\n";
     return text;
 }
 
 std::string stub_source(const ir::IrModule& module, const ir::Component& component,
-                        const std::vector<const ir::Binding*>& bindings, std::string& error) {
+                        const std::vector<const ir::Binding*>& bindings, bool compile_once,
+                        std::string& error) {
     const std::string& name = component.name;
     std::string text;
     text += "// SPDX-License-Identifier: MIT\n\n";
@@ -99,6 +111,12 @@ std::string stub_source(const ir::IrModule& module, const ir::Component& compone
         }
         text += "}\n";
     }
+    if (compile_once) {
+        text +=
+            "\n// The one definition of the base's member bodies (see the extern declaration in " +
+            name + ".hpp).\n";
+        text += "template struct gen::" + name + "Base<" + name + ">;\n";
+    }
     text += "\n} // namespace " + module.name + "\n";
     return text;
 }
@@ -121,13 +139,13 @@ std::vector<RequiredBinding> required_bindings(const ir::IrModule& module, std::
     return required;
 }
 
-CodegenResult scaffold(const ir::IrModule& module) {
+CodegenResult scaffold(const ir::IrModule& module, bool compile_once) {
     std::vector<GeneratedFile> files;
     std::string error;
     for (const ir::Component* component : sorted_components(module)) {
         const std::vector<const ir::Binding*> bindings = bindings_of(module, *component);
-        std::string header = stub_header(module, *component, bindings, error);
-        std::string source = stub_source(module, *component, bindings, error);
+        std::string header = stub_header(module, *component, bindings, compile_once, error);
+        std::string source = stub_source(module, *component, bindings, compile_once, error);
         if (!error.empty()) {
             return std::unexpected(CodegenErrors{error});
         }

@@ -61,7 +61,7 @@ void handle_developer_files(const ir::IrModule& module, const fs::path& output_d
                             const fs::path& developer_dir,
                             const std::vector<std::string>& package_roots, bool check_only,
                             bool verbose, Outcome& outcome) {
-    const auto stubs = scaffold(module);
+    const auto stubs = scaffold(module, /*compile_once=*/true);
     if (!stubs) {
         report(outcome, true, "tessera_codegen: " + stubs.error().front());
         outcome.exit_code = 1;
@@ -108,6 +108,19 @@ void handle_developer_files(const ir::IrModule& module, const fs::path& output_d
         }
         const std::string text =
             read_file(header).value_or("") + "\n" + read_file(source).value_or("");
+        // An existing developer class keeps compiling unchanged; it just does not get the
+        // compile-once base (scaffolds written before that carry no explicit-instantiation pair).
+        if (verbose &&
+            text.find("extern template struct gen::" + component + "Base<") == std::string::npos) {
+            report(outcome, false,
+                   header.string() + ": note: TESSERA_CG_BASE_INLINE: `" + component +
+                       "` compiles its generated base in every translation unit; add `extern "
+                       "template struct gen::" +
+                       component + "Base<" + component + ">;` after the class in " +
+                       header.filename().string() + " and `template struct gen::" + component +
+                       "Base<" + component + ">;` in " + source.filename().string() +
+                       "` to compile it once");
+        }
         std::set<std::string> ids;
         for (const RequiredBinding& binding : required) {
             if (binding.component != component) {
