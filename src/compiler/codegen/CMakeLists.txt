@@ -876,14 +876,14 @@ if (TESSERA_BUILD_TESTS)
     tessera_add_test_executable(codegen_binding_reads_tests
         TEST codegen_binding_reads
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_binding_reads_tests.cpp
-        LIBS tessera_codegen
+        LIBS tessera_codegen_plan
         INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/tests/unit)
 
     # Expression hoisting: a pure subtree lowering inlined per use becomes one member function.
     tessera_add_test_executable(codegen_expr_hoist_tests
         TEST codegen_expr_hoist
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_expr_hoist_tests.cpp
-        LIBS tessera_codegen
+        LIBS tessera_codegen_expr
         INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
     # A Button's text-only children are its `label` prop; the native generator must paint it (the
@@ -1994,7 +1994,7 @@ if (TESSERA_BUILD_TESTS)
     tessera_add_test_executable(codegen_layering_tests
         TEST codegen_layering
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_layering_tests.cpp
-        LIBS tessera_codegen
+        LIBS tessera_codegen_core
         DEFS TESSERA_COMPILER_SOURCE_DIR="${PROJECT_SOURCE_DIR}/src/compiler")
 
     # Embedded stylesheet blobs (issue #81, ADR-048): the `_stylesheets.hpp` file codegen emits for a

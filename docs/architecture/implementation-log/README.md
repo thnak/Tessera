@@ -13,6 +13,7 @@ to 2026-11-21). It is at its 600-line hard limit, so later days are split out he
 - [`codegen-compile-once-2026-12-19.md`](codegen-compile-once-2026-12-19.md) — each generated base is
   compiled once, in the developer `X.cpp` (`extern template` plus explicit instantiation in the CLI
   scaffold): design answers and the gallery build-time numbers.
+- [`codegen-areas-2026-12-19.md`](codegen-areas-2026-12-19.md) — `src/compiler/codegen/src` split into fourteen area folders and libraries, with a layering gate
 - [`style-areas-2026-12-19.md`](style-areas-2026-12-19.md) — `src/ui/style` split into twelve area folders
   and libraries (`core` to `theme`), the layering gate, the one symbol cycle found with `nm`, and the
   honest before/after rebuild numbers (reach and relinks do not change; consumers can now narrow).

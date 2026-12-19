@@ -4704,7 +4704,7 @@ tessera_add_test_executable(static_names_tests TEST static_names
 
 add_executable(static_names_hash_pin_tests
     static_names_hash_pin_tests.cpp)
-target_link_libraries(static_names_hash_pin_tests PRIVATE tessera_scene tessera_codegen)
+target_link_libraries(static_names_hash_pin_tests PRIVATE tessera_scene tessera_codegen_plan)
 target_include_directories(static_names_hash_pin_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/src/compiler/codegen/src)
 add_test(NAME static_names_hash_pin COMMAND static_names_hash_pin_tests)
@@ -4713,7 +4713,7 @@ add_test(NAME static_names_hash_pin COMMAND static_names_hash_pin_tests)
 # constants only for exact canonical spellings (aliases and custom names stay symbol/text).
 add_executable(aria_codegen_constants_tests
     aria_codegen_constants_tests.cpp)
-target_link_libraries(aria_codegen_constants_tests PRIVATE tessera_scene tessera_codegen)
+target_link_libraries(aria_codegen_constants_tests PRIVATE tessera_scene tessera_codegen_plan)
 target_include_directories(aria_codegen_constants_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/src/compiler/codegen/src)
 add_test(NAME aria_codegen_constants COMMAND aria_codegen_constants_tests)

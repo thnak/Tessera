@@ -37,7 +37,7 @@ implemented feature. In the Status columns, B1, B2, and B3 are the phases of [Bi
 | `src/compiler/rules/` | framework/binding rules | implemented (C; analysis skeleton) |
 | `src/compiler/ir/` | neutral IR (intermediate representation) + serialization | implemented (C; model, JSON writer, validator) |
 | `src/compiler/lowering/` | AST -> IR lowering (expressions, hooks and bindings) | implemented (C, slices 5 and 6) |
-| `src/compiler/codegen/` | IR -> C++: the ADR-040 generated base | implemented (C) |
+| `src/compiler/codegen/` | IR -> C++: the ADR-040 generated base, in fourteen area folders ([codegen-areas](codegen-areas.md)) | implemented (C) |
 | `src/schema/` | shared machine-readable intrinsic/style schema (`tessera_schema`), consumed by the compiler, designer and runtime; leaf library | implemented (C, slice 12) |
 | `src/runtime/` | fixed-step accumulator, clock, `RuntimeLoop`, frame pacer, async primitives, diagnostics counters | B2 core |
 | `src/services/` | i18n (internationalization), navigation, state restore, storage, networking, notifications, shell | planned (F) |
@@ -214,7 +214,7 @@ and has no public header outside the compiler tree.
 | `tessera_animation_style` | static | the `::view-transition-*` pseudo-element style resolver: cascades a compiled sheet, so it links the stylesheet |
 | `tessera_layout` | static | computed-style to Yoga layout adapter + text measure callback (B2) |
 | `tessera_frame` | static | per-frame animation/dirty/damage/redraw orchestration (B2) |
-| `tessera_codegen` | static | C++ codegen: the ADR-040 generated base + scaffold |
+| `tessera_codegen` | interface | umbrella over the fourteen `tessera_codegen_<area>` static libraries ([codegen-areas](codegen-areas.md)) |
 | `tessera_rhi_vulkan` | static | Vulkan RHI backend + batched2D pipeline |
 | `tessera_stb` | static | stb image decode/write |
 | `vulkan_offscreen_poc` | exe | offscreen Vulkan proof (Phase 0; raw `vkAllocateMemory` by ADR-001 point 4) |

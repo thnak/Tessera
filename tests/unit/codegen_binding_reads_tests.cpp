@@ -6,7 +6,6 @@
 // every dynamic binding the generator collects for the committed fixtures has an analysis entry, so
 // slice 2 cannot silently skip one.
 
-#include "children/interpolation.hpp"
 #include "codegen_dynamic_module.hpp"
 #include "codegen_dynamic_virtual_module.hpp"
 #include "codegen_sample_module.hpp"
