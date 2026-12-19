@@ -43,7 +43,7 @@ constexpr const char* kSource =
     "    return () => clearTimeout(t);\n"
     "  }, [armed]);\n"
     "  return (\n"
-    "    <View onClick={() => { setDelay(500); }}>\n"
+    "    <View aria-label={done ? \"done\" : \"running\"} onClick={() => { setDelay(500); }}>\n"
     "      <Text>{ticks}</Text>\n"
     "    </View>\n"
     "  );\n"

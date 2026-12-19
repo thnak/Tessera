@@ -392,7 +392,7 @@ export function MenuList({
   labelledBy: string;
   id: string;
 }) {
-  const { nav, peek, activate } = controller;
+  const { nav, setNav, peek, activate } = controller;
   const focused = nav.stack[level];
   return (
     <ul className="menu-popup" role="menu" id={id} aria-labelledby={labelledBy} data-level={level}>

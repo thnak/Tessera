@@ -33,7 +33,7 @@ constexpr const char* kSource =
     "  const [more, setMore] = useState<Set<string>>(new Set([...items, \"a\", \"z\"]));\n"
     "  const [count, setCount] = useState<int>(0);\n"
     "  return (\n"
-    "    <View>\n"
+    "    <View aria-label={seeded.has(\"a\") && more.has(\"z\") ? \"ok\" : \"no\"}>\n"
     "      <View onClick={() => { for (const it of items) { if (it !== \"b\") { setCount(count + "
     "1); } } }} />\n"
     "      <View onClick={() => setChosen(new Set([...chosen, \"b\", \"a\", \"b\"]))} />\n"

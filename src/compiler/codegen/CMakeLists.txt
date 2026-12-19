@@ -1302,7 +1302,7 @@ if (TESSERA_BUILD_TESTS)
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_clock_tsx_runtime_tests.cpp
                             ${_tessera_clock_tsx_dir}/Timer.hpp
                             ${_tessera_clock_tsx_dir}/Timestamp.hpp
-                    LIBS tessera_scene tessera_appfw_core tessera_virtual
+                    LIBS tessera_scene tessera_appfw_core tessera_virtual tessera_behavior
                     INCLUDES ${_tessera_clock_tsx_dir}
                     FEATURES cxx_std_23)
 

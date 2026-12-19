@@ -404,8 +404,8 @@ std::optional<ir::ExprPtr> lower_stdlib_call(LoweringState& state, const jsx::Ex
     std::string target;
     if (const auto found = lookup(kArrayMethods, callee.text)) {
         target = *found;
-    } else if (const auto found = lookup(kDateMethods, callee.text)) {
-        target = *found;
+    } else if (const auto date_found = lookup(kDateMethods, callee.text)) {
+        target = *date_found;
     } else if (callee.text == "toString") {
         target = expr.operands.size() == 1 ? "stringFrom" : "numberToString";
     } else {

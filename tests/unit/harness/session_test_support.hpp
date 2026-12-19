@@ -88,9 +88,15 @@ public:
                     return CommandResult{ActionResult{value.kind, value.ui_id, value.item_key}};
                 } else if constexpr (std::is_same_v<Type, tessera::harness::TraceCommand>) {
                     return CommandResult{TraceResult{value.path, 2}};
-                } else {
+                } else if constexpr (std::is_same_v<Type, tessera::harness::AuditCommand>) {
                     return CommandResult{
                         tessera::harness::AuditResult{value.profile, value.path, 90.0, true}};
+                } else if constexpr (std::is_same_v<Type, tessera::harness::CustomCommand>) {
+                    return CommandResult{
+                        tessera::harness::CustomResult{value.ui_id, value.command}};
+                } else {
+                    return CommandResult{tessera::harness::CustomSnapshotResult{JsonValue::object(
+                        {{"ui_id", JsonValue::string(std::to_string(value.ui_id))}})}};
                 }
             },
             command);

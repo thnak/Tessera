@@ -33,7 +33,7 @@ constexpr const char* kSource =
     "  const [count, setCount] = useState<int>(0);\n"
     "  const [part, setPart] = useState<int>(0);\n"
     "  return (\n"
-    "    <View style={{ width: 200, height: 100 }}>\n"
+    "    <View aria-label={`part ${part}`} style={{ width: 200, height: 100 }}>\n"
     "      <CustomElement element=\"Gauge\" className=\"gauge-box\" aria-label=\"Gauge view\"\n"
     "        props={{ value: count, label: \"Hero\", tint: \"#4cc9f0\", origin: [1, 2] }}\n"
     "        onSelect={(e) => setCount(e.id)}\n"

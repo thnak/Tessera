@@ -410,6 +410,7 @@ void check_component_coverage(const ir::Component& component, std::string_view l
             break;
         case internal::MetadataField::Aria:
         case internal::MetadataField::ImageSrc:
+        case internal::MetadataField::MarkdownSource:
             break;
         case internal::MetadataField::Style:
             kind = BindingKind::Style;

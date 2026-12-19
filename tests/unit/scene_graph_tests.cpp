@@ -74,7 +74,10 @@ int main() {
         return 2;
     }
 
-    Event event{EventType::PointerDown, 50, 50};
+    Event event;
+    event.type = EventType::PointerDown;
+    event.x = 50;
+    event.y = 50;
     if (!check(tessera::ui::dispatch_event(root, event), "event dispatch")) {
         return 3;
     }
@@ -92,7 +95,10 @@ int main() {
     panel.log.clear();
     button.log.clear();
     button.stop_at_this_node = true;
-    Event stopped{EventType::PointerDown, 50, 50};
+    Event stopped;
+    stopped.type = EventType::PointerDown;
+    stopped.x = 50;
+    stopped.y = 50;
     tessera::ui::dispatch_event(root, stopped);
     const std::vector<std::string> stopped_root = {"1:capture"};
     const std::vector<std::string> stopped_panel = {"2:capture"};
