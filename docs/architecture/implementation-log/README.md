@@ -23,6 +23,7 @@ to 2026-11-21). It is at its 600-line hard limit, so later days are split out he
   `tessera_scene_style` glue, layout/paint/text/frame linking no cascade: selector and properties edits
   906 to 627 and 903 to 624 relinked executables, what `values`/`color` and `tessera_animation` still cost.
 - [`foundation-value-2026-12-19.md`](foundation-value-2026-12-19.md) — a foundation value layer (`tessera_value`) below the style engine; colour and value parser edits 920 to 644 and 908 to 632 relinked executables, properties 624 to 518, what stays (animation, text-building tests, the foundation itself).
+- [`animation-split-2026-12-19.md`](animation-split-2026-12-19.md) — `tessera_animation` links no cascade; the view-transition pseudo resolver is `tessera_animation_style`; cascade and selector edits 518 to 412 and 521 to 415 relinked executables, colour and value parsers unchanged (animation parses text).
 - [`generator-writes-2026-12-19.md`](generator-writes-2026-12-19.md) — build-time generators write only
   when the content differs (`tessera::detail::write_if_changed`): a theme edit goes from 534 relinks and
   56 recompiles to 268 and 1, a properties edit from 1149 to 903 relinks.

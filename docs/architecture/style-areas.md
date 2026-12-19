@@ -18,7 +18,7 @@ link edges, listed here as the direct (transitively reduced) dependencies.
 | Area | Library | Links | .cpp | private .hpp | public .hpp |
 |---|---|---|---|---|---|
 | `color` | `tessera_style_color` | foundation | 10 | 8 | 2 |
-| `syntax` | `tessera_style_syntax` | foundation | 3 | 0 | 4 |
+| `syntax` | `tessera_style_syntax` | foundation | 4 | 0 | 5 |
 | `query` | `tessera_style_query` | foundation | 6 | 1 | 5 |
 | `transform` | `tessera_style_transform` | foundation | 2 | 0 | 1 |
 | `values` | `tessera_style_values` | `color`, `syntax`, `query` | 18 | 4 | 12 |
@@ -29,7 +29,7 @@ link edges, listed here as the direct (transitively reduced) dependencies.
 | `computed` | `tessera_style_computed` | foundation, `layout` | 10 | 0 | 7 |
 | `assign` | `tessera_style_assign` | `computed`, `values` | 2 | 0 | 0 |
 | `properties` | `tessera_style_properties` | `assign`, `computed`, `values`, `transform`, `text`, `layout`, `var`, `selector` | 29 | 16 | 8 |
-| `stylesheet` | `tessera_style_stylesheet` | `properties` | 24 | 3 | 10 |
+| `stylesheet` | `tessera_style_stylesheet` | `properties` | 23 | 3 | 9 |
 | `theme` | `tessera_style_theme` | `stylesheet` | 13 | 1 | 5 |
 
 What lives where:
@@ -37,7 +37,7 @@ What lives where:
 - **color**: colour *parsing*, colour spaces and conversion, relative colour syntax, OKLCH, named
   colours, `calc()` helpers (`math_function`). The colour value, its text and its blend are the foundation.
 - **syntax**: tokenizer (also the standalone `tessera_css_tokenizer`, which the compiler's CSS-module
-  scan links without the scene), the stylesheet AST parser and `@import`.
+  scan links without the scene), the stylesheet AST parser, `@import` and the `@keyframes` block parser (`KeyframeBlock`, which the animation headers name).
 - **query**: media and container queries, viewport units and the style/window environments.
 - **values**: the typed value *parsers*: gradients, background and mask layers, filters, transforms,
   shadows, clip paths, outlines, SVG paint, aggregates and `typed_parse`. The value types, the tables
@@ -87,8 +87,12 @@ Headers are not a link reason: every area carries the `include/` path.
   host, a tool or a test that drives a stylesheet over a scene; `tessera_layout` takes a
   `ContainerSheet` and hands out a `ContainerBinding` instead of touching the stylesheet, and the
   computed-style-to-scene writers (`style_apply::apply_scroll_style`, `style_apply::sync_interaction_style`) are in
-  `tessera_style_apply` (`src/ui/style_apply`, also cascade-free). What still links the cascade is `tessera_animation` (it builds styles from
-  declarations), the app host, the harness, the stylesheet tools and the tests that compile a sheet.
+  `tessera_style_apply` (`src/ui/style_apply`, also cascade-free). `tessera_animation` is cascade-free too: it samples, ticks and bridges a
+  `ComputedStyle` and links `computed`, `assign`, `values`, `color`, `var` and the foundation, never `properties`,
+  `stylesheet`, `theme` or `selector` (the gate bans them from `src/ui/animation` and its libraries). The one piece
+  that cascades over a sheet, the `::view-transition-*` pseudo-element resolver, is `tessera_animation_style`
+  (`src/ui/animation_style`), linked by the app host and its test. What still links the cascade is that
+  library, the app host, the harness, the stylesheet tools and the tests that compile a sheet.
 - **The readers link the foundation, not the parsers.** The value types, the tables and the small functions a
   reader calls are `tessera_value` ([foundation-value.md](foundation-value.md)); `values`, `color`,
   `assign`, `syntax` and `var` are the parsers, and the `style-layering` gate also bans them from the
@@ -96,12 +100,14 @@ Headers are not a link reason: every area carries the `include/` path.
   A program that calls `ComputedStyle::set` links `tessera_style_assign`, one that hands text to the
   boundary readers links a parser (or calls `install_text_parsers()`).
 - Effect, measured (relinked executables of 1807 after touching one leaf `.cpp`; method and tables in
-  [the foundation entry](implementation-log/foundation-value-2026-12-19.md) and
-  [the seam entry](implementation-log/style-seam-2026-12-19.md)): `theme` 268, `stylesheet` 368,
-  `properties` 518, `selector` 521, `assign` 625, `values` 632, `transform` 632, `color` 644,
-  `computed` 823, the foundation 1025. Before the foundation: `values` 908, `color` 920, `properties` 624.
-  What is left of the 518 is `tessera_animation` (it builds styles from declarations); only four of its
-  objects need the cascade, so splitting them from its curves is the next lever.
+  [the foundation entry](implementation-log/foundation-value-2026-12-19.md),
+  [the seam entry](implementation-log/style-seam-2026-12-19.md) and
+  [the animation entry](implementation-log/animation-split-2026-12-19.md)): `theme` 268, `stylesheet` 368,
+  `properties` 412, `selector` 415, `var` 518, `transform` 568, `assign` 625, `values` 632, `color` 644,
+  `syntax` 637, `text` 766, `computed` 823, `layout` 824, `query` 833, the foundation 1025. Before the
+  animation split `properties` was 518 and `selector` 521. What is left of the 412 is the app host, the
+  harness, the tests that compile a sheet and the tools; the colour, value and assign parsers are still
+  linked by `tessera_animation` (it parses declaration text), which is why `color` and `values` did not move.
 
 ## Include conventions
 
