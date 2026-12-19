@@ -379,4 +379,11 @@ TemplatePart expr_part(ExprPtr expr) {
     return TemplatePart{{}, std::move(expr)};
 }
 
+// The one recursive destruction of an Expr tree (issue #1893 build-time experiment): defined here
+// so the ~100 units that own an Expr call it instead of emitting their own weak copy. Component's
+// destructor is recursive over nodes and actions for the same reason.
+Expr::~Expr() = default;
+Component::~Component() = default;
+Node::~Node() = default;
+
 } // namespace tessera::compiler::ir

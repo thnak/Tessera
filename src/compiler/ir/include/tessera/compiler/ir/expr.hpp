@@ -134,6 +134,16 @@ struct RecordField {
 // Operand order: binary {left, right}; unary {value}; conditional {test, then, else};
 // call {args...}. A malformed operand count is reported by the validator, not by the type.
 struct Expr {
+    // Out of line (ir.cpp, issue #1893 build-time experiment): destroying an Expr is recursive over
+    // its operands, and every translation unit that owns an Expr emitted its own copy of the weak
+    // destructor. The copy and move operations stay defaulted so no path falls back to a deep copy.
+    Expr() = default;
+    ~Expr();
+    Expr(const Expr&) = default;
+    Expr(Expr&&) = default;
+    Expr& operator=(const Expr&) = default;
+    Expr& operator=(Expr&&) = default;
+
     ExprKind kind = ExprKind::Literal;
     LiteralValue literal; // Literal
     std::string id;  // Ref: reference id; Call: callee; ListSort/ListMap: first binding; ListIndex:

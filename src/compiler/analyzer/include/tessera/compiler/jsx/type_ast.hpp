@@ -50,6 +50,14 @@ struct TypeMember {
 };
 
 struct TypeNode {
+    // Out of line for the same reason as Expr (ast.cpp, issue #1893).
+    TypeNode() = default;
+    ~TypeNode();
+    TypeNode(const TypeNode&) = default;
+    TypeNode(TypeNode&&) = default;
+    TypeNode& operator=(const TypeNode&) = default;
+    TypeNode& operator=(TypeNode&&) = default;
+
     TypeKind kind = TypeKind::Name;
     Span span;
     std::uint32_t height = 1; // bounded by Limits::max_nesting_depth like every AST node

@@ -89,6 +89,16 @@ struct ObjectProperty {
 // One node type for every expression so no RTTI or visitor machinery is needed. The comment on
 // each ExprKind says which fields it uses; the others stay empty.
 struct Expr {
+    // Out of line (ast.cpp, issue #1893): destroying an Expr is recursive over its operands, and
+    // every translation unit that owns one emitted its own weak destructor. Copy and move stay
+    // defaulted so no ownership path falls back to a deep copy.
+    Expr() = default;
+    ~Expr();
+    Expr(const Expr&) = default;
+    Expr(Expr&&) = default;
+    Expr& operator=(const Expr&) = default;
+    Expr& operator=(Expr&&) = default;
+
     ExprKind kind = ExprKind::Null;
     Span span;
     // 1 + the largest height among children. The parser rejects heights above
@@ -157,6 +167,14 @@ struct JsxAttribute {
 };
 
 struct JsxNode {
+    // Out of line for the same reason as Expr (ast.cpp, issue #1893).
+    JsxNode() = default;
+    ~JsxNode();
+    JsxNode(const JsxNode&) = default;
+    JsxNode(JsxNode&&) = default;
+    JsxNode& operator=(const JsxNode&) = default;
+    JsxNode& operator=(JsxNode&&) = default;
+
     JsxKind kind = JsxKind::Element;
     Span span;
     std::uint32_t height = 1;

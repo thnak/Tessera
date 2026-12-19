@@ -522,10 +522,9 @@ too). Same machine (28 cores, Linux), Release, cold, no compiler cache:
 | Build directory | 400 MB | 483 MB |
 | One-file UI edit, rebuild | 0.39 s | 1.28 s |
 
-Caveats: the Tessera route also builds `tessera_codegen` (the TSX compiler), while Rust ships its
-tools prebuilt; an app against an installed Tessera SDK skips the framework and the compiler, so this
-is the "build the framework yourself" comparison. The GPUI window has far less UI than the gallery.
-The remaining cold-build gap is the framework build itself (2.8x wall), not the edit loop.
+Caveats: Tessera also builds `tessera_codegen` while Rust ships its tools prebuilt, and against an
+installed SDK this is just the app build. The GPUI window has far less UI; the cold-build gap is the
+framework build itself (2.8x wall), not the edit loop.
 
 The comparison also exposed a build-correctness bug in `tessera_add_app()`: only the amalgamation was
 a declared codegen output, and the compiler writes only changed files, so a TSX edit that changed a
@@ -543,16 +542,14 @@ keep their previous behaviour, and the sanitizer and wasm presets set it OFF exp
 their custom standard libraries.
 
 That build's profile is the compiler stack: analyzer, lowering, codegen, IR and rules are 2,179 s of
-3,643 s of edge time (60%), the UI 581 s (16%) and third-party 62 s; the slowest single TU is 14 s, so
-the remaining cost is a long tail. That is why the broad PCH move is the right first framework lever;
-the per-TU and header-diet work below is where the rest is.
+3,643 s of edge time (60%), the UI 581 s (16%) and third-party 62 s, with a 14 s slowest TU: the
+remaining cost is a long tail, so the broad PCH move was the right first lever.
 
-Header work beyond the PCH was measured and kept only for reach. Extending the std PCH with the heavy
-set nearly doubled it (52 -> 99 MB) and **regressed** the build to 125.9 s / 2,967 s CPU, so it was
-reverted. Five unused heavy includes removed, the `rhi/geometry.hpp` split (99 of 138 direct
-includers switched) and dropping `computed_style.hpp` from six TUs were all **neutral** (108.6-108.8 s
-wall / 2,547-2,550 s CPU). They stay for include reach — a `rhi/types.hpp` edit now rebuilds 1,399 TUs
-instead of 1,802 — not for cold compile; that cost is the long tail.
+Header work beyond the PCH was kept only for reach: extending the std PCH with the heavy set nearly
+doubled it (52 -> 99 MB) and regressed the build to 125.9 s / 2,967 s CPU, so it was reverted. Five
+unused heavy includes, the `rhi/geometry.hpp` split (99 of 138 includers) and dropping
+`computed_style.hpp` from six TUs were neutral (108.6-108.8 s / 2,547-2,550 s CPU) and stay for
+include reach: a `rhi/types.hpp` edit now rebuilds 1,399 TUs instead of 1,802.
 
 ### Toolchain: Clang builds the compiler stack about a quarter faster
 
@@ -564,10 +561,17 @@ Clang, and parsing is only 14%, so headers are not the compiler-stack lever. GCC
 produced byte-identical output for a 183-file workload at the same 0.18 s; the `dev-clang` and
 `release-clang` presets make Clang a one-line choice while GCC stays the default lane.
 
-Two portability findings from building the same tree with Clang: `emit_common.cpp` used `std::find`
-without `<algorithm>` (now included), and Clang reports `-Wreturn-stack-address` in generated
-`PinInput.g.hpp` where GCC stays silent; the gallery is built with GCC, so the warning has not been
-fixed yet and is worth a codegen investigation.
+Two portability findings from the Clang build: `emit_common.cpp` used `std::find` without
+`<algorithm>` (fixed), and Clang reports `-Wreturn-stack-address` in generated `PinInput.g.hpp` where
+GCC stays silent; the gallery is GCC-built, so this is an open codegen investigation.
+
+### Compiler-stack architecture: out-of-line recursive destructors
+
+`ir::Expr`, `ir::Component`, `ir::Node`, `jsx::Expr`, `jsx::JsxNode` and `jsx::TypeNode` own
+`vector<Self>` children, so their implicit destructors are recursive and every owning unit emitted a
+weak copy (`nm -S -C` found over a hundred). Defining each once in `ir.cpp` / `ast.cpp` cut the parser
+TU 2.86 -> 2.24 s and `binding_lowering.cpp` 5.36 -> 5.02 s CPU; the framework build went 108.6 ->
+103.9 s wall / 2,673 -> 2,565 s CPU (-4%), with byte-identical codegen output and unchanged runtime.
 
 ## Ranked recommendation
 
@@ -584,8 +588,7 @@ Percentages are of 3506 s compile CPU. "Measured" marks Phase B numbers; the res
 | 7 | Faster linker (`-fuse-ld=lld` or `mold`) | Link is 108 s of 3614 s total; at best 3%, but faster inner loop for test executables | Done on Linux: `TESSERA_LINKER=auto` (`cmake/Linker.cmake`) picks mold, then lld, then the system linker; CI installs mold. MSVC, Apple and Android keep their linkers |
 | 8 | Unity build for src libraries (batches of 4-8) | Row 1 already takes most of the repeated parse; unity adds little on top and hides ODR clashes | Medium-high; not recommended |
 
-Suggested order: row 1 is done (Phase C); next 2 (the test `<iostream>` part may
-collapse into the PCH), 6, then 3 as steady refactoring. Rows 4, 5 and 8 are dropped by the measurements.
+Suggested order: row 1 is done (Phase C); next 2, 6, then 3 as steady refactoring; rows 4, 5 and 8 are dropped.
 
 ## How to refresh
 
@@ -594,5 +597,4 @@ python scripts/include_fanin.py --json build-time-fanin.json > build-time-fanin.
 python -B -m unittest scripts/tests/test_include_fanin.py scripts/tests/test_trace_summary.py
 ```
 
-The numbers above are for main at 5e99bc3d and change as the tree changes; regenerate instead of
-editing tables by hand.
+Numbers are for main at 5e99bc3d and drift as the tree changes; regenerate rather than editing by hand.

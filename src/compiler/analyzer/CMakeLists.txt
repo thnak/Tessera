@@ -3,6 +3,7 @@
 # Own JSX/TSX front end (ADR-036). Portable C++ only: no OS, thread or filesystem calls, so the
 # same library links into the native compiler and the Wasm designer engine.
 add_library(tessera_jsx_frontend STATIC
+    src/ast.cpp
     src/diagnostic.cpp
     src/lexer.cpp
     src/lexer_literals.cpp
