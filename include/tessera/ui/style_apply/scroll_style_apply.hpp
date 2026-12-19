@@ -5,7 +5,7 @@
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
 
-namespace tessera::ui::paint {
+namespace tessera::ui::style_apply {
 
 // Copies the computed scroll runtime inputs onto a scene node (docs/specs/stylesheet-v1.md
 // section 11): the scroll snap records, `scroll-behavior`, `overscroll-behavior`,
@@ -15,4 +15,4 @@ namespace tessera::ui::paint {
 // state. Returns true when any value changed.
 [[nodiscard]] bool apply_scroll_style(Node& node, const style::ComputedStyle& style);
 
-} // namespace tessera::ui::paint
+} // namespace tessera::ui::style_apply

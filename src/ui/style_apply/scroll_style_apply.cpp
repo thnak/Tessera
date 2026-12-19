@@ -6,10 +6,10 @@
 
 #include "scroll_snap_apply.hpp"
 #include "tessera/detail/text_util.hpp"
-#include "tessera/ui/paint/scroll_style_apply.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/core/typed_value.hpp"
 #include "tessera/ui/style/values/aggregate_values.hpp"
+#include "tessera/ui/style_apply/scroll_style_apply.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -17,7 +17,7 @@
 #include <string_view>
 #include <variant>
 
-namespace tessera::ui::paint {
+namespace tessera::ui::style_apply {
 
 using style::AggregateValue;
 using style::ComputedStyle;
@@ -140,4 +140,4 @@ bool apply_scroll_style(Node& node, const ComputedStyle& style) {
     return changed;
 }
 
-} // namespace tessera::ui::paint
+} // namespace tessera::ui::style_apply

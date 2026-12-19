@@ -5,7 +5,7 @@
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
 
-namespace tessera::ui::paint {
+namespace tessera::ui::style_apply {
 
 // Records the node's resolved scroll snap role (container and/or area) and its `scroll-margin-*` /
 // `scroll-padding-*` in the scroll controller's side table, or erases them when the style no longer
@@ -14,4 +14,4 @@ namespace tessera::ui::paint {
 // a record changed, so a caller that memoises "already applied" can tell a change from no change.
 bool apply_scroll_snap_style(Node& node, const style::ComputedStyle& style);
 
-} // namespace tessera::ui::paint
+} // namespace tessera::ui::style_apply

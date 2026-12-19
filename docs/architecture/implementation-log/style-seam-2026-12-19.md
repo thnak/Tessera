@@ -30,10 +30,13 @@ helper), so the cut is a move, not a redesign.
   `cascade.hpp` reach fell from 1109 to 781 translation units. The hot-path shape is unchanged: the same
   class, the same copy-on-write storage and 40-byte `InlineStyleDeclaration` (nothing in it moved
   between structs), no new allocation or virtual call on a read.
-- **Computed style to scene writers moved to paint**: `paint::apply_scroll_style` and the scroll-snap
-  half (`scroll_style_apply.cpp`, `scroll_snap_apply.cpp`) and `paint::sync_interaction_style`
-  (`interaction_style_sync.cpp`) write the scene graph from a `ComputedStyle`; they were in
-  `properties`/`stylesheet` only by history. The cursor diagnostic (`report_unsupported_cursor_value`)
+- **Computed-style-to-scene writers are their own small library**, `tessera_style_apply`
+  (`src/ui/style_apply`): `style_apply::apply_scroll_style` with its scroll-snap half and
+  `style_apply::sync_interaction_style` write the scene graph from a `ComputedStyle`; they were in
+  `properties`/`stylesheet` only by history. They stay a library of their own, not part of
+  `tessera_paint`, because they read keyword text and aggregates the way the style engine did: moved
+  into `src/ui/paint` they land inside the hot-path-strings gate's scope (`literal-compare`, `parse`)
+  and fail it, and the gate does not let an allowlist grow. Paint and frame link it. The cursor diagnostic (`report_unsupported_cursor_value`)
   went to the validator that uses it.
 - **`tessera_scene_style`** (`src/ui/scene_style`) is the glue above both sides: `SceneStyleProvider` (the
   paint pass's default `StyleProvider`; the interface stays in `paint_pass.hpp`), `sync_scroll_style` and
@@ -42,8 +45,8 @@ helper), so the cut is a move, not a redesign.
   `ContainerSheet` (two gate booleans, the `@container` conditions and a function pointer that returns a
   node's computed style) and `container_binding()` hands out the size source for the host to install on
   its tree. Same walk, same order, same gate behaviour; the adapter in `tessera_scene_style` fills it.
-- **Links.** `tessera_layout` links `computed` and `query`; `tessera_paint` `computed`, `text`, `values`,
-  `color`, `query`; `tessera_text` `computed` and `text`; `tessera_accessibility` `computed`. Targets that
+- **Links.** `tessera_layout` links `computed` and `query`; `tessera_paint` `style_apply`, `computed`, `text`,
+  `values`, `color`, `query`; `tessera_text` `computed` and `text`; `tessera_accessibility` `computed`. Targets that
   had the cascade only through them now name it (the gallery pages, the app host links
   `tessera_scene_style`, and 27 tests).
 - **Gate.** `style-layering` (`scripts/check_style_layering.py`, tests in

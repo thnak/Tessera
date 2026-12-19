@@ -46,9 +46,6 @@ add_library(tessera_paint STATIC
     paint_text_runs.cpp
     paint_text_shadow.cpp
     paint_text_spans.cpp
-    interaction_style_sync.cpp
-    scroll_snap_apply.cpp
-    scroll_style_apply.cpp
     text_field_geometry.cpp
     scene_style_sync.cpp
     subtree_paint_cache.cpp
@@ -65,6 +62,7 @@ target_include_directories(tessera_paint PUBLIC
 
 target_link_libraries(tessera_paint PUBLIC
     tessera_scene
+    tessera_style_apply
     tessera_style_computed
     tessera_style_text
     tessera_style_values

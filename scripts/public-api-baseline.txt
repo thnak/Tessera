@@ -5890,12 +5890,6 @@ function include/tessera/ui/paint/image_src.hpp tessera::ui::paint::classify_ima
 function include/tessera/ui/paint/image_src.hpp tessera::ui::paint::image_src_lower
 constant include/tessera/ui/paint/image_src.hpp tessera::ui::paint::kMaxImageUrlBytes
 
-header include/tessera/ui/paint/interaction_style_sync.hpp
-struct include/tessera/ui/paint/interaction_style_sync.hpp tessera::ui::paint::InteractionStyleSyncResult
-alias include/tessera/ui/paint/interaction_style_sync.hpp tessera::ui::paint::InteractionStyleFn
-function include/tessera/ui/paint/interaction_style_sync.hpp tessera::ui::paint::sync_interaction_style
-function include/tessera/ui/paint/interaction_style_sync.hpp tessera::ui::paint::sync_interaction_style_scoped
-
 header include/tessera/ui/paint/layer_promotion.hpp
 class include/tessera/ui/paint/layer_promotion.hpp tessera::ui::paint::LayerPromotion
 struct include/tessera/ui/paint/layer_promotion.hpp tessera::ui::paint::LayerPromotionConfig
@@ -6016,9 +6010,6 @@ header include/tessera/ui/paint/scene_style_sync.hpp
 struct include/tessera/ui/paint/scene_style_sync.hpp tessera::ui::paint::SceneStyleSyncResult
 function include/tessera/ui/paint/scene_style_sync.hpp tessera::ui::paint::sync_scene_style
 function include/tessera/ui/paint/scene_style_sync.hpp tessera::ui::paint::sync_scene_style_scoped
-
-header include/tessera/ui/paint/scroll_style_apply.hpp
-function include/tessera/ui/paint/scroll_style_apply.hpp tessera::ui::paint::apply_scroll_style
 
 header include/tessera/ui/paint/shape_clip_draw.hpp
 struct include/tessera/ui/paint/shape_clip_draw.hpp tessera::ui::paint::ShapeClipDraw
@@ -7508,6 +7499,15 @@ struct include/tessera/ui/style/var/property_registration.hpp tessera::ui::style
 function include/tessera/ui/style/var/property_registration.hpp tessera::ui::style::interpolate_registered_value
 function include/tessera/ui/style/var/property_registration.hpp tessera::ui::style::interpolate_registered_value_into
 function include/tessera/ui/style/var/property_registration.hpp tessera::ui::style::parse_property_registration
+
+header include/tessera/ui/style_apply/interaction_style_sync.hpp
+struct include/tessera/ui/style_apply/interaction_style_sync.hpp tessera::ui::style_apply::InteractionStyleSyncResult
+alias include/tessera/ui/style_apply/interaction_style_sync.hpp tessera::ui::style_apply::InteractionStyleFn
+function include/tessera/ui/style_apply/interaction_style_sync.hpp tessera::ui::style_apply::sync_interaction_style
+function include/tessera/ui/style_apply/interaction_style_sync.hpp tessera::ui::style_apply::sync_interaction_style_scoped
+
+header include/tessera/ui/style_apply/scroll_style_apply.hpp
+function include/tessera/ui/style_apply/scroll_style_apply.hpp tessera::ui::style_apply::apply_scroll_style
 
 header include/tessera/ui/text/bidi.hpp
 alias include/tessera/ui/text/bidi.hpp tessera::ui::text::BidiAdvance

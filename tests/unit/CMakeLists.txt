@@ -3562,7 +3562,7 @@ tessera_add_test_executable(scroll_pan_tests TEST scroll_pan
 
 tessera_add_test_executable(touch_action_tests TEST touch_action
     SOURCES touch_action_tests.cpp
-    LIBS tessera_input_pump tessera_paint tessera_style_properties)
+    LIBS tessera_input_pump tessera_style_apply tessera_style_properties)
 
 tessera_add_test_executable(scroll_focus_tests TEST scroll_focus
     SOURCES scroll_focus_tests.cpp

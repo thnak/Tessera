@@ -40,7 +40,7 @@ AREAS = (
 # the producing areas and their own link lines name none of them (the `computed` area is the seam;
 # docs/architecture/style-areas.md). Whatever has to ask a stylesheet for a style links the glue in
 # `src/ui/scene_style`, above both.
-CASCADE_FREE = ("layout", "paint", "text", "accessibility", "scene")
+CASCADE_FREE = ("layout", "paint", "text", "accessibility", "scene", "style_apply")
 CASCADE_AREAS = ("properties", "stylesheet", "theme")
 CASCADE_FREE_TARGETS = tuple(f"tessera_{name}" for name in CASCADE_FREE)
 _CASCADE_INCLUDE = re.compile(

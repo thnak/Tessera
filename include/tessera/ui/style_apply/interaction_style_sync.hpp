@@ -9,7 +9,7 @@
 #include <cstddef>
 #include <span>
 
-namespace tessera::ui::paint {
+namespace tessera::ui::style_apply {
 
 // Computes one node's style for the sync below. The frame pipeline binds its
 // `paint::StyleProvider`; tests pass a stub. Never null.
@@ -72,4 +72,4 @@ InteractionStyleSyncResult sync_interaction_style_scoped(std::span<const Node* c
                                                          InteractionStyleFn compute, void* context,
                                                          style::SyncMemo* memo = nullptr);
 
-} // namespace tessera::ui::paint
+} // namespace tessera::ui::style_apply

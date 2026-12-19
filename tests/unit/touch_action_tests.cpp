@@ -14,10 +14,10 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/gesture.hpp"
 #include "tessera/ui/input_pump.hpp"
-#include "tessera/ui/paint/interaction_style_sync.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll.hpp"
 #include "tessera/ui/style/layout/touch_action.hpp"
+#include "tessera/ui/style_apply/interaction_style_sync.hpp"
 
 #include <cmath>
 #include <cstdint>
@@ -146,7 +146,8 @@ bool style_sync_copies_the_mask() {
 
     StubStyles styles;
     styles.set(*child, "pan-y");
-    const auto result = tessera::ui::paint::sync_interaction_style(root, &stub_compute, &styles);
+    const auto result =
+        tessera::ui::style_apply::sync_interaction_style(root, &stub_compute, &styles);
     if (!expect(result.changed_touch_action == 1, "one node changed touch-action") ||
         !expect(child->touch_action() == TouchAction::PanY, "child stores pan-y") ||
         !expect(root.touch_action() == kTouchActionAuto, "root keeps the initial auto")) {
@@ -154,7 +155,8 @@ bool style_sync_copies_the_mask() {
     }
     // Clearing the declaration restores `auto` and is counted as a change.
     styles.touch_action.clear();
-    const auto cleared = tessera::ui::paint::sync_interaction_style(root, &stub_compute, &styles);
+    const auto cleared =
+        tessera::ui::style_apply::sync_interaction_style(root, &stub_compute, &styles);
     return expect(cleared.changed_touch_action == 1, "the clear is counted") &&
            expect(child->touch_action() == kTouchActionAuto, "the clear restores auto");
 }

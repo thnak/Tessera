@@ -14,7 +14,6 @@
 #include "tessera/ui/input_pump.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/scene_style_sync.hpp"
-#include "tessera/ui/paint/scroll_style_apply.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll.hpp"
 #include "tessera/ui/scene/scroll_motion.hpp"
@@ -23,6 +22,7 @@
 #include "tessera/ui/style/computed/sync_memo.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 #include "tessera/ui/style/stylesheet/scene_style.hpp"
+#include "tessera/ui/style_apply/scroll_style_apply.hpp"
 
 #include <cmath>
 #include <map>
@@ -351,10 +351,10 @@ void style_sync_restyle_and_memo() {
     // `apply_scroll_style` reports a snap change, so a steady scene stays clean and a real
     // restyle is visible to the caller.
     const tessera::ui::style::ComputedStyle& same = styles.compute(scroller);
-    check(!tessera::ui::paint::apply_scroll_style(scroller, same),
+    check(!tessera::ui::style_apply::apply_scroll_style(scroller, same),
           "a steady snap style reports no change");
     styles.set(2, styled({{"scroll-snap-type", "none"}}));
-    check(tessera::ui::paint::apply_scroll_style(scroller, styles.compute(scroller)),
+    check(tessera::ui::style_apply::apply_scroll_style(scroller, styles.compute(scroller)),
           "dropping the snap type reports a change");
     check(scroll_snap::container(scroller) == nullptr, "scroll-snap-type: none erases");
 }

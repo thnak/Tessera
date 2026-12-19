@@ -18,7 +18,7 @@
 #include <string>
 #include <string_view>
 
-namespace tessera::ui::paint {
+namespace tessera::ui::style_apply {
 namespace {
 
 using style::ComputedStyle;
@@ -206,4 +206,4 @@ bool apply_scroll_snap_style(Node& node, const ComputedStyle& style) {
     return container || area || margin || padding;
 }
 
-} // namespace tessera::ui::paint
+} // namespace tessera::ui::style_apply

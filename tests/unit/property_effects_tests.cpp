@@ -14,12 +14,12 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/accessibility/a11y_tree.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
-#include "tessera/ui/paint/interaction_style_sync.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/query/container_query.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 #include "tessera/ui/style/stylesheet/scene_style.hpp"
+#include "tessera/ui/style_apply/interaction_style_sync.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -51,12 +51,12 @@ using tessera::ui::paint::PaintSink;
 using tessera::ui::paint::PaintStats;
 using tessera::ui::paint::RoundedClip;
 using tessera::ui::paint::StyleProvider;
-using tessera::ui::paint::sync_interaction_style;
 using tessera::ui::paint::TextDraw;
 using tessera::ui::style::compile_stylesheet;
 using tessera::ui::style::ComputedStyle;
 using tessera::ui::style::ContainerSize;
 using tessera::ui::style::SceneStyleTree;
+using tessera::ui::style_apply::sync_interaction_style;
 
 bool expect(bool condition, const std::string& message) {
     if (!condition) {

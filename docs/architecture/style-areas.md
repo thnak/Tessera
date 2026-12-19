@@ -71,7 +71,7 @@ Headers are not a link reason: every area carries the `include/` path.
   gate) fails a CMake target that links the umbrella, except the Wasm targets in
   [`scripts/style_consumers_allow.txt`](../../scripts/style_consumers_allow.txt).
 - **Scene-side libraries do not link the cascade.** `tessera_layout`, `tessera_paint`, `tessera_text`,
-  `tessera_accessibility`, `tessera_scene` and `tessera_frame` read a node's style through
+  `tessera_accessibility`, `tessera_scene`, `tessera_style_apply` and `tessera_frame` read a node's style through
   `ComputedStyle` (the `computed` area) and link `computed` and the value areas below it, never
   `properties`, `stylesheet` or `theme`. The `style-layering` gate enforces it (no include of those
   areas from `src/ui/{layout,paint,text,accessibility,scene}`, no link line naming them). Whatever
@@ -80,8 +80,8 @@ Headers are not a link reason: every area carries the `include/` path.
   and the layout settle loop's container registration (`layout::register_containers`). Link it from a
   host, a tool or a test that drives a stylesheet over a scene; `tessera_layout` takes a
   `ContainerSheet` and hands out a `ContainerBinding` instead of touching the stylesheet, and the
-  computed-style-to-scene writers (`paint::apply_scroll_style`, `paint::sync_interaction_style`) are in
-  `tessera_paint`. What still links the cascade is `tessera_animation` (it builds styles from
+  computed-style-to-scene writers (`style_apply::apply_scroll_style`, `style_apply::sync_interaction_style`) are in
+  `tessera_style_apply` (`src/ui/style_apply`, also cascade-free). What still links the cascade is `tessera_animation` (it builds styles from
   declarations), the app host, the harness, the stylesheet tools and the tests that compile a sheet.
 - Effect, measured (relinked executables of 1807 after touching one leaf `.cpp`; method and tables in
   [the seam log entry](implementation-log/style-seam-2026-12-19.md)): `theme` 268, `stylesheet` 368,
