@@ -2,6 +2,7 @@
 
 #include "emit_common.hpp"
 
+#include <algorithm>
 #include <charconv>
 
 namespace tessera::compiler::codegen::internal {
