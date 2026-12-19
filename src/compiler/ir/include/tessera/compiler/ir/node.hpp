@@ -118,12 +118,10 @@ struct Presence {
 
 struct Node {
     // Out of line (ir.cpp, issue #1893): recursive destruction over children, previously emitted as
-    // a weak definition in every unit that owns a Node. Copy and move stay defaulted.
+    // a weak definition in every unit that owns a Node. Move stays defaulted; copy is deleted.
     Node() = default;
     ~Node();
-    Node(const Node&) = default;
     Node(Node&&) = default;
-    Node& operator=(const Node&) = default;
     Node& operator=(Node&&) = default;
 
     NodeKind kind = NodeKind::View;

@@ -53,9 +53,7 @@ struct TypeNode {
     // Out of line for the same reason as Expr (ast.cpp, issue #1893).
     TypeNode() = default;
     ~TypeNode();
-    TypeNode(const TypeNode&) = default;
     TypeNode(TypeNode&&) = default;
-    TypeNode& operator=(const TypeNode&) = default;
     TypeNode& operator=(TypeNode&&) = default;
 
     TypeKind kind = TypeKind::Name;

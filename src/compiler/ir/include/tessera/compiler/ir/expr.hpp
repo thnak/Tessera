@@ -136,12 +136,11 @@ struct RecordField {
 struct Expr {
     // Out of line (ir.cpp, issue #1893 build-time experiment): destroying an Expr is recursive over
     // its operands, and every translation unit that owns an Expr emitted its own copy of the weak
-    // destructor. The copy and move operations stay defaulted so no path falls back to a deep copy.
+    // destructor. Move stays defaulted because declaring the destructor suppresses it; copy remains
+    // deleted by the unique_ptr operands.
     Expr() = default;
     ~Expr();
-    Expr(const Expr&) = default;
     Expr(Expr&&) = default;
-    Expr& operator=(const Expr&) = default;
     Expr& operator=(Expr&&) = default;
 
     ExprKind kind = ExprKind::Literal;

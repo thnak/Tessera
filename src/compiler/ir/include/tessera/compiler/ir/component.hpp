@@ -242,9 +242,7 @@ struct Component {
     // was emitted as a weak definition in every unit that owns a Component.
     Component() = default;
     ~Component();
-    Component(const Component&) = default;
     Component(Component&&) = default;
-    Component& operator=(const Component&) = default;
     Component& operator=(Component&&) = default;
 
     std::string id;
