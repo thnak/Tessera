@@ -4,7 +4,7 @@
 - Date: 2026-12-19
 - Area: compiler
 - Issues: #1893
-- Evidence: none yet; Phase 0 of [issue #1893](https://github.com/thnak/Tessera/issues/1893) is the measuring spike.
+- Evidence: Phase 0 baseline (2026-12-19, Clang 21, `-O3 -DNDEBUG`, no PCH): `WaveCPage.g.hpp` 5,507 lines, 88 static nodes, 684,376-byte object, 27.8 s to instantiate; `Countdown.g.hpp` 5,073 lines, 29 nodes, 304,016-byte object, 6.9 s. The row-table runtime and its test are [`component_template.hpp`](../include/tessera/ui/scene/component_template.hpp), [`component_template.cpp`](../src/ui/scene/component_template.cpp) and `component_template_tests`; the emitter half is not written yet.
 - Related: [ADR-040](ADR-040-generated-base-and-developer-class.md) (generated base and developer class), [ADR-085](ADR-085-typed-style-values.md) (typed style values), [ADR-120](ADR-120-build-time-names-and-style-tables.md) (build-time names and style tables), [ADR-140](ADR-140-tsx-interpreter-tier.md) (interpreter tier), [ADR-148](ADR-148-foundation-value-layer.md) (foundation value layer), [compiler.md](../docs/design/compiler.md) section 11.
 
 ## Context

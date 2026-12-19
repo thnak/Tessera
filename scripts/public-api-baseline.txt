@@ -6469,6 +6469,11 @@ function include/tessera/ui/scene/component_lifecycle.hpp tessera::ui::effect_ne
 constant include/tessera/ui/scene/component_lifecycle.hpp tessera::ui::kEffectHashPrime
 constant include/tessera/ui/scene/component_lifecycle.hpp tessera::ui::kEffectHashSeed
 
+header include/tessera/ui/scene/component_template.hpp
+class include/tessera/ui/scene/component_template.hpp tessera::ui::Node
+struct include/tessera/ui/scene/component_template.hpp tessera::ui::ComponentTemplateNode
+function include/tessera/ui/scene/component_template.hpp tessera::ui::instantiate_component
+
 header include/tessera/ui/scene/dirty_mask.hpp
 class include/tessera/ui/scene/dirty_mask.hpp tessera::ui::DirtyMask
 alias include/tessera/ui/scene/dirty_mask.hpp tessera::ui::BindingTraceHook

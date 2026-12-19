@@ -814,6 +814,11 @@ tessera_add_test_executable(node_builder_tests TEST node_builder
     SOURCES node_builder_tests.cpp
     LIBS tessera_scene)
 
+# ADR-149 Phase 0: a static component tree as a constexpr row table.
+tessera_add_test_executable(component_template_tests TEST component_template
+    SOURCES component_template_tests.cpp
+    LIBS tessera_scene)
+
 add_executable(input_router_hover_target_tests
     input_router_hover_target_tests.cpp)
 
