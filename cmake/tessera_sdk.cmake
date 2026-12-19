@@ -364,7 +364,8 @@ endif ()
 # so it does not reach an external consumer unless it travels in the exported targets' link
 # options. GNU/Clang with libstdc++ use the same flags as the top-level build; MSVC consumers
 # select /MT through CMAKE_MSVC_RUNTIME_LIBRARY (checked by TesseraConfig.cmake).
-if (TESSERA_STATIC_RUNTIME AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+if (TESSERA_STATIC_RUNTIME AND (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR
+    (CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT APPLE)))
     foreach (_pair IN LISTS _tessera_sdk_export_pairs)
         string(REPLACE "|" ";" _parts "${_pair}")
         list(GET _parts 0 _target)
