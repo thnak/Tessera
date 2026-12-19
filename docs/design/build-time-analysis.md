@@ -520,15 +520,15 @@ too). Same machine (28 cores, Linux), Release, cold, no compiler cache:
 | Cold wall | 46.9 s | 132.0 s |
 | Cold CPU | 722 s | 3,154 s |
 | Build directory | 400 MB | 483 MB |
-| One-file UI edit, rebuild | 0.39 s | 1.28 s |
+| One-file UI edit, rebuild | 0.39 s | 1.16 s (unchanged save 0.11 s) |
 
 Caveats: Tessera also builds `tessera_codegen` while Rust ships its tools prebuilt; against an
 installed SDK this is just the app build, and the 2.8x wall gap is the framework build, not the loop.
 
-The comparison also exposed a build-correctness bug in `tessera_add_app()`: only the amalgamation was
-a declared codegen output and the compiler writes only changed files, so a TSX edit that changed a
-generated header but not the amalgamation left the app stale for one build; the rule now touches the
-amalgamation on every codegen run and the project's sources depend on it (`OBJECT_DEPENDS`).
+The comparison also exposed a build-correctness bug in `tessera_add_app()`: with only the
+amalgamation declared, an edit that changed a generated header but not the amalgamation left the app
+stale for one build. Generated files are now rule byproducts and sources order-only depend on a
+stamp, so one build applies an edit and an unchanged save recompiles nothing.
 
 ### Framework build: the standard-header PCH as the default
 

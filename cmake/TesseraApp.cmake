@@ -98,11 +98,13 @@ function(_tessera_abs out value base)
 endfunction()
 
 # The codegen custom command shared by both helpers. Sets <amalgamation_var> to the fixed-name
-# translation unit that is the command's OUTPUT and adds it to the target's sources.
-function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_inputs amalgamation_var)
+# translation unit that the target compiles, and <stamp_var> to the rule's declared OUTPUT.
+function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_inputs amalgamation_var
+         stamp_var)
     _tessera_codegen_tool(_tool)
     string(MAKE_C_IDENTIFIER "${target}" _ident)
     set(_amalgamation "${gen}/${_ident}_generated.cpp")
+    set(_stamp "${gen}/${_ident}_codegen.stamp")
     set(_tsx_abs "")
     foreach (_tsx IN LISTS tsx_inputs)
         _tessera_abs(_tsx_abs "${_tsx}" "${root}")
@@ -134,23 +136,33 @@ function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_input
             GENERATED_DIR "${gen}" PROJECT_ROOT "${root}")
     endif ()
 
+    # Every file the compiler may write into <gen> is a byproduct of the rule: the generated header
+    # is what the target's own sources include, so the build graph must know its producer (the
+    # compiler writes only changed files, and the include scanner records these headers). A file
+    # created by the first run joins the list at the next configure; the first build is ordered by
+    # the stamp below, which is enough for it.
+    file(GLOB_RECURSE _generated CONFIGURE_DEPENDS "${gen}/*")
+    list(REMOVE_ITEM _generated "${_stamp}" "${_amalgamation}" ${_addon_outputs})
+
     add_custom_command(
-        OUTPUT "${_amalgamation}" ${_addon_outputs}
+        OUTPUT "${_stamp}"
+        BYPRODUCTS "${_amalgamation}" ${_generated} ${_addon_outputs}
         COMMAND ${CMAKE_COMMAND} -E make_directory "${gen}"
         COMMAND $<TARGET_FILE:${_tool}> --write --out "${gen}" --namespace "${ns}"
                 --root "${root}" --dev-dir "${dev_dir}"
                 --amalgamate "${_amalgamation}" ${_tsx_abs}
-        # The compiler writes only changed files, so a generated header can change while the
-        # amalgamation does not. Stamp the amalgamation on every run: it is the declared OUTPUT,
-        # so the objects that depend on it (its own and, through OBJECT_DEPENDS, the project's) are
-        # rebuilt in this same invocation. Without this a TSX edit took two builds to take effect
-        # and a stale object could use an old generated layout.
-        COMMAND ${CMAKE_COMMAND} -E touch "${_amalgamation}"
+        # Touch only the stamp, the declared OUTPUT: the rule must run when an input changes, and
+        # restat then prunes everything downstream that did not change. The generated files follow
+        # write_if_changed, so an edit that changes no output leaves the headers and the
+        # amalgamation untouched and no compile follows (previously the unconditional touch of the
+        # amalgamation forced every project source to recompile).
+        COMMAND ${CMAKE_COMMAND} -E touch "${_stamp}"
         DEPENDS ${_tool} ${_tsx_abs} ${_inputs} ${_addon_inputs}
         WORKING_DIRECTORY "${root}"
         COMMENT "Generating ${target} from TSX"
         VERBATIM)
     set(${amalgamation_var} "${_amalgamation}" PARENT_SCOPE)
+    set(${stamp_var} "${_stamp}" PARENT_SCOPE)
 endfunction()
 
 function(_tessera_library_list out)
@@ -209,15 +221,16 @@ function(tessera_add_app target)
         set(_tsx "${_root}/ui/App.tsx")
     endif ()
     _tessera_codegen_rule(${target} "${_root}" "${_gen}" "${_namespace}" "${_dev}"
-        "${_packages}" "${_tsx}" _amalgamation)
+        "${_packages}" "${_tsx}" _amalgamation _codegen_stamp)
 
     set(_sources ${ARG_SOURCES})
     add_executable(${target} ${_sources} "${_amalgamation}")
-    if (_sources)
-        # A project source includes the generated base (its members and layout), so it must rebuild
-        # when the stamped amalgamation does (issue #1893).
-        set_source_files_properties(${_sources} PROPERTIES OBJECT_DEPENDS "${_amalgamation}")
-    endif ()
+    # Order-only: every project source must compile after the compiler has run, but an unchanged
+    # generated header must not force a recompile. The headers' producers are registered as
+    # byproducts of the rule, and the include scanner rebuilds exactly the sources that include a
+    # header the compiler rewrote (issue #1893).
+    add_custom_target(${target}_codegen DEPENDS "${_codegen_stamp}")
+    add_dependencies(${target} ${target}_codegen)
     target_include_directories(${target} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}"
         "${_root}/src"
@@ -288,13 +301,12 @@ function(tessera_add_component_library target)
     endif ()
     _tessera_stage_packages("${_root}" "${_packages}")
     _tessera_codegen_rule(${target} "${_root}" "${_gen}" "${_namespace}" "${_dev}"
-        "${_packages}" "${ARG_TSX}" _amalgamation)
+        "${_packages}" "${ARG_TSX}" _amalgamation _codegen_stamp)
 
     add_library(${target} STATIC ${ARG_SOURCES} "${_amalgamation}")
-    if (ARG_SOURCES)
-        # Same rebuild rule as tessera_add_app (issue #1893).
-        set_source_files_properties(${ARG_SOURCES} PROPERTIES OBJECT_DEPENDS "${_amalgamation}")
-    endif ()
+    # Same order-only rule as tessera_add_app (issue #1893).
+    add_custom_target(${target}_codegen DEPENDS "${_codegen_stamp}")
+    add_dependencies(${target} ${target}_codegen)
     target_include_directories(${target} PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}"
         "${_root}/src"
