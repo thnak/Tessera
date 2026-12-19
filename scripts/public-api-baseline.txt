@@ -2992,6 +2992,17 @@ function include/tessera/rendering/rhi/draw3d.hpp tessera::rendering::rhi::index
 function include/tessera/rendering/rhi/draw3d.hpp tessera::rendering::rhi::indexed_draw_fits
 function include/tessera/rendering/rhi/draw3d.hpp tessera::rendering::rhi::valid_vertex_offset
 
+header include/tessera/rendering/rhi/geometry.hpp
+struct include/tessera/rendering/rhi/geometry.hpp tessera::rendering::rhi::Color
+struct include/tessera/rendering/rhi/geometry.hpp tessera::rendering::rhi::Extent2D
+struct include/tessera/rendering/rhi/geometry.hpp tessera::rendering::rhi::Mat3
+struct include/tessera/rendering/rhi/geometry.hpp tessera::rendering::rhi::Offset2D
+struct include/tessera/rendering/rhi/geometry.hpp tessera::rendering::rhi::Rect
+struct include/tessera/rendering/rhi/geometry.hpp tessera::rendering::rhi::Scissor
+struct include/tessera/rendering/rhi/geometry.hpp tessera::rendering::rhi::Viewport
+function include/tessera/rendering/rhi/geometry.hpp tessera::rendering::rhi::intersect
+function include/tessera/rendering/rhi/geometry.hpp tessera::rendering::rhi::rgba8
+
 header include/tessera/rendering/rhi/heap_budget.hpp
 struct include/tessera/rendering/rhi/heap_budget.hpp tessera::rendering::rhi::HeapBudget
 struct include/tessera/rendering/rhi/heap_budget.hpp tessera::rendering::rhi::HeapBudgets
@@ -3033,24 +3044,17 @@ constant include/tessera/rendering/rhi/timestamp.hpp tessera::rendering::rhi::kM
 
 header include/tessera/rendering/rhi/types.hpp
 struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::BufferDesc
-struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::Color
 struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::ComputeCapabilities
 struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::ComputePipelineDesc
 struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::DepthState
 struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::DeviceDesc
 struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::Draw3dCapabilities
-struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::Extent2D
-struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::Mat3
 struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::MemoryCategoryStats
-struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::Offset2D
 struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::PipelineDesc
-struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::Rect
 struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::RenderTargetDesc
-struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::Scissor
 struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::TextureDesc
 struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::VertexAttribute
 struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::VertexBufferLayout
-struct include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::Viewport
 enum include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::AddressMode
 enum include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::Backend
 enum include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::BlendMode
@@ -3068,11 +3072,9 @@ enum include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::SurfacePla
 enum include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::TextureFormat
 enum include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::VertexFormat
 function include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::full_mip_levels
-function include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::intersect
 function include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::is_srgb
 function include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::is_supported_sample_count
 function include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::is_valid_depth_clear
-function include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::rgba8
 function include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::valid_texture_levels
 constant include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::kMaxComputeStorageBuffers
 constant include/tessera/rendering/rhi/types.hpp tessera::rendering::rhi::kMemoryCategoryCount

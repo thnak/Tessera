@@ -64,10 +64,10 @@ namespace demo {
       bool child_1_prop_onSubmit_bound_ = false;
       // Component instance `comp::Field` for the node with pre-order index 2 (the instance owns its own state).
       Field child_2_;
-      std::uint64_t child_2_prop_name_hash_ = 0;
-      std::uint64_t child_2_prop_label_hash_ = 0;
-      std::uint64_t child_2_prop_required_hash_ = 0;
-      std::uint64_t child_2_prop_validators_hash_ = 0;
+      bool child_2_prop_name_bound_ = false;
+      bool child_2_prop_label_bound_ = false;
+      bool child_2_prop_required_bound_ = false;
+      bool child_2_prop_validators_bound_ = false;
     public:
       // Form instance (pre-order index 1): the generated form-state binding (forms v1 section 5.2).
       // The controller is built on first use so the host can set the config (queue).
@@ -251,10 +251,8 @@ namespace demo {
       // comp::Field instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_name)) {
         TESSERA_BINDING_RAN(this, "prop:2:name");
-        std::uint64_t prop_2_name_hash = tessera::ui::kEffectHashSeed;
-        prop_2_name_hash = tessera::ui::effect_hash(prop_2_name_hash, std::string_view("email"));
-        if (prop_2_name_hash != child_2_prop_name_hash_) {
-          child_2_prop_name_hash_ = prop_2_name_hash;
+        if (!child_2_prop_name_bound_) {
+          child_2_prop_name_bound_ = true;
           this->child_2_.prop_name_ = "email";
           this->child_2_.note_dirty(Field::kBit_prop_name_);
           this->child_2_.schedule_update();
@@ -262,10 +260,8 @@ namespace demo {
       }
       if (dirty_.intersects(kDirty_prop_2_label)) {
         TESSERA_BINDING_RAN(this, "prop:2:label");
-        std::uint64_t prop_2_label_hash = tessera::ui::kEffectHashSeed;
-        prop_2_label_hash = tessera::ui::effect_hash(prop_2_label_hash, std::string_view("Email"));
-        if (prop_2_label_hash != child_2_prop_label_hash_) {
-          child_2_prop_label_hash_ = prop_2_label_hash;
+        if (!child_2_prop_label_bound_) {
+          child_2_prop_label_bound_ = true;
           this->child_2_.prop_label_ = "Email";
           this->child_2_.note_dirty(Field::kBit_prop_label_);
           this->child_2_.schedule_update();
@@ -273,10 +269,8 @@ namespace demo {
       }
       if (dirty_.intersects(kDirty_prop_2_required)) {
         TESSERA_BINDING_RAN(this, "prop:2:required");
-        std::uint64_t prop_2_required_hash = tessera::ui::kEffectHashSeed;
-        prop_2_required_hash = tessera::ui::effect_hash(prop_2_required_hash, true);
-        if (prop_2_required_hash != child_2_prop_required_hash_) {
-          child_2_prop_required_hash_ = prop_2_required_hash;
+        if (!child_2_prop_required_bound_) {
+          child_2_prop_required_bound_ = true;
           this->child_2_.prop_required_ = true;
           this->child_2_.note_dirty(Field::kBit_prop_required_);
           this->child_2_.schedule_update();
@@ -284,11 +278,8 @@ namespace demo {
       }
       if (dirty_.intersects(kDirty_prop_2_validators)) {
         TESSERA_BINDING_RAN(this, "prop:2:validators");
-        std::uint64_t prop_2_validators_hash = tessera::ui::kEffectHashSeed;
-        prop_2_validators_hash = tessera::ui::effect_hash(prop_2_validators_hash, static_cast<std::int64_t>(1));
-        prop_2_validators_hash = tessera::ui::effect_hash(prop_2_validators_hash, std::string_view("pattern:*@?*"));
-        if (prop_2_validators_hash != child_2_prop_validators_hash_) {
-          child_2_prop_validators_hash_ = prop_2_validators_hash;
+        if (!child_2_prop_validators_bound_) {
+          child_2_prop_validators_bound_ = true;
           this->child_2_.prop_validators_ = {"pattern:*@?*"};
           this->child_2_.note_dirty(Field::kBit_prop_validators_);
           this->child_2_.schedule_update();

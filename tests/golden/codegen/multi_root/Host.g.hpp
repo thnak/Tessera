@@ -102,8 +102,8 @@ namespace multi_root {
       // Component instance `comp::Lines` for the node with pre-order index 3 (the instance owns its own state).
       Lines child_3_;
       std::uint64_t child_3_prop_first_hash_ = 0;
-      std::uint64_t child_3_prop_second_hash_ = 0;
-      std::uint64_t child_3_prop_hideEmpty_hash_ = 0;
+      bool child_3_prop_second_bound_ = false;
+      bool child_3_prop_hideEmpty_bound_ = false;
       std::uint64_t child_3_prop_tags_hash_ = 0;
       // Component instance `comp::Nest` for the node with pre-order index 5 (the instance owns its own state).
       Nest child_5_;
@@ -112,7 +112,7 @@ namespace multi_root {
       Box child_6_;
       // Component instance `comp::Pair` for the node with pre-order index 7 (the instance owns its own state).
       Pair child_7_;
-      std::uint64_t child_7_prop_a_hash_ = 0;
+      bool child_7_prop_a_bound_ = false;
       // `node::2` conditional branch (attached at its source position while the condition holds).
       std::unique_ptr<tessera::ui::Node> branch_2_owned_;
       tessera::ui::Node* branch_2_node_ = nullptr;
@@ -450,10 +450,8 @@ namespace multi_root {
       }
       if (dirty_.intersects(kDirty_prop_3_second)) {
         TESSERA_BINDING_RAN(this, "prop:3:second");
-        std::uint64_t prop_3_second_hash = tessera::ui::kEffectHashSeed;
-        prop_3_second_hash = tessera::ui::effect_hash(prop_3_second_hash, std::string_view("two"));
-        if (prop_3_second_hash != child_3_prop_second_hash_) {
-          child_3_prop_second_hash_ = prop_3_second_hash;
+        if (!child_3_prop_second_bound_) {
+          child_3_prop_second_bound_ = true;
           this->child_3_.prop_second_ = "two";
           this->child_3_.note_dirty(Lines::kBit_prop_second_);
           this->child_3_.schedule_update();
@@ -461,10 +459,8 @@ namespace multi_root {
       }
       if (dirty_.intersects(kDirty_prop_3_hideEmpty)) {
         TESSERA_BINDING_RAN(this, "prop:3:hideEmpty");
-        std::uint64_t prop_3_hideEmpty_hash = tessera::ui::kEffectHashSeed;
-        prop_3_hideEmpty_hash = tessera::ui::effect_hash(prop_3_hideEmpty_hash, true);
-        if (prop_3_hideEmpty_hash != child_3_prop_hideEmpty_hash_) {
-          child_3_prop_hideEmpty_hash_ = prop_3_hideEmpty_hash;
+        if (!child_3_prop_hideEmpty_bound_) {
+          child_3_prop_hideEmpty_bound_ = true;
           this->child_3_.prop_hideEmpty_ = true;
           this->child_3_.note_dirty(Lines::kBit_prop_hideEmpty_);
           this->child_3_.schedule_update();
@@ -499,10 +495,8 @@ namespace multi_root {
       // comp::Pair instance (pre-order index 7) props.
       if (dirty_.intersects(kDirty_prop_7_a)) {
         TESSERA_BINDING_RAN(this, "prop:7:a");
-        std::uint64_t prop_7_a_hash = tessera::ui::kEffectHashSeed;
-        prop_7_a_hash = tessera::ui::effect_hash(prop_7_a_hash, std::string_view("slot"));
-        if (prop_7_a_hash != child_7_prop_a_hash_) {
-          child_7_prop_a_hash_ = prop_7_a_hash;
+        if (!child_7_prop_a_bound_) {
+          child_7_prop_a_bound_ = true;
           this->child_7_.prop_a_ = "slot";
           this->child_7_.note_dirty(Pair::kBit_prop_a_);
           this->child_7_.schedule_update();

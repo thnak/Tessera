@@ -57,11 +57,11 @@ namespace multi_root {
       // Component instance `comp::Lines` for the node with pre-order index 3 (the instance owns its own state).
       Lines child_3_;
       std::uint64_t child_3_prop_first_hash_ = 0;
-      std::uint64_t child_3_prop_second_hash_ = 0;
-      std::uint64_t child_3_prop_hideEmpty_hash_ = 0;
+      bool child_3_prop_second_bound_ = false;
+      bool child_3_prop_hideEmpty_bound_ = false;
       // Component instance `comp::Pair` for the node with pre-order index 4 (the instance owns its own state).
       Pair child_4_;
-      std::uint64_t child_4_prop_a_hash_ = 0;
+      bool child_4_prop_a_bound_ = false;
       // Dynamic child set of `node::1`.
       tessera::ui::Node* children_parent_1_ = nullptr;
     public:
@@ -202,10 +202,8 @@ namespace multi_root {
       }
       if (dirty_.intersects(kDirty_prop_3_second)) {
         TESSERA_BINDING_RAN(this, "prop:3:second");
-        std::uint64_t prop_3_second_hash = tessera::ui::kEffectHashSeed;
-        prop_3_second_hash = tessera::ui::effect_hash(prop_3_second_hash, std::string_view(""));
-        if (prop_3_second_hash != child_3_prop_second_hash_) {
-          child_3_prop_second_hash_ = prop_3_second_hash;
+        if (!child_3_prop_second_bound_) {
+          child_3_prop_second_bound_ = true;
           this->child_3_.prop_second_ = "";
           this->child_3_.note_dirty(Lines::kBit_prop_second_);
           this->child_3_.schedule_update();
@@ -213,10 +211,8 @@ namespace multi_root {
       }
       if (dirty_.intersects(kDirty_prop_3_hideEmpty)) {
         TESSERA_BINDING_RAN(this, "prop:3:hideEmpty");
-        std::uint64_t prop_3_hideEmpty_hash = tessera::ui::kEffectHashSeed;
-        prop_3_hideEmpty_hash = tessera::ui::effect_hash(prop_3_hideEmpty_hash, true);
-        if (prop_3_hideEmpty_hash != child_3_prop_hideEmpty_hash_) {
-          child_3_prop_hideEmpty_hash_ = prop_3_hideEmpty_hash;
+        if (!child_3_prop_hideEmpty_bound_) {
+          child_3_prop_hideEmpty_bound_ = true;
           this->child_3_.prop_hideEmpty_ = true;
           this->child_3_.note_dirty(Lines::kBit_prop_hideEmpty_);
           this->child_3_.schedule_update();
@@ -225,10 +221,8 @@ namespace multi_root {
       // comp::Pair instance (pre-order index 4) props.
       if (dirty_.intersects(kDirty_prop_4_a)) {
         TESSERA_BINDING_RAN(this, "prop:4:a");
-        std::uint64_t prop_4_a_hash = tessera::ui::kEffectHashSeed;
-        prop_4_a_hash = tessera::ui::effect_hash(prop_4_a_hash, std::string_view("nested"));
-        if (prop_4_a_hash != child_4_prop_a_hash_) {
-          child_4_prop_a_hash_ = prop_4_a_hash;
+        if (!child_4_prop_a_bound_) {
+          child_4_prop_a_bound_ = true;
           this->child_4_.prop_a_ = "nested";
           this->child_4_.note_dirty(Pair::kBit_prop_a_);
           this->child_4_.schedule_update();

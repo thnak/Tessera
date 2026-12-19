@@ -83,12 +83,12 @@ namespace demo {
       std::vector<Block> state_blocks_ = {Block{.id = "a", .active = true}};
       // Component instance `comp::Plot` for the node with pre-order index 2 (the instance owns its own state).
       Plot child_2_;
-      std::uint64_t child_2_prop_label_hash_ = 0;
+      bool child_2_prop_label_bound_ = false;
       bool child_2_prop_options_bound_ = false;
       bool child_2_prop_series_bound_ = false;
       // Component instance `comp::Plot` for the node with pre-order index 3 (the instance owns its own state).
       Plot child_3_;
-      std::uint64_t child_3_prop_label_hash_ = 0;
+      bool child_3_prop_label_bound_ = false;
       bool child_3_prop_options_bound_ = false;
       bool child_3_prop_series_bound_ = false;
       // Dynamic child set of `node::1`.
@@ -337,10 +337,8 @@ namespace demo {
       // comp::Plot instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_label)) {
         TESSERA_BINDING_RAN(this, "prop:2:label");
-        std::uint64_t prop_2_label_hash = tessera::ui::kEffectHashSeed;
-        prop_2_label_hash = tessera::ui::effect_hash(prop_2_label_hash, std::string_view("fixed"));
-        if (prop_2_label_hash != child_2_prop_label_hash_) {
-          child_2_prop_label_hash_ = prop_2_label_hash;
+        if (!child_2_prop_label_bound_) {
+          child_2_prop_label_bound_ = true;
           this->child_2_.prop_label_ = "fixed";
           this->child_2_.note_dirty(Plot::kBit_prop_label_);
           this->child_2_.schedule_update();
@@ -372,10 +370,8 @@ namespace demo {
       // comp::Plot instance (pre-order index 3) props.
       if (dirty_.intersects(kDirty_prop_3_label)) {
         TESSERA_BINDING_RAN(this, "prop:3:label");
-        std::uint64_t prop_3_label_hash = tessera::ui::kEffectHashSeed;
-        prop_3_label_hash = tessera::ui::effect_hash(prop_3_label_hash, std::string_view("live"));
-        if (prop_3_label_hash != child_3_prop_label_hash_) {
-          child_3_prop_label_hash_ = prop_3_label_hash;
+        if (!child_3_prop_label_bound_) {
+          child_3_prop_label_bound_ = true;
           this->child_3_.prop_label_ = "live";
           this->child_3_.note_dirty(Plot::kBit_prop_label_);
           this->child_3_.schedule_update();

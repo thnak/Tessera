@@ -58,8 +58,8 @@ namespace livelist {
       Frame child_2_;
       // Component instance `comp::Chip` for the node with pre-order index 3 (the instance owns its own state).
       Chip child_3_;
-      std::uint64_t child_3_prop_label_hash_ = 0;
-      std::uint64_t child_3_prop_notes_hash_ = 0;
+      bool child_3_prop_label_bound_ = false;
+      bool child_3_prop_notes_bound_ = false;
       // `node::3` conditional branch (attached at its source position while the condition holds).
       std::unique_ptr<tessera::ui::Node> branch_3_owned_;
       tessera::ui::Node* branch_3_node_ = nullptr;
@@ -213,10 +213,8 @@ namespace livelist {
       // comp::Chip instance (pre-order index 3) props.
       if (dirty_.intersects(kDirty_prop_3_label)) {
         TESSERA_BINDING_RAN(this, "prop:3:label");
-        std::uint64_t prop_3_label_hash = tessera::ui::kEffectHashSeed;
-        prop_3_label_hash = tessera::ui::effect_hash(prop_3_label_hash, std::string_view("in"));
-        if (prop_3_label_hash != child_3_prop_label_hash_) {
-          child_3_prop_label_hash_ = prop_3_label_hash;
+        if (!child_3_prop_label_bound_) {
+          child_3_prop_label_bound_ = true;
           this->child_3_.prop_label_ = "in";
           this->child_3_.note_dirty(Chip::kBit_prop_label_);
           this->child_3_.schedule_update();
@@ -224,10 +222,8 @@ namespace livelist {
       }
       if (dirty_.intersects(kDirty_prop_3_notes)) {
         TESSERA_BINDING_RAN(this, "prop:3:notes");
-        std::uint64_t prop_3_notes_hash = tessera::ui::kEffectHashSeed;
-        prop_3_notes_hash = tessera::ui::effect_hash(prop_3_notes_hash, static_cast<std::int64_t>(0));
-        if (prop_3_notes_hash != child_3_prop_notes_hash_) {
-          child_3_prop_notes_hash_ = prop_3_notes_hash;
+        if (!child_3_prop_notes_bound_) {
+          child_3_prop_notes_bound_ = true;
           this->child_3_.prop_notes_ = {};
           this->child_3_.note_dirty(Chip::kBit_prop_notes_);
           this->child_3_.schedule_update();

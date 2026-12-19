@@ -104,8 +104,8 @@ namespace demo {
       std::vector<int> state_nums_ = {10, 20};
       // Component instance `comp::Row` for the node with pre-order index 5 (the instance owns its own state).
       Row child_5_;
-      std::uint64_t child_5_prop_label_hash_ = 0;
-      std::uint64_t child_5_prop_notes_hash_ = 0;
+      bool child_5_prop_label_bound_ = false;
+      bool child_5_prop_notes_bound_ = false;
       // `node::5` conditional branch (attached at its source position while the condition holds).
       std::unique_ptr<tessera::ui::Node> branch_5_owned_;
       tessera::ui::Node* branch_5_node_ = nullptr;
@@ -292,17 +292,13 @@ namespace demo {
     inline void PageBase<Self>::build_branch_5() {
       using namespace Page_detail;
       // comp::Row instance (pre-order index 5) props.
-      std::uint64_t prop_5_label_hash = tessera::ui::kEffectHashSeed;
-      prop_5_label_hash = tessera::ui::effect_hash(prop_5_label_hash, std::string_view("cond"));
-      if (prop_5_label_hash != child_5_prop_label_hash_) {
-        child_5_prop_label_hash_ = prop_5_label_hash;
+      if (!child_5_prop_label_bound_) {
+        child_5_prop_label_bound_ = true;
         this->child_5_.prop_label_ = "cond";
         this->child_5_.note_dirty(Row::kBit_prop_label_);
       }
-      std::uint64_t prop_5_notes_hash = tessera::ui::kEffectHashSeed;
-      prop_5_notes_hash = tessera::ui::effect_hash(prop_5_notes_hash, static_cast<std::int64_t>(0));
-      if (prop_5_notes_hash != child_5_prop_notes_hash_) {
-        child_5_prop_notes_hash_ = prop_5_notes_hash;
+      if (!child_5_prop_notes_bound_) {
+        child_5_prop_notes_bound_ = true;
         this->child_5_.prop_notes_ = {};
         this->child_5_.note_dirty(Row::kBit_prop_notes_);
       }
@@ -326,10 +322,8 @@ namespace demo {
         // comp::Row instance (pre-order index 5) props.
         if (dirty_.intersects(kDirty_prop_5_label)) {
           TESSERA_BINDING_RAN(this, "prop:5:label");
-          std::uint64_t prop_5_label_hash = tessera::ui::kEffectHashSeed;
-          prop_5_label_hash = tessera::ui::effect_hash(prop_5_label_hash, std::string_view("cond"));
-          if (prop_5_label_hash != child_5_prop_label_hash_) {
-            child_5_prop_label_hash_ = prop_5_label_hash;
+          if (!child_5_prop_label_bound_) {
+            child_5_prop_label_bound_ = true;
             this->child_5_.prop_label_ = "cond";
             this->child_5_.note_dirty(Row::kBit_prop_label_);
             this->child_5_.schedule_update();
@@ -337,10 +331,8 @@ namespace demo {
         }
         if (dirty_.intersects(kDirty_prop_5_notes)) {
           TESSERA_BINDING_RAN(this, "prop:5:notes");
-          std::uint64_t prop_5_notes_hash = tessera::ui::kEffectHashSeed;
-          prop_5_notes_hash = tessera::ui::effect_hash(prop_5_notes_hash, static_cast<std::int64_t>(0));
-          if (prop_5_notes_hash != child_5_prop_notes_hash_) {
-            child_5_prop_notes_hash_ = prop_5_notes_hash;
+          if (!child_5_prop_notes_bound_) {
+            child_5_prop_notes_bound_ = true;
             this->child_5_.prop_notes_ = {};
             this->child_5_.note_dirty(Row::kBit_prop_notes_);
             this->child_5_.schedule_update();

@@ -54,16 +54,16 @@ namespace demo {
     private:
       // Component instance `comp::Chart` for the node with pre-order index 2 (the instance owns its own state).
       Chart child_2_;
-      std::uint64_t child_2_prop_label_hash_ = 0;
-      std::uint64_t child_2_prop_id_hash_ = 0;
-      std::uint64_t child_2_prop_type_hash_ = 0;
+      bool child_2_prop_label_bound_ = false;
+      bool child_2_prop_id_bound_ = false;
+      bool child_2_prop_type_bound_ = false;
       bool child_2_prop_options_bound_ = false;
       bool child_2_prop_series_bound_ = false;
       // Component instance `comp::Chart` for the node with pre-order index 3 (the instance owns its own state).
       Chart child_3_;
-      std::uint64_t child_3_prop_label_hash_ = 0;
-      std::uint64_t child_3_prop_id_hash_ = 0;
-      std::uint64_t child_3_prop_type_hash_ = 0;
+      bool child_3_prop_label_bound_ = false;
+      bool child_3_prop_id_bound_ = false;
+      bool child_3_prop_type_bound_ = false;
       bool child_3_prop_series_bound_ = false;
     public:
       void build(tessera::ui::Node& parent);
@@ -168,10 +168,8 @@ namespace demo {
       // comp::Chart instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_label)) {
         TESSERA_BINDING_RAN(this, "prop:2:label");
-        std::uint64_t prop_2_label_hash = tessera::ui::kEffectHashSeed;
-        prop_2_label_hash = tessera::ui::effect_hash(prop_2_label_hash, std::string_view("Sales"));
-        if (prop_2_label_hash != child_2_prop_label_hash_) {
-          child_2_prop_label_hash_ = prop_2_label_hash;
+        if (!child_2_prop_label_bound_) {
+          child_2_prop_label_bound_ = true;
           this->child_2_.prop_label_ = "Sales";
           this->child_2_.note_dirty(Chart::kBit_prop_label_);
           this->child_2_.schedule_update();
@@ -179,10 +177,8 @@ namespace demo {
       }
       if (dirty_.intersects(kDirty_prop_2_id)) {
         TESSERA_BINDING_RAN(this, "prop:2:id");
-        std::uint64_t prop_2_id_hash = tessera::ui::kEffectHashSeed;
-        prop_2_id_hash = tessera::ui::effect_hash(prop_2_id_hash, std::string_view("sales"));
-        if (prop_2_id_hash != child_2_prop_id_hash_) {
-          child_2_prop_id_hash_ = prop_2_id_hash;
+        if (!child_2_prop_id_bound_) {
+          child_2_prop_id_bound_ = true;
           this->child_2_.prop_id_ = "sales";
           this->child_2_.note_dirty(Chart::kBit_prop_id_);
           this->child_2_.schedule_update();
@@ -190,10 +186,8 @@ namespace demo {
       }
       if (dirty_.intersects(kDirty_prop_2_type)) {
         TESSERA_BINDING_RAN(this, "prop:2:type");
-        std::uint64_t prop_2_type_hash = tessera::ui::kEffectHashSeed;
-        prop_2_type_hash = tessera::ui::effect_hash(prop_2_type_hash, std::string_view("bar"));
-        if (prop_2_type_hash != child_2_prop_type_hash_) {
-          child_2_prop_type_hash_ = prop_2_type_hash;
+        if (!child_2_prop_type_bound_) {
+          child_2_prop_type_bound_ = true;
           this->child_2_.prop_type_ = "bar";
           this->child_2_.note_dirty(Chart::kBit_prop_type_);
           this->child_2_.schedule_update();
@@ -236,10 +230,8 @@ namespace demo {
       // comp::Chart instance (pre-order index 3) props.
       if (dirty_.intersects(kDirty_prop_3_label)) {
         TESSERA_BINDING_RAN(this, "prop:3:label");
-        std::uint64_t prop_3_label_hash = tessera::ui::kEffectHashSeed;
-        prop_3_label_hash = tessera::ui::effect_hash(prop_3_label_hash, std::string_view("Latency"));
-        if (prop_3_label_hash != child_3_prop_label_hash_) {
-          child_3_prop_label_hash_ = prop_3_label_hash;
+        if (!child_3_prop_label_bound_) {
+          child_3_prop_label_bound_ = true;
           this->child_3_.prop_label_ = "Latency";
           this->child_3_.note_dirty(Chart::kBit_prop_label_);
           this->child_3_.schedule_update();
@@ -247,10 +239,8 @@ namespace demo {
       }
       if (dirty_.intersects(kDirty_prop_3_id)) {
         TESSERA_BINDING_RAN(this, "prop:3:id");
-        std::uint64_t prop_3_id_hash = tessera::ui::kEffectHashSeed;
-        prop_3_id_hash = tessera::ui::effect_hash(prop_3_id_hash, std::string_view("latency"));
-        if (prop_3_id_hash != child_3_prop_id_hash_) {
-          child_3_prop_id_hash_ = prop_3_id_hash;
+        if (!child_3_prop_id_bound_) {
+          child_3_prop_id_bound_ = true;
           this->child_3_.prop_id_ = "latency";
           this->child_3_.note_dirty(Chart::kBit_prop_id_);
           this->child_3_.schedule_update();
@@ -258,10 +248,8 @@ namespace demo {
       }
       if (dirty_.intersects(kDirty_prop_3_type)) {
         TESSERA_BINDING_RAN(this, "prop:3:type");
-        std::uint64_t prop_3_type_hash = tessera::ui::kEffectHashSeed;
-        prop_3_type_hash = tessera::ui::effect_hash(prop_3_type_hash, std::string_view("scatter"));
-        if (prop_3_type_hash != child_3_prop_type_hash_) {
-          child_3_prop_type_hash_ = prop_3_type_hash;
+        if (!child_3_prop_type_bound_) {
+          child_3_prop_type_bound_ = true;
           this->child_3_.prop_type_ = "scatter";
           this->child_3_.note_dirty(Chart::kBit_prop_type_);
           this->child_3_.schedule_update();

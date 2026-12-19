@@ -64,12 +64,12 @@ namespace demo {
       std::vector<std::string> state_rules_ = {"required", "minLength:3"};
       // Component instance `comp::Field` for the node with pre-order index 3 (the instance owns its own state).
       Field child_3_;
-      std::uint64_t child_3_prop_name_hash_ = 0;
-      std::uint64_t child_3_prop_label_hash_ = 0;
+      bool child_3_prop_name_bound_ = false;
+      bool child_3_prop_label_bound_ = false;
       std::uint64_t child_3_prop_value_hash_ = 0;
-      std::uint64_t child_3_prop_required_hash_ = 0;
+      bool child_3_prop_required_bound_ = false;
       std::uint64_t child_3_prop_validators_hash_ = 0;
-      std::uint64_t child_3_prop_error_hash_ = 0;
+      bool child_3_prop_error_bound_ = false;
       bool child_3_prop_onValidate_bound_ = false;
     public:
       void build(tessera::ui::Node& parent);
@@ -195,10 +195,8 @@ namespace demo {
       // comp::Field instance (pre-order index 3) props.
       if (dirty_.intersects(kDirty_prop_3_name)) {
         TESSERA_BINDING_RAN(this, "prop:3:name");
-        std::uint64_t prop_3_name_hash = tessera::ui::kEffectHashSeed;
-        prop_3_name_hash = tessera::ui::effect_hash(prop_3_name_hash, std::string_view("email"));
-        if (prop_3_name_hash != child_3_prop_name_hash_) {
-          child_3_prop_name_hash_ = prop_3_name_hash;
+        if (!child_3_prop_name_bound_) {
+          child_3_prop_name_bound_ = true;
           this->child_3_.prop_name_ = "email";
           this->child_3_.note_dirty(Field::kBit_prop_name_);
           this->child_3_.schedule_update();
@@ -206,10 +204,8 @@ namespace demo {
       }
       if (dirty_.intersects(kDirty_prop_3_label)) {
         TESSERA_BINDING_RAN(this, "prop:3:label");
-        std::uint64_t prop_3_label_hash = tessera::ui::kEffectHashSeed;
-        prop_3_label_hash = tessera::ui::effect_hash(prop_3_label_hash, std::string_view("Email"));
-        if (prop_3_label_hash != child_3_prop_label_hash_) {
-          child_3_prop_label_hash_ = prop_3_label_hash;
+        if (!child_3_prop_label_bound_) {
+          child_3_prop_label_bound_ = true;
           this->child_3_.prop_label_ = "Email";
           this->child_3_.note_dirty(Field::kBit_prop_label_);
           this->child_3_.schedule_update();
@@ -228,10 +224,8 @@ namespace demo {
       }
       if (dirty_.intersects(kDirty_prop_3_required)) {
         TESSERA_BINDING_RAN(this, "prop:3:required");
-        std::uint64_t prop_3_required_hash = tessera::ui::kEffectHashSeed;
-        prop_3_required_hash = tessera::ui::effect_hash(prop_3_required_hash, true);
-        if (prop_3_required_hash != child_3_prop_required_hash_) {
-          child_3_prop_required_hash_ = prop_3_required_hash;
+        if (!child_3_prop_required_bound_) {
+          child_3_prop_required_bound_ = true;
           this->child_3_.prop_required_ = true;
           this->child_3_.note_dirty(Field::kBit_prop_required_);
           this->child_3_.schedule_update();
@@ -253,10 +247,8 @@ namespace demo {
       }
       if (dirty_.intersects(kDirty_prop_3_error)) {
         TESSERA_BINDING_RAN(this, "prop:3:error");
-        std::uint64_t prop_3_error_hash = tessera::ui::kEffectHashSeed;
-        prop_3_error_hash = tessera::ui::effect_hash(prop_3_error_hash, std::string_view(""));
-        if (prop_3_error_hash != child_3_prop_error_hash_) {
-          child_3_prop_error_hash_ = prop_3_error_hash;
+        if (!child_3_prop_error_bound_) {
+          child_3_prop_error_bound_ = true;
           this->child_3_.prop_error_ = "";
           this->child_3_.note_dirty(Field::kBit_prop_error_);
           this->child_3_.schedule_update();

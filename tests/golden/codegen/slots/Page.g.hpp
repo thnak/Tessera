@@ -67,11 +67,13 @@ namespace slots {
       std::string state_label_ = "one";
       // Component instance `comp::Shell` for the node with pre-order index 2 (the instance owns its own state).
       Shell child_2_;
+      bool child_2_prop_footer_bound_ = false;
       // Component instance `comp::Switcher` for the node with pre-order index 7 (the instance owns its own state).
       Switcher child_7_;
       std::uint64_t child_7_prop_active_hash_ = 0;
       // Component instance `comp::Wrap` for the node with pre-order index 11 (the instance owns its own state).
       Wrap child_11_;
+      bool child_11_prop_title_bound_ = false;
       // Interpolated text for the node with pre-order index 3 (PaintData only; never a layout input).
       tessera::ui::Node* text_node_3_ = nullptr;
       std::string text_node_3_value_;
@@ -402,9 +404,12 @@ namespace slots {
       }
       if (dirty_.intersects(kDirty_prop_2_footer)) {
         TESSERA_BINDING_RAN(this, "prop:2:footer");
-        this->child_2_.prop_footer_ = true;
-        this->child_2_.note_dirty(Shell::kBit_prop_footer_);
-        this->child_2_.schedule_update();
+        if (!child_2_prop_footer_bound_) {
+          child_2_prop_footer_bound_ = true;
+          this->child_2_.prop_footer_ = true;
+          this->child_2_.note_dirty(Shell::kBit_prop_footer_);
+          this->child_2_.schedule_update();
+        }
       }
       // comp::Switcher instance (pre-order index 7) props.
       if (dirty_.intersects(kDirty_prop_7_active)) {
@@ -421,9 +426,12 @@ namespace slots {
       // comp::Wrap instance (pre-order index 11) props.
       if (dirty_.intersects(kDirty_prop_11_title)) {
         TESSERA_BINDING_RAN(this, "prop:11:title");
-        this->child_11_.prop_title_ = true;
-        this->child_11_.note_dirty(Wrap::kBit_prop_title_);
-        this->child_11_.schedule_update();
+        if (!child_11_prop_title_bound_) {
+          child_11_prop_title_bound_ = true;
+          this->child_11_.prop_title_ = true;
+          this->child_11_.note_dirty(Wrap::kBit_prop_title_);
+          this->child_11_.schedule_update();
+        }
       }
     }
     template <class Self>

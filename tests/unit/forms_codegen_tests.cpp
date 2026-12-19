@@ -286,8 +286,9 @@ void test_validation_wiring_stays_in_the_library() {
         }
     }
     const std::string page = file_text(*result, "FormPage.g.hpp");
-    // The prop assignment and its value hash carry the string; the rule itself is data only.
-    check(count_of(page, "minLength:3") == 2,
+    // The constant prop is assigned once, behind its bound flag (no per-update value hash); the
+    // rule itself is data only.
+    check(count_of(page, "minLength:3") == 1,
           "the rule string is passed through as prop data only");
     check(page.find("is_valid") == std::string::npos &&
               page.find("validate_value") == std::string::npos,
