@@ -4,7 +4,7 @@
 - Date: 2026-12-11
 - Area: compiler
 - Issues: #1625
-- Evidence: [method_lowering.cpp](../src/compiler/lowering/src/method_lowering.cpp), [emit_list_sort.cpp](../src/compiler/codegen/src/emit_list_sort.cpp), [list_ops.hpp](../include/tessera/ui/scene/list_ops.hpp) and [lowering_list_ops_tests.cpp](../tests/unit/lowering_list_ops_tests.cpp) implement `listSort` and its three forms.
+- Evidence: [method_lowering.cpp](../src/compiler/lowering/src/method_lowering.cpp), [emit_list_sort.cpp](../src/compiler/codegen/src/expr/emit_list_sort.cpp), [list_ops.hpp](../include/tessera/ui/scene/list_ops.hpp) and [lowering_list_ops_tests.cpp](../tests/unit/lowering_list_ops_tests.cpp) implement `listSort` and its three forms.
 - Related: [ADR-066](ADR-066-react-core-additions-for-v1.md) (filter/slice and the pure methods),
   [ADR-111](ADR-111-handler-language-gaps.md) (list concat, membership, unique),
   [ADR-024](ADR-024-native-first-boundaries.md) (no JS runtime, no function values),

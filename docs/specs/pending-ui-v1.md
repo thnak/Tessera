@@ -24,7 +24,7 @@ State of the code at the time of writing, which this spec must not hide:
 
 - The spike #661 built the boundary and the transition mark on a fake resource, off by default:
   `include/tessera/ui/pending/{suspense,transition,fake_resource}.hpp`,
-  `src/compiler/eval/src/pending.cpp`, `src/compiler/codegen/src/emit_suspense.cpp`, and the tests of
+  `src/compiler/eval/src/pending.cpp`, `src/compiler/codegen/src/nodes/emit_suspense.cpp`, and the tests of
   section 11. A component with neither a `Suspense` node nor a transition-marked action emits no
   pending code, so every committed `.g.hpp` golden is unchanged.
 - The IR already has the `Suspense` kind, the optional `transition` flag on a `set` action and the

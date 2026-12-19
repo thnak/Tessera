@@ -4,8 +4,9 @@
 // emitted once as a member function of the generated base. Hand-built IR: a doubling chain whose
 // tree has 2^depth leaves, which the verbatim spelling would print in full.
 
-#include "codegen_internal.hpp"
-#include "expr_hoist.hpp"
+#include "core/codegen_internal.hpp"
+#include "expr/emit_expr.hpp"
+#include "expr/expr_hoist.hpp"
 #include "tessera/testing/err_stream.hpp"
 
 #include <cstddef>

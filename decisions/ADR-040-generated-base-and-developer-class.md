@@ -5,7 +5,7 @@
 - Area: compiler
 - Issues: #3, #209, #210, #218, #219
 - Supersedes: ADR-008
-- Evidence: [scaffold.cpp](../src/compiler/codegen/src/scaffold.cpp) implements the generated base class plus developer class; the migration is complete.
+- Evidence: [scaffold.cpp](../src/compiler/codegen/src/module/scaffold.cpp) implements the generated base class plus developer class; the migration is complete.
 - Related: [ADR-007](ADR-007-compiler-ir.md) (compiler IR),
   [ADR-036](ADR-036-own-jsx-frontend-and-react-like-model.md) (own front end; native handlers and
   preview bodies), [ADR-037](ADR-037-self-contained-wasm-designer.md) (Wasm designer),
@@ -139,7 +139,7 @@ The migration is complete (2026-11-15; issues #209, #210, #218 and #219). The ge
 developer class is the **only** codegen path: there is no mode flag, no merge step and no
 `[DEVELOPER_LOGIC_*]` marker anywhere in generated output.
 
-Slice 1 (issue #157, 2026-11-13) landed the base emitter (`src/compiler/codegen/src/emit_base.cpp`),
+Slice 1 (issue #157, 2026-11-13) landed the base emitter (`src/compiler/codegen/src/component/emit_base.cpp`),
 writing one header-only `<Component>.g.hpp` per component. What exists:
 
 - `gen::<Component>Base<Self>` as a CRTP template; every definition is an `inline` template member

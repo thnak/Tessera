@@ -40,7 +40,7 @@ blob --load--> PreparedStyleSheet --resolve--> CascadeDeclaration{string, string
   inside `StyleDefaults`, but the hot callers still pass names (`raw(style, "opacity")`), so a read is
   a hash of the name plus a `memcmp`, or a binary search with `memcmp`.
 - Codegen emits `set_inline_style` calls whose name and value are string literals
-  (`src/compiler/codegen/src/emit_node_attributes.cpp`), so what is known when the code is
+  (`src/compiler/codegen/src/nodes/emit_node_attributes.cpp`), so what is known when the code is
   generated is parsed again at every restyle.
 
 ### What the profile says

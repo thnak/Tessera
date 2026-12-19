@@ -9,7 +9,7 @@ transport rules are [`networking-v1.md`](../specs/networking-v1.md); the decode 
 ## 1. The scheme decides
 
 One rule, applied at build time to a literal and at run time to everything else
-(`include/tessera/ui/paint/image_src.hpp`, mirrored in `src/compiler/codegen/src/emit_image_remote.cpp`):
+(`include/tessera/ui/paint/image_src.hpp`, mirrored in `src/compiler/codegen/src/media/emit_image_remote.cpp`):
 
 | Value | Kind | Result |
 | --- | --- | --- |

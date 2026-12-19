@@ -4,7 +4,7 @@
 // PNG/JPEG/WebP file under `assets.images` of `tessera.json`, embedded exactly like the vector
 // bundle so the sink's `ImagePaintConfig::bundle` paints an `Image` node's literal `src`.
 //
-// This mirrors `emit_vector_assets_header` (src/compiler/codegen/src/emit_vector.cpp): one sorted
+// This mirrors `emit_vector_assets_header` (src/compiler/codegen/src/media/emit_vector.cpp): one sorted
 // `AssetEntry` table plus one contiguous byte blob and an inline `images::bundle()` accessor. It
 // differs only in where the bytes come from (files on disk, not synthesized documents) and in the
 // header probe that rejects a file outside the documented limits before it is embedded.

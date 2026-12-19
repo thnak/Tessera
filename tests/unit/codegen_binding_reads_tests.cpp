@@ -6,14 +6,15 @@
 // every dynamic binding the generator collects for the committed fixtures has an analysis entry, so
 // slice 2 cannot silently skip one.
 
-#include "binding_reads.hpp"
+#include "children/interpolation.hpp"
 #include "codegen_dynamic_module.hpp"
 #include "codegen_dynamic_virtual_module.hpp"
 #include "codegen_sample_module.hpp"
 #include "codegen_services_module.hpp"
 #include "codegen_virtual_module.hpp"
-#include "emit_dynamic.hpp"
-#include "interpolation.hpp"
+#include "plan/emit_dynamic.hpp"
+#include "plan/emit_dynamic_collect.hpp"
+#include "reads/binding_reads.hpp"
 #include "tessera/testing/err_stream.hpp"
 
 #include <string>

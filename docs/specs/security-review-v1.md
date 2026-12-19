@@ -68,12 +68,12 @@ build tool outright.
 
 Every place user text becomes C++ was read:
 
-- `escape_string` (`src/compiler/codegen/src/emit_expr_names.cpp:45`) escapes `"`, `\`, `\n`, `\r`,
+- `escape_string` (`src/compiler/codegen/src/core/emit_expr_names.cpp:45`) escapes `"`, `\`, `\n`, `\r`,
   `\t` and every byte below 0x20 as `\u00XX`. String literals are the only way user text enters a
   generated string.
-- `escape_message` (`src/compiler/codegen/src/emit_base.cpp:126`) does the same for the
+- `escape_message` (`src/compiler/codegen/src/component/emit_base.cpp:126`) does the same for the
   `static_assert` message that carries TSX paths and binding names.
-- `escaped_file` (`src/compiler/codegen/src/emit_line_map.cpp:57`) escapes `"` and `\` in the
+- `escaped_file` (`src/compiler/codegen/src/core/emit_line_map.cpp:57`) escapes `"` and `\` in the
   `#line` directive's file name. A newline cannot reach it: `parse_url`-style control rejection does
   not apply here, but the lexer's identifier/string spans cannot contain a raw newline, and the
   emitter writes one `#line` per statement.

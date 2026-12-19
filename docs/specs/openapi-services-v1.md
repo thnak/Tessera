@@ -83,7 +83,7 @@ manifest keeps `"version": 1` ([`services-manifest-v1.md`](services-manifest-v1.
 The manifest stays the seam. The compiler reads `ui/services.json`, never the generated C++; codegen
 reads the IR. A generated service is therefore indistinguishable from a hand-written one to the
 analyzer, codegen, startup validation (`required_services`,
-`src/compiler/codegen/src/emit_services.cpp:316-327`) and the mock-service path.
+`src/compiler/codegen/src/hooks/emit_services.cpp:316-327`) and the mock-service path.
 
 ## 4. Service and method mapping
 

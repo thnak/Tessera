@@ -4,7 +4,7 @@
 - Date: 2026-12-07
 - Area: runtime
 - Issues: #1450
-- Evidence: [emit_list.cpp](../src/compiler/codegen/src/emit_list.cpp) and the keyed-list park/revive tests implement parked removed rows (#1450).
+- Evidence: [emit_list.cpp](../src/compiler/codegen/src/children/emit_list.cpp) and the keyed-list park/revive tests implement parked removed rows (#1450).
 - Related: [ADR-080](ADR-080-conditional-instance-keeps-state.md) (keep-alive branches),
   [ADR-087](ADR-087-dormant-subtrees-and-windowing.md) (dormant subtrees), [ADR-089](ADR-089-structure-journal.md),
   issue #1450

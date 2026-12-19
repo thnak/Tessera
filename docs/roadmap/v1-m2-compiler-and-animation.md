@@ -15,19 +15,19 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       `SpringRuntime` in the frame pipeline — `src/ui/animation/`, commits `a76165f`, `a075170`.
 - [x] #157, #209, #210, #218, #219 (one canonical codegen path): ADR-040 emits
       `gen::<Component>Base<Self>` plus a scaffolded developer class; the legacy output, the
-      merger and `EmitMode` are deleted — `src/compiler/codegen/src/emit_base.cpp`,
+      merger and `EmitMode` are deleted — `src/compiler/codegen/src/component/emit_base.cpp`,
       `tests/unit/codegen_base_tests.cpp`, `tests/golden/codegen/*.g.hpp`.
 - [x] #211 (docs describe the one path) — closed by #335 (ADR-008 superseded, workflow guide, compiler.md, jsx-subset, CLAUDE.md, AGENTS.md).
 - [x] #81/ADR-048: embed the compiled stylesheet blob as a `constexpr` array (serializer/loader
       landed) — no `TESSERA_CG_STYLESHEET_NOT_EMBEDDED` for embedded sheets —
-      `src/compiler/codegen/src/emit_stylesheet_embed.cpp`,
+      `src/compiler/codegen/src/module/emit_stylesheet_embed.cpp`,
       `tests/unit/codegen_stylesheet_embed_tests.cpp`.
 - [x] #81/ADR-048: `AppHost` registers embedded sheets in import-graph order, library CSS in
       `@layer tessera-ui` — cascade-order test — `src/app/host.cpp`,
       `src/ui/style/stylesheet/compiled_stylesheet.cpp`, `tests/unit/app_host_stylesheet_tests.cpp`,
       `tests/unit/compiled_stylesheet_tests.cpp`.
 - [x] #81/ADR-048: embed the theme asset through the same blob — loads without parsing —
-      `src/ui/style/theme/theme_asset_blob.cpp`, `src/compiler/codegen/src/emit_theme_embed.cpp`,
+      `src/ui/style/theme/theme_asset_blob.cpp`, `src/compiler/codegen/src/module/emit_theme_embed.cpp`,
       `src/app/host_theme.cpp`, `tests/unit/{theme_asset_tests.cpp,app_host_theme_tests.cpp}`.
 - [x] #201/ADR-048: startup benchmark comparing the embedded blob with runtime parse — counters,
       not wall clock — `tests/benchmarks/stylesheet/` (`benchmark.css`, `benchmark_paths.cpp`,
@@ -61,10 +61,10 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
 - [x] Scene-side `EventType::Scroll` for virtual collections — dispatch test —
       `include/tessera/ui/scene/event.hpp`, `tests/unit/scene_scroll_event_tests.cpp`.
 - [x] Dynamic `orientation`/`columns`/`overscan` on virtual lists/grids — codegen runtime test —
-      `src/compiler/codegen/src/emit_virtual_geometry.cpp`,
+      `src/compiler/codegen/src/plan/emit_virtual_geometry.cpp`,
       `tests/unit/codegen_dynamic_virtual_tests.cpp`, `tests/golden/codegen/dynamic/`.
 - [x] Codegen emission of vector payloads (`PaintKind::Vector`) — generated golden —
-      `src/compiler/codegen/src/emit_vector.cpp`,
+      `src/compiler/codegen/src/media/emit_vector.cpp`,
       `tests/unit/codegen_vector_payload_tests.cpp`,
       `tests/gpu/codegen_vector_paint_golden_tests.cpp`,
       `tests/golden/baseline/codegen/vector_payload_cpu.png`.
@@ -82,7 +82,7 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
 - [x] Codegen emission of image payloads (`PaintKind::Image`) and the project image bundle: a
       literal `src` is the embedded-asset name, `alt` maps to `aria-label`/`role=presentation`,
       `decodeSize` to `decode_original`, and `assets.images` compiles to `<module>_images.hpp` that
-      the host paints through `detail::ImageStack` (#1299 slice 1) — `src/compiler/codegen/src/emit_image.cpp`,
+      the host paints through `detail::ImageStack` (#1299 slice 1) — `src/compiler/codegen/src/media/emit_image.cpp`,
       `tools/codegen/{regenerate_images,project_assets}.cpp`, `src/app/window_image.cpp`,
       `tests/unit/{codegen_image_tests,project_images_tests}.cpp`,
       `tests/gpu/app_window_image_tests.cpp`.
@@ -116,7 +116,7 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
 - [x] #226: Focusable `View`: `tabIndex`, `autoFocus`, `onFocus`/`onBlur`/`onKeyDown`, `ref.focus()`. Evidence: `focusable_view` (`tests/unit/focusable_view_tests.cpp`), `schema_golden`; spec [common-and-events.md](../../docs/specs/jsx-intrinsics-v1/common-and-events.md) section 4.
 - [x] #229: Inline spans in `Text` (per-run class, `onClick`, `role="link"`) —
       `src/compiler/lowering/node_children.cpp` (span children + synthetic runs, `TESSERA_JSX_SPAN_*`),
-      `src/compiler/ir/src/validate_node.cpp` (`TESSERA_IR_SPAN`), `src/compiler/codegen/src/emit_node.cpp`
+      `src/compiler/ir/src/validate_node.cpp` (`TESSERA_IR_SPAN`), `src/compiler/codegen/src/nodes/emit_node.cpp`
       (`PaintData` text + `PaintSpan` byte ranges), `src/ui/paint/paint_text_spans.cpp` (per-run weight/italic/
       colour, wrapping across spans), span run rects for hit testing, a11y link children;
       `alias_style_defaults` for b/strong/i/em/code and `a` → `role="link"`; specs

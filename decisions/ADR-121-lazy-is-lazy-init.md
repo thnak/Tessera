@@ -4,7 +4,7 @@
 - Date: 2026-12-09
 - Area: compiler
 - Issues: #1563
-- Evidence: Accepted (decisions 1-3 and the slot-host part of decision 5 implemented, decisions 4 and 6-9 open): [emit_lazy_branches.cpp](../src/compiler/codegen/src/emit_lazy_branches.cpp) and [codegen_lazy_tests.cpp](../tests/unit/codegen_lazy_tests.cpp) implement lazy initialization.
+- Evidence: Accepted (decisions 1-3 and the slot-host part of decision 5 implemented, decisions 4 and 6-9 open): [emit_lazy_branches.cpp](../src/compiler/codegen/src/children/emit_lazy_branches.cpp) and [codegen_lazy_tests.cpp](../tests/unit/codegen_lazy_tests.cpp) implement lazy initialization.
 - Related: [ADR-118](ADR-118-persisted-state-use-storage.md) (`useIntersection`), [ADR-067](ADR-067-pending-ui-transitions-suspense-lazy.md) item 6, [ADR-087](ADR-087-dormant-subtrees-and-windowing.md)
   slice 6, [ADR-080](ADR-080-conditional-instance-keeps-state.md), [ADR-120](ADR-120-build-time-names-and-style-tables.md),
   [pending UI spec](../docs/specs/pending-ui-v1.md) section 7, [router shim spec](../docs/specs/router-shim-v1.md),
@@ -84,7 +84,7 @@ eagerly and silently. An author who wrote `lazy` believes the route is deferred 
   [compiler-diagnostics-v1](../docs/specs/compiler-diagnostics-v1.md) section 3.4 and the `lazy` rows of the
   React compatibility references.
 - **Decision 2 (commitment and diagnostic).** Lowering marks every instance of a `lazy` binding
-  (`ir::Node::lazy`); `mark_lazy_branches` (`src/compiler/codegen/src/emit_lazy_branches.cpp`) builds an
+  (`ir::Node::lazy`); `mark_lazy_branches` (`src/compiler/codegen/src/children/emit_lazy_branches.cpp`) builds an
   eligible conditional instance on first show and returns `TESSERA_LAZY_INELIGIBLE` with the first
   reason when a `lazy` instance is ineligible. Route elements are conditional branches after the
   router-shim rewrite, so the same rule covers them: `tests/unit/shim_router_lazy_tests.cpp` proves an

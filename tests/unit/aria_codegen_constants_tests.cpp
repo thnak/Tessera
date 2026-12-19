@@ -5,7 +5,7 @@
 // only exact canonical roles become enum constants; aliases and custom names keep their authored
 // text as symbol or string arguments.
 
-#include "emit_aria_constants.hpp"
+#include "plan/emit_aria_constants.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/aria_key.hpp"
 

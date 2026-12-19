@@ -4,7 +4,7 @@
 - Date: 2026-11-17
 - Area: compiler
 - Issues: #440
-- Evidence: [emit_dirty.cpp](../src/compiler/codegen/src/emit_dirty.cpp) implements dependency masks and child scheduling (ADR-056 landed with #440).
+- Evidence: [emit_dirty.cpp](../src/compiler/codegen/src/reads/emit_dirty.cpp) implements dependency masks and child scheduling (ADR-056 landed with #440).
 - Related: [observable.md](../docs/design/observable.md) section 7 (the measurement this decision
   answers), [component-model-v1.md](../docs/specs/component-model-v1.md) section 2 (hooks and
   batching), [dirty-rendering.md](../docs/design/dirty-rendering.md),

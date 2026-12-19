@@ -4,7 +4,7 @@
 - Date: 2026-12-09
 - Area: app-framework
 - Issues: #1527
-- Evidence: [emit_storage.hpp](../src/compiler/codegen/src/emit_storage.hpp), [state_storage.cpp](../src/appfw/state_storage.cpp) and [dom_substitutes.cpp](../src/compiler/analyzer/src/dom_substitutes.cpp) implement `useStorage`/`useStorageJson`.
+- Evidence: [emit_storage.hpp](../src/compiler/codegen/src/hooks/emit_storage.hpp), [state_storage.cpp](../src/appfw/state_storage.cpp) and [dom_substitutes.cpp](../src/compiler/analyzer/src/dom_substitutes.cpp) implement `useStorage`/`useStorageJson`.
 - Related: issue #1527, [ADR-110](ADR-110-dom-browser-api-substitutes.md) (this is the "own ADR" its decision 1 asked for
   the typed value), [ADR-050](ADR-050/README.md) (service requirements),
   [ADR-104](ADR-104-timers-and-async-in-effects.md) (the implicit-service precedent), [ADR-041](ADR-041-layout-observation.md),

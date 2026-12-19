@@ -14,7 +14,7 @@ pair:
 - `X.hpp`, after the class: `extern template struct gen::XBase<X>;`
 - `X.cpp`, after the binding definitions: `template struct gen::XBase<X>;`
 
-`scaffold(module, compile_once)` in `src/compiler/codegen/src/scaffold.cpp` adds the pair; the CLI
+`scaffold(module, compile_once)` in `src/compiler/codegen/src/module/scaffold.cpp` adds the pair; the CLI
 driver (`tools/codegen/regenerate_developer.cpp`) passes `true`.
 
 ## Design answers

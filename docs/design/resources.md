@@ -111,7 +111,7 @@ therefore takes a `DecodeTarget` (`rendering/image/image_resize.hpp`):
   decode. Intrinsic size for fit and scale comes from `source_width/height`, so a reduced decode
   does not change layout or the texture key. The JSX prop `decodeSize="display" | "original"`
   (default `display`) lowers to `props.decodeSize`, and native codegen for `Image` maps it to
-  `PaintImageStyle::decode_original` (`src/compiler/codegen/src/emit_image.cpp`). The embedded
+  `PaintImageStyle::decode_original` (`src/compiler/codegen/src/media/emit_image.cpp`). The embedded
   bytes come from the generated `<module>_images.hpp` bundle built from `assets.images`
   (`tools/codegen/regenerate_images.cpp`), which probes each file's header against the limits of
   section 2.1 before embedding it.

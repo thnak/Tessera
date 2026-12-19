@@ -7,8 +7,10 @@
 // implementation (docs/design/security.md section 2); it pulls in nothing but the standard
 // library. The second is `tessera/stage/frame_program.hpp` (ADR-126): the standard-library-only
 // data of a frame expression, which the IR compiles a Stage prop into. `image_capabilities.hpp` is
-// the build-time decode table shared with the analyzer (#1359). The CMake side of the rule,
-// no linked project library, is a configure-time error in src/compiler/ir/CMakeLists.txt.
+// the build-time decode table shared with the analyzer (#1359) and `svg_gradient.hpp` the
+// standard-library-only gradient descriptor the `<svg>` rewrite and codegen share. Codegen's own
+// private headers are written `<area>/x.hpp` (src/compiler/codegen/src/<area>/). The CMake side of
+// the rule, no linked project library, is a configure-time error in src/compiler/ir/CMakeLists.txt.
 
 #include "ir_test_util.hpp"
 
@@ -46,8 +48,17 @@ std::vector<std::string> project_includes(const fs::path& file) {
     return found;
 }
 
+// "<area>/x.hpp" where <area> is a folder of `area_root` (codegen's private headers).
+bool is_area_include(const fs::path& area_root, const std::string& include) {
+    const auto slash = include.find('/');
+    return !area_root.empty() && slash != std::string::npos &&
+           include.find('/', slash + 1) == std::string::npos &&
+           fs::is_directory(area_root / include.substr(0, slash));
+}
+
 void check_directory(const fs::path& root, const std::string& name, bool expect_files,
-                     std::string_view own_prefix = "tessera/compiler/ir/") {
+                     std::string_view own_prefix = "tessera/compiler/ir/",
+                     const fs::path& area_root = {}) {
     int files = 0;
     if (fs::exists(root)) {
         for (const auto& entry : fs::recursive_directory_iterator(root)) {
@@ -62,6 +73,8 @@ void check_directory(const fs::path& root, const std::string& name, bool expect_
                                      include == "tessera/compiler/spelling.hpp" ||
                                      include == "tessera/stage/frame_program.hpp" ||
                                      include == "tessera/compiler/image_capabilities.hpp" ||
+                                     include == "tessera/compiler/svg_gradient.hpp" ||
+                                     is_area_include(area_root, include) ||
                                      include.find('/') == std::string::npos;
                 check(allowed, name + ": " + entry.path().filename().string() +
                                    " includes a header outside the IR/codegen layers: " + include);
@@ -78,6 +91,7 @@ void check_directory(const fs::path& root, const std::string& name, bool expect_
 int main() {
     const fs::path root = TESSERA_COMPILER_SOURCE_DIR;
     check_directory(root / "ir", "ir", true);
-    check_directory(root / "codegen", "codegen", true, "tessera/compiler/codegen/");
+    check_directory(root / "codegen", "codegen", true, "tessera/compiler/codegen/",
+                    root / "codegen" / "src");
     return finish("ir layering tests");
 }

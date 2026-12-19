@@ -4,7 +4,7 @@
 - Date: 2026-12-09
 - Area: runtime
 - Issues: none
-- Evidence: Accepted (slices 1, 3 and 4a implemented; slice 2 and planned items not built): [emit_dirty.cpp](../src/compiler/codegen/src/emit_dirty.cpp) and [typed_tables_internal.hpp](../src/ui/style/values/typed_tables_internal.hpp) hold the build-time names/style tables.
+- Evidence: Accepted (slices 1, 3 and 4a implemented; slice 2 and planned items not built): [emit_dirty.cpp](../src/compiler/codegen/src/reads/emit_dirty.cpp) and [typed_tables_internal.hpp](../src/ui/style/values/typed_tables_internal.hpp) hold the build-time names/style tables.
 - Related: [ADR-016](ADR-016-stylesheet-engine.md) (stylesheet engine), [ADR-048](ADR-048-precompiled-embedded-stylesheets.md) (precompiled blob, now design-time only), [ADR-085](ADR-085-typed-style-values.md) (typed values), [ADR-086](ADR-086-symbols-not-strings.md) (symbols), [ADR-088](ADR-088-build-time-style-resolution.md) (build-time style resolution), [ADR-110](ADR-110-dom-browser-api-substitutes.md) (DOM substitutes), [compiled stylesheet spec](../docs/specs/compiled-stylesheet-v1.md) section 12, [DOM substitutes spec](../docs/specs/dom-substitutes-v1.md) section 3.1
 
 The number is the next free one at the time of writing: ADR-114 to ADR-119 are claimed by merged or open pull requests. Renumber on rebase if another lands under 120.

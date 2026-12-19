@@ -77,7 +77,7 @@ To add a hook: add its fixture and an entry to the probe list in `tests/benchmar
 
   The fix is at translation-unit granularity, not section garbage collection: codegen emits the one behavior header
   and passes that behavior's `create_<behavior>()` factory pointer to `Instance::attach` / `attach_untargeted`
-  (`include/tessera/ui/behavior/<name>.hpp`, `src/compiler/codegen/src/emit_behavior_providers.cpp`). The name
+  (`include/tessera/ui/behavior/<name>.hpp`, `src/compiler/codegen/src/hooks/emit_behavior_providers.cpp`). The name
   registry stays for the preview session and name-based callers, in its own path (`registry.cpp`,
   `instance_named.cpp`), so a generated component never references it. The repository's build conventions do not
   use `-ffunction-sections`/`--gc-sections`, and measured here they are not needed: the static archive already

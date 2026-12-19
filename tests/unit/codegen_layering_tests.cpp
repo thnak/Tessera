@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 
 // Layering rule of AGENTS.md non-negotiable 4 and docs/design/codegen.md: codegen reads the IR
-// only. Its sources include their own headers, `tessera/compiler/ir/` headers or the standard
-// library, and the CMake target links exactly tessera_ir. The IR never includes codegen.
+// only. Its sources include their own headers (a bare name in the same folder, or `<area>/x.hpp`
+// of src/compiler/codegen/src), `tessera/compiler/ir/` headers or the standard library, and the
+// area libraries link tessera_ir and nothing else outside codegen. The IR never includes codegen.
+// The order of the areas is the `codegen-layering` gate (scripts/check_codegen_layering.py).
 
 #include "tessera/testing/err_stream.hpp"
 
@@ -51,6 +53,13 @@ std::vector<std::string> quoted_includes(const fs::path& file) {
     return found;
 }
 
+// "<area>/x.hpp" where <area> is a folder of src/compiler/codegen/src.
+bool is_area_include(const fs::path& area_root, const std::string& include) {
+    const auto slash = include.find('/');
+    return slash != std::string::npos && include.find('/', slash + 1) == std::string::npos &&
+           fs::is_directory(area_root / include.substr(0, slash));
+}
+
 std::string read_file(const fs::path& path) {
     std::ifstream in(path);
     std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
@@ -82,7 +91,10 @@ int main() {
             const bool shared_spelling = include == "tessera/compiler/spelling.hpp";
             // The build-time image decode table is shared with the analyzer (#1359).
             const bool shared_image_caps = include == "tessera/compiler/image_capabilities.hpp";
-            check(own || ir || shared_spelling || shared_image_caps ||
+            // The standard-library-only gradient descriptor shared with the `<svg>` rewrite.
+            const bool shared_gradient = include == "tessera/compiler/svg_gradient.hpp";
+            const bool area = is_area_include(codegen / "src", include);
+            check(own || ir || shared_spelling || shared_image_caps || shared_gradient || area ||
                       include.find('/') == std::string::npos,
                   "codegen includes only the IR or its own headers: " + include + " in " +
                       entry.path().string());
@@ -92,10 +104,10 @@ int main() {
     check(files > 0, "the codegen scan finds source files");
     check(saw_ir, "codegen reads the IR");
 
-    const std::string cmake = read_file(codegen / "CMakeLists.txt");
-    check(cmake.find("target_link_libraries(tessera_codegen PUBLIC tessera_ir)") !=
+    const std::string cmake = read_file(codegen / "src" / "core" / "CMakeLists.txt");
+    check(cmake.find("target_link_libraries(tessera_codegen_core PUBLIC tessera_ir)") !=
               std::string::npos,
-          "tessera_codegen links exactly tessera_ir");
+          "the core area links exactly tessera_ir");
 
     for (const auto& entry : fs::recursive_directory_iterator(root / "ir")) {
         const auto extension = entry.path().extension();

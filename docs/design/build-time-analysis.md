@@ -148,12 +148,12 @@ Header volume reachable from the 12 slow TUs (project lines and std headers):
 | `lowering/src/binding_lowering.cpp` | 416 | 43 | 3310 |
 | `lowering/src/hook_lowering.cpp` | 409 | 42 | 3265 |
 | `lowering/src/node_lowering.cpp` | 418 | 47 | 3915 |
-| `codegen/src/emit_base.cpp` | 489 | 20 | 2541 |
-| `codegen/src/emit_window.cpp` | 477 | 14 | 2056 |
-| `codegen/src/emit_forms.cpp` | 475 | 15 | 1878 |
-| `codegen/src/emit_composition.cpp` | 471 | 24 | 2921 |
-| `codegen/src/emit_dynamic_header.cpp` | 415 | 24 | 2980 |
-| `codegen/src/emit_behaviors.cpp` | 477 | 24 | 2805 |
+| `codegen/src/component/emit_base.cpp` | 489 | 20 | 2541 |
+| `codegen/src/children/emit_window.cpp` | 477 | 14 | 2056 |
+| `codegen/src/forms/emit_forms.cpp` | 475 | 15 | 1878 |
+| `codegen/src/nodes/emit_composition.cpp` | 471 | 24 | 2921 |
+| `codegen/src/children/emit_dynamic_header.cpp` | 415 | 24 | 2980 |
+| `codegen/src/hooks/emit_behaviors.cpp` | 477 | 24 | 2805 |
 | `tools/codegen/regenerate.cpp` | 562 | 80 | 5641 |
 | `tools/codegen/add_on_resources.cpp` | 307 | 54 | 4285 |
 

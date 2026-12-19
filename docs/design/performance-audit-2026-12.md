@@ -50,7 +50,7 @@ Explicit non-goals, each rejected on recorded measurement:
 ## 1. Fusion Node & physical node management (campaign §2.1)
 
 There is no runtime Fusion Node. Codegen emits exactly one
-`std::make_unique<Node>` per IR node (`src/compiler/codegen/src/emit_node.cpp:4-35`);
+`std::make_unique<Node>` per IR node (`src/compiler/codegen/src/nodes/emit_node.cpp:4-35`);
 `NodeBuilder` does the same (`node_builder.hpp:29`). The real fan-out is
 per-node side records: a style-tree view, a 448 B Yoga node and a 384 B
 retained-layout slot per realized node — 1,146 B fixed per realized node,

@@ -177,7 +177,7 @@ tree differs from generated output. The report lists generated/skipped/warnings.
 
 `tessera_codegen` (`src/compiler/codegen/`, links `tessera_ir` only) emits one header-only
 `<Component>.g.hpp` per IR component into `<module.name>::gen`, sorted by component name and
-byte-identical for the same IR (golden-tested). `src/compiler/codegen/src/emit_base.cpp` reshapes
+byte-identical for the same IR (golden-tested). `src/compiler/codegen/src/component/emit_base.cpp` reshapes
 the text of the original emitters into the CRTP template, so the emitters are a text source only and
 never an output (ADR-040).
 

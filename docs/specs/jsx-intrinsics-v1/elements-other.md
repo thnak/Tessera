@@ -26,7 +26,7 @@ lowering and the cases that section does not state.
   bundle embeds that file (`assets.images`, [`project-config-v1.md`](../../specs/project-config-v1.md)).
   `decodeSize="original"` sets `PaintImageStyle::decode_original`; only `fit="contain"` (the default)
   is implemented, so another `fit` is `TESSERA_CODEGEN_UNSUPPORTED` until the draw carries a source
-  rectangle (`src/compiler/codegen/src/emit_image.cpp`). A candidate may carry a `media` query
+  rectangle (`src/compiler/codegen/src/media/emit_image.cpp`). A candidate may carry a `media` query
   (`<source media>`); the paint pass parses it once per distinct text and evaluates it against the
   host's one `MediaContext`, the snapshot the cascade resolved against, so a `@media` breakpoint, a
   theme switch and a DPR change re-select the source together (#1299). A query that does not parse

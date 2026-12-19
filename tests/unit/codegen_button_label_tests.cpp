@@ -10,7 +10,7 @@
 // * the binding read set names the cells the label reads, so a state change re-runs the update,
 // * a button with element children has no label and so no caption payload.
 
-#include "binding_reads.hpp"
+#include "reads/binding_reads.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/validate.hpp"
 #include "tessera/testing/err_stream.hpp"

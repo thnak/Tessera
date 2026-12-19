@@ -27,7 +27,7 @@ State of the code (updated 2026-12-15, #1794; the spec was first written before 
 - The front end (`src/compiler/rules/src/hooks.cpp`) recognizes the core hooks of `jsx-subset-v1.md`
   section 7 and every manifest hook; an unknown `use*` is `TESSERA_REACT_UNKNOWN_HOOK`.
 - Lowering (`src/compiler/lowering/src/binding_lowering.cpp`) and code generation
-  (`src/compiler/codegen/src/emit_behaviors.cpp`, `emit_behavior_options.cpp`,
+  (`src/compiler/codegen/src/hooks/emit_behaviors.cpp`, `emit_behavior_options.cpp`,
   `emit_behavior_outputs.cpp`, `emit_behavior_callbacks.cpp`, `emit_node_behavior.cpp`) implement
   sections 3 to 9; the tests are `behavior_*_tests`, `codegen_behaviors_*_tests`,
   `lowering_behaviors_tests` and `hook_manifest_tests`. The manifest file is the source of truth for

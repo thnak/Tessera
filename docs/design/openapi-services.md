@@ -66,7 +66,7 @@ existing pieces then do the rest:
 - the analyzer resolves `useService<Name>()` against `services[].name`
   ([`services-manifest-v1.md`](../specs/services-manifest-v1.md) section 3);
 - codegen emits the typed accessor and the `static_assert` that the C++ `kServiceId` matches the
-  manifest id (`src/compiler/codegen/src/emit_services.cpp:245-254`);
+  manifest id (`src/compiler/codegen/src/hooks/emit_services.cpp:245-254`);
 - startup validation unions `required_services()` and checks them once
   (`service_requirements.hpp`).
 

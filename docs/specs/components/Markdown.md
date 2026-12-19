@@ -157,7 +157,7 @@ Implemented (issue #1615) as the runtime intrinsic `Markdown` and `MarkdownBindi
   `src/ui/markdown/{parser,parser_inline,parser_blocks,markdown_binding,render_inlines,render_blocks}.cpp`,
   `packages/tessera-ui/markdown.css`.
 - IR kind `Markdown`, schema row (props `source`, `label`; event `onLink` string payload), lowering
-  `src/compiler/lowering/src/node_markdown.cpp`, codegen `src/compiler/codegen/src/emit_markdown.cpp`.
+  `src/compiler/lowering/src/node_markdown.cpp`, codegen `src/compiler/codegen/src/nodes/emit_markdown.cpp`.
 
 Mixed-type children: the parser and binding produce heterogeneous block children (heading,
 paragraph, list, code block, image, table, etc.) at runtime; the TSX `.map` template remains one

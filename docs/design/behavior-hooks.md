@@ -137,7 +137,7 @@ must not be implemented twice, so both only **wire** the same engine class:
   option values (a hash decides whether anything changed, as for effects); callbacks are the same
   thunks `bind::` handlers use; `unmount()` detaches in reverse declaration order. Outputs have
   accessors the generated code reads; the developer class sees none of it (ADR-040 item 6).
-  Emission lives in a new `src/compiler/codegen/src/emit_behaviors.cpp`.
+  Emission lives in a new `src/compiler/codegen/src/hooks/emit_behaviors.cpp`.
 - **Preview**: `tools/codegen/scene_build.cpp` builds the scene from IR with a seeded scope, and
   `scene_session.cpp` dispatches handlers into it; there is no live component instance there today.
   A behavior needs one, so the preview session must create the same `Instance` from the IR entry and

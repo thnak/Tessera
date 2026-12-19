@@ -23,7 +23,7 @@ as orders of magnitude, not budgets.
 
 There is no runtime "list sync" API: the keyed reconcile exists only as the code the compiler emits
 into a generated component (`apply_list_<n>` in
-[`src/compiler/codegen/src/emit_list.cpp`](../../src/compiler/codegen/src/emit_list.cpp), with the
+[`src/compiler/codegen/src/children/emit_list.cpp`](../../src/compiler/codegen/src/children/emit_list.cpp), with the
 park/revive branches of `emit_item_instances.cpp`). `list_churn_scene.hpp` is that emission
 instantiated by hand over the same runtime pieces it names -- `ui::ListKeyIndex`, `ui::ListKeySet`,
 `ui::ParkedRows<ParkedRow>` and `Node` add/insert/remove -- with two deliberate simplifications: a

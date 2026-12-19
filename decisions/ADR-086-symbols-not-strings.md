@@ -29,7 +29,7 @@ Identifiers reach the per-frame passes as strings and are compared as strings.
 | aria | a bounded table of `{name, value}` views; `aria_hidden(node)` scans names, trims a value and parses it for every node on every a11y rebuild | `src/ui/accessibility/a11y_tree.cpp`; `aria_hidden` 1.3% |
 | style | property and custom-property names (see [ADR-085](ADR-085-typed-style-values.md)) | about 20% of self time with the values |
 | registries | `unordered_map<string, ...>` for named colours, and the registry's handler map | 0.5% in the profile; `color.cpp` |
-| generated code | `set_element_tag("div")`, `set_class_name("card primary")`, `set_aria("aria-label", ...)`, `set_inline_style("width", "12px")` | `src/compiler/codegen/src/emit_node_attributes.cpp` |
+| generated code | `set_element_tag("div")`, `set_class_name("card primary")`, `set_aria("aria-label", ...)`, `set_inline_style("width", "12px")` | `src/compiler/codegen/src/nodes/emit_node_attributes.cpp` |
 
 The numbers are from the flat WPR profile of `samples/guibench` at 3,000 rows described in
 [ADR-089](ADR-089-structure-journal.md): flat, no call graph, so the shares say where time sits, not

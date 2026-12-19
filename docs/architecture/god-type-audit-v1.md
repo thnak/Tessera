@@ -466,13 +466,13 @@ The god classes come with god functions; the longest bodies measured per file:
 
 | Function | Lines | File |
 |---|---|---|
-| `emit_node` | 469 | [emit_node.cpp](../../src/compiler/codegen/src/emit_node.cpp) |
-| `emit_component_header` | 311 | [emit_header.cpp](../../src/compiler/codegen/src/emit_header.cpp) |
-| `emit_generated_base` | 304 | [emit_base.cpp](../../src/compiler/codegen/src/emit_base.cpp) |
+| `emit_node` | 469 | [emit_node.cpp](../../src/compiler/codegen/src/nodes/emit_node.cpp) |
+| `emit_component_header` | 311 | [emit_header.cpp](../../src/compiler/codegen/src/component/emit_header.cpp) |
+| `emit_generated_base` | 304 | [emit_base.cpp](../../src/compiler/codegen/src/component/emit_base.cpp) |
 | `parse_script_step` | 267 | [script_step.cpp](../../src/harness/script_step.cpp) |
 | `run_cli_impl` | 264 | [cli.cpp](../../src/harness/cli.cpp) |
 | `InputRouter::dispatch` | 221 | [input_dispatch.cpp](../../src/ui/scene/input_dispatch.cpp) |
-| `emit_source` | 209 | [emit_component.cpp](../../src/compiler/codegen/src/emit_component.cpp) |
+| `emit_source` | 209 | [emit_component.cpp](../../src/compiler/codegen/src/component/emit_component.cpp) |
 | `GridEngine::size_axis` | 208 | [grid_tracks.cpp](../../src/ui/layout/grid_tracks.cpp) |
 | `Tokenizer::next` | 194 | [tokenizer.cpp](../../src/ui/style/syntax/tokenizer.cpp) |
 

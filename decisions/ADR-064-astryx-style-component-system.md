@@ -253,7 +253,7 @@ Built off by default: the engine seam (`include/tessera/ui/behavior/behavior.hpp
 (`src/ui/behavior/registry.cpp`), `press_feedback` (`src/ui/behavior/press_feedback.cpp`), the
 shared wiring class (`include/tessera/ui/behavior/instance.hpp`), the analyzer and lowering
 (`src/compiler/rules/src/hooks.cpp`, `src/compiler/lowering/src/binding_lowering.cpp`), the IR
-`behaviors` list, the generated base's behavior surface (`src/compiler/codegen/src/emit_behaviors.cpp`)
+`behaviors` list, the generated base's behavior surface (`src/compiler/codegen/src/hooks/emit_behaviors.cpp`)
 and the preview wiring (`tools/codegen/scene_session_behavior.cpp`). Normative rules:
 [`behavior-hooks-v1.md`](../docs/specs/behavior-hooks-v1.md). Nothing runs in a shipped app unless a
 component calls a behavior hook, and no committed `.g.hpp` golden moved: a component without
