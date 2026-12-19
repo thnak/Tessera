@@ -15,7 +15,7 @@ target_include_directories(tessera_capsule PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
 
 target_link_libraries(tessera_capsule PUBLIC tessera_animation tessera_scene tessera_accessibility
-    tessera_runtime tessera_text)
+    tessera_runtime tessera_text tessera_style_stylesheet)
 
 target_compile_features(tessera_capsule PUBLIC cxx_std_23)
 

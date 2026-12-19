@@ -6,6 +6,6 @@
 # src/ directories.
 add_executable(tessera_layout_dump layout_dump.cpp)
 target_include_directories(tessera_layout_dump PRIVATE ${PROJECT_SOURCE_DIR}/src/ui/layout)
-target_link_libraries(tessera_layout_dump PRIVATE tessera_layout tessera_style tessera_scene
+target_link_libraries(tessera_layout_dump PRIVATE tessera_layout tessera_scene
     tessera_frame tessera_paint tessera_accessibility)
 target_compile_features(tessera_layout_dump PRIVATE cxx_std_23)

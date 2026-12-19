@@ -45,7 +45,7 @@ add_library(tessera_animation STATIC
 target_include_directories(tessera_animation PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
 
-target_link_libraries(tessera_animation PUBLIC tessera_style)
+target_link_libraries(tessera_animation PUBLIC tessera_style_properties)
 
 target_compile_features(tessera_animation PUBLIC cxx_std_23)
 

@@ -426,7 +426,7 @@ target_link_libraries(gallery PRIVATE
     tessera_scene
     tessera_text_edit
     tessera_animation
-    tessera_style
+    tessera_style_stylesheet
     tessera_css_module
     tessera_appfw_core
     tessera_harness_capture
@@ -462,7 +462,7 @@ target_compile_features(gallery PRIVATE cxx_std_23)
 add_library(gallery_resources OBJECT form_module.cpp form_module.hpp resources.cpp resources.hpp)
 get_target_property(_gallery_defs gallery COMPILE_DEFINITIONS)
 target_compile_definitions(gallery_resources PRIVATE ${_gallery_defs})
-target_link_libraries(gallery_resources PUBLIC gallery_pages tessera_app_window tessera_style
+target_link_libraries(gallery_resources PUBLIC gallery_pages tessera_app_window tessera_style_theme
     tessera_css_module tessera_appfw_core)
 
 if (TESSERA_BUILD_TESTS)
@@ -536,7 +536,7 @@ if (TESSERA_BUILD_TESTS)
     target_compile_definitions(gallery_dialog_runtime_tests PRIVATE ${_gallery_defs})
     target_link_libraries(gallery_dialog_runtime_tests PRIVATE tessera_scene tessera_behavior
         tessera_text_edit tessera_animation tessera_layout tessera_virtual tessera_appfw_core
-        tessera_app_window tessera_style tessera_css_module)
+        tessera_app_window tessera_style_stylesheet tessera_css_module)
     target_include_directories(gallery_dialog_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_dialog_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME gallery_dialog_runtime COMMAND gallery_dialog_runtime_tests)
@@ -593,7 +593,7 @@ if (TESSERA_BUILD_TESTS)
     target_compile_definitions(gallery_wavec_runtime_tests PRIVATE ${_gallery_defs})
     target_link_libraries(gallery_wavec_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
         tessera_animation tessera_layout tessera_virtual tessera_appfw_core tessera_app_window
-        tessera_style tessera_css_module)
+        tessera_style_stylesheet tessera_css_module)
     target_include_directories(gallery_wavec_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_wavec_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME gallery_wavec_runtime COMMAND gallery_wavec_runtime_tests)

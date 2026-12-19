@@ -63,7 +63,7 @@ target_include_directories(tessera_paint PUBLIC
 
 target_link_libraries(tessera_paint PUBLIC
     tessera_scene
-    tessera_style
+    tessera_style_stylesheet
     tessera_gpu
     tessera_text_render
     tessera_asset_svg

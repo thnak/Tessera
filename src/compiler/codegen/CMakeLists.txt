@@ -202,7 +202,7 @@ target_link_libraries(tessera_codegen_project PUBLIC
     tessera_ir_ids
     tessera_lowering_core
     tessera_css_module
-    tessera_style)
+    tessera_style_theme)
 
 add_library(tessera_codegen_driver STATIC
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate.cpp
@@ -261,7 +261,6 @@ target_link_libraries(tessera_codegen_cli PRIVATE
     # A `*.module.css` is scoped before it is embedded (issue #463).
     tessera_css_module
     # The CLI compiles CSS into the blobs codegen embeds (issue #81, ADR-048); the library does not.
-    tessera_style
     # The project image bundle probes PNG/JPEG/WebP headers for the limit check (#1299).
     tessera_image)
 set_target_properties(tessera_codegen_cli PROPERTIES OUTPUT_NAME tessera_codegen)
@@ -505,7 +504,7 @@ if (NOT EMSCRIPTEN)
         tessera_layout
         tessera_lowering
         tessera_scene
-        tessera_style)
+        tessera_style_theme)
 
     # The canvas session driver, compiled once: every scene_canvas_* test used to list these
     # sources itself, so ~30 targets built the same objects (about half of a full build's compile
@@ -609,7 +608,6 @@ if (NOT EMSCRIPTEN)
         tessera_paint
         tessera_rhi
         tessera_scene
-        tessera_style
         tessera_frame
         tessera_runtime)
     # The session paints, so the report links the paint half of the preview as well.
@@ -701,8 +699,7 @@ if (NOT EMSCRIPTEN)
         tessera_paint
         tessera_rhi_null
         tessera_scene
-        tessera_schema
-        tessera_style)
+        tessera_schema)
     set_target_properties(tessera_scene_frame_cli PROPERTIES OUTPUT_NAME tessera_scene_frame)
 
     # The headless design-time capture CLI (`tessera_preview`): one persistent session over a .tsx
@@ -733,7 +730,6 @@ if (NOT EMSCRIPTEN)
         tessera_paint
         tessera_rhi_null
         tessera_scene
-        tessera_style
         tessera_frame
         tessera_runtime
         tessera_schema)
@@ -982,7 +978,7 @@ set(_tessera_scene_test_libs
     tessera_layout
     tessera_lowering
     tessera_scene
-    tessera_style)
+    tessera_style_theme)
 
 if (TESSERA_BUILD_TESTS)
     enable_testing()
@@ -1004,7 +1000,7 @@ if (TESSERA_BUILD_TESTS)
     tessera_add_test_executable(codegen_typed_style_tests
         TEST codegen_typed_style
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_typed_style_tests.cpp
-        LIBS tessera_codegen tessera_style Threads::Threads
+        LIBS tessera_codegen tessera_style_properties Threads::Threads
         INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen)
 
     # ADR-040 generated base (issue #157): shape, golden and determinism of the CRTP header.
@@ -1722,7 +1718,7 @@ if (TESSERA_BUILD_TESTS)
                             ${_tessera_tour_tsx_dir}/Button.g.hpp
                             ${_tessera_tour_tsx_dir}/Spinner.g.hpp
                             ${_tessera_tour_tsx_dir}/TourDemo.g.hpp
-                    LIBS tessera_accessibility tessera_behavior tessera_animation tessera_style
+                    LIBS tessera_accessibility tessera_behavior tessera_animation
                          tessera_scene
                     INCLUDES ${_tessera_tour_tsx_dir} ${_tessera_codegen_base_dev_dir}/tour
                     DEFS TESSERA_TOUR_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/tour.css"
@@ -2158,8 +2154,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/codegen_stylesheet_embed_tests.cpp)
 
     target_link_libraries(codegen_stylesheet_embed_tests PRIVATE
-        tessera_codegen
-        tessera_style)
+        tessera_codegen)
 
     if (CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
         target_compile_definitions(codegen_stylesheet_embed_tests PRIVATE TESSERA_NO_SUBPROCESS=1)
@@ -2173,7 +2168,7 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(codegen_stylesheet_embed_cli_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
     target_link_libraries(codegen_stylesheet_embed_cli_tests PRIVATE
         tessera_codegen
-        tessera_style)
+        tessera_style_stylesheet)
     if (CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
         target_compile_definitions(codegen_stylesheet_embed_cli_tests PRIVATE TESSERA_NO_SUBPROCESS=1)
     endif ()
@@ -2187,7 +2182,7 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(codegen_css_import_cli_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
     target_link_libraries(codegen_css_import_cli_tests PRIVATE
         tessera_codegen
-        tessera_style)
+        tessera_style_stylesheet)
     if (CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
         target_compile_definitions(codegen_css_import_cli_tests PRIVATE TESSERA_NO_SUBPROCESS=1)
     endif ()
@@ -2203,7 +2198,7 @@ if (TESSERA_BUILD_TESTS)
 
     target_link_libraries(codegen_stylesheet_embed_module_tests PRIVATE
         tessera_codegen
-        tessera_style)
+        tessera_style_stylesheet)
 
     if (CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
         target_compile_definitions(codegen_stylesheet_embed_module_tests PRIVATE TESSERA_NO_SUBPROCESS=1)
@@ -2220,7 +2215,7 @@ if (TESSERA_BUILD_TESTS)
 
     target_link_libraries(codegen_theme_embed_tests PRIVATE
         tessera_codegen
-        tessera_style)
+        tessera_style_theme)
 
     if (CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
         target_compile_definitions(codegen_theme_embed_tests PRIVATE TESSERA_NO_SUBPROCESS=1)
@@ -2254,7 +2249,7 @@ if (TESSERA_BUILD_TESTS)
     tessera_add_test_executable(codegen_runtime_tests
         TEST codegen_runtime
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_runtime_tests.cpp
-        LIBS codegen_base_sample tessera_scene tessera_text_edit tessera_animation tessera_style
+        LIBS codegen_base_sample tessera_scene tessera_text_edit tessera_animation tessera_style_stylesheet
         INCLUDES ${_tessera_codegen_golden_dir} ${_tessera_codegen_base_dev_dir}
         FEATURES cxx_std_23)
 
@@ -2458,8 +2453,7 @@ if (TESSERA_BUILD_TESTS)
         target_link_libraries(codegen_callback_forward_runtime_tests PRIVATE
             tessera_scene
             tessera_text_edit
-            tessera_animation
-            tessera_style)
+            tessera_animation)
         target_compile_features(codegen_callback_forward_runtime_tests PRIVATE cxx_std_23)
 
         # Replaces the global operator new/delete to count allocations; see the helper's comment.
@@ -2505,7 +2499,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_add_test_executable(codegen_mask_runtime_tests
             TEST codegen_mask_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_mask_runtime_tests.cpp
-            LIBS tessera_scene tessera_style
+            LIBS tessera_scene tessera_style_values
             INCLUDES ${_tessera_codegen_mask_golden_dir} ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures/mask
             FEATURES cxx_std_23)
     endif ()
@@ -2634,7 +2628,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_add_test_executable(codegen_windowed_runtime_tests
             TEST codegen_windowed_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_windowed_runtime_tests.cpp
-            LIBS tessera_scene tessera_virtual tessera_style
+            LIBS tessera_scene tessera_virtual tessera_style_values
             INCLUDES ${_tessera_codegen_windowed_golden_dir} ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures/windowed
             FEATURES cxx_std_23)
     endif ()
@@ -2686,7 +2680,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_add_test_executable(library_button_runtime_tests
             TEST library_button_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/library_button_runtime_tests.cpp
-            LIBS tessera_scene tessera_behavior tessera_text_edit tessera_animation tessera_style
+            LIBS tessera_scene tessera_behavior tessera_text_edit tessera_animation
             INCLUDES ${_tessera_codegen_golden_dir} ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
             FEATURES cxx_std_23)
     endif ()
@@ -2699,7 +2693,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_add_test_executable(library_scrollspy_runtime_tests
             TEST library_scrollspy_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/library_scrollspy_runtime_tests.cpp
-            LIBS tessera_scene tessera_behavior tessera_animation tessera_style tessera_virtual
+            LIBS tessera_scene tessera_behavior tessera_animation tessera_virtual
             INCLUDES ${_tessera_codegen_golden_dir}/scrollspy ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
             FEATURES cxx_std_23)
     endif ()
@@ -2713,7 +2707,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_add_test_executable(library_carousel_runtime_tests
             TEST library_carousel_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/library_carousel_runtime_tests.cpp
-            LIBS tessera_scene tessera_behavior tessera_layout tessera_style
+            LIBS tessera_scene tessera_behavior tessera_layout
             INCLUDES ${_tessera_codegen_golden_dir}/carousel ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
             FEATURES cxx_std_23)
     endif ()
@@ -2726,7 +2720,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_add_test_executable(library_line_chart_runtime_tests
             TEST library_line_chart_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/library_line_chart_runtime_tests.cpp
-            LIBS tessera_scene tessera_behavior tessera_animation tessera_style
+            LIBS tessera_scene tessera_behavior tessera_animation
             INCLUDES ${_tessera_codegen_golden_dir}/linechart ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
             FEATURES cxx_std_23)
     endif ()
@@ -2739,7 +2733,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_add_test_executable(library_pininput_runtime_tests
             TEST library_pininput_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/library_pininput_runtime_tests.cpp
-            LIBS tessera_scene tessera_behavior tessera_text_edit tessera_animation tessera_style
+            LIBS tessera_scene tessera_behavior tessera_text_edit tessera_animation
             INCLUDES ${_tessera_codegen_golden_dir}/pininput ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
             FEATURES cxx_std_23)
     endif ()
@@ -2750,7 +2744,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_add_test_executable(library_icon_runtime_tests
             TEST library_icon_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/library_icon_runtime_tests.cpp
-            LIBS tessera_scene tessera_behavior tessera_text_edit tessera_animation tessera_style tessera_accessibility
+            LIBS tessera_scene tessera_behavior tessera_text_edit tessera_animation tessera_accessibility
             INCLUDES ${_tessera_codegen_golden_dir}/icon ${PROJECT_SOURCE_DIR}/tests/unit ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures/icon
             FEATURES cxx_std_23)
     endif ()
@@ -2763,7 +2757,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_add_test_executable(library_safe_area_runtime_tests
             TEST library_safe_area_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/library_safe_area_runtime_tests.cpp
-            LIBS tessera_app tessera_runtime tessera_scene tessera_text_edit tessera_animation tessera_style
+            LIBS tessera_app tessera_runtime tessera_scene tessera_text_edit tessera_animation tessera_style_stylesheet
             INCLUDES ${_tessera_codegen_golden_dir} ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
             DEFS TESSERA_SAFE_AREA_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/safe-area.css"
             FEATURES cxx_std_23)
@@ -2800,7 +2794,7 @@ if (TESSERA_BUILD_TESTS)
             TESSERA_THEME_JSON="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument.theme.json")
         target_link_libraries(library_topnav_runtime_tests PRIVATE
             tessera_app
-            tessera_style)
+            tessera_style_theme)
         target_compile_features(library_topnav_runtime_tests PRIVATE cxx_std_23)
 
         add_test(NAME library_topnav_runtime COMMAND library_topnav_runtime_tests)
@@ -3268,7 +3262,7 @@ if (TESSERA_BUILD_TESTS)
     tessera_add_test_executable(codegen_diagnostics_json_tests
         TEST codegen_diagnostics_json
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_diagnostics_json_tests.cpp
-        LIBS tessera_codegen_project tessera_codegen_diagnose tessera_codegen_driver tessera_message_format tessera_harness tessera_codegen tessera_harness tessera_services_manifest tessera_ir_ids tessera_lowering tessera_css_module tessera_style tessera_image
+        LIBS tessera_codegen_project tessera_codegen_diagnose tessera_codegen_driver tessera_message_format tessera_harness tessera_codegen tessera_harness tessera_services_manifest tessera_ir_ids tessera_lowering tessera_css_module tessera_image
         INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen
         TEST_TAIL ${CMAKE_CURRENT_BINARY_DIR}/codegen_diagnostics_json_tests-work)
 
@@ -3291,7 +3285,7 @@ if (TESSERA_BUILD_TESTS)
     tessera_add_test_executable(codegen_import_safety_tests
         TEST codegen_import_safety
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_import_safety_tests.cpp
-        LIBS tessera_codegen_project tessera_codegen_diagnose tessera_codegen_driver tessera_codegen tessera_harness tessera_services_manifest tessera_ir_ids tessera_lowering tessera_css_module tessera_style tessera_image
+        LIBS tessera_codegen_project tessera_codegen_diagnose tessera_codegen_driver tessera_codegen tessera_harness tessera_services_manifest tessera_ir_ids tessera_lowering tessera_css_module tessera_image
         INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen
         TEST_TAIL ${CMAKE_CURRENT_BINARY_DIR}/codegen_import_safety_tests-work)
 

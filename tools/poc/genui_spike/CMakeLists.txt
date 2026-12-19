@@ -45,12 +45,12 @@ tessera_allow_allocator_override(genui_eval_bench)
 # end, and baseline plus everything. Measurement targets: build them with -ffunction-sections
 # -fdata-sections and --gc-sections (the size build of the note) and compare the stripped binaries.
 add_executable(genui_size_base size/size_base.cpp)
-target_link_libraries(genui_size_base PRIVATE tessera_layout tessera_style tessera_scene tessera_automation_scene)
+target_link_libraries(genui_size_base PRIVATE tessera_layout tessera_style_stylesheet tessera_scene tessera_automation_scene)
 add_executable(genui_size_compile size/size_compile.cpp)
-target_link_libraries(genui_size_compile PRIVATE tessera_genui_spike tessera_layout tessera_style tessera_scene
+target_link_libraries(genui_size_compile PRIVATE tessera_genui_spike tessera_layout tessera_style_stylesheet tessera_scene
     tessera_automation_scene)
 add_executable(genui_size_full size/size_full.cpp)
-target_link_libraries(genui_size_full PRIVATE tessera_genui_spike tessera_layout tessera_style tessera_scene
+target_link_libraries(genui_size_full PRIVATE tessera_genui_spike tessera_layout tessera_scene
     tessera_automation_scene)
 
 foreach (_name IN ITEMS genui_spike genui_spike_corpus genui_spike_limits genui_spike_coverage genui_spike_gaps genui_spike_service genui_spike_effects)

@@ -193,7 +193,7 @@ add_library(tessera_chart_tree STATIC tree_chart.cpp tree_chart_input.cpp)
 target_include_directories(tessera_chart_tree PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_compile_features(tessera_chart_tree PUBLIC cxx_std_23)
 target_link_libraries(tessera_chart_tree PUBLIC tessera_chart tessera_chart_tween tessera_scene
-    tessera_style)
+    tessera_style_stylesheet)
 
 add_library(tessera_chart_tween_loop STATIC chart_tween_bridge.cpp)
 target_include_directories(tessera_chart_tween_loop PUBLIC ${PROJECT_SOURCE_DIR}/include)

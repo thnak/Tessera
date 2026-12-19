@@ -348,7 +348,7 @@ tessera_add_test_executable(node_parts_tests TEST node_parts
 # normal suite instead of only the release lanes.
 tessera_add_test_executable(static_runtime_probe TEST static_runtime_probe_links
     SOURCES static_runtime_probe.cpp
-    LIBS tessera_runtime tessera_scene tessera_style)
+    LIBS tessera_runtime tessera_scene tessera_css_tokenizer)
 
 tessera_add_test_executable(input_dispatch_tests TEST input_dispatch
     SOURCES input_dispatch_tests.cpp
@@ -395,16 +395,16 @@ tessera_add_test_executable(focus_policy_tests TEST focus_policy
 
 tessera_add_test_executable(focus_style_tests TEST focus_style
     SOURCES focus_style_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 # :focus-within (issue #1306): selector, matcher, @supports and the FocusManager ancestor chain.
 tessera_add_test_executable(focus_within_tests TEST focus_within
     SOURCES focus_within_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 tessera_add_test_executable(scene_style_metadata_tests TEST scene_style_metadata
     SOURCES scene_style_metadata_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 tessera_add_test_executable(app_host_tests TEST app_host
     SOURCES app_host_tests.cpp
@@ -509,18 +509,18 @@ add_test(NAME layout_retained_reorder COMMAND layout_retained_reorder_tests)
 # every ancestor.
 tessera_add_test_executable(scoped_sync_tests TEST scoped_sync
     SOURCES scoped_sync_tests.cpp
-    LIBS tessera_paint tessera_style)
+    LIBS tessera_paint tessera_style_stylesheet)
 
 # SyncMemo's walk bracket: sweep drops exactly the untouched entries, and a walk that touched all of
 # them skips the scan without keeping a stale one.
 tessera_add_test_executable(sync_memo_tests TEST sync_memo
     SOURCES sync_memo_tests.cpp
-    LIBS tessera_paint tessera_style)
+    LIBS tessera_paint tessera_style_stylesheet)
 
 # The keyed-list reconcile index of generated code: same slot a linear scan would pick, in O(1).
 tessera_add_test_executable(list_reconcile_tests TEST list_reconcile
     SOURCES list_reconcile_tests.cpp
-    LIBS tessera_paint tessera_style)
+    LIBS tessera_paint)
 
 # The host half of issue #187's acceptance: "the host updates reducedMotion and the media queries".
 # It drives the real AppHost with a media-independent prepared sheet (ADR-048's resolve step) and
@@ -847,11 +847,10 @@ tessera_allow_allocator_override(node_size_tests)
 add_test(NAME node_size COMMAND node_size_tests)
 
 # The shared text helpers (issue #733): header-only, so this target exists to compile and exercise
-# them on every lane. It links `tessera_style` only to inherit the public include path; the header
-# itself has no dependency.
+# them on every lane. It links no library: the helper supplies the public include path.
 tessera_add_test_executable(text_util_tests TEST text_util
     SOURCES text_util_tests.cpp
-    LIBS tessera_style)
+    LIBS)
 
 # The paint cache's per-op size budget (issue #731): the assertions are compile-time, so this target
 # exists to compile them on every lane.
@@ -863,7 +862,7 @@ tessera_add_test_executable(paint_op_size_tests TEST paint_op_size
 # this target exists to compile them on every lane.
 tessera_add_test_executable(background_layer_size_tests TEST background_layer_size
     SOURCES background_layer_size_tests.cpp
-    LIBS tessera_style)
+    LIBS)
 
 # The internal-padding budget of issue #731: the assertions are compile-time, so this target exists
 # to compile them on every lane.
@@ -891,7 +890,7 @@ add_executable(style_coverage_tests
 target_link_libraries(style_coverage_tests PRIVATE tessera_codegen_driver tessera_lowering)
 
 target_include_directories(style_coverage_tests PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
-target_link_libraries(style_coverage_tests PRIVATE tessera_ir tessera_style)
+target_link_libraries(style_coverage_tests PRIVATE tessera_ir tessera_style_stylesheet)
 
 add_test(NAME style_coverage COMMAND style_coverage_tests)
 
@@ -901,7 +900,7 @@ tessera_add_test_executable(element_kind_tests TEST element_kind
 
 tessera_add_test_executable(node_metadata_tests TEST node_metadata
     SOURCES node_metadata_tests.cpp
-    LIBS tessera_scene tessera_style)
+    LIBS tessera_scene tessera_style_stylesheet)
 
 # ADR-086 slice 86d: AriaKey/AriaRole vocabulary, the role enum's order against a11y::Role, and
 # the parsed boolean/enumerated aria state a node derives at set time.
@@ -990,7 +989,7 @@ tessera_add_test_executable(subpixel_geometry_tests TEST subpixel_geometry
 # trip by window_cursor_fake.
 tessera_add_test_executable(window_cursor_tests TEST window_cursor
     SOURCES window_cursor_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 # The OS appearance model and the freedesktop settings-portal rules (issue #187, os-events-v1.md
 # sections 2 and 5): the normalized color-scheme/reduced-motion snapshot and its documented
@@ -1575,20 +1574,20 @@ tessera_add_test_executable(redraw_plan_tests TEST redraw_plan
 
 tessera_add_test_executable(tokenizer_tests TEST tokenizer
     SOURCES tokenizer_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_css_tokenizer)
 
 tessera_add_test_executable(parser_tests TEST parser
     SOURCES parser_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_syntax)
 
 tessera_add_test_executable(selector_tests TEST selector
     SOURCES selector_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_selector)
 
 add_executable(selector_match_tests
     selector_match_tests.cpp)
 
-target_link_libraries(selector_match_tests PRIVATE tessera_style)
+target_link_libraries(selector_match_tests PRIVATE tessera_style_selector)
 
 # Replaces the global operator new/delete to count allocations; see the helper's comment.
 tessera_allow_allocator_override(selector_match_tests)
@@ -1599,58 +1598,58 @@ add_test(NAME selector_match COMMAND selector_match_tests)
 # the at-rule half (a rule applies only inside the region), plus their composition with `@layer`.
 tessera_add_test_executable(theme_scoping_tests TEST theme_scoping
     SOURCES theme_scoping_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 tessera_add_test_executable(cascade_tests TEST cascade
     SOURCES cascade_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_properties)
 
 # The rewritten style hot paths keep their results: is_inherited_property truth table and the
 # layout digest cursor walk (docs/design/performance-findings.md).
 tessera_add_test_executable(style_hot_path_tests TEST style_hot_path
     SOURCES style_hot_path_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_properties)
 
 # Equal computed styles share storage (docs/design/performance-findings.md 3.4c).
 tessera_add_test_executable(style_interner_tests TEST style_interner
     SOURCES style_interner_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_properties)
 
 # Nodes that match the same rules under the same parent share one resolve (3.4g).
 tessera_add_test_executable(style_matched_memo_tests TEST style_matched_memo
     SOURCES style_matched_memo_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 tessera_add_test_executable(style_var_tests TEST style_var
     SOURCES style_var_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 # Shorthands with var() inside (issue #1880): background, border and outline defer their
 # expansion to computed-value time and match the same value written as longhands.
 tessera_add_test_executable(style_deferred_shorthand_tests TEST style_deferred_shorthand
     SOURCES style_deferred_shorthand_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 # Legacy declarations accepted and ignored without a diagnostic (#1883).
 tessera_add_test_executable(style_ignored_legacy_tests TEST style_ignored_legacy
     SOURCES style_ignored_legacy_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 # The `font` shorthand (#1883): expansion, rejected forms, and var() via the deferred path.
 tessera_add_test_executable(style_font_shorthand_tests TEST style_font_shorthand
     SOURCES style_font_shorthand_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 # Typed `@property` computed values (stylesheet-v1 section 10, V1.1): syntax validation, canonical
 # serialization, the registered initial-value fallback and `inherits: false`.
 tessera_add_test_executable(style_property_typed_tests TEST style_property_typed
     SOURCES style_property_typed_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 # Dynamic style values through inline custom properties (ADR-113, issue #1534).
 tessera_add_test_executable(style_custom_dynamic_tests TEST style_custom_dynamic
     SOURCES style_custom_dynamic_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 # The computed style's representation (issue #735, slices E and F): a delta over the registry's
 # shared initial values, with a stable small id per registered longhand.
@@ -1662,14 +1661,14 @@ add_test(NAME perf_counters COMMAND perf_counters_tests)
 
 tessera_add_test_executable(style_delta_tests TEST style_delta
     SOURCES style_delta_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_properties)
 
 add_executable(typed_style_consumers_tests
     typed_style_consumers_tests.cpp)
 target_link_libraries(typed_style_consumers_tests PRIVATE
     tessera_layout
     tessera_paint
-    tessera_style
+    tessera_style_stylesheet
     tessera_text)
 target_compile_features(typed_style_consumers_tests PRIVATE cxx_std_23)
 add_test(NAME typed_style_consumers COMMAND typed_style_consumers_tests)
@@ -1679,7 +1678,7 @@ add_executable(typed_aggregate_tests
 target_link_libraries(typed_aggregate_tests PRIVATE
     tessera_paint
     tessera_scene
-    tessera_style)
+    tessera_style_stylesheet)
 target_compile_features(typed_aggregate_tests PRIVATE cxx_std_23)
 add_test(NAME typed_aggregates COMMAND typed_aggregate_tests)
 
@@ -1691,78 +1690,78 @@ add_executable(typed_inline_style_tests
     typed_inline_style_tests.cpp)
 target_link_libraries(typed_inline_style_tests PRIVATE
     tessera_scene
-    tessera_style)
+    tessera_style_stylesheet)
 target_compile_features(typed_inline_style_tests PRIVATE cxx_std_23)
 add_test(NAME typed_inline_style COMMAND typed_inline_style_tests)
 
 add_executable(typed_theme_token_tests
     typed_theme_token_tests.cpp)
-target_link_libraries(typed_theme_token_tests PRIVATE tessera_style)
+target_link_libraries(typed_theme_token_tests PRIVATE tessera_style_theme)
 target_compile_features(typed_theme_token_tests PRIVATE cxx_std_23)
 add_test(NAME typed_theme_tokens COMMAND typed_theme_token_tests)
 
 # The custom properties of a style are one block shared with every descendant that declares none.
 tessera_add_test_executable(style_custom_block_tests TEST style_custom_block
     SOURCES style_custom_block_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_properties)
 
 # `StyleValue`, the nullable view `ComputedStyle::find` returns.
 tessera_add_test_executable(style_value_tests TEST style_value
     SOURCES style_value_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_properties)
 
 # `InlineList` and `StableVector`, the containers behind the per-node allocation cuts of a capture.
 tessera_add_test_executable(style_small_containers_tests TEST style_small_containers
     SOURCES style_small_containers_tests.cpp
-    LIBS tessera_style)
+    LIBS)
 
 tessera_add_test_executable(compiled_stylesheet_tests TEST compiled_stylesheet
     SOURCES compiled_stylesheet_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 add_executable(ua_stylesheet_tests
     ua_stylesheet_tests.cpp)
 target_include_directories(ua_stylesheet_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
-target_link_libraries(ua_stylesheet_tests PRIVATE tessera_style)
+target_link_libraries(ua_stylesheet_tests PRIVATE tessera_style_stylesheet)
 add_test(NAME ua_stylesheet COMMAND ua_stylesheet_tests)
 
 add_executable(scene_style_attributes_tests
     scene_style_attributes_tests.cpp)
 target_include_directories(scene_style_attributes_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
-target_link_libraries(scene_style_attributes_tests PRIVATE tessera_style tessera_scene)
+target_link_libraries(scene_style_attributes_tests PRIVATE tessera_style_stylesheet tessera_scene)
 add_test(NAME scene_style_attributes COMMAND scene_style_attributes_tests)
 
 add_executable(scene_style_reconcile_tests
     scene_style_reconcile_tests.cpp)
 target_include_directories(scene_style_reconcile_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
-target_link_libraries(scene_style_reconcile_tests PRIVATE tessera_style tessera_scene)
+target_link_libraries(scene_style_reconcile_tests PRIVATE tessera_style_stylesheet tessera_scene)
 add_test(NAME scene_style_reconcile COMMAND scene_style_reconcile_tests)
 
 tessera_add_test_executable(selection_style_tests TEST selection_style
     SOURCES selection_style_tests.cpp
-    LIBS tessera_paint tessera_style tessera_scene)
+    LIBS tessera_paint tessera_style_stylesheet tessera_scene)
 
 tessera_add_test_executable(stylesheet_blob_tests TEST stylesheet_blob
     SOURCES stylesheet_blob_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 # Theme asset model (issue #81, ADR-048; stylesheet-v1.md section 9.1): the build-time parse with
 # the spec's typed errors, the token-missing warning, and the deterministic blob round-trip.
 tessera_add_test_executable(theme_asset_tests TEST theme_asset
     SOURCES theme_asset_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_theme)
 
 # Theme versions and pins (issue #237, ADR-047 item 4): themeVersions parse, the SemVer pin rule,
 # TESSERA_THEME_VERSION_PIN, and the version surviving the blob round trip.
 tessera_add_test_executable(theme_version_tests TEST theme_version
     SOURCES theme_version_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_theme)
 
 # The Instrument theme asset (issue #237, ADR-047 item 5): clean parse, identical token sets,
 # version 1.0.0, and WCAG 2.2 AA contrast for every text and indicator pair of every theme.
 tessera_add_test_executable(instrument_theme_tests TEST instrument_theme
     SOURCES instrument_theme_tests.cpp
-    LIBS tessera_style
+    LIBS tessera_style_theme
     DEFS
         TESSERA_INSTRUMENT_THEME="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument.theme.json")
 
@@ -1770,20 +1769,20 @@ tessera_add_test_executable(instrument_theme_tests TEST instrument_theme
 # recorded tabular-number gap.
 tessera_add_test_executable(font_pack_tests TEST font_pack
     SOURCES font_pack_tests.cpp
-    LIBS tessera_style tessera_automation tessera_text
+    LIBS tessera_style_theme tessera_automation tessera_text
     DEFS
         TESSERA_FONT_PACK_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex"
         TESSERA_INSTRUMENT_THEME="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument.theme.json")
 
 tessera_add_test_executable(property_registry_tests TEST property_registry
     SOURCES property_registry_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 # The `-webkit-mask*` alias family (#617's last item): the prefixed spelling must expand to exactly
 # the unprefixed one's declarations, through the same shorthand parser, so the two cannot disagree.
 tessera_add_test_executable(webkit_mask_alias_tests TEST webkit_mask_alias
     SOURCES webkit_mask_alias_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_properties)
 
 # Every registered property has a real effect (issue #213): `order` reorders flex items in a layout
 # result, `visibility` leaves paint/hit testing/a11y while keeping its box, `text-overflow` reaches
@@ -1797,7 +1796,7 @@ target_link_libraries(property_effects_tests PRIVATE
     tessera_accessibility
     tessera_layout
     tessera_paint
-    tessera_style
+    tessera_style_stylesheet
     tessera_text)
 
 add_test(NAME property_effects COMMAND property_effects_tests)
@@ -1807,53 +1806,53 @@ add_test(NAME property_effects COMMAND property_effects_tests)
 # definition so the cross-check reads the real file.
 tessera_add_test_executable(property_status_tests TEST property_status
     SOURCES property_status_tests.cpp
-    LIBS tessera_style tessera_animation
+    LIBS tessera_style_properties tessera_animation
     DEFS
         TESSERA_DOCS_DIR="${PROJECT_SOURCE_DIR}/docs"
         TESSERA_TESTS_DIR="${PROJECT_SOURCE_DIR}/tests/unit")
 
 tessera_add_test_executable(logical_properties_tests TEST logical_properties
     SOURCES logical_properties_tests.cpp
-    LIBS tessera_paint tessera_style)
+    LIBS tessera_paint tessera_style_stylesheet)
 
 tessera_add_test_executable(media_query_tests TEST media_query
     SOURCES media_query_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_query)
 
 tessera_add_test_executable(style_environment_tests TEST style_environment
     SOURCES style_environment_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 tessera_add_test_executable(viewport_units_tests TEST viewport_units
     SOURCES viewport_units_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_query)
 
 tessera_add_test_executable(spec_units_tests TEST spec_units
     SOURCES spec_units_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_query)
 
 tessera_add_test_executable(keyframes_tests TEST keyframes
     SOURCES keyframes_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 tessera_add_test_executable(supports_tests TEST supports
     SOURCES supports_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_properties)
 
 # `@import` inlined at build time (ADR-141 section 1, issue #1804).
 tessera_add_test_executable(css_import_tests TEST css_import
     SOURCES css_import_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 # `:scope` and the prelude-less `@scope { }` (ADR-141 section 2, issue #1805).
 tessera_add_test_executable(scope_pseudo_tests TEST scope_pseudo
     SOURCES scope_pseudo_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 # Attached stylesheets (ADR-141 section 2, issue #1805).
 tessera_add_test_executable(scene_style_attach_tests TEST scene_style_attach
     SOURCES scene_style_attach_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 tessera_add_test_executable(app_host_attached_sheet_tests TEST app_host_attached_sheet
     SOURCES app_host_attached_sheet_tests.cpp
@@ -1861,12 +1860,12 @@ tessera_add_test_executable(app_host_attached_sheet_tests TEST app_host_attached
 
 tessera_add_test_executable(color_tests TEST color
     SOURCES color_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_color)
 
 add_executable(parse_counters_tests
     parse_counters_tests.cpp)
 
-target_link_libraries(parse_counters_tests PRIVATE tessera_style)
+target_link_libraries(parse_counters_tests PRIVATE tessera_style_color)
 
 target_compile_features(parse_counters_tests PRIVATE cxx_std_23)
 
@@ -1876,7 +1875,7 @@ add_test(NAME parse_counters COMMAND parse_counters_tests)
 add_executable(string_op_counters_tests
     string_op_counters_tests.cpp)
 
-target_link_libraries(string_op_counters_tests PRIVATE tessera_scene tessera_style)
+target_link_libraries(string_op_counters_tests PRIVATE tessera_scene)
 
 target_compile_features(string_op_counters_tests PRIVATE cxx_std_23)
 
@@ -1903,7 +1902,7 @@ add_test(NAME node_park COMMAND node_park_tests)
 add_executable(dormancy_tests
     dormancy_tests.cpp)
 
-target_link_libraries(dormancy_tests PRIVATE tessera_frame tessera_style)
+target_link_libraries(dormancy_tests PRIVATE tessera_frame tessera_style_stylesheet)
 
 target_compile_features(dormancy_tests PRIVATE cxx_std_23)
 
@@ -1921,7 +1920,7 @@ add_test(NAME heap_trim COMMAND heap_trim_tests)
 add_executable(slot_index_tests
     slot_index_tests.cpp)
 
-target_link_libraries(slot_index_tests PRIVATE tessera_style)
+target_link_libraries(slot_index_tests PRIVATE tessera_scene)
 
 target_compile_features(slot_index_tests PRIVATE cxx_std_23)
 
@@ -1930,7 +1929,7 @@ add_test(NAME slot_index COMMAND slot_index_tests)
 add_executable(property_id_tests
     property_id_tests.cpp)
 
-target_link_libraries(property_id_tests PRIVATE tessera_style)
+target_link_libraries(property_id_tests PRIVATE tessera_style_properties)
 
 target_compile_features(property_id_tests PRIVATE cxx_std_23)
 
@@ -1939,7 +1938,7 @@ add_test(NAME property_id COMMAND property_id_tests)
 add_executable(computed_value_tests
     computed_value_tests.cpp)
 
-target_link_libraries(computed_value_tests PRIVATE tessera_style)
+target_link_libraries(computed_value_tests PRIVATE tessera_style_values)
 
 target_compile_features(computed_value_tests PRIVATE cxx_std_23)
 
@@ -1950,7 +1949,7 @@ add_test(NAME computed_value COMMAND computed_value_tests)
 # value and the `color-scheme` property they read.
 tessera_add_test_executable(color_functions_tests TEST color_functions
     SOURCES color_functions_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_properties)
 
 tessera_add_test_executable(animation_tests TEST animation
     SOURCES animation_tests.cpp
@@ -2222,7 +2221,7 @@ tessera_add_test_executable(transition_longhand_tests TEST transition_longhand
 
 tessera_add_test_executable(transition_behavior_tests TEST transition_behavior
     SOURCES transition_behavior_tests.cpp
-    LIBS tessera_animation tessera_style)
+    LIBS tessera_animation tessera_style_properties)
 
 tessera_add_test_executable(animation_composition_tests TEST animation_composition
     SOURCES animation_composition_tests.cpp
@@ -2255,7 +2254,7 @@ tessera_add_test_executable(animation_pipeline_tests TEST animation_pipeline
 # Typed animation of registered `@property` custom properties (stylesheet-v1 section 10).
 tessera_add_test_executable(animation_custom_property_tests TEST animation_custom_property
     SOURCES animation_custom_property_tests.cpp
-    LIBS tessera_animation_loop)
+    LIBS tessera_animation_loop tessera_style_stylesheet)
 
 tessera_add_test_executable(animation_style_tests TEST animation_style
     SOURCES animation_style_tests.cpp
@@ -2299,7 +2298,7 @@ tessera_add_test_executable(layout_tests TEST layout
 
 tessera_add_test_executable(logical_layout_tests TEST logical_layout
     SOURCES logical_layout_tests.cpp
-    LIBS tessera_layout tessera_style)
+    LIBS tessera_layout tessera_style_stylesheet)
 
 tessera_add_test_executable(layout_cache_tests TEST layout_cache
     SOURCES layout_cache_tests.cpp
@@ -2410,7 +2409,7 @@ add_test(NAME font_features_caps COMMAND font_features_caps_tests "${TESSERA_FON
 # table, the alternates name lookup, and the text-layer seam. No font file needed.
 tessera_add_test_executable(font_feature_values_tests TEST font_feature_values
     SOURCES font_feature_values_tests.cpp
-    LIBS tessera_text tessera_style)
+    LIBS tessera_text tessera_style_stylesheet)
 
 add_executable(fallback_shaper_tests
     fallback_shaper_tests.cpp)
@@ -2469,7 +2468,7 @@ tessera_add_test_executable(text_size_runs_tests TEST text_size_runs
 # Per-span OpenType feature runs (issue #1031): intern table, wrap splitting, cache key, alias table.
 tessera_add_test_executable(text_feature_runs_tests TEST text_feature_runs
     SOURCES text_feature_runs_tests.cpp
-    LIBS tessera_text tessera_style)
+    LIBS tessera_text tessera_style_properties)
 
 # The app layout input carries a Text's inline-span runs end to end (issues #1004/#1031).
 tessera_add_test_executable(text_span_layout_tests TEST text_span_layout
@@ -2530,17 +2529,17 @@ tessera_add_test_executable(paint_gradient_tests TEST paint_gradient
 # angles, out-of-range fractions and what paint hands the renderer for a repeating ramp.
 tessera_add_test_executable(gradient_stop_positions_tests TEST gradient_stop_positions
     SOURCES gradient_stop_positions_tests.cpp
-    LIBS tessera_paint tessera_text tessera_style)
+    LIBS tessera_paint tessera_text tessera_style_properties)
 
 tessera_add_test_executable(background_image_tests TEST background_image
     SOURCES background_image_tests.cpp
-    LIBS tessera_paint tessera_text tessera_style)
+    LIBS tessera_paint tessera_text tessera_style_properties)
 
 # Several background layers (issue #614): the `background-image` layer list, the `background`
 # shorthand that produces it, the CSS bottom-to-top paint order, and the layer-wise interpolation.
 tessera_add_test_executable(background_layers_tests TEST background_layers
     SOURCES background_layers_tests.cpp
-    LIBS tessera_paint tessera_text tessera_style)
+    LIBS tessera_paint tessera_text tessera_style_properties)
 
 tessera_add_test_executable(text_edit_tests TEST text_edit
     SOURCES text_edit_tests.cpp
@@ -3257,11 +3256,11 @@ tessera_add_test_executable(z_order_tests TEST z_order
 
 tessera_add_test_executable(transform_tests TEST transform
     SOURCES transform_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_values)
 
 tessera_add_test_executable(individual_transform_scroll_snap_tests TEST individual_transform_scroll_snap
     SOURCES individual_transform_scroll_snap_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_properties)
 
 add_executable(paint_shadow_tests
     paint_shadow_tests.cpp)
@@ -3297,37 +3296,37 @@ tessera_add_test_executable(paint_layer_tests TEST paint_layer
 # when asked and supported, the opacity moves to the layer, the cache replays it and keys on it.
 tessera_add_test_executable(paint_layer_pass_tests TEST paint_layer_pass
     SOURCES paint_layer_pass_tests.cpp
-    LIBS tessera_paint tessera_style)
+    LIBS tessera_paint tessera_style_properties)
 
 # `mask-image` in the paint pass (issue #617 slice 3): a masked node paints as one layer with its
 # mask after the children, every degraded case stays balanced, the per-node cache never replays a
 # stale record for it, and a subtree draw list replays the mask only on a sink that can mask.
 tessera_add_test_executable(paint_mask_tests TEST paint_mask
     SOURCES paint_mask_tests.cpp
-    LIBS tessera_paint tessera_style)
+    LIBS tessera_paint tessera_style_properties)
 
 # `mix-blend-mode` in the paint pass: isolation, the mode in the layer push, cache exclusion and
 # subtree replay (offscreen-layers.md section 5.2g).
 tessera_add_test_executable(paint_blend_tests TEST paint_blend
     SOURCES paint_blend_tests.cpp
-    LIBS tessera_paint tessera_style)
+    LIBS tessera_paint tessera_style_properties)
 
 # The mask geometry longhands and the mask shorthand (issue #617): parsers, per-layer lists, the
 # registry's grammar check and the shorthand expansion.
 tessera_add_test_executable(mask_layers_tests TEST mask_layers
     SOURCES mask_layers_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_properties)
 
 # Background layer geometry longhands and shorthand (issue #1883 slice 5).
 tessera_add_test_executable(background_geometry_tests TEST background_geometry
     SOURCES background_geometry_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 # Length-list interpolation of `background-size` / `background-position` (issue #1883 slice 5).
 tessera_add_test_executable(background_geometry_interpolation_tests
     TEST background_geometry_interpolation
     SOURCES background_geometry_interpolation_tests.cpp
-    LIBS tessera_animation tessera_style)
+    LIBS tessera_animation)
 
 # Per-layer background geometry in the paint pass (issue #1883 slice 5): size, position, repeat,
 # tiling/clipping and the tile cap, through the paint stream and the deterministic CPU canvas.
@@ -3335,7 +3334,7 @@ tessera_add_test_executable(paint_background_geometry_tests
     TEST paint_background_geometry
     SOURCES paint_background_geometry_tests.cpp
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/poc/batched2d
-    LIBS tessera_paint tessera_software tessera_style tessera_frame)
+    LIBS tessera_paint tessera_software tessera_style_stylesheet tessera_frame)
 
 # Where each mask layer's gradient is drawn: size, position, repeat/space/round, the box clip, layer
 # cycling, the tile cap and luminance stops, checked against the paint stream.
@@ -3343,35 +3342,35 @@ tessera_add_test_executable(paint_background_geometry_tests
 # the layer, the skip on yes, the keys, the dirty contract, culling, and the subtree list.
 tessera_add_test_executable(paint_layer_retain_tests TEST paint_layer_retain
     SOURCES paint_layer_retain_tests.cpp
-    LIBS tessera_paint tessera_style)
+    LIBS tessera_paint tessera_style_properties)
 # Retention must not defeat viewport culling: a dirty off-screen subtree with no retained layer is
 # not painted (issue #617; the cpu_benchmark and alloc budgets caught it once).
 tessera_add_test_executable(paint_retain_cull_tests TEST paint_retain_cull
     SOURCES paint_retain_cull_tests.cpp
-    LIBS tessera_paint tessera_style)
+    LIBS tessera_paint tessera_style_properties)
 tessera_add_test_executable(paint_mask_geometry_tests TEST paint_mask_geometry
     SOURCES paint_mask_geometry_tests.cpp
-    LIBS tessera_paint tessera_style)
+    LIBS tessera_paint tessera_style_properties)
 
 # `filter` (issue #617): the grammar, the registry diagnostic and `@supports`.
 tessera_add_test_executable(filter_value_tests TEST filter_value
     SOURCES filter_value_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 # `calc()`/`min()`/`max()`/`clamp()` as a filter argument (issue #1309).
 add_executable(filter_calc_tests filter_calc_tests.cpp)
-target_link_libraries(filter_calc_tests PRIVATE tessera_style)
+target_link_libraries(filter_calc_tests PRIVATE tessera_style_values)
 add_test(NAME filter_calc COMMAND filter_calc_tests)
 
 # hwb()/lab()/lch()/oklab()/oklch()/color() (issue #1309).
 add_executable(color_spaces_tests color_spaces_tests.cpp)
-target_link_libraries(color_spaces_tests PRIVATE tessera_style)
+target_link_libraries(color_spaces_tests PRIVATE tessera_style_color)
 add_test(NAME color_spaces COMMAND color_spaces_tests)
 
 # `filter` in the paint pass: the layer chain, the cache and replay, the sync's reach.
 tessera_add_test_executable(paint_filter_tests TEST paint_filter
     SOURCES paint_filter_tests.cpp
-    LIBS tessera_paint tessera_style)
+    LIBS tessera_paint tessera_style_properties)
 
 # The CSS colour filter functions of `filter` (issue #617), held to Chromium measurements.
 add_executable(filter_color_tests
@@ -3379,7 +3378,7 @@ add_executable(filter_color_tests
 target_include_directories(filter_color_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/src/ui/paint
     ${PROJECT_SOURCE_DIR}/tests/fixtures)
-target_link_libraries(filter_color_tests PRIVATE tessera_paint tessera_style)
+target_link_libraries(filter_color_tests PRIVATE tessera_paint tessera_style_properties)
 add_test(NAME filter_color COMMAND filter_color_tests)
 
 # `clip-path` basic shapes (ADR-068 slice 4, issue #672): the parser, the record it produces, and
@@ -3557,7 +3556,7 @@ tessera_add_test_executable(scroll_pan_tests TEST scroll_pan
 
 tessera_add_test_executable(touch_action_tests TEST touch_action
     SOURCES touch_action_tests.cpp
-    LIBS tessera_input_pump tessera_style)
+    LIBS tessera_input_pump tessera_style_properties)
 
 tessera_add_test_executable(scroll_focus_tests TEST scroll_focus
     SOURCES scroll_focus_tests.cpp
@@ -3655,7 +3654,7 @@ tessera_add_test_executable(gesture_pipeline_tests TEST gesture_pipeline
 
 tessera_add_test_executable(gesture_scene_tests TEST gesture_scene
     SOURCES gesture_scene_tests.cpp
-    LIBS tessera_input_pump tessera_style)
+    LIBS tessera_input_pump tessera_style_layout)
 
 # Headless generated-UI integration demo (task-56). The canonical target definition lives in
 # tests/integration/CMakeLists.txt; this include is the build fallback until the root CMakeLists
@@ -3766,18 +3765,18 @@ endif()
 
 tessera_add_test_executable(css_module_isolation_tests TEST css_module_isolation
     SOURCES css_module_isolation_tests.cpp
-    LIBS tessera_css_module tessera_style)
+    LIBS tessera_css_module tessera_style_stylesheet)
 
 tessera_add_test_executable(container_query_tests TEST container_query
     SOURCES container_query_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 # Container-query length units (`cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax`): the parser through the
 # layout engine, the style sheet's "uses container units" gate, and the settle tracker's
 # resize invalidation.
 tessera_add_test_executable(container_units_tests TEST container_units
     SOURCES container_units_tests.cpp
-    LIBS tessera_layout tessera_style tessera_scene)
+    LIBS tessera_layout tessera_style_stylesheet tessera_scene)
 
 tessera_add_test_executable(container_query_settle_tests TEST container_query_settle
     SOURCES container_query_settle_tests.cpp
@@ -4034,22 +4033,22 @@ tessera_add_test_executable(paint_text_span_tests TEST paint_text_span
 
 tessera_add_test_executable(list_style_tests TEST list_style
     SOURCES list_style_tests.cpp
-    LIBS tessera_paint tessera_scene tessera_style tessera_animation)
+    LIBS tessera_paint tessera_scene tessera_style_stylesheet tessera_animation)
 
 tessera_add_test_executable(list_style_marker_tests TEST list_style_marker
     SOURCES list_style_marker_tests.cpp
-    LIBS tessera_paint tessera_scene tessera_style)
+    LIBS tessera_paint tessera_scene tessera_style_properties)
 
 add_executable(counters_tests counters_tests.cpp)
-target_link_libraries(counters_tests PRIVATE tessera_scene tessera_style)
+target_link_libraries(counters_tests PRIVATE tessera_scene tessera_style_stylesheet)
 add_test(NAME counters COMMAND counters_tests)
 
 add_executable(list_style_image_tests list_style_image_tests.cpp)
-target_link_libraries(list_style_image_tests PRIVATE tessera_paint tessera_scene tessera_style tessera_text)
+target_link_libraries(list_style_image_tests PRIVATE tessera_paint tessera_scene tessera_style_properties tessera_text)
 add_test(NAME list_style_image COMMAND list_style_image_tests)
 
 add_executable(list_style_inside_tests list_style_inside_tests.cpp)
-target_link_libraries(list_style_inside_tests PRIVATE tessera_paint tessera_scene tessera_style tessera_text)
+target_link_libraries(list_style_inside_tests PRIVATE tessera_paint tessera_scene tessera_style_properties tessera_text)
 add_test(NAME list_style_inside COMMAND list_style_inside_tests)
 
 tessera_add_test_executable(a11y_span_tests TEST a11y_span
@@ -4229,7 +4228,7 @@ tessera_add_test_executable(ir_ids_slot_tests TEST ir_ids_slot
 # defines.
 tessera_add_test_executable(library_button_style_tests TEST library_button_style
     SOURCES library_button_style_tests.cpp
-    LIBS tessera_style
+    LIBS tessera_style_theme
     DEFS
         TESSERA_BUTTON_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/button.css"
         TESSERA_INSTRUMENT_THEME="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument.theme.json")
@@ -4517,7 +4516,7 @@ add_test(NAME library_stage1 COMMAND library_stage1_tests)
 # color literal.
 tessera_add_test_executable(library_controls_style_tests TEST library_controls_style
     SOURCES library_controls_style_tests.cpp
-    LIBS tessera_style
+    LIBS tessera_style_theme
     DEFS
         TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui"
         TESSERA_INSTRUMENT_THEME="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument.theme.json")
@@ -4529,7 +4528,7 @@ add_executable(accent_color_tests
     accent_color_tests.cpp)
 target_link_libraries(accent_color_tests PRIVATE
     tessera_paint
-    tessera_style)
+    tessera_style_stylesheet)
 target_compile_definitions(accent_color_tests PRIVATE
     TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
 add_test(NAME accent_color COMMAND accent_color_tests)
@@ -4537,7 +4536,7 @@ add_test(NAME accent_color COMMAND accent_color_tests)
 # Issue #530: the Icon stylesheet compiles, names no color, and flips only a directional icon.
 tessera_add_test_executable(library_icon_style_tests TEST library_icon_style
     SOURCES library_icon_style_tests.cpp
-    LIBS tessera_style
+    LIBS tessera_style_stylesheet
     DEFS
         TESSERA_ICON_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/icon.css")
 
@@ -4660,30 +4659,30 @@ tessera_add_test_executable(paint_border_snap_tests TEST paint_border_snap
 # registry/shorthand/@supports, the computed-value mapping, and the painted rules and baseline shift.
 tessera_add_test_executable(container_shorthand_tests TEST container_shorthand
     SOURCES container_shorthand_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 tessera_add_test_executable(text_decoration_tests TEST text_decoration
     SOURCES text_decoration_tests.cpp
-    LIBS tessera_paint tessera_text tessera_style)
+    LIBS tessera_paint tessera_text tessera_style_properties)
 
 # The dense per-generation style memo (issue #735, slice G): reference stability across resolves,
 # `keep_entries`, the restyle digest record, the outside-the-tree answer and the container-source
 # bypass. Registered here, appended, so no existing entry moves.
 tessera_add_test_executable(scene_style_memo_tests TEST scene_style_memo
     SOURCES scene_style_memo_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 # The symbol table of ADR-086 (slice 1): idempotent interning, dense stable ids, find without
 # interning, and name stability under growth. Appended, so no existing entry moves.
 tessera_add_test_executable(symbol_table_tests TEST symbol_table
     SOURCES symbol_table_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_scene)
 
 # Selector matching on symbols (ADR-086 slice 3): the symbol matcher and the indexed match agree with
 # a plain string comparison over a grid of views and selectors, including a spilled class list.
 tessera_add_test_executable(symbol_match_tests TEST symbol_match
     SOURCES symbol_match_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_selector)
 
 # Build-time names (ADR-120 slice 1): the constexpr symbol and class-list tables a generated module
 # installs, the agreement of a constant with the string path, and the zero-allocation proof.
@@ -5078,7 +5077,7 @@ add_test(NAME payload_fields_1235 COMMAND payload_fields_1235_tests)
 # Generic layer promotion policy and its paint-pass path (issue #967).
 tessera_add_test_executable(paint_layer_promotion_tests TEST paint_layer_promotion
     SOURCES paint_layer_promotion_tests.cpp
-    LIBS tessera_paint tessera_style)
+    LIBS tessera_paint tessera_style_properties)
 
 tessera_add_test_executable(windowing_probe_tests TEST windowing_probe
     SOURCES windowing_probe_tests.cpp
@@ -5093,18 +5092,18 @@ tessera_add_test_executable(view_transition_tests TEST view_transition
     LIBS tessera_animation tessera_runtime)
 tessera_add_test_executable(view_transition_shared_tests TEST view_transition_shared
     SOURCES view_transition_shared_tests.cpp
-    LIBS tessera_animation tessera_scene tessera_style)
+    LIBS tessera_animation tessera_scene tessera_style_properties)
 
 tessera_add_test_executable(view_transition_environment_tests TEST view_transition_environment
     SOURCES view_transition_environment_tests.cpp
     LIBS tessera_animation)
 tessera_add_test_executable(shared_element_tests TEST shared_element
     SOURCES shared_element_tests.cpp
-    LIBS tessera_animation tessera_scene tessera_style)
+    LIBS tessera_animation tessera_scene tessera_style_stylesheet)
 
 tessera_add_test_executable(view_transition_pseudo_style_tests TEST view_transition_pseudo_style
     SOURCES view_transition_pseudo_style_tests.cpp
-    LIBS tessera_animation tessera_style)
+    LIBS tessera_animation tessera_style_stylesheet)
 
 
 # View-transition capture and compose (issue #1810) on the null backend: the two images, the old
@@ -5126,25 +5125,25 @@ tessera_add_test_executable(app_host_view_transition_tests TEST app_host_view_tr
 
 tessera_add_test_executable(outline_paint_tests TEST outline_paint
     SOURCES outline_paint_tests.cpp
-    LIBS tessera_paint tessera_style tessera_scene)
+    LIBS tessera_paint tessera_style_stylesheet tessera_scene)
 
 tessera_add_test_executable(ui_misc_style_tests TEST ui_misc_style
     SOURCES ui_misc_style_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_properties)
 
 # `mix-blend-mode` (Compositing 1 section 5): the keyword grammar shared by the validator,
 # `@supports` and paint, plus the cascade through a compiled stylesheet.
 tessera_add_test_executable(blend_style_tests TEST blend_style
     SOURCES blend_style_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_stylesheet)
 
 tessera_add_test_executable(all_shorthand_tests TEST all_shorthand
     SOURCES all_shorthand_tests.cpp
-    LIBS tessera_style)
+    LIBS tessera_style_properties)
 
 tessera_add_test_executable(font_misc_style_tests TEST font_misc_style
     SOURCES font_misc_style_tests.cpp
-    LIBS tessera_style tessera_text)
+    LIBS tessera_style_properties tessera_text)
 
 # The generated `<module>_locales.hpp` (issue #1234): `tessera.json` `i18n` becomes a
 # `SupportedLocale` array (tag + direction) plus the default and fallback locale. In process, no
@@ -5165,7 +5164,6 @@ target_link_libraries(codegen_locales_emit_tests PRIVATE
     tessera_ir_ids
     tessera_lowering
     tessera_css_module
-    tessera_style
     tessera_image)
 
 add_test(NAME codegen_locales_emit COMMAND codegen_locales_emit_tests)
@@ -5333,7 +5331,6 @@ target_link_libraries(project_hardening_tests PRIVATE
     tessera_ir_ids
     tessera_lowering
     tessera_css_module
-    tessera_style
     tessera_image)
 
 add_test(NAME project_hardening COMMAND project_hardening_tests)

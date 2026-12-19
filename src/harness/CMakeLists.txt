@@ -92,7 +92,7 @@ target_link_libraries(tessera_automation_host PUBLIC
     tessera_harness
     tessera_input_pump
     tessera_scene
-    tessera_style
+    tessera_style_stylesheet
     tessera_runtime
     tessera_virtual)
 
@@ -128,7 +128,7 @@ if (TARGET tessera_app_window)
     target_link_libraries(tessera_harness_capture PUBLIC
         tessera_app_window
         tessera_harness_image
-        tessera_style)
+        tessera_style_stylesheet)
 
     target_compile_features(tessera_harness_capture PUBLIC cxx_std_23)
 endif()

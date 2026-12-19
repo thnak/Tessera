@@ -32,7 +32,7 @@ target_link_libraries(tessera_benchmark PRIVATE
     tessera_rhi_null
     tessera_image
     tessera_asset_image
-    tessera_style
+    tessera_style_stylesheet
     tessera_scene
     tessera_runtime)
 
@@ -46,7 +46,7 @@ endif()
 # #1260: the cost of repainting unchanged text with a shaping face; the scene above runs on the text
 # stub. A measurement (needs a font path), not a test.
 add_executable(text_paint_probe text_paint_probe.cpp)
-target_link_libraries(text_paint_probe PRIVATE tessera_paint tessera_style tessera_scene)
+target_link_libraries(text_paint_probe PRIVATE tessera_paint tessera_style_properties tessera_scene)
 target_compile_features(text_paint_probe PRIVATE cxx_std_23)
 
 # Audit F1 evidence (Campaign P6-part-1): allocations per repaint for each paint text-layout site
@@ -54,7 +54,7 @@ target_compile_features(text_paint_probe PRIVATE cxx_std_23)
 # for routing the single-line probe, no-wrap fast path, decoration, spans, field geometry and
 # list markers through TextLayoutCache. A measurement, not a test: skips without a font.
 add_executable(text_repaint_alloc_probe text_repaint_alloc_probe.cpp)
-target_link_libraries(text_repaint_alloc_probe PRIVATE tessera_paint tessera_style tessera_scene)
+target_link_libraries(text_repaint_alloc_probe PRIVATE tessera_paint tessera_style_properties tessera_scene)
 target_compile_features(text_repaint_alloc_probe PRIVATE cxx_std_23)
 
 # Replaces the global operator new/delete to count allocations; see the probe's header comment.

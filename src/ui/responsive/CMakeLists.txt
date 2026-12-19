@@ -13,9 +13,6 @@ add_library(tessera_responsive INTERFACE)
 target_include_directories(tessera_responsive INTERFACE
     ${PROJECT_SOURCE_DIR}/include)
 
-target_link_libraries(tessera_responsive INTERFACE
-    tessera_style)
-
 target_compile_features(tessera_responsive INTERFACE cxx_std_23)
 
 # Registered here rather than in the shared tests/unit registry, so a lane adding tests never edits a
@@ -32,7 +29,7 @@ if (TESSERA_BUILD_TESTS)
     # question the same way, because both call the stylesheet's own evaluator.
     add_executable(media_query_match_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/media_query_match_tests.cpp)
-    target_link_libraries(media_query_match_tests PRIVATE tessera_responsive)
+    target_link_libraries(media_query_match_tests PRIVATE tessera_responsive tessera_style_query)
     add_test(NAME media_query_match COMMAND media_query_match_tests)
 
     # The host half of `useBreakpoint()` (issue #692): the class from the media context, pushed to

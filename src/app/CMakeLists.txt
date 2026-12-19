@@ -157,7 +157,7 @@ target_link_libraries(tessera_app PUBLIC
     tessera_rhi
     # The display-aware AA resolver (`window_config.cpp`, docs/design/display-aware-rendering.md).
     tessera_scale
-    tessera_style
+    tessera_style_theme
     tessera_scene
     # A generated VirtualList uses `ItemGeometry` (and the host realizes its rows after layout), so
     # every app target links the geometry runtime instead of each app adding it (issue #1218).

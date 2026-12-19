@@ -2040,7 +2040,7 @@ if (TARGET tessera_harness_capture)
             TESSERA_CAPSULE_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/live-capsule.css"
             TESSERA_CAPSULE_THEME="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument.theme.json")
         target_link_libraries(live_capsule_golden_tests PRIVATE tessera_harness_capture
-            tessera_capsule tessera_style)
+            tessera_capsule tessera_style_theme)
         add_test(NAME live_capsule_golden COMMAND live_capsule_golden_tests)
         set_tests_properties(live_capsule_golden PROPERTIES
             SKIP_REGULAR_EXPRESSION "skipped")

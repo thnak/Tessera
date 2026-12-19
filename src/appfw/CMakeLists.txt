@@ -167,7 +167,7 @@ target_include_directories(tessera_appfw_i18n PUBLIC
 target_compile_features(tessera_appfw_i18n PUBLIC cxx_std_23)
 
 target_link_libraries(tessera_appfw_i18n
-    PUBLIC tessera_appfw_core tessera_text tessera_message_format)
+    PUBLIC tessera_appfw_core tessera_text tessera_message_format tessera_style_stylesheet)
 
 # ADR-050 layer 1 module: `tessera_appfw_navigation` (issue #196). A separate static library for the
 # same reason as storage and i18n: an app that does not adopt navigation links none of it.

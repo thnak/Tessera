@@ -22,7 +22,7 @@ add_executable(generated_ui_tests
 target_link_libraries(generated_ui_tests PRIVATE
     tessera_compiler_demo
     tessera_scene
-    tessera_style
+    tessera_style_stylesheet
     tessera_layout
     tessera_paint
     tessera_text
@@ -51,7 +51,7 @@ target_link_libraries(generated_ui_memory_tests PRIVATE
     tessera_compiler_demo
     tessera_diagnostics
     tessera_scene
-    tessera_style
+    tessera_style_stylesheet
     tessera_layout
     tessera_paint
     tessera_text

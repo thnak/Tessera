@@ -19,7 +19,7 @@ tessera_add_test_executable(scene_frame_tests
     TEST scene_frame
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_frame_tests.cpp
             ${PROJECT_SOURCE_DIR}/tests/unit/scene_frame_text_tests.cpp
-    LIBS tessera_codegen_project tessera_scene_frame_paint tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_automation_scene tessera_css_module tessera_forms tessera_golden tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi_null tessera_scene tessera_schema tessera_style
+    LIBS tessera_codegen_project tessera_scene_frame_paint tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_automation_scene tessera_css_module tessera_forms tessera_golden tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi_null tessera_scene tessera_schema tessera_style_stylesheet
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit
     DEFS TESSERA_PREVIEW_FONT_PATH="${PROJECT_SOURCE_DIR}/designer/web/public/fonts/IBMPlexSans-Latin.ttf")
 
@@ -72,7 +72,6 @@ target_link_libraries(scene_failure_tests PRIVATE
     tessera_lowering
     tessera_scene
     tessera_schema
-    tessera_style
     tessera_text_edit)
 if (CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
     target_compile_definitions(scene_failure_tests PRIVATE TESSERA_CLI_TESTS_NO_SUBPROCESS=1)
@@ -140,7 +139,7 @@ tessera_add_test_executable(library_field_parts_tests
 tessera_add_test_executable(scene_catalog_tests
     TEST scene_catalog
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_catalog_tests.cpp
-    LIBS tessera_codegen_diagnose tessera_codegen_project tessera_wasm_project_stage tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_automation_scene tessera_codegen tessera_css_module tessera_forms tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_scene tessera_style
+    LIBS tessera_codegen_diagnose tessera_codegen_project tessera_wasm_project_stage tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_automation_scene tessera_codegen tessera_css_module tessera_forms tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_scene tessera_style_stylesheet
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
 
 # A store imported from another file in the whole-project diagnostics (#1121, #1113): the walk
@@ -148,7 +147,7 @@ tessera_add_test_executable(scene_catalog_tests
 tessera_add_test_executable(scene_store_import_tests
     TEST scene_store_import
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_store_import_tests.cpp
-    LIBS tessera_codegen_diagnose tessera_codegen_project tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_automation_scene tessera_codegen tessera_css_module tessera_forms tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_scene tessera_style
+    LIBS tessera_codegen_diagnose tessera_codegen_project tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_automation_scene tessera_codegen tessera_css_module tessera_forms tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_scene
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
 
 # Behaviors in the preview (ADR-064 item 7, spike #658; behavior-hooks-v1.md section 10): the
@@ -158,7 +157,7 @@ tessera_add_test_executable(scene_store_import_tests
 tessera_add_test_executable(scene_behavior_tests
     TEST scene_behavior
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_behavior_tests.cpp
-    LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_automation_scene tessera_behavior tessera_css_module tessera_forms tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_scene tessera_style
+    LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_automation_scene tessera_behavior tessera_css_module tessera_forms tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_scene tessera_style_stylesheet
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen)
 
 # The pending UI in the preview (issue #657, pending-ui-v1.md sections 10 and 11): a TSX
@@ -167,7 +166,7 @@ tessera_add_test_executable(scene_behavior_tests
 tessera_add_test_executable(scene_pending_tests
     TEST scene_pending
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_pending_tests.cpp
-    LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_automation_scene tessera_behavior tessera_css_module tessera_forms tessera_ir_eval tessera_ir_ids tessera_jsx_frontend tessera_layout tessera_lowering tessera_react_rules tessera_scene tessera_services_types tessera_style tessera_text_edit
+    LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_automation_scene tessera_behavior tessera_css_module tessera_forms tessera_ir_eval tessera_ir_ids tessera_jsx_frontend tessera_layout tessera_lowering tessera_react_rules tessera_scene tessera_services_types tessera_style_stylesheet tessera_text_edit
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
 
 # The declarative <Overlay> in the preview (ADR-081): its content is mounted inline under a
@@ -175,7 +174,7 @@ tessera_add_test_executable(scene_pending_tests
 tessera_add_test_executable(scene_overlay_tests
     TEST scene_overlay
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_overlay_tests.cpp
-    LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_automation_scene tessera_behavior tessera_css_module tessera_forms tessera_ir_eval tessera_ir_ids tessera_jsx_frontend tessera_layout tessera_lowering tessera_react_rules tessera_scene tessera_services_types tessera_style tessera_text_edit
+    LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_automation_scene tessera_behavior tessera_css_module tessera_forms tessera_ir_eval tessera_ir_ids tessera_jsx_frontend tessera_layout tessera_lowering tessera_react_rules tessera_scene tessera_services_types tessera_style_stylesheet tessera_text_edit
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
 
 # The studio's foldable preview (issue #408): a simulated `FoldInfo` reaches the same metrics and
@@ -185,7 +184,7 @@ tessera_add_test_executable(scene_overlay_tests
 tessera_add_test_executable(scene_fold_tests
     TEST scene_fold
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_fold_tests.cpp
-    LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_app tessera_automation_scene tessera_css_module tessera_forms tessera_hal_metrics tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_scene tessera_runtime tessera_scene tessera_style
+    LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_app tessera_automation_scene tessera_css_module tessera_forms tessera_hal_metrics tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_scene tessera_runtime tessera_scene tessera_style_stylesheet
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen)
 
 # The persistent canvas session (issue #388): pointer input into one evaluation, the
@@ -233,7 +232,7 @@ tessera_add_test_executable(scene_capture_tests
     TEST scene_capture
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_capture_tests.cpp
             ${PROJECT_SOURCE_DIR}/tools/codegen/scene_capture.cpp
-    LIBS tessera_codegen_project tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_automation_scene tessera_behavior tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style tessera_frame tessera_runtime tessera_schema
+    LIBS tessera_codegen_project tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_automation_scene tessera_behavior tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_frame tessera_runtime tessera_schema
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen)
 
 foreach (_canvas_test IN ITEMS scene_canvas_session scene_canvas_pointer scene_canvas_pick
@@ -268,7 +267,7 @@ foreach (_canvas_test IN ITEMS scene_canvas_session scene_canvas_pointer scene_c
         tessera_rhi
         tessera_rhi_null
         tessera_scene
-        tessera_style
+        tessera_style_stylesheet
         tessera_frame
         tessera_runtime)
     add_test(NAME ${_canvas_test} COMMAND ${_canvas_test}_tests)
@@ -283,7 +282,7 @@ endforeach ()
 tessera_add_test_executable(scene_viewport_tests
     TEST scene_viewport
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_viewport_tests.cpp
-    LIBS tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_app tessera_automation_scene tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style tessera_frame tessera_runtime
+    LIBS tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_app tessera_automation_scene tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style_stylesheet tessera_frame tessera_runtime
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
 
 # `useReducedMotion()` in the preview (issue #1316): the canvas's hook, its own `@media` answer
@@ -291,7 +290,7 @@ tessera_add_test_executable(scene_viewport_tests
 tessera_add_test_executable(reduced_motion_parity_tests
     TEST reduced_motion_parity
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/reduced_motion_parity_tests.cpp
-    LIBS tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_app tessera_automation_scene tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style tessera_frame tessera_runtime
+    LIBS tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_app tessera_automation_scene tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style_stylesheet tessera_frame tessera_runtime
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
 
 # The canvas viewport limits (issue #690): the one clamp that keeps a typed size, a device
@@ -321,7 +320,7 @@ tessera_add_test_executable(canvas_overlay_tests
 tessera_add_test_executable(scene_fold_media_tests
     TEST scene_fold_media
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_fold_media_tests.cpp
-    LIBS tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_app tessera_automation_scene tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style tessera_frame tessera_runtime
+    LIBS tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_app tessera_automation_scene tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style_stylesheet tessera_frame tessera_runtime
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
 
 # ADR-074 `env()` in the preview: the simulated device answers the standard variables through the
@@ -330,7 +329,7 @@ tessera_add_test_executable(scene_fold_media_tests
 tessera_add_test_executable(scene_environment_tests
     TEST scene_environment
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_environment_tests.cpp
-    LIBS tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_app tessera_automation_scene tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style tessera_frame tessera_runtime
+    LIBS tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_app tessera_automation_scene tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style_stylesheet tessera_frame tessera_runtime
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
 
 # The skin's safe area reaching the engine's layout (issue #171's skins slice,
@@ -344,5 +343,5 @@ tessera_add_test_executable(scene_skin_geometry_tests
     TEST scene_skin_geometry
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_skin_geometry_tests.cpp
             ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_canvas_safe_area.cpp
-    LIBS tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_automation_scene tessera_css_module tessera_forms tessera_gpu tessera_hal_metrics tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_style tessera_frame tessera_runtime
+    LIBS tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_behavior tessera_automation_scene tessera_css_module tessera_forms tessera_gpu tessera_hal_metrics tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_frame tessera_runtime
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen)

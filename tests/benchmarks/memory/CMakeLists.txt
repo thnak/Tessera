@@ -23,7 +23,7 @@ target_link_libraries(memory_sizes_probe PRIVATE
     tessera_diagnostics
     tessera_input
     tessera_scene
-    tessera_style)
+    tessera_style_properties)
 
 target_compile_features(memory_sizes_probe PRIVATE cxx_std_23)
 
@@ -188,8 +188,7 @@ target_include_directories(node_ledger_probe PRIVATE
 
 target_link_libraries(node_ledger_probe PRIVATE
     tessera_layout
-    tessera_scene
-    tessera_style)
+    tessera_scene)
 
 target_compile_features(node_ledger_probe PRIVATE cxx_std_23)
 
@@ -221,7 +220,7 @@ if (TARGET tessera_codegen_cli AND NOT CMAKE_CROSSCOMPILING)
         hook_cost_probe.cpp
         ${_hook_cost_headers})
     target_include_directories(hook_cost_probe PRIVATE ${_hook_cost_dir})
-    target_link_libraries(hook_cost_probe PRIVATE tessera_scene tessera_animation)
+    target_link_libraries(hook_cost_probe PRIVATE tessera_scene tessera_animation tessera_style_stylesheet)
     target_compile_features(hook_cost_probe PRIVATE cxx_std_23)
     tessera_allow_allocator_override(hook_cost_probe)
 

@@ -133,7 +133,7 @@ add_executable(harness_window_backdrop_tests
 target_link_libraries(harness_window_backdrop_tests PRIVATE
     tessera_harness_testing
     tessera_hal_window
-    tessera_style)
+    tessera_style_stylesheet)
 
 add_test(NAME harness_window_backdrop COMMAND harness_window_backdrop_tests)
 
@@ -274,8 +274,7 @@ target_include_directories(window_cursor_fake_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/src/app)
 
 target_link_libraries(window_cursor_fake_tests PRIVATE
-    tessera_harness_testing
-    tessera_style)
+    tessera_harness_testing tessera_scene)
 
 add_test(NAME window_cursor_fake COMMAND window_cursor_fake_tests)
 

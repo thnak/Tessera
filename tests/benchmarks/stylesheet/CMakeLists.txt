@@ -32,7 +32,7 @@ tessera_embed_assets(tessera_stylesheet_benchmark
 target_link_libraries(tessera_stylesheet_benchmark PRIVATE
     tessera_assets
     tessera_harness
-    tessera_style)
+    tessera_style_stylesheet)
 
 # benchmark_counters.cpp replaces the global operator new/delete to count allocations; see the
 # helper's comment.

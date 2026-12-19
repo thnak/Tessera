@@ -64,4 +64,4 @@ target_link_libraries(tessera_testing
         # `ManualClock`, `CompletionQueue`, `ManualIoExecutor`, `TimerQueue`, `RuntimeLoop`.
         tessera_runtime
         # `ui::style::compile_stylesheet`, for the `Config::stylesheet` field.
-        tessera_style)
+        tessera_style_stylesheet)

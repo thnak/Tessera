@@ -167,7 +167,6 @@ if (NOT CMAKE_CROSSCOMPILING)
         tessera_lowering_core
         tessera_lowering_bootstrap
         tessera_css_module
-        tessera_style
         tessera_image)
 
     set(_tessera_library_generated_dir ${CMAKE_CURRENT_BINARY_DIR}/generated)

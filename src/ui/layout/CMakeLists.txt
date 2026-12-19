@@ -47,7 +47,7 @@ target_link_libraries(tessera_layout PUBLIC
     tessera_damage
     tessera_diagnostics
     tessera_scene
-    tessera_style
+    tessera_style_stylesheet
     tessera_text
     tessera_yoga)
 

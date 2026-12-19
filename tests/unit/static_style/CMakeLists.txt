@@ -44,7 +44,7 @@ add_test(NAME static_style_panel COMMAND static_style_panel_tests)
 # does, and the test compiles the emitted header and compares it with a run-time prepare.
 add_executable(static_stylesheet_corpus_emit
     static_stylesheet_corpus_emit.cpp)
-target_link_libraries(static_stylesheet_corpus_emit PRIVATE tessera_style)
+target_link_libraries(static_stylesheet_corpus_emit PRIVATE tessera_style_stylesheet)
 target_include_directories(static_stylesheet_corpus_emit PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 set(_static_style_tables_dir ${CMAKE_CURRENT_BINARY_DIR}/tables)
 add_custom_command(
@@ -59,6 +59,6 @@ add_executable(static_stylesheet_tests
 target_include_directories(static_stylesheet_tests PRIVATE
     ${_static_style_tables_dir}
     ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(static_stylesheet_tests PRIVATE tessera_testing tessera_style)
+target_link_libraries(static_stylesheet_tests PRIVATE tessera_testing tessera_style_stylesheet)
 target_compile_features(static_stylesheet_tests PRIVATE cxx_std_23)
 add_test(NAME static_stylesheet COMMAND static_stylesheet_tests)

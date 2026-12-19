@@ -37,5 +37,5 @@ target_include_directories(tessera_stage PUBLIC
 
 target_compile_features(tessera_stage PUBLIC cxx_std_23)
 
-target_link_libraries(tessera_stage PUBLIC tessera_stage_catalog tessera_hal_caps tessera_style)
+target_link_libraries(tessera_stage PUBLIC tessera_stage_catalog tessera_hal_caps tessera_style_color)
 target_link_libraries(tessera_stage PRIVATE tessera_diagnostics)

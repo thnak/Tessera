@@ -31,7 +31,7 @@ target_link_libraries(tessera_style INTERFACE
 add_executable(tessera_theme
     ${PROJECT_SOURCE_DIR}/tools/theme/src/main.cpp)
 
-target_link_libraries(tessera_theme PRIVATE tessera_style)
+target_link_libraries(tessera_theme PRIVATE tessera_style_theme)
 
 # Glass style surface (issue #244): grammar, UnsupportedValue, initial value, alias and @supports.
 # Registered here, not in the shared tests/unit registry, so a lane adding tests never edits a file
@@ -59,27 +59,27 @@ if (TESSERA_BUILD_TESTS)
 
     add_executable(glass_style_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/glass_style_tests.cpp)
-    target_link_libraries(glass_style_tests PRIVATE tessera_style)
+    target_link_libraries(glass_style_tests PRIVATE tessera_style_properties)
     add_test(NAME glass_style COMMAND glass_style_tests)
 
     # Interaction properties (issue #247): pointer-events in hit testing, user-select as the
     # selection gate, @supports answers and the unsupported-value diagnostics.
     add_executable(interaction_style_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/interaction_style_tests.cpp)
-    target_link_libraries(interaction_style_tests PRIVATE tessera_style)
+    target_link_libraries(interaction_style_tests PRIVATE tessera_style_stylesheet)
     add_test(NAME interaction_style COMMAND interaction_style_tests)
 
     # CSS Grid subset (issue #249): the registry entries, the `gap`/`place-self` shorthands, the
     # shared value grammar and the `@supports` answers.
     add_executable(grid_style_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/grid_style_tests.cpp)
-    target_link_libraries(grid_style_tests PRIVATE tessera_style)
+    target_link_libraries(grid_style_tests PRIVATE tessera_style_properties)
     add_test(NAME grid_style COMMAND grid_style_tests)
 
     # The grid remainder (issue #1305): auto tracks, named lines, areas, fit-content() and dense.
     add_executable(grid_extras_style_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/grid_extras_style_tests.cpp)
-    target_link_libraries(grid_extras_style_tests PRIVATE tessera_style)
+    target_link_libraries(grid_extras_style_tests PRIVATE tessera_style_properties)
     add_test(NAME grid_extras_style COMMAND grid_extras_style_tests)
 
     # `::part()` (issue #235): selector parse, specificity, matching across the component boundary,
@@ -87,7 +87,7 @@ if (TESSERA_BUILD_TESTS)
     # same reason as the glass lane above.
     add_executable(part_pseudo_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/part_pseudo_tests.cpp)
-    target_link_libraries(part_pseudo_tests PRIVATE tessera_style)
+    target_link_libraries(part_pseudo_tests PRIVATE tessera_style_stylesheet)
     add_test(NAME part_pseudo COMMAND part_pseudo_tests)
 
     # The `part` attribute path (issue #235): JSX -> IR prop -> generated `set_part`, and the
@@ -116,7 +116,7 @@ if (TESSERA_BUILD_TESTS)
     # markdown table. Registered here for the same reason as the lanes above.
     add_executable(property_registry_matrix_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/property_registry_matrix_tests.cpp)
-    target_link_libraries(property_registry_matrix_tests PRIVATE tessera_style)
+    target_link_libraries(property_registry_matrix_tests PRIVATE tessera_style_stylesheet)
     target_compile_definitions(property_registry_matrix_tests PRIVATE
         TESSERA_STYLESHEET_SPEC_DIR="${PROJECT_SOURCE_DIR}/docs/specs")
     add_test(NAME property_registry_matrix COMMAND property_registry_matrix_tests)
@@ -127,7 +127,7 @@ if (TESSERA_BUILD_TESTS)
     # reason as the lanes above; the link to `tessera_schema` is a test-only edge, not a library one.
     add_executable(schema_style_registry_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/schema_style_registry_tests.cpp)
-    target_link_libraries(schema_style_registry_tests PRIVATE tessera_style tessera_schema)
+    target_link_libraries(schema_style_registry_tests PRIVATE tessera_style_properties tessera_schema)
     add_test(NAME schema_style_registry COMMAND schema_style_registry_tests)
 
     # Theme generation from one seed color (issue #79, ADR-047 item 5). Four lanes, registered
@@ -138,22 +138,22 @@ if (TESSERA_BUILD_TESTS)
     #   theme_golden    byte goldens for the hard seeds, in tests/golden/theme
     add_executable(color_oklch_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/color_oklch_tests.cpp)
-    target_link_libraries(color_oklch_tests PRIVATE tessera_style)
+    target_link_libraries(color_oklch_tests PRIVATE tessera_style_color)
     add_test(NAME color_oklch COMMAND color_oklch_tests)
 
     add_executable(theme_contrast_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/theme_contrast_tests.cpp)
-    target_link_libraries(theme_contrast_tests PRIVATE tessera_style)
+    target_link_libraries(theme_contrast_tests PRIVATE tessera_style_theme)
     add_test(NAME theme_contrast COMMAND theme_contrast_tests)
 
     add_executable(theme_generate_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/theme_generate_tests.cpp)
-    target_link_libraries(theme_generate_tests PRIVATE tessera_style)
+    target_link_libraries(theme_generate_tests PRIVATE tessera_style_theme)
     add_test(NAME theme_generate COMMAND theme_generate_tests)
 
     add_executable(theme_golden_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/theme_golden_tests.cpp)
-    target_link_libraries(theme_golden_tests PRIVATE tessera_style)
+    target_link_libraries(theme_golden_tests PRIVATE tessera_style_theme)
     target_compile_definitions(theme_golden_tests PRIVATE
         TESSERA_THEME_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/theme")
     add_test(NAME theme_golden COMMAND theme_golden_tests)
@@ -163,7 +163,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/theme_generate_entry_tests.cpp
         theme/theme_generate_entry.cpp)
     target_include_directories(theme_generate_entry_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/theme)
-    target_link_libraries(theme_generate_entry_tests PRIVATE tessera_style)
+    target_link_libraries(theme_generate_entry_tests PRIVATE tessera_style_theme)
     target_compile_definitions(theme_generate_entry_tests PRIVATE
         TESSERA_THEME_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/theme")
     add_test(NAME theme_generate_entry COMMAND theme_generate_entry_tests)
@@ -173,7 +173,7 @@ if (TESSERA_BUILD_TESTS)
     # both schemes. Registered here for the same reason as the lanes above.
     add_executable(theme_source_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/theme_source_tests.cpp)
-    target_link_libraries(theme_source_tests PRIVATE tessera_style)
+    target_link_libraries(theme_source_tests PRIVATE tessera_style_theme)
     target_compile_definitions(theme_source_tests PRIVATE
         TESSERA_THEME_SOURCE_FIXTURE="${PROJECT_SOURCE_DIR}/tests/fixtures/themes/spike-instrument.theme.json")
     add_test(NAME theme_source COMMAND theme_source_tests)

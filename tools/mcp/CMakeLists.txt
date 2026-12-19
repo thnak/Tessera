@@ -68,7 +68,7 @@ target_link_libraries(tessera_mcp_core PUBLIC
     tessera_schema
     # A `*.module.css` is scoped before it is embedded (issue #463).
     tessera_css_module
-    tessera_style
+    tessera_style_stylesheet
     # The project image bundle probes PNG/JPEG/WebP headers (#1299).
     tessera_image
     # `snapshot` and `set_viewport` (issue #408): the preview driver the browser module and the
@@ -183,8 +183,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_harness
         tessera_ir_ids
         tessera_lowering
-        tessera_mcp_core
-        tessera_style)
+        tessera_mcp_core)
 
     # The scratch directory lives under the build tree, never %TEMP%: a confined sandbox denies a
     # child process writing there, and keeping it here also makes a failed run inspectable.
