@@ -472,10 +472,13 @@ floor plus instantiating the component. With an average cost of 8.3 s per page T
 the shared include set — not any one function — is the broad lever for typical components.
 
 The product change is `tessera_precompile_component_headers(<target>)`
-([`cmake/PrecompileStdHeaders.cmake`](../../cmake/PrecompileStdHeaders.cmake), header
+([`cmake/tessera_component_pch.cmake`](../../cmake/tessera_component_pch.cmake), header
 [`cmake/tessera_component_pch.hpp`](../../cmake/tessera_component_pch.hpp), option
 `TESSERA_PRECOMPILE_COMPONENT_HEADERS`, default ON). It precompiles the framework and standard headers
 every generated base includes, once per target, and the gallery's `gallery_pages` opts in.
+`tessera_add_app()` and `tessera_add_component_library()` apply it to the app's amalgamation target,
+and the SDK installs the module and header next to `TesseraApp.cmake` so an installed project gets
+the same behaviour; `-DTESSERA_PRECOMPILE_COMPONENT_HEADERS=OFF` turns it off.
 
 | Measurement | No PCH | Component PCH |
 |---|---|---|

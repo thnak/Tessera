@@ -47,6 +47,7 @@ endif()
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 include(cmake/PrecompileStdHeaders.cmake)
+include(cmake/tessera_component_pch.cmake)
 include(cmake/CompilerCache.cmake)
 include(cmake/TesseraTesting.cmake)
 
