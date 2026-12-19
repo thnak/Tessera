@@ -38,6 +38,7 @@ GATE_FILES = {
     "style-layering": "check_style_layering.py",
     "foundation-layering": "check_foundation_layering.py",
     "style-consumers": "check_style_consumers.py",
+    "codegen-layering": "check_codegen_layering.py",
     "hot-path-strings": "check_hot_path_strings.py",
     "enum-size": "check_enum_size.py",
     "nodiscard": "check_nodiscard.py",
