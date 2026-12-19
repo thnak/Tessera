@@ -50,10 +50,10 @@ namespace scrollspy_demo {
     private:
       // Component instance `comp::ScrollSpy` for the node with pre-order index 1 (the instance owns its own state).
       ScrollSpy child_1_;
-      std::uint64_t child_1_prop_label_hash_ = 0;
-      std::uint64_t child_1_prop_sectionIds_hash_ = 0;
-      std::uint64_t child_1_prop_sectionLabels_hash_ = 0;
-      std::uint64_t child_1_prop_sectionTops_hash_ = 0;
+      bool child_1_prop_label_bound_ = false;
+      bool child_1_prop_sectionIds_bound_ = false;
+      bool child_1_prop_sectionLabels_bound_ = false;
+      bool child_1_prop_sectionTops_bound_ = false;
     public:
       void build(tessera::ui::Node& parent);
       // Lifecycle: mount() runs effects once; update_effects() re-runs changed deps;
@@ -230,10 +230,8 @@ namespace scrollspy_demo {
       // comp::ScrollSpy instance (pre-order index 1) props.
       if (dirty_.intersects(kDirty_prop_1_label)) {
         TESSERA_BINDING_RAN(this, "prop:1:label");
-        std::uint64_t prop_1_label_hash = tessera::ui::kEffectHashSeed;
-        prop_1_label_hash = tessera::ui::effect_hash(prop_1_label_hash, std::string_view("On this page"));
-        if (prop_1_label_hash != child_1_prop_label_hash_) {
-          child_1_prop_label_hash_ = prop_1_label_hash;
+        if (!child_1_prop_label_bound_) {
+          child_1_prop_label_bound_ = true;
           this->child_1_.prop_label_ = "On this page";
           this->child_1_.note_dirty(ScrollSpy::kBit_prop_label_);
           this->child_1_.schedule_update();
@@ -241,20 +239,8 @@ namespace scrollspy_demo {
       }
       if (dirty_.intersects(kDirty_prop_1_sectionIds)) {
         TESSERA_BINDING_RAN(this, "prop:1:sectionIds");
-        std::uint64_t prop_1_sectionIds_hash = tessera::ui::kEffectHashSeed;
-        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, static_cast<std::int64_t>(10));
-        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("s0"));
-        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("s1"));
-        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("s2"));
-        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("s3"));
-        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("s4"));
-        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("s5"));
-        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("s6"));
-        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("s7"));
-        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("s8"));
-        prop_1_sectionIds_hash = tessera::ui::effect_hash(prop_1_sectionIds_hash, std::string_view("s9"));
-        if (prop_1_sectionIds_hash != child_1_prop_sectionIds_hash_) {
-          child_1_prop_sectionIds_hash_ = prop_1_sectionIds_hash;
+        if (!child_1_prop_sectionIds_bound_) {
+          child_1_prop_sectionIds_bound_ = true;
           this->child_1_.prop_sectionIds_ = {"s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"};
           this->child_1_.note_dirty(ScrollSpy::kBit_prop_sectionIds_);
           this->child_1_.schedule_update();
@@ -262,20 +248,8 @@ namespace scrollspy_demo {
       }
       if (dirty_.intersects(kDirty_prop_1_sectionLabels)) {
         TESSERA_BINDING_RAN(this, "prop:1:sectionLabels");
-        std::uint64_t prop_1_sectionLabels_hash = tessera::ui::kEffectHashSeed;
-        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, static_cast<std::int64_t>(10));
-        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("S0"));
-        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("S1"));
-        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("S2"));
-        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("S3"));
-        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("S4"));
-        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("S5"));
-        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("S6"));
-        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("S7"));
-        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("S8"));
-        prop_1_sectionLabels_hash = tessera::ui::effect_hash(prop_1_sectionLabels_hash, std::string_view("S9"));
-        if (prop_1_sectionLabels_hash != child_1_prop_sectionLabels_hash_) {
-          child_1_prop_sectionLabels_hash_ = prop_1_sectionLabels_hash;
+        if (!child_1_prop_sectionLabels_bound_) {
+          child_1_prop_sectionLabels_bound_ = true;
           this->child_1_.prop_sectionLabels_ = {"S0", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9"};
           this->child_1_.note_dirty(ScrollSpy::kBit_prop_sectionLabels_);
           this->child_1_.schedule_update();
@@ -283,20 +257,8 @@ namespace scrollspy_demo {
       }
       if (dirty_.intersects(kDirty_prop_1_sectionTops)) {
         TESSERA_BINDING_RAN(this, "prop:1:sectionTops");
-        std::uint64_t prop_1_sectionTops_hash = tessera::ui::kEffectHashSeed;
-        prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, static_cast<std::int64_t>(10));
-        prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, 0);
-        prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, 100);
-        prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, 200);
-        prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, 300);
-        prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, 400);
-        prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, 500);
-        prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, 600);
-        prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, 700);
-        prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, 800);
-        prop_1_sectionTops_hash = tessera::ui::effect_hash(prop_1_sectionTops_hash, 900);
-        if (prop_1_sectionTops_hash != child_1_prop_sectionTops_hash_) {
-          child_1_prop_sectionTops_hash_ = prop_1_sectionTops_hash;
+        if (!child_1_prop_sectionTops_bound_) {
+          child_1_prop_sectionTops_bound_ = true;
           this->child_1_.prop_sectionTops_ = {0, 100, 200, 300, 400, 500, 600, 700, 800, 900};
           this->child_1_.note_dirty(ScrollSpy::kBit_prop_sectionTops_);
           this->child_1_.schedule_update();

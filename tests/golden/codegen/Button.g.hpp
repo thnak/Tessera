@@ -88,8 +88,8 @@ namespace button_demo {
       tessera::ui::Node* ref_surface_ = nullptr;
       // Component instance `comp::Spinner` for the node with pre-order index 5 (the instance owns its own state).
       Spinner child_5_;
-      std::uint64_t child_5_prop_label_hash_ = 0;
-      std::uint64_t child_5_prop_size_hash_ = 0;
+      bool child_5_prop_label_bound_ = false;
+      bool child_5_prop_size_bound_ = false;
       // Interpolated `className` metadata; the component owns the string, the node borrows it.
       tessera::ui::Node* meta_1_class_node_ = nullptr;
       std::string meta_1_class_value_;
@@ -388,10 +388,8 @@ namespace button_demo {
       // comp::Spinner instance (pre-order index 5) props.
       if (dirty_.intersects(kDirty_prop_5_label)) {
         TESSERA_BINDING_RAN(this, "prop:5:label");
-        std::uint64_t prop_5_label_hash = tessera::ui::kEffectHashSeed;
-        prop_5_label_hash = tessera::ui::effect_hash(prop_5_label_hash, std::string_view("Loading"));
-        if (prop_5_label_hash != child_5_prop_label_hash_) {
-          child_5_prop_label_hash_ = prop_5_label_hash;
+        if (!child_5_prop_label_bound_) {
+          child_5_prop_label_bound_ = true;
           this->child_5_.prop_label_ = "Loading";
           this->child_5_.note_dirty(Spinner::kBit_prop_label_);
           this->child_5_.schedule_update();
@@ -399,10 +397,8 @@ namespace button_demo {
       }
       if (dirty_.intersects(kDirty_prop_5_size)) {
         TESSERA_BINDING_RAN(this, "prop:5:size");
-        std::uint64_t prop_5_size_hash = tessera::ui::kEffectHashSeed;
-        prop_5_size_hash = tessera::ui::effect_hash(prop_5_size_hash, std::string_view("sm"));
-        if (prop_5_size_hash != child_5_prop_size_hash_) {
-          child_5_prop_size_hash_ = prop_5_size_hash;
+        if (!child_5_prop_size_bound_) {
+          child_5_prop_size_bound_ = true;
           this->child_5_.prop_size_ = "sm";
           this->child_5_.note_dirty(Spinner::kBit_prop_size_);
           this->child_5_.schedule_update();

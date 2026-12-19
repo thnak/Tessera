@@ -160,7 +160,7 @@ namespace topnav_demo {
       // Component instance `comp::Menu` for the node with pre-order index 11 (the instance owns its own state).
       Menu child_11_;
       std::uint64_t child_11_prop_label_hash_ = 0;
-      std::uint64_t child_11_prop_align_hash_ = 0;
+      bool child_11_prop_align_bound_ = false;
       // The router attach_behaviors() was given, so an item created later joins it.
       tessera::ui::InputRouter* behavior_router_ = nullptr;
       // Interpolated text for the node with pre-order index 5 (PaintData only; never a layout input).
@@ -631,10 +631,8 @@ namespace topnav_demo {
       }
       if (dirty_.intersects(kDirty_prop_11_align)) {
         TESSERA_BINDING_RAN(this, "prop:11:align");
-        std::uint64_t prop_11_align_hash = tessera::ui::kEffectHashSeed;
-        prop_11_align_hash = tessera::ui::effect_hash(prop_11_align_hash, std::string_view("end"));
-        if (prop_11_align_hash != child_11_prop_align_hash_) {
-          child_11_prop_align_hash_ = prop_11_align_hash;
+        if (!child_11_prop_align_bound_) {
+          child_11_prop_align_bound_ = true;
           this->child_11_.prop_align_ = "end";
           this->child_11_.note_dirty(Menu::kBit_prop_align_);
           this->child_11_.schedule_update();

@@ -54,10 +54,10 @@ namespace safe_area_demo {
     private:
       // Component instance `comp::SafeArea` for the node with pre-order index 2 (the instance owns its own state).
       SafeArea child_2_;
-      std::uint64_t child_2_prop_edges_hash_ = 0;
-      std::uint64_t child_2_prop_sources_hash_ = 0;
-      std::uint64_t child_2_prop_minimum_hash_ = 0;
-      std::uint64_t child_2_prop_mode_hash_ = 0;
+      bool child_2_prop_edges_bound_ = false;
+      bool child_2_prop_sources_bound_ = false;
+      bool child_2_prop_minimum_bound_ = false;
+      bool child_2_prop_mode_bound_ = false;
     public:
       void build(tessera::ui::Node& parent);
       // Lifecycle: mount() runs effects once; update_effects() re-runs changed deps;
@@ -150,12 +150,8 @@ namespace safe_area_demo {
       // comp::SafeArea instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_edges)) {
         TESSERA_BINDING_RAN(this, "prop:2:edges");
-        std::uint64_t prop_2_edges_hash = tessera::ui::kEffectHashSeed;
-        prop_2_edges_hash = tessera::ui::effect_hash(prop_2_edges_hash, static_cast<std::int64_t>(2));
-        prop_2_edges_hash = tessera::ui::effect_hash(prop_2_edges_hash, std::string_view("top"));
-        prop_2_edges_hash = tessera::ui::effect_hash(prop_2_edges_hash, std::string_view("bottom"));
-        if (prop_2_edges_hash != child_2_prop_edges_hash_) {
-          child_2_prop_edges_hash_ = prop_2_edges_hash;
+        if (!child_2_prop_edges_bound_) {
+          child_2_prop_edges_bound_ = true;
           this->child_2_.prop_edges_ = {"top", "bottom"};
           this->child_2_.note_dirty(SafeArea::kBit_prop_edges_);
           this->child_2_.schedule_update();
@@ -163,12 +159,8 @@ namespace safe_area_demo {
       }
       if (dirty_.intersects(kDirty_prop_2_sources)) {
         TESSERA_BINDING_RAN(this, "prop:2:sources");
-        std::uint64_t prop_2_sources_hash = tessera::ui::kEffectHashSeed;
-        prop_2_sources_hash = tessera::ui::effect_hash(prop_2_sources_hash, static_cast<std::int64_t>(2));
-        prop_2_sources_hash = tessera::ui::effect_hash(prop_2_sources_hash, std::string_view("system-bars"));
-        prop_2_sources_hash = tessera::ui::effect_hash(prop_2_sources_hash, std::string_view("gestures"));
-        if (prop_2_sources_hash != child_2_prop_sources_hash_) {
-          child_2_prop_sources_hash_ = prop_2_sources_hash;
+        if (!child_2_prop_sources_bound_) {
+          child_2_prop_sources_bound_ = true;
           this->child_2_.prop_sources_ = {"system-bars", "gestures"};
           this->child_2_.note_dirty(SafeArea::kBit_prop_sources_);
           this->child_2_.schedule_update();
@@ -176,10 +168,8 @@ namespace safe_area_demo {
       }
       if (dirty_.intersects(kDirty_prop_2_minimum)) {
         TESSERA_BINDING_RAN(this, "prop:2:minimum");
-        std::uint64_t prop_2_minimum_hash = tessera::ui::kEffectHashSeed;
-        prop_2_minimum_hash = tessera::ui::effect_hash(prop_2_minimum_hash, 8);
-        if (prop_2_minimum_hash != child_2_prop_minimum_hash_) {
-          child_2_prop_minimum_hash_ = prop_2_minimum_hash;
+        if (!child_2_prop_minimum_bound_) {
+          child_2_prop_minimum_bound_ = true;
           this->child_2_.prop_minimum_ = 8;
           this->child_2_.note_dirty(SafeArea::kBit_prop_minimum_);
           this->child_2_.schedule_update();
@@ -187,10 +177,8 @@ namespace safe_area_demo {
       }
       if (dirty_.intersects(kDirty_prop_2_mode)) {
         TESSERA_BINDING_RAN(this, "prop:2:mode");
-        std::uint64_t prop_2_mode_hash = tessera::ui::kEffectHashSeed;
-        prop_2_mode_hash = tessera::ui::effect_hash(prop_2_mode_hash, std::string_view("margin"));
-        if (prop_2_mode_hash != child_2_prop_mode_hash_) {
-          child_2_prop_mode_hash_ = prop_2_mode_hash;
+        if (!child_2_prop_mode_bound_) {
+          child_2_prop_mode_bound_ = true;
           this->child_2_.prop_mode_ = "margin";
           this->child_2_.note_dirty(SafeArea::kBit_prop_mode_);
           this->child_2_.schedule_update();

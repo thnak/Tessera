@@ -70,7 +70,7 @@ namespace line_chart_demo {
     private:
       // Component instance `comp::ChartAxisY` for the node with pre-order index 3 (the instance owns its own state).
       ChartAxisY child_3_;
-      std::uint64_t child_3_prop_min_hash_ = 0;
+      bool child_3_prop_min_bound_ = false;
       std::uint64_t child_3_prop_max_hash_ = 0;
       // Component instance `comp::ChartGrid` for the node with pre-order index 5 (the instance owns its own state).
       ChartGrid child_5_;
@@ -241,10 +241,8 @@ namespace line_chart_demo {
       // comp::ChartAxisY instance (pre-order index 3) props.
       if (dirty_.intersects(kDirty_prop_3_min)) {
         TESSERA_BINDING_RAN(this, "prop:3:min");
-        std::uint64_t prop_3_min_hash = tessera::ui::kEffectHashSeed;
-        prop_3_min_hash = tessera::ui::effect_hash(prop_3_min_hash, 0);
-        if (prop_3_min_hash != child_3_prop_min_hash_) {
-          child_3_prop_min_hash_ = prop_3_min_hash;
+        if (!child_3_prop_min_bound_) {
+          child_3_prop_min_bound_ = true;
           this->child_3_.prop_min_ = 0;
           this->child_3_.note_dirty(ChartAxisY::kBit_prop_min_);
           this->child_3_.schedule_update();

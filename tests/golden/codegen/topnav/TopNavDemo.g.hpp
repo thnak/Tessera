@@ -61,17 +61,17 @@ namespace topnav_demo {
       int state_tab_ = 1;
       // Component instance `comp::TopNav` for the node with pre-order index 2 (the instance owns its own state).
       TopNav child_2_;
-      std::uint64_t child_2_prop_label_hash_ = 0;
-      std::uint64_t child_2_prop_productName_hash_ = 0;
-      std::uint64_t child_2_prop_items_hash_ = 0;
+      bool child_2_prop_label_bound_ = false;
+      bool child_2_prop_productName_bound_ = false;
+      bool child_2_prop_items_bound_ = false;
       std::uint64_t child_2_prop_selectedItem_hash_ = 0;
       bool child_2_prop_onSelect_bound_ = false;
       // Component instance `comp::TopNav` for the node with pre-order index 3 (the instance owns its own state).
       TopNav child_3_;
-      std::uint64_t child_3_prop_label_hash_ = 0;
+      bool child_3_prop_label_bound_ = false;
       // Component instance `comp::TopNavItem` for the node with pre-order index 4 (the instance owns its own state).
       TopNavItem child_4_;
-      std::uint64_t child_4_prop_label_hash_ = 0;
+      bool child_4_prop_label_bound_ = false;
       bool child_4_prop_onSelect_bound_ = false;
       // Interpolated text for the node with pre-order index 5 (PaintData only; never a layout input).
       tessera::ui::Node* text_node_5_ = nullptr;
@@ -247,10 +247,8 @@ namespace topnav_demo {
       // comp::TopNav instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_label)) {
         TESSERA_BINDING_RAN(this, "prop:2:label");
-        std::uint64_t prop_2_label_hash = tessera::ui::kEffectHashSeed;
-        prop_2_label_hash = tessera::ui::effect_hash(prop_2_label_hash, std::string_view("Primary"));
-        if (prop_2_label_hash != child_2_prop_label_hash_) {
-          child_2_prop_label_hash_ = prop_2_label_hash;
+        if (!child_2_prop_label_bound_) {
+          child_2_prop_label_bound_ = true;
           this->child_2_.prop_label_ = "Primary";
           this->child_2_.note_dirty(TopNav::kBit_prop_label_);
           this->child_2_.schedule_update();
@@ -258,10 +256,8 @@ namespace topnav_demo {
       }
       if (dirty_.intersects(kDirty_prop_2_productName)) {
         TESSERA_BINDING_RAN(this, "prop:2:productName");
-        std::uint64_t prop_2_productName_hash = tessera::ui::kEffectHashSeed;
-        prop_2_productName_hash = tessera::ui::effect_hash(prop_2_productName_hash, std::string_view("Tessera"));
-        if (prop_2_productName_hash != child_2_prop_productName_hash_) {
-          child_2_prop_productName_hash_ = prop_2_productName_hash;
+        if (!child_2_prop_productName_bound_) {
+          child_2_prop_productName_bound_ = true;
           this->child_2_.prop_productName_ = "Tessera";
           this->child_2_.note_dirty(TopNav::kBit_prop_productName_);
           this->child_2_.schedule_update();
@@ -269,14 +265,8 @@ namespace topnav_demo {
       }
       if (dirty_.intersects(kDirty_prop_2_items)) {
         TESSERA_BINDING_RAN(this, "prop:2:items");
-        std::uint64_t prop_2_items_hash = tessera::ui::kEffectHashSeed;
-        prop_2_items_hash = tessera::ui::effect_hash(prop_2_items_hash, static_cast<std::int64_t>(4));
-        prop_2_items_hash = tessera::ui::effect_hash(prop_2_items_hash, std::string_view("Home"));
-        prop_2_items_hash = tessera::ui::effect_hash(prop_2_items_hash, std::string_view("Docs"));
-        prop_2_items_hash = tessera::ui::effect_hash(prop_2_items_hash, std::string_view("Pricing"));
-        prop_2_items_hash = tessera::ui::effect_hash(prop_2_items_hash, std::string_view("Blog"));
-        if (prop_2_items_hash != child_2_prop_items_hash_) {
-          child_2_prop_items_hash_ = prop_2_items_hash;
+        if (!child_2_prop_items_bound_) {
+          child_2_prop_items_bound_ = true;
           this->child_2_.prop_items_ = {"Home", "Docs", "Pricing", "Blog"};
           this->child_2_.note_dirty(TopNav::kBit_prop_items_);
           this->child_2_.schedule_update();
@@ -302,10 +292,8 @@ namespace topnav_demo {
       // comp::TopNav instance (pre-order index 3) props.
       if (dirty_.intersects(kDirty_prop_3_label)) {
         TESSERA_BINDING_RAN(this, "prop:3:label");
-        std::uint64_t prop_3_label_hash = tessera::ui::kEffectHashSeed;
-        prop_3_label_hash = tessera::ui::effect_hash(prop_3_label_hash, std::string_view("Legacy"));
-        if (prop_3_label_hash != child_3_prop_label_hash_) {
-          child_3_prop_label_hash_ = prop_3_label_hash;
+        if (!child_3_prop_label_bound_) {
+          child_3_prop_label_bound_ = true;
           this->child_3_.prop_label_ = "Legacy";
           this->child_3_.note_dirty(TopNav::kBit_prop_label_);
           this->child_3_.schedule_update();
@@ -314,10 +302,8 @@ namespace topnav_demo {
       // comp::TopNavItem instance (pre-order index 4) props.
       if (dirty_.intersects(kDirty_prop_4_label)) {
         TESSERA_BINDING_RAN(this, "prop:4:label");
-        std::uint64_t prop_4_label_hash = tessera::ui::kEffectHashSeed;
-        prop_4_label_hash = tessera::ui::effect_hash(prop_4_label_hash, std::string_view("Home"));
-        if (prop_4_label_hash != child_4_prop_label_hash_) {
-          child_4_prop_label_hash_ = prop_4_label_hash;
+        if (!child_4_prop_label_bound_) {
+          child_4_prop_label_bound_ = true;
           this->child_4_.prop_label_ = "Home";
           this->child_4_.note_dirty(TopNavItem::kBit_prop_label_);
           this->child_4_.schedule_update();

@@ -57,20 +57,20 @@ namespace icon_demo {
       int state_count_ = 0;
       // Component instance `comp::Icon` for the node with pre-order index 2 (the instance owns its own state).
       Icon child_2_;
-      std::uint64_t child_2_prop_name_hash_ = 0;
-      std::uint64_t child_2_prop_label_hash_ = 0;
+      bool child_2_prop_name_bound_ = false;
+      bool child_2_prop_label_bound_ = false;
       // Component instance `comp::Icon` for the node with pre-order index 3 (the instance owns its own state).
       Icon child_3_;
-      std::uint64_t child_3_prop_name_hash_ = 0;
-      std::uint64_t child_3_prop_size_hash_ = 0;
-      std::uint64_t child_3_prop_mirror_hash_ = 0;
+      bool child_3_prop_name_bound_ = false;
+      bool child_3_prop_size_bound_ = false;
+      bool child_3_prop_mirror_bound_ = false;
       // Component instance `comp::Button` for the node with pre-order index 4 (the instance owns its own state).
       Button child_4_;
-      std::uint64_t child_4_prop_label_hash_ = 0;
+      bool child_4_prop_label_bound_ = false;
       bool child_4_prop_onPress_bound_ = false;
       // Component instance `comp::Icon` for the node with pre-order index 5 (the instance owns its own state).
       Icon child_5_;
-      std::uint64_t child_5_prop_name_hash_ = 0;
+      bool child_5_prop_name_bound_ = false;
     public:
       void build(tessera::ui::Node& parent);
       // Lifecycle: mount() runs effects once; update_effects() re-runs changed deps;
@@ -210,10 +210,8 @@ namespace icon_demo {
       // comp::Icon instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_name)) {
         TESSERA_BINDING_RAN(this, "prop:2:name");
-        std::uint64_t prop_2_name_hash = tessera::ui::kEffectHashSeed;
-        prop_2_name_hash = tessera::ui::effect_hash(prop_2_name_hash, std::string_view("tabler:home"));
-        if (prop_2_name_hash != child_2_prop_name_hash_) {
-          child_2_prop_name_hash_ = prop_2_name_hash;
+        if (!child_2_prop_name_bound_) {
+          child_2_prop_name_bound_ = true;
           this->child_2_.prop_name_ = "tabler:home";
           this->child_2_.note_dirty(Icon::kBit_prop_name_);
           this->child_2_.schedule_update();
@@ -221,10 +219,8 @@ namespace icon_demo {
       }
       if (dirty_.intersects(kDirty_prop_2_label)) {
         TESSERA_BINDING_RAN(this, "prop:2:label");
-        std::uint64_t prop_2_label_hash = tessera::ui::kEffectHashSeed;
-        prop_2_label_hash = tessera::ui::effect_hash(prop_2_label_hash, std::string_view("Home"));
-        if (prop_2_label_hash != child_2_prop_label_hash_) {
-          child_2_prop_label_hash_ = prop_2_label_hash;
+        if (!child_2_prop_label_bound_) {
+          child_2_prop_label_bound_ = true;
           this->child_2_.prop_label_ = "Home";
           this->child_2_.note_dirty(Icon::kBit_prop_label_);
           this->child_2_.schedule_update();
@@ -233,10 +229,8 @@ namespace icon_demo {
       // comp::Icon instance (pre-order index 3) props.
       if (dirty_.intersects(kDirty_prop_3_name)) {
         TESSERA_BINDING_RAN(this, "prop:3:name");
-        std::uint64_t prop_3_name_hash = tessera::ui::kEffectHashSeed;
-        prop_3_name_hash = tessera::ui::effect_hash(prop_3_name_hash, std::string_view("tabler:chevron-right"));
-        if (prop_3_name_hash != child_3_prop_name_hash_) {
-          child_3_prop_name_hash_ = prop_3_name_hash;
+        if (!child_3_prop_name_bound_) {
+          child_3_prop_name_bound_ = true;
           this->child_3_.prop_name_ = "tabler:chevron-right";
           this->child_3_.note_dirty(Icon::kBit_prop_name_);
           this->child_3_.schedule_update();
@@ -244,10 +238,8 @@ namespace icon_demo {
       }
       if (dirty_.intersects(kDirty_prop_3_size)) {
         TESSERA_BINDING_RAN(this, "prop:3:size");
-        std::uint64_t prop_3_size_hash = tessera::ui::kEffectHashSeed;
-        prop_3_size_hash = tessera::ui::effect_hash(prop_3_size_hash, std::string_view("sm"));
-        if (prop_3_size_hash != child_3_prop_size_hash_) {
-          child_3_prop_size_hash_ = prop_3_size_hash;
+        if (!child_3_prop_size_bound_) {
+          child_3_prop_size_bound_ = true;
           this->child_3_.prop_size_ = "sm";
           this->child_3_.note_dirty(Icon::kBit_prop_size_);
           this->child_3_.schedule_update();
@@ -255,10 +247,8 @@ namespace icon_demo {
       }
       if (dirty_.intersects(kDirty_prop_3_mirror)) {
         TESSERA_BINDING_RAN(this, "prop:3:mirror");
-        std::uint64_t prop_3_mirror_hash = tessera::ui::kEffectHashSeed;
-        prop_3_mirror_hash = tessera::ui::effect_hash(prop_3_mirror_hash, true);
-        if (prop_3_mirror_hash != child_3_prop_mirror_hash_) {
-          child_3_prop_mirror_hash_ = prop_3_mirror_hash;
+        if (!child_3_prop_mirror_bound_) {
+          child_3_prop_mirror_bound_ = true;
           this->child_3_.prop_mirror_ = true;
           this->child_3_.note_dirty(Icon::kBit_prop_mirror_);
           this->child_3_.schedule_update();
@@ -267,10 +257,8 @@ namespace icon_demo {
       // comp::Button instance (pre-order index 4) props.
       if (dirty_.intersects(kDirty_prop_4_label)) {
         TESSERA_BINDING_RAN(this, "prop:4:label");
-        std::uint64_t prop_4_label_hash = tessera::ui::kEffectHashSeed;
-        prop_4_label_hash = tessera::ui::effect_hash(prop_4_label_hash, std::string_view("Save"));
-        if (prop_4_label_hash != child_4_prop_label_hash_) {
-          child_4_prop_label_hash_ = prop_4_label_hash;
+        if (!child_4_prop_label_bound_) {
+          child_4_prop_label_bound_ = true;
           this->child_4_.prop_label_ = "Save";
           this->child_4_.note_dirty(Button::kBit_prop_label_);
           this->child_4_.schedule_update();
@@ -285,10 +273,8 @@ namespace icon_demo {
       // comp::Icon instance (pre-order index 5) props.
       if (dirty_.intersects(kDirty_prop_5_name)) {
         TESSERA_BINDING_RAN(this, "prop:5:name");
-        std::uint64_t prop_5_name_hash = tessera::ui::kEffectHashSeed;
-        prop_5_name_hash = tessera::ui::effect_hash(prop_5_name_hash, std::string_view("tabler:check"));
-        if (prop_5_name_hash != child_5_prop_name_hash_) {
-          child_5_prop_name_hash_ = prop_5_name_hash;
+        if (!child_5_prop_name_bound_) {
+          child_5_prop_name_bound_ = true;
           this->child_5_.prop_name_ = "tabler:check";
           this->child_5_.note_dirty(Icon::kBit_prop_name_);
           this->child_5_.schedule_update();

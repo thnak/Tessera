@@ -52,8 +52,8 @@ namespace carousel_demo {
     private:
       // Component instance `comp::Carousel` for the node with pre-order index 1 (the instance owns its own state).
       Carousel child_1_;
-      std::uint64_t child_1_prop_label_hash_ = 0;
-      std::uint64_t child_1_prop_pageCount_hash_ = 0;
+      bool child_1_prop_label_bound_ = false;
+      bool child_1_prop_pageCount_bound_ = false;
     public:
       void build(tessera::ui::Node& parent);
       // Lifecycle: mount() runs effects once; update_effects() re-runs changed deps;
@@ -178,10 +178,8 @@ namespace carousel_demo {
       // comp::Carousel instance (pre-order index 1) props.
       if (dirty_.intersects(kDirty_prop_1_label)) {
         TESSERA_BINDING_RAN(this, "prop:1:label");
-        std::uint64_t prop_1_label_hash = tessera::ui::kEffectHashSeed;
-        prop_1_label_hash = tessera::ui::effect_hash(prop_1_label_hash, std::string_view("Gallery"));
-        if (prop_1_label_hash != child_1_prop_label_hash_) {
-          child_1_prop_label_hash_ = prop_1_label_hash;
+        if (!child_1_prop_label_bound_) {
+          child_1_prop_label_bound_ = true;
           this->child_1_.prop_label_ = "Gallery";
           this->child_1_.note_dirty(Carousel::kBit_prop_label_);
           this->child_1_.schedule_update();
@@ -189,10 +187,8 @@ namespace carousel_demo {
       }
       if (dirty_.intersects(kDirty_prop_1_pageCount)) {
         TESSERA_BINDING_RAN(this, "prop:1:pageCount");
-        std::uint64_t prop_1_pageCount_hash = tessera::ui::kEffectHashSeed;
-        prop_1_pageCount_hash = tessera::ui::effect_hash(prop_1_pageCount_hash, 3);
-        if (prop_1_pageCount_hash != child_1_prop_pageCount_hash_) {
-          child_1_prop_pageCount_hash_ = prop_1_pageCount_hash;
+        if (!child_1_prop_pageCount_bound_) {
+          child_1_prop_pageCount_bound_ = true;
           this->child_1_.prop_pageCount_ = 3;
           this->child_1_.note_dirty(Carousel::kBit_prop_pageCount_);
           this->child_1_.schedule_update();

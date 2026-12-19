@@ -56,32 +56,32 @@ namespace line_chart_demo {
     private:
       // Component instance `comp::LineChart` for the node with pre-order index 2 (the instance owns its own state).
       LineChart child_2_;
-      std::uint64_t child_2_prop_label_hash_ = 0;
-      std::uint64_t child_2_prop_id_hash_ = 0;
-      std::uint64_t child_2_prop_min_hash_ = 0;
-      std::uint64_t child_2_prop_max_hash_ = 0;
+      bool child_2_prop_label_bound_ = false;
+      bool child_2_prop_id_bound_ = false;
+      bool child_2_prop_min_bound_ = false;
+      bool child_2_prop_max_bound_ = false;
       // Component instance `comp::LineChart` for the node with pre-order index 3 (the instance owns its own state).
       LineChart child_3_;
-      std::uint64_t child_3_prop_label_hash_ = 0;
-      std::uint64_t child_3_prop_id_hash_ = 0;
-      std::uint64_t child_3_prop_min_hash_ = 0;
-      std::uint64_t child_3_prop_max_hash_ = 0;
+      bool child_3_prop_label_bound_ = false;
+      bool child_3_prop_id_bound_ = false;
+      bool child_3_prop_min_bound_ = false;
+      bool child_3_prop_max_bound_ = false;
       // Component instance `comp::AreaChart` for the node with pre-order index 4 (the instance owns its own state).
       AreaChart child_4_;
-      std::uint64_t child_4_prop_label_hash_ = 0;
-      std::uint64_t child_4_prop_id_hash_ = 0;
-      std::uint64_t child_4_prop_min_hash_ = 0;
-      std::uint64_t child_4_prop_max_hash_ = 0;
+      bool child_4_prop_label_bound_ = false;
+      bool child_4_prop_id_bound_ = false;
+      bool child_4_prop_min_bound_ = false;
+      bool child_4_prop_max_bound_ = false;
       // Component instance `comp::BarChart` for the node with pre-order index 5 (the instance owns its own state).
       BarChart child_5_;
-      std::uint64_t child_5_prop_label_hash_ = 0;
-      std::uint64_t child_5_prop_max_hash_ = 0;
+      bool child_5_prop_label_bound_ = false;
+      bool child_5_prop_max_bound_ = false;
       // Component instance `comp::Bar` for the node with pre-order index 6 (the instance owns its own state).
       Bar child_6_;
-      std::uint64_t child_6_prop_label_hash_ = 0;
-      std::uint64_t child_6_prop_value_hash_ = 0;
-      std::uint64_t child_6_prop_max_hash_ = 0;
-      std::uint64_t child_6_prop_series_hash_ = 0;
+      bool child_6_prop_label_bound_ = false;
+      bool child_6_prop_value_bound_ = false;
+      bool child_6_prop_max_bound_ = false;
+      bool child_6_prop_series_bound_ = false;
     public:
       void build(tessera::ui::Node& parent);
       // Lifecycle: mount() runs effects once; update_effects() re-runs changed deps;
@@ -239,10 +239,8 @@ namespace line_chart_demo {
       // comp::LineChart instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_label)) {
         TESSERA_BINDING_RAN(this, "prop:2:label");
-        std::uint64_t prop_2_label_hash = tessera::ui::kEffectHashSeed;
-        prop_2_label_hash = tessera::ui::effect_hash(prop_2_label_hash, std::string_view("Fitness"));
-        if (prop_2_label_hash != child_2_prop_label_hash_) {
-          child_2_prop_label_hash_ = prop_2_label_hash;
+        if (!child_2_prop_label_bound_) {
+          child_2_prop_label_bound_ = true;
           this->child_2_.prop_label_ = "Fitness";
           this->child_2_.note_dirty(LineChart::kBit_prop_label_);
           this->child_2_.schedule_update();
@@ -250,10 +248,8 @@ namespace line_chart_demo {
       }
       if (dirty_.intersects(kDirty_prop_2_id)) {
         TESSERA_BINDING_RAN(this, "prop:2:id");
-        std::uint64_t prop_2_id_hash = tessera::ui::kEffectHashSeed;
-        prop_2_id_hash = tessera::ui::effect_hash(prop_2_id_hash, std::string_view("fitness-chart"));
-        if (prop_2_id_hash != child_2_prop_id_hash_) {
-          child_2_prop_id_hash_ = prop_2_id_hash;
+        if (!child_2_prop_id_bound_) {
+          child_2_prop_id_bound_ = true;
           this->child_2_.prop_id_ = "fitness-chart";
           this->child_2_.note_dirty(LineChart::kBit_prop_id_);
           this->child_2_.schedule_update();
@@ -261,10 +257,8 @@ namespace line_chart_demo {
       }
       if (dirty_.intersects(kDirty_prop_2_min)) {
         TESSERA_BINDING_RAN(this, "prop:2:min");
-        std::uint64_t prop_2_min_hash = tessera::ui::kEffectHashSeed;
-        prop_2_min_hash = tessera::ui::effect_hash(prop_2_min_hash, 0.25);
-        if (prop_2_min_hash != child_2_prop_min_hash_) {
-          child_2_prop_min_hash_ = prop_2_min_hash;
+        if (!child_2_prop_min_bound_) {
+          child_2_prop_min_bound_ = true;
           this->child_2_.prop_min_ = 0.25;
           this->child_2_.note_dirty(LineChart::kBit_prop_min_);
           this->child_2_.schedule_update();
@@ -272,10 +266,8 @@ namespace line_chart_demo {
       }
       if (dirty_.intersects(kDirty_prop_2_max)) {
         TESSERA_BINDING_RAN(this, "prop:2:max");
-        std::uint64_t prop_2_max_hash = tessera::ui::kEffectHashSeed;
-        prop_2_max_hash = tessera::ui::effect_hash(prop_2_max_hash, 0.75);
-        if (prop_2_max_hash != child_2_prop_max_hash_) {
-          child_2_prop_max_hash_ = prop_2_max_hash;
+        if (!child_2_prop_max_bound_) {
+          child_2_prop_max_bound_ = true;
           this->child_2_.prop_max_ = 0.75;
           this->child_2_.note_dirty(LineChart::kBit_prop_max_);
           this->child_2_.schedule_update();
@@ -284,10 +276,8 @@ namespace line_chart_demo {
       // comp::LineChart instance (pre-order index 3) props.
       if (dirty_.intersects(kDirty_prop_3_label)) {
         TESSERA_BINDING_RAN(this, "prop:3:label");
-        std::uint64_t prop_3_label_hash = tessera::ui::kEffectHashSeed;
-        prop_3_label_hash = tessera::ui::effect_hash(prop_3_label_hash, std::string_view("Requests"));
-        if (prop_3_label_hash != child_3_prop_label_hash_) {
-          child_3_prop_label_hash_ = prop_3_label_hash;
+        if (!child_3_prop_label_bound_) {
+          child_3_prop_label_bound_ = true;
           this->child_3_.prop_label_ = "Requests";
           this->child_3_.note_dirty(LineChart::kBit_prop_label_);
           this->child_3_.schedule_update();
@@ -295,10 +285,8 @@ namespace line_chart_demo {
       }
       if (dirty_.intersects(kDirty_prop_3_id)) {
         TESSERA_BINDING_RAN(this, "prop:3:id");
-        std::uint64_t prop_3_id_hash = tessera::ui::kEffectHashSeed;
-        prop_3_id_hash = tessera::ui::effect_hash(prop_3_id_hash, std::string_view("requests-chart"));
-        if (prop_3_id_hash != child_3_prop_id_hash_) {
-          child_3_prop_id_hash_ = prop_3_id_hash;
+        if (!child_3_prop_id_bound_) {
+          child_3_prop_id_bound_ = true;
           this->child_3_.prop_id_ = "requests-chart";
           this->child_3_.note_dirty(LineChart::kBit_prop_id_);
           this->child_3_.schedule_update();
@@ -306,10 +294,8 @@ namespace line_chart_demo {
       }
       if (dirty_.intersects(kDirty_prop_3_min)) {
         TESSERA_BINDING_RAN(this, "prop:3:min");
-        std::uint64_t prop_3_min_hash = tessera::ui::kEffectHashSeed;
-        prop_3_min_hash = tessera::ui::effect_hash(prop_3_min_hash, 0);
-        if (prop_3_min_hash != child_3_prop_min_hash_) {
-          child_3_prop_min_hash_ = prop_3_min_hash;
+        if (!child_3_prop_min_bound_) {
+          child_3_prop_min_bound_ = true;
           this->child_3_.prop_min_ = 0;
           this->child_3_.note_dirty(LineChart::kBit_prop_min_);
           this->child_3_.schedule_update();
@@ -317,10 +303,8 @@ namespace line_chart_demo {
       }
       if (dirty_.intersects(kDirty_prop_3_max)) {
         TESSERA_BINDING_RAN(this, "prop:3:max");
-        std::uint64_t prop_3_max_hash = tessera::ui::kEffectHashSeed;
-        prop_3_max_hash = tessera::ui::effect_hash(prop_3_max_hash, 1000);
-        if (prop_3_max_hash != child_3_prop_max_hash_) {
-          child_3_prop_max_hash_ = prop_3_max_hash;
+        if (!child_3_prop_max_bound_) {
+          child_3_prop_max_bound_ = true;
           this->child_3_.prop_max_ = 1000;
           this->child_3_.note_dirty(LineChart::kBit_prop_max_);
           this->child_3_.schedule_update();
@@ -329,10 +313,8 @@ namespace line_chart_demo {
       // comp::AreaChart instance (pre-order index 4) props.
       if (dirty_.intersects(kDirty_prop_4_label)) {
         TESSERA_BINDING_RAN(this, "prop:4:label");
-        std::uint64_t prop_4_label_hash = tessera::ui::kEffectHashSeed;
-        prop_4_label_hash = tessera::ui::effect_hash(prop_4_label_hash, std::string_view("Memory"));
-        if (prop_4_label_hash != child_4_prop_label_hash_) {
-          child_4_prop_label_hash_ = prop_4_label_hash;
+        if (!child_4_prop_label_bound_) {
+          child_4_prop_label_bound_ = true;
           this->child_4_.prop_label_ = "Memory";
           this->child_4_.note_dirty(AreaChart::kBit_prop_label_);
           this->child_4_.schedule_update();
@@ -340,10 +322,8 @@ namespace line_chart_demo {
       }
       if (dirty_.intersects(kDirty_prop_4_id)) {
         TESSERA_BINDING_RAN(this, "prop:4:id");
-        std::uint64_t prop_4_id_hash = tessera::ui::kEffectHashSeed;
-        prop_4_id_hash = tessera::ui::effect_hash(prop_4_id_hash, std::string_view("mem-chart"));
-        if (prop_4_id_hash != child_4_prop_id_hash_) {
-          child_4_prop_id_hash_ = prop_4_id_hash;
+        if (!child_4_prop_id_bound_) {
+          child_4_prop_id_bound_ = true;
           this->child_4_.prop_id_ = "mem-chart";
           this->child_4_.note_dirty(AreaChart::kBit_prop_id_);
           this->child_4_.schedule_update();
@@ -351,10 +331,8 @@ namespace line_chart_demo {
       }
       if (dirty_.intersects(kDirty_prop_4_min)) {
         TESSERA_BINDING_RAN(this, "prop:4:min");
-        std::uint64_t prop_4_min_hash = tessera::ui::kEffectHashSeed;
-        prop_4_min_hash = tessera::ui::effect_hash(prop_4_min_hash, 0);
-        if (prop_4_min_hash != child_4_prop_min_hash_) {
-          child_4_prop_min_hash_ = prop_4_min_hash;
+        if (!child_4_prop_min_bound_) {
+          child_4_prop_min_bound_ = true;
           this->child_4_.prop_min_ = 0;
           this->child_4_.note_dirty(AreaChart::kBit_prop_min_);
           this->child_4_.schedule_update();
@@ -362,10 +340,8 @@ namespace line_chart_demo {
       }
       if (dirty_.intersects(kDirty_prop_4_max)) {
         TESSERA_BINDING_RAN(this, "prop:4:max");
-        std::uint64_t prop_4_max_hash = tessera::ui::kEffectHashSeed;
-        prop_4_max_hash = tessera::ui::effect_hash(prop_4_max_hash, 100);
-        if (prop_4_max_hash != child_4_prop_max_hash_) {
-          child_4_prop_max_hash_ = prop_4_max_hash;
+        if (!child_4_prop_max_bound_) {
+          child_4_prop_max_bound_ = true;
           this->child_4_.prop_max_ = 100;
           this->child_4_.note_dirty(AreaChart::kBit_prop_max_);
           this->child_4_.schedule_update();
@@ -374,10 +350,8 @@ namespace line_chart_demo {
       // comp::BarChart instance (pre-order index 5) props.
       if (dirty_.intersects(kDirty_prop_5_label)) {
         TESSERA_BINDING_RAN(this, "prop:5:label");
-        std::uint64_t prop_5_label_hash = tessera::ui::kEffectHashSeed;
-        prop_5_label_hash = tessera::ui::effect_hash(prop_5_label_hash, std::string_view("Regions"));
-        if (prop_5_label_hash != child_5_prop_label_hash_) {
-          child_5_prop_label_hash_ = prop_5_label_hash;
+        if (!child_5_prop_label_bound_) {
+          child_5_prop_label_bound_ = true;
           this->child_5_.prop_label_ = "Regions";
           this->child_5_.note_dirty(BarChart::kBit_prop_label_);
           this->child_5_.schedule_update();
@@ -385,10 +359,8 @@ namespace line_chart_demo {
       }
       if (dirty_.intersects(kDirty_prop_5_max)) {
         TESSERA_BINDING_RAN(this, "prop:5:max");
-        std::uint64_t prop_5_max_hash = tessera::ui::kEffectHashSeed;
-        prop_5_max_hash = tessera::ui::effect_hash(prop_5_max_hash, 80);
-        if (prop_5_max_hash != child_5_prop_max_hash_) {
-          child_5_prop_max_hash_ = prop_5_max_hash;
+        if (!child_5_prop_max_bound_) {
+          child_5_prop_max_bound_ = true;
           this->child_5_.prop_max_ = 80;
           this->child_5_.note_dirty(BarChart::kBit_prop_max_);
           this->child_5_.schedule_update();
@@ -397,10 +369,8 @@ namespace line_chart_demo {
       // comp::Bar instance (pre-order index 6) props.
       if (dirty_.intersects(kDirty_prop_6_label)) {
         TESSERA_BINDING_RAN(this, "prop:6:label");
-        std::uint64_t prop_6_label_hash = tessera::ui::kEffectHashSeed;
-        prop_6_label_hash = tessera::ui::effect_hash(prop_6_label_hash, std::string_view("EU"));
-        if (prop_6_label_hash != child_6_prop_label_hash_) {
-          child_6_prop_label_hash_ = prop_6_label_hash;
+        if (!child_6_prop_label_bound_) {
+          child_6_prop_label_bound_ = true;
           this->child_6_.prop_label_ = "EU";
           this->child_6_.note_dirty(Bar::kBit_prop_label_);
           this->child_6_.schedule_update();
@@ -408,10 +378,8 @@ namespace line_chart_demo {
       }
       if (dirty_.intersects(kDirty_prop_6_value)) {
         TESSERA_BINDING_RAN(this, "prop:6:value");
-        std::uint64_t prop_6_value_hash = tessera::ui::kEffectHashSeed;
-        prop_6_value_hash = tessera::ui::effect_hash(prop_6_value_hash, 64);
-        if (prop_6_value_hash != child_6_prop_value_hash_) {
-          child_6_prop_value_hash_ = prop_6_value_hash;
+        if (!child_6_prop_value_bound_) {
+          child_6_prop_value_bound_ = true;
           this->child_6_.prop_value_ = 64;
           this->child_6_.note_dirty(Bar::kBit_prop_value_);
           this->child_6_.schedule_update();
@@ -419,10 +387,8 @@ namespace line_chart_demo {
       }
       if (dirty_.intersects(kDirty_prop_6_max)) {
         TESSERA_BINDING_RAN(this, "prop:6:max");
-        std::uint64_t prop_6_max_hash = tessera::ui::kEffectHashSeed;
-        prop_6_max_hash = tessera::ui::effect_hash(prop_6_max_hash, 80);
-        if (prop_6_max_hash != child_6_prop_max_hash_) {
-          child_6_prop_max_hash_ = prop_6_max_hash;
+        if (!child_6_prop_max_bound_) {
+          child_6_prop_max_bound_ = true;
           this->child_6_.prop_max_ = 80;
           this->child_6_.note_dirty(Bar::kBit_prop_max_);
           this->child_6_.schedule_update();
@@ -430,10 +396,8 @@ namespace line_chart_demo {
       }
       if (dirty_.intersects(kDirty_prop_6_series)) {
         TESSERA_BINDING_RAN(this, "prop:6:series");
-        std::uint64_t prop_6_series_hash = tessera::ui::kEffectHashSeed;
-        prop_6_series_hash = tessera::ui::effect_hash(prop_6_series_hash, 1);
-        if (prop_6_series_hash != child_6_prop_series_hash_) {
-          child_6_prop_series_hash_ = prop_6_series_hash;
+        if (!child_6_prop_series_bound_) {
+          child_6_prop_series_bound_ = true;
           this->child_6_.prop_series_ = 1;
           this->child_6_.note_dirty(Bar::kBit_prop_series_);
           this->child_6_.schedule_update();

@@ -363,6 +363,22 @@ bool emit_instance_props(CppWriter& writer, const ir::Component& owner,
             close_dirty_gate(writer, gated);
             continue;
         }
+        // A literal prop never changes: write it once and skip the hash on every later pass.
+        if (expr_is_constant(*binding.value)) {
+            const std::string bound = prop_bound_member(instance.ordinal, binding.name);
+            writer.line("if (!" + bound + ") {");
+            ++writer.indent;
+            writer.line(bound + " = true;");
+            writer.line(member + " = " + value.text + ";");
+            writer.line(note);
+            if (!first_build) {
+                writer.line(schedule);
+            }
+            --writer.indent;
+            writer.line("}");
+            close_dirty_gate(writer, gated);
+            continue;
+        }
         // Value props are hash-guarded: an unchanged value copies and allocates nothing, the
         // same deterministic FNV-1a contract as apply_state() (docs/design/compiler.md 11).
         CppWriter guard;

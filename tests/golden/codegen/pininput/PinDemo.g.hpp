@@ -58,21 +58,21 @@ namespace pininput_demo {
       int state_completes_ = 0;
       // Component instance `comp::PinInput` for the node with pre-order index 2 (the instance owns its own state).
       PinInput child_2_;
-      std::uint64_t child_2_prop_label_hash_ = 0;
-      std::uint64_t child_2_prop_length_hash_ = 0;
-      std::uint64_t child_2_prop_defaultValue_hash_ = 0;
+      bool child_2_prop_label_bound_ = false;
+      bool child_2_prop_length_bound_ = false;
+      bool child_2_prop_defaultValue_bound_ = false;
       bool child_2_prop_onChange_bound_ = false;
       bool child_2_prop_onComplete_bound_ = false;
       // Component instance `comp::PinInput` for the node with pre-order index 3 (the instance owns its own state).
       PinInput child_3_;
-      std::uint64_t child_3_prop_label_hash_ = 0;
-      std::uint64_t child_3_prop_numeric_hash_ = 0;
+      bool child_3_prop_label_bound_ = false;
+      bool child_3_prop_numeric_bound_ = false;
       bool child_3_prop_onChange_bound_ = false;
       bool child_3_prop_onComplete_bound_ = false;
       // Component instance `comp::PinInput` for the node with pre-order index 4 (the instance owns its own state).
       PinInput child_4_;
-      std::uint64_t child_4_prop_label_hash_ = 0;
-      std::uint64_t child_4_prop_disabled_hash_ = 0;
+      bool child_4_prop_label_bound_ = false;
+      bool child_4_prop_disabled_bound_ = false;
       bool child_4_prop_onChange_bound_ = false;
       // Interpolated text for the node with pre-order index 5 (PaintData only; never a layout input).
       tessera::ui::Node* text_node_5_ = nullptr;
@@ -257,10 +257,8 @@ namespace pininput_demo {
       // comp::PinInput instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_label)) {
         TESSERA_BINDING_RAN(this, "prop:2:label");
-        std::uint64_t prop_2_label_hash = tessera::ui::kEffectHashSeed;
-        prop_2_label_hash = tessera::ui::effect_hash(prop_2_label_hash, std::string_view("Seeded"));
-        if (prop_2_label_hash != child_2_prop_label_hash_) {
-          child_2_prop_label_hash_ = prop_2_label_hash;
+        if (!child_2_prop_label_bound_) {
+          child_2_prop_label_bound_ = true;
           this->child_2_.prop_label_ = "Seeded";
           this->child_2_.note_dirty(PinInput::kBit_prop_label_);
           this->child_2_.schedule_update();
@@ -268,10 +266,8 @@ namespace pininput_demo {
       }
       if (dirty_.intersects(kDirty_prop_2_length)) {
         TESSERA_BINDING_RAN(this, "prop:2:length");
-        std::uint64_t prop_2_length_hash = tessera::ui::kEffectHashSeed;
-        prop_2_length_hash = tessera::ui::effect_hash(prop_2_length_hash, 4);
-        if (prop_2_length_hash != child_2_prop_length_hash_) {
-          child_2_prop_length_hash_ = prop_2_length_hash;
+        if (!child_2_prop_length_bound_) {
+          child_2_prop_length_bound_ = true;
           this->child_2_.prop_length_ = 4;
           this->child_2_.note_dirty(PinInput::kBit_prop_length_);
           this->child_2_.schedule_update();
@@ -279,10 +275,8 @@ namespace pininput_demo {
       }
       if (dirty_.intersects(kDirty_prop_2_defaultValue)) {
         TESSERA_BINDING_RAN(this, "prop:2:defaultValue");
-        std::uint64_t prop_2_defaultValue_hash = tessera::ui::kEffectHashSeed;
-        prop_2_defaultValue_hash = tessera::ui::effect_hash(prop_2_defaultValue_hash, std::string_view("4821"));
-        if (prop_2_defaultValue_hash != child_2_prop_defaultValue_hash_) {
-          child_2_prop_defaultValue_hash_ = prop_2_defaultValue_hash;
+        if (!child_2_prop_defaultValue_bound_) {
+          child_2_prop_defaultValue_bound_ = true;
           this->child_2_.prop_defaultValue_ = "4821";
           this->child_2_.note_dirty(PinInput::kBit_prop_defaultValue_);
           this->child_2_.schedule_update();
@@ -303,10 +297,8 @@ namespace pininput_demo {
       // comp::PinInput instance (pre-order index 3) props.
       if (dirty_.intersects(kDirty_prop_3_label)) {
         TESSERA_BINDING_RAN(this, "prop:3:label");
-        std::uint64_t prop_3_label_hash = tessera::ui::kEffectHashSeed;
-        prop_3_label_hash = tessera::ui::effect_hash(prop_3_label_hash, std::string_view("Numeric"));
-        if (prop_3_label_hash != child_3_prop_label_hash_) {
-          child_3_prop_label_hash_ = prop_3_label_hash;
+        if (!child_3_prop_label_bound_) {
+          child_3_prop_label_bound_ = true;
           this->child_3_.prop_label_ = "Numeric";
           this->child_3_.note_dirty(PinInput::kBit_prop_label_);
           this->child_3_.schedule_update();
@@ -314,10 +306,8 @@ namespace pininput_demo {
       }
       if (dirty_.intersects(kDirty_prop_3_numeric)) {
         TESSERA_BINDING_RAN(this, "prop:3:numeric");
-        std::uint64_t prop_3_numeric_hash = tessera::ui::kEffectHashSeed;
-        prop_3_numeric_hash = tessera::ui::effect_hash(prop_3_numeric_hash, true);
-        if (prop_3_numeric_hash != child_3_prop_numeric_hash_) {
-          child_3_prop_numeric_hash_ = prop_3_numeric_hash;
+        if (!child_3_prop_numeric_bound_) {
+          child_3_prop_numeric_bound_ = true;
           this->child_3_.prop_numeric_ = true;
           this->child_3_.note_dirty(PinInput::kBit_prop_numeric_);
           this->child_3_.schedule_update();
@@ -338,10 +328,8 @@ namespace pininput_demo {
       // comp::PinInput instance (pre-order index 4) props.
       if (dirty_.intersects(kDirty_prop_4_label)) {
         TESSERA_BINDING_RAN(this, "prop:4:label");
-        std::uint64_t prop_4_label_hash = tessera::ui::kEffectHashSeed;
-        prop_4_label_hash = tessera::ui::effect_hash(prop_4_label_hash, std::string_view("Locked"));
-        if (prop_4_label_hash != child_4_prop_label_hash_) {
-          child_4_prop_label_hash_ = prop_4_label_hash;
+        if (!child_4_prop_label_bound_) {
+          child_4_prop_label_bound_ = true;
           this->child_4_.prop_label_ = "Locked";
           this->child_4_.note_dirty(PinInput::kBit_prop_label_);
           this->child_4_.schedule_update();
@@ -349,10 +337,8 @@ namespace pininput_demo {
       }
       if (dirty_.intersects(kDirty_prop_4_disabled)) {
         TESSERA_BINDING_RAN(this, "prop:4:disabled");
-        std::uint64_t prop_4_disabled_hash = tessera::ui::kEffectHashSeed;
-        prop_4_disabled_hash = tessera::ui::effect_hash(prop_4_disabled_hash, true);
-        if (prop_4_disabled_hash != child_4_prop_disabled_hash_) {
-          child_4_prop_disabled_hash_ = prop_4_disabled_hash;
+        if (!child_4_prop_disabled_bound_) {
+          child_4_prop_disabled_bound_ = true;
           this->child_4_.prop_disabled_ = true;
           this->child_4_.note_dirty(PinInput::kBit_prop_disabled_);
           this->child_4_.schedule_update();

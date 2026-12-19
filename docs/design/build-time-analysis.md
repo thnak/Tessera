@@ -494,6 +494,19 @@ one extra compile and is paid back by the second TU. Every header in the set is 
 every generated page TU, so an edit to one of them rebuilds the same files as before; the tree-wide
 project-header tier that Phase C dropped is still dropped.
 
+A second, narrower change: a constant value prop (a literal, 145 of `WaveCPage`'s 156 prop blocks)
+is now written once behind a bound flag instead of re-hashing on every pass
+(`src/compiler/codegen/src/props/emit_props.cpp`). `WaveCPage.g.hpp` falls from 5,878 to 5,507 lines,
+`apply_props` from 2,155 to 1,782, and that TU from 27.0 s to 24.8 s (-8%); the 190-TU gallery total
+is flat within noise (593 s to 589 s CPU), because most components are prop-light. The gain is
+runtime work on constants and generated size, not the broad build cost.
+
+Two further measurements bound what is left. The 4.6 s floor with the PCH is sibling headers and
+declarations; the other ~22 s of `WaveCPage` is its own instantiation and inlining. Lowering the
+LLVM inline threshold on that TU (`-mllvm -inline-threshold=100`) compiles it in 21.9 s (-19%) and
+`=50` in 20.9 s (-23%) with a slightly larger object, but that trades runtime code quality for build
+time and needs a benchmark before it becomes a flag. `-O2` instead of `-O3` saves only 5%.
+
 Two portability findings from building the same tree with Clang: `emit_common.cpp` used `std::find`
 without `<algorithm>` (now included), and Clang reports `-Wreturn-stack-address` in generated
 `PinInput.g.hpp` where GCC stays silent; the gallery is built with GCC, so the warning has not been

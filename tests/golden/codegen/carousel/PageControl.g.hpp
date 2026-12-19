@@ -66,63 +66,63 @@ namespace carousel_demo {
     private:
       // Component instance `comp::PageControlDot` for the node with pre-order index 2 (the instance owns its own state).
       PageControlDot child_2_;
-      std::uint64_t child_2_prop_n_hash_ = 0;
+      bool child_2_prop_n_bound_ = false;
       std::uint64_t child_2_prop_total_hash_ = 0;
       std::uint64_t child_2_prop_current_hash_ = 0;
       std::uint64_t child_2_prop_pageLabel_hash_ = 0;
       bool child_2_prop_onSelect_bound_ = false;
       // Component instance `comp::PageControlDot` for the node with pre-order index 3 (the instance owns its own state).
       PageControlDot child_3_;
-      std::uint64_t child_3_prop_n_hash_ = 0;
+      bool child_3_prop_n_bound_ = false;
       std::uint64_t child_3_prop_total_hash_ = 0;
       std::uint64_t child_3_prop_current_hash_ = 0;
       std::uint64_t child_3_prop_pageLabel_hash_ = 0;
       bool child_3_prop_onSelect_bound_ = false;
       // Component instance `comp::PageControlDot` for the node with pre-order index 4 (the instance owns its own state).
       PageControlDot child_4_;
-      std::uint64_t child_4_prop_n_hash_ = 0;
+      bool child_4_prop_n_bound_ = false;
       std::uint64_t child_4_prop_total_hash_ = 0;
       std::uint64_t child_4_prop_current_hash_ = 0;
       std::uint64_t child_4_prop_pageLabel_hash_ = 0;
       bool child_4_prop_onSelect_bound_ = false;
       // Component instance `comp::PageControlDot` for the node with pre-order index 5 (the instance owns its own state).
       PageControlDot child_5_;
-      std::uint64_t child_5_prop_n_hash_ = 0;
+      bool child_5_prop_n_bound_ = false;
       std::uint64_t child_5_prop_total_hash_ = 0;
       std::uint64_t child_5_prop_current_hash_ = 0;
       std::uint64_t child_5_prop_pageLabel_hash_ = 0;
       bool child_5_prop_onSelect_bound_ = false;
       // Component instance `comp::PageControlDot` for the node with pre-order index 6 (the instance owns its own state).
       PageControlDot child_6_;
-      std::uint64_t child_6_prop_n_hash_ = 0;
+      bool child_6_prop_n_bound_ = false;
       std::uint64_t child_6_prop_total_hash_ = 0;
       std::uint64_t child_6_prop_current_hash_ = 0;
       std::uint64_t child_6_prop_pageLabel_hash_ = 0;
       bool child_6_prop_onSelect_bound_ = false;
       // Component instance `comp::PageControlDot` for the node with pre-order index 7 (the instance owns its own state).
       PageControlDot child_7_;
-      std::uint64_t child_7_prop_n_hash_ = 0;
+      bool child_7_prop_n_bound_ = false;
       std::uint64_t child_7_prop_total_hash_ = 0;
       std::uint64_t child_7_prop_current_hash_ = 0;
       std::uint64_t child_7_prop_pageLabel_hash_ = 0;
       bool child_7_prop_onSelect_bound_ = false;
       // Component instance `comp::PageControlDot` for the node with pre-order index 8 (the instance owns its own state).
       PageControlDot child_8_;
-      std::uint64_t child_8_prop_n_hash_ = 0;
+      bool child_8_prop_n_bound_ = false;
       std::uint64_t child_8_prop_total_hash_ = 0;
       std::uint64_t child_8_prop_current_hash_ = 0;
       std::uint64_t child_8_prop_pageLabel_hash_ = 0;
       bool child_8_prop_onSelect_bound_ = false;
       // Component instance `comp::PageControlDot` for the node with pre-order index 9 (the instance owns its own state).
       PageControlDot child_9_;
-      std::uint64_t child_9_prop_n_hash_ = 0;
+      bool child_9_prop_n_bound_ = false;
       std::uint64_t child_9_prop_total_hash_ = 0;
       std::uint64_t child_9_prop_current_hash_ = 0;
       std::uint64_t child_9_prop_pageLabel_hash_ = 0;
       bool child_9_prop_onSelect_bound_ = false;
       // Component instance `comp::PageControlDot` for the node with pre-order index 10 (the instance owns its own state).
       PageControlDot child_10_;
-      std::uint64_t child_10_prop_n_hash_ = 0;
+      bool child_10_prop_n_bound_ = false;
       std::uint64_t child_10_prop_total_hash_ = 0;
       std::uint64_t child_10_prop_current_hash_ = 0;
       std::uint64_t child_10_prop_pageLabel_hash_ = 0;
@@ -479,10 +479,8 @@ namespace carousel_demo {
     inline void PageControlBase<Self>::build_branch_3() {
       using namespace PageControl_detail;
       // comp::PageControlDot instance (pre-order index 3) props.
-      std::uint64_t prop_3_n_hash = tessera::ui::kEffectHashSeed;
-      prop_3_n_hash = tessera::ui::effect_hash(prop_3_n_hash, 2);
-      if (prop_3_n_hash != child_3_prop_n_hash_) {
-        child_3_prop_n_hash_ = prop_3_n_hash;
+      if (!child_3_prop_n_bound_) {
+        child_3_prop_n_bound_ = true;
         this->child_3_.prop_n_ = 2;
         this->child_3_.note_dirty(PageControlDot::kBit_prop_n_);
       }
@@ -531,10 +529,8 @@ namespace carousel_demo {
     inline void PageControlBase<Self>::build_branch_4() {
       using namespace PageControl_detail;
       // comp::PageControlDot instance (pre-order index 4) props.
-      std::uint64_t prop_4_n_hash = tessera::ui::kEffectHashSeed;
-      prop_4_n_hash = tessera::ui::effect_hash(prop_4_n_hash, 3);
-      if (prop_4_n_hash != child_4_prop_n_hash_) {
-        child_4_prop_n_hash_ = prop_4_n_hash;
+      if (!child_4_prop_n_bound_) {
+        child_4_prop_n_bound_ = true;
         this->child_4_.prop_n_ = 3;
         this->child_4_.note_dirty(PageControlDot::kBit_prop_n_);
       }
@@ -583,10 +579,8 @@ namespace carousel_demo {
     inline void PageControlBase<Self>::build_branch_5() {
       using namespace PageControl_detail;
       // comp::PageControlDot instance (pre-order index 5) props.
-      std::uint64_t prop_5_n_hash = tessera::ui::kEffectHashSeed;
-      prop_5_n_hash = tessera::ui::effect_hash(prop_5_n_hash, 4);
-      if (prop_5_n_hash != child_5_prop_n_hash_) {
-        child_5_prop_n_hash_ = prop_5_n_hash;
+      if (!child_5_prop_n_bound_) {
+        child_5_prop_n_bound_ = true;
         this->child_5_.prop_n_ = 4;
         this->child_5_.note_dirty(PageControlDot::kBit_prop_n_);
       }
@@ -635,10 +629,8 @@ namespace carousel_demo {
     inline void PageControlBase<Self>::build_branch_6() {
       using namespace PageControl_detail;
       // comp::PageControlDot instance (pre-order index 6) props.
-      std::uint64_t prop_6_n_hash = tessera::ui::kEffectHashSeed;
-      prop_6_n_hash = tessera::ui::effect_hash(prop_6_n_hash, 5);
-      if (prop_6_n_hash != child_6_prop_n_hash_) {
-        child_6_prop_n_hash_ = prop_6_n_hash;
+      if (!child_6_prop_n_bound_) {
+        child_6_prop_n_bound_ = true;
         this->child_6_.prop_n_ = 5;
         this->child_6_.note_dirty(PageControlDot::kBit_prop_n_);
       }
@@ -687,10 +679,8 @@ namespace carousel_demo {
     inline void PageControlBase<Self>::build_branch_7() {
       using namespace PageControl_detail;
       // comp::PageControlDot instance (pre-order index 7) props.
-      std::uint64_t prop_7_n_hash = tessera::ui::kEffectHashSeed;
-      prop_7_n_hash = tessera::ui::effect_hash(prop_7_n_hash, 6);
-      if (prop_7_n_hash != child_7_prop_n_hash_) {
-        child_7_prop_n_hash_ = prop_7_n_hash;
+      if (!child_7_prop_n_bound_) {
+        child_7_prop_n_bound_ = true;
         this->child_7_.prop_n_ = 6;
         this->child_7_.note_dirty(PageControlDot::kBit_prop_n_);
       }
@@ -739,10 +729,8 @@ namespace carousel_demo {
     inline void PageControlBase<Self>::build_branch_8() {
       using namespace PageControl_detail;
       // comp::PageControlDot instance (pre-order index 8) props.
-      std::uint64_t prop_8_n_hash = tessera::ui::kEffectHashSeed;
-      prop_8_n_hash = tessera::ui::effect_hash(prop_8_n_hash, 7);
-      if (prop_8_n_hash != child_8_prop_n_hash_) {
-        child_8_prop_n_hash_ = prop_8_n_hash;
+      if (!child_8_prop_n_bound_) {
+        child_8_prop_n_bound_ = true;
         this->child_8_.prop_n_ = 7;
         this->child_8_.note_dirty(PageControlDot::kBit_prop_n_);
       }
@@ -791,10 +779,8 @@ namespace carousel_demo {
     inline void PageControlBase<Self>::build_branch_9() {
       using namespace PageControl_detail;
       // comp::PageControlDot instance (pre-order index 9) props.
-      std::uint64_t prop_9_n_hash = tessera::ui::kEffectHashSeed;
-      prop_9_n_hash = tessera::ui::effect_hash(prop_9_n_hash, 8);
-      if (prop_9_n_hash != child_9_prop_n_hash_) {
-        child_9_prop_n_hash_ = prop_9_n_hash;
+      if (!child_9_prop_n_bound_) {
+        child_9_prop_n_bound_ = true;
         this->child_9_.prop_n_ = 8;
         this->child_9_.note_dirty(PageControlDot::kBit_prop_n_);
       }
@@ -843,10 +829,8 @@ namespace carousel_demo {
     inline void PageControlBase<Self>::build_branch_10() {
       using namespace PageControl_detail;
       // comp::PageControlDot instance (pre-order index 10) props.
-      std::uint64_t prop_10_n_hash = tessera::ui::kEffectHashSeed;
-      prop_10_n_hash = tessera::ui::effect_hash(prop_10_n_hash, 9);
-      if (prop_10_n_hash != child_10_prop_n_hash_) {
-        child_10_prop_n_hash_ = prop_10_n_hash;
+      if (!child_10_prop_n_bound_) {
+        child_10_prop_n_bound_ = true;
         this->child_10_.prop_n_ = 9;
         this->child_10_.note_dirty(PageControlDot::kBit_prop_n_);
       }
@@ -897,10 +881,8 @@ namespace carousel_demo {
       // comp::PageControlDot instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_n)) {
         TESSERA_BINDING_RAN(this, "prop:2:n");
-        std::uint64_t prop_2_n_hash = tessera::ui::kEffectHashSeed;
-        prop_2_n_hash = tessera::ui::effect_hash(prop_2_n_hash, 1);
-        if (prop_2_n_hash != child_2_prop_n_hash_) {
-          child_2_prop_n_hash_ = prop_2_n_hash;
+        if (!child_2_prop_n_bound_) {
+          child_2_prop_n_bound_ = true;
           this->child_2_.prop_n_ = 1;
           this->child_2_.note_dirty(PageControlDot::kBit_prop_n_);
           this->child_2_.schedule_update();
@@ -949,10 +931,8 @@ namespace carousel_demo {
         // comp::PageControlDot instance (pre-order index 3) props.
         if (dirty_.intersects(kDirty_prop_3_n)) {
           TESSERA_BINDING_RAN(this, "prop:3:n");
-          std::uint64_t prop_3_n_hash = tessera::ui::kEffectHashSeed;
-          prop_3_n_hash = tessera::ui::effect_hash(prop_3_n_hash, 2);
-          if (prop_3_n_hash != child_3_prop_n_hash_) {
-            child_3_prop_n_hash_ = prop_3_n_hash;
+          if (!child_3_prop_n_bound_) {
+            child_3_prop_n_bound_ = true;
             this->child_3_.prop_n_ = 2;
             this->child_3_.note_dirty(PageControlDot::kBit_prop_n_);
             this->child_3_.schedule_update();
@@ -1002,10 +982,8 @@ namespace carousel_demo {
         // comp::PageControlDot instance (pre-order index 4) props.
         if (dirty_.intersects(kDirty_prop_4_n)) {
           TESSERA_BINDING_RAN(this, "prop:4:n");
-          std::uint64_t prop_4_n_hash = tessera::ui::kEffectHashSeed;
-          prop_4_n_hash = tessera::ui::effect_hash(prop_4_n_hash, 3);
-          if (prop_4_n_hash != child_4_prop_n_hash_) {
-            child_4_prop_n_hash_ = prop_4_n_hash;
+          if (!child_4_prop_n_bound_) {
+            child_4_prop_n_bound_ = true;
             this->child_4_.prop_n_ = 3;
             this->child_4_.note_dirty(PageControlDot::kBit_prop_n_);
             this->child_4_.schedule_update();
@@ -1055,10 +1033,8 @@ namespace carousel_demo {
         // comp::PageControlDot instance (pre-order index 5) props.
         if (dirty_.intersects(kDirty_prop_5_n)) {
           TESSERA_BINDING_RAN(this, "prop:5:n");
-          std::uint64_t prop_5_n_hash = tessera::ui::kEffectHashSeed;
-          prop_5_n_hash = tessera::ui::effect_hash(prop_5_n_hash, 4);
-          if (prop_5_n_hash != child_5_prop_n_hash_) {
-            child_5_prop_n_hash_ = prop_5_n_hash;
+          if (!child_5_prop_n_bound_) {
+            child_5_prop_n_bound_ = true;
             this->child_5_.prop_n_ = 4;
             this->child_5_.note_dirty(PageControlDot::kBit_prop_n_);
             this->child_5_.schedule_update();
@@ -1108,10 +1084,8 @@ namespace carousel_demo {
         // comp::PageControlDot instance (pre-order index 6) props.
         if (dirty_.intersects(kDirty_prop_6_n)) {
           TESSERA_BINDING_RAN(this, "prop:6:n");
-          std::uint64_t prop_6_n_hash = tessera::ui::kEffectHashSeed;
-          prop_6_n_hash = tessera::ui::effect_hash(prop_6_n_hash, 5);
-          if (prop_6_n_hash != child_6_prop_n_hash_) {
-            child_6_prop_n_hash_ = prop_6_n_hash;
+          if (!child_6_prop_n_bound_) {
+            child_6_prop_n_bound_ = true;
             this->child_6_.prop_n_ = 5;
             this->child_6_.note_dirty(PageControlDot::kBit_prop_n_);
             this->child_6_.schedule_update();
@@ -1161,10 +1135,8 @@ namespace carousel_demo {
         // comp::PageControlDot instance (pre-order index 7) props.
         if (dirty_.intersects(kDirty_prop_7_n)) {
           TESSERA_BINDING_RAN(this, "prop:7:n");
-          std::uint64_t prop_7_n_hash = tessera::ui::kEffectHashSeed;
-          prop_7_n_hash = tessera::ui::effect_hash(prop_7_n_hash, 6);
-          if (prop_7_n_hash != child_7_prop_n_hash_) {
-            child_7_prop_n_hash_ = prop_7_n_hash;
+          if (!child_7_prop_n_bound_) {
+            child_7_prop_n_bound_ = true;
             this->child_7_.prop_n_ = 6;
             this->child_7_.note_dirty(PageControlDot::kBit_prop_n_);
             this->child_7_.schedule_update();
@@ -1214,10 +1186,8 @@ namespace carousel_demo {
         // comp::PageControlDot instance (pre-order index 8) props.
         if (dirty_.intersects(kDirty_prop_8_n)) {
           TESSERA_BINDING_RAN(this, "prop:8:n");
-          std::uint64_t prop_8_n_hash = tessera::ui::kEffectHashSeed;
-          prop_8_n_hash = tessera::ui::effect_hash(prop_8_n_hash, 7);
-          if (prop_8_n_hash != child_8_prop_n_hash_) {
-            child_8_prop_n_hash_ = prop_8_n_hash;
+          if (!child_8_prop_n_bound_) {
+            child_8_prop_n_bound_ = true;
             this->child_8_.prop_n_ = 7;
             this->child_8_.note_dirty(PageControlDot::kBit_prop_n_);
             this->child_8_.schedule_update();
@@ -1267,10 +1237,8 @@ namespace carousel_demo {
         // comp::PageControlDot instance (pre-order index 9) props.
         if (dirty_.intersects(kDirty_prop_9_n)) {
           TESSERA_BINDING_RAN(this, "prop:9:n");
-          std::uint64_t prop_9_n_hash = tessera::ui::kEffectHashSeed;
-          prop_9_n_hash = tessera::ui::effect_hash(prop_9_n_hash, 8);
-          if (prop_9_n_hash != child_9_prop_n_hash_) {
-            child_9_prop_n_hash_ = prop_9_n_hash;
+          if (!child_9_prop_n_bound_) {
+            child_9_prop_n_bound_ = true;
             this->child_9_.prop_n_ = 8;
             this->child_9_.note_dirty(PageControlDot::kBit_prop_n_);
             this->child_9_.schedule_update();
@@ -1320,10 +1288,8 @@ namespace carousel_demo {
         // comp::PageControlDot instance (pre-order index 10) props.
         if (dirty_.intersects(kDirty_prop_10_n)) {
           TESSERA_BINDING_RAN(this, "prop:10:n");
-          std::uint64_t prop_10_n_hash = tessera::ui::kEffectHashSeed;
-          prop_10_n_hash = tessera::ui::effect_hash(prop_10_n_hash, 9);
-          if (prop_10_n_hash != child_10_prop_n_hash_) {
-            child_10_prop_n_hash_ = prop_10_n_hash;
+          if (!child_10_prop_n_bound_) {
+            child_10_prop_n_bound_ = true;
             this->child_10_.prop_n_ = 9;
             this->child_10_.note_dirty(PageControlDot::kBit_prop_n_);
             this->child_10_.schedule_update();

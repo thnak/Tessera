@@ -59,7 +59,7 @@ namespace behavior_forward {
       int state_count_ = 0;
       // Component instance `comp::Button` for the node with pre-order index 2 (the instance owns its own state).
       Button child_2_;
-      std::uint64_t child_2_prop_label_hash_ = 0;
+      bool child_2_prop_label_bound_ = false;
       bool child_2_prop_onPress_bound_ = false;
       // Component instance `comp::Keys` for the node with pre-order index 4 (the instance owns its own state).
       Keys child_4_;
@@ -190,10 +190,8 @@ namespace behavior_forward {
       // comp::Button instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_label)) {
         TESSERA_BINDING_RAN(this, "prop:2:label");
-        std::uint64_t prop_2_label_hash = tessera::ui::kEffectHashSeed;
-        prop_2_label_hash = tessera::ui::effect_hash(prop_2_label_hash, std::string_view("Add"));
-        if (prop_2_label_hash != child_2_prop_label_hash_) {
-          child_2_prop_label_hash_ = prop_2_label_hash;
+        if (!child_2_prop_label_bound_) {
+          child_2_prop_label_bound_ = true;
           this->child_2_.prop_label_ = "Add";
           this->child_2_.note_dirty(Button::kBit_prop_label_);
           this->child_2_.schedule_update();

@@ -63,7 +63,7 @@ namespace bottomsheet_switcher_demo {
       // Component instance `comp::BottomSheetSwitcher` for the node with pre-order index 6 (the instance owns its own state).
       BottomSheetSwitcher child_6_;
       std::uint64_t child_6_prop_open_hash_ = 0;
-      std::uint64_t child_6_prop_label_hash_ = 0;
+      bool child_6_prop_label_bound_ = false;
       std::uint64_t child_6_prop_active_hash_ = 0;
       std::uint64_t child_6_prop_panelLabel_hash_ = 0;
       bool child_6_prop_onClose_bound_ = false;
@@ -301,10 +301,8 @@ namespace bottomsheet_switcher_demo {
       }
       if (dirty_.intersects(kDirty_prop_6_label)) {
         TESSERA_BINDING_RAN(this, "prop:6:label");
-        std::uint64_t prop_6_label_hash = tessera::ui::kEffectHashSeed;
-        prop_6_label_hash = tessera::ui::effect_hash(prop_6_label_hash, std::string_view("Checkout"));
-        if (prop_6_label_hash != child_6_prop_label_hash_) {
-          child_6_prop_label_hash_ = prop_6_label_hash;
+        if (!child_6_prop_label_bound_) {
+          child_6_prop_label_bound_ = true;
           this->child_6_.prop_label_ = "Checkout";
           this->child_6_.note_dirty(BottomSheetSwitcher::kBit_prop_label_);
           this->child_6_.schedule_update();

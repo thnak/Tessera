@@ -55,25 +55,25 @@ namespace button_demo {
       int state_count_ = 0;
       // Component instance `comp::Button` for the node with pre-order index 2 (the instance owns its own state).
       Button child_2_;
-      std::uint64_t child_2_prop_label_hash_ = 0;
+      bool child_2_prop_label_bound_ = false;
       bool child_2_prop_onPress_bound_ = false;
       // Component instance `comp::Button` for the node with pre-order index 4 (the instance owns its own state).
       Button child_4_;
-      std::uint64_t child_4_prop_label_hash_ = 0;
-      std::uint64_t child_4_prop_disabled_hash_ = 0;
+      bool child_4_prop_label_bound_ = false;
+      bool child_4_prop_disabled_bound_ = false;
       bool child_4_prop_onPress_bound_ = false;
       // Component instance `comp::Button` for the node with pre-order index 6 (the instance owns its own state).
       Button child_6_;
-      std::uint64_t child_6_prop_label_hash_ = 0;
-      std::uint64_t child_6_prop_variant_hash_ = 0;
-      std::uint64_t child_6_prop_size_hash_ = 0;
+      bool child_6_prop_label_bound_ = false;
+      bool child_6_prop_variant_bound_ = false;
+      bool child_6_prop_size_bound_ = false;
       bool child_6_prop_onPress_bound_ = false;
       // Component instance `comp::Button` for the node with pre-order index 8 (the instance owns its own state).
       Button child_8_;
-      std::uint64_t child_8_prop_label_hash_ = 0;
-      std::uint64_t child_8_prop_variant_hash_ = 0;
-      std::uint64_t child_8_prop_size_hash_ = 0;
-      std::uint64_t child_8_prop_loading_hash_ = 0;
+      bool child_8_prop_label_bound_ = false;
+      bool child_8_prop_variant_bound_ = false;
+      bool child_8_prop_size_bound_ = false;
+      bool child_8_prop_loading_bound_ = false;
       bool child_8_prop_onPress_bound_ = false;
     public:
       void build(tessera::ui::Node& parent);
@@ -263,10 +263,8 @@ namespace button_demo {
       // comp::Button instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_label)) {
         TESSERA_BINDING_RAN(this, "prop:2:label");
-        std::uint64_t prop_2_label_hash = tessera::ui::kEffectHashSeed;
-        prop_2_label_hash = tessera::ui::effect_hash(prop_2_label_hash, std::string_view("Save"));
-        if (prop_2_label_hash != child_2_prop_label_hash_) {
-          child_2_prop_label_hash_ = prop_2_label_hash;
+        if (!child_2_prop_label_bound_) {
+          child_2_prop_label_bound_ = true;
           this->child_2_.prop_label_ = "Save";
           this->child_2_.note_dirty(Button::kBit_prop_label_);
           this->child_2_.schedule_update();
@@ -281,10 +279,8 @@ namespace button_demo {
       // comp::Button instance (pre-order index 4) props.
       if (dirty_.intersects(kDirty_prop_4_label)) {
         TESSERA_BINDING_RAN(this, "prop:4:label");
-        std::uint64_t prop_4_label_hash = tessera::ui::kEffectHashSeed;
-        prop_4_label_hash = tessera::ui::effect_hash(prop_4_label_hash, std::string_view("Off"));
-        if (prop_4_label_hash != child_4_prop_label_hash_) {
-          child_4_prop_label_hash_ = prop_4_label_hash;
+        if (!child_4_prop_label_bound_) {
+          child_4_prop_label_bound_ = true;
           this->child_4_.prop_label_ = "Off";
           this->child_4_.note_dirty(Button::kBit_prop_label_);
           this->child_4_.schedule_update();
@@ -292,10 +288,8 @@ namespace button_demo {
       }
       if (dirty_.intersects(kDirty_prop_4_disabled)) {
         TESSERA_BINDING_RAN(this, "prop:4:disabled");
-        std::uint64_t prop_4_disabled_hash = tessera::ui::kEffectHashSeed;
-        prop_4_disabled_hash = tessera::ui::effect_hash(prop_4_disabled_hash, true);
-        if (prop_4_disabled_hash != child_4_prop_disabled_hash_) {
-          child_4_prop_disabled_hash_ = prop_4_disabled_hash;
+        if (!child_4_prop_disabled_bound_) {
+          child_4_prop_disabled_bound_ = true;
           this->child_4_.prop_disabled_ = true;
           this->child_4_.note_dirty(Button::kBit_prop_disabled_);
           this->child_4_.schedule_update();
@@ -310,10 +304,8 @@ namespace button_demo {
       // comp::Button instance (pre-order index 6) props.
       if (dirty_.intersects(kDirty_prop_6_label)) {
         TESSERA_BINDING_RAN(this, "prop:6:label");
-        std::uint64_t prop_6_label_hash = tessera::ui::kEffectHashSeed;
-        prop_6_label_hash = tessera::ui::effect_hash(prop_6_label_hash, std::string_view("Delete"));
-        if (prop_6_label_hash != child_6_prop_label_hash_) {
-          child_6_prop_label_hash_ = prop_6_label_hash;
+        if (!child_6_prop_label_bound_) {
+          child_6_prop_label_bound_ = true;
           this->child_6_.prop_label_ = "Delete";
           this->child_6_.note_dirty(Button::kBit_prop_label_);
           this->child_6_.schedule_update();
@@ -321,10 +313,8 @@ namespace button_demo {
       }
       if (dirty_.intersects(kDirty_prop_6_variant)) {
         TESSERA_BINDING_RAN(this, "prop:6:variant");
-        std::uint64_t prop_6_variant_hash = tessera::ui::kEffectHashSeed;
-        prop_6_variant_hash = tessera::ui::effect_hash(prop_6_variant_hash, std::string_view("danger"));
-        if (prop_6_variant_hash != child_6_prop_variant_hash_) {
-          child_6_prop_variant_hash_ = prop_6_variant_hash;
+        if (!child_6_prop_variant_bound_) {
+          child_6_prop_variant_bound_ = true;
           this->child_6_.prop_variant_ = "danger";
           this->child_6_.note_dirty(Button::kBit_prop_variant_);
           this->child_6_.schedule_update();
@@ -332,10 +322,8 @@ namespace button_demo {
       }
       if (dirty_.intersects(kDirty_prop_6_size)) {
         TESSERA_BINDING_RAN(this, "prop:6:size");
-        std::uint64_t prop_6_size_hash = tessera::ui::kEffectHashSeed;
-        prop_6_size_hash = tessera::ui::effect_hash(prop_6_size_hash, std::string_view("sm"));
-        if (prop_6_size_hash != child_6_prop_size_hash_) {
-          child_6_prop_size_hash_ = prop_6_size_hash;
+        if (!child_6_prop_size_bound_) {
+          child_6_prop_size_bound_ = true;
           this->child_6_.prop_size_ = "sm";
           this->child_6_.note_dirty(Button::kBit_prop_size_);
           this->child_6_.schedule_update();
@@ -350,10 +338,8 @@ namespace button_demo {
       // comp::Button instance (pre-order index 8) props.
       if (dirty_.intersects(kDirty_prop_8_label)) {
         TESSERA_BINDING_RAN(this, "prop:8:label");
-        std::uint64_t prop_8_label_hash = tessera::ui::kEffectHashSeed;
-        prop_8_label_hash = tessera::ui::effect_hash(prop_8_label_hash, std::string_view("Saving"));
-        if (prop_8_label_hash != child_8_prop_label_hash_) {
-          child_8_prop_label_hash_ = prop_8_label_hash;
+        if (!child_8_prop_label_bound_) {
+          child_8_prop_label_bound_ = true;
           this->child_8_.prop_label_ = "Saving";
           this->child_8_.note_dirty(Button::kBit_prop_label_);
           this->child_8_.schedule_update();
@@ -361,10 +347,8 @@ namespace button_demo {
       }
       if (dirty_.intersects(kDirty_prop_8_variant)) {
         TESSERA_BINDING_RAN(this, "prop:8:variant");
-        std::uint64_t prop_8_variant_hash = tessera::ui::kEffectHashSeed;
-        prop_8_variant_hash = tessera::ui::effect_hash(prop_8_variant_hash, std::string_view("destructive"));
-        if (prop_8_variant_hash != child_8_prop_variant_hash_) {
-          child_8_prop_variant_hash_ = prop_8_variant_hash;
+        if (!child_8_prop_variant_bound_) {
+          child_8_prop_variant_bound_ = true;
           this->child_8_.prop_variant_ = "destructive";
           this->child_8_.note_dirty(Button::kBit_prop_variant_);
           this->child_8_.schedule_update();
@@ -372,10 +356,8 @@ namespace button_demo {
       }
       if (dirty_.intersects(kDirty_prop_8_size)) {
         TESSERA_BINDING_RAN(this, "prop:8:size");
-        std::uint64_t prop_8_size_hash = tessera::ui::kEffectHashSeed;
-        prop_8_size_hash = tessera::ui::effect_hash(prop_8_size_hash, std::string_view("lg"));
-        if (prop_8_size_hash != child_8_prop_size_hash_) {
-          child_8_prop_size_hash_ = prop_8_size_hash;
+        if (!child_8_prop_size_bound_) {
+          child_8_prop_size_bound_ = true;
           this->child_8_.prop_size_ = "lg";
           this->child_8_.note_dirty(Button::kBit_prop_size_);
           this->child_8_.schedule_update();
@@ -383,10 +365,8 @@ namespace button_demo {
       }
       if (dirty_.intersects(kDirty_prop_8_loading)) {
         TESSERA_BINDING_RAN(this, "prop:8:loading");
-        std::uint64_t prop_8_loading_hash = tessera::ui::kEffectHashSeed;
-        prop_8_loading_hash = tessera::ui::effect_hash(prop_8_loading_hash, true);
-        if (prop_8_loading_hash != child_8_prop_loading_hash_) {
-          child_8_prop_loading_hash_ = prop_8_loading_hash;
+        if (!child_8_prop_loading_bound_) {
+          child_8_prop_loading_bound_ = true;
           this->child_8_.prop_loading_ = true;
           this->child_8_.note_dirty(Button::kBit_prop_loading_);
           this->child_8_.schedule_update();

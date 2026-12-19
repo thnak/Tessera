@@ -45,10 +45,12 @@ void emit_prop_guard_member(CppWriter& writer, const ComponentInstance& instance
                             const PropBinding& binding, std::span<const ir::RecordType> records) {
     if (binding.is_callback()) {
         writer.line("bool " + prop_bound_member(instance.ordinal, binding.name) + " = false;");
+    } else if (is_record_valued_prop(binding.type, records) || expr_is_constant(*binding.value)) {
+        // A record (ADR-103) or a literal is written once; a bound flag is enough. Only a
+        // re-evaluated value prop needs the FNV-1a hash.
+        writer.line("bool " + prop_bound_member(instance.ordinal, binding.name) + " = false;");
     } else if (prop_guard(binding.type) == PropGuard::Value) {
         writer.line("std::uint64_t " + prop_guard_member(instance.ordinal, binding.name) + " = 0;");
-    } else if (is_record_valued_prop(binding.type, records)) {
-        writer.line("bool " + prop_bound_member(instance.ordinal, binding.name) + " = false;");
     }
 }
 
