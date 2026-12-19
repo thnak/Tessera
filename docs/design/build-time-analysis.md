@@ -450,6 +450,52 @@ remain, all in the allow list, 40 compiles in total. The CPU saved is not re-mea
 yet; the estimate from the log above is about 12,500 CPU seconds, roughly 40% of the compile time
 left after 427c956. Re-measure with the owner's `.ninja_log` after the next cold build.
 
+## Phase D: generated-component PCH (issue #1893)
+
+Issue #1893 asks where the compile cost of generated user code goes. Baseline on the gallery, Clang 21
+`-O3`, Linux x86-64, 28 cores, from scratch with the compiler cache disabled:
+
+| Measurement | Value |
+|---|---|
+| `WaveCPage.tsx` → `WaveCPage.g.hpp` | 411 → 5,878 lines |
+| Generated headers (`*.g.hpp`, 190 files) | 183,448 lines |
+| The 190 generated page TUs | 1,570 s CPU / 62.3 s wall |
+| `WaveCPage.cpp` alone | 28.5 s, 0.7 MB object |
+| All 190 objects | 15.3 MB |
+| `gallery` binary | 19.3 MB |
+| `WaveCPage.cpp` trace | frontend 12.3 s (41%) / backend 17.7 s (59%); `ModuleInlinerWrapperPass` 13.5 s |
+| Empty TU including only `WaveCPage.hpp` | 7.5 s (std 1.7 s, framework 2.9 s, 20 sibling bases about 3 s) |
+
+Emptying single generated functions in a copy of the header measured `build` 2.4 s, `apply_props` 2.0 s,
+`apply_state` 1.0 s and `snapshot_state` 0.8 s (all four together 5.1 s, -18%); the rest is the include
+floor plus instantiating the component. With an average cost of 8.3 s per page TU and a 7.5 s floor,
+the shared include set — not any one function — is the broad lever for typical components.
+
+The product change is `tessera_precompile_component_headers(<target>)`
+([`cmake/PrecompileStdHeaders.cmake`](../../cmake/PrecompileStdHeaders.cmake), header
+[`cmake/tessera_component_pch.hpp`](../../cmake/tessera_component_pch.hpp), option
+`TESSERA_PRECOMPILE_COMPONENT_HEADERS`, default ON). It precompiles the framework and standard headers
+every generated base includes, once per target, and the gallery's `gallery_pages` opts in.
+
+| Measurement | No PCH | Component PCH |
+|---|---|---|
+| 190 generated page TUs, CPU | 1,570 s | **593 s (-62%)** |
+| 190 generated page TUs, wall | 62.3 s | **40.5 s (-35%)** |
+| `WaveCPage.cpp` | 28.3 s | 26.5 s |
+| Typical component (`PinInput.cpp`) | 5.9 s | 3.9 s (-34%) |
+| PCH build | — | 2.9 s |
+
+Deliberately per target and never shared with `REUSE_FROM`: the header pulls project headers, which
+read project macros, so the std PCH's flag-identity filter would be wrong. Precompiling the set costs
+one extra compile and is paid back by the second TU. Every header in the set is already included by
+every generated page TU, so an edit to one of them rebuilds the same files as before; the tree-wide
+project-header tier that Phase C dropped is still dropped.
+
+Two portability findings from building the same tree with Clang: `emit_common.cpp` used `std::find`
+without `<algorithm>` (now included), and Clang reports `-Wreturn-stack-address` in generated
+`PinInput.g.hpp` where GCC stays silent; the gallery is built with GCC, so the warning has not been
+fixed yet and is worth a codegen investigation.
+
 ## Ranked recommendation
 
 Percentages are of 3506 s compile CPU. "Measured" marks Phase B numbers; the rest are still expectations.

@@ -413,6 +413,9 @@ target_include_directories(gallery_pages PUBLIC ${_gallery_gen})
 target_link_libraries(gallery_pages PUBLIC tessera_style_stylesheet tessera_scene tessera_behavior tessera_text_edit tessera_animation
     tessera_virtual tessera_appfw_core)
 target_compile_features(gallery_pages PUBLIC cxx_std_23)
+# Issue #1893: every generated base carries the same framework and standard include set, so a
+# per-target precompiled header removes its parse from all but the first of the ~190 page TUs.
+tessera_precompile_component_headers(gallery_pages)
 
 add_executable(gallery main.cpp golden.cpp golden.hpp)
 target_link_libraries(gallery PRIVATE gallery_pages gallery_resources)
