@@ -69,9 +69,9 @@ def is_std(name: str) -> bool:
     return "." not in name and "/" not in name
 
 
-def scan_files(root: Path) -> list[Path]:
+def scan_files(root: Path, scan_dirs: tuple[str, ...] = SCAN_DIRS) -> list[Path]:
     out: list[Path] = []
-    for d in SCAN_DIRS:
+    for d in scan_dirs:
         base = root / d
         if not base.is_dir():
             continue
@@ -104,6 +104,7 @@ def include_roots(root: Path, headers: list[str]) -> list[str]:
                 roots.add("/".join(parts[: i + 1]))
     roots.add("tests")
     roots.add("tools")
+    roots.add("samples")
     # Longest first is irrelevant for correctness (first hit wins) but keeps results stable.
     return sorted(roots, key=lambda r: (r.count("/"), r))
 
@@ -129,8 +130,8 @@ class Graph:
         return i
 
 
-def build_graph(root: Path) -> Graph:
-    files = scan_files(root)
+def build_graph(root: Path, scan_dirs: tuple[str, ...] = SCAN_DIRS) -> Graph:
+    files = scan_files(root, scan_dirs)
     rels = [p.relative_to(root).as_posix() for p in files]
     header_set = {r for r in rels if r.endswith(HEADER_EXTS)}
     roots = include_roots(root, sorted(header_set))
