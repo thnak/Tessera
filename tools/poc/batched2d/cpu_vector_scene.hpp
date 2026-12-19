@@ -14,7 +14,6 @@
 #include "tessera/ui/assets/asset_bundle.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/computed/computed_style.hpp"
 
 #include <cstdint>
 #include <iostream>

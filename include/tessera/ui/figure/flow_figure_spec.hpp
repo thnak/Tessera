@@ -3,7 +3,7 @@
 #pragma once
 
 #include "tessera/rendering/path/path_model.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/animation/easing.hpp"
 #include "tessera/ui/animation/timeline.hpp"
 

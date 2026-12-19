@@ -4,7 +4,7 @@
 
 #include "tessera/detail/copy_ptr.hpp"
 #include "tessera/rendering/path/path_model.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/paint/paint_cache_signature.hpp"
 #include "tessera/ui/paint/paint_ops.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"

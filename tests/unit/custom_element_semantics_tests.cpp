@@ -13,7 +13,7 @@
 #include "tessera/element/custom_element.hpp"
 #include "tessera/element/manifest.hpp"
 #include "tessera/element/property_bag.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/perf_counters.hpp"
 
 #include <cstdint>

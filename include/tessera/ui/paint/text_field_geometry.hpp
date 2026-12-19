@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"

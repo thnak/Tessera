@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/animation/motion_path.hpp"
 #include "tessera/ui/animation/timeline_player.hpp"
 #include "tessera/ui/frame/tick_host.hpp"

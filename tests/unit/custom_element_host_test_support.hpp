@@ -17,7 +17,7 @@
 #include "tessera/element/registry.hpp"
 #include "tessera/element/snapshot.hpp"
 #include "tessera/element/testing/fake_context.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 
 #include <cmath>
 #include <cstdint>

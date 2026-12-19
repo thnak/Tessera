@@ -14,7 +14,7 @@
 #pragma once
 
 #include "tessera/rendering/rhi/device.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 
 #include <cstdint>
 

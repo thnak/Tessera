@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/rendering/gpu/clip_shapes.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/scene/node_clip.hpp"
 
 namespace tessera::ui {

@@ -158,7 +158,11 @@ inline constexpr std::uint32_t kRhiVersionMajor = 1;
 // `ResourceState`, `ResourceStateTransition` (resource_state.hpp) and the defaulted
 // `CommandList::transition_resources` batch. Empty batches are a no-op and the default throws for
 // a non-empty batch; Vulkan, D3D12, WebGPU, Metal and null lower or record the states.
-inline constexpr std::uint32_t kRhiVersionMinor = 31;
+// 1.32 (2026-12-19): header-only split, no declaration, layout or enumerator change:
+// `Extent2D`, `Offset2D`, `Rect`, `Color`, `Scissor`, `Viewport` and `Mat3` move to
+// `rhi/geometry.hpp` (`types.hpp` includes it), so layout, paint and chart headers that read only
+// geometry stop depending on the descriptor surface (build-time analysis, header reach).
+inline constexpr std::uint32_t kRhiVersionMinor = 32;
 inline constexpr std::uint32_t kRhiVersion = (kRhiVersionMajor << 16) | kRhiVersionMinor;
 
 } // namespace tessera::rendering::rhi

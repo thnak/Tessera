@@ -15,7 +15,7 @@
 #include "tessera/element/registry.hpp"
 #include "tessera/element/scene/element_scene_host.hpp"
 #include "tessera/element/testing/fake_context.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/dirty.hpp"
 #include "tessera/ui/scene/element_kind.hpp"
 #include "tessera/ui/scene/node.hpp"

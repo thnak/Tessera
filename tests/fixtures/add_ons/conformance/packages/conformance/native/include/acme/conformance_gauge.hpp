@@ -10,7 +10,7 @@
 #include "tessera/element/event.hpp"
 #include "tessera/element/manifest.hpp"
 #include "tessera/element/snapshot.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/boundary/error.hpp"
 
 #include <expected>

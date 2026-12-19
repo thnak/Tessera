@@ -557,6 +557,14 @@ heavy includes (`<map>` from `computed_style.hpp`, 1,060-TU reach; `<cmath>` fro
 2,549 s) because the same TUs reach those headers by other paths; the removal is kept as
 include-what-you-use cleanup, not as a build-time win.
 
+The two widest project headers were split as well, and were also neutral: `rhi/types.hpp` into a
+light `rhi/geometry.hpp` (the extent/rect/colour/scissor/viewport/transform vocabulary, with 99 of
+138 direct includers switched to it) and `computed_style.hpp` dropped from the six translation
+units that only used its transitive includes. Both measured 108.6-108.8 s wall and 2,548-2,550 s CPU
+against the 108.6 s / 2,547 s baseline. They are kept for reach (a `rhi/types.hpp` edit no longer
+rebuilds the UI headers that only need geometry) and for header organisation; the cold-build cost is
+the long tail, as the profile says.
+
 Two portability findings from building the same tree with Clang: `emit_common.cpp` used `std::find`
 without `<algorithm>` (now included), and Clang reports `-Wreturn-stack-address` in generated
 `PinInput.g.hpp` where GCC stays silent; the gallery is built with GCC, so the warning has not been

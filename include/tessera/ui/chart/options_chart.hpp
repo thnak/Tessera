@@ -37,7 +37,7 @@
 #pragma once
 
 #include "tessera/rendering/path/path_rasterizer.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/chart/chart_axis.hpp"
 #include "tessera/ui/chart/chart_axis_tween.hpp"
 #include "tessera/ui/chart/chart_bar_layout.hpp"

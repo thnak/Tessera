@@ -6,7 +6,7 @@
 // given size goes relative to an anchor, flipped and shifted to stay inside the safe viewport. A
 // pure function over plain rectangles: no scene, no allocation.
 
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 
 #include <cstdint>

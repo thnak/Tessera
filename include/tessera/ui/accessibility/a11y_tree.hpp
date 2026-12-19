@@ -4,7 +4,7 @@
 
 #include "tessera/detail/cache_line.hpp"
 #include "tessera/detail/copy_ptr.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
 

@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 
 #include <algorithm>
 #include <array>

@@ -46,7 +46,7 @@
 #include "tessera/element/property_bag.hpp"
 #include "tessera/element/registry.hpp"
 #include "tessera/element/snapshot.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/boundary/error.hpp"
 
 namespace tessera::diagnostics {

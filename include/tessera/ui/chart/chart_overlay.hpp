@@ -18,7 +18,7 @@
 #pragma once
 
 #include "tessera/rendering/path/path_model.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/chart/chart_overlay_model.hpp"
 #include "tessera/ui/chart/chart_text_layout.hpp"
 #include "tessera/ui/chart/options_chart.hpp"

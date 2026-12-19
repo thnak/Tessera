@@ -14,7 +14,7 @@
 #include "tessera/diagnostics/memory.hpp"
 #include "tessera/diagnostics/metrics.hpp"
 #include "tessera/hal/window.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/runtime/config.hpp"
 #include "tessera/runtime/diagnostics.hpp"
 #include "tessera/ui/accessibility/snapshot_provider.hpp"

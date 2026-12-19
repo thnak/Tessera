@@ -14,7 +14,7 @@
 #include "tessera/element/property_bag.hpp"
 #include "tessera/element/registry.hpp"
 #include "tessera/element/scene/element_scene_host.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"

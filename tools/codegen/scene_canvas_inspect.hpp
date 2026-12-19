@@ -3,7 +3,7 @@
 #pragma once
 
 #include "scene_override.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/properties/cascade.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"

@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/paint/image_load.hpp"
 #include "tessera/ui/paint/image_source.hpp"
 #include "tessera/ui/paint/remote_image.hpp"

@@ -19,7 +19,7 @@
 #pragma once
 
 #include "tessera/rendering/path/path_model.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/chart/chart_shape.hpp"
 #include "tessera/ui/chart/chart_text.hpp"
 

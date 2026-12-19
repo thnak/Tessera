@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 
 // The pure geometry behind `useMenuAim` (issue #1890, docs/specs/use-menu-aim-v1.md): a dynamic
 // triangle from the pointer sample that opened a panel to the two near corners of that panel, and a

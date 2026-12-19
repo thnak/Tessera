@@ -163,6 +163,8 @@ Target additions:
 
 ## 4. Descriptors
 
+Header layout (RHI 1.32): geometry types live in `rhi/geometry.hpp`; `types.hpp` includes it and holds the enums and descriptors below. Geometry-only consumers include the light header; no declaration, layout or enumerator changed.
+
 B1 fields:
 
 | Desc | Fields |

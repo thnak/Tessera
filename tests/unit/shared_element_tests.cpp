@@ -2,7 +2,7 @@
 
 // ADR-139 / element-transitions-v1 sections 4, 6: shared-element capture, pairing and policy.
 
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/shared_element.hpp"
 #include "tessera/ui/animation/style_bridge.hpp"

@@ -14,7 +14,7 @@
 
 #pragma once
 
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/chart/chart_options.hpp"
 #include "tessera/ui/chart/options_chart.hpp"
 

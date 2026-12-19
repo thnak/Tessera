@@ -6,7 +6,7 @@
 #include "tessera/detail/text_util.hpp"
 #include "tessera/foundation/value/parse_counters.hpp"
 #include "tessera/foundation/value/transform_types.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/style/values/transform_parse.hpp"
 
 #include <algorithm>

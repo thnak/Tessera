@@ -3,7 +3,7 @@
 #pragma once
 
 #include "tessera/rendering/gpu/blend_mode.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/scene/node_clip.hpp"
 #include "tessera/ui/scene/node_types.hpp"
 

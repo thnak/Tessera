@@ -31,7 +31,7 @@
 
 #pragma once
 
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/chart/chart_geometry.hpp"
 #include "tessera/ui/chart/chart_series.hpp"
 

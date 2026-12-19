@@ -3,7 +3,7 @@
 #pragma once
 
 #include "tessera/rendering/gpu/clip_records.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 
 #include <algorithm>
 #include <cmath>

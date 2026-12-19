@@ -29,10 +29,11 @@
 
 #include "node_lookup.hpp"
 #include "static_selection_scope.hpp"
+#include "tessera/foundation/value/property_id.hpp"
+#include "tessera/foundation/value/style_value.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
-#include "tessera/ui/style/computed/computed_style.hpp"
 
 #include <algorithm>
 #include <cctype>

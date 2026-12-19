@@ -14,7 +14,7 @@
 // these cases pin that resolution path as well as the stepped-clock sampling.
 
 #include "tessera/app/host.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/testing/err_stream.hpp"

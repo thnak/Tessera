@@ -34,7 +34,7 @@
     "include/tessera/rendering/rhi/swapchain.hpp": 873,
     "include/tessera/rendering/rhi/texture_region.hpp": 872,
     "include/tessera/rendering/rhi/timestamp.hpp": 872,
-    "include/tessera/rendering/rhi/types.hpp": 1802,
+    "include/tessera/rendering/rhi/types.hpp": 1399,
     "include/tessera/rendering/rhi/version.hpp": 873,
     "include/tessera/runtime/clock.hpp": 675,
     "include/tessera/testing/err_stream.hpp": 1779,

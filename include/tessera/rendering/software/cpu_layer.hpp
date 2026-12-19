@@ -4,7 +4,7 @@
 
 #include "tessera/rendering/gpu/layer_filter.hpp"
 #include "tessera/rendering/gpu/mask_composite.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/rendering/software/cpu_canvas.hpp"
 
 namespace tessera::rendering::software {

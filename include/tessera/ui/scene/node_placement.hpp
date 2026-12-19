@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 
 // How a scene node sits among its siblings beyond its box: the local transform that acts around the
 // box origin (animation, rotation, scale) and the stacking index (CSS `z-index`, `auto` = 0)

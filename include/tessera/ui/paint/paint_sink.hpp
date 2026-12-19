@@ -5,7 +5,7 @@
 #include "tessera/rendering/gpu/blend_mode.hpp"
 #include "tessera/rendering/gpu/layer_filter.hpp"
 #include "tessera/rendering/gpu/mask_composite.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/paint/image_draw.hpp"
 #include "tessera/ui/paint/layer_retention.hpp"
 #include "tessera/ui/paint/path_draw.hpp"

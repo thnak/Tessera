@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 
 namespace tessera::rendering::rhi {
 class Texture;

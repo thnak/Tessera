@@ -4,7 +4,7 @@
 
 #include "tessera/foundation/value/background_layers.hpp"
 #include "tessera/foundation/value/layer_geometry.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 

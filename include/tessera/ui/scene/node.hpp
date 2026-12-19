@@ -3,7 +3,7 @@
 #pragma once
 
 #include "tessera/detail/cache_line.hpp"
-#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/dirty.hpp"
 #include "tessera/ui/scene/child_list.hpp"
 #include "tessera/ui/scene/event_type.hpp"

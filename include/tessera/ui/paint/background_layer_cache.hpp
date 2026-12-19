@@ -3,7 +3,6 @@
 #pragma once
 
 #include "tessera/foundation/value/background_layers.hpp"
-#include "tessera/ui/style/computed/computed_style.hpp"
 
 #include <cstddef>
 #include <cstdint>
