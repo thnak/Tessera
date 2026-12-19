@@ -13,6 +13,7 @@
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/selector.hpp"
 #include "tessera/ui/style/style_environment.hpp"
+#include "tessera/ui/style/value_fwd.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -21,8 +22,6 @@
 #include <vector>
 
 namespace tessera::ui::style {
-
-struct TypedTables;
 
 // The media-independent stage of stylesheet compilation (ADR-048 decision 2). Prepare parses
 // selectors, expands shorthands, parses at-rule blocks, evaluates `@supports` and fixes layer and
@@ -88,7 +87,7 @@ struct PreparedItem {
 // The sheet's typed tables behind one pointer, so this header does not include the colour and
 // aggregate value types the tables hold by value. Always non-null except after a move; copying
 // copies the tables, exactly as the by-value member it replaces did. The special members are in
-// `prepared_stylesheet.cpp`, where `TypedTables` is complete.
+// `typed_tables_box.cpp`, where `TypedTables` is complete.
 class TypedTablesBox {
 public:
     TypedTablesBox();

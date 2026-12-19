@@ -14,21 +14,6 @@
 
 namespace tessera::ui::style {
 
-TypedTablesBox::TypedTablesBox()
-    : tables_(std::make_unique<TypedTables>()) {}
-TypedTablesBox::~TypedTablesBox() = default;
-TypedTablesBox::TypedTablesBox(const TypedTablesBox& other)
-    : tables_(std::make_unique<TypedTables>(*other.tables_)) {}
-TypedTablesBox::TypedTablesBox(TypedTablesBox&& other) noexcept = default;
-
-TypedTablesBox& TypedTablesBox::operator=(const TypedTablesBox& other) {
-    if (this != &other) {
-        tables_ = std::make_unique<TypedTables>(*other.tables_);
-    }
-    return *this;
-}
-TypedTablesBox& TypedTablesBox::operator=(TypedTablesBox&& other) noexcept = default;
-
 using tessera::detail::lower;
 namespace {
 

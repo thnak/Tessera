@@ -5,6 +5,7 @@
 #include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/style_value.hpp"
 #include "tessera/ui/style/typed_value.hpp"
+#include "tessera/ui/style/value_fwd.hpp"
 
 #include <array>
 #include <atomic>
@@ -14,8 +15,6 @@
 #include <string_view>
 
 namespace tessera::ui::style {
-
-struct TypedTables;
 
 // The registry's initial values, shared by every computed style it computes (issue #735, slices E
 // and F).

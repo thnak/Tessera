@@ -12,6 +12,7 @@
 #include "tessera/ui/style/style_value.hpp"
 #include "tessera/ui/style/typed_theme_tokens.hpp"
 #include "tessera/ui/style/typed_value.hpp"
+#include "tessera/ui/style/value_fwd.hpp"
 
 #include <atomic>
 #include <cstddef>
@@ -25,11 +26,6 @@
 #include <utility>
 #include <vector>
 namespace tessera::ui::style {
-
-struct AggregateValue;
-struct ColorRgba;
-struct SampledPaintValues;
-struct TypedTables;
 
 // A recognised declaration that cannot be honoured is never silent (stylesheet-v1 section 10).
 enum class StyleDiagnosticKind : std::uint8_t {

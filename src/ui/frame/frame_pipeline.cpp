@@ -35,9 +35,8 @@ using detail::moved_less_than;
 using detail::painted_world;
 using detail::transformed_aabb;
 
-// `interaction_style_thunk` and `kNoKeyframes` moved to frame_style_sync.cpp with the sync half of
-// the pipeline (issue #735, slice B). They are not needed here, and GCC rejects an unused
-// file-local function under -Werror.
+// `interaction_style_thunk` and `kNoKeyframes` moved to frame_style_sync.cpp (issue #735, slice B);
+// they are not needed here, and GCC rejects an unused file-local function under -Werror.
 
 bool sample_has_reach(const PaintSample& sample) {
     const auto any = [](const auto& values) {

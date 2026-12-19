@@ -23,6 +23,7 @@ add_library(tessera_style STATIC
     # canonical text/parse helpers, so they cannot live in `tessera_scene`.
     inline_style_setters.cpp
     aggregate_table.cpp
+    typed_tables_box.cpp
     aggregate_values.cpp
     clip_path_values.cpp
     shadow_values.cpp
