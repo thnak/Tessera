@@ -554,14 +554,14 @@ include reach: a `rhi/types.hpp` edit now rebuilds 1,399 TUs instead of 1,802.
 GCC 15 and Clang 21 on the same from-source framework build (PCH on, cache off, 28 cores): **GCC
 108.6 s wall / 2,549 s CPU, Clang 80.7 s / 1,875 s — 26% less**. GCC's `-ftime-report` on
 `binding_lowering.cpp` puts 71% of its 5.36 s in callgraph expansion (RTL codegen) against 3.07 s for
-Clang, and parsing is only 14%, so headers are not the compiler-stack lever. GCC `-O2`/`-O1` save
-8%/40% but trade compiler runtime; Clang's save 7-9%. The Clang- and GCC-built `tessera_codegen`
-produced byte-identical output for a 183-file workload at the same 0.18 s; the `dev-clang` and
-`release-clang` presets make Clang a one-line choice while GCC stays the default lane.
+Clang, and parsing is only 14%, so headers are not the compiler-stack lever. The Clang- and GCC-built
+`tessera_codegen` produced byte-identical output for a 183-file workload at the same 0.18 s; the
+gating Linux lane now builds with `ci-clang`, and `dev-clang`/`release-clang` keep Clang one line away.
 
-Two portability findings from the Clang build: `emit_common.cpp` used `std::find` without
-`<algorithm>` (fixed), and Clang reports `-Wreturn-stack-address` in generated `PinInput.g.hpp` where
-GCC stays silent; the gallery is GCC-built, so this is an open codegen investigation.
+Two Clang portability findings: `emit_common.cpp` used `std::find` without `<algorithm>` (fixed), and
+`PinInput.g.hpp` tripped `-Wreturn-stack-address` (fixed: a hoisted conditional now returns by value
+because one branch can own a `std::string`). Clang also rejects the shared std PCH in `harfbuzz.cc`,
+which compiles itself with `-fno-exceptions`; that target now opts out with `TESSERA_NO_STD_PCH`.
 
 ### Compiler-stack build choices: out-of-line destructors and `-O2`
 

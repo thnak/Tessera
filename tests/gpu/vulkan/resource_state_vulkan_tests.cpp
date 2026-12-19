@@ -102,7 +102,7 @@ int main() {
         };
         commands->transition_resources(after);
         commands->submit();
-        commands->wait(1000);
+        ok = expect(commands->wait(1000), "the transition batch completes") && ok;
     }
     // Empty and before == after batches are accepted no-ops.
     {
@@ -114,7 +114,7 @@ int main() {
         };
         commands->transition_resources(same);
         commands->submit();
-        commands->wait(1000);
+        ok = expect(commands->wait(1000), "the transition batch completes") && ok;
     }
     // Refusals throw before recording and leave the list usable.
     {
@@ -141,7 +141,7 @@ int main() {
              ok;
         commands->end_render_pass();
         commands->submit();
-        commands->wait(1000);
+        ok = expect(commands->wait(1000), "the transition batch completes") && ok;
     }
 
     device->wait_idle();

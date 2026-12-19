@@ -244,6 +244,11 @@ if (TARGET harfbuzz)
     else()
         target_compile_options(harfbuzz PRIVATE -w)
     endif()
+    # harfbuzz.cc adds -fno-exceptions/-fno-rtti/-std=c++11 at source level, which the shared std
+    # PCH grouping cannot see; Clang rejects a PCH built with exceptions under -fno-exceptions
+    # ("exception handling was enabled in precompiled file ... but is currently disabled"). One
+    # giant third-party TU gains little from a PCH anyway.
+    set_property(TARGET harfbuzz PROPERTY TESSERA_NO_STD_PCH TRUE)
 
     add_library(tessera_harfbuzz INTERFACE)
     target_link_libraries(tessera_harfbuzz INTERFACE harfbuzz)

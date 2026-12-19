@@ -74,6 +74,16 @@
       }
     },
     {
+      "name": "ci-clang",
+      "inherits": "ci",
+      "displayName": "CI Release (Clang)",
+      "description": "The gating Linux CI lane: the ci preset with Clang, which measured 26% less framework build CPU than GCC on the compiler-heavy tree (build-time-analysis, toolchain section).",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++"
+      }
+    },
+    {
       "name": "minimal",
       "inherits": "release",
       "displayName": "Minimal portable (no SIMD tiers, no GPU backend)",
@@ -252,6 +262,10 @@
       "configurePreset": "ci"
     },
     {
+      "name": "ci-clang",
+      "configurePreset": "ci-clang"
+    },
+    {
       "name": "minimal",
       "configurePreset": "minimal"
     },
@@ -322,6 +336,13 @@
     {
       "name": "ci",
       "configurePreset": "ci",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "ci-clang",
+      "configurePreset": "ci-clang",
       "output": {
         "outputOnFailure": true
       }

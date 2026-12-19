@@ -47,7 +47,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y mold \
-            cmake ninja-build libvulkan-dev vulkan-tools \
+            cmake ninja-build clang libvulkan-dev vulkan-tools \
             mesa-vulkan-drivers vulkan-validationlayers \
             glslc glslang-tools libx11-dev xvfb xauth x11-utils libcurl4-openssl-dev \
             gdb
@@ -65,19 +65,21 @@ jobs:
 
       - uses: ./.github/actions/ccache
         with:
-          name: linux
+          # A separate stream: a GCC-populated cache is useless to Clang (entries are keyed by a
+          # compiler hash) and only evicts Clang objects.
+          name: linux-clang
 
       - name: Configure
-        run: cmake --preset ci -DTESSERA_WARNINGS_AS_ERRORS=ON -DTESSERA_ENABLE_THORVG=ON -DTESSERA_NET_LOOPBACK_TESTS=ON
+        run: cmake --preset ci-clang -DTESSERA_WARNINGS_AS_ERRORS=ON -DTESSERA_ENABLE_THORVG=ON -DTESSERA_NET_LOOPBACK_TESTS=ON
 
       # Each first-party source is compiled by one target: a test that re-lists another target's
       # sources instead of linking it fails here, before it costs a build (build-time-analysis.md,
       # "Duplicate compilation"). Reads compile_commands.json, so it needs no build.
       - name: No source compiled by two targets
-        run: python3 scripts/check_duplicate_sources.py build/ci
+        run: python3 scripts/check_duplicate_sources.py build/ci-clang
 
       - name: Build
-        run: cmake --build --preset ci
+        run: cmake --build --preset ci-clang
 
       # Issue #1224 item 2: the samples' hand-kept OUTPUT lists must match what
       # tessera_codegen --list-outputs reports. The full build above already
@@ -86,17 +88,17 @@ jobs:
       - name: Sample output lists match --list-outputs (#1224)
         run: |
           python3 -B scripts/check_sample_outputs.py \
-            --codegen build/ci/src/compiler/codegen/tessera_codegen
+            --codegen build/ci-clang/src/compiler/codegen/tessera_codegen
 
       - name: ccache summary and save
         if: always()
         uses: ./.github/actions/ccache-finish
         with:
-          name: linux
+          name: linux-clang
 
       - name: Check static C++ runtime (ADR-012)
         run: |
-          if ldd build/ci/tools/poc/vulkan_offscreen/vulkan_offscreen_poc \
+          if ldd build/ci-clang/tools/poc/vulkan_offscreen/vulkan_offscreen_poc \
               | grep -E 'libstdc\+\+|libgcc_s'; then
             echo "unexpected dynamic C++ runtime; static linking is required"
             exit 1
@@ -105,9 +107,9 @@ jobs:
       - name: Static-link allowlist (ADR-012, Linux)
         run: |
           python3 -B scripts/check_static_link.py --os linux \
-            --binary build/ci/tools/poc/vulkan_offscreen/vulkan_offscreen_poc \
-            --binary build/ci/tools/poc/batched2d/batched2d_poc \
-            --binary build/ci/tests/unit/add_on_conformance/add_on_conformance_tests
+            --binary build/ci-clang/tools/poc/vulkan_offscreen/vulkan_offscreen_poc \
+            --binary build/ci-clang/tools/poc/batched2d/batched2d_poc \
+            --binary build/ci-clang/tests/unit/add_on_conformance/add_on_conformance_tests
 
       - name: Tests (null + lavapipe + validation)
         run: |
@@ -117,11 +119,11 @@ jobs:
           Xvfb :99 -screen 0 1280x1024x24 -ac &
           sleep 1
           # --output-junit gets an ABSOLUTE path: `ctest --preset` resolves a relative path against
-          # the preset's test directory, so `build/ci/x.xml` lands in `build/ci/build/ci/x.xml`.
+          # the preset's test directory, so `build/ci-clang/x.xml` lands in `build/ci-clang/build/ci-clang/x.xml`.
           # The report feeds the release-suite gate below, which is what turns "the run exited 0"
           # into "the validation and golden suites actually ran".
-          junit="$PWD/build/ci/release-junit.xml"
-          DISPLAY=:99 ctest --preset ci --output-on-failure \
+          junit="$PWD/build/ci-clang/release-junit.xml"
+          DISPLAY=:99 ctest --preset ci-clang --output-on-failure \
             --output-junit "$junit" 2>&1 | tee "$RUNNER_TEMP/release-tests.log"
 
       # Issue #199: a Release build must run the validation layer and the golden suites, and must
@@ -141,7 +143,7 @@ jobs:
         run: |
           python3 -B scripts/check_release_suites.py \
             --lane linux \
-            --junit "$PWD/build/ci/release-junit.xml" \
+            --junit "$PWD/build/ci-clang/release-junit.xml" \
             --log "$RUNNER_TEMP/release-tests.log" \
             --require batched2d_vulkan_validation \
             --require batched2d_on_demand \
@@ -171,7 +173,7 @@ jobs:
           artifacts="$RUNNER_TEMP/release-artifacts"
           mkdir -p "$artifacts"
           # Every PNG a golden wrote (frame, diff, updated baseline candidate) plus the reports.
-          find build/ci -type f \( -name '*.png' -o -name '*junit*.xml' -o -name '*report*.json' \) \
+          find build/ci-clang -type f \( -name '*.png' -o -name '*junit*.xml' -o -name '*report*.json' \) \
             -exec cp --parents {} "$artifacts/" \; 2>/dev/null || true
           cp "$RUNNER_TEMP/release-tests.log" "$artifacts/" 2>/dev/null || true
           echo "collected $(find "$artifacts" -type f | wc -l) file(s)"
@@ -191,13 +193,13 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: gallery-golden-artifacts
-          path: build/ci/samples/gallery/golden-artifacts
+          path: build/ci-clang/samples/gallery/golden-artifacts
           if-no-files-found: ignore
           retention-days: 14
 
       - name: Vulkan offscreen PoC (lavapipe)
         run: |
-          ./build/ci/tools/poc/vulkan_offscreen/vulkan_offscreen_poc \
+          ./build/ci-clang/tools/poc/vulkan_offscreen/vulkan_offscreen_poc \
             --out offscreen.png --no-validation
 
       - name: Upload offscreen PNG
