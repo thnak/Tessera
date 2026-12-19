@@ -1,0 +1,9 @@
+# Targets allowed to link the `tessera_style` umbrella (scripts/check_style_consumers.py).
+# Everything else links the tessera_style_<area> libraries it uses.
+#
+# The Wasm lane is not covered by the Linux nm analysis that narrowed the native targets, so these
+# four keep the umbrella until a Wasm build can be measured.
+gallery_web
+tessera_scene_preview_wasm
+tessera_canvas_wasm
+tessera_theme_wasm

@@ -35,6 +35,8 @@ GATE_FILES = {
     "decisions": "check_decisions.py",
     "source-size": "check_source_size.py",
     "include-reach": "include_reach.py",
+    "style-layering": "check_style_layering.py",
+    "style-consumers": "check_style_consumers.py",
     "hot-path-strings": "check_hot_path_strings.py",
     "enum-size": "check_enum_size.py",
     "nodiscard": "check_nodiscard.py",

@@ -33,6 +33,10 @@ long tail of about 3000 ordinary TUs, which is where a broad change (PCH, fewer 
   by the `include-reach` gate of `scripts/gates.py`. `python scripts/include_reach.py --top 60` prints the worst
   headers, `--update` rewrites the budget. Tests: [`scripts/tests/test_include_reach.py`](../../scripts/tests/test_include_reach.py).
   The first diet it drove: [`header-reach-2026-12-19.md`](../architecture/implementation-log/header-reach-2026-12-19.md).
+- [`scripts/check_style_consumers.py`](../../scripts/check_style_consumers.py): the `style-consumers` gate; no target
+  links the `tessera_style` umbrella (allowlist: [`scripts/style_consumers_allow.txt`](../../scripts/style_consumers_allow.txt)),
+  so a style-area edit relinks only the executables that call that area. Numbers:
+  [`style-consumers-2026-12-19.md`](../architecture/implementation-log/style-consumers-2026-12-19.md).
 - [`scripts/trace_summary.py`](../../scripts/trace_summary.py): summarises clang `-ftime-trace` JSON (frontend vs
   backend, headers by self parse time, instantiations by self time, std::format / stream / map /
   function families, slowest optimised functions) without ClangBuildAnalyzer. Tests:

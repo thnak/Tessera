@@ -50,9 +50,27 @@ What lives where:
   attachment and capture.
 - **theme**: theme assets, the seed-to-token generator, contrast, theme sources, font packs.
 
-`tessera_style` is an `INTERFACE` target linking every area, so a consumer that wants "the style
-engine" still writes `tessera_style`; a consumer that needs one area (the tokenizer, colour math)
-may link that area alone.
+## Linking the areas
+
+`tessera_style` is an `INTERFACE` umbrella over all twelve areas. **Do not link it.** A target links
+the `tessera_style_<area>` libraries whose symbols it calls, at the highest area it needs (the area
+dependency table above supplies the lower ones): the tokenizer test links `tessera_css_tokenizer`,
+colour math `color`, the cascade `properties`, the stylesheet pipeline `stylesheet`, themes `theme`.
+Headers are not a link reason: every area carries the `include/` path.
+
+- Libraries link an area `PUBLIC` when their public headers expose it, else `PRIVATE`; both carry the
+  archive to the final executable.
+- Find what a target needs with `nm -u` over its objects against the area archives (the method of
+  [the consumers log entry](implementation-log/style-consumers-2026-12-19.md)); a missing area is an
+  undefined-symbol link error, an extra one only costs relinks.
+- [`scripts/check_style_consumers.py`](../../scripts/check_style_consumers.py) (the `style-consumers`
+  gate) fails a CMake target that links the umbrella, except the Wasm targets in
+  [`scripts/style_consumers_allow.txt`](../../scripts/style_consumers_allow.txt).
+- Effect, measured: a `theme` edit relinks 534 executables instead of 1185 and a `stylesheet` edit
+  326 fewer than before in the link closure; `values`, `color`, `selector` and `properties` edits
+  still reach about 1150 because `tessera_layout`, `tessera_paint` and `tessera_text` call into
+  `properties`. Roughly half of any style edit's relinks are codegen emitters and generated-code
+  tests downstream of `tessera_codegen`, not style consumers.
 
 ## Include conventions
 

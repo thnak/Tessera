@@ -16,3 +16,6 @@ to 2026-11-21). It is at its 600-line hard limit, so later days are split out he
 - [`style-areas-2026-12-19.md`](style-areas-2026-12-19.md) — `src/ui/style` split into twelve area folders
   and libraries (`core` to `theme`), the layering gate, the one symbol cycle found with `nm`, and the
   honest before/after rebuild numbers (reach and relinks do not change; consumers can now narrow).
+- [`style-consumers-2026-12-19.md`](style-consumers-2026-12-19.md) — every target links the style areas it
+  calls (found with `nm`), the `style-consumers` gate, the consumer matrix and the relink numbers
+  (theme edit 1185 to 534 executables; values/selector/colour/properties barely move, and why).
