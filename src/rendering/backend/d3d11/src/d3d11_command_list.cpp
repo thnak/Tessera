@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "d3d11_pipeline.hpp"
 #include "d3d11_resources.hpp"
 #include "d3d11_targets.hpp"
 #include "tessera/rendering/rhi/resource_state.hpp"
@@ -12,12 +13,14 @@
 namespace tessera::rendering::d3d11 {
 namespace {
 
-constexpr const char* kPipelineSlice =
-    " needs the pipeline slice of the D3D11 backend (ADR-150 slice 3)";
+// The dynamic constant buffer behind push constants (a block is at most 128 bytes).
+constexpr UINT kPushBufferBytes = 128;
 
-[[noreturn]] void not_yet(const char* what) {
-    throw std::runtime_error(std::string(what) + kPipelineSlice);
-}
+// Slots of the portable shader interface (cmake/TesseraShaderCross.cmake): records at t0, the
+// sampled image at t1, its sampler at s2, push constants at b0.
+constexpr UINT kStorageRegister = 0;
+constexpr UINT kTextureRegister = 1;
+constexpr UINT kSamplerRegister = 2;
 
 bool region_fits(const rhi::Scissor& region, rhi::Extent2D extent) {
     if (region.x < 0 || region.y < 0 || region.width == 0 || region.height == 0) {
@@ -63,6 +66,14 @@ public:
         const D3D11_VIEWPORT viewport{
             0, 0, static_cast<float>(extent.width), static_cast<float>(extent.height), 0, 1};
         device_.context()->RSSetViewports(1, &viewport);
+        apply_scissor(rhi::Scissor{0, 0, extent.width, extent.height});
+        if (bound_srv_ != nullptr && bound_srv_ == concrete.srv()) {
+            // D3D11 unbinds a view that is also an output; do it explicitly so the debug layer is
+            // quiet.
+            ID3D11ShaderResourceView* none[] = {nullptr};
+            device_.context()->PSSetShaderResources(kTextureRegister, 1, none);
+            bound_srv_ = nullptr;
+        }
         if (desc.load_op == rhi::LoadOp::Clear) {
             const float color[4] = {desc.clear_color.r, desc.clear_color.g, desc.clear_color.b,
                                     desc.clear_color.a};
@@ -83,32 +94,133 @@ public:
         in_pass_ = false;
     }
 
-    void bind_pipeline(const rhi::Pipeline&) override {
-        not_yet("bind_pipeline");
+    void bind_pipeline(const rhi::Pipeline& pipeline) override {
+        const auto& concrete = static_cast<const D3d11Pipeline&>(pipeline);
+        const auto guard = device_.lock();
+        ID3D11DeviceContext* context = device_.context();
+        context->IASetInputLayout(concrete.input_layout());
+        context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+        context->VSSetShader(concrete.vertex_shader(), nullptr, 0);
+        context->PSSetShader(concrete.pixel_shader(), nullptr, 0);
+        context->OMSetBlendState(concrete.blend_state(), nullptr, 0xFFFFFFFFU);
+        context->OMSetDepthStencilState(concrete.depth_state(), 0);
+        context->RSSetState(concrete.rasterizer_state());
+        if (push_buffer_ == nullptr) {
+            D3D11_BUFFER_DESC description{};
+            description.ByteWidth = kPushBufferBytes;
+            description.Usage = D3D11_USAGE_DYNAMIC;
+            description.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+            description.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+            check_hr(device_.d3d()->CreateBuffer(&description, nullptr, &push_buffer_),
+                     "CreateBuffer(push constants)");
+        }
+        ID3D11Buffer* constants[] = {push_buffer_.Get()};
+        context->VSSetConstantBuffers(0, 1, constants);
+        context->PSSetConstantBuffers(0, 1, constants);
+        pipeline_ = &concrete;
     }
-    void bind_vertex_buffer(const rhi::Buffer&) override {
-        not_yet("bind_vertex_buffer");
+
+    void bind_vertex_buffer(const rhi::Buffer& buffer) override {
+        const auto& concrete = static_cast<const D3d11Buffer&>(buffer);
+        if (concrete.usage() != rhi::BufferUsage::Vertex) {
+            throw std::invalid_argument("bind_vertex_buffer: the buffer is not a Vertex buffer");
+        }
+        vertex_buffer_ = &concrete;
     }
-    void bind_texture(std::uint32_t, const rhi::Texture&) override {
-        not_yet("bind_texture");
+
+    void bind_texture(std::uint32_t slot, const rhi::Texture& texture) override {
+        if (slot != 0) {
+            throw std::invalid_argument("bind_texture: only slot 0 exists on this backend");
+        }
+        const auto& concrete = static_cast<const D3d11Texture&>(texture);
+        bind_image(concrete.srv(), concrete.sampler());
     }
-    void bind_sampled_target(std::uint32_t, const rhi::RenderTarget&) override {
-        not_yet("bind_sampled_target");
+
+    void bind_storage_buffer(std::uint32_t slot, const rhi::Buffer& buffer) override {
+        // The RHI numbers descriptor sets: 0 is the sampled image, 1 the storage set (ADR-068).
+        if (slot != 1) {
+            throw std::invalid_argument("bind_storage_buffer: the storage set is slot 1");
+        }
+        const auto& concrete = static_cast<const D3d11Buffer&>(buffer);
+        if (concrete.usage() != rhi::BufferUsage::Storage || concrete.size() == 0) {
+            throw std::invalid_argument("bind_storage_buffer: needs a non-empty Storage buffer");
+        }
+        if (pipeline_ == nullptr || !pipeline_->declares_storage_buffer()) {
+            throw std::logic_error("bind_storage_buffer: the bound pipeline has no storage set");
+        }
+        const auto guard = device_.lock();
+        ID3D11ShaderResourceView* views[] = {concrete.srv()};
+        device_.context()->PSSetShaderResources(kStorageRegister, 1, views);
     }
-    void set_viewport(const rhi::Viewport&) override {
-        not_yet("set_viewport");
+
+    void bind_sampled_target(std::uint32_t slot, const rhi::RenderTarget& target) override {
+        if (in_pass_) {
+            throw std::logic_error("bind_sampled_target: render pass is still active");
+        }
+        if (slot != 0) {
+            throw std::invalid_argument("bind_sampled_target: only slot 0 exists on this backend");
+        }
+        if (target.presentable()) {
+            throw std::invalid_argument("bind_sampled_target: a swapchain image is not samplable");
+        }
+        const D3d11RenderTarget& concrete = as_target(target);
+        if (!concrete.has_content()) {
+            throw std::invalid_argument("bind_sampled_target: the target has no rendered content");
+        }
+        bind_image(concrete.srv(), concrete.sampler());
     }
-    void set_scissor(const rhi::Scissor&) override {
-        not_yet("set_scissor");
+
+    void set_viewport(const rhi::Viewport& viewport) override {
+        const D3D11_VIEWPORT value{viewport.x,      viewport.y,         viewport.width,
+                                   viewport.height, viewport.min_depth, viewport.max_depth};
+        const auto guard = device_.lock();
+        device_.context()->RSSetViewports(1, &value);
     }
-    void push_constants(const void*, std::size_t) override {
-        not_yet("push_constants");
+
+    void set_scissor(const rhi::Scissor& scissor) override {
+        const auto guard = device_.lock();
+        apply_scissor(scissor);
     }
-    void draw(std::uint32_t, std::uint32_t) override {
-        not_yet("draw");
+
+    void push_constants(const void* data, std::size_t size) override {
+        if (pipeline_ == nullptr) {
+            throw std::logic_error("push_constants: no pipeline is bound");
+        }
+        if (size > pipeline_->push_constant_size() || size > kPushBufferBytes) {
+            throw std::invalid_argument("push_constants: more bytes than the pipeline declares");
+        }
+        if (size == 0) {
+            return;
+        }
+        const auto guard = device_.lock();
+        D3D11_MAPPED_SUBRESOURCE mapped{};
+        check_hr(device_.context()->Map(push_buffer_.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped),
+                 "ID3D11DeviceContext::Map(push constants)");
+        std::memset(mapped.pData, 0, kPushBufferBytes);
+        std::memcpy(mapped.pData, data, size);
+        device_.context()->Unmap(push_buffer_.Get(), 0);
     }
+
+    void draw(std::uint32_t vertex_count, std::uint32_t first_vertex) override {
+        if (!in_pass_) {
+            throw std::logic_error("draw: no render pass is active");
+        }
+        if (pipeline_ == nullptr || (pipeline_->stride() != 0 && vertex_buffer_ == nullptr)) {
+            throw std::logic_error("draw: a pipeline and its vertex buffer must be bound");
+        }
+        const auto guard = device_.lock();
+        if (pipeline_->stride() != 0) {
+            ID3D11Buffer* buffers[] = {vertex_buffer_->gpu()};
+            const UINT stride = pipeline_->stride();
+            const UINT offset = 0;
+            device_.context()->IASetVertexBuffers(0, 1, buffers, &stride, &offset);
+        }
+        device_.context()->Draw(vertex_count, first_vertex);
+    }
+
     void blit_target(const rhi::RenderTarget&, const rhi::RenderTarget&, rhi::Filter) override {
-        not_yet("blit_target");
+        throw std::runtime_error("blit_target needs the swapchain slice of the D3D11 backend "
+                                 "(ADR-150 slice 4): a scaled copy is a draw, not a D3D11 command");
     }
 
     // Copies the target into `buffer` as tightly packed rows (the Vulkan/D3D12 readback contract).
@@ -270,8 +382,31 @@ public:
     }
 
 private:
+    // Locked by the caller.
+    void apply_scissor(const rhi::Scissor& scissor) {
+        const LONG left = scissor.x < 0 ? 0 : scissor.x;
+        const LONG top = scissor.y < 0 ? 0 : scissor.y;
+        const LONG right = scissor.x + static_cast<LONG>(scissor.width);
+        const LONG bottom = scissor.y + static_cast<LONG>(scissor.height);
+        const D3D11_RECT rect{left, top, right < left ? left : right, bottom < top ? top : bottom};
+        device_.context()->RSSetScissorRects(1, &rect);
+    }
+
+    void bind_image(ID3D11ShaderResourceView* view, ID3D11SamplerState* sampler) {
+        const auto guard = device_.lock();
+        ID3D11ShaderResourceView* views[] = {view};
+        ID3D11SamplerState* samplers[] = {sampler};
+        device_.context()->PSSetShaderResources(kTextureRegister, 1, views);
+        device_.context()->PSSetSamplers(kSamplerRegister, 1, samplers);
+        bound_srv_ = view;
+    }
+
     D3d11Device& device_;
     D3d11RenderTarget* pass_target_ = nullptr;
+    const D3d11Pipeline* pipeline_ = nullptr;
+    const D3d11Buffer* vertex_buffer_ = nullptr;
+    ID3D11ShaderResourceView* bound_srv_ = nullptr;
+    ComPtr<ID3D11Buffer> push_buffer_;
     ComPtr<ID3D11Query> query_;
     bool in_pass_ = false;
     bool submitted_ = false;

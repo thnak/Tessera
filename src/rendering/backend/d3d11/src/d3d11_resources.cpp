@@ -26,20 +26,78 @@ DXGI_FORMAT dxgi_format(rhi::TextureFormat format) {
     return DXGI_FORMAT_UNKNOWN;
 }
 
+ComPtr<ID3D11SamplerState> make_sampler(D3d11Device& device, rhi::Filter filter,
+                                        rhi::AddressMode address) {
+    D3D11_SAMPLER_DESC desc{};
+    desc.Filter = filter == rhi::Filter::Linear ? D3D11_FILTER_MIN_MAG_MIP_LINEAR
+                                                : D3D11_FILTER_MIN_MAG_MIP_POINT;
+    const D3D11_TEXTURE_ADDRESS_MODE mode = address == rhi::AddressMode::Repeat
+                                                ? D3D11_TEXTURE_ADDRESS_WRAP
+                                                : D3D11_TEXTURE_ADDRESS_CLAMP;
+    desc.AddressU = mode;
+    desc.AddressV = mode;
+    desc.AddressW = mode;
+    desc.ComparisonFunc = D3D11_COMPARISON_NEVER;
+    desc.MaxLOD = D3D11_FLOAT32_MAX;
+    ComPtr<ID3D11SamplerState> sampler;
+    check_hr(device.d3d()->CreateSamplerState(&desc, &sampler), "CreateSamplerState");
+    return sampler;
+}
+
 D3d11Buffer::D3d11Buffer(D3d11Device& device, const rhi::BufferDesc& desc)
     : device_(device),
-      size_(desc.size) {
+      size_(desc.size),
+      usage_(desc.usage) {
     if (desc.size == 0) {
         throw std::invalid_argument("create_buffer: size must be non-zero");
     }
-    D3D11_BUFFER_DESC description{};
-    description.ByteWidth = static_cast<UINT>(desc.size);
-    description.Usage = D3D11_USAGE_STAGING;
-    description.CPUAccessFlags = D3D11_CPU_ACCESS_READ | D3D11_CPU_ACCESS_WRITE;
     if (desc.size > 0x7FFFFFFFU) {
         throw std::invalid_argument("create_buffer: size exceeds the D3D11 buffer limit");
     }
+    const bool host_only =
+        desc.usage == rhi::BufferUsage::Staging || desc.usage == rhi::BufferUsage::Readback;
+    if (desc.usage == rhi::BufferUsage::Storage && desc.gpu_read_write) {
+        throw std::runtime_error(
+            "create_buffer: read/write storage buffers need compute, which "
+            "the D3D11 backend does not provide (supports_compute() is false)");
+    }
+    D3D11_BUFFER_DESC description{};
+    // Constant buffers are sized in 16-byte registers; raw views in 4-byte words.
+    description.ByteWidth = static_cast<UINT>((desc.size + 15U) & ~std::size_t{15U});
+    if (host_only) {
+        description.Usage = D3D11_USAGE_STAGING;
+        description.CPUAccessFlags = D3D11_CPU_ACCESS_READ | D3D11_CPU_ACCESS_WRITE;
+    } else {
+        description.Usage = D3D11_USAGE_DEFAULT;
+        switch (desc.usage) {
+        case rhi::BufferUsage::Vertex:
+            description.BindFlags = D3D11_BIND_VERTEX_BUFFER;
+            break;
+        case rhi::BufferUsage::Index:
+            description.BindFlags = D3D11_BIND_INDEX_BUFFER;
+            break;
+        case rhi::BufferUsage::Uniform:
+            description.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+            break;
+        case rhi::BufferUsage::Storage:
+            description.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+            description.MiscFlags = D3D11_RESOURCE_MISC_BUFFER_ALLOW_RAW_VIEWS;
+            break;
+        default:
+            break;
+        }
+        shadow_.assign(description.ByteWidth, 0);
+    }
     check_hr(device.d3d()->CreateBuffer(&description, nullptr, &buffer_), "CreateBuffer");
+    if (desc.usage == rhi::BufferUsage::Storage) {
+        D3D11_SHADER_RESOURCE_VIEW_DESC view{};
+        view.Format = DXGI_FORMAT_R32_TYPELESS;
+        view.ViewDimension = D3D11_SRV_DIMENSION_BUFFEREX;
+        view.BufferEx.NumElements = description.ByteWidth / 4;
+        view.BufferEx.Flags = D3D11_BUFFEREX_SRV_FLAG_RAW;
+        check_hr(device.d3d()->CreateShaderResourceView(buffer_.Get(), &view, &srv_),
+                 "CreateShaderResourceView(storage buffer)");
+    }
 }
 
 void D3d11Buffer::write(const void* data, std::size_t size, std::size_t offset) {
@@ -50,11 +108,26 @@ void D3d11Buffer::write(const void* data, std::size_t size, std::size_t offset) 
         return;
     }
     const auto guard = device_.lock();
-    D3D11_MAPPED_SUBRESOURCE mapped{};
-    check_hr(device_.context()->Map(buffer_.Get(), 0, D3D11_MAP_READ_WRITE, 0, &mapped),
-             "ID3D11DeviceContext::Map(buffer)");
-    std::memcpy(static_cast<std::uint8_t*>(mapped.pData) + offset, data, size);
-    device_.context()->Unmap(buffer_.Get(), 0);
+    if (shadow_.empty()) {
+        D3D11_MAPPED_SUBRESOURCE mapped{};
+        check_hr(device_.context()->Map(buffer_.Get(), 0, D3D11_MAP_READ_WRITE, 0, &mapped),
+                 "ID3D11DeviceContext::Map(buffer)");
+        std::memcpy(static_cast<std::uint8_t*>(mapped.pData) + offset, data, size);
+        device_.context()->Unmap(buffer_.Get(), 0);
+        return;
+    }
+    std::memcpy(shadow_.data() + offset, data, size);
+    if (usage_ == rhi::BufferUsage::Uniform) {
+        // A constant buffer cannot be partially updated on the 11_0 runtime: send it whole.
+        device_.context()->UpdateSubresource(buffer_.Get(), 0, nullptr, shadow_.data(), 0, 0);
+        return;
+    }
+    D3D11_BOX box{};
+    box.left = static_cast<UINT>(offset);
+    box.right = static_cast<UINT>(offset + size);
+    box.bottom = 1;
+    box.back = 1;
+    device_.context()->UpdateSubresource(buffer_.Get(), 0, &box, data, 0, 0);
 }
 
 void D3d11Buffer::read(void* data, std::size_t size, std::size_t offset) const {
@@ -62,6 +135,10 @@ void D3d11Buffer::read(void* data, std::size_t size, std::size_t offset) const {
         throw std::out_of_range("Buffer::read: range lies outside the buffer");
     }
     if (size == 0) {
+        return;
+    }
+    if (!shadow_.empty()) {
+        std::memcpy(data, shadow_.data() + offset, size);
         return;
     }
     const auto guard = device_.lock();
@@ -115,6 +192,9 @@ D3d11Texture::D3d11Texture(D3d11Device& device, const rhi::TextureDesc& desc)
     check_hr(device.d3d()->CreateTexture2D(&description,
                                            desc.pixels != nullptr ? &initial : nullptr, &texture_),
              "CreateTexture2D");
+    check_hr(device.d3d()->CreateShaderResourceView(texture_.Get(), nullptr, &srv_),
+             "CreateShaderResourceView");
+    sampler_ = make_sampler(device, desc.filter, desc.address);
 }
 
 void D3d11Texture::write(const void* data, std::size_t size) {

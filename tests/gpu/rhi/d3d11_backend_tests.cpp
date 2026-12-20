@@ -4,6 +4,7 @@
 // clears, copies and readback on the real
 // adapter (WARP counts). A host without a feature level 11_0 device prints a skip line and exits 0.
 
+#include "d3d11_test_support.hpp"
 #include "tessera/rendering/d3d11/d3d11_device.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/rhi/texture_region.hpp"
@@ -22,25 +23,7 @@ namespace {
 
 using namespace tessera::rendering;
 
-int failures = 0;
-
-void expect(bool condition, const std::string& what) {
-    if (!condition) {
-        tessera::testing::err() << "d3d11_backend: FAIL " << what << "\n";
-        ++failures;
-    }
-}
-
-template<class Exception, class Fn> bool throws(Fn&& fn) {
-    try {
-        fn();
-    } catch (const Exception&) {
-        return true;
-    } catch (...) {
-        return false;
-    }
-    return false;
-}
+using namespace d3d11_test;
 
 void test_buffer(rhi::Device& device) {
     auto buffer = device.create_buffer({64, rhi::BufferUsage::Staging});
@@ -138,8 +121,9 @@ void test_device(rhi::Device& device) {
     expect(device.backend() == rhi::Backend::D3D11, "backend tag");
     expect(device.capabilities().backend == rhi::Backend::D3D11, "capabilities backend tag");
     expect(device.status() == rhi::DeviceStatus::Ready, "a fresh device is ready");
-    expect(!device.supports_compute() && !device.supports_storage_buffers(),
-           "unimplemented features are reported as unsupported");
+    expect(!device.supports_compute() && device.supports_storage_buffers() &&
+               !device.supports_dual_source_blend() && !device.supports_texture_mipmaps({}),
+           "compute, dual-source and mips are unsupported; storage buffers are supported");
     expect(device.supports_sample_count(rhi::TextureFormat::R8G8B8A8Unorm, 1) &&
                !device.supports_sample_count(rhi::TextureFormat::R8G8B8A8Unorm, 4),
            "only single-sample is supported in slice 1");
@@ -148,19 +132,6 @@ void test_device(rhi::Device& device) {
     expect(device.create_swapchain({}).error() == rhi::SwapchainError::NotSupported,
            "swapchains are a later slice");
     device.wait_idle();
-}
-
-std::vector<std::uint8_t> read_target(rhi::Device& device, rhi::RenderTarget& target) {
-    const rhi::Extent2D extent = target.extent();
-    const std::size_t bytes = static_cast<std::size_t>(extent.width) * extent.height *
-                              rhi::texture_format_bytes(target.format());
-    auto buffer = device.create_buffer({bytes, rhi::BufferUsage::Readback});
-    auto list = device.create_command_list();
-    list->copy_target_to_buffer(target, *buffer);
-    list->submit();
-    std::vector<std::uint8_t> image(bytes);
-    buffer->read(image.data(), bytes);
-    return image;
 }
 
 void pass(rhi::Device& device, rhi::RenderTarget& target, rhi::Color color, rhi::LoadOp load) {
@@ -252,8 +223,8 @@ void test_targets(rhi::Device& device) {
     expect(throws<std::logic_error>([&] { pass_list->submit_async(); }),
            "submitting inside a pass is refused");
     pass_list->end_render_pass();
-    expect(throws<std::runtime_error>([&] { pass_list->draw(3, 0); }),
-           "draws say which slice provides them");
+    expect(throws<std::logic_error>([&] { pass_list->draw(3, 0); }),
+           "a draw without a pipeline and vertex buffer is refused");
 
     rhi::RenderTargetDesc bad = desc;
     bad.depth_attachment = true;

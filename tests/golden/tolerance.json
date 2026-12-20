@@ -59,6 +59,12 @@
           "ssim": 0.99,
           "delta_e": 2.0
         },
+        "d3d11_vs_lavapipe": {
+          "tolerance": 8,
+          "max_mismatch": 0.02,
+          "ssim": 0.99,
+          "delta_e": 2.0
+        },
         "metal_vs_lavapipe": {
           "tolerance": 8,
           "max_mismatch": 0.02,

@@ -47,6 +47,11 @@ if (TARGET tessera_rhi_d3d11)
     add_executable(d3d11_backend_tests
         rhi/d3d11_backend_tests.cpp)
     target_link_libraries(d3d11_backend_tests PRIVATE tessera_rhi_d3d11)
+    add_executable(d3d11_draw_tests
+        rhi/d3d11_draw_tests.cpp)
+    target_link_libraries(d3d11_draw_tests PRIVATE tessera_rhi_d3d11)
+    add_test(NAME d3d11_draw COMMAND d3d11_draw_tests)
+    set_tests_properties(d3d11_draw PROPERTIES SKIP_REGULAR_EXPRESSION "d3d11_backend: skipped")
     add_test(NAME d3d11_backend COMMAND d3d11_backend_tests)
     set_tests_properties(d3d11_backend PROPERTIES SKIP_REGULAR_EXPRESSION "d3d11_backend: skipped")
 endif()

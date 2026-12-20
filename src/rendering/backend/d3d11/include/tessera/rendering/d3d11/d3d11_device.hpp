@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <string_view>
 #include <vector>
 
 namespace tessera::rendering::d3d11 {
@@ -18,9 +19,9 @@ namespace tessera::rendering::d3d11 {
 // Plain C++ on purpose, like the D3D12 header: no <d3d11.h>, no COM types. Only compiled when
 // TESSERA_BUILD_D3D11 is ON (Windows); there is no stub device.
 //
-// Slices 1-2 implement the device, buffers, textures, 1-sample color render targets, clears, target
-// and buffer copies, and readback. Pipelines, draws, blits and swapchains throw or report
-// unsupported, naming the missing slice, until they land.
+// Slices 1-3 implement the device, buffers, textures, 1-sample color render targets, clears,
+// copies, readback, and the batched 2D pipeline with draws, sampled images and storage buffers.
+// Blits and swapchains throw or report unsupported, naming the missing slice, until they land.
 
 // Creates the D3D11 device on a hardware adapter (the high-performance one, or the adapter at
 // DeviceDesc::device_index when that is >= 0) and falls back to the WARP software adapter when no
@@ -34,6 +35,10 @@ namespace tessera::rendering::d3d11 {
 
 // True when `device` came from `create_d3d11_device` and runs on the WARP software adapter.
 [[nodiscard]] bool d3d11_is_software(const rhi::Device& device);
+
+// The shader ids this build can create pipelines for; empty when it was configured without
+// TESSERA_SHADER_CROSS (or without fxc), in which case `create_pipeline` throws.
+[[nodiscard]] std::vector<std::string_view> d3d11_shader_ids();
 
 // Reads level 0 of `texture` back to tightly packed bytes through a staging copy. A test hook for
 // slice 1, which has no command list yet; the RHI route (`copy_target_to_buffer`) replaces it.

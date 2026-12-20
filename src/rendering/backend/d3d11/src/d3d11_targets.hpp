@@ -35,6 +35,9 @@ public:
     [[nodiscard]] ID3D11ShaderResourceView* srv() const {
         return srv_.Get();
     }
+    [[nodiscard]] ID3D11SamplerState* sampler() const {
+        return sampler_.Get();
+    }
     // True once a pass has drawn into it or a copy has written it; a sampled bind needs this.
     [[nodiscard]] bool has_content() const {
         return has_content_;
@@ -47,6 +50,7 @@ private:
     ComPtr<ID3D11Texture2D> texture_;
     ComPtr<ID3D11RenderTargetView> rtv_;
     ComPtr<ID3D11ShaderResourceView> srv_;
+    ComPtr<ID3D11SamplerState> sampler_;
     rhi::Extent2D extent_;
     rhi::TextureFormat format_ = rhi::TextureFormat::R8G8B8A8Unorm;
     rhi::Filter filter_ = rhi::Filter::Linear;

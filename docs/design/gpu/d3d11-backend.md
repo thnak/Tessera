@@ -20,8 +20,8 @@ header: `tessera/rendering/d3d11/d3d11_device.hpp` (no COM types).
 |---|---|---|
 | 1 | Device, adapter selection, buffers (CPU-visible staging), 2D textures (`write`, `write_region`, initial pixels), device status and identity | done; `d3d11_backend` test on hardware |
 | 2 | 1-sample color render targets, command list (clear, copy to buffer, region copy, buffer to texture, completion query) | done |
-| 3 | HLSL via the SPIR-V cross-compile path, `batched2d` pipeline, push constants as a constant buffer, blending (incl. dual-source), draws, blit, conformance suite | next |
-| 4 | Swapchain (flip model where available), resize, damage present | planned |
+| 3 | HLSL (SM5) via the SPIR-V cross-compile path, `batched2d`/`glass_blur`/`storage_probe` pipelines, push constants as a dynamic constant buffer, blending (not dual-source), draws, sampled images and targets, storage buffers (raw SRV), conformance suite, parity arm | done; conformance 12/12 and 7 of 8 parity scenes match |
+| 4 | Swapchain (flip model where available), resize, damage present, `blit_target` as a draw | next |
 | 5 | Mip chains, 4x MSAA, storage buffers via SRV; pipeline cache identity | planned |
 
 Compute and the draw-3D seam are not planned (ADR-150 item 4).
@@ -43,6 +43,27 @@ Compute and the draw-3D seam are not planned (ADR-150 item 4).
 
 ## Testing
 
+Three ctest entries run on a hardware or WARP device: `d3d11_backend` (device, buffers, textures,
+targets, copies), `d3d11_draw` (the batched 2D pipeline; skips without DXBC) and
+`gpu_conformance_d3d11` (the shared suite, 12 checks, timestamps skipped).
+
+
 `tests/gpu/rhi/d3d11_backend_tests.cpp` (ctest `d3d11_backend`): device and capability flags,
 buffer ranges and bounds, texture write and region round trips (including a padded source pitch),
 R8 textures, refusals. It skips with a message when no feature level 11_0 device exists.
+
+## Shaders (slice 3)
+
+`tessera_embed_dxbc` in the backend's CMake takes each program's portable SPIR-V from the shared
+cross step, runs `spirv-cross --hlsl --shader-model 50`, compiles it with `fxc` (Windows SDK) and
+embeds the DXBC (`TESSERA_D3D11_FXC` overrides the path). Without `TESSERA_SHADER_CROSS` the
+backend still builds; `d3d11_shader_ids()` is empty and `create_pipeline` throws naming the id. The
+portable interface maps to registers: push constants `b0`, record buffer `t0`, sampled image `t1`,
+sampler `s2`. RHI slot 0 is the sampled image and slot 1 the storage set.
+
+## Parity
+
+The `d3d11` arm joins `gpu_backend_parity` with the `d3d11_vs_lavapipe` pair (the D3D12 tolerances).
+On the RTX 4060 against the committed lavapipe references, seven of eight scenes match; `alpha_blend`
+differs by the same 1541 pixels as native Vulkan on that GPU, so it is a hardware-vs-lavapipe
+difference, not a D3D11 one.

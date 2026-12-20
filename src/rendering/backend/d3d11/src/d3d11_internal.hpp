@@ -20,6 +20,7 @@
 #include <dxgi1_6.h>
 #include <memory>
 #include <mutex>
+#include <vector>
 #include <wrl/client.h>
 
 namespace tessera::rendering::d3d11 {
@@ -68,13 +69,15 @@ public:
     [[nodiscard]] bool supports_dual_source_blend() const override {
         return false;
     }
-    // Mip chains need the downsample pass of a later slice; storage buffers need a GPU twin and
-    // shader-resource views (also later). Reporting false routes the renderer to its fallbacks.
+    // Mip chains need the downsample pass of a later slice; reporting false routes the renderer to
+    // its fallback.
     [[nodiscard]] bool supports_texture_mipmaps(rhi::TextureFormat) const override {
         return false;
     }
+    // A Storage buffer is a raw shader-resource view read by a ByteAddressBuffer (feature level
+    // 11_0); the clip-record and gradient paths of batched2d use it.
     [[nodiscard]] bool supports_storage_buffers() const override {
-        return false;
+        return true;
     }
     // copy_buffer_to_texture is a region upload from the buffer's bytes (ADR-072).
     [[nodiscard]] bool supports_buffer_texture_copy() const override {

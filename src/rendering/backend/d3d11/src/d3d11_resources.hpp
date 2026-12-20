@@ -6,9 +6,9 @@
 
 namespace tessera::rendering::d3d11 {
 
-// A host-visible buffer. Slice 1 has nothing that binds it to the pipeline, so every usage is a
-// STAGING buffer the CPU maps for both write and read (what the RHI's Buffer contract needs); the
-// slice that adds draws gives vertex/index/uniform/storage buffers a GPU-side twin.
+// A buffer. Staging and Readback buffers are STAGING (CPU mapped, never bound). Vertex, index,
+// uniform and storage buffers are DEFAULT GPU buffers plus a CPU shadow: D3D11 cannot bind a
+// STAGING resource and cannot read a DEFAULT one back, and the RHI's Buffer contract needs `read`.
 class D3d11Buffer final : public rhi::Buffer {
 public:
     D3d11Buffer(D3d11Device& device, const rhi::BufferDesc& desc);
@@ -19,11 +19,29 @@ public:
     void write(const void* data, std::size_t size, std::size_t offset) override;
     void read(void* data, std::size_t size, std::size_t offset) const override;
 
+    [[nodiscard]] ID3D11Buffer* gpu() const {
+        return buffer_.Get();
+    }
+    // The raw shader-resource view of a Storage buffer (a ByteAddressBuffer in the shader).
+    [[nodiscard]] ID3D11ShaderResourceView* srv() const {
+        return srv_.Get();
+    }
+    [[nodiscard]] rhi::BufferUsage usage() const {
+        return usage_;
+    }
+
 private:
     D3d11Device& device_;
     ComPtr<ID3D11Buffer> buffer_;
+    ComPtr<ID3D11ShaderResourceView> srv_;
+    std::vector<std::uint8_t> shadow_; // empty for STAGING buffers
     std::size_t size_ = 0;
+    rhi::BufferUsage usage_ = rhi::BufferUsage::Vertex;
 };
+
+// The sampler a texture or target is read with, fixed at creation (RHI 1.3).
+[[nodiscard]] ComPtr<ID3D11SamplerState> make_sampler(D3d11Device& device, rhi::Filter filter,
+                                                      rhi::AddressMode address);
 
 class D3d11Texture final : public rhi::Texture {
 public:
@@ -42,10 +60,18 @@ public:
     [[nodiscard]] ID3D11Texture2D* resource() const {
         return texture_.Get();
     }
+    [[nodiscard]] ID3D11ShaderResourceView* srv() const {
+        return srv_.Get();
+    }
+    [[nodiscard]] ID3D11SamplerState* sampler() const {
+        return sampler_.Get();
+    }
 
 private:
     D3d11Device& device_;
     ComPtr<ID3D11Texture2D> texture_;
+    ComPtr<ID3D11ShaderResourceView> srv_;
+    ComPtr<ID3D11SamplerState> sampler_;
     rhi::Extent2D extent_;
     rhi::TextureFormat format_ = rhi::TextureFormat::R8G8B8A8Unorm;
 };

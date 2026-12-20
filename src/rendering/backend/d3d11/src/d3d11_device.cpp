@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 #include "d3d11_internal.hpp"
+#include "d3d11_pipeline.hpp"
 #include "d3d11_resources.hpp"
+#include "d3d11_shader_registry.hpp"
 #include "d3d11_targets.hpp"
 
 #include <cstdio>
@@ -106,9 +108,6 @@ Opened open_device(const rhi::DeviceDesc& desc) {
         "create_d3d11_device: no adapter can create a feature level 11_0 device");
 }
 
-constexpr const char* kNotYet = " is not implemented in the D3D11 backend yet (ADR-150 slice 1 "
-                                "covers the device, buffers, textures, targets and copies)";
-
 } // namespace
 
 void throw_hr(HRESULT result, const char* what) {
@@ -166,8 +165,8 @@ std::unique_ptr<rhi::Texture> D3d11Device::create_texture(const rhi::TextureDesc
     return std::make_unique<D3d11Texture>(*this, desc);
 }
 
-std::unique_ptr<rhi::Pipeline> D3d11Device::create_pipeline(const rhi::PipelineDesc&) {
-    throw std::runtime_error(std::string("create_pipeline") + kNotYet);
+std::unique_ptr<rhi::Pipeline> D3d11Device::create_pipeline(const rhi::PipelineDesc& desc) {
+    return std::make_unique<D3d11Pipeline>(*this, desc);
 }
 
 std::unique_ptr<rhi::RenderTarget>
@@ -232,6 +231,10 @@ bool d3d11_available() {
     } catch (const std::exception&) {
         return false;
     }
+}
+
+std::vector<std::string_view> d3d11_shader_ids() {
+    return dxbc_shader_ids();
 }
 
 bool d3d11_is_software(const rhi::Device& device) {

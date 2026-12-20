@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "d3d11_resources.hpp"
 #include "d3d11_targets.hpp"
 
 #include <stdexcept>
@@ -45,6 +46,7 @@ D3d11RenderTarget::D3d11RenderTarget(D3d11Device& device, const rhi::RenderTarge
              "CreateRenderTargetView");
     check_hr(device.d3d()->CreateShaderResourceView(texture_.Get(), nullptr, &srv_),
              "CreateShaderResourceView");
+    sampler_ = make_sampler(device, desc.filter, desc.address);
 }
 
 } // namespace tessera::rendering::d3d11
