@@ -104,8 +104,7 @@ void AppHost::Impl::restyle_and_layout(ui::frame::FrameTick& tick,
     // layout-motion CSS overlay and lay out once more, so an opted-in node shows its from size
     // instead of flashing the destination. Not opted in: `refresh` overlays nothing and no pass
     // runs (element-transitions-v1 section 3.7).
-    if (!pipeline->style_bridge().ids.empty() && pipeline->animation_affects_layout() &&
-        pipeline->refresh_layout_animation_samples(root)) {
+    if (!pipeline->style_bridge().ids.empty() && pipeline->refresh_layout_animation_samples(root)) {
         run_layout_pass(*provider, incremental);
     }
     // The tracker holds `Node*` and a REBUILT selector tree can change the shape, so the containers

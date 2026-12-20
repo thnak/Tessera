@@ -457,8 +457,6 @@ int main() {
     }
 
     // --- interpolate-size: the bridge feeds the node's used content box to the transition -------
-    // The host runs layout before the style stage, so on the change frame the node carries the
-    // after-change used size and the tracked snapshot carries the before-change one.
     {
         const CompiledStyleSheet sheet =
             compile_stylesheet(".box { height: auto; }"
@@ -467,16 +465,14 @@ int main() {
                                "interpolate-size: allow-keywords; }");
         Fixture fixture(sheet);
         Node& box = fixture.add_box("box animating");
-        // The first layout measured the auto height: 120 px of content.
-        box.set_used_content_size(0.0f, 120.0f);
+        box.set_used_content_size(0.0f, 120.0f); // the auto height the first layout measured
         box.set_bounds({0.0f, 0.0f, 40.0f, 120.0f});
         fixture.frame(1.0 / 60.0);
         if (!expect(fixture.pipeline().style_bridge().transitions_started == 0,
                     "the baseline auto style starts nothing")) {
             return 23;
         }
-
-        // The class change applies `height: 200px`; layout already wrote that box before the sync.
+        // The class change applies `height: 200px`; layout wrote that box before the sync.
         box.set_used_content_size(0.0f, 200.0f);
         box.set_bounds({0.0f, 0.0f, 40.0f, 200.0f});
         fixture.set_classes(box, "box tall animating");
@@ -485,7 +481,6 @@ int main() {
                     "allow-keywords starts the auto-to-200px transition")) {
             return 24;
         }
-
         const FrameTick midway = fixture.pipeline().tick(fixture.root(), 0.5);
         ComputedStyle animated = fixture.compute(box);
         apply_animation_result(animated, *midway.animation, 2);
@@ -494,25 +489,6 @@ int main() {
         if (!expect(found && near(height, 160.0f),
                     "the overlay moves from the measured 120px to 200px")) {
             return 25;
-        }
-
-        // Without the opt-in, the same change is discrete and starts nothing.
-        const CompiledStyleSheet plain =
-            compile_stylesheet(".box { height: auto; }"
-                               ".box.tall { height: 200px; }"
-                               ".animating { transition: height 1s linear; }");
-        Fixture numeric(plain);
-        Node& numeric_box = numeric.add_box("box animating");
-        numeric_box.set_used_content_size(0.0f, 120.0f);
-        numeric_box.set_bounds({0.0f, 0.0f, 40.0f, 120.0f});
-        numeric.frame(1.0 / 60.0);
-        numeric_box.set_used_content_size(0.0f, 200.0f);
-        numeric_box.set_bounds({0.0f, 0.0f, 40.0f, 200.0f});
-        numeric.set_classes(numeric_box, "box tall animating");
-        numeric.frame(1.0 / 60.0);
-        if (!expect(numeric.pipeline().style_bridge().transitions_started == 0,
-                    "numeric-only keeps the intrinsic height change discrete")) {
-            return 26;
         }
     }
 

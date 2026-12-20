@@ -4233,6 +4233,8 @@ function include/tessera/ui/animation/transition.hpp tessera::ui::animation::par
 
 header include/tessera/ui/animation/transition_runtime.hpp
 class include/tessera/ui/animation/transition_runtime.hpp tessera::ui::style::ComputedStyle
+struct include/tessera/ui/animation/transition_runtime.hpp tessera::ui::animation::TransitionEndpoints
+struct include/tessera/ui/animation/transition_runtime.hpp tessera::ui::animation::UsedBoxSize
 function include/tessera/ui/animation/transition_runtime.hpp tessera::ui::animation::find_transition
 function include/tessera/ui/animation/transition_runtime.hpp tessera::ui::animation::start_style_transitions
 function include/tessera/ui/animation/transition_runtime.hpp tessera::ui::animation::start_transition
