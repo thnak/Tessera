@@ -4,6 +4,7 @@
 #include "d3d11_pipeline.hpp"
 #include "d3d11_resources.hpp"
 #include "d3d11_shader_registry.hpp"
+#include "d3d11_swapchain.hpp"
 #include "d3d11_targets.hpp"
 
 #include <cstdio>
@@ -179,14 +180,37 @@ std::unique_ptr<rhi::CommandList> D3d11Device::create_command_list() {
 }
 
 std::expected<std::unique_ptr<rhi::Swapchain>, rhi::SwapchainError>
-D3d11Device::create_swapchain(const rhi::SwapchainDesc&) {
-    return std::unexpected(rhi::SwapchainError::NotSupported);
+D3d11Device::create_swapchain(const rhi::SwapchainDesc& desc) {
+    return create_d3d11_swapchain(*this, desc);
+}
+
+ComPtr<IDXGIFactory2> D3d11Device::factory() const {
+    ComPtr<IDXGIFactory2> factory;
+    if (adapter_ != nullptr) {
+        adapter_->GetParent(IID_PPV_ARGS(&factory));
+    }
+    return factory;
+}
+
+bool D3d11Device::tearing_supported() const {
+    ComPtr<IDXGIFactory5> factory5;
+    if (adapter_ == nullptr || FAILED(adapter_->GetParent(IID_PPV_ARGS(&factory5)))) {
+        return false;
+    }
+    BOOL allowed = FALSE;
+    return SUCCEEDED(factory5->CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING, &allowed,
+                                                   sizeof(allowed))) &&
+           allowed != FALSE;
 }
 
 void D3d11Device::wait_idle() {
     const auto guard = lock();
     context_->Flush();
     drain_debug_messages();
+}
+
+bool D3d11Device::check_lost() const {
+    return FAILED(device_->GetDeviceRemovedReason());
 }
 
 rhi::DeviceStatus D3d11Device::status() const {

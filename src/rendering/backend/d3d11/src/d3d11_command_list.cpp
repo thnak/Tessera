@@ -219,8 +219,9 @@ public:
     }
 
     void blit_target(const rhi::RenderTarget&, const rhi::RenderTarget&, rhi::Filter) override {
-        throw std::runtime_error("blit_target needs the swapchain slice of the D3D11 backend "
-                                 "(ADR-150 slice 4): a scaled copy is a draw, not a D3D11 command");
+        throw std::runtime_error(
+            "blit_target is not implemented on the D3D11 backend: a scaled copy "
+            "is a draw there (supports_scaled_present() is false)");
     }
 
     // Copies the target into `buffer` as tightly packed rows (the Vulkan/D3D12 readback contract).
@@ -272,6 +273,10 @@ public:
         if (&source == &destination) {
             throw std::invalid_argument(
                 "copy_target_region: source and destination must be different targets");
+        }
+        if (source.presentable()) {
+            throw std::invalid_argument(
+                "copy_target_region: a swapchain image is not a copy source");
         }
         if (source.sample_count() != 1 || destination.sample_count() != 1) {
             throw std::invalid_argument(

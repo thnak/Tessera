@@ -4,6 +4,7 @@
 #include "d3d11_targets.hpp"
 
 #include <stdexcept>
+#include <utility>
 
 namespace tessera::rendering::d3d11 {
 
@@ -47,6 +48,17 @@ D3d11RenderTarget::D3d11RenderTarget(D3d11Device& device, const rhi::RenderTarge
     check_hr(device.d3d()->CreateShaderResourceView(texture_.Get(), nullptr, &srv_),
              "CreateShaderResourceView");
     sampler_ = make_sampler(device, desc.filter, desc.address);
+}
+
+D3d11RenderTarget::D3d11RenderTarget(D3d11Device& device, ComPtr<ID3D11Texture2D> image,
+                                     rhi::Extent2D extent, rhi::TextureFormat format)
+    : texture_(std::move(image)),
+      extent_(extent),
+      format_(format),
+      has_content_(true),
+      presentable_(true) {
+    check_hr(device.d3d()->CreateRenderTargetView(texture_.Get(), nullptr, &rtv_),
+             "CreateRenderTargetView(swapchain image)");
 }
 
 } // namespace tessera::rendering::d3d11

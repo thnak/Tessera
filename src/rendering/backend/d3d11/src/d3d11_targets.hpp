@@ -12,12 +12,19 @@ namespace tessera::rendering::d3d11 {
 class D3d11RenderTarget final : public rhi::RenderTarget {
 public:
     D3d11RenderTarget(D3d11Device& device, const rhi::RenderTargetDesc& desc);
+    // Wraps a swapchain image: presentable, no shader-resource view (a swapchain image is neither
+    // sampled nor a copy source).
+    D3d11RenderTarget(D3d11Device& device, ComPtr<ID3D11Texture2D> image, rhi::Extent2D extent,
+                      rhi::TextureFormat format);
 
     [[nodiscard]] rhi::Extent2D extent() const override {
         return extent_;
     }
     [[nodiscard]] rhi::TextureFormat format() const override {
         return format_;
+    }
+    [[nodiscard]] bool presentable() const override {
+        return presentable_;
     }
     [[nodiscard]] rhi::Filter filter() const override {
         return filter_;
@@ -56,6 +63,7 @@ private:
     rhi::Filter filter_ = rhi::Filter::Linear;
     rhi::AddressMode address_ = rhi::AddressMode::ClampToEdge;
     bool has_content_ = false;
+    bool presentable_ = false;
 };
 
 // Records into the device's immediate context. D3D11 has no separate recording object for the

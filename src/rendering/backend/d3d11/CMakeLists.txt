@@ -81,6 +81,7 @@ add_library(tessera_rhi_d3d11 STATIC
     src/d3d11_pipeline.cpp
     src/d3d11_resources.cpp
     src/d3d11_shader_registry.cpp
+    src/d3d11_swapchain.cpp
     src/d3d11_targets.cpp
     ${tessera_d3d11_dxbc_sources})
 

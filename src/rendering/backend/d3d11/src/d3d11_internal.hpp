@@ -84,8 +84,13 @@ public:
         return true;
     }
     [[nodiscard]] rhi::DeviceStatus status() const override;
+    // True (and the device marked lost) when the GPU reports a removed or reset device.
+    [[nodiscard]] bool check_lost() const;
     [[nodiscard]] rhi::DeviceIdentity device_identity() const override;
 
+    // The DXGI factory that made this device's adapter (swapchains come from it).
+    [[nodiscard]] ComPtr<IDXGIFactory2> factory() const;
+    [[nodiscard]] bool tearing_supported() const;
     [[nodiscard]] ID3D11Device* d3d() const {
         return device_.Get();
     }
