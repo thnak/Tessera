@@ -123,6 +123,7 @@ int main() {
     // 4. `@supports` is exactly as strict as the declaration validator.
     if (!expect(matches("(display: grid)", registry), "supports display: grid") ||
         !expect(matches("(display: inline-grid)", registry), "supports display: inline-grid") ||
+        !expect(matches("(display: grid-lanes)", registry), "supports display: grid-lanes") ||
         !expect(matches("(grid-template-columns: repeat(3, 1fr))", registry), "supports repeat") ||
         !expect(matches("(grid-template-columns: minmax(100px, 1fr))", registry),
                 "supports minmax") ||
@@ -168,6 +169,21 @@ int main() {
     if (!expect(valid_self.diagnostics.empty(), "valid justify-self diagnostics") ||
         !expect(valid_self.declarations.size() == 1, "valid justify-self is kept")) {
         return 10;
+    }
+    // ADR-143 section 9 item 7: the earlier "masonry" spelling is not a `display` value; the
+    // diagnostics name the supported spelling and the declaration is dropped.
+    const auto masonry = registry.expand(Declaration{"display", "masonry", false, 11});
+    if (!expect(masonry.declarations.empty(), "display: masonry is dropped") ||
+        !expect(masonry.diagnostics.size() == 1 &&
+                    masonry.diagnostics[0].kind == StyleDiagnosticKind::UnsupportedValue &&
+                    masonry.diagnostics[0].offset == 11,
+                "display: masonry diagnostic")) {
+        return 11;
+    }
+    const auto lanes = registry.expand(Declaration{"display", "grid-lanes", false, 0});
+    if (!expect(lanes.diagnostics.empty(), "display: grid-lanes diagnostics") ||
+        !expect(lanes.declarations.size() == 1, "display: grid-lanes is kept")) {
+        return 12;
     }
 
     tessera::testing::out() << "grid_style: ok\n";

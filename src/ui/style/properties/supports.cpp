@@ -72,6 +72,7 @@ bool value_supported(std::string_view property, std::string_view value) {
                                        "inline-flex",
                                        "grid",
                                        "inline-grid",
+                                       "grid-lanes",
                                        "none",
                                        "contents",
                                        "table",

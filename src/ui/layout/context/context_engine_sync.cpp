@@ -38,6 +38,8 @@ ContextKind kind_of(const LayoutInput& input, DisplayKind display) {
         return ContextKind::Hidden;
     case DisplayKind::Grid:
         return ContextKind::Grid;
+    case DisplayKind::GridLanes:
+        return ContextKind::GridLanes;
     case DisplayKind::Table:
         return ContextKind::Table;
     case DisplayKind::Contents:
@@ -240,7 +242,7 @@ LayoutNode* sync_node(SyncScope& scope, const LayoutInput& input, const LayoutVi
     const ContextKind kind = kind_of(input, display);
     // The grid context reads the parsed templates and placement values directly; point the node at
     // the input's cached parse for this call, and clear it for nodes that have no grid data.
-    const bool has_grid = kind == ContextKind::Grid ||
+    const bool has_grid = kind == ContextKind::Grid || kind == ContextKind::GridLanes ||
                           input.style.find(style::PropertyId::GridColumn) != nullptr ||
                           input.style.find(style::PropertyId::GridRow) != nullptr;
     node->grid = has_grid ? &style::grid_parsed_style(input.style) : nullptr;

@@ -20,6 +20,7 @@ enum class DisplayKind : std::uint8_t {
     Flex,
     Block,
     Grid,
+    GridLanes,
     Table,
     Hidden,
     Contents,

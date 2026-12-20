@@ -195,6 +195,17 @@ void report_unsupported_cursor_value(std::string_view value, std::size_t offset,
 bool validate_property_value(const Declaration& declaration, std::string_view property,
                              std::vector<StyleDiagnostic>& out) {
     const std::string value = lower(declaration.value);
+    // ADR-143 sections 7 and 9 item 7: "masonry" was the feature's earlier name. It is not a
+    // `display` value; the grid lanes formatting context is spelled `display: grid-lanes`. Drop the
+    // declaration with the unsupported-value diagnostic instead of letting it fall through to the
+    // default context.
+    if (property == "display" && value == "masonry") {
+        out.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue, declaration.offset,
+                                      std::string(property),
+                                      "display: masonry is not supported; the lane layout is "
+                                      "spelled display: grid-lanes"});
+        return false;
+    }
     if (property == "list-style-type" || property == "list-style-position") {
         // A `var()` reference is substituted after this check; judge the resolved text then.
         if (detail::has_substitution_function(value)) {

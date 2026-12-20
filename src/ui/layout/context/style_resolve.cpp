@@ -159,6 +159,12 @@ DisplayKind resolve_display(const ComputedStyle& computed) {
     if (display.is("grid") || display.is("inline-grid")) {
         return DisplayKind::Grid;
     }
+    // ADR-143 section 9 item 7: "grid lanes" is spelled as its own `display` value. The earlier
+    // "masonry" spellings are not accepted; the style validator drops them with an
+    // unsupported-value diagnostic before a computed style carries them here.
+    if (display.is("grid-lanes")) {
+        return DisplayKind::GridLanes;
+    }
     if (display.is("table") || display.is("inline-table")) {
         return DisplayKind::Table;
     }
