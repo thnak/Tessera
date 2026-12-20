@@ -414,6 +414,9 @@ public:
     [[nodiscard]] virtual std::size_t pipeline_cache_loads() const = 0;
     [[nodiscard]] virtual std::size_t pipeline_cache_rejections() const = 0;
     [[nodiscard]] virtual std::size_t pipeline_cache_serializations() const = 0;
+    // Teardown proof (ADR-145, issue #1860): device-wide waits the caller requested. Cache
+    // persistence must drain through its executor and never call `Device::wait_idle()`.
+    [[nodiscard]] virtual std::size_t wait_idle_calls() const = 0;
 };
 
 [[nodiscard]] NullDeviceControl* null_device_control(rhi::Device& device) noexcept;

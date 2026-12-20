@@ -95,6 +95,9 @@ public:
     [[nodiscard]] std::size_t pipeline_cache_serializations() const override {
         return pipeline_cache_serializations_;
     }
+    [[nodiscard]] std::size_t wait_idle_calls() const override {
+        return wait_idle_calls_;
+    }
     [[nodiscard]] NullExternalTextureStats& external_texture_stats() override {
         return external_texture_stats_;
     }
@@ -309,7 +312,9 @@ public:
         return swapchain;
     }
 
-    void wait_idle() override {}
+    void wait_idle() override {
+        ++wait_idle_calls_;
+    }
 
 private:
     bool compute_ = false;
@@ -325,6 +330,8 @@ private:
     // `pipeline_cache_data()` is const and still records what it handed out, so a test can assert
     // the serialization count without a second accessor on the device itself.
     mutable std::size_t pipeline_cache_serializations_ = 0;
+    // Device-wide waits requested through the RHI (ADR-145 teardown proof).
+    std::size_t wait_idle_calls_ = 0;
 };
 
 } // namespace

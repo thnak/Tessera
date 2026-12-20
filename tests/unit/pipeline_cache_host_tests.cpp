@@ -1,0 +1,264 @@
+// SPDX-License-Identifier: MIT
+//
+// App-side pipeline cache lifecycle (ADR-145, issue #1860). The acceptance is about behaviour the
+// app must guarantee, not the byte format (the RHI and store tests own that):
+//
+//   * starting the read never blocks or delays a frame - it is queued, not executed inline;
+//   * miss, corrupt, version-mismatch and device-rejected blobs all fall back to the cold path;
+//   * a blob written at teardown loads into the *next* device (a real restart, over the same disk);
+//   * teardown drains in-flight work through the executor and never calls `Device::wait_idle()`.
+//
+// Determinism: `ManualIoExecutor` for every work body and completion, `FakeFileSystem` for the
+// disk, the null RHI device for identity/blob recording. No thread, sleep, wall clock or real file.
+
+#include "tessera/appfw/filesystem_fake.hpp"
+#include "tessera/appfw/pipeline_cache_host.hpp"
+#include "tessera/appfw/pipeline_cache_store.hpp"
+#include "tessera/appfw/storage_cache.hpp"
+#include "tessera/rendering/null/null_device.hpp"
+#include "tessera/runtime/manual_io_executor.hpp"
+#include "tessera/testing/err_stream.hpp"
+
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <string>
+#include <string_view>
+
+namespace {
+
+int failures = 0;
+
+bool expect(bool condition, std::string_view message) {
+    if (!condition) {
+        tessera::testing::err() << "pipeline_cache_host: " << message << "\n";
+        ++failures;
+    }
+    return condition;
+}
+
+using tessera::appfw::CacheConfig;
+using tessera::appfw::CacheStore;
+using tessera::appfw::FakeFileSystem;
+using tessera::appfw::pipeline_cache_key;
+using tessera::appfw::pipeline_cache_kind_config;
+using tessera::appfw::PipelineCacheContext;
+using tessera::appfw::PipelineCacheHost;
+using tessera::appfw::PipelineCacheLoadOutcome;
+using tessera::rendering::null::null_device_control;
+namespace rhi = tessera::rendering::rhi;
+
+const PipelineCacheContext kContext{"host-test", "1.0.0", "0.0.1"};
+
+CacheConfig cache_config() {
+    CacheConfig config;
+    config.root = "/cache";
+    config.max_bytes = 8U * 1024U * 1024U;
+    config.max_entries = 32;
+    config.max_entry_bytes = 4U * 1024U * 1024U;
+    config.kinds.push_back(pipeline_cache_kind_config());
+    return config;
+}
+
+// Pump the manual executor until both queues drain (the store posts follow-up work, e.g. removing a
+// rejected entry), bounded so a regression fails loudly instead of hanging.
+void drain(tessera::runtime::ManualIoExecutor& executor) {
+    for (int round = 0; round < 32; ++round) {
+        if (executor.pending_work() > 0) {
+            (void)executor.run(64);
+        }
+        if (executor.pending_completions() > 0) {
+            (void)executor.run_completions(64);
+        }
+        if (executor.pending_work() == 0 && executor.pending_completions() == 0) {
+            return;
+        }
+    }
+}
+
+std::unique_ptr<rhi::Device> make_device() {
+    auto device = tessera::rendering::null::create_null_device({});
+    (void)device->create_pipeline(rhi::PipelineDesc{});
+    return device;
+}
+
+// One launch: its own store over the shared fake disk (a restart rebuilds the index through the
+// host's `start_load` scan).
+struct Launch {
+    FakeFileSystem& files;
+    tessera::runtime::ManualIoExecutor executor;
+    CacheStore store;
+    std::unique_ptr<rhi::Device> device;
+    std::unique_ptr<PipelineCacheHost> host;
+
+    Launch(FakeFileSystem& disk, bool create_pipeline)
+        : files(disk),
+          executor(),
+          store(cache_config(), executor, files),
+          device(create_pipeline ? make_device()
+                                 : tessera::rendering::null::create_null_device({})),
+          host(std::make_unique<PipelineCacheHost>(store, *device, kContext)) {}
+};
+
+} // namespace
+
+int main() {
+    {
+        // A slow read: scheduling returns at once, nothing reaches the device inline, and a frame
+        // can run while the read is still queued. This is the "never delays the first frame" rule.
+        FakeFileSystem files;
+        Launch launch(files, true);
+        expect(launch.host->start_load(), "the cold read is scheduled");
+        expect(launch.host->load_pending(), "the read is pending");
+        expect(launch.host->pending() == 1, "one operation is outstanding");
+        expect(launch.executor.pending_work() > 0, "the read is queued on the background lane");
+        expect(launch.host->counters().load_scheduled == 1, "the schedule is counted");
+        expect(null_device_control(*launch.device)->pipeline_cache_loads() == 0,
+               "the device is untouched before the completion");
+        expect(launch.host->counters().load_hit == 0 && launch.host->counters().load_miss == 0,
+               "no outcome is reported before the read runs");
+        // Frames do not call into the host beyond observing it; the host has no wait API at all.
+        expect(!launch.host->load_finished(), "the read has not finished");
+        expect(null_device_control(*launch.device)->wait_idle_calls() == 0,
+               "no device-wide wait was requested");
+
+        drain(launch.executor);
+        expect(!launch.host->load_pending() && launch.host->load_finished(), "the read completed");
+        expect(launch.host->counters().load_miss == 1,
+               "a missing blob is a counted miss, not a failure");
+        expect(null_device_control(*launch.device)->pipeline_cache_loads() == 0,
+               "the miss never reached the device");
+    }
+
+    {
+        // A corrupt entry is dropped by the store before the device sees it.
+        FakeFileSystem files;
+        const auto identity = tessera::rendering::null::create_null_device({})->device_identity();
+        const std::string path = "/cache/pipelines/" + pipeline_cache_key(identity, kContext);
+        files.put(path, "this is not a cache envelope");
+        Launch launch(files, false);
+        expect(launch.host->start_load(), "a read over a corrupt entry is scheduled");
+        drain(launch.executor);
+        expect(launch.host->counters().load_corrupt == 1,
+               "the corrupt entry is counted and dropped");
+        expect(!files.has_file(path), "the corrupt entry is deleted");
+        expect(null_device_control(*launch.device)->pipeline_cache_loads() == 0,
+               "the corrupt blob never reached the device");
+    }
+
+    {
+        // Write at teardown, then a second launch loads it into a fresh device over the same disk.
+        FakeFileSystem files;
+        Launch first(files, true);
+        (void)first.host->start_load();
+        drain(first.executor);
+        expect(first.host->write_back(), "teardown schedules the blob write");
+        expect(first.host->pending() == 1, "the write is outstanding");
+        drain(first.executor);
+        expect(first.host->counters().write_stored == 1, "the blob was stored");
+        const std::string path =
+            "/cache/pipelines/" + pipeline_cache_key(first.device->device_identity(), kContext);
+        expect(files.has_file(path), "the blob is under the pipelines kind and device key");
+        expect(first.host->counters().load_miss == 1, "the first launch ran cold (an empty store)");
+        expect(null_device_control(*first.device)->wait_idle_calls() == 0,
+               "the write path never calls wait_idle()");
+
+        Launch second(files, true);
+        expect(second.host->start_load(), "the second launch schedules its read");
+        drain(second.executor);
+        expect(second.host->counters().load_hit == 1, "the second device loaded the blob");
+        expect(null_device_control(*second.device)->pipeline_cache_loads() == 1,
+               "exactly one blob reached the device");
+        expect(second.device->pipeline_cache_data() == first.device->pipeline_cache_data(),
+               "the round-tripped blob serializes identically");
+    }
+
+    {
+        // A different app version is a different key: the read misses and the cold path runs.
+        FakeFileSystem files;
+        Launch first(files, true);
+        (void)first.host->start_load();
+        drain(first.executor);
+        expect(first.host->write_back(), "the first version stores a blob");
+        drain(first.executor);
+
+        PipelineCacheContext newer = kContext;
+        newer.app_version = "2.0.0";
+        tessera::runtime::ManualIoExecutor executor;
+        CacheStore store(cache_config(), executor, files);
+        auto device = make_device();
+        PipelineCacheHost host(store, *device, newer);
+        expect(host.start_load(), "a version-mismatched read is scheduled");
+        drain(executor);
+        expect(host.counters().load_miss == 1, "the app-version mismatch misses");
+        expect(null_device_control(*device)->pipeline_cache_loads() == 0,
+               "no blob reached the device on the mismatch");
+    }
+
+    {
+        // A store-valid blob the device rejects (a stale driver payload) is removed; the next
+        // launch is cold.
+        FakeFileSystem files;
+        Launch launch(files, true);
+        (void)launch.host->start_load();
+        drain(launch.executor);
+        (void)launch.host->write_back();
+        drain(launch.executor);
+        const std::string key = pipeline_cache_key(launch.device->device_identity(), kContext);
+        const std::string path = "/cache/pipelines/" + key;
+        std::expected<void, tessera::appfw::StorageError> put =
+            std::unexpected(tessera::appfw::StorageError{});
+        expect(launch.store.put(std::string(tessera::appfw::kPipelineCacheKind), key,
+                                "not-a-pipeline-blob", {}, [&](auto result) { put = result; }),
+               "a device-rejected payload is stored");
+        drain(launch.executor);
+        expect(put.has_value(), "the replacement entry was written");
+
+        Launch next(files, false);
+        expect(next.host->start_load(), "loading the device-rejected entry is scheduled");
+        drain(next.executor);
+        expect(next.host->counters().load_rejected == 1, "the device rejection is counted");
+        expect(!files.has_file(path), "the rejected entry was removed");
+        expect(null_device_control(*next.device)->pipeline_cache_loads() == 0,
+               "the rejected payload was never accepted");
+    }
+
+    {
+        // Teardown with a read still in flight: shutdown cancels it and schedules the final write;
+        // the executor's bounded drain finishes the write, and no device-wide wait happens.
+        FakeFileSystem files;
+        Launch launch(files, true);
+        expect(launch.host->start_load(), "the read is queued");
+        expect(launch.host->load_pending(), "the read is in flight at teardown");
+        launch.host->shutdown();
+        expect(launch.host->pending() == 1, "shutdown leaves only the final write outstanding");
+        expect(launch.host->counters().write_scheduled == 1, "the final write is scheduled");
+        drain(launch.executor);
+        expect(launch.host->counters().write_stored == 1, "the drain stored the final blob");
+        expect(launch.host->counters().load_failed == 1,
+               "the cancelled read reports failure, never a false hit");
+        expect(null_device_control(*launch.device)->wait_idle_calls() == 0,
+               "teardown never calls wait_idle()");
+        launch.host->shutdown();
+        expect(launch.host->counters().write_scheduled == 1, "shutdown is idempotent");
+    }
+
+    {
+        // A device with no serialized cache data schedules nothing (the null device stays empty
+        // until a pipeline exists), so a failed write is counted and the UI thread never waits.
+        FakeFileSystem files;
+        Launch launch(files, false);
+        expect(!launch.host->write_back(), "an empty blob is not scheduled");
+        expect(launch.host->counters().write_scheduled == 0 &&
+                   launch.host->counters().write_refused == 1,
+               "the empty blob is counted as a refused write");
+        expect(launch.host->pending() == 0, "nothing is left outstanding");
+    }
+
+    if (failures != 0) {
+        tessera::testing::err() << "pipeline_cache_host: " << failures << " failure(s)\n";
+        return 1;
+    }
+    tessera::testing::out() << "pipeline_cache_host: ok\n";
+    return 0;
+}

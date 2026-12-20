@@ -96,7 +96,9 @@ target_link_libraries(tessera_appfw_core
 # not link a window backend, so a headless storage build (and its contract tests) stays free of X11,
 # Wayland and Win32 window libraries.
 add_library(tessera_appfw_storage STATIC
+    pipeline_cache_host.cpp
     pipeline_cache_store.cpp
+    pipeline_prewarm.cpp
     # Latest-wins coalescing for settings-style writes (issue #1859, ADR-147 decision 5).
     settings_coalescer.cpp
     storage.cpp
@@ -731,6 +733,18 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(appfw_pipeline_cache_tests PRIVATE
         tessera_appfw_storage tessera_rhi_null tessera_runtime)
     add_test(NAME appfw_pipeline_cache COMMAND appfw_pipeline_cache_tests)
+    # ADR-145 (issue #1860): app-side cache lifecycle (slow read, cold fallbacks, restart load,
+    # teardown without wait_idle) and the post-first-frame pre-warm scheduler.
+    add_executable(appfw_pipeline_cache_host_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/pipeline_cache_host_tests.cpp)
+    target_link_libraries(appfw_pipeline_cache_host_tests PRIVATE
+        tessera_appfw_storage tessera_rhi_null tessera_runtime)
+    add_test(NAME appfw_pipeline_cache_host COMMAND appfw_pipeline_cache_host_tests)
+    add_executable(appfw_pipeline_prewarm_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/pipeline_prewarm_tests.cpp)
+    target_link_libraries(appfw_pipeline_prewarm_tests PRIVATE
+        tessera_appfw_storage tessera_rhi_null tessera_runtime)
+    add_test(NAME appfw_pipeline_prewarm COMMAND appfw_pipeline_prewarm_tests)
     # Issue #1227: the zustand persist adapter over Storage (fake disk, manual executor and flush).
     add_executable(appfw_persist_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_persist_tests.cpp)

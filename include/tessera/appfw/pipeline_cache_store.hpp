@@ -41,10 +41,27 @@ pipeline_cache_kind_config(std::size_t max_bytes = 16U * 1024U * 1024U, std::siz
 pipeline_cache_key(const tessera::rendering::rhi::DeviceIdentity& identity,
                    const PipelineCacheContext& context);
 
+// Why a load ended, reported once on the completion thread. `Miss` is the ordinary cold path;
+// `Corrupt` and `DeviceRejected` are the disposable-cache drops ADR-145 promises; `Failed` is an
+// I/O or store failure. The counters an app exposes distinguish them without inspecting errors.
+enum class PipelineCacheLoadOutcome : std::uint8_t {
+    Hit = 0,            // found, applied to the device (.load_pipeline_cache returned true)
+    Miss = 1,           // no entry for this key (another device/driver, app or framework version)
+    Corrupt = 2,        // the store detected a bad envelope/checksum and deleted the entry
+    DeviceRejected = 3, // store-valid blob the device refused; removed so the next launch is cold
+    Failed = 4,         // the store reported an I/O/other failure
+};
+
 // Loads the persisted blob for `device` asynchronously and calls `device.load_pipeline_cache()`
-// on the completion thread when an entry was found. A miss or corrupt entry is `loaded == false`;
-// a blob the device rejects is removed from the store. `store` and `device` are borrowed and must
-// outlive the operation. Returns false (and never calls `completion`) when nothing was scheduled.
+// on the completion thread when an entry was found, reporting the outcome. `store` and `device`
+// are borrowed and must outlive the operation. Returns false (and never calls `completion`) when
+// nothing was scheduled; the cold path then runs immediately.
+[[nodiscard]] bool
+pipeline_cache_load(CacheStore& store, tessera::rendering::rhi::Device& device,
+                    const PipelineCacheContext& context, runtime::CancellationToken token,
+                    std::function<void(PipelineCacheLoadOutcome outcome)> completion);
+
+// Boolean convenience for callers that only need "did a blob load". Delegates to the outcome form.
 [[nodiscard]] bool pipeline_cache_load(CacheStore& store, tessera::rendering::rhi::Device& device,
                                        const PipelineCacheContext& context,
                                        runtime::CancellationToken token = {},

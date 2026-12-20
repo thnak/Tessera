@@ -72,28 +72,48 @@ std::string pipeline_cache_key(const tessera::rendering::rhi::DeviceIdentity& id
 
 bool pipeline_cache_load(CacheStore& store, tessera::rendering::rhi::Device& device,
                          const PipelineCacheContext& context, runtime::CancellationToken token,
-                         std::function<void(bool loaded)> completion) {
+                         std::function<void(PipelineCacheLoadOutcome outcome)> completion) {
     const std::string name = pipeline_cache_key(device.device_identity(), context);
     return store.get(std::string(kPipelineCacheKind), name, token,
                      [&device, &store, name, completion = std::move(completion)](
                          std::expected<StoredValue, StorageError> result) mutable {
-                         bool loaded = false;
+                         PipelineCacheLoadOutcome outcome = PipelineCacheLoadOutcome::Failed;
                          if (result.has_value()) {
                              const auto bytes = std::span<const std::uint8_t>(
                                  reinterpret_cast<const std::uint8_t*>(result->data.data()),
                                  result->data.size());
-                             loaded = device.load_pipeline_cache(bytes);
-                             if (!loaded) {
+                             if (device.load_pipeline_cache(bytes)) {
+                                 outcome = PipelineCacheLoadOutcome::Hit;
+                             } else {
+                                 outcome = PipelineCacheLoadOutcome::DeviceRejected;
                                  // The store checksum matched but the device rejected the driver
                                  // payload; a cache entry is disposable, so drop it so the next
                                  // launch starts cold.
                                  (void)store.remove(std::string(kPipelineCacheKind), name, {}, {});
                              }
+                         } else if (result.error().code == StorageErrorCode::NotFound) {
+                             outcome = PipelineCacheLoadOutcome::Miss;
+                         } else if (result.error().code == StorageErrorCode::Corrupted) {
+                             outcome = PipelineCacheLoadOutcome::Corrupt;
                          }
                          if (completion) {
-                             completion(loaded);
+                             completion(outcome);
                          }
                      });
+}
+
+bool pipeline_cache_load(CacheStore& store, tessera::rendering::rhi::Device& device,
+                         const PipelineCacheContext& context, runtime::CancellationToken token,
+                         std::function<void(bool loaded)> completion) {
+    if (!completion) {
+        return pipeline_cache_load(store, device, context, std::move(token),
+                                   std::function<void(PipelineCacheLoadOutcome)>{});
+    }
+    return pipeline_cache_load(
+        store, device, context, std::move(token),
+        [completion = std::move(completion)](PipelineCacheLoadOutcome outcome) mutable {
+            completion(outcome == PipelineCacheLoadOutcome::Hit);
+        });
 }
 
 bool pipeline_cache_store(CacheStore& store, const tessera::rendering::rhi::Device& device,
