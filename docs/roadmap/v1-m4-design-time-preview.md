@@ -270,6 +270,9 @@ functions and #944's retained layers.
   source, the strict budget ceiling and broker grants, trusted lowers package sources, follows the
   app's network policy and uses services by manifest type; a host can narrow a budget but never
   widen it, and service refusals carry `GENUI_SERVICE_*` codes; tests `genui_spike_trust`; note
-  `docs/design/genui-spike.md` section 10.3. The four hosts (GenUiHost, signed server widgets,
-  plugin slots, debug hot reload) remain.
+  `docs/design/genui-spike.md` section 10.3. Debug-build hot reload also landed
+  (`genui_hot_reload.*`, `TESSERA_GENUI_HOT_RELOAD`, test `genui_spike_hot_reload`): a changed
+  source is re-lowered, state is kept across a text edit and reset across a hook-layout change, and
+  release builds contain none of it. The other three hosts (GenUiHost, signed server widgets,
+  plugin slots) remain.
 - [x] Evaluator benchmark and bytecode threshold — [#1802](https://github.com/thnak/Tessera/issues/1802): `Evaluator::Budget` contract (steps, value bytes, depth) on by default; `genui_eval_bench` on the five-fixture reference corpus; numbers and threshold in ADR-140 section 5 evidence; tests `ir_eval_budget`, `genui_spike_limits`.

@@ -480,9 +480,22 @@ matrix below and the code cannot drift.
   `GENUI_SERVICE_DENIED` and `GENUI_SERVICE_BUDGET` in `CallRecord::refusal_code` alongside the
   prose; stylesheet and URL refusals keep `GENUI_CSS_IMPORT_DENIED`, `GENUI_CSS_URL_DENIED` and
   `GENUI_URL_DENIED`, with the profile or app policy named in the detail.
-- **What remains.** Section 7's four hosts: `GenUiHost` over the sandbox lifetime, server widgets
-  with signature verification and the compiled placeholder, plugins contributing into ADR-082
-  slots, and debug-build hot reload. The fuzz target on the sandbox entry point (libFuzzer,
+- **Debug-build hot reload.** `genui_hot_reload.*` is guarded by `TESSERA_GENUI_HOT_RELOAD`, which
+  CMake defines for Debug configurations (the `TESSERA_GENUI_HOT_RELOAD` option force-enables it
+  for a test build and stays off in the release presets; a release artifact contains no hot-reload
+  code, verified by the symbol check). A reload recompiles the changed source, compares
+  `hook_layout()` of the old and new modules, and restores the captured state only when the layout
+  is unchanged. The layout is the ordered state, ref, animated, effect, environment, behavior,
+  service, resource, observable and mutation lists with their types and dependency counts; initial
+  values are deliberately excluded, so editing `useState(0)` to `useState(5)` keeps the state,
+  while an added, removed, reordered or retyped hook resets it. A compile or build failure keeps
+  the previous instance and tree. `genui_spike_hot_reload` pins a text edit keeping the state and
+  an added hook resetting it; the test is a no-op in a release build. The spike's reload runs
+  synchronously and is bounded by the compile budgets; a host moves it to the completion-queue
+  step boundary when it runs a dev server off the UI thread.
+- **What remains.** The other three hosts of section 7: `GenUiHost` over the sandbox lifetime,
+  server widgets with signature verification and the compiled placeholder, and plugins
+  contributing into ADR-082 slots. The fuzz target on the sandbox entry point (libFuzzer,
   clang-only, gated like the existing `tests/fuzz` target) also remains; the cache key is already
   SHA-256 over the source graph (section 10.1).
 

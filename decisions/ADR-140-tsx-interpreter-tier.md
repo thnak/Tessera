@@ -268,8 +268,10 @@ project walk), the cost is reported by the size check, and the owner's acceptanc
   modules (section 3.4 — implemented); #1800 compiled-component registry (section 4 — implemented;
   the generated registry is the untrusted allow list, the boundary converts props once per update
   and callbacks re-enter the evaluator, `docs/design/genui-spike.md` section 10.2); #1801 trust profiles and
-  the four hosts (sections 6, 7 — profiles implemented as one fixed matrix with budget ceilings
-  and named `GENUI_SERVICE_*` denials, `genui_spike_trust`; the four hosts remain); #1802 evaluator benchmark and the bytecode threshold (section 5 —
+  the four hosts (sections 6, 7 — the profiles are one fixed matrix with budget ceilings and named
+  `GENUI_SERVICE_*` denials (`genui_spike_trust`), and debug-build hot reload re-lowers a changed
+  source, keeping state across a text edit and resetting it across a hook-layout change
+  (`genui_hot_reload.*`, compiled out of release builds); the other three hosts remain); #1802 evaluator benchmark and the bytecode threshold (section 5 —
   implemented, evidence in section 5.1).
 - `jsx-subset-v1.md`: a "tiers" section listing the dynamic features and the `TESSERA_TIER_DYNAMIC_*`
   codes; `ir-v1.md`: `dynamicFeatures`.

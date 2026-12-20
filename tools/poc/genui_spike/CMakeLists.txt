@@ -6,12 +6,19 @@
 # is a prototype, the tests are deterministic (no wall clock, no network), and the benchmark is a
 # separate executable that is never registered with ctest.
 
+# Debug-build hot reload (ADR-140 section 7, issue #1801) is compiled only when
+# TESSERA_GENUI_HOT_RELOAD is defined. Debug configurations define it; the option is a test hook for
+# a single-config Release build (the release preset leaves it off, so release artifacts contain no
+# hot-reload code).
+option(TESSERA_GENUI_HOT_RELOAD "Build the debug-only hot reload path in any configuration" OFF)
+
 add_library(tessera_genui_spike STATIC
     genui_cache.cpp
     genui_css.cpp
     genui_effects.cpp
     genui_compile.cpp
     genui_fixtures.cpp
+    genui_hot_reload.cpp
     genui_instance.cpp
     genui_package_fs.cpp
     genui_policy.cpp
@@ -23,7 +30,8 @@ target_include_directories(tessera_genui_spike PUBLIC ${CMAKE_CURRENT_SOURCE_DIR
 target_compile_definitions(tessera_genui_spike PUBLIC
     TESSERA_GENUI_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
     TESSERA_GENUI_PACKAGE_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui"
-    TESSERA_GENUI_EXPECTED_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    TESSERA_GENUI_EXPECTED_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+    $<$<OR:$<CONFIG:Debug>,$<BOOL:${TESSERA_GENUI_HOT_RELOAD}>>:TESSERA_GENUI_HOT_RELOAD>)
 target_link_libraries(tessera_genui_spike PUBLIC
     tessera_message_format
     tessera_harness
@@ -58,7 +66,7 @@ add_executable(genui_size_full size/size_full.cpp)
 target_link_libraries(genui_size_full PRIVATE tessera_genui_spike tessera_layout tessera_scene
     tessera_automation_scene)
 
-foreach (_name IN ITEMS genui_spike genui_spike_corpus genui_spike_limits genui_spike_coverage genui_spike_gaps genui_spike_service genui_spike_effects genui_spike_css genui_spike_registry genui_spike_trust)
+foreach (_name IN ITEMS genui_spike genui_spike_corpus genui_spike_limits genui_spike_coverage genui_spike_gaps genui_spike_service genui_spike_effects genui_spike_css genui_spike_registry genui_spike_trust genui_spike_hot_reload)
     add_executable(${_name}_tests ${PROJECT_SOURCE_DIR}/tests/unit/${_name}_tests.cpp)
     target_link_libraries(${_name}_tests PRIVATE tessera_genui_spike)
     add_test(NAME ${_name} COMMAND ${_name}_tests)
