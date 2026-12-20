@@ -62,11 +62,27 @@ struct PathSegment {
 };
 
 struct StrokeStyle {
+    // A constructor keeps the many existing `{color, width[, cap, join, miter]}` initializers
+    // compiling now that the dash fields follow them, and avoids `-Wmissing-field-initializers`.
+    StrokeStyle() = default;
+    StrokeStyle(Rgba8 stroke_color, float stroke_width, LineCap stroke_cap = LineCap::butt,
+                LineJoin stroke_join = LineJoin::miter, float miter = 4.0f)
+        : color(stroke_color),
+          width(stroke_width),
+          cap(stroke_cap),
+          join(stroke_join),
+          miter_limit(miter) {}
+
     Rgba8 color{0, 0, 0, 255};
     float width = 1.0f;
     LineCap cap = LineCap::butt;
     LineJoin join = LineJoin::miter;
     float miter_limit = 4.0f;
+    // SVG dash pattern: alternating on/off lengths in user units, an empty list for a solid
+    // stroke. An odd list repeats once to an even one (SVG 2 section 13.5.3); backends normalize
+    // it, so a consumer may keep the authored form. `dash_offset` shifts the pattern's phase.
+    std::vector<float> dash;
+    float dash_offset = 0.0f;
 };
 
 enum class GradientKind : std::uint8_t { linear = 0, radial = 1 };

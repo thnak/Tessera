@@ -194,6 +194,10 @@ GpuPathScene gpu_scene_from_shapes(std::span<const PathShape> shapes, float tole
             stroke.join = join_of(style.join);
             stroke.cap = cap_of(style.cap);
             stroke.miter_limit = style.miter_limit;
+            // The encoder normalizes (odd repeat, zero-length = solid); keep the authored list so
+            // the same StrokeStyle reaches every backend unchanged.
+            stroke.dash = style.dash;
+            stroke.dash_offset = style.dash_offset;
             for (const FlatContour& contour : contours) {
                 const std::size_t count =
                     add_segments(stroke.contours, contour.points, contour.closed);

@@ -93,6 +93,11 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(gpu_path_encoder_tests PRIVATE tessera_path)
     add_test(NAME gpu_path_encoder COMMAND gpu_path_encoder_tests)
 
+    add_executable(path_dash_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/path_dash_tests.cpp)
+    target_link_libraries(path_dash_tests PRIVATE tessera_path)
+    add_test(NAME path_dash COMMAND path_dash_tests)
+
     add_executable(svg_loader_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/svg_loader_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/svg_loader_reject_checks.cpp

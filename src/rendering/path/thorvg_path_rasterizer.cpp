@@ -209,6 +209,26 @@ constexpr float kTwoThirds = 2.0f / 3.0f;
             !ok(shape.strokeMiterlimit(stroke.miter_limit))) {
             return false;
         }
+        if (!stroke.dash.empty()) {
+            // SVG 2 section 13.5.3: an odd dash list repeats once to an even one. A list whose
+            // lengths are all zero paints solid, the same rule the GPU encoder applies.
+            std::vector<float> pattern = stroke.dash;
+            if (pattern.size() % 2U == 1U) {
+                const std::size_t count = pattern.size();
+                for (std::size_t i = 0; i < count; ++i) {
+                    pattern.push_back(pattern[i]);
+                }
+            }
+            float total = 0.0f;
+            for (const float length : pattern) {
+                total += length;
+            }
+            if (total > 0.0f &&
+                !ok(shape.strokeDash(pattern.data(), static_cast<std::uint32_t>(pattern.size()),
+                                     stroke.dash_offset))) {
+                return false;
+            }
+        }
     }
     return true;
 }

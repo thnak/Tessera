@@ -90,7 +90,18 @@ namespace tessera::rendering::path {
     if (!paint.stroke.has_value()) {
         return true;
     }
-    return paint.stroke->width > 0.0f && paint.stroke->miter_limit >= 0.0f;
+    if (!(paint.stroke->width > 0.0f) || !(paint.stroke->miter_limit >= 0.0f) ||
+        !std::isfinite(paint.stroke->dash_offset)) {
+        return false;
+    }
+    // A dash entry is a non-negative finite length; a pattern whose lengths are all zero is solid
+    // rather than invalid, so the backends may treat it as such.
+    for (const float length : paint.stroke->dash) {
+        if (!std::isfinite(length) || length < 0.0f) {
+            return false;
+        }
+    }
+    return true;
 }
 
 } // namespace tessera::rendering::path
