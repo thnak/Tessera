@@ -102,8 +102,18 @@ never applies to the after-change style and is never memoised. Rules nested unde
   start. Until then `height: auto` to a length is discrete.
 - `offset-path`, `offset-distance`, `offset-rotate`: a motion-path model (path sampling and a
   transform contribution) with no paint consumer yet.
-- Interpolation in `oklch`, `oklab`, `lab`, `lch` and `color-mix(in <space>)` between keyframes:
-  depends on the colour work of #1309; `interpolate_color` stays sRGB.
+- Colour interpolation outside sRGB (issue #1313). `color_interpolation_space` (`color.hpp`) reads
+  the authored syntax of the two keyframe colours, as CSS Color 4 section 12 does: legacy colours
+  (hex, named, `rgb()`/`hsl()`/`hwb()`, `transparent`) blend in sRGB, two colours sharing a modern
+  space blend in that space (`oklab`, `oklch`, `lab`, `lch`, `srgb-linear`), and any other pair
+  blends in `oklab`. Both the typed sample and the text fallback call
+  `interpolate_color_in_space`, which shares the premultiplied, shorter-hue-arc mixer that
+  `color-mix()` uses. `may_be_color` now recognises `lab`/`lch`/`oklab`/`oklch`/`hwb`/`color`, so an
+  `oklch()` keyframe reaches the colour path instead of flipping discretely. A transition still
+  interpolates in sRGB: its endpoints come from `ComputedStyle::value_text`, which canonicalizes to
+  `rgb(...)` text, so the authored space is already gone (a follow-up needs a space-retaining
+  computed colour). A colour space the engine cannot blend in (`display-p3`, `xyz`, ...) falls back
+  to `oklab`, not sRGB. Tests: `color_interpolation`.
 - Animating custom properties (#1307) and `will-change` (parse-only decision, #967, #1014).
 
 ## 18. Scroll-driven entries (issue #1721, slices 1-3)

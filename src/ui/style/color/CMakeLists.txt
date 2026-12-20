@@ -14,6 +14,7 @@ add_library(tessera_style_color STATIC
     color_relative_origin.cpp
     color_relative_substitute.cpp
     color_space_convert.cpp
+    color_interpolation.cpp
     color_names.cpp
     color_oklch.cpp)
 

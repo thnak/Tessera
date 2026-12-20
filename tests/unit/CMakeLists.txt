@@ -2002,6 +2002,10 @@ tessera_add_test_executable(color_functions_tests TEST color_functions
     SOURCES color_functions_tests.cpp
     LIBS tessera_style_properties)
 
+tessera_add_test_executable(color_interpolation_tests TEST color_interpolation
+    SOURCES color_interpolation_tests.cpp
+    LIBS tessera_animation)
+
 tessera_add_test_executable(animation_tests TEST animation
     SOURCES animation_tests.cpp
     LIBS tessera_animation)

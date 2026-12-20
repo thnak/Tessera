@@ -59,7 +59,9 @@ V1 (first-release scope, see [AGENTS.md rule 8](../../AGENTS.md#non-negotiables)
 Interpolate:
 
 - numbers, lengths, percentages (when compatible)
-- colors in a documented space (sRGB in V1; wide-gamut has no decision yet, see section 11)
+- colors in the CSS Color 4 section 12 interpolation space (legacy colours in sRGB, a shared
+  modern space such as `oklch` in that space, otherwise `oklab`; a colour outside sRGB is
+  gamut-mapped on parse, see section 11)
 - transforms (translate/scale/rotate/skew) as affine matrices
 - opacity
 
@@ -189,6 +191,7 @@ Record:
 - Shared-element transitions (window-root view transitions: see [`view-transitions-v1.md`](../specs/view-transitions-v1.md)).
 - Whether springs are a CSS extension or a component-only API.
 - Imperative frame and animation APIs (`requestAnimationFrame`, `Element.animate()`, per-frame hooks) are decided: rejected, see [ADR-090](../../decisions/ADR-090-no-imperative-animation-apis.md). Remaining CSS gaps: #1313; scroll-driven: #1308.
-- Wide-gamut color interpolation (V1 uses sRGB only).
+- Wide-gamut color *storage*: an out-of-sRGB value is gamut-mapped on parse, so interpolating one
+  is approximate; the interpolation space itself follows CSS Color 4 section 12.
 - Exact per-platform overscroll profile tuning.
 - Haptics/audio feedback coupled to overscroll.

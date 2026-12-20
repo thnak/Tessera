@@ -7139,6 +7139,9 @@ function include/tessera/ui/scene_style/settle_style.hpp tessera::ui::layout::re
 
 header include/tessera/ui/style/color/color.hpp
 struct include/tessera/ui/style/color/color.hpp tessera::ui::style::ColorContext
+enum include/tessera/ui/style/color/color.hpp tessera::ui::style::ColorInterpolationSpace
+function include/tessera/ui/style/color/color.hpp tessera::ui::style::color_interpolation_space
+function include/tessera/ui/style/color/color.hpp tessera::ui::style::interpolate_color_in_space
 function include/tessera/ui/style/color/color.hpp tessera::ui::style::parse_color
 constant include/tessera/ui/style/color/color.hpp tessera::ui::style::kMaxColorFunctionDepth
 

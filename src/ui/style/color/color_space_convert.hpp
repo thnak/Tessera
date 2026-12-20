@@ -36,4 +36,24 @@ struct SpaceChannels {
 [[nodiscard]] std::optional<SpaceChannels> srgb_to_space_channels(const ColorRgba& color,
                                                                   std::string_view space);
 
+// One of the interpolation spaces the engine blends in (CSS Color 5 section 4.1): a rectangular
+// space (`srgb`, `srgb-linear`, `oklab`, `lab`) interpolates its channels directly, a polar one
+// (`oklch`, `lch`, `hwb`) interpolates the hue along the shorter arc. `name` is one of those
+// seven lower-case names.
+struct MixSpace {
+    std::string_view name;
+    bool polar = false;
+};
+
+// The space named by `color-mix(in <space>, ...)`. Nullopt for a space the engine cannot blend in
+// (`hsl`, an `xyz`/`display-p3` predefined space), so a stylesheet that asks for one gets a
+// diagnostic instead of a silently sRGB result.
+[[nodiscard]] std::optional<MixSpace> parse_mix_space(std::string_view text);
+
+// Premultiplied interpolation of two sRGB colours in `space`, then back to sRGB. `t` is the
+// weight of `second` in 0..1. Premultiplying is what makes a mix with `transparent` keep the
+// visible colour instead of darkening toward black, the same rule `interpolate_color` follows.
+[[nodiscard]] ColorRgba mix_in_space(const ColorRgba& first, const ColorRgba& second, double t,
+                                     MixSpace space);
+
 } // namespace tessera::ui::style::detail

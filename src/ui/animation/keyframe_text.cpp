@@ -85,8 +85,12 @@ bool may_be_color(std::string_view value) {
         return true;
     }
     const std::string_view name = tessera::detail::trim(value.substr(0, open));
-    constexpr std::string_view kColorFunctions[] = {"rgb",  "rgba",       "hsl",
-                                                    "hsla", "light-dark", "color-mix"};
+    // Every colour function `parse_color` accepts, including the modern spaces, so an
+    // `oklch()`/`lab()`/`color()` keyframe reaches the colour interpolator instead of the
+    // discrete text fallback (issue #1313).
+    constexpr std::string_view kColorFunctions[] = {"rgb",   "rgba",  "hsl",        "hsla",
+                                                    "hwb",   "lab",   "lch",        "oklab",
+                                                    "oklch", "color", "light-dark", "color-mix"};
     for (const std::string_view candidate : kColorFunctions) {
         if (name.size() != candidate.size()) {
             continue;
@@ -176,8 +180,17 @@ std::string& interpolate_value_into(std::string& out, std::string_view property,
         const style::ColorParseResult from_color = style::parse_color(from);
         const style::ColorParseResult to_color = style::parse_color(to);
         if (from_color.ok && to_color.ok) {
-            style::format_color_into(out, style::interpolate_color(from_color.color, to_color.color,
-                                                                   static_cast<float>(t)));
+            // CSS Color 4 section 12: the authored spaces choose the interpolation space (sRGB for
+            // legacy colours, the shared modern space when both match, `oklab` otherwise), so an
+            // `oklch()`-to-`oklch()` keyframe pair sweeps the shorter hue arc instead of blending
+            // the resolved sRGB channels.
+            const auto space = style::color_interpolation_space(from, to);
+            const style::ColorRgba blended =
+                space ? style::interpolate_color_in_space(from_color.color, to_color.color,
+                                                          static_cast<float>(t), *space)
+                      : style::interpolate_color(from_color.color, to_color.color,
+                                                 static_cast<float>(t));
+            style::format_color_into(out, blended);
             return out;
         }
     }

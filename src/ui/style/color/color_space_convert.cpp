@@ -7,11 +7,15 @@
 // trip through a space returns the colour it started from.
 
 #include "color_space_convert.hpp"
+#include "tessera/detail/text_util.hpp"
+#include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/color/color_oklch.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <string>
+#include <vector>
 
 namespace tessera::ui::style::detail {
 namespace {
@@ -192,6 +196,133 @@ std::optional<SpaceChannels> srgb_to_space_channels(const ColorRgba& color,
         return channels;
     }
     return std::nullopt;
+}
+
+std::optional<MixSpace> parse_mix_space(std::string_view text) {
+    const std::string name = tessera::detail::lower(tessera::detail::trim(text));
+    if (name == "srgb" || name == "srgb-linear" || name == "oklab" || name == "lab") {
+        return MixSpace{name == "srgb"          ? "srgb"
+                        : name == "srgb-linear" ? "srgb-linear"
+                        : name == "oklab"       ? "oklab"
+                                                : "lab",
+                        false};
+    }
+    if (name == "oklch" || name == "lch" || name == "hwb") {
+        return MixSpace{name == "oklch" ? "oklch" : (name == "lch" ? "lch" : "hwb"), true};
+    }
+    return std::nullopt;
+}
+
+namespace {
+
+// The shorter-arc midpoint of two hues, with a powerless (achromatic) hue taking the other's.
+// Powerless is not "hue 0": converting a grey through `srgb_to_space_channels` already reports
+// hue 0 for it, so the caller passes the chroma/whiteness test in instead.
+double mix_hue(double first_hue, bool first_powerless, double second_hue, bool second_powerless,
+               double t) {
+    if (first_powerless) {
+        return second_hue;
+    }
+    if (second_powerless) {
+        return first_hue;
+    }
+    double delta = std::fmod(second_hue - first_hue + 540.0, 360.0) - 180.0;
+    if (delta == -180.0) {
+        delta = 180.0; // an exact opposite is ambiguous; CSS takes the positive arc
+    }
+    return std::fmod(first_hue + delta * t + 360.0, 360.0);
+}
+
+} // namespace
+
+ColorRgba mix_in_space(const ColorRgba& first, const ColorRgba& second, double t, MixSpace space) {
+    const double alpha = first.a + (second.a - first.a) * t;
+    if (alpha <= 0.0) {
+        return ColorRgba{second.r, second.g, second.b, 0.0f};
+    }
+    const auto blend = [&](double a, double b) {
+        return (a * first.a + (b * second.a - a * first.a) * t) / alpha;
+    };
+    const auto finish = [&](double r, double g, double b) {
+        return ColorRgba{static_cast<float>(r), static_cast<float>(g), static_cast<float>(b),
+                         static_cast<float>(alpha)};
+    };
+
+    if (space.name == "srgb") {
+        return finish(blend(first.r, second.r), blend(first.g, second.g), blend(first.b, second.b));
+    }
+    if (space.name == "srgb-linear") {
+        const auto to_linear = [](float channel) { return srgb_to_linear(channel); };
+        const auto to_encoded = [](double channel) { return linear_to_srgb(channel); };
+        return finish(to_encoded(blend(to_linear(first.r), to_linear(second.r))),
+                      to_encoded(blend(to_linear(first.g), to_linear(second.g))),
+                      to_encoded(blend(to_linear(first.b), to_linear(second.b))));
+    }
+
+    const auto first_channels = srgb_to_space_channels(first, space.name);
+    const auto second_channels = srgb_to_space_channels(second, space.name);
+    if (!first_channels || !second_channels) {
+        return second; // unreachable: `parse_mix_space` only yields spaces the converter knows
+    }
+    const auto& f = first_channels->value;
+    const auto& s = second_channels->value;
+
+    if (space.name == "oklab") {
+        // `oklab` is rectangular, so its (a, b) pair interpolates directly. (`oklch` below is
+        // polar: CSS Color 5 section 4.1 interpolates its hue along the shorter arc, which is
+        // why an `oklch` mix of red and blue differs from the `oklab` one.)
+        OklchColor mixed;
+        mixed.lightness = blend(f[0], s[0]);
+        const double a = blend(f[1], s[1]);
+        const double b = blend(f[2], s[2]);
+        mixed.chroma = std::sqrt(a * a + b * b);
+        mixed.hue = std::atan2(b, a) * 180.0 / kPi;
+        if (mixed.hue < 0.0) {
+            mixed.hue += 360.0;
+        }
+        const ColorRgba rgb = to_srgb(mixed);
+        return finish(rgb.r, rgb.g, rgb.b);
+    }
+    if (space.polar) {
+        bool first_powerless = false;
+        bool second_powerless = false;
+        if (space.name == "hwb") {
+            // `hwb` hue is powerless when white + black >= 100% (the colour is a grey).
+            first_powerless = f[1] + f[2] >= 100.0;
+            second_powerless = s[1] + s[2] >= 100.0;
+        } else {
+            first_powerless = f[1] <= 0.0;
+            second_powerless = s[1] <= 0.0;
+        }
+        const double lightness = blend(f[0], s[0]);
+        const double second_channel = blend(f[1], s[1]);
+        // Channel order differs by space: `hwb` is (H, W, B) so its hue is channel 0, while
+        // `oklch`/`lch` are (L, C, H) with the hue last.
+        const std::size_t hue_index = space.name == "hwb" ? 0 : 2;
+        const double hue =
+            mix_hue(f[hue_index], first_powerless, s[hue_index], second_powerless, t);
+        // The hue arc is blended unpremultiplied: CSS interpolates polar hues with the
+        // premultiplied weights folded in, but a powerless side already took the other's hue,
+        // and premultiplying an angle would skew the shorter arc when alphas differ.
+        const ColorParseResult mixed = parse_color(
+            (space.name == "hwb"
+                 ? "hwb(" + std::to_string(hue) + " " + std::to_string(second_channel) + "% " +
+                       std::to_string(blend(f[2], s[2])) + "%)"
+                 : (space.name == "lch" ? "lch(" : "oklch(") + std::to_string(lightness) + " " +
+                       std::to_string(second_channel) + " " + std::to_string(hue) + ")"));
+        if (!mixed.ok) {
+            return second; // unreachable for the finite channels a mix produces
+        }
+        return finish(mixed.color.r, mixed.color.g, mixed.color.b);
+    }
+    // `lab`: rectangular, through the `lab()` grammar (which clamps L and gamut-maps).
+    const ColorParseResult mixed = parse_color("lab(" + std::to_string(blend(f[0], s[0])) + " " +
+                                               std::to_string(blend(f[1], s[1])) + " " +
+                                               std::to_string(blend(f[2], s[2])) + ")");
+    if (!mixed.ok) {
+        return second;
+    }
+    return finish(mixed.color.r, mixed.color.g, mixed.color.b);
 }
 
 } // namespace tessera::ui::style::detail

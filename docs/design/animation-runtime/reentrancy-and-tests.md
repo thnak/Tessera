@@ -91,8 +91,9 @@ The tick result already contains the union of dirty domains from the post-callba
 
 ## 15. Deferred
 
-- `display`/`visibility` exit transitions, `interpolate-size`, `offset-path` and non-sRGB colour
-  interpolation (section 17). `@starting-style` entry transitions ship.
+- `display`/`visibility` exit transitions, `interpolate-size` and `offset-path` (section 17).
+  `@starting-style` entry transitions ship, and colour interpolation between keyframes follows
+  CSS Color 4 section 12.
 - `animation-composition` across iterations and for lists other than `transform`, numbers, lengths
   and colours (section 17).
 - `view()` phases, named timelines/`timeline-scope`, and per-ancestor scrollers beyond the

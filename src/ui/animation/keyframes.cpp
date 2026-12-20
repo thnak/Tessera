@@ -10,6 +10,7 @@
 #include "tessera/foundation/value/typed_print.hpp"
 #include "tessera/foundation/value/typed_tables.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
+#include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/var/property_registration.hpp"
 #include "transform_typed.hpp"
 
@@ -309,8 +310,16 @@ void sample_at_into(std::vector<style::Declaration>& result, const style::Keyfra
             style::ColorRgba from_color;
             style::ColorRgba to_color;
             if (typed_color(declaration, from_color) && typed_color(*target, to_color)) {
+                // The typed colour is the resolved sRGB value; the authored `value` text still
+                // names the space the keyframe was written in, so it selects the interpolation
+                // space (CSS Color 4 section 12). A transition's synthetic declarations have no
+                // authored text, which keeps them on the sRGB default.
+                const auto space =
+                    style::color_interpolation_space(declaration.value, target->value);
                 const style::ColorRgba blended =
-                    style::interpolate_color(from_color, to_color, static_cast<float>(t));
+                    space ? style::interpolate_color_in_space(from_color, to_color,
+                                                              static_cast<float>(t), *space)
+                          : style::interpolate_color(from_color, to_color, static_cast<float>(t));
                 style::format_color_into(sampled.value, blended);
                 sampled.typed = style::inline_color_value(css_round_color(blended));
                 continue;
