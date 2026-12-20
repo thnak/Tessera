@@ -13,6 +13,7 @@
 #include "tessera/diagnostics/log.hpp"
 #include "tessera/diagnostics/memory.hpp"
 #include "tessera/diagnostics/metrics.hpp"
+#include "tessera/hal/event_source.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/runtime/config.hpp"
@@ -294,6 +295,19 @@ public:
     // paused_iterations and return false.
     bool pump_once();
 
+    // --- host-driven loop (issue #1852) --------------------------------------
+    // One iteration for an app that owns its event loop (ASIO, a game loop, a host toolkit): pump
+    // the platform for at most `timeout_seconds` (0 polls), then one bounded iteration (at most
+    // one present; a settled scene presents nothing). Call it instead of run(), never beside it.
+    bool run_once(double timeout_seconds = 0.0);
+    bool pump(); // run_once(0.0): the wake handle fired, do your work
+    // Seconds until this host next needs a tick (pacer, timer, behavior, activity or caret flip);
+    // never negative, `runtime::kNoDeadline` when settled. The host loop sleeps at most this long.
+    [[nodiscard]] double next_wait_seconds();
+    // The fd/OS handle for the host loop's wait set; signalled on async completions, system events
+    // and registered sources. Timers are not signalled: bound the wait by `next_wait_seconds()`.
+    [[nodiscard]] hal::WakeHandle wake_handle() const;
+
     // One live-resize frame as the Windows modal drag loop and its timer drive it (test seam).
     void pump_live_frame();
     // run() installs the live-resize callback itself; a pump_once() caller (a scripted run, a test
@@ -380,31 +394,22 @@ public:
     // installation; installing nothing (the default) leaves the driver's behaviour unchanged.
     void set_lifecycle_sink(LifecycleSink* sink);
 
-    // Enters or leaves full-screen on the platform window (docs/specs/window-chrome-v1.md
-    // section 13, issue #232). The platform owns the mechanism and the bounds to restore, so this
-    // is the whole app-facing surface: the boundary is asynchronous on X11, and `fullscreen()` is
-    // the state the window manager resolved, not the last request. Escape and the OS shortcuts are
-    // the app's, not the framework's (media-components-v1.md section 8); they come back as a
-    // metrics change, so a caller that mirrors the state should read fullscreen() rather than cache
-    // the last request. A platform that cannot do full-screen reports one
-    // TESSERA_WINDOW_UNSUPPORTED diagnostic on the first request and does nothing.
+    // Enters or leaves full-screen (docs/specs/window-chrome-v1.md section 13, issue #232). The
+    // platform owns the mechanism and the bounds to restore: the boundary is asynchronous on X11,
+    // and `fullscreen()` is the state the window manager resolved, not the last request. Escape and
+    // OS shortcuts are the app's, not the framework's (media-components-v1.md section 8); a
+    // platform that cannot do full-screen reports one TESSERA_WINDOW_UNSUPPORTED and does nothing.
     void set_fullscreen(bool fullscreen);
 
     // The state the platform currently reports: true only while the window really is full-screen.
     [[nodiscard]] bool fullscreen() const;
 
     // Shows or hides the platform window (issue #181). A hidden window is the tray app's steady
-    // state: it keeps pumping events and input and its services keep running, but it acquires,
-    // paints and presents nothing, so a hidden app costs no GPU work.
-    //
-    // This is the runtime half of `WindowOptions::visible`, which only sets the creation state. A
-    // window created with `visible = false` is the offscreen/CI pattern (it keeps presenting);
-    // hiding through this call is the app's decision that the window is not on screen, so it stops
-    // presenting and no config switch can override it.
-    //
-    // Hiding is not closing: the window keeps its scene, swapchain and group place, so showing it
-    // again is one repaint. Showing latches a full repaint, because nothing painted while hidden
-    // can be trusted to describe the screen.
+    // state: it keeps pumping events, input and services, but acquires, paints and presents
+    // nothing. This is the runtime half of `WindowOptions::visible` (creation state); a window
+    // created `visible = false` still presents (the offscreen/CI pattern). Hiding is not closing:
+    // the scene, swapchain and group place stay, so showing is one repaint, and showing latches a
+    // full repaint because nothing painted while hidden can be trusted.
     void set_visible(bool visible);
 
     // Whether the app has this window on screen: false after `set_visible(false)`, and false for a
@@ -444,16 +449,11 @@ public:
     // guard must not outlive the group (releasing one afterwards still settles safely).
     [[nodiscard]] ActivityRegistry& activity_registry();
     [[nodiscard]] const ActivityRegistry& activity_registry() const;
-    // The RHI device this window presents through: the window's device group's device (issue #1703,
-    // the window-mode twin of `CaptureOptions::lend_device`). An app that hosts caller-owned
-    // textures in a node (the gallery `ChartsHost` shape) creates them on this device, so the
-    // single-window constructor needs no `WindowDevice` of its own to name one; an app that does
-    // own its group already has `WindowDevice::device()`. Returns nullptr while the group has no
-    // device (no usable backend), so a caller can skip its hosted content exactly as it skips
-    // painting when `available()` is false. The pointer is borrowed: it is the group's device
-    // object, so a device-loss recovery that replaces the device invalidates it - read it again
-    // after any recovery instead of caching it across frames, and never outlive the host (or the
-    // group, for the multi-window form). It never waits and never allocates.
+    // The RHI device this window presents through: the group's device (issue #1703, the window-mode
+    // twin of `CaptureOptions::lend_device`), for an app that hosts caller-owned textures in a node
+    // (the gallery `ChartsHost` shape). Null while the group has no device, so skip hosted content
+    // exactly as you skip painting when `available()` is false. Borrowed: a device-loss recovery
+    // replaces it, so re-read after recovery and never outlive the host (or group). Never waits.
     [[nodiscard]] rendering::rhi::Device* device() const noexcept;
 
     // The host the driver feeds; expose for tests and late root style changes. Reference is stable

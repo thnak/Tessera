@@ -1730,6 +1730,21 @@ if (TARGET tessera_app_window)
     set_tests_properties(app_window_multi_loop PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped")
 
+    # Issue #1852: an app-owned event loop drives Tessera instead of run(). `run_once`/`pump` is
+    # one bounded iteration, `next_wait_seconds` is the deadline the host loop sleeps for, and
+    # `wake_handle` is the OS handle its wait set adds. The acceptance is asserted on a real
+    # presenting window (a settled host presents nothing, a due timer and a posted completion run
+    # on the next iteration, and the behavior deadline is exact under the injected ManualClock);
+    # a lane with no presentation surface prints `skipped`, turned into a skip below.
+    add_executable(app_window_pump_tests
+        app_window_pump_tests.cpp)
+    target_compile_definitions(app_window_pump_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_pump_tests PRIVATE tessera_app_window)
+    add_test(NAME app_window_pump COMMAND app_window_pump_tests)
+    set_tests_properties(app_window_pump PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped")
+
     # Issue #181: a tray app runs with no visible window and zero presents, and shows a window on
     # activation. The acceptance is asserted on the real GPU because "zero presents" is a claim about
     # the present path: a lane with no presentation surface prints `skipped`, which the property

@@ -180,6 +180,55 @@ focus or where to push the blink phase: a focused field painted a solid caret. T
   caret appears on the first handled event rather than on focus; the seam reads `Focus` once the
   input router sets it, which is the same frame.
 
+### 10.2 Host-driven loop (#1852)
+
+`run()` is a loop of one bounded iteration. An app that already owns an event loop (ASIO
+`io_context`, a game loop, a host toolkit's message pump) can run that iteration itself:
+
+```cpp
+app::WindowHost host(...);
+const hal::WakeHandle wake = host.wake_handle();     // add to the host loop's wait set
+for (;;) {
+    const double wait = host.next_wait_seconds();    // sleep at most this long
+    host_loop.wait({wake, other_sources}, wait);     // the app's own wait (pseudo-code)
+    if (host.run_once(0.0)) { /* one frame was presented */ }
+}
+```
+
+- **`run_once(timeout)`** pumps the process platform for at most `timeout` seconds (0 polls, a
+  negative or non-finite value is a poll) and then runs the same bounded iteration `run()` uses:
+  platform events, input, pause, one loop tick, style/layout/damage, at most one present. It never
+  blocks past the timeout and never past `next_wait_seconds()`. `pump()` is `run_once(0.0)`. It is
+  the alternative to `run()`, never a second driver beside it: while a `run()` is active both
+  calls return false, because the run owns the platform client and the single loop tick.
+- **`next_wait_seconds()`** is the deadline the app's loop sleeps for: the nearer of the group's
+  park (pacer present deadline, runtime timer, behavior deadline, held `ActivityGuard`) and this
+  window's caret flip, clamped by the platform's wait support. It is never negative and
+  `runtime::kNoDeadline` (infinity) when a settled app has nothing scheduled; on a platform with
+  no unbounded wait it degrades to `kMaxIdleWaitSeconds`. A due timer or caret flip returns 0, so
+  the loop cannot miss it.
+- **`wake_handle()`** is the platform's fd/OS handle (`hal::WakeHandle`). It is signalled when
+  Tessera needs a tick *early*: an async completion posted from another thread (the completion
+  queue's wake is the platform's `wake()`), an injected system event, or a registered
+  `Platform::add_source` source. Timers and animation deadlines are not signalled by themselves;
+  they are deadlines, which is why the host loop's wait is bounded by `next_wait_seconds()`.
+- **Idle behaviour is unchanged**: a settled scene pumps, ticks, paints nothing and presents
+  nothing through `run_once`, so a static app costs no GPU work in the host's loop either. A
+  `run_once(timeout)` with a positive timeout may sleep (inside the platform) when no source is
+  ready; `pump()` never sleeps.
+
+Platform note: on Win32 the host's own message pump dispatches into Tessera's window procedures,
+so `run_once` only drains already-recorded events; on X11/Wayland the platform owns the display
+connection and its input fd is not part of `wake_handle()`, so a host loop there must bound its
+wait and call `run_once` (a host-pumped input wake needs the display fd exposed, follow-up work).
+A multi-window app drives the group (`WindowDevice::pump_windows_once()` plus its platform) rather
+than one host's `run_once`.
+
+Remaining: the ASIO and fixed-step game-loop samples the issue names, a group-level `run_once`
+over `WindowDevice`, and the platform-side input wake on X11/Wayland.
+`tests/gpu/app_window_pump_tests.cpp` covers the seam: zero presents while idle, a due timer, a
+posted async completion, and the behavior deadline under `ManualClock`.
+
 Related: [dirty-rendering.md](dirty-rendering.md), [game-loop.md](game-loop.md),
 [gpu/frames.md](gpu/frames.md), [animation-runtime/](animation-runtime/README.md),
 [../specs/stylesheet-v1.md](../specs/stylesheet-v1.md).

@@ -224,6 +224,10 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         window_view_transition.cpp
         # The blocking run loop: the paced per-window half of the group's shared tick.
         window_run.cpp
+        # The host-driven loop (issue #1852): one bounded iteration an app-owned event loop
+        # (ASIO, a game loop, a host toolkit) calls, plus the deadline and wake-handle queries
+        # that let it sleep correctly. The alternative to run(), never a nested one.
+        window_pump.cpp
         # The public WindowHost forwarding surface (issue #1251): split out of window.cpp when
         # the prepared-sheet constructors pushed it past its size budget.
         window_host_api.cpp
