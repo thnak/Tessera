@@ -88,6 +88,13 @@ public:
         return WakeHandle{wake_ != nullptr ? wake_->file_descriptor() : -1,
                           wake_ != nullptr ? wake_->os_event() : nullptr};
     }
+    // The display fd is the roundtrip source: when the compositor queues input (or any event) it
+    // becomes readable, so an external host loop's wait ends on input rather than only the timeout
+    // (issue #1852). `run_once()`/`pump()` performs the prepared read; the host must only poll it.
+    [[nodiscard]] WakeHandle input_wake_handle() const noexcept override {
+        const int fd = connection_.file_descriptor();
+        return fd >= 0 ? WakeHandle{fd, nullptr} : WakeHandle{};
+    }
     SourceId add_source(const EventSourceDesc& desc) override {
         return sources_.add(desc);
     }

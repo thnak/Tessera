@@ -20,6 +20,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <poll.h>
 #include <string>
 #include <string_view>
 #include <unistd.h>
@@ -131,6 +132,43 @@ bool wait_until_viewable(Display* display, ::Window native, tessera::hal::Platfo
         (void)platform.pump(0.05);
     }
     return false;
+}
+
+// Issue #1852: an external host loop adds `input_wake_handle()` beside `wake_handle()` so input
+// ends its wait instead of only the timeout. The exposed fd is the platform's X11 connection; a
+// server-generated pointer motion must make it readable (what the host loop observes), and the
+// pump that follows must drain the event (the platform's obligation). The server is a second X
+// connection that has processed the request before this returns; the bounded poll only guards
+// asynchronous socket delivery.
+bool input_wake(tessera::hal::Platform& platform, const Server& server,
+                tessera::ui::InputQueue& queue) {
+    const tessera::hal::WakeHandle input = platform.input_wake_handle();
+    if (!expect(input.fd >= 0, "the X11 platform exposes its connection as the input wake fd") ||
+        !expect(input.os_event == nullptr, "the X11 input wake is an fd, not an OS event")) {
+        return false;
+    }
+    // Start from an empty queue so the event asserted below is the one the wake announced.
+    InputEvent stale;
+    while (queue.pop(stale)) {
+    }
+    server.move(40, 40);
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    bool readable = false;
+    while (!readable && std::chrono::steady_clock::now() < deadline) {
+        pollfd descriptor{input.fd, POLLIN, 0};
+        const int result = ::poll(&descriptor, 1, 50);
+        readable = result > 0 && (descriptor.revents & POLLIN) != 0;
+    }
+    if (!expect(readable, "input ready on the server makes the exposed input fd readable")) {
+        return false;
+    }
+    (void)platform.pump(0.0);
+    InputEvent event;
+    bool delivered = false;
+    while (queue.pop(event)) {
+        delivered = true;
+    }
+    return expect(delivered, "the pump after the wake drains the input event");
 }
 
 bool pointer_and_wheel(const Server& server, tessera::hal::Platform& platform,
@@ -405,7 +443,8 @@ int main() {
     const Server server{display, native, origin_x, origin_y};
     const float scale = window->metrics().dpi_scale;
 
-    const bool ok = pointer_and_wheel(server, *platform, queue, scale) &&
+    const bool ok = input_wake(*platform, server, queue) &&
+                    pointer_and_wheel(server, *platform, queue, scale) &&
                     keyboard(server, *platform, queue) && composition(server, *platform, queue);
 
     window->set_input_queue(nullptr);

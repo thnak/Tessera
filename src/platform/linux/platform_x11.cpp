@@ -194,6 +194,13 @@ public:
         return WakeHandle{wake_ != nullptr ? wake_->file_descriptor() : -1,
                           wake_ != nullptr ? wake_->os_event() : nullptr};
     }
+    // The connection fd is readable when the server queued any event for us, input included: an
+    // external host loop polls it so a key or pointer arrival ends its wait, not only the timeout
+    // (issue #1852). The fd stays owned by the platform; polling it never consumes data.
+    [[nodiscard]] WakeHandle input_wake_handle() const noexcept override {
+        const int fd = connection_.file_descriptor();
+        return fd >= 0 ? WakeHandle{fd, nullptr} : WakeHandle{};
+    }
     SourceId add_source(const EventSourceDesc& desc) override {
         return sources_.add(desc);
     }

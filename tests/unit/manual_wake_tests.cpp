@@ -12,6 +12,7 @@
 // Ordering comes from an atomic "the waiter is parked" flag and a bounded deadline, never from a
 // measured duration.
 
+#include "tessera/hal/manual_platform.hpp"
 #include "tessera/hal/manual_wake.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/testing/err_stream.hpp"
@@ -119,6 +120,17 @@ int main() {
     // `hal::ManualPlatform` parks on a `ManualWakeHandle` (`manual_wake()` hands out a copy), so
     // the platform tests above already exercise this handle as the real park; no header dependency
     // on the platform is needed here.
+    {
+        // A headless platform has no fd-driven input: its host loop bounds the wait by
+        // `next_wait_seconds()` and calls `pump()` (issue #1852). The default is the documented
+        // empty handle, not a stale descriptor.
+        tessera::hal::ManualPlatform platform{tessera::hal::PlatformDesc{}};
+        const tessera::hal::WakeHandle input = platform.input_wake_handle();
+        if (!expect(input.fd == -1 && input.os_event == nullptr,
+                    "a headless platform exposes no input wake fd")) {
+            return 9;
+        }
+    }
 
     tessera::testing::out() << "manual_wake: ok\n";
     return 0;

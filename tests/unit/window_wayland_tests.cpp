@@ -83,6 +83,14 @@ int main() {
             << "window_wayland: skipped (no Wayland compositor: connection failed)\n";
         return 0;
     }
+    // Issue #1852: the display fd is the roundtrip source a host loop adds beside the wake handle,
+    // so compositor input ends its wait instead of only the timeout. The manual and Win32 paths
+    // have no such fd.
+    const tessera::hal::WakeHandle input = platform->input_wake_handle();
+    if (!expect(input.fd >= 0, "the Wayland platform exposes its display as the input wake fd") ||
+        !expect(input.os_event == nullptr, "the Wayland input wake is an fd, not an OS event")) {
+        return 1;
+    }
     if (!expect(!platform->supports_infinite_wait(),
                 "the Wayland platform keeps the bounded idle clamp") ||
         !expect(window->window_system() == tessera::hal::WindowSystem::Wayland,

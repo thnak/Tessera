@@ -54,6 +54,14 @@ public:
     virtual void wake() noexcept = 0; // any thread; idempotent, a burst is one wake
     // The descriptor/handle a host loop adds to its own wait; signalled when Tessera needs a tick.
     [[nodiscard]] virtual WakeHandle wake_handle() const noexcept = 0;
+    // The descriptor a host loop polls beside `wake_handle()` so queued input ends its wait
+    // promptly instead of at `next_wait_seconds()` (issue #1852). It is the X11 connection or the
+    // Wayland display fd; `{-1, nullptr}` where input is not fd-driven (Win32 dispatches through
+    // the host's own message pump; the manual/stub platforms have none). The host only waits on
+    // it - `run_once()`/`pump()` drains it, and reading the fd first would consume server data.
+    [[nodiscard]] virtual WakeHandle input_wake_handle() const noexcept {
+        return WakeHandle{};
+    }
     // A full table or an unusable descriptor yields `kInvalidSourceId`.
     virtual SourceId add_source(const EventSourceDesc& desc) = 0;
     virtual void remove_source(SourceId id) noexcept = 0;

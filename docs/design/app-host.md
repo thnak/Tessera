@@ -187,10 +187,11 @@ focus or where to push the blink phase: a focused field painted a solid caret. T
 
 ```cpp
 app::WindowHost host(...);
-const hal::WakeHandle wake = host.wake_handle();     // add to the host loop's wait set
+const hal::WakeHandle wake = host.wake_handle();                    // async/system events
+const hal::WakeHandle input = host.platform()->input_wake_handle(); // X11/Wayland input fd
 for (;;) {
-    const double wait = host.next_wait_seconds();    // sleep at most this long
-    host_loop.wait({wake, other_sources}, wait);     // the app's own wait (pseudo-code)
+    const double wait = host.next_wait_seconds();                   // sleep at most this long
+    host_loop.wait({wake, input, other_sources}, wait);             // the app's own wait (pseudo-code)
     if (host.run_once(0.0)) { /* one frame was presented */ }
 }
 ```
@@ -212,6 +213,14 @@ for (;;) {
   queue's wake is the platform's `wake()`), an injected system event, or a registered
   `Platform::add_source` source. Timers and animation deadlines are not signalled by themselves;
   they are deadlines, which is why the host loop's wait is bounded by `next_wait_seconds()`.
+- **`input_wake_handle()`** is the process platform's input descriptor, reached through
+  `host.platform()` (single host) or `WindowDevice::platform()` (group). On X11 it is the connection
+  fd and on Wayland the display fd, so both become readable when the server or compositor queues
+  input; add it beside `wake_handle()` and a key or pointer arrival ends the host wait promptly
+  instead of waiting out `next_wait_seconds()`. The host only *polls* it: `run_once`/`pump` performs
+  the prepared read that drains it. It is `{-1, nullptr}` where input is not fd-driven (Win32's
+  host message pump already dispatches, and the manual/stub platforms have no OS connection), and
+  the wait there stays bounded by `next_wait_seconds()`.
 - **Idle behaviour is unchanged**: a settled scene pumps, ticks, paints nothing and presents
   nothing through `run_once`, so a static app costs no GPU work in the host's loop either. A
   `run_once(timeout)` with a positive timeout may sleep (inside the platform) when no source is
@@ -232,19 +241,26 @@ wake-during-block with no wall clock. `hal::ManualPlatform` parks on one; `manua
 copy a test or a headless integration can signal from any thread.
 
 Platform note: on Win32 the host's own message pump dispatches into Tessera's window procedures,
-so `run_once` only drains already-recorded events; on X11/Wayland the platform owns the display
-connection and its input fd is not part of `wake_handle()`, so a host loop there must bound its
-wait and call `run_once` (a host-pumped input wake needs the display fd exposed, follow-up work).
+so `run_once` only drains already-recorded events and `input_wake_handle()` is empty. On
+X11/Wayland the platform owns the display connection and now exposes it through
+`input_wake_handle()`: a host loop that adds it beside `wake_handle()` wakes on input, while a loop
+that watches only `wake_handle()` still bounds its wait and calls `run_once`. The X11 side runs
+under Xvfb (`window_x11_real_input`); the Wayland seam is asserted whenever a compositor is
+reachable, and its end-to-end input wake needs a compositor that can inject input.
 
-Remaining: the ASIO and fixed-step game-loop samples the issue names (ASIO cannot be a repository
-dependency, so the sample shows the same host-loop shape without it), and the platform-side input
-wake on X11/Wayland.
+Remaining: ASIO stays a sketch in this note (it cannot be a repository dependency); the
+`samples/game_loop` sample shows the same host-loop shape with a fixed-step accumulator and no new
+dependency. The Wayland platform keeps its bounded idle clamp (`supports_infinite_wait() == false`);
+this seam does not change it.
 
 `tests/gpu/app_window_pump_tests.cpp` covers the single-window seam: zero presents while idle, a due
-timer, a posted async completion, and the behavior deadline under `ManualClock`.
-`tests/gpu/app_window_group_pump_tests.cpp` covers the group form (a due timer, zero presents while
-settled, the exposed wake handle, and the refusal inside a blocking run), and
-`tests/unit/manual_wake_tests.cpp` covers the deterministic handle without a GPU.
+timer, a posted async completion, and the behavior deadline under `ManualClock`, and its group form
+covers `WindowDevice::run_once` (a due timer, zero presents while settled, the exposed wake handle,
+and the refusal inside a blocking run). `tests/unit/manual_wake_tests.cpp` covers the deterministic
+handle without a GPU, including the manual platform's empty input wake. The X11 input wake is driven
+in `tests/unit/window_x11_real_input_tests.cpp`, the Wayland fd assertion is in
+`tests/unit/window_wayland_tests.cpp`, and `samples/game_loop --smoke` asserts a fixed-step host
+presents nothing while idle.
 
 Related: [dirty-rendering.md](dirty-rendering.md), [game-loop.md](game-loop.md),
 [gpu/frames.md](gpu/frames.md), [animation-runtime/](animation-runtime/README.md),
