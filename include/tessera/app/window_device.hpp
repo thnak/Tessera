@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // `WindowDevice`: the one GPU device, cache set and runtime loop an app's windows share (issue
-// #228, ADR-050 answer 3). See docs/design/multi-window.md for the ownership table and the
-// reasoning.
+// #228, ADR-050 answer 3); ownership table and reasoning in docs/design/multi-window.md.
 //
 // **Why this type exists.** Before it, `WindowHost` created its own `rhi::Device`, `RuntimeLoop`,
 // `FramePacer` and a full copy of every per-device cache. Two windows meant two devices, two glyph
