@@ -114,9 +114,9 @@ void emit_custom_element_parked_struct(CppWriter& writer, const ListTemplate& li
     writer.line("}");
     writer.line("void release_elements() noexcept {");
     writer.line("    if (element_host != nullptr) {");
-    writer.line("        for (tessera::ui::Node* node : element_nodes) {");
-    writer.line("            if (node != nullptr) {");
-    writer.line("                (void)element_host->detach(*node);");
+    writer.line("        for (tessera::ui::Node* element : element_nodes) {");
+    writer.line("            if (element != nullptr) {");
+    writer.line("                (void)element_host->detach(*element);");
     writer.line("            }");
     writer.line("        }");
     writer.line("    }");
