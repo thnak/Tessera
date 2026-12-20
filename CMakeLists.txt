@@ -272,6 +272,19 @@ if (UNIX AND NOT APPLE AND NOT ANDROID AND NOT EMSCRIPTEN)
             if (EXISTS "${TESSERA_WAYLAND_CURSOR_SHAPE_XML}" AND EXISTS "${TESSERA_WAYLAND_TABLET_XML}")
                 set(TESSERA_WAYLAND_CURSOR_SHAPE_FOUND ON)
             endif()
+            # OS-compositor layers (ADR-146 section 7, issue #1854): wp_viewporter carries a layer's
+            # scale and wp_alpha_modifier_v1 its opacity. Both are optional: without them the layer
+            # reports the field unsupported instead of faking it.
+            set(TESSERA_WAYLAND_VIEWPORTER_XML
+                "${TESSERA_WAYLAND_PROTOCOLS_DIR}/stable/viewporter/viewporter.xml")
+            set(TESSERA_WAYLAND_ALPHA_MODIFIER_XML
+                "${TESSERA_WAYLAND_PROTOCOLS_DIR}/staging/alpha-modifier/alpha-modifier-v1.xml")
+            if (EXISTS "${TESSERA_WAYLAND_VIEWPORTER_XML}")
+                set(TESSERA_WAYLAND_VIEWPORTER_FOUND ON)
+            endif()
+            if (EXISTS "${TESSERA_WAYLAND_ALPHA_MODIFIER_XML}")
+                set(TESSERA_WAYLAND_ALPHA_MODIFIER_FOUND ON)
+            endif()
         else()
             message(STATUS
                 "Wayland xdg-shell XML not found: Linux Wayland support disabled "

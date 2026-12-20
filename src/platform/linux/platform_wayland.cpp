@@ -14,6 +14,7 @@
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/hal/wake_source.hpp"
 #include "window_wayland.hpp"
+#include "window_wayland_compositor.hpp"
 #include "window_wayland_dispatch.hpp"
 #include "window_wayland_output.hpp"
 
@@ -41,6 +42,11 @@ public:
         connection_.connect();
         if (connected()) {
             (void)outputs_.connect(connection_.display());
+            // The process-level OS-compositor object (ADR-146 section 7): one registry on the
+            // shared display binds wl_compositor/wl_subcompositor and the optional layer protocols
+            // when the platform's dispatch loop runs. Declared after the connection so it is torn
+            // down before it.
+            compositor_ = detail::create_wayland_compositor(connection_);
             appearance_.start();
             appearance_seen_ = appearance_.snapshot();
             appearance_generation_ = appearance_.generation();
@@ -120,6 +126,9 @@ public:
     [[nodiscard]] Clipboard& clipboard() noexcept override {
         return *clipboard_;
     }
+    [[nodiscard]] Compositor* compositor() noexcept override {
+        return compositor_.get();
+    }
 
 private:
     // Drains the shared output table's display-configuration changes into SystemEvents: the first
@@ -156,6 +165,9 @@ private:
     }
     PlatformDesc desc_;
     detail::WaylandConnection connection_;
+    // The process's OS-compositor layer object (ADR-146 section 7); destroyed before the
+    // connection.
+    std::unique_ptr<Compositor> compositor_;
     detail::WaylandOutputs outputs_;
     std::unique_ptr<WakeSource> wake_;
     std::unique_ptr<Clipboard> clipboard_;

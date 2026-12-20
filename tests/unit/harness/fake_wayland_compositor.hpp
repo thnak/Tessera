@@ -10,6 +10,7 @@
 #pragma once
 
 #include "fake_wayland_seat.hpp"
+#include "fake_wayland_subsurface.hpp"
 #include "fake_wayland_text_input.hpp"
 
 #include <array>
@@ -38,6 +39,12 @@ struct SurfaceState {
     wl_resource* xdg_surface = nullptr;
     wl_resource* toplevel = nullptr;
     bool configured = false;
+    // Layer-surface observations (the fake's wl_subcompositor recorder reads a child's commit).
+    bool had_attach = false;
+    bool last_attach_null = false;
+    bool input_region_empty = false;
+    bool has_opaque_region = false;
+    std::int32_t opaque_rects = 0;
 };
 
 class FakeCompositor;
@@ -92,6 +99,9 @@ public:
         }
         wl_global_create(display_, &wl_compositor_interface, 4, this,
                          &FakeCompositor::bind_compositor);
+        // Layer surfaces (ADR-146 section 7): the recorder answers wl_subcompositor and records
+        // the requests, so the Wayland layer backing is asserted without a real panel.
+        layers_.advertise(display_);
         wl_global_create(display_, &xdg_wm_base_interface, 1, this, &FakeCompositor::bind_wm_base);
         wl_global_create(display_, &wl_seat_interface, 5, seat_.get(), &FakeSeat::bind);
 #ifdef TESSERA_HAS_WAYLAND_CURSOR_SHAPE
@@ -135,6 +145,12 @@ public:
     // The zwp_text_input_v3 the window's IME talks to (see fake_wayland_text_input.hpp).
     FakeTextInput& text_input() {
         return *text_input_;
+    }
+
+    // The wl_subcompositor recorder: layer creation, position, sync mode, stack placement, input
+    // and opaque regions, and buffer commits.
+    FakeLayerRecorder& layers() {
+        return layers_;
     }
 
     [[nodiscard]] bool ok() const {
@@ -217,21 +233,91 @@ private:
         wl_resource* resource =
             wl_resource_create(client, &wl_compositor_interface, static_cast<int>(version), id);
         static const struct wl_compositor_interface kImpl = {&FakeCompositor::create_surface,
-                                                             noop3_u32};
+                                                             &FakeCompositor::create_region};
         wl_resource_set_implementation(resource, &kImpl, data, nullptr);
+    }
+
+    static void create_region(wl_client* client, wl_resource* compositor, std::uint32_t id) {
+        auto* state = new FakeRegionState;
+        wl_resource* resource = wl_resource_create(client, &wl_region_interface,
+                                                   wl_resource_get_version(compositor), id);
+        static const struct wl_region_interface kImpl = {destroy_resource, add_region,
+                                                         subtract_region};
+        wl_resource_set_implementation(resource, &kImpl, state, [](wl_resource* region) {
+            delete static_cast<FakeRegionState*>(wl_resource_get_user_data(region));
+        });
+    }
+
+    static void add_region(wl_client*, wl_resource* region, std::int32_t, std::int32_t,
+                           std::int32_t, std::int32_t) {
+        auto* state = static_cast<FakeRegionState*>(wl_resource_get_user_data(region));
+        if (state != nullptr) {
+            ++state->rects;
+        }
+    }
+
+    static void subtract_region(wl_client*, wl_resource* region, std::int32_t, std::int32_t,
+                                std::int32_t, std::int32_t) {
+        auto* state = static_cast<FakeRegionState*>(wl_resource_get_user_data(region));
+        if (state != nullptr && state->rects > 0) {
+            --state->rects;
+        }
     }
 
     static void create_surface(wl_client* client, wl_resource* compositor, std::uint32_t id) {
         auto* state = new SurfaceState;
         state->surface = wl_resource_create(client, &wl_surface_interface,
                                             wl_resource_get_version(compositor), id);
-        static const struct wl_surface_interface kImpl = {
-            destroy_resource, noop5_ruu_attach,        noop_damage, noop3_u32, noop3_resource,
-            noop3_resource,   &FakeCompositor::commit, noop3_i32,   noop3_i32, noop_damage,
-            noop4_ii};
+        static const struct wl_surface_interface kImpl = {destroy_resource,
+                                                          &FakeCompositor::attach,
+                                                          noop_damage,
+                                                          noop3_u32,
+                                                          &FakeCompositor::set_opaque_region,
+                                                          &FakeCompositor::set_input_region,
+                                                          &FakeCompositor::commit,
+                                                          noop3_i32,
+                                                          noop3_i32,
+                                                          noop_damage,
+                                                          noop4_ii};
         wl_resource_set_implementation(state->surface, &kImpl, state, [](wl_resource* resource) {
             delete static_cast<SurfaceState*>(wl_resource_get_user_data(resource));
         });
+    }
+
+    static void attach(wl_client*, wl_resource* surface, wl_resource* buffer, std::int32_t,
+                       std::int32_t) {
+        auto* state = static_cast<SurfaceState*>(wl_resource_get_user_data(surface));
+        if (state == nullptr) {
+            return;
+        }
+        state->had_attach = true;
+        state->last_attach_null = buffer == nullptr;
+    }
+
+    static void set_opaque_region(wl_client*, wl_resource* surface, wl_resource* region) {
+        auto* state = static_cast<SurfaceState*>(wl_resource_get_user_data(surface));
+        if (state == nullptr) {
+            return;
+        }
+        state->has_opaque_region = region != nullptr;
+        state->opaque_rects = fake_region_rects(region);
+        if (g_compositor != nullptr) {
+            g_compositor->layers_.on_opaque_region(surface, state->has_opaque_region,
+                                                   state->opaque_rects);
+        }
+    }
+
+    static void set_input_region(wl_client*, wl_resource* surface, wl_resource* region) {
+        auto* state = static_cast<SurfaceState*>(wl_resource_get_user_data(surface));
+        if (state == nullptr) {
+            return;
+        }
+        // A null region means the whole surface receives input; an empty region routes every event
+        // through to the UI target underneath.
+        state->input_region_empty = region != nullptr && fake_region_rects(region) == 0;
+        if (g_compositor != nullptr) {
+            g_compositor->layers_.on_input_region(surface, true, state->input_region_empty);
+        }
     }
 
     static void noop5_ruu_attach(wl_client*, wl_resource*, wl_resource*, std::int32_t,
@@ -242,7 +328,18 @@ private:
 
     static void commit(wl_client*, wl_resource* resource) {
         auto* state = static_cast<SurfaceState*>(wl_resource_get_user_data(resource));
-        if (state->toplevel == nullptr || state->configured || g_compositor == nullptr) {
+        if (state->toplevel == nullptr) {
+            // A layer's child surface (a wl_subsurface has no xdg role): record its commit and the
+            // buffer state the synchronized parent commit will apply.
+            if (g_compositor != nullptr) {
+                g_compositor->layers_.on_commit(resource, state->had_attach,
+                                                state->last_attach_null);
+            }
+            state->had_attach = false;
+            state->last_attach_null = false;
+            return;
+        }
+        if (state->configured || g_compositor == nullptr) {
             return;
         }
         state->configured = true;
@@ -368,6 +465,7 @@ private:
     bool socket_ok_ = false;
     std::unique_ptr<FakeSeat> seat_;
     std::unique_ptr<FakeTextInput> text_input_;
+    FakeLayerRecorder layers_;
 };
 
 } // namespace fake_wayland

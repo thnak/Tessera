@@ -235,6 +235,10 @@ elseif (TESSERA_X11_FOUND OR TESSERA_WAYLAND_FOUND)
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_key_repeat.cpp
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_cursor.cpp
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_xkb.cpp
+            # OS-compositor layers (ADR-146 section 7, issue #1854): the process-level
+            # wl_compositor/wl_subcompositor object and one child surface/subsurface per layer.
+            ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_compositor.cpp
+            ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_layer.cpp
             # Pure touch-contact mapping shared with the X11 XI2 path (no X11 headers).
             ${PROJECT_SOURCE_DIR}/src/platform/linux/x11_xi2_translation.cpp
             # The keysym rules are shared with the X11 backend (same values); a Wayland-only box
@@ -260,6 +264,24 @@ elseif (TESSERA_X11_FOUND OR TESSERA_WAYLAND_FOUND)
             target_sources(tessera_hal_window PRIVATE ${TESSERA_TEXT_INPUT_SOURCE})
             target_compile_definitions(tessera_hal_window PRIVATE TESSERA_HAS_WAYLAND_TEXT_INPUT=1)
         endif()
+        # Layer scale and opacity (ADR-146 section 7, issue #1854). Both protocols are optional on
+        # top of wl_subcompositor: without the XML the layer reports the field unsupported.
+        if (TESSERA_WAYLAND_VIEWPORTER_FOUND)
+            tessera_add_wayland_client_protocol(
+                "${TESSERA_WAYLAND_VIEWPORTER_XML}" viewporter
+                TESSERA_WAYLAND_VIEWPORTER_HEADER TESSERA_WAYLAND_VIEWPORTER_SOURCE)
+            target_sources(tessera_hal_window PRIVATE ${TESSERA_WAYLAND_VIEWPORTER_SOURCE})
+            target_compile_definitions(tessera_hal_window PRIVATE
+                TESSERA_HAS_WAYLAND_VIEWPORTER=1)
+        endif()
+        if (TESSERA_WAYLAND_ALPHA_MODIFIER_FOUND)
+            tessera_add_wayland_client_protocol(
+                "${TESSERA_WAYLAND_ALPHA_MODIFIER_XML}" alpha-modifier-v1
+                TESSERA_WAYLAND_ALPHA_MODIFIER_HEADER TESSERA_WAYLAND_ALPHA_MODIFIER_SOURCE)
+            target_sources(tessera_hal_window PRIVATE ${TESSERA_WAYLAND_ALPHA_MODIFIER_SOURCE})
+            target_compile_definitions(tessera_hal_window PRIVATE
+                TESSERA_HAS_WAYLAND_ALPHA_MODIFIER=1)
+        endif()
         target_include_directories(tessera_hal_window PRIVATE
             ${TESSERA_WAYLAND_GENERATED_DIR}
             ${TESSERA_WAYLAND_CLIENT_INCLUDE_DIRS})
@@ -274,6 +296,66 @@ elseif (TESSERA_X11_FOUND OR TESSERA_WAYLAND_FOUND)
             target_link_libraries(tessera_hal_window PRIVATE ${TESSERA_XKBCOMMON_LIBRARIES})
         endif()
         message(STATUS "Wayland window backend enabled: Linux Wayland windows and xdg-shell")
+
+        if (TESSERA_BUILD_TESTS)
+            # The protocol-independent layer decisions: pure, no compositor (ADR-146 section 7).
+            add_executable(wayland_layer_plan_tests
+                ${PROJECT_SOURCE_DIR}/tests/unit/wayland_layer_plan_tests.cpp)
+            target_include_directories(wayland_layer_plan_tests PRIVATE
+                ${PROJECT_SOURCE_DIR}/include
+                ${PROJECT_SOURCE_DIR}/src/platform/linux)
+            add_test(NAME wayland_layer_plan COMMAND wayland_layer_plan_tests)
+
+            # The layer backing end to end against a real compositor (a headless weston is the
+            # documented local run). Skips with a diagnostic where WAYLAND_DISPLAY is unset, like the
+            # window smoke test.
+            add_executable(window_wayland_layers_tests
+                ${PROJECT_SOURCE_DIR}/tests/unit/window_wayland_layers_tests.cpp)
+            target_include_directories(window_wayland_layers_tests PRIVATE
+                ${PROJECT_SOURCE_DIR}/include
+                ${PROJECT_SOURCE_DIR}/src/platform/linux
+                ${TESSERA_WAYLAND_CLIENT_INCLUDE_DIRS})
+            target_link_directories(window_wayland_layers_tests PRIVATE
+                ${TESSERA_WAYLAND_CLIENT_LIBRARY_DIRS})
+            target_link_libraries(window_wayland_layers_tests PRIVATE
+                tessera_hal_window
+                tessera_hal_platform
+                ${TESSERA_WAYLAND_CLIENT_LIBRARIES})
+            add_test(NAME window_wayland_layers COMMAND window_wayland_layers_tests)
+            set_tests_properties(window_wayland_layers PROPERTIES
+                SKIP_REGULAR_EXPRESSION "skipped")
+
+            # The same behavior deterministically, against the in-process fake compositor (libwayland-
+            # server): wl_subsurface requests, sync mode, input/opaque regions, stack placement,
+            # null-buffer hide and per-layer presents, with no panel and no session.
+            find_package(PkgConfig QUIET)
+            if (PkgConfig_FOUND)
+                pkg_check_modules(TESSERA_WAYLAND_SERVER_LAYERS QUIET wayland-server)
+            endif()
+            if (TESSERA_WAYLAND_SERVER_LAYERS_FOUND AND EXISTS "${TESSERA_TEXT_INPUT_XML}")
+                add_executable(window_wayland_layers_fake_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/window_wayland_layers_fake_tests.cpp)
+                target_include_directories(window_wayland_layers_fake_tests PRIVATE
+                    ${PROJECT_SOURCE_DIR}/include
+                    ${PROJECT_SOURCE_DIR}/src/platform/linux
+                    ${PROJECT_SOURCE_DIR}/tests/unit
+                    ${TESSERA_WAYLAND_SERVER_LAYERS_INCLUDE_DIRS}
+                    ${TESSERA_WAYLAND_CLIENT_INCLUDE_DIRS})
+                target_link_directories(window_wayland_layers_fake_tests PRIVATE
+                    ${TESSERA_WAYLAND_SERVER_LAYERS_LIBRARY_DIRS}
+                    ${TESSERA_WAYLAND_CLIENT_LIBRARY_DIRS})
+                target_link_libraries(window_wayland_layers_fake_tests PRIVATE
+                    tessera_hal_window
+                    tessera_hal_platform
+                    ${TESSERA_WAYLAND_SERVER_LAYERS_LIBRARIES}
+                    ${TESSERA_WAYLAND_CLIENT_LIBRARIES})
+                add_test(NAME window_wayland_layers_fake COMMAND window_wayland_layers_fake_tests)
+                set_tests_properties(window_wayland_layers_fake PROPERTIES
+                    SKIP_REGULAR_EXPRESSION "skipped")
+            elseif (NOT TESSERA_WAYLAND_SERVER_LAYERS_FOUND)
+                message(STATUS "libwayland-server not found: Wayland layer fake-compositor test disabled")
+            endif()
+        endif() # TESSERA_BUILD_TESTS
     endif()
 elseif (ANDROID)
     # Android has no window manager a native process can create a window in: the OS owns the
