@@ -1,15 +1,16 @@
 # Layout contexts: the formatting-context layer
 
-Status: slice 5 of [ADR-143](../../decisions/ADR-143-layout-formatting-contexts.md) (issue
-[#1851](https://github.com/thnak/Tessera/issues/1851)). The flex, leaf, block and grid contexts now
-run against the committed `flex`, `flex_more`, `block_text` and `grid` parity snapshots (134 cases,
-29 of them grid) through `ContextEngine`; nothing in `LayoutEngine` calls the layer yet. The
-Yoga-backed engine described in [`layout.md`](layout.md) stays the only production path until slice
-7 swaps it. The ADR is the normative source for the decisions; this note records the interface as it
-is in code, the rules the code settled, and what each later slice plugs in.
+Status: slice 6 of [ADR-143](../../decisions/ADR-143-layout-formatting-contexts.md) (issue
+[#1851](https://github.com/thnak/Tessera/issues/1851)). The flex, leaf, block, grid and table
+contexts now run against the committed `flex`, `flex_more`, `block_text`, `grid` and `table` parity
+snapshots (158 cases, 29 of them grid and 24 table) through `ContextEngine`; nothing in
+`LayoutEngine` calls the layer yet. The Yoga-backed engine described in [`layout.md`](layout.md)
+stays the only production path until slice 7 swaps it. The ADR is the normative source for the
+decisions; this note records the interface as it is in code, the rules the code settled, and what
+each later slice plugs in.
 
 Code: `src/ui/layout/context/`. Tests: `tests/unit/layout_context_*_tests.cpp` (registered in
-`src/ui/layout/CMakeLists.txt`) and `tests/layout_parity/layout_context_parity_tests.cpp`.
+`src/ui/layout/CMakeLists.txt`) and `tests/layout_parity/layout_context*_tests.cpp`.
 
 ## 1. Files
 
@@ -24,6 +25,7 @@ Code: `src/ui/layout/context/`. Tests: `tests/unit/layout_context_*_tests.cpp` (
 | `style_math.hpp` | umbrella: `style_math_core.hpp` (float, length, physical-edge and dimension arithmetic) + `flex_math.hpp` (flex axis mapping) |
 | `style_resolve.hpp/.cpp` | `ComputedStyle` -> `ResolvedStyle`: display kind, flex factors, margins, boxes, insets |
 | `style_resolve_edges.cpp` | the edge half: logical-to-physical collapse, declared source values, borders, scrollbar gutter (`style_resolve_internal.hpp`) |
+| `style_resolve_table.cpp` | the table half (section 8.3): `TablePart`, the packed table keywords and `border-spacing` |
 | `layout_node_pool.hpp/.cpp` | `LayoutNodePool`: chunked, pointer-stable, lowest-chunk-first |
 | `layout_tree.hpp/.cpp` | `LayoutTree`: id table, splice/reconcile, invalidation, context and keep tables, compaction; `InFlowChildren` |
 | `dispatcher.hpp/.cpp` | `compute_child_layout`: hidden, cache, keep, context call, store, box emission |
@@ -38,6 +40,12 @@ Code: `src/ui/layout/context/`. Tests: `tests/unit/layout_context_*_tests.cpp` (
 | `grid_context.hpp/.cpp` + `grid_internal.hpp` | `compute_grid` (section 8.2): the entry, run order, item positioning and the grid keep rule |
 | `grid_tracks.cpp` | track sizing, `fr` and auto stretch, intrinsic contributions, item measurement |
 | `grid_placement.cpp` | named lines, areas, placement, `repeat(auto-fill/auto-fit, ...)` |
+| `table_context.hpp/.cpp` | `compute_table` (section 8.3): the container content box, measure rules and registration |
+| `table_internal.hpp` | the table model (cells, rows, groups, captions, columns, structural `col`s) and its run order |
+| `table_model.cpp` | structure classification, anonymous boxes, header/footer reordering, `colspan`/`rowspan` placement |
+| `table_columns.cpp` | column sizing: min/max contributions, spanning distribution, auto and fixed layout |
+| `table_layout.cpp` | row sizing, baselines and the caption heights |
+| `table_position.cpp` | the row/caption stack, placement of direct boxes and cells, engine-to-parent conversion |
 | `style_fill.hpp/.cpp` | `ParentFill`: the block-fill and flex-column containment rules the old adapter wrote onto a child's Yoga node |
 | `context_engine.hpp/.cpp` | `ContextEngine`: public `LayoutInput`/`LayoutResult` bridge, root page rules, box collection |
 | `context_engine_internal.hpp` + `context_engine_sync.cpp` | retained `LayoutInput` -> `LayoutTree` sync (`reconcile_children`, digest-based style application) |
@@ -69,8 +77,8 @@ pointer per `ContextKind` (`set_context`), the dispatcher indexes it with the no
 and calls it: no virtual call, no RTTI, no allocation per call, no state in the context. The
 abstract `LayoutContext` class of the ADR sketch is the contract those functions implement; making
 it a class would add a vtable load per node for nothing, which section 3.1 of the ADR rules out.
-A kind without a registered function answers a zero output. Slices 3 to 5 register `Flex`, `Leaf`,
-`Block` and `Grid`; `Table` and `GridLanes` wait for slices 6 and 9 (a hidden node is handled by the
+A kind without a registered function answers a zero output. Slices 3 to 6 register `Flex`, `Leaf`,
+`Block`, `Grid` and `Table`; `GridLanes` waits for slice 9 (a hidden node is handled by the
 dispatcher before any context runs). `ContextEngine::reset_tree` is the one place that registers
 them, so the swap in slice 7 reuses it.
 
@@ -82,7 +90,9 @@ descendants" (the size-stable keep, ADR-143 sections 3.4 and 6.1). Null means ne
 context supplies `flex_detail::can_keep_clean_children`; slice 4 registers the same rule for
 `Block`, and slice 5 registers `can_keep_grid_children` (accepted when every explicit and automatic
 track is fixed, percentage or `fr`, so the track sizes never read an item's content). The
-dispatcher's dirty-child walk accepts `Flex`, `Block` and `Grid` children.
+dispatcher's dirty-child walk accepts `Flex`, `Block` and `Grid` children. The table context has no
+keep rule yet: every column width and row height can depend on content, so a child-dirty table is
+recomputed; a size-stable rule for `table-layout: fixed` is slice 7's to add with the engine.
 
 ## 3. The dispatcher
 
@@ -226,6 +236,14 @@ boxes byte for byte:
   style: the sync points `LayoutNode::grid` at the style module's cached `GridParsedStyle` for the
   duration of the pass (section 8.2). The layout digest already covers those declarations, so a
   template edit invalidates the node even when every resolved field compares equal.
+- Table parts: `resolve_display` alone cannot tell `table-row` from `table-row-group` (both are
+  flex/block kinds), so `resolve_table_flags` classifies the `display` into `TablePart` and packs
+  `border-collapse`, `table-layout`, `caption-side` and a cell's `vertical-align: baseline` into one
+  byte. The retained sync stores both on `LayoutNode` (with the authored spans) and invalidates
+  when either changes, because they are not `ResolvedStyle` fields. They fit the record's existing
+  tail padding, so `sizeof(LayoutNode)` stays at its 832-byte budget. `border-spacing` has no
+  layout style field either: the resolver writes its two axis lengths into the table's `row-gap` /
+  `column-gap` slots, which a table (having no gap properties) never reads.
 - Margins, padding, borders and insets are written physical plus logical inline-start/end by the
   mapping and collapsed here against `direction`, exactly as Yoga's `Style` resolves them. Padding
   takes no `auto`; a `scrollbar-gutter: stable` scroll container adds the overlay gutter to the
@@ -272,8 +290,9 @@ engine.
 Size budget (ADR-143 section 5, item 6): `sizeof(LayoutNode)` is asserted by a test to stay under
 the sum of today's Yoga node and retained node with its aux block (448 + 64 + 320 bytes); the test
 prints the actual numbers. Slice 3 adds the flex style fields, the transient calculation fields and
-the leaf text payload; the budget test still passes. Slices 4 to 6 must keep it (the probe in slice
-7 measures lines touched per pass).
+the leaf text payload; the budget test still passes. Slices 4 to 7 must keep it (the probe in slice
+7 measures lines touched per pass). Slice 6 packs the table part, flags and spans into the record's
+existing tail padding, leaving the size at 832 bytes.
 
 ## 8. The flex context
 
@@ -346,6 +365,52 @@ module; the context reads `node.grid` and reuses `style::expand_auto_repeat`.
   create, so a size-stable child cannot move them. A content-sized track, an auto-repeat, or a
   missing `grid-auto-*` list (whose implicit tracks would be `auto`) refuses the keep.
 
+### 8.3 The table context
+
+`compute_table` is a port of the yoga-backed table engine (`src/ui/layout/table_*.cpp`,
+[`table-layout.md`](table-layout.md)) onto the dispatcher, not a new algorithm. `anonymous_table.*`
+stays a pre-pass: `wrap_stray_table_parts` inserts the anonymous tables into the input before any
+layout path sees it, exactly as for the Yoga engine.
+
+- The container content box follows `measure_grid_box`: an exact (stretch-fit) axis uses the
+  available inner size, a fit-content axis clamps the track content, and max-content sizes to
+  content. An authored point height is the table box's (`table_declared_content_height`'s rules,
+  after box-sizing, padding and border) and the captions come on top of it; an authored percentage
+  height under an exact constraint is the wrapper's.
+- `TablePart` (from `record_table_flags`) builds the model: captions, column groups and columns,
+  row groups, loose rows sharing an anonymous group, and "anything else" as an anonymous cell.
+  The first header group is placed before every body and the first footer group after, wherever it
+  sits in the source. `display: contents` hosts are looked through, so their children join the
+  table's box tree in place.
+- Every cell is laid out through `compute_child_layout` with the yoga layouter's `fill` rule: an
+  available dimension is the exact border box, and an authored point size on the other axis is read
+  as border-box (the old engine set `box-sizing: border-box`). The max-content and min-content
+  contributions (a text leaf at zero width, a container by its descendants' reach) and the final
+  slot placement are all dispatches, so a nested table contributes its real intrinsic size
+  (delta D1) and its boxes come from the cache. Captions are dispatched the same way.
+- Row baselines are the old engine's: a cell whose `vertical-align` is `baseline` reports the first
+  text leaf's measured baseline, and the row's cells shift down to share the lowest one. The text
+  cache is the one the leaf context uses.
+- Groups, rows and structural `col`/`colgroup` boxes are written directly: they hold no content of
+  their own, and their positions are the slots the model computed. Their positions are converted
+  from engine content coordinates to the node's real parent, so a row inside a group or a cell
+  inside an anonymous row still lands at the same absolute place. Outside the collapse model a
+  structural column is a zero box at the content origin; inside it, the column's box is the border
+  line.
+- Out-of-flow children are skipped (delta D2): they are not table parts, and the dispatcher
+  positions them against their containing block.
+- The table context has no cache de-duplication beyond the dispatcher's per-node cache (it reads
+  the container's resolved style and the packed part/flags; the grid-style parsed record is not
+  used), and no size-stable keep (section 2.2).
+
+Two box-walk details are slice 7's, not behavior changes: the yoga engine emitted all rows before
+all cells and emitted the table node's box shrunk by its captions (`shrink_to_table_box`), while the
+context layer publishes boxes in pre-order and reports the wrapper size on the table node. The
+committed `table` snapshot is therefore compared by node id (all 24 cases, 184 boxes) rather than
+in emission order, and the table node's own box is excluded for the three caption cases; every
+caption, row, cell, group and structural box matches. Where the swap publishes boxes it must keep
+the wrapper-box rule of [`table-layout.md`](table-layout.md) section 5.
+
 ## 9. The leaf context
 
 `compute_leaf` reproduces `measureNodeWithMeasureFunc`: a text leaf or a `field-sizing: content`
@@ -386,8 +451,8 @@ the fixture font or the stub measurer).
 | 3 (done) | `FlexContext`, `LeafContext`, `ResolvedStyle` + `resolve_style`, `ContextEngine` and the retained sync; the keep table and the size-stable keep; the static position of absolute flex children; `order` and `display: contents` flattening |
 | 4 (done) | `BlockContext` (today's column-flex-with-block-fill), the parent-fill rules in the sync (`style_fill.cpp`), `display: contents` flattened by a non-flex parent, the block keep rule, and the leaf measure-cache compatibility the text corpus pins; `Hidden` was already handled by the dispatcher |
 | 5 (done) | `GridContext` (section 8.2): item sizes through `compute_child_layout`, the grid keep rule, and the absolute rule D2 (out of flow, skipped by the item list). `GridItemLayouter` stays for the Yoga-backed engine until the swap deletes that path |
-| 6 table | cells through the dispatcher |
-| 7 swap | `LayoutEngine` runs the dispatcher on the tree root; style sharing across siblings; `layout_subtree` as a scoped run; counters and pool policy; `apply_layout` reads `NodeLayout` |
+| 6 (done) | `TableContext` (section 8.3): `table_*.cpp` ported onto the dispatcher, cells and captions through `compute_child_layout` with the old fill rule, the structure/`colspan`/`rowspan`/border arithmetic kept, and `anonymous_table` still a pre-pass. `TableEngine` and `GridItemLayouter` stay for the Yoga-backed engine until the swap |
+| 7 swap | `LayoutEngine` runs the dispatcher on the tree root; style sharing across siblings; `layout_subtree` as a scoped run; counters and pool policy; `apply_layout` reads `NodeLayout`; the table wrapper box's emission rule |
 
 ## 12. Yoga errata we keep
 
@@ -419,6 +484,12 @@ next item takes its cell), so the parity gate excludes that case from the contex
 (`--skip absolute_child_D2`) rather than re-baselining the shared Yoga oracle. ADR-143 section 6.3
 requires the owner to approve the delta; `layout_context_grid` asserts the new behavior meanwhile.
 
+Slice 6 keeps no table errata either: the fill rule (an available axis is the exact border box and
+an authored point size on the other axis is border-box), the collapsed-border overlap arithmetic
+and the row baseline distribution all reproduce the recorded boxes. The only differences are the
+box-emission order and the caption wrapper box, both of which the swap, not the context, owns
+(section 8.3).
+
 ## 13. Counters
 
 `ContextCounters` is a plain struct of per-kind arrays (`computed`, `measured`, `cache_hit`) and
@@ -437,6 +508,8 @@ renames the benchmark budget file; no slice before it adds a public counter or e
 | `layout_context_pool` | slot reuse and chunk order, trim, compaction with links, the node size budget |
 | `layout_context_block` | block children stacking and filling, auto-margin centring, no shrink on the block axis, `display: contents` flattening in a block parent, through `ContextEngine` |
 | `layout_context_grid` | fixed/`fr`/auto tracks with gaps and spans through `ContextEngine`, and delta D2: an absolute child is out of flow at its insets and the next item takes its cell |
+| `layout_context_table` | the corpus geometry by node id (auto and collapsed tables, spans, captions, column widths), and the dispatcher's layout-answers-measure cache rule for a table |
+| `layout_context_table_parity` | the committed `table` snapshot: 24 cases and 184 boxes compared by node id, plus the `layout_update`/from-scratch equality; the table node's own box is excluded for the three caption cases (section 8.3) |
 | `layout_context_parity` | the committed `flex`, `flex_more`, `block_text` and `grid` snapshots (134 cases; the grid group with `absolute_child_D2` excluded pending the owner's D2 decision) through `ContextEngine`, byte for byte, plus the from-scratch/incremental equality the driver checks |
 
 The unit-test contexts are doubles (`tests/unit/layout_context_fakes.hpp`: a leaf and a block that

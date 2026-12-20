@@ -27,6 +27,12 @@ measured leaf with an owned subtree input, and the signature of the whole subtre
 engine lives in `src/ui/layout/table_*.cpp`: `table_model.cpp` (structure), `table_columns.cpp` (column
 widths), `table_layout.cpp` (rows, positions, boxes).
 
+ADR-143 slice 6 ports the same model and arithmetic onto the formatting-context layer
+(`src/ui/layout/context/table_*.cpp`; [`layout-contexts.md`](layout-contexts.md) section 8.3): every
+cell and caption is laid out through `compute_child_layout` instead of a fresh Yoga root, and
+`anonymous_table.*` stays a pre-pass. The Yoga path above remains the production one until slice 7
+swaps the engine; the context's boxes match this note's corpus case by case.
+
 ## 2. Structure
 
 The model is built in one pass over the children of the table, classified by `display`:
