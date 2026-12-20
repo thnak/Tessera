@@ -306,6 +306,7 @@ and the baseline/retention trade-offs.
 | `transition-timing-function` | applied | `parse_style_transitions` → `parse_transition_longhands` reads the comma list through `parse_easing` (same grammar as `animation-timing-function`); `transition_wiring`, `easing` |
 | `transition-behavior` | applied | `parse_style_transitions` applies the list (cycled over the transitions; also accepted as a word of the `transition` shorthand); a keyword-to-keyword change transitions only with `allow-discrete`; `transition_behavior` |
 | `transition-delay` | applied | `parse_style_transitions` → `parse_transition_longhands`; `transition_wiring` |
+| `interpolate-size` | applied | `numeric-only` (initial, inherited) or `allow-keywords`; with `allow-keywords`, `start_style_transitions` resolves an intrinsic sizing keyword endpoint of `width`/`height` against the node's used box from the last committed layout (content box, or border box under `box-sizing: border-box`) instead of treating the change as discrete. `calc-size()` is accepted only in its identity form `calc-size(<intrinsic-keyword>, size)`. `transition_interpolate_size`, `interpolate_size_golden` |
 | `transition` | applied | `parse_style_transitions` falls back to `parse_transition_list` when `transition-property` is absent; `transition_wiring` |
 | `layout-animation` | applied (subset) | `none \| position \| size \| all`, not inherited, initial `none` (element-transitions-v1.md section 3.7). `position` and `all` start a paint-only FLIP slide when the node's layout origin moves (`LayoutMotion::observe`, called by `FramePipeline::observe_layout_motion` after the frame's final layout round); `size` and the size half of `all` tween the used width and height with a bounded relayout each tick (`LayoutMotion::shape_style`, `layoutAnimationMaxNodes`); `layout_animation_position`, `layout_animation_size`, `layout_animation_signal`, `layout_animation_golden`, `app_window_layout_motion` |
 | `view-transition-name` | applied | validated in `ui_misc_values.cpp`; read by shared-element capture (`shared_element_capture.cpp`) and lowered from the `viewTransitionName` attribute / `SharedElement`; `shared_element`, `lowering_shared_element` |
@@ -546,6 +547,7 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `transition-duration` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `transition-timing-function` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `transition-behavior` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+| `interpolate-size` | discrete | - | CSS discrete: keyword flips at 50%; it configures how sizing endpoints resolve | - |
 | `transition-delay` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `transition` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `view-transition-name` | no | - | Not animatable: it names the shared element before a transition starts | - |

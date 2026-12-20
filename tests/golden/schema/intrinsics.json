@@ -6443,6 +6443,21 @@
       "note": "butt, round or square"
     },
     {
+      "kind": "keyword",
+      "name": "d",
+      "note": "none or SVG path data (M/L/H/V/C/S/Q/T/Z)"
+    },
+    {
+      "kind": "list",
+      "name": "stroke-dasharray",
+      "note": "none or non-negative px lengths"
+    },
+    {
+      "kind": "length",
+      "name": "stroke-dashoffset",
+      "note": "px length or bare number"
+    },
+    {
       "kind": "number",
       "name": "z-index"
     },
@@ -6960,6 +6975,11 @@
       "kind": "list",
       "name": "will-change",
       "note": "a comma-separated property name list"
+    },
+    {
+      "kind": "keyword",
+      "name": "interpolate-size",
+      "note": "numeric-only or allow-keywords"
     },
     {
       "kind": "keyword",

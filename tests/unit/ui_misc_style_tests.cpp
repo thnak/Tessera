@@ -89,6 +89,11 @@ int main() {
     check(accepts("will-change", "transform, opacity") && accepts("will-change", "auto") &&
               !accepts("will-change", "none") && !accepts("will-change", "auto, transform"),
           "will-change");
+    check(accepts("interpolate-size", "numeric-only") &&
+              accepts("interpolate-size", "allow-keywords") &&
+              !accepts("interpolate-size", "auto") &&
+              !accepts("interpolate-size", "numeric-only allow-keywords"),
+          "interpolate-size");
     check(accepts("resize", "both") && !accepts("resize", "diagonal"), "resize");
     check(accepts("touch-action", "auto") && accepts("touch-action", "none") &&
               accepts("touch-action", "manipulation") &&
@@ -152,8 +157,8 @@ int main() {
     check(info("outline-width")->initial == "medium" && info("outline-offset")->initial == "0",
           "outline-width and offset initial values");
     check(info("caret-color")->inherited && info("accent-color")->inherited &&
-              info("scrollbar-color")->inherited,
-          "caret-color, accent-color and scrollbar-color inherit");
+              info("scrollbar-color")->inherited && info("interpolate-size")->inherited,
+          "caret-color, accent-color, scrollbar-color and interpolate-size inherit");
     check(!info("outline-color")->inherited && !info("will-change")->inherited &&
               !info("resize")->inherited && !info("object-fit")->inherited &&
               !info("scrollbar-width")->inherited && !info("touch-action")->inherited &&
@@ -174,6 +179,9 @@ int main() {
           "@supports object-fit");
     check(supported("(will-change: transform)") && supported("(scrollbar-width: none)"),
           "@supports will-change and scrollbar-width");
+    check(supported("(interpolate-size: allow-keywords)") &&
+              !supported("(interpolate-size: auto)"),
+          "@supports interpolate-size");
     check(supported("(touch-action: pan-y)") && !supported("(touch-action: pan-zoom)"),
           "@supports touch-action");
     check(supported("(anchor-name: --x)") && !supported("(anchor-name: foo)") &&

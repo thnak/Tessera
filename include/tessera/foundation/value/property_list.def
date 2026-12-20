@@ -167,6 +167,9 @@ TESSERA_STYLE_PROPERTY(Height, "height", "auto", false)
 TESSERA_STYLE_PROPERTY(Hyphens, "hyphens", "manual", true)
 TESSERA_STYLE_PROPERTY(InsetInlineEnd, "inset-inline-end", "", false)
 TESSERA_STYLE_PROPERTY(InsetInlineStart, "inset-inline-start", "", false)
+// Issue #1313: whether width/height transitions may interpolate intrinsic sizing keywords. It is
+// inherited, and `numeric-only` keeps V1's previous behaviour unless a rule opts in.
+TESSERA_STYLE_PROPERTY(InterpolateSize, "interpolate-size", "numeric-only", true)
 TESSERA_STYLE_PROPERTY(JustifyContent, "justify-content", "normal", false)
 TESSERA_STYLE_PROPERTY(JustifyItems, "justify-items", "legacy", false)
 TESSERA_STYLE_PROPERTY(JustifySelf, "justify-self", "auto", false)

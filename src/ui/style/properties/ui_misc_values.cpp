@@ -112,10 +112,11 @@ bool will_change_valid(std::string_view value) {
     });
 }
 
-constexpr std::array<std::string_view, 12> kProperties = {
-    "outline",         "outline-width", "outline-style", "outline-color",
-    "outline-offset",  "caret-color",   "accent-color",  "scrollbar-width",
-    "scrollbar-color", "will-change",   "resize",        "touch-action"};
+constexpr std::array<std::string_view, 13> kProperties = {
+    "outline",          "outline-width", "outline-style", "outline-color",
+    "outline-offset",   "caret-color",   "accent-color",  "scrollbar-width",
+    "scrollbar-color",  "will-change",   "resize",        "touch-action",
+    "interpolate-size"};
 constexpr std::array<std::string_view, 4> kMore = {"appearance", "object-fit", "object-position",
                                                    "layout-animation"};
 // Anchor positioning names (issue #1311): parsed and computed only until the positioning pass
@@ -167,6 +168,11 @@ bool ui_misc_value_valid(std::string_view property, std::string_view value) {
     }
     if (property == "will-change") {
         return will_change_valid(text);
+    }
+    if (property == "interpolate-size") {
+        // CSS Values 5: the two keywords only. `allow-keywords` opts width/height transitions into
+        // resolving intrinsic sizing keywords against the used content size.
+        return one_of(lowered, {"numeric-only", "allow-keywords"});
     }
     if (property == "resize") {
         return one_of(lowered, {"none", "both", "horizontal", "vertical", "block", "inline"});
@@ -269,6 +275,9 @@ const char* ui_misc_message(std::string_view property) noexcept {
     }
     if (property == "will-change") {
         return "will-change takes auto or a comma-separated list of property names";
+    }
+    if (property == "interpolate-size") {
+        return "interpolate-size takes one of numeric-only or allow-keywords";
     }
     if (property == "resize") {
         return "resize takes one of none, both, horizontal, vertical, block or inline";

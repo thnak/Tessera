@@ -300,6 +300,7 @@ longhand padding-inline-start layout-direction
 longhand padding-inline-end layout-direction
 longhand inset-inline-start layout-direction
 longhand inset-inline-end layout-direction
+longhand interpolate-size animation
 longhand border-inline-start-width layout-direction
 longhand border-inline-start-style layout-direction
 longhand border-inline-start-color layout-direction
