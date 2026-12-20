@@ -242,7 +242,7 @@
   color: var(--on-surface-muted);
   opacity: 1;
   pointer-events: none;
-  /* tessera-gap: dashed-box-border (the style parses, but box borders always paint solid, so the
-     disabled key loses the dashed edge that distinguishes it from a flat tray) */
+  /* The dashed edge distinguishes the disabled key from a flat tray; dashed box borders paint as
+     segments along each side (issue #1885). */
   border: 1px dashed var(--border-strong);
 }

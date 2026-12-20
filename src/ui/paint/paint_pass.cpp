@@ -338,7 +338,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     if (rect.width > 0.0f && rect.height > 0.0f) {
         const rhi::Color current = detail::current_color(style);
         // The backdrop sits beneath everything the node paints, including its box shadow.
-        paint_backdrop(style, rect, effective_opacity, context, *own, stats);
+        paint_backdrop(style, rect, painted_frame, effective_opacity, context, *own, stats);
         // The outer shadow sits beneath the node's own background, borders and content.
         const std::optional<float> shadow_radius = detail::uniform_radius(style);
         detail::paint_box_shadows(style, rect, shadow_radius.value_or(0.0f), effective_opacity,

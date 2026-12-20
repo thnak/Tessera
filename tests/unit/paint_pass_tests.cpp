@@ -208,19 +208,27 @@ bool test_border_edges() {
     RecordingSink sink;
     const PaintStats stats = paint_scene(root, styles, sink);
 
-    return expect(stats.borders == 4, "four border edges") &&
-           expect(sink.ops.size() == 4, "one quad per edge") &&
-           expect(same_rect(sink.ops[0].rect, {0, 0, 100, 1}), "top edge") &&
-           expect(same_color(sink.ops[0].color, tessera::rendering::rhi::rgba8(255, 0, 0)),
-                  "top color") &&
-           expect(same_rect(sink.ops[1].rect, {98, 1, 2, 96}), "right edge") &&
+    // Three solid edges plus the dashed right edge: a 2 px dashed side is 6 on / 4 off, so the
+    // 96 px edge is ten segments (issue #1885).
+    bool ok = expect(stats.borders == 13, "three solid edges and ten dashes") &&
+              expect(sink.ops.size() == 13, "one quad per solid edge, one per dash") &&
+              expect(same_rect(sink.ops[0].rect, {0, 0, 100, 1}), "top edge") &&
+              expect(same_color(sink.ops[0].color, tessera::rendering::rhi::rgba8(255, 0, 0)),
+                     "top color");
+    for (int index = 0; index < 10; ++index) {
+        const float y = 1.0f + static_cast<float>(index) * 10.0f;
+        ok = expect(same_rect(sink.ops[1 + static_cast<std::size_t>(index)].rect, {98, y, 2, 6}),
+                    "right edge dash") &&
+             ok;
+    }
+    return ok &&
            expect(same_color(sink.ops[1].color, tessera::rendering::rhi::rgba8(0, 128, 0)),
                   "right color") &&
-           expect(same_rect(sink.ops[2].rect, {0, 97, 100, 3}), "bottom edge") &&
-           expect(same_color(sink.ops[2].color, tessera::rendering::rhi::rgba8(0, 0, 255)),
+           expect(same_rect(sink.ops[11].rect, {0, 97, 100, 3}), "bottom edge") &&
+           expect(same_color(sink.ops[11].color, tessera::rendering::rhi::rgba8(0, 0, 255)),
                   "bottom color") &&
-           expect(same_rect(sink.ops[3].rect, {0, 1, 4, 96}), "left edge") &&
-           expect(same_color(sink.ops[3].color, tessera::rendering::rhi::rgba8(0, 0, 0)),
+           expect(same_rect(sink.ops[12].rect, {0, 1, 4, 96}), "left edge") &&
+           expect(same_color(sink.ops[12].color, tessera::rendering::rhi::rgba8(0, 0, 0)),
                   "left color");
 }
 

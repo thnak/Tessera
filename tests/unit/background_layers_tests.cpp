@@ -25,6 +25,7 @@ namespace {
 
 using tessera::ui::Node;
 using tessera::ui::NodeId;
+using tessera::ui::paint::BackdropDraw;
 using tessera::ui::paint::GradientDraw;
 using tessera::ui::paint::paint_scene;
 using tessera::ui::paint::PaintSink;
@@ -289,8 +290,16 @@ public:
     [[nodiscard]] bool supports_transform() const override {
         return true;
     }
+    // The backdrop regression below needs the glass path; the draw is recorded, not composited.
+    [[nodiscard]] bool supports_backdrop() const override {
+        return true;
+    }
+    void draw_backdrop(const BackdropDraw& draw) override {
+        backdrops.push_back(draw);
+    }
     int fills = 0;
     std::vector<GradientDraw> gradients;
+    std::vector<BackdropDraw> backdrops;
 };
 
 // A transformed node paints its gradient quad in its own local frame and the sink maps it through
@@ -322,6 +331,46 @@ bool transformed_clip() {
              expect(near(draw.clip.top_left, 9.0F), "the mapped clip keeps the border radius") &&
              ok;
     }
+    return ok;
+}
+
+// A backdrop-filter under a transform has the gradient clip's device-space mismatch (issue #1885):
+// the glass copy is emitted in the node's local frame but the compositor tests its rounded clip in
+// device space, so the clip is mapped through the frame; a rotation, which a rounded rect cannot
+// represent, keeps the effect with square corners instead of dropping it.
+bool transformed_backdrop_clip() {
+    Node node(1);
+    node.set_bounds({40.0f, 30.0f, 100.0f, 50.0f});
+    node.set_transform(tessera::rendering::rhi::Mat3::translation(5.0f, 3.0f));
+    StubStyles styles;
+    ComputedStyle style;
+    style.set("backdrop-filter", "blur(4px)");
+    style.set("border-top-left-radius", "9px");
+    style.set("border-top-right-radius", "9px");
+    style.set("border-bottom-right-radius", "9px");
+    style.set("border-bottom-left-radius", "9px");
+    styles.set(1, style);
+
+    RecordingSink sink;
+    paint_scene(node, styles, sink);
+    bool ok = expect(sink.backdrops.size() == 1, "a transformed node paints its backdrop");
+    if (ok) {
+        const BackdropDraw& draw = sink.backdrops[0];
+        ok = expect(near(draw.clip.rect.x, 45.0F) && near(draw.clip.rect.y, 33.0F),
+                    "the backdrop clip is mapped into device space") &&
+             expect(near(draw.clip.top_left, 9.0F), "the mapped backdrop clip keeps its radius") &&
+             ok;
+    }
+
+    // A rotation cannot be a rounded rect: the clip goes square but the effect still paints.
+    node.set_transform(tessera::rendering::rhi::Mat3::rotation(0.3F));
+    RecordingSink rotated;
+    paint_scene(node, styles, rotated);
+    ok = expect(rotated.backdrops.size() == 1, "a rotated node keeps its backdrop effect") &&
+         expect(!rotated.backdrops.empty() && near(rotated.backdrops[0].clip.top_left, 0.0F) &&
+                    near(rotated.backdrops[0].clip.bottom_right, 0.0F),
+                "a rotation unrounds the backdrop clip") &&
+         ok;
     return ok;
 }
 
@@ -403,6 +452,7 @@ int main() {
     ok = interpolation() && ok;
     ok = paint_order() && ok;
     ok = transformed_clip() && ok;
+    ok = transformed_backdrop_clip() && ok;
     if (!ok) {
         tessera::testing::err() << "background_layers: FAILED\n";
         return 1;

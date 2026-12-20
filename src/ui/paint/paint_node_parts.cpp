@@ -19,8 +19,9 @@ namespace tessera::ui::paint::detail {
 // fallback stays visible. The sigma is clamped here, where the configured `glassMaxBlurRadius` is
 // known, and the opacity is folded into the composite: with straight-alpha source-over over the
 // same region, `opacity * blurred + (1 - opacity) * original` is the correct translucent result.
-void paint_backdrop(const style::ComputedStyle& style, const rhi::Rect& rect, float opacity,
-                    const PaintContext& context, PaintSink& sink, PaintStats& stats) {
+void paint_backdrop(const style::ComputedStyle& style, const rhi::Rect& rect, const Frame& frame,
+                    float opacity, const PaintContext& context, PaintSink& sink,
+                    PaintStats& stats) {
     if (context.high_contrast || rect.width <= 0.0f || rect.height <= 0.0f || opacity <= 0.0f) {
         return;
     }
@@ -30,9 +31,26 @@ void paint_backdrop(const style::ComputedStyle& style, const rhi::Rect& rect, fl
     }
     const float sigma = rendering::gpu::clamp_glass_sigma(filter->blur_sigma, context.glass);
 
+    // The backdrop copy is emitted in the node's local frame and the compositor tests its rounded
+    // clip in device space, so a transformed node maps the clip through the frame exactly like the
+    // gradient path does (issue #1885). A rotation or skew that a rounded rect cannot represent
+    // keeps the effect with square corners instead of dropping it.
+    RoundedClip clip = corner_clip(style, rect);
+    if (frame.active) {
+        if (const std::optional<RoundedClip> mapped = device_clip(clip, frame);
+            mapped.has_value()) {
+            clip = *mapped;
+        } else {
+            clip.top_left = 0.0f;
+            clip.top_right = 0.0f;
+            clip.bottom_right = 0.0f;
+            clip.bottom_left = 0.0f;
+        }
+    }
+
     BackdropDraw draw;
     draw.rect = rect;
-    draw.clip = corner_clip(style, rect);
+    draw.clip = clip;
     draw.sigma = sigma;
     draw.opacity = std::clamp(opacity, 0.0f, 1.0f);
     draw.saturate = filter->saturate;
@@ -56,6 +74,9 @@ void paint_box_and_border(const Node& node, const style::ComputedStyle& style,
     // `paint_collapsed_table_borders` paints after the cells.
     if (collapses_borders(style)) {
         // nothing here
+    } else if (has_dashed_or_dotted_border(style)) {
+        // Dashed/dotted sides need segments; the ring and strip paths below cannot carry them.
+        paint_dashed_borders(style, rect, frame, opacity, current, device_scale, sink, stats);
     } else if (const std::optional<RingBorder> ring =
                    rounded_ring(style, rect, opacity, current, device_scale)) {
         sink.fill_rounded_ring(rect, ring->color, ring->radius, ring->width);

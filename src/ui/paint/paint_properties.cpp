@@ -49,6 +49,19 @@ bool paints_border(const style::ComputedStyle& style, style::PropertyId id) {
            !style::keyword_equals(keyword, "hidden");
 }
 
+// Only `dashed` and `dotted` are stroked as segments; every other accepted line style (including a
+// missing value) keeps the solid strip it painted before (issue #1885).
+BorderLineStyle resolve_line_style(const style::ComputedStyle& style, style::PropertyId id) {
+    const std::string_view keyword = keyword_text(style, id);
+    if (style::keyword_equals(keyword, "dashed")) {
+        return BorderLineStyle::Dashed;
+    }
+    if (style::keyword_equals(keyword, "dotted")) {
+        return BorderLineStyle::Dotted;
+    }
+    return BorderLineStyle::Solid;
+}
+
 } // namespace
 
 std::optional<float> length_value(const style::ComputedStyle& style, const char* property) {
@@ -107,6 +120,21 @@ float border_width(const style::ComputedStyle& style, const char* width_property
 
 bool is_rtl(const style::ComputedStyle& style) {
     return style::keyword_equals(keyword_text(style, style::PropertyId::Direction), "rtl");
+}
+
+static std::array<BorderLineStyle, 4>
+resolve_border_line_styles(const style::ComputedStyle& style) {
+    const bool rtl = is_rtl(style);
+    const auto inline_style = [&style](const char* logical, const char* physical) {
+        return style.contains(logical) ? resolve_line_style(style, style::property_id(logical))
+                                       : resolve_line_style(style, style::property_id(physical));
+    };
+    return {resolve_line_style(style, style::PropertyId::BorderTopStyle),
+            inline_style(rtl ? "border-inline-start-style" : "border-inline-end-style",
+                         "border-right-style"),
+            resolve_line_style(style, style::PropertyId::BorderBottomStyle),
+            inline_style(rtl ? "border-inline-end-style" : "border-inline-start-style",
+                         "border-left-style")};
 }
 
 static BorderWidths resolve_border_widths(const style::ComputedStyle& style) {
@@ -194,6 +222,20 @@ std::array<std::optional<rhi::Color>, 4> border_colors(const style::ComputedStyl
     // another one (none today) takes the uncached path.
     return same_color(current_color, parsed.current) ? parsed.border_colors
                                                      : resolve_border_colors(style, current_color);
+}
+
+std::array<BorderLineStyle, 4> border_line_styles(const style::ComputedStyle& style) {
+    return parsed_paint_style(style).border_styles;
+}
+
+bool has_dashed_or_dotted_border(const style::ComputedStyle& style) {
+    const ParsedPaintStyle& parsed = parsed_paint_style(style);
+    for (const BorderLineStyle line_style : parsed.border_styles) {
+        if (line_style != BorderLineStyle::Solid) {
+            return true;
+        }
+    }
+    return false;
 }
 
 std::optional<rhi::Color> background_color(const style::ComputedStyle& style,
@@ -317,6 +359,7 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
             parsed.border_bottom = widths.bottom;
             parsed.border_left = widths.left;
             parsed.border_colors = resolve_border_colors(source, parsed.current);
+            parsed.border_styles = resolve_border_line_styles(source);
             parsed.padding_left = length_value(source, "padding-left").value_or(0.0f);
             parsed.padding_right = length_value(source, "padding-right").value_or(0.0f);
             parsed.padding_top = length_value(source, "padding-top").value_or(0.0f);

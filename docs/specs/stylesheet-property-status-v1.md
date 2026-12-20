@@ -62,10 +62,10 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `border-right-width` | applied | `layout_style.cpp` `apply_border`; `layout` |
 | `border-bottom-width` | applied | `layout_style.cpp` `apply_border`; `layout` |
 | `border-left-width` | applied | `layout_style.cpp` `apply_border`; `layout` |
-| `border-top-style` | applied | `layout_style.cpp` `apply_border`; `layout` |
-| `border-right-style` | applied | `layout_style.cpp` `apply_border`; `layout` |
-| `border-bottom-style` | applied | `layout_style.cpp` `apply_border`; `layout` |
-| `border-left-style` | applied | `layout_style.cpp` `apply_border`; `layout` |
+| `border-top-style` | applied | `layout_style.cpp` `apply_border` (box size); `dashed`/`dotted` paint as segments along the edge (`paint_box.cpp` `paint_dashed_borders`), every other line style as a solid strip; `layout`, `paint_border_dash` |
+| `border-right-style` | applied | as `border-top-style`; a logical inline-side longhand maps to this physical side; `layout`, `paint_border_dash` |
+| `border-bottom-style` | applied | as `border-top-style`; `layout`, `paint_border_dash` |
+| `border-left-style` | applied | as `border-top-style`; a logical inline-side longhand maps to this physical side; `layout`, `paint_border_dash` |
 | `border-top-color` | applied | `paint_properties.cpp`; `paint_pass` |
 | `border-right-color` | applied | `paint_properties.cpp`; `paint_pass` |
 | `border-bottom-color` | applied | `paint_properties.cpp`; `paint_pass` |

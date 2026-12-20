@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "paint_frame.hpp"
 #include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
@@ -24,6 +25,15 @@ void paint_background(const style::ComputedStyle& style, const rhi::Rect& rect, 
 void paint_borders(const style::ComputedStyle& style, const rhi::Rect& rect, float opacity,
                    const rhi::Color& current, float device_scale, PaintSink& sink,
                    PaintStats& stats);
+
+// The `dashed`/`dotted` border path (issue #1885): each painted side is split into dash/dot
+// segments along its edge instead of one strip. A rounded border pushes the border-box corner clip
+// (mapped through `frame`, like a gradient) so the segments follow the radius; a rotation or skew
+// that a rounded clip cannot represent falls back to square corners. A solid side on the same node
+// still paints as one piece.
+void paint_dashed_borders(const style::ComputedStyle& style, const rhi::Rect& rect,
+                          const Frame& frame, float opacity, const rhi::Color& current,
+                          float device_scale, PaintSink& sink, PaintStats& stats);
 
 [[nodiscard]] std::optional<RingBorder> rounded_ring(const style::ComputedStyle& style,
                                                      const rhi::Rect& rect, float opacity,

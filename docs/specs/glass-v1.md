@@ -76,7 +76,9 @@ Non-goals (stay open after V1; named so they are not mistaken for omissions):
 1. A glass node reads the backdrop that already exists in the current render target at the moment
    it is painted. Nothing painted after it is blurred into it.
 2. The blurred result is clipped to the node's rounded box and drawn; then the node's own
-   background, border, shadow and children paint normally over it.
+   background, border, shadow and children paint normally over it. The clip is device-space state,
+   so a transformed node maps it through its paint frame; a rotation or skew that a rounded rect
+   cannot represent keeps the effect with square corners rather than dropping it.
 3. Child glass nodes see the parent glass node's result (nested frosting composes in paint order).
 4. Hit testing, focus, accessibility and the scene tree are unaffected: glass is paint only.
 5. In high-contrast themes (`HighContrastChanged`, [`os-events-v1.md`](os-events-v1.md)) the engine

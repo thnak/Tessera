@@ -12,12 +12,18 @@
 #include "tessera/ui/style/computed/computed_style.hpp"
 
 #include <array>
+#include <cstdint>
 #include <optional>
 
 // Internal helpers between the paint pass and the style property spellings. Not installed.
 namespace tessera::ui::paint::detail {
 
 namespace rhi = tessera::rendering::rhi;
+
+// How one border side is stroked (issue #1885). `solid` also covers every other line style V1
+// accepts (`double`, `groove`, `ridge`, `inset`, `outset`), which keep painting as a solid strip;
+// `dashed` and `dotted` are split into segments along the edge.
+enum class BorderLineStyle : std::uint8_t { Solid, Dashed, Dotted };
 
 // Parses a px or bare-number length. Returns nullopt when the property is missing, uses another
 // unit (%, em, ...), or is not a finite number.
@@ -38,6 +44,9 @@ struct ParsedPaintStyle {
     float border_bottom = 0.0f;
     float border_left = 0.0f;
     std::array<std::optional<rhi::Color>, 4> border_colors; // top, right, bottom, left
+    std::array<BorderLineStyle, 4> border_styles{
+        BorderLineStyle::Solid, BorderLineStyle::Solid, BorderLineStyle::Solid,
+        BorderLineStyle::Solid}; // top, right, bottom, left
     float padding_left = 0.0f;
     float padding_right = 0.0f;
     float padding_top = 0.0f;
@@ -127,6 +136,15 @@ BorderWidths snap_border_widths(const BorderWidths& widths, float device_scale);
 // mirrors its borders between LTR and RTL (stylesheet-v1 section 11).
 std::array<std::optional<rhi::Color>, 4> border_colors(const style::ComputedStyle& style,
                                                        const rhi::Color& current_color);
+
+// The four border side line styles in top, right, bottom, left order. A declared logical
+// inline-side longhand maps to the physical side for the computed direction, exactly like
+// border_colors.
+std::array<BorderLineStyle, 4> border_line_styles(const style::ComputedStyle& style);
+
+// True when any side is `dashed` or `dotted`: the paint pass splits those sides into edge segments
+// instead of emitting one strip (or the rounded ring) per side.
+bool has_dashed_or_dotted_border(const style::ComputedStyle& style);
 
 // The padding box (the CSS child clip region): the border box inset by border_widths(style, rect),
 // so children cannot paint over the border. Empty when the insets consume the box, so callers skip

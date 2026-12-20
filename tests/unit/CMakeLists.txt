@@ -4729,6 +4729,12 @@ tessera_add_test_executable(paint_border_snap_tests TEST paint_border_snap
     SOURCES paint_border_snap_tests.cpp
     LIBS tessera_style_assign tessera_paint)
 
+# Dashed/dotted border segments along each edge (issue #1885), including the rounded corner clip
+# and its device mapping under a transform.
+tessera_add_test_executable(paint_border_dash_tests TEST paint_border_dash
+    SOURCES paint_border_dash_tests.cpp
+    LIBS tessera_style_assign tessera_paint)
+
 # CSS `text-decoration` and `vertical-align` (docs/design/text-decoration.md): value grammar,
 # registry/shorthand/@supports, the computed-value mapping, and the painted rules and baseline shift.
 tessera_add_test_executable(container_shorthand_tests TEST container_shorthand
