@@ -96,3 +96,12 @@ never reads it. This also lets the app run on D3D12, whose pipeline refused the 
 - **Timestamps.** The capability is a one-time probe of a disjoint query; a list that is armed with
   `begin_gpu_timestamps` owns its three queries.
 - **Memory.** Live and peak bytes per `MemoryCategory`, plus DXGI local and non-local budgets.
+
+## Deliberately not implemented
+
+- **Device recovery.** `status()` reports `Lost` after `DXGI_ERROR_DEVICE_REMOVED`/`RESET`, found on
+  present and submit; `recover()` keeps the RHI default `NotSupported`, which the contract prescribes
+  for every non-Vulkan backend. The host recreates the device and its resources.
+- **Per-pixel-alpha windows.** They need a DirectComposition swapchain; `alpha_mode()` stays Opaque.
+  Wanting it is the signal to move that machine to D3D12, which supports it.
+- **Depth, 3D and compute** are out of scope by ADR-150.
