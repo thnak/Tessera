@@ -163,6 +163,15 @@ a handful of relaxed stores after one registration, so a host can call it per ti
 a refused post or a dropped "saving" completion visible instead of silent. See
 [`disk-saturation.md`](disk-saturation.md) section 2.3.
 
+Decoded-image disk tier (`rendering::image::ImageDecodeDiskTier::Stats`,
+[`image_decode_disk_tier.hpp`](../../include/tessera/rendering/image/image_decode_disk_tier.hpp);
+ADR-145 decision 2, issue #1860): `loads`, `hits`, `misses`, `dropped` (corrupt/mismatched entries
+removed), `writes`, `write_failures`, `privacy_refused` (`no-store`/app-sensitive puts) and
+`in_flight` reads. The tier does not register them itself because it is opt-in and may be absent; a
+host publishes them with its own metrics registration or reads them in the overlay. A second
+launch with `hits > 0` and `ImageDecodeCache::Stats::decodes == 0` is the measurable "the second
+launch decodes less" claim.
+
 - Frame/tick: frame time, tick time, update/style/layout/paint/render/present wait, dropped
   steps, missed deadlines.
 - Input: queue depth, coalesced events, hit tests, focus changes, input-to-style/render latency.

@@ -226,3 +226,11 @@ Never unload pinned/in-use resources; retire GPU resources after frames in fligh
   `Cache-Control: no-store` or app-sensitive entries. App data caches remain governed by
   [`async-data-v1.md`](../specs/async-data-v1.md). See
   [ADR-145](../../decisions/ADR-145-startup-caches-across-launches.md).
+  The **decoded-image disk tier** is implemented as the opt-in
+  [`ImageDecodeDiskTier`](../../include/tessera/rendering/image/image_decode_disk_tier.hpp) behind
+  `ImageDecodeCache` (`decoded-images` kind, a content-hash/target/limits/format key, async reads
+  and writes on the store's background lane, corrupt/mismatched-entry drop, `no-store`/sensitive
+  refusal, and hit/miss/drop counters). It is enabled only where reading is measured faster than
+  decoding, and it is off unless a host attaches it, so startup and the rendered goldens are
+  unchanged. The remaining startup-cache work is the build-time texture/glyph transcode and the
+  pipeline pre-warm scheduler (which lands with the frame graph).

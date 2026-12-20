@@ -90,6 +90,40 @@ closes the startup half of the gap above without building the refcount/LRU pipel
 The related runtime disk caches (decoded images, encoded URL images) use one shared `CacheStore`
 with per-kind budgets, deterministic LRU and no encryption; see ADR-145.
 
+## Decoded-image disk tier (ADR-145 decision 2, issue #1860)
+
+The second tier behind `ImageDecodeCache` is built as an **opt-in adapter**, not a default path
+change: a host constructs `rendering::image::ImageDecodeDiskTier` over its `CacheStore` and moves it
+into the image host (`ImageStack::set_disk_tier`), so an app that does not opt in links and runs
+none of it and the rendered goldens are unchanged. The implementation is in
+[`image_decode_disk_tier.hpp`](../../include/tessera/rendering/image/image_decode_disk_tier.hpp)
+(`tessera_image_disk_tier`), with the envelope in `image_decode_disk_entry.cpp` and the tests in
+`image_decode_disk_tier_tests.cpp`.
+
+- **Kind and budget.** The entries live in the `decoded-images` kind of the shared `CacheStore`, with
+  its own `CacheKindConfig` (`decoded_image_kind_config`: 64 MiB / 256 entries / 32 MiB entry by
+  default) and the store's deterministic LRU. A unit larger than the kind's entry bound is not
+  persisted.
+- **Key.** Content hash of the encoded bytes, the (already bucketed) decode target, every
+  `ImageLimits` field and the entry format version. A changed asset, target bucket, limits or a
+  framework version bump is therefore a miss that falls back to the cold decode; disk cache formats
+  carry no migration.
+- **Envelope.** The RGBA8 raster plus width/height, source size, format, stride, target, content
+  hash and a checksum. It is validated against the caller's hash/target/limits before use; a
+  corrupt or mismatched entry is removed and the cold decode runs, never an error.
+- **Async and opportunistic.** `acquire()`/`prefetch()` post a read and decode cold without
+  waiting; the completion inserts through `ImageDecodeCache::store_loaded()` exactly as a decode
+  would. Startup never waits. A write is both serialized and stored on the store's background
+  lane: the tier takes the shared decode, so the raster copy never happens on the UI thread.
+- **Privacy.** `no-store` and app-sensitive images are refused through `DecodeDiskPolicy`, and the
+  store enforces the same rule independently; a refusal is a counter, not a write.
+- **Observability.** `ImageDecodeDiskTier::Stats` exposes loads/hits/misses/drops, writes/write
+  failures, privacy refusals and in-flight reads; a second launch with non-zero hits and zero
+  `ImageDecodeCache` decodes is the measurable "decodes less" claim.
+- **Enabled only where it wins.** Per ADR-145, the tier stays off on configurations where reading a
+  large raw raster is slower than decoding the source (the #1859 measurement); a GPU-compressed or
+  fast-to-upload entry form is the follow-up if a measurement asks for it.
+
 ## What this leaves
 
 The spec's section 5 table lists the shaped-run and pipeline caches as if they exist. They do not,

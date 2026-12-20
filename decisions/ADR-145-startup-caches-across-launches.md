@@ -4,7 +4,7 @@
 - Date: 2026-12-18
 - Area: app-framework
 - Issues: #1860, #1840
-- Evidence: Accepted owner decisions on [#1860](https://github.com/thnak/Tessera/issues/1860) (2026-12-16); first landing: shared `CacheStore` kinds/budgets/privacy ([`storage_cache.hpp`](../include/tessera/appfw/storage_cache.hpp), `appfw_storage` tests), RHI 1.30 pipeline cache blob ([`pipeline_cache.hpp`](../include/tessera/rendering/rhi/pipeline_cache.hpp), Vulkan/D3D12/null, `pipeline_cache` and `vulkan_pipeline_cache` tests) and appfw key/persistence ([`pipeline_cache_store.hpp`](../include/tessera/appfw/pipeline_cache_store.hpp), `appfw_pipeline_cache` test); build-time texture/glyph transcode, decoded-image disk tier and pipeline pre-warm remain. Context: [`startup-and-loading.md`](../docs/design/startup-and-loading.md) section 11, [`cache-decisions.md`](../docs/design/cache-decisions.md), [`network-images.md`](../docs/design/network-images.md), [`storage-module.md`](../docs/design/storage-module.md) section 10, [`rhi.md`](../docs/design/gpu/rhi.md) section 3.
+- Evidence: Accepted owner decisions on [#1860](https://github.com/thnak/Tessera/issues/1860) (2026-12-16); first landing: shared `CacheStore` kinds/budgets/privacy ([`storage_cache.hpp`](../include/tessera/appfw/storage_cache.hpp), `appfw_storage` tests), RHI 1.30 pipeline cache blob ([`pipeline_cache.hpp`](../include/tessera/rendering/rhi/pipeline_cache.hpp), Vulkan/D3D12/null, `pipeline_cache` and `vulkan_pipeline_cache` tests) and appfw key/persistence ([`pipeline_cache_store.hpp`](../include/tessera/appfw/pipeline_cache_store.hpp), `appfw_pipeline_cache` test); decoded-image disk tier landed as the opt-in `ImageDecodeDiskTier` behind `ImageDecodeCache` ([`image_decode_disk_tier.hpp`](../include/tessera/rendering/image/image_decode_disk_tier.hpp), `tessera_image_disk_tier`, `image_decode_disk_tier` test); build-time texture/glyph transcode and pipeline pre-warm remain. Context: [`startup-and-loading.md`](../docs/design/startup-and-loading.md) section 11, [`cache-decisions.md`](../docs/design/cache-decisions.md), [`network-images.md`](../docs/design/network-images.md), [`storage-module.md`](../docs/design/storage-module.md) section 10, [`rhi.md`](../docs/design/gpu/rhi.md) section 3.
 - Related: [ADR-043](ADR-043-launch-modes-and-state-reuse.md) (launch modes and state reuse),
   [ADR-021](ADR-021-async-runtime.md) (never block the UI thread),
   [ADR-019](ADR-019-power-aware-runtime.md) (power-aware defaults),
@@ -26,7 +26,10 @@
 - History: Accepted (owner decisions of 2026-12-16 recorded in section 2; no encryption for
   framework runtime caches, build-time compressed textures and glyph atlases, a driver pipeline
   cache blob keyed by device/driver tags plus app/framework versions, and one shared `CacheStore`
-  with total and per-kind budgets).
+  with total and per-kind budgets). 2026-12-20: decision 2's decoded-image disk tier landed as an
+  opt-in `ImageDecodeDiskTier` behind `ImageDecodeCache`, using the `decoded-images` kind; reads
+  and writes stay on the store's background lane, corrupt/mismatched entries are dropped, and the
+  default path and goldens are unchanged because a host must attach the tier explicitly.
 
 ## Context
 
