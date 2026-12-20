@@ -6,8 +6,9 @@
 // layer. `WindowHost::compositor_layers()` returns this handle: `create` asks the process
 // platform's compositor for a layer associated with the window's surface, and the window owns it,
 // so `destroy` (or destroying the window) destroys the OS object. `mark_dirty` schedules a frame
-// that presents the layer after the UI target; an unchanged or hidden layer presents nothing, and a
-// platform with no compositor returns an invalid id and reports once (the documented in-target
+// that presents the layer; when the UI target has nothing to present the frame is layer-only and no
+// UI pixels are acquired, painted or presented. An unchanged or hidden layer presents nothing, and
+// a platform with no compositor returns an invalid id and reports once (the documented in-target
 // fallback).
 
 #pragma once

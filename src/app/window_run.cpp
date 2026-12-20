@@ -5,6 +5,7 @@
 // this window's per-iteration body is `run_tick`, called by `WindowDevice::pump_windows_once` with
 // the tick the group already took. No per-window park remains.
 
+#include "layer_frame_policy.hpp"
 #include "tessera/app/frame_guard.hpp"
 #include "tessera/app/idle_policy.hpp"
 #include "tessera/app/recovery_policy.hpp"
@@ -81,6 +82,7 @@ bool WindowHost::Impl::begin_run(std::uint32_t max_frames) {
     last_tick_seconds_ = hal::steady_now_seconds();
     run_state.wait_seconds = 0.0; // the first iteration runs before any wait
     run_state.finished = false;
+    run_state.started = false;
     run_state.active = true;
     // Startup is a frame cause: the scene has no dirty flags until the first layout.
     loop->mark_render_dirty();
@@ -188,8 +190,11 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
     const bool behavior_ticked = service_behavior_deadline(caret_now_seconds());
     // Underlay/overlay hooks (ADR-146 landing 4, #1850): a hook that asks for a frame requests a
     // repaint before this iteration's decision, so it paints now. A hook that does not ask leaves
-    // the settled scene idle: the idle branch below still parks with zero presents.
-    const bool layer_requested = poll_layer_hooks();
+    // the settled scene idle: the idle branch below still parks with zero presents. OS-compositor
+    // layers are not a UI cause: their dirty state is folded into the frame shape below.
+    const bool hook_requested = poll_layer_hooks();
+    const detail::LayerFramePlan frame_plan = detail::plan_layer_frame(
+        tick.should_render || hook_requested, layers.registry.wants_frame());
 
     if (tick.device_blocked || tick.device_failed) {
         if (!service_device_loss(tick, run_state.recovery, run_state.failures)) {
@@ -209,7 +214,7 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
         run_state.wait_seconds = 0.0;
         return false;
     }
-    if (!tick.should_render && !layer_requested) {
+    if (frame_plan.shape == detail::LayerFrameShape::Idle) {
         tick_accessibility();
         if (scheduler != nullptr && scheduler->run_idle()) {
             run_state.wait_seconds = 0.0;
@@ -229,6 +234,24 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
             pacer->ready(hal::steady_now_seconds()), loop->next_timer_wait_seconds(), prompt_wait,
             group->activity_registry().has_active());
         return false;
+    }
+
+    // A layer-only frame: a visible layer changed but the UI loop asked for nothing. It shares the
+    // frame pacer and idle rule, presents the dirty layers in z-order, and never acquires, paints
+    // or presents the UI target, so no UI damage/redraw plan or persistent-target retention is
+    // touched.
+    if (frame_plan.shape == detail::LayerFrameShape::LayerOnly) {
+        const double now = hal::steady_now_seconds();
+        const runtime::PaceDecision pace = pacer->ready(now);
+        if (!pace.render_now) {
+            ++stats.idle_waits;
+            run_state.wait_seconds = pacer_wait_seconds(pace);
+            return false;
+        }
+        const bool presented = detail::present_layer_only_step(
+            layers.registry, frame_graph.diagnostics_mutable(), stats, *pacer, advance_pacer, now);
+        run_state.wait_seconds = pacer_wait_seconds(pacer->ready(hal::steady_now_seconds()));
+        return presented;
     }
 
     const double now = hal::steady_now_seconds();
@@ -257,6 +280,15 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
         loop->clear_render_dirty();
         if (view_transition != nullptr && view_transition->needs_frames()) {
             loop->mark_render_dirty();
+        }
+        // The UI had nothing to present but a layer changed: present only the layer. The UI target
+        // was neither painted nor presented, so this is a layer-only frame on the same pacer.
+        if (frame_plan.present_layers &&
+            detail::present_layer_only_step(layers.registry, frame_graph.diagnostics_mutable(),
+                                            stats, *pacer, advance_pacer,
+                                            hal::steady_now_seconds())) {
+            run_state.wait_seconds = pacer_wait_seconds(pacer->ready(hal::steady_now_seconds()));
+            return true;
         }
         ++stats.idle_waits;
         const double scale_wait = scale_step_pending() ? 0.0 : runtime::kNoDeadline;

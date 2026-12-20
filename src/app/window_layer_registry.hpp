@@ -4,11 +4,13 @@
 //
 // The window owns layer lifetime and this is that ownership: a `hal::CompositorLayer` lives in the
 // registry only, so erasing the entry destroys the OS object. The stack is also where the frame
-// decision meets layers: a dirty visible layer asks for a frame (`wants_frame`), and once the
-// window has presented its UI target the driver presents exactly the dirty layers, in the seam's
-// deterministic `(z_order, creation sequence)` order. A settled stack presents nothing, so the
-// idle rule is unchanged. Header-only and allocation-quiet after registration: the ordering scratch
-// buffer is reused, so a frame with dirty layers does not allocate.
+// decision meets layers: a dirty visible layer is its own frame cause (`wants_frame`). The driver
+// chooses a layer-only frame when the UI target has nothing to present, and presents the dirty
+// layers in the seam's deterministic `(z_order, creation sequence)` order; when the UI target also
+// presents, the layers come after it. A layer never requests a UI repaint or enters the UI damage
+// plan. A settled stack presents nothing, so the idle rule is unchanged. Header-only and
+// allocation-quiet after registration: the ordering scratch buffer is reused, so a frame with
+// dirty layers does not allocate.
 
 #pragma once
 
@@ -80,8 +82,9 @@ public:
         return true;
     }
 
-    // True when at least one visible layer has content to present. The driver treats that like a
-    // layer hook's `wants_frame`: it requests a frame, and the frame presents the layer.
+    // True when at least one visible layer has content to present. The driver turns that into a
+    // layer-only frame when the UI target has nothing to present, or into the layer pass of a UI
+    // frame. It never requests a UI repaint.
     [[nodiscard]] bool wants_frame() const noexcept {
         for (const Entry& entry : layers_) {
             if (entry.dirty && entry.layer->desc().visible) {

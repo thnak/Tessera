@@ -19,6 +19,12 @@ class MetricsRegistry;
 
 namespace tessera::rendering::frame_graph {
 
+// A frame that presented only OS-compositor layers (ADR-146 section 4, landing 5 follow-up): no
+// frame graph was compiled and no UI target was acquired, painted or presented. It is recorded in
+// the same per-frame configuration sample as a compiled plan, so "what did this frame choose" has
+// one source of truth. The bit does not collide with the planner's configuration bits (0-8).
+inline constexpr std::uint32_t kFrameConfigurationLayerOnly = 1U << 9;
+
 // The per-frame sample (last values), beside the cumulative counters below. A reader that wants
 // "what did this frame choose" reads this; a reader that wants rates reads the cumulative counters
 // or the registry.
@@ -91,6 +97,11 @@ public:
     // again; a miss counts the newly compiled transients as created.
     void record_plan(bool cache_hit, const CompiledFrameGraph& plan, std::uint32_t configuration,
                      bool underlay_hook, bool overlay_hook) noexcept;
+
+    // After a frame presented only OS-compositor layers: records `kFrameConfigurationLayerOnly` in
+    // the same per-frame configuration sample a compiled plan reports, with zero passes, no cache
+    // movement and no execution counters. The plan itself was not involved.
+    void record_layer_only() noexcept;
 
     // After record_frame_graph() ran: executed passes, abstract transitions and the batches that
     // carried them.

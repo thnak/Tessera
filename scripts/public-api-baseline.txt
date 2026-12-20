@@ -2539,6 +2539,7 @@ class include/tessera/rendering/frame_graph/frame_graph_diagnostics.hpp tessera:
 class include/tessera/rendering/frame_graph/frame_graph_diagnostics.hpp tessera::rendering::frame_graph::FrameGraphDiagnostics
 struct include/tessera/rendering/frame_graph/frame_graph_diagnostics.hpp tessera::rendering::frame_graph::FrameGraphCounters
 struct include/tessera/rendering/frame_graph/frame_graph_diagnostics.hpp tessera::rendering::frame_graph::FrameGraphFrameSample
+constant include/tessera/rendering/frame_graph/frame_graph_diagnostics.hpp tessera::rendering::frame_graph::kFrameConfigurationLayerOnly
 
 header include/tessera/rendering/frame_graph/frame_graph_executor.hpp
 class include/tessera/rendering/frame_graph/frame_graph_executor.hpp tessera::diagnostics::TraceRecorder

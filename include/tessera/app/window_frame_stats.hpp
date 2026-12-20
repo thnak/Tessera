@@ -44,6 +44,12 @@ struct WindowFrameStats {
     bool stalled = false;     // run() gave up after repeated frame failures (lost device, no image)
     std::uint32_t frames = 0; // frames painted and submitted
     std::uint32_t presented = 0;
+    // OS-compositor layers (ADR-146 section 4, landing 5 follow-up): how many dirty layers
+    // presented over the run, and how many frames presented only layers. A layer-only frame
+    // acquires, paints and presents no UI target, so it moves neither `frames` nor `presented`; its
+    // shape is recorded in `frame_graph_configuration` as `kFrameConfigurationLayerOnly`.
+    std::uint32_t layer_presents = 0;
+    std::uint32_t layer_only_frames = 0;
     // Presented frames whose damage plan covered the whole target. The window path paints the whole
     // scene on every present, so this is the plan's verdict: a resume after a pause repaints fully.
     std::uint32_t full_repaints = 0;
@@ -137,8 +143,9 @@ struct WindowFrameStats {
     // Frame graph (ADR-146 landing 6, issue #1854): the selected configuration bits, live vs
     // culled passes, derived transitions and transient reuse of the last frame; cumulative plan
     // cache and per-pass timestamp counters; hook presence; and the last completed submission's
-    // per-pass CPU/GPU timings. All zero until the graph records: a driver that never paints keeps
-    // the zero accounting.
+    // per-pass CPU/GPU timings. A layer-only frame records `kFrameConfigurationLayerOnly` here with
+    // zero passes. All zero until a frame records: a driver that never paints keeps the zero
+    // accounting.
     std::uint32_t frame_graph_configuration = 0;
     std::uint32_t frame_graph_passes = 0;
     std::uint32_t frame_graph_culled = 0;

@@ -9,6 +9,7 @@
 // seam (WindowHost::pump_once) that makes both deterministic in tests. It never waits on the GPU:
 // a paused iteration parks on the same bounded platform wait as an idle one.
 
+#include "layer_frame_policy.hpp"
 #include "tessera/app/idle_policy.hpp"
 #include "tessera/diagnostics/ui_thread_watchdog.hpp"
 #include "tessera/hal/platform.hpp"
@@ -395,17 +396,22 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
     // Behavior versions of the same prompt wake (#1890): a due deadline ticks and marks it dirty.
     const bool behavior_ticked = service_behavior_deadline(caret_now_seconds());
     // A hook's wants_frame request paints this iteration; mere registration never does (#1850).
-    const bool layer_requested = poll_layer_hooks();
-
-    if (stats.frames == 0 || subtree_dirty(root)) {
-        // Startup is a frame cause, exactly like run(): the scene has no dirty flags until the
-        // first layout, and the first iteration of an automation script is expected to paint.
-        loop->mark_render_dirty();
-    }
+    // OS-compositor layers are folded into the frame shape below, not into a UI repaint.
+    const bool hook_requested = poll_layer_hooks();
 
     const bool view_transition_due = view_transition != nullptr && view_transition->due();
+    const detail::LayerFramePlan frame_plan = detail::plan_layer_frame(
+        tick.should_render || hook_requested || view_transition_due, layers.registry.wants_frame());
+    // Startup is a frame cause, exactly like run(), but it must not key off `stats.frames`: a
+    // window whose only activity is OS-compositor layers presents no UI frames and would then
+    // force a UI repaint on every iteration.
+    if (!run_state.started || subtree_dirty(root)) {
+        loop->mark_render_dirty();
+    }
+    run_state.started = true;
+
     if (tick.device_blocked || tick.device_failed || tick.device_recovered ||
-        (!tick.should_render && !layer_requested && !view_transition_due)) {
+        frame_plan.shape == detail::LayerFrameShape::Idle) {
         // Nothing to paint (run() owns recovery); a settled scene gets run()'s idle pool trim.
         trim_idle_offscreen(hal::steady_now_seconds());
         return false;
@@ -414,6 +420,11 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
     if (!pacer->ready(now).render_now) {
         // The present-rate cap is due later; the caller decides whether to wait for it.
         return false;
+    }
+    if (frame_plan.shape == detail::LayerFrameShape::LayerOnly) {
+        // A visible layer changed but the UI loop asked for nothing: present only the layers.
+        return detail::present_layer_only_step(layers.registry, frame_graph.diagnostics_mutable(),
+                                               stats, *pacer, advance_pacer, now);
     }
 
     const double dt = now - last_tick_seconds_;
@@ -429,11 +440,18 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
     tick_accessibility(&frame.tick);
     if (!frame.frame_due || frame.render.redraw_plan.scissors.empty()) {
         // A wake that changed nothing: clear the dirt this tick collected so it cannot stay latched
-        // into a phantom render request, and present nothing.
+        // into a phantom render request, and present nothing - unless a layer changed, in which
+        // case only the layer presents (a layer-only frame: no UI target was painted or presented).
         host->end_frame();
         loop->clear_render_dirty();
         if (view_transition != nullptr && view_transition->needs_frames()) {
             loop->mark_render_dirty();
+        }
+        if (frame_plan.present_layers &&
+            detail::present_layer_only_step(layers.registry, frame_graph.diagnostics_mutable(),
+                                            stats, *pacer, advance_pacer,
+                                            hal::steady_now_seconds())) {
+            return true;
         }
         return false;
     }

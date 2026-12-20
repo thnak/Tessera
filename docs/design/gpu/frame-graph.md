@@ -367,20 +367,29 @@ window's frame pacer, damage/idle rule (nothing changed means no UI and no layer
 and hide behavior, and device-loss recovery. Z-order and hit-testing obey the platform's airspace
 rules and the `NativeHost` decision (#1848); UI layout never moves into the OS compositor.
 
-Status (landing 5, first slice). The seam, the fake and the window-side registry are on main:
+Status (landing 5). The seam, the fake and the window-side registry are on main:
 `hal::CompositorLayer`/`hal::Compositor` and `Platform::compositor()` (null is the documented
 in-target fallback), `hal::ManualCompositor` (records every call and produces the canonical
 `(z_order, creation sequence)` order), and `WindowHost::compositor_layers()` (`include/tessera/app/window_compositor_layers.hpp`) with
-`create`/`destroy`/`find`/`mark_dirty` over `WindowLayerRegistry`. A layer is dirty only when its content changed; the driver requests a frame
-through the existing layer-hook path, presents the UI target, then presents the dirty layers in
-order. With no layers registered the frame plan, goldens and idle behavior are byte-identical to the
-plain configuration, so the parity gate holds.
+`create`/`destroy`/`find`/`mark_dirty` over `WindowLayerRegistry`. A layer is dirty only when its content changed. With no layers registered the frame plan, goldens and idle
+behavior are byte-identical to the plain configuration, so the parity gate holds.
+
+**Layer-only frames.** A dirty visible layer is its own frame cause: the driver chooses a
+layer-only frame when the UI loop has nothing to present (no dirty nodes, no damage, no frame due),
+presents exactly the dirty layers in z-order, and never acquires, paints or presents the UI target.
+The layer's dirty state therefore never enters the UI damage rects or the redraw plan and never
+marks the UI target stale or resets a persistent frame target's retention. A dirty UI alone keeps
+today's behaviour; when both changed, the UI target presents first and the dirty layers follow in
+z-order. The frame pacer and idle rule are shared: nothing dirty anywhere means zero presents, and a
+layer-only frame advances the pacer like a UI frame. The chosen shape is recorded in the same
+per-frame configuration sample the frame-graph planner reports
+(`kFrameConfigurationLayerOnly`), so diagnostics and tests read one "what did this frame choose"
+value; `WindowFrameStats` separates UI frames from dirty-layer presents.
 
 An OS present is not a recorded command: landing 3 kept the window's own `swapchain::present` beside
 the graph rather than inside a pass, and layer presents follow the same rule (`window_frame.cpp`,
 after the UI present succeeds). A `PassKind::Present` graph node for layers becomes possible when
-the executor owns presentation; until then the registry is the single present-order authority, and
-a layer-only change still repaints the UI target because the driver has no layer-only frame shape.
+the executor owns presentation; until then the registry is the single present-order authority.
 
 Backing status. Wayland subsurface association is a clearly marked follow-up, not faked: it needs a
 process-level `wl_compositor`/`wl_subcompositor` binding on the shared display (today the per-window

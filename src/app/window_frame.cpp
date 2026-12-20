@@ -11,6 +11,7 @@
 // cannot leave a stale pointer here. The swapchain, the scaled targets and the in-flight command
 // lists are this window's own.
 
+#include "layer_frame_policy.hpp"
 #include "tessera/app/frame_guard.hpp"
 #include "tessera/app/idle_policy.hpp"
 #include "tessera/app/recovery_policy.hpp"
@@ -258,23 +259,9 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
         return FrameResult::Skipped;
     }
     // The graph's last-frame sample is what this submission selected and recorded (the plan cache
-    // hit/miss ran in prepare_frame_graph); the counters are cumulative.
-    {
-        const auto& graph_frame = frame_graph.diagnostics().last_frame();
-        const auto& graph_counters = frame_graph.diagnostics().counters();
-        stats.frame_graph_configuration = graph_frame.configuration;
-        stats.frame_graph_passes = graph_frame.passes;
-        stats.frame_graph_culled = graph_frame.culled;
-        stats.frame_graph_transitions = graph_frame.transitions;
-        stats.frame_graph_transition_batches = graph_frame.transition_batches;
-        stats.frame_graph_transients_created = graph_frame.transients_created;
-        stats.frame_graph_transients_reused = graph_frame.transients_reused;
-        stats.frame_graph_transients_aliased = graph_frame.transients_aliased;
-        stats.frame_graph_cache_hits = graph_counters.plan_cache_hits;
-        stats.frame_graph_cache_misses = graph_counters.plan_cache_misses;
-        stats.underlay_hook = graph_frame.underlay_hook;
-        stats.overlay_hook = graph_frame.overlay_hook;
-    }
+    // hit/miss ran in prepare_frame_graph); the counters are cumulative. The layer-only path copies
+    // the same sample through the same helper, so a reader sees one frame shape either way.
+    detail::copy_frame_graph_sample(frame_graph.diagnostics(), stats);
     record_mark_s = frame_state.record_mark_s;
     record_accum_ms = frame_state.record_accum_ms;
     if (!frame_state.composite) {
@@ -333,8 +320,11 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
         // OS-compositor layers share the frame's pacing (ADR-146 section 4, landing 5): they
         // present after the window's UI target, only on a frame that reached the screen and only
         // when their content changed. A layer target's presentation is not a recorded command, so
-        // it stays beside the UI present rather than inside a graph pass.
-        (void)layers.registry.present_dirty();
+        // it stays beside the UI present rather than inside a graph pass. The shared helper records
+        // the dirty-layer count in stats; the frame shape stays `UiThenLayers` because the UI
+        // target did present.
+        (void)detail::present_layers_for_frame(layers.registry, frame_graph.diagnostics_mutable(),
+                                               stats, detail::LayerFrameShape::UiThenLayers);
         ++stats.presented;
         if (full_repaint) {
             ++stats.full_repaints;

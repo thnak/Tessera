@@ -110,6 +110,12 @@ public:
     diagnostics() const noexcept {
         return diagnostics_;
     }
+    // For a frame that did not compile a plan (a layer-only frame, ADR-146 landing 5 follow-up):
+    // records that shape in the same configuration sample a compiled plan reports.
+    [[nodiscard]] tessera::rendering::frame_graph::FrameGraphDiagnostics&
+    diagnostics_mutable() noexcept {
+        return diagnostics_;
+    }
     // The pass timings of the last completed submission (CPU always; GPU where readable). Bounded
     // fixed storage, no allocation.
     struct CompletedPassTimings {

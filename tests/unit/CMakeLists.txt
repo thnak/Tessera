@@ -5492,3 +5492,12 @@ tessera_add_test_executable(window_layer_registry_tests TEST window_layer_regist
     SOURCES window_layer_registry_tests.cpp
     INCLUDES ${PROJECT_SOURCE_DIR}/src/app
     LIBS tessera_hal_platform)
+
+# The layer-only frame shape (ADR-146 landing 5 follow-up, #1854): one dirty layer presents exactly
+# one layer and zero UI frames, a settled stack presents nothing, a dirty UI keeps today's shape,
+# both present UI then layers in z-order, a hidden layer presents nothing, and the frame pacer gates
+# the layer-only frame. The same decision and present helper both window drivers call.
+tessera_add_test_executable(window_layer_frame_tests TEST window_layer_frame
+    SOURCES window_layer_frame_tests.cpp
+    INCLUDES ${PROJECT_SOURCE_DIR}/src/app
+    LIBS tessera_hal_platform tessera_frame_graph tessera_scale)

@@ -132,6 +132,9 @@ double WindowDevice::next_wait_seconds() {
     // Behavior wake deadlines (#1890): the earliest across the group's windows joins the park too,
     // so an idle menu's hover-idle threshold wakes the group loop exactly like a timer would.
     double timer_or_behavior_wait = timer_wait;
+    // A dirty visible OS-compositor layer is its own frame cause (ADR-146 landing 5 follow-up):
+    // without it a settled group would park past the layer's pending present.
+    bool layers_dirty = false;
     for (std::size_t index = 0; index < window_list_size_; ++index) {
         const WindowHost* const window = windows_[index];
         if (window == nullptr) {
@@ -141,6 +144,8 @@ double WindowDevice::next_wait_seconds() {
         if (behavior_wait < timer_or_behavior_wait) {
             timer_or_behavior_wait = behavior_wait;
         }
+        layers_dirty = layers_dirty ||
+                       (window->impl_ != nullptr && window->impl_->layers.registry.wants_frame());
     }
     double wait = pacer_wait < timer_or_behavior_wait ? pacer_wait : timer_or_behavior_wait;
     if (!(wait > 0.0)) {
@@ -151,11 +156,12 @@ double WindowDevice::next_wait_seconds() {
         // through to the clamp, like the single-window driver does in `idle_wait_seconds`.
         // `should_render()` is the same settled judgement the next pump will read before it
         // ticks - and taking it costs no tick, so `pump_windows_once` still owns the one it
-        // hands to the windows. (The group always runs render-on-demand: no app-driver caller
-        // ever calls `set_continuous`, so `should_render()` is the complete judgement here.)
+        // hands to the windows. A dirty compositor layer is frame work too. (The group always
+        // runs render-on-demand: no app-driver caller ever calls `set_continuous`, so these two
+        // are the complete judgement here.)
         // The ActivityGuard poll below still applies when guards are held. A timer due still
         // asks for 0 even when settled - its callback may re-arm frame work.
-        const bool window_wants_frame = loop_ == nullptr || loop_->should_render();
+        const bool window_wants_frame = loop_ == nullptr || loop_->should_render() || layers_dirty;
         if (timer_or_behavior_wait <= 0.0 || window_wants_frame) {
             return 0.0;
         }

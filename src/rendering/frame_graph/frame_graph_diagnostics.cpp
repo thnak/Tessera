@@ -85,6 +85,21 @@ void FrameGraphDiagnostics::record_plan(bool cache_hit, const CompiledFrameGraph
     metrics_->set(ids_.overlay_hook, overlay_hook ? 1U : 0U);
 }
 
+void FrameGraphDiagnostics::record_layer_only() noexcept {
+    // A fresh sample: passes, culled passes, transitions, transients and the hook gauges describe a
+    // compiled plan, and this frame had none. The cumulative plan-cache counters do not move.
+    last_frame_ = FrameGraphFrameSample{};
+    last_frame_.configuration = kFrameConfigurationLayerOnly;
+    counters_.configuration = kFrameConfigurationLayerOnly;
+    counters_.underlay_hook = false;
+    counters_.overlay_hook = false;
+    if (metrics_ != nullptr) {
+        metrics_->set(ids_.configuration, kFrameConfigurationLayerOnly);
+        metrics_->set(ids_.underlay_hook, 0);
+        metrics_->set(ids_.overlay_hook, 0);
+    }
+}
+
 void FrameGraphDiagnostics::record_execution(const FrameGraphExecutionStats& stats) noexcept {
     last_frame_.passes = stats.executed_passes;
     last_frame_.transitions = stats.transitions;

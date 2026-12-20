@@ -18,6 +18,10 @@ namespace tessera::app {
 struct WindowRunState {
     bool active = false;
     bool finished = false;
+    // The first pump iteration of a run has happened (or was past the recovery guards). The
+    // startup repaint cause keys off this rather than `stats.frames`, because a window whose only
+    // activity is OS-compositor layers presents no UI frames and must not force one every pump.
+    bool started = false;
     bool force_frames = false;
     std::uint32_t max_frames = 0;
     double wait_seconds = std::numeric_limits<double>::infinity();
