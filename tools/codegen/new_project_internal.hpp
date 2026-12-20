@@ -8,10 +8,11 @@
 #include <string_view>
 #include <vector>
 
-// The template bodies, split across two translation units so each stays reviewable: the project and
-// build files (tessera.json, CMake, README) in `new_project_templates.cpp`, the UI and C++ sources
-// the user actually edits (`ui/App.tsx`, `src/App.hpp`, `src/main.cpp`, ...) in
-// `new_project_app_source.cpp`. Both are pure text: no filesystem, no clock, no environment.
+// The template bodies, split across translation units so each stays reviewable: the project and
+// build files (tessera.json, CMake, README) in `new_project_templates.cpp`, the UI and developer
+// class (`ui/App.tsx`, `src/App.hpp`) in `new_project_app_source.cpp`, and the entry point
+// (`src/main.cpp`) in `new_project_main.cpp`. All are pure text: no filesystem, no clock, no
+// environment.
 namespace tessera::generator::internal {
 
 // The project's `CMakeLists.txt` (new_project_cmake.cpp). `library` is the `settings` shape, which
@@ -36,7 +37,7 @@ namespace tessera::generator::internal {
 [[nodiscard]] std::string app_header(const Options& options);
 [[nodiscard]] std::string app_source();
 
-// `src/main.cpp`: the app-window entry point (the samples/click-demo shape).
+// `src/main.cpp`: the app-window entry point (the samples/click-demo shape, new_project_main.cpp).
 // `library` is the `settings` shape: the library sheets and the Instrument theme load first.
 [[nodiscard]] std::string main_source(const Options& options, bool library);
 

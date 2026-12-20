@@ -45,6 +45,7 @@ add_library(tessera_generator STATIC
     ${PROJECT_SOURCE_DIR}/tools/codegen/new_project.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/new_project_cmake.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/new_project_app_source.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/new_project_main.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/new_project_settings.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/new_project_templates.cpp)
 
