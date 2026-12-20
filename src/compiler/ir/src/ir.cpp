@@ -346,6 +346,26 @@ bool is_list_source(const Expr& expr) {
             return expr.operands.size() == 1 && expr.operands[0] != nullptr &&
                    is_list_source(*expr.operands[0]);
         }
+        // ADR-140 section 3.3: the interpreted tier lowers the standard library's array methods to
+        // canonical `Call` names (`arraySlice` for `.slice`, `arrayFilter` for `.filter`, ...). A
+        // loop source is the same list expression whichever tier spelled it, so the list-returning
+        // calls are sources exactly as their IR-shaped counterparts are. `arrayMap`/`arrayFlatMap`
+        // change the element type (the walk reads the call's declared type, as it does for
+        // `ListMap`); `stringSplit` and `arrayFrom` produce a list from a non-list receiver.
+        if (expr.id == "arraySlice" || expr.id == "arrayFilter" || expr.id == "arraySort" ||
+            expr.id == "arrayMap" || expr.id == "arrayFlatMap" || expr.id == "arrayFlat" ||
+            expr.id == "arrayReversed" || expr.id == "arrayToSpliced" || expr.id == "arrayPush" ||
+            expr.id == "arrayWith") {
+            return !expr.operands.empty() && expr.operands[0] != nullptr &&
+                   is_list_source(*expr.operands[0]);
+        }
+        if (expr.id == "valueConcat") {
+            return !expr.operands.empty() && expr.operands[0] != nullptr &&
+                   is_list_source(*expr.operands[0]);
+        }
+        if (expr.id == "stringSplit" || expr.id == "arrayFrom") {
+            return !expr.operands.empty() && expr.operands[0] != nullptr;
+        }
         return false;
     default:
         return false;
@@ -356,9 +376,17 @@ const Expr* list_source_ref(const Expr& expr) {
     const Expr* current = &expr;
     while (current != nullptr && current->kind != ExprKind::Ref) {
         if (current->kind == ExprKind::Call) {
-            if (current->id != "unique" || current->operands.size() != 1 ||
-                current->operands[0] == nullptr) {
-                return nullptr; // `mapKeys`/`mapValues` have no innermost list ref
+            // The calls that keep their operand's element type keep its innermost list ref; a call
+            // that changes the element type (`arrayMap`, `arrayFlatMap`, `mapKeys`, `mapValues`) or
+            // builds a list from a non-list (`stringSplit`, `arrayFrom`) has none.
+            const bool keeps_element =
+                current->id == "unique" || current->id == "arrayFilter" ||
+                current->id == "arraySlice" || current->id == "arraySort" ||
+                current->id == "arrayFlat" || current->id == "arrayReversed" ||
+                current->id == "arrayToSpliced" || current->id == "arrayPush" ||
+                current->id == "arrayWith" || current->id == "valueConcat";
+            if (!keeps_element || current->operands.empty() || current->operands[0] == nullptr) {
+                return nullptr;
             }
             current = current->operands[0].get();
             continue;

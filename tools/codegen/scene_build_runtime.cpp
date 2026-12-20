@@ -64,9 +64,9 @@ bool Builder::build_scalar_child(const eval::Value& value, ui::Node& parent) {
         return fail("TESSERA_IR_EVAL_TYPE: a dynamic child evaluated to " +
                     std::string(eval::type_name(value)) + ", which is not an element or text");
     }
-    if (++result_.nodes > kMaxPreviewNodes) {
+    if (++result_.nodes > max_nodes_) {
         return fail("the tree has more nodes than the preview allows (" +
-                    std::to_string(kMaxPreviewNodes) + ")");
+                    std::to_string(max_nodes_) + ")");
     }
     auto created = std::make_unique<ui::Node>(next_node_id_++);
     ui::Node& scene = parent.add_child(std::move(created));
@@ -83,6 +83,7 @@ bool Builder::build_dynamic_node(const ir::Node& node, ui::Node& parent, std::si
         return fail("TESSERA_IR_EVAL_MALFORMED: a Dynamic node (`" + node.id +
                     "`) has no expression");
     }
+    evaluator_.reset_steps();
     auto value = evaluator_.evaluate(*node.dynamic_expr, *scope_);
     if (!value) {
         return fail("dynamic child `" + node.id + "`: " + value.error().code + ": " +
@@ -133,6 +134,7 @@ bool Builder::evaluate_spread_props(const ir::Node& node, std::map<std::string, 
             return fail("TESSERA_IR_EVAL_MALFORMED: a spread prop of `" + node.id +
                         "` has no expression");
         }
+        evaluator_.reset_steps();
         auto value = evaluator_.evaluate(*spread, *scope_);
         if (!value) {
             return fail("spread prop of `" + node.id + "`: " + value.error().code + ": " +
@@ -165,9 +167,9 @@ bool Builder::evaluate_spread_props(const ir::Node& node, std::map<std::string, 
 
 bool Builder::build_function_component(const ir::Node& node, ui::Node& host,
                                        const eval::FunctionValue& function, std::size_t depth) {
-    if (component_depth_ >= kMaxPreviewDepth) {
+    if (component_depth_ >= max_depth_) {
         return fail("TESSERA_IR_EVAL_DEPTH: component recursion exceeded the depth budget (" +
-                    std::to_string(kMaxPreviewDepth) + ")");
+                    std::to_string(max_depth_) + ")");
     }
     const DepthGuard depth_guard(component_depth_);
     std::map<std::string, eval::Value> fields;
@@ -178,6 +180,7 @@ bool Builder::build_function_component(const ir::Node& node, ui::Node& host,
         if (!expr) {
             continue;
         }
+        evaluator_.reset_steps();
         auto value = evaluator_.evaluate(*expr, *scope_);
         if (!value) {
             return fail("prop `" + name + "` of function component `" + node.id +
@@ -240,6 +243,7 @@ bool Builder::resolve_dynamic_component(const ir::Node& node, ui::Node& host, st
     if (!node.component_expr) {
         return true;
     }
+    evaluator_.reset_steps();
     auto value = evaluator_.evaluate(*node.component_expr, *scope_);
     if (!value) {
         return fail("component expression of `" + node.id + "`: " + value.error().code + ": " +

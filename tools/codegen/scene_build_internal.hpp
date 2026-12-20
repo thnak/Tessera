@@ -39,16 +39,25 @@ namespace tessera::compiler::codegen::cli::internal {
 class Builder final {
 public:
     Builder(ui::Node& root, eval::Scope& scope, SceneBuildResult& result,
-            const ir::IrModule* module = nullptr, InstanceScopes* instances = nullptr)
+            const ir::IrModule* module = nullptr, InstanceScopes* instances = nullptr,
+            SceneBuildLimits limits = {})
         : root_(root),
           scope_(&scope),
           result_(result),
           module_(module),
           instances_(instances) {
+        next_node_id_ = limits.first_node_id;
+        max_nodes_ = limits.max_nodes;
+        max_depth_ = limits.max_depth;
         if (module_ != nullptr) {
             evaluator_.set_record_types(&module_->types);
             evaluator_.set_components(&module_->components);
         }
+        eval::Evaluator::Budget budget;
+        budget.max_value_bytes = limits.max_value_bytes;
+        budget.max_steps = limits.max_steps;
+        budget.max_depth = limits.max_depth_expr;
+        evaluator_.set_budget(budget);
     }
 
     // Builds `component`'s tree under `root_` (the window content node the caller owns).
@@ -183,9 +192,17 @@ private:
     std::string instance_key_;
     std::size_t frame_index_ = 0;
     std::string loop_path_;
+    // The evaluator every node/prop expression runs through. Its step budget bounds ONE expression
+    // (ADR-140 section 5: "steps since reset_steps()"), so each top-level `evaluate` call below
+    // resets it first; without that, a large but perfectly ordinary tree accumulated the whole
+    // tree's steps and tripped the handler budget (HeatmapCalendar, WeekStrip).
     eval::Evaluator evaluator_;
     eval::PendingSession* pending_ = nullptr;
     std::uint64_t next_node_id_ = 2; // 1 is the window content root the caller owns
+    // The sandbox's build ceilings (ADR-122 decision 3). The preview's own defaults are the same
+    // values the fixed checks used.
+    std::size_t max_nodes_ = kMaxPreviewNodes;
+    std::size_t max_depth_ = kMaxPreviewDepth;
     int loop_depth_ = 0;
     // ADR-140 section 3.2 (#1797): nested component/function-component builds, bounded so a
     // runaway recursive component reports the depth budget instead of exhausting the stack.

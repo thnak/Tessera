@@ -85,9 +85,9 @@ bool Builder::build_instance(const ir::Node& node, ui::Node& host, std::size_t d
                            node.component + "`, which is not in the project");
     }
     host.set_component_name(callee->name);
-    if (component_depth_ >= kMaxPreviewDepth) {
+    if (component_depth_ >= max_depth_) {
         return fail("TESSERA_IR_EVAL_DEPTH: component recursion exceeded the depth budget (" +
-                    std::to_string(kMaxPreviewDepth) + ")");
+                    std::to_string(max_depth_) + ")");
     }
     struct DepthGuard {
         std::size_t& depth;
@@ -134,6 +134,7 @@ bool Builder::build_instance(const ir::Node& node, ui::Node& host, std::size_t d
         const bool from_caller = given != node.props.end() && given->second != nullptr;
         eval::Value value = eval::Value::null();
         if (from_caller) {
+            evaluator_.reset_steps();
             auto evaluated = evaluator_.evaluate(*given->second, *scope_);
             if (!evaluated) {
                 return fail("prop `" + prop.name + "` of `" + node.id +
@@ -143,6 +144,7 @@ bool Builder::build_instance(const ir::Node& node, ui::Node& host, std::size_t d
         } else if (spread != spread_props.end()) {
             value = spread->second;
         } else if (prop.default_value != nullptr) {
+            evaluator_.reset_steps();
             auto evaluated = evaluator_.evaluate(*prop.default_value, empty);
             if (!evaluated) {
                 return fail("prop `" + prop.name + "` of `" + node.id +
@@ -205,6 +207,7 @@ bool Builder::build_slot(const ir::Node& slot, ui::Node& parent, std::size_t dep
     // index outside the list shows nothing, as in generated code.
     std::optional<std::size_t> entry;
     if (slot.slot_index) {
+        evaluator_.reset_steps();
         auto index = evaluator_.evaluate(*slot.slot_index, *scope_);
         if (!index) {
             return fail("slot index of `" + slot.id + "`: " + index.error().code + ": " +

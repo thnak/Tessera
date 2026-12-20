@@ -144,6 +144,7 @@ bool Builder::apply_inline_style(const ir::Node& node, ui::Node& scene) {
         // this walk rebuilds the whole tree on a state change, so applying it here is the same
         // observation at the same point in the tree's life. A null value declares nothing, as in
         // React (`width: maybe`).
+        evaluator_.reset_steps();
         auto evaluated = evaluator_.evaluate(*value, *scope_);
         if (!evaluated) {
             result_.error =
@@ -199,22 +200,22 @@ bool Builder::build_node_scoped(const ir::Node& node, ui::Node& parent, std::siz
 }
 
 bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t depth) {
-    if (depth > kMaxPreviewDepth) {
+    if (depth > max_depth_) {
         if (component_depth_ != 0) {
             return fail("TESSERA_IR_EVAL_DEPTH: component recursion exceeded the depth budget (" +
-                        std::to_string(kMaxPreviewDepth) + ")");
+                        std::to_string(max_depth_) + ")");
         }
-        return fail("the tree nests deeper than the preview allows (" +
-                    std::to_string(kMaxPreviewDepth) + ")");
+        return fail("the tree nests deeper than the preview allows (" + std::to_string(max_depth_) +
+                    ")");
     }
     if (node.kind == ir::NodeKind::Dynamic) {
         // ADR-140 section 3.1 (#1797): the node owns no scene node of its own; its expression
         // decides what is built (an element, a Text, or nothing).
         return build_dynamic_node(node, parent, depth);
     }
-    if (++result_.nodes > kMaxPreviewNodes) {
+    if (++result_.nodes > max_nodes_) {
         return fail("the tree has more nodes than the preview allows (" +
-                    std::to_string(kMaxPreviewNodes) + ")");
+                    std::to_string(max_nodes_) + ")");
     }
     switch (node.kind) {
     case ir::NodeKind::CustomElement:

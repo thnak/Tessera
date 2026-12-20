@@ -153,10 +153,27 @@ struct SceneBuildResult {
 //
 // `module` is where a user component instance (`NodeKind::Component`) finds its callee. Without it
 // an instance is reported as unsupported, which is what a caller that has no project gets.
+//
+// `limits` is the sandbox's half of the build budgets (ADR-122 decision 3): the first node id
+// (a host that mounts under a live node passes a base derived from it), and the node and depth
+// ceilings. The defaults are the preview's own.
+struct SceneBuildLimits {
+    std::uint64_t first_node_id = 2; // 1 is the window content root the caller owns
+    std::size_t max_nodes = kMaxPreviewNodes;
+    std::size_t max_depth = kMaxPreviewDepth;
+    // The evaluator budget a node, prop or child expression runs under (ADR-140 section 5). The
+    // defaults are the interpreted-unit contract; the builder resets the step counter for each
+    // top-level expression, so the budget bounds one expression, not the tree.
+    std::size_t max_value_bytes = eval::Evaluator::kDefaultMaxValueBytes;
+    std::size_t max_steps = eval::Evaluator::kDefaultMaxSteps;
+    std::size_t max_depth_expr = eval::Evaluator::kDefaultMaxDepth;
+};
+
 [[nodiscard]] SceneBuildResult build_scene(const ir::Component& component, ui::Node& root,
                                            eval::Scope& scope, const ir::IrModule* module = nullptr,
                                            InstanceScopes* instances = nullptr,
                                            eval::PendingSession* pending = nullptr,
-                                           const PreviewMessages* messages = nullptr);
+                                           const PreviewMessages* messages = nullptr,
+                                           const SceneBuildLimits& limits = {});
 
 } // namespace tessera::compiler::codegen::cli
