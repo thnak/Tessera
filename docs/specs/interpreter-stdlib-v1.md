@@ -54,8 +54,10 @@ and `arraySort` charge their result length in addition to callback steps.
 Large results are refused before allocation where the operation can predict the size
 (`stringRepeat`, `stringPadStart`/`stringPadEnd`, `arrayJoin`, `objectOf`, `objectMerge`,
 `objectFromEntries`, JSON parse/stringify); every call result is also passed through
-`check_value_budget` (`TESSERA_IR_EVAL_BUDGET`). Exceeding `max_steps`, `max_value_bytes` or
-`max_depth` uses the existing budget errors and leaves no partial stored value.
+`check_value_budget` (`TESSERA_IR_EVAL_BUDGET`). A template literal charges one step per part and
+checks the accumulated text against `max_value_bytes` before it grows, so a long template stops at
+the budget instead of allocating first. Exceeding `max_steps`, `max_value_bytes` or `max_depth`
+uses the existing budget errors and leaves no partial stored value.
 
 ## 4. Value model additions
 
@@ -111,7 +113,7 @@ is `TESSERA_IR_EVAL_RANGE`.
 | `stringRepeat(s, n)` | `s.repeat(n)` | `n` copies; negative is `TESSERA_IR_EVAL_RANGE`; checks value bytes before building |
 | `stringSubstring(s[, start[, end]])` | `s.substring(a, b)` | Code-point slice; bounds clamp and swap when reversed |
 | `stringTrimStart(s)`, `stringTrimEnd(s)` | `s.trimStart()`, `s.trimEnd()` | ASCII whitespace |
-| `stringSplit(s[, sep[, limit]])` | `s.split(...)` | Literal separator; omitted/empty separator splits by code point; `limit` bounds parts |
+| `stringSplit(s[, sep[, limit]])` | `s.split(...)` | Literal separator; an omitted/null separator yields the whole string, an empty one splits by code point; `limit` bounds parts |
 | `stringReplace(s, search, replacement)`, `stringReplaceAll` | `s.replace(a, b)`, `s.replaceAll(a, b)` | Literal first/all replacement; empty search follows JavaScript's insertion rule |
 | `compare(a, b)` | `a.localeCompare(b)` | Locale-independent total order: `-1`, `0`, `1` |
 | `numberFrom(x)` | `Number(x)` | Numbers pass through; bool/null/Date become 0/1/epoch ms; strings trim and parse decimal, `0x` hex, `Infinity`; JSON primitives convert; anything else NaN |
@@ -143,7 +145,7 @@ above.
 | Call | Source | Semantics |
 |---|---|---|
 | `objectOf(k1, v1, ...)` | `{ a: 1, ... }` | Alternating key/value pairs into a JSON object; keys convert with `String`; a repeated key keeps its position and last value |
-| `objectMerge(o1, ...)` | `{ ...base, ... }`, object spread | Copies members of records, maps and JSON objects (null is empty); later keys overwrite earlier, keeping first position |
+| `objectMerge(o1, ...)` | `{ ...base, ... }`, object spread | Copies members of records, maps and JSON objects (null is empty); later keys overwrite earlier, keeping first position. An interpreted-tier object literal may spread any number of times at any position: each written run between spreads lowers to one `objectOf` and the parts merge in source order |
 | `objectEntries(o)` | `Object.entries(o)` | List of `[key, value]` pairs in insertion order |
 | `objectFromEntries(pairs)` | `Object.fromEntries(pairs)` | List/tuple/JSON array of two-element pairs into a JSON object |
 | `mapKeys(o)`, `mapValues(o)` | `Object.keys(o)`, `Object.values(o)` | Existing calls extended to records, JSON objects and JSON arrays (decimal string keys) |
@@ -225,7 +227,9 @@ options are `TESSERA_IR_EVAL_RANGE`.
 - `tests/unit/interpreter_stdlib_eval_tests.cpp`: table cases per built-in (Array, String,
   Number, Math, JSON, Object), callback methods, error codes.
 - `tests/unit/interpreter_stdlib_host_tests.cpp`: `ManualClock` Date, locale callbacks and
-  fallback, fixed-seed/source random, and budget tests for large inputs.
+  fallback, fixed-seed/source random, and budget tests for large inputs (a huge array `join` and
+  `sort`, a deeply nested and a long JSON token stream, and a long template).
 - `tests/unit/interpreter_stdlib_tsx_tests.cpp`: end-to-end interpreted TSX samples (`join`,
-  `Math.max`, object literals, JSON, component and arrow/function parameter destructuring,
-  optional chaining, template literals, Date, Intl) plus the pinned compiled-tier rejections.
+  `Math.max`, object literals including multiple and interior spreads, JSON, component and
+  arrow/function parameter destructuring including array patterns in inline handlers, optional
+  chaining, template literals, Date, Intl) plus the pinned compiled-tier rejections.

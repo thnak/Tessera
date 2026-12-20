@@ -13,6 +13,8 @@
 #include <cmath>
 #include <cstdint>
 #include <expected>
+#include <limits>
+#include <numbers>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -295,6 +297,12 @@ void test_string_and_number_builtins() {
     auto split_empty = run(*call("stringSplit", str("abc"), str("")));
     check(split_empty && split_empty->as_list() && split_empty->as_list()->size() == 3,
           "split on empty separator by code point");
+    auto split_omitted = run(*call("stringSplit", str("ab")));
+    check(split_omitted && split_omitted->as_list() && split_omitted->as_list()->size() == 1 &&
+              *split_omitted->as_list()->at(0).as_string() == "ab",
+          "split with an omitted separator yields the whole string");
+    expect_string(call("stringReplace", str("ab"), str(""), str("-")), "-ab",
+                  "replace with an empty search inserts at the start");
     expect_string(call("stringReplace", str("a-b-c"), str("-"), str("_")), "a_b-c", "replace");
     expect_string(call("stringReplaceAll", str("a-b-c"), str("-"), str("_")), "a_b_c",
                   "replaceAll");
@@ -346,6 +354,47 @@ void test_math_and_number_statics() {
     expect_float(call("numberNaN"), std::nan(""), "Number.NaN");
 }
 
+struct UnaryMathCase {
+    const char* name;
+    double argument;
+    double expected;
+};
+
+void test_math_function_table() {
+    const UnaryMathCase cases[] = {
+        {"mathSqrt", 9.0, 3.0},  {"mathCbrt", 27.0, std::cbrt(27.0)},
+        {"mathExp", 0.0, 1.0},   {"mathExpm1", 0.0, 0.0},
+        {"mathLog", 1.0, 0.0},   {"mathLog1p", 0.0, 0.0},
+        {"mathLog2", 8.0, 3.0},  {"mathLog10", 1000.0, 3.0},
+        {"mathSin", 0.0, 0.0},   {"mathCos", 0.0, 1.0},
+        {"mathTan", 0.0, 0.0},   {"mathAsin", 0.0, 0.0},
+        {"mathAcos", 1.0, 0.0},  {"mathAtan", 0.0, 0.0},
+        {"mathSinh", 0.0, 0.0},  {"mathCosh", 0.0, 1.0},
+        {"mathTanh", 0.0, 0.0},  {"mathAsinh", 0.0, 0.0},
+        {"mathAcosh", 1.0, 0.0}, {"mathAtanh", 0.0, 0.0},
+    };
+    for (const UnaryMathCase& item : cases) {
+        expect_float(call(item.name, real(item.argument)), item.expected, item.name);
+    }
+    expect_float(call("mathAtan2", real(1.0), real(1.0)), std::atan2(1.0, 1.0), "Math.atan2");
+    expect_float(call("mathPow", real(2.0), real(0.5)), std::sqrt(2.0), "Math.pow fractional");
+    expect_float(call("mathLn2"), std::log(2.0), "Math.LN2");
+    expect_float(call("mathLn10"), std::log(10.0), "Math.LN10");
+    expect_float(call("mathLog2e"), 1.0 / std::log(2.0), "Math.LOG2E");
+    expect_float(call("mathLog10e"), std::numbers::log10e_v<double>, "Math.LOG10E");
+    expect_float(call("mathSqrt1_2"), std::sqrt(0.5), "Math.SQRT1_2");
+    expect_float(call("mathSqrt2"), std::sqrt(2.0), "Math.SQRT2");
+    expect_float(call("numberEpsilon"), std::numeric_limits<double>::epsilon(), "Number.EPSILON");
+    expect_float(call("numberMaxValue"), std::numeric_limits<double>::max(), "Number.MAX_VALUE");
+    expect_float(call("numberMinValue"), std::numeric_limits<double>::denorm_min(),
+                 "Number.MIN_VALUE");
+    expect_float(call("numberPositiveInfinity"), INFINITY, "Number.POSITIVE_INFINITY");
+    expect_float(call("numberNegativeInfinity"), -INFINITY, "Number.NEGATIVE_INFINITY");
+    expect_float(call("numberMinSafeInteger"), -9007199254740991.0, "Number.MIN_SAFE_INTEGER");
+    expect_error(call("numberToString", real(1.5), integer(16)), "TESSERA_IR_EVAL_UNSUPPORTED",
+                 "toString of a float with a radix is unsupported");
+}
+
 void test_json_and_object_builtins() {
     auto value = run(*parsed_object());
     check(value && value->as_json() && value->as_json()->kind == eval::JsonValue::Kind::Object,
@@ -384,6 +433,14 @@ void test_json_and_object_builtins() {
         call("jsonStringify", call("objectMerge", object_value(),
                                    call("objectOf", str("b"), integer(9), str("c"), integer(3)))),
         "{\"a\":1,\"b\":9,\"c\":3}", "objectMerge overwrites later keys");
+    expect_string(
+        call("jsonStringify", call("objectMerge", call("objectOf", str("a"), integer(1)),
+                                   call("objectOf", str("x"), integer(0)),
+                                   call("objectOf", str("a"), integer(7), str("b"), integer(2)))),
+        "{\"a\":7,\"x\":0,\"b\":2}", "objectMerge folds several sources in order");
+    expect_string(call("jsonStringify",
+                       call("objectMerge", null_value(), call("objectOf", str("k"), integer(1)))),
+                  "{\"k\":1}", "objectMerge treats null as empty");
     auto entries = run(*call("objectEntries", object_value()));
     check(entries && entries->as_list() && entries->as_list()->size() == 2 &&
               entries->as_list()->at(0).as_list() &&
@@ -397,6 +454,13 @@ void test_json_and_object_builtins() {
     check(keys && keys->as_list() && keys->as_list()->size() == 2 &&
               *keys->as_list()->at(1).as_string() == "b",
           "Object.keys reads a JSON object");
+    auto values = run(*call("mapValues", object_value()));
+    check(values && values->as_list() && values->as_list()->size() == 2 &&
+              values->as_list()->at(0).as_int() != nullptr &&
+              *values->as_list()->at(0).as_int() == 1,
+          "Object.values reads a JSON object");
+    expect_string(call("stringFrom", call("jsonParse", str("\"\\uD83D\\uDE00\""))),
+                  "\xF0\x9F\x98\x80", "JSON.parse joins a surrogate pair");
 }
 
 } // namespace
@@ -406,6 +470,7 @@ int main() {
     test_array_callbacks();
     test_string_and_number_builtins();
     test_math_and_number_statics();
+    test_math_function_table();
     test_json_and_object_builtins();
     if (failures != 0) {
         return 1;

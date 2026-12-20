@@ -320,6 +320,49 @@ ir::ExprPtr repeated_text(int count) {
     return call("stringRepeat", str("abcdefghij"), integer(count));
 }
 
+ir::ExprPtr int_list(int count) {
+    std::vector<ir::ExprPtr> values;
+    values.reserve(static_cast<std::size_t>(count));
+    for (int i = 0; i < count; ++i) {
+        values.push_back(integer(count - i));
+    }
+    return ir::make_array(std::move(values));
+}
+
+ir::ExprPtr literal_template(int parts, std::string_view piece = "x") {
+    std::vector<ir::TemplatePart> pieces;
+    pieces.reserve(static_cast<std::size_t>(parts));
+    for (int i = 0; i < parts; ++i) {
+        pieces.push_back(ir::TemplatePart{std::string(piece), nullptr});
+    }
+    return ir::make_template(std::move(pieces));
+}
+
+std::string nested_json(int depth) {
+    std::string text;
+    text.reserve(static_cast<std::size_t>(depth) * 2 + 1);
+    for (int i = 0; i < depth; ++i) {
+        text.push_back('[');
+    }
+    text.push_back('0');
+    for (int i = 0; i < depth; ++i) {
+        text.push_back(']');
+    }
+    return text;
+}
+
+std::string flat_json(int items) {
+    std::string text = "[";
+    for (int i = 0; i < items; ++i) {
+        if (i != 0) {
+            text.push_back(',');
+        }
+        text += "1";
+    }
+    text.push_back(']');
+    return text;
+}
+
 void test_stdlib_budget_contract() {
     // The call itself counts one step, the pure argument count adds its elements.
     eval::Evaluator counting;
@@ -351,6 +394,41 @@ void test_stdlib_budget_contract() {
             no_init);
     check(numbers && numbers->as_list() && numbers->as_list()->size() == 3,
           "stdlib arrayMap runs within the default budget");
+
+    // Large collections, templates and JSON trees stop at the budget rather than running away.
+    eval::Evaluator large_sort;
+    budget = eval::Evaluator::Budget{};
+    budget.max_steps = 8;
+    large_sort.set_budget(budget);
+    expect_error(large_sort, call("arraySort", int_list(256)), "TESSERA_IR_EVAL_BUDGET",
+                 "a large arraySort is stopped by the step budget");
+    eval::Evaluator large_join;
+    budget = eval::Evaluator::Budget{};
+    budget.max_steps = 8;
+    large_join.set_budget(budget);
+    expect_error(large_join, call("arrayJoin", int_list(256), str(",")), "TESSERA_IR_EVAL_BUDGET",
+                 "a large arrayJoin is stopped by the step budget");
+    eval::Evaluator long_template;
+    budget = eval::Evaluator::Budget{};
+    budget.max_steps = 8;
+    long_template.set_budget(budget);
+    expect_error(long_template, literal_template(64), "TESSERA_IR_EVAL_BUDGET",
+                 "a long template is stopped by the step budget");
+    eval::Evaluator wide_template;
+    budget = eval::Evaluator::Budget{};
+    budget.max_value_bytes = 32;
+    wide_template.set_budget(budget);
+    expect_error(wide_template, literal_template(64), "TESSERA_IR_EVAL_BUDGET",
+                 "a long template is stopped by the byte budget");
+    eval::Evaluator deep_json;
+    expect_error(deep_json, call("jsonParse", str(nested_json(200))), "TESSERA_IR_EVAL_JSON",
+                 "deep JSON stops at the nesting cap");
+    eval::Evaluator long_json;
+    budget = eval::Evaluator::Budget{};
+    budget.max_steps = 8;
+    long_json.set_budget(budget);
+    expect_error(long_json, call("jsonParse", str(flat_json(512))), "TESSERA_IR_EVAL_BUDGET",
+                 "a long JSON token stream is stopped by the step budget");
 
     // Large results are refused before they are built.
     eval::Evaluator bytes;
