@@ -22,6 +22,7 @@
 
 namespace tessera::runtime {
 class CompletionQueue;
+class IoTaskExecutor;
 class ReactivationPrefetcher;
 class RuntimeLoop;
 class WorkerIoExecutor;
@@ -54,6 +55,10 @@ public:
     [[nodiscard]] bool available() const noexcept {
         return textures_ != nullptr;
     }
+
+    // The bounded decode/prefetch pool, or null when the group has no completion queue (the
+    // windowless/synchronous path). Borrowed; the runtime loop publishes its health per tick.
+    [[nodiscard]] runtime::IoTaskExecutor* executor() noexcept;
 
     // The sink configuration; `device_scale` is the window's, read per frame. Empty (null bundle)
     // when the stack is not available, so the sink's draw_image stays the documented no-op.

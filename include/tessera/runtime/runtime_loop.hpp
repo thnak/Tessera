@@ -13,6 +13,8 @@
 namespace tessera::runtime {
 
 class CompletionQueue;
+class IoHealthMetrics;
+class IoTaskExecutor;
 
 struct RuntimeLoopConfig {
     FixedStepConfig fixed_step;
@@ -77,6 +79,13 @@ public:
     void set_device_recovery(DeviceRecoveryController* controller);
     // Attaches/removes the timer wake source fired by tick() (ADR-050 section 5 item 2).
     void set_timer_queue(TimerQueue* timers);
+    // Publishes one I/O executor's per-lane health and cumulative counters into the diagnostics
+    // registry once per tick (issue #1859, ADR-147 decision 5). Both pointers are borrowed and
+    // may be null independently: a null executor or metrics object publishes nothing. Publication
+    // is a bounded set of relaxed stores with no allocation, so it rides the loop's one tick
+    // instead of a second timer. The device detaches the executor before its presentation stack
+    // (and the pool) is released.
+    void set_io_health(IoHealthMetrics* metrics, const IoTaskExecutor* executor);
 
     [[nodiscard]] bool should_render() const;
     [[nodiscard]] bool render_on_demand() const {
@@ -118,6 +127,9 @@ private:
     Clock* clock_ = nullptr;
     RuntimeLoopConfig config_;
     FixedStepLoop fixed_step_;
+    // Borrowed I/O-health publication pair (issue #1859); either may be null.
+    IoHealthMetrics* io_health_ = nullptr;
+    const IoTaskExecutor* io_executor_ = nullptr;
     double last_time_ = 0.0;
     bool started_ = false;
     bool continuous_ = false;

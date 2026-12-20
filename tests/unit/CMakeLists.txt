@@ -1249,9 +1249,12 @@ target_include_directories(x11_ime_spot_tests PRIVATE
 
 add_test(NAME x11_ime_spot COMMAND x11_ime_spot_tests)
 
+# Issue #1859 / ADR-147 decision 5: the loop also publishes one executor's per-lane health and
+# counters into the diagnostics registry once per tick, with no allocation on that path.
 tessera_add_test_executable(runtime_loop_tests TEST runtime_loop
     SOURCES runtime_loop_tests.cpp
-    LIBS tessera_runtime)
+    LIBS tessera_runtime tessera_diagnostics)
+tessera_allow_allocator_override(runtime_loop_tests)
 
 tessera_add_test_executable(runtime_loop_async_tests TEST runtime_loop_async
     SOURCES runtime_loop_async_tests.cpp

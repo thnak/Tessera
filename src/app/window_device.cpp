@@ -145,68 +145,6 @@ std::size_t WindowDevice::pump_windows_once() {
     return presented;
 }
 
-double WindowDevice::next_wait_seconds() {
-    // The nearer of the two deadlines the app has: the pacer's next present and the next timer.
-    // `kNoDeadline` is infinity, so the minimum picks whichever is scheduled and stays infinite
-    // when neither is - which the clamp below turns into the documented park.
-    const double now = hal::steady_now_seconds();
-    const runtime::PaceDecision pace = pacer_.ready(now);
-    // With no window there is nothing to present, so the pacer is never satisfied and would answer
-    // "render now" forever: a tray app's group would spin instead of parking. Only a timer (or a
-    // wake, see `set_completion_wake`) can give a window-less group work.
-    const double pacer_wait =
-        window_list_size_ == 0 ? runtime::kNoDeadline : (pace.render_now ? 0.0 : pace.wait_seconds);
-    const double timer_wait =
-        loop_ != nullptr ? loop_->next_timer_wait_seconds() : runtime::kNoDeadline;
-    // Behavior wake deadlines (#1890): the earliest across the group's windows joins the park too,
-    // so an idle menu's hover-idle threshold wakes the group loop exactly like a timer would.
-    double timer_or_behavior_wait = timer_wait;
-    for (std::size_t index = 0; index < window_list_size_; ++index) {
-        const WindowHost* const window = windows_[index];
-        if (window == nullptr) {
-            continue;
-        }
-        const double behavior_wait = window->behavior_wait_seconds();
-        if (behavior_wait < timer_or_behavior_wait) {
-            timer_or_behavior_wait = behavior_wait;
-        }
-    }
-    double wait = pacer_wait < timer_or_behavior_wait ? pacer_wait : timer_or_behavior_wait;
-    if (!(wait > 0.0)) {
-        // A pacer due by itself is not frame work: `render_now` stays true forever once the
-        // pacer goes uncapped (or a capped one passes its deadline without another present),
-        // so a settled group would spin here instead of parking. Only a timer due (its work
-        // is real) or a frame the loop actually wants keeps the zero; the settled case falls
-        // through to the clamp, like the single-window driver does in `idle_wait_seconds`.
-        // `should_render()` is the same settled judgement the next pump will read before it
-        // ticks - and taking it costs no tick, so `pump_windows_once` still owns the one it
-        // hands to the windows. (The group always runs render-on-demand: no app-driver caller
-        // ever calls `set_continuous`, so `should_render()` is the complete judgement here.)
-        // The ActivityGuard poll below still applies when guards are held. A timer due still
-        // asks for 0 even when settled - its callback may re-arm frame work.
-        const bool window_wants_frame = loop_ == nullptr || loop_->should_render();
-        if (timer_or_behavior_wait <= 0.0 || window_wants_frame) {
-            return 0.0;
-        }
-        // The zero was the pacer's alone; the settled group parks on the timer (or the clamp
-        // below), not on the stale pacer-wait that produced the zero.
-        wait = timer_or_behavior_wait;
-    }
-    // An uncapped pacer has no future deadline and a loop with no timer has none either, so a
-    // settled app would otherwise park forever. While an `ActivityGuard` is held the clamp drops
-    // to the activity poll instead (app/activity_guard.hpp): "do not suspend while this runs" is
-    // honoured by re-checking at the poll cadence, never by lengthening the park past a nearer
-    // deadline, so the join is still the minimum. Otherwise a platform with a real unbounded wait
-    // (ADR-142) parks unbounded on its process wake; backends without one keep the idle clamp.
-    if (activity_registry_.has_active()) {
-        return wait < kActivityPollSeconds ? wait : kActivityPollSeconds;
-    }
-    if (platform_ != nullptr && platform_->supports_infinite_wait()) {
-        return wait;
-    }
-    return wait < kMaxIdleWaitSeconds ? wait : kMaxIdleWaitSeconds;
-}
-
 WindowDevice::RunStats WindowDevice::run_windows(std::uint32_t max_frames) {
     RunStats stats;
     if (loop_ == nullptr || platform_ == nullptr) {
@@ -353,6 +291,11 @@ bool WindowDevice::ensure_presentation(rhi::TextureFormat format, const WindowOp
     // The image stack owns its caches and a bounded off-thread decoder (#1859).
     image_ = detail::make_image_stack(*device_, format, options.image_assets, &async_->completions,
                                       loop_.get());
+    // Its decode/prefetch pool is the group's continuous I/O lane; the loop publishes its health
+    // once per tick rather than a second timer (issue #1859, ADR-147 decision 5).
+    if (loop_ != nullptr) {
+        loop_->set_io_health(async_->io_health.get(), image_->executor());
+    }
     sink_ = std::make_unique<ui::paint::Batched2DSink>(
         *renderer_, text_->renderer.get(), text_->shaper.get(),
         vector_->available() ? vector_->config(1.0f) : ui::paint::VectorPaintConfig{},
@@ -372,6 +315,11 @@ void WindowDevice::release_presentation() {
                                                        window_host->impl_->host != nullptr) {
             window_host->impl_->host->set_selection_metrics(nullptr);
         }
+    }
+    // The loop borrows the decode pool through its I/O-health pair: detach it before the pool
+    // (inside `image_`) is destroyed.
+    if (loop_ != nullptr) {
+        loop_->set_io_health(async_->io_health.get(), nullptr);
     }
     // Destruction order is the dependency order: the sink borrows the renderer, the text
     // renderer and the vector stack, and the renderer borrows the pipeline and the white texture.

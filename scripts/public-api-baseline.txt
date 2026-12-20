@@ -3347,6 +3347,8 @@ class include/tessera/runtime/reactivation_prefetch.hpp tessera::runtime::Reacti
 
 header include/tessera/runtime/runtime_loop.hpp
 class include/tessera/runtime/runtime_loop.hpp tessera::runtime::CompletionQueue
+class include/tessera/runtime/runtime_loop.hpp tessera::runtime::IoHealthMetrics
+class include/tessera/runtime/runtime_loop.hpp tessera::runtime::IoTaskExecutor
 class include/tessera/runtime/runtime_loop.hpp tessera::runtime::RuntimeLoop
 struct include/tessera/runtime/runtime_loop.hpp tessera::runtime::RuntimeLoopConfig
 struct include/tessera/runtime/runtime_loop.hpp tessera::runtime::RuntimeTick

@@ -8,6 +8,7 @@
 #include "tessera/diagnostics/log.hpp"
 #include "tessera/hal/platform.hpp"
 #include "tessera/runtime/clock.hpp"
+#include "tessera/runtime/diagnostics.hpp"
 #include "tessera/runtime/timer_queue.hpp"
 #include "window_async_effects.hpp"
 
@@ -34,9 +35,14 @@ WindowAsyncEffects::WindowAsyncEffects(runtime::Clock& clock, runtime::TimerQueu
       metrics(metric) {
     if (metrics != nullptr) {
         failures_metric = metrics->add_counter("async.effect.failures");
+        // Registers the `io.<lane>.*` series once (issue #1859). Publishing is per tick from the
+        // runtime loop, so this object only has to live as long as the loop's borrowed pointer.
+        io_health = std::make_unique<runtime::IoHealthMetrics>(*metrics);
     }
     host.set_failure_sink(&WindowAsyncEffects::failure_sink, this);
 }
+
+WindowAsyncEffects::~WindowAsyncEffects() = default;
 
 std::size_t WindowAsyncEffects::drain(std::size_t budget) {
     return completions.run(budget);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/runtime/async.hpp"
+#include "tessera/runtime/diagnostics.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 
 namespace tessera::runtime {
@@ -72,6 +73,12 @@ RuntimeTick RuntimeLoop::tick() {
         frame_requested_ = true;
     }
 
+    // Once per tick, after the completion/timer drain, so the published pending count and the
+    // cumulative counters are the same state this tick observed (issue #1859).
+    if (io_health_ != nullptr && io_executor_ != nullptr) {
+        io_health_->publish(*io_executor_);
+    }
+
     return RuntimeTick{step.steps,
                        step.alpha,
                        render,
@@ -132,6 +139,11 @@ void RuntimeLoop::set_device_recovery(DeviceRecoveryController* controller) {
 
 void RuntimeLoop::set_timer_queue(TimerQueue* timers) {
     config_.timers = timers;
+}
+
+void RuntimeLoop::set_io_health(IoHealthMetrics* metrics, const IoTaskExecutor* executor) {
+    io_health_ = metrics;
+    io_executor_ = executor;
 }
 
 double RuntimeLoop::next_timer_wait_seconds() const {

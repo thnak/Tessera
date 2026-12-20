@@ -87,6 +87,10 @@ ImageStack::ImageStack(rhi::Device& device, rhi::TextureFormat format,
 // Out of line so `WorkerIoExecutor` is complete when the `unique_ptr` member is destroyed.
 ImageStack::~ImageStack() = default;
 
+runtime::IoTaskExecutor* ImageStack::executor() noexcept {
+    return async_executor_.get();
+}
+
 std::unique_ptr<ImageStack> make_image_stack(rhi::Device& device, rhi::TextureFormat format,
                                              const ui::assets::AssetBundle* assets,
                                              runtime::CompletionQueue* completions,

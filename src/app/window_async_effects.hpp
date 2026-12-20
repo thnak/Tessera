@@ -12,10 +12,12 @@
 #include "tessera/runtime/async.hpp"
 
 #include <cstddef>
+#include <memory>
 #include <string_view>
 
 namespace tessera::runtime {
 class Clock;
+class IoHealthMetrics;
 class TimerQueue;
 } // namespace tessera::runtime
 
@@ -39,6 +41,13 @@ struct WindowAsyncEffects {
     // and installs the default diagnostics failure sink.
     WindowAsyncEffects(runtime::Clock& clock, runtime::TimerQueue& timers, diagnostics::Logger* log,
                        diagnostics::MetricsRegistry* metric);
+    // Out of line: `io_health` holds an incomplete `IoHealthMetrics` here.
+    ~WindowAsyncEffects();
+
+    // The per-tick I/O-health publisher (issue #1859). Registered once against the group's
+    // registry; null when the caller supplied none. `WindowDevice` attaches the image-decode
+    // executor to the runtime loop, which publishes it once per tick.
+    std::unique_ptr<runtime::IoHealthMetrics> io_health;
 
     // Runs queued task continuations (the loop calls this when an attached queue replaced the
     // group's own; see `WindowDevice::pump_async_completions`). Returns how many ran.

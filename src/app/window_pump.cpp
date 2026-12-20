@@ -7,7 +7,10 @@
 // on the GPU, or takes a second driver: a host-driven host is an alternative to `run()`, not a
 // nested one.
 
+#include "tessera/app/idle_policy.hpp"
 #include "tessera/hal/platform.hpp"
+#include "tessera/hal/timer/steady_time.hpp"
+#include "tessera/runtime/frame_pacer.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "window_impl.hpp"
 
@@ -111,6 +114,68 @@ hal::WakeHandle WindowHost::wake_handle() const {
     }
     const hal::Platform* platform = impl_->group->platform();
     return platform != nullptr ? platform->wake_handle() : hal::WakeHandle{};
+}
+
+double WindowDevice::next_wait_seconds() {
+    // The nearer of the two deadlines the app has: the pacer's next present and the next timer.
+    // `kNoDeadline` is infinity, so the minimum picks whichever is scheduled and stays infinite
+    // when neither is - which the clamp below turns into the documented park.
+    const double now = hal::steady_now_seconds();
+    const runtime::PaceDecision pace = pacer_.ready(now);
+    // With no window there is nothing to present, so the pacer is never satisfied and would answer
+    // "render now" forever: a tray app's group would spin instead of parking. Only a timer (or a
+    // wake, see `set_completion_wake`) can give a window-less group work.
+    const double pacer_wait =
+        window_list_size_ == 0 ? runtime::kNoDeadline : (pace.render_now ? 0.0 : pace.wait_seconds);
+    const double timer_wait =
+        loop_ != nullptr ? loop_->next_timer_wait_seconds() : runtime::kNoDeadline;
+    // Behavior wake deadlines (#1890): the earliest across the group's windows joins the park too,
+    // so an idle menu's hover-idle threshold wakes the group loop exactly like a timer would.
+    double timer_or_behavior_wait = timer_wait;
+    for (std::size_t index = 0; index < window_list_size_; ++index) {
+        const WindowHost* const window = windows_[index];
+        if (window == nullptr) {
+            continue;
+        }
+        const double behavior_wait = window->behavior_wait_seconds();
+        if (behavior_wait < timer_or_behavior_wait) {
+            timer_or_behavior_wait = behavior_wait;
+        }
+    }
+    double wait = pacer_wait < timer_or_behavior_wait ? pacer_wait : timer_or_behavior_wait;
+    if (!(wait > 0.0)) {
+        // A pacer due by itself is not frame work: `render_now` stays true forever once the
+        // pacer goes uncapped (or a capped one passes its deadline without another present),
+        // so a settled group would spin here instead of parking. Only a timer due (its work
+        // is real) or a frame the loop actually wants keeps the zero; the settled case falls
+        // through to the clamp, like the single-window driver does in `idle_wait_seconds`.
+        // `should_render()` is the same settled judgement the next pump will read before it
+        // ticks - and taking it costs no tick, so `pump_windows_once` still owns the one it
+        // hands to the windows. (The group always runs render-on-demand: no app-driver caller
+        // ever calls `set_continuous`, so `should_render()` is the complete judgement here.)
+        // The ActivityGuard poll below still applies when guards are held. A timer due still
+        // asks for 0 even when settled - its callback may re-arm frame work.
+        const bool window_wants_frame = loop_ == nullptr || loop_->should_render();
+        if (timer_or_behavior_wait <= 0.0 || window_wants_frame) {
+            return 0.0;
+        }
+        // The zero was the pacer's alone; the settled group parks on the timer (or the clamp
+        // below), not on the stale pacer-wait that produced the zero.
+        wait = timer_or_behavior_wait;
+    }
+    // An uncapped pacer has no future deadline and a loop with no timer has none either, so a
+    // settled app would otherwise park forever. While an `ActivityGuard` is held the clamp drops
+    // to the activity poll instead (app/activity_guard.hpp): "do not suspend while this runs" is
+    // honoured by re-checking at the poll cadence, never by lengthening the park past a nearer
+    // deadline, so the join is still the minimum. Otherwise a platform with a real unbounded wait
+    // (ADR-142) parks unbounded on its process wake; backends without one keep the idle clamp.
+    if (activity_registry_.has_active()) {
+        return wait < kActivityPollSeconds ? wait : kActivityPollSeconds;
+    }
+    if (platform_ != nullptr && platform_->supports_infinite_wait()) {
+        return wait;
+    }
+    return wait < kMaxIdleWaitSeconds ? wait : kMaxIdleWaitSeconds;
 }
 
 } // namespace tessera::app
