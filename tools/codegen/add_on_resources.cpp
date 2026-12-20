@@ -39,6 +39,43 @@ std::string join(const std::string& root, std::string_view path) {
     return root.empty() ? std::string(path) : root + "/" + std::string(path);
 }
 
+std::string trim(std::string_view text) {
+    const std::size_t first = text.find_first_not_of(" \t\r\n");
+    if (first == std::string_view::npos) {
+        return {};
+    }
+    const std::size_t last = text.find_last_not_of(" \t\r\n");
+    return std::string(text.substr(first, last - first + 1));
+}
+
+// The application's own embed manifest is a CMake `name = path` file (cmake/embed_assets.cmake):
+// comments and blank lines are skipped, and only the name on the left of `=` is needed here. The
+// name is stored twice: lowercased as the lookup key, verbatim for the diagnostic. A malformed
+// line is ignored, because the same file is parsed loudly by the embed step at build time.
+std::map<std::string, std::string> read_app_asset_names(std::string_view text) {
+    std::map<std::string, std::string> names;
+    std::size_t at = 0;
+    while (at <= text.size()) {
+        const std::size_t end = text.find('\n', at);
+        const std::string_view line(text.data() + at,
+                                    (end == std::string_view::npos ? text.size() : end) - at);
+        at = end == std::string_view::npos ? text.size() + 1 : end + 1;
+        const std::string trimmed = trim(line);
+        if (trimmed.empty() || trimmed.front() == '#') {
+            continue;
+        }
+        const std::size_t equals = trimmed.find('=');
+        if (equals == std::string::npos) {
+            continue;
+        }
+        const std::string name = trim(std::string_view(trimmed).substr(0, equals));
+        if (!name.empty()) {
+            names.emplace(lower(name), name);
+        }
+    }
+    return names;
+}
+
 std::string fnv_hex(std::string_view bytes) {
     std::uint64_t hash = 14695981039346656037ULL;
     for (const char c : bytes) {
@@ -163,9 +200,23 @@ bool merge_stylesheets(const ProjectIdentity& identity, std::span<const LoadedAd
 }
 
 bool merge_assets(const ProjectIdentity& identity, const LoadedAddOn& add_on, Outcome& outcome,
-                  AddOnResources& out, std::map<std::string, std::size_t>& by_name) {
+                  AddOnResources& out, std::map<std::string, std::size_t>& by_name,
+                  const std::map<std::string, std::string>& app_names,
+                  std::string_view app_manifest) {
     const fs::path package_dir = identity.root / fs::path(add_on.root);
     const auto add = [&](const std::string& name) {
+        // The application keeps control of its own embedded set: a name it already embeds is a
+        // build error, not a shadowed lookup (docs/specs/add-on-manifest-v1.md). The check runs
+        // before the add-on/add-on one so the message names the file the name came from.
+        if (!app_names.empty()) {
+            const auto app = app_names.find(lower(name));
+            if (app != app_names.end()) {
+                return fail_add_on(outcome, "TESSERA_PACKAGE_COLLISION",
+                                   "asset `" + name + "` of " + provider_text(add_on.package) +
+                                       " collides with the application asset `" + app->second +
+                                       "` in `" + std::string(app_manifest) + "`");
+            }
+        }
         const auto [at, fresh] = by_name.emplace(lower(name), out.assets.size());
         if (!fresh) {
             const AddOnAsset& other = out.assets[at->second];
@@ -308,13 +359,26 @@ bool fail_add_on(Outcome& outcome, std::string_view code, const std::string& tex
 }
 
 bool merge_add_on_resources(const ProjectIdentity& identity, std::span<const LoadedAddOn> add_ons,
-                            Outcome& outcome, AddOnResources& out) {
+                            Outcome& outcome, AddOnResources& out,
+                            std::string_view app_asset_manifest) {
     if (!merge_stylesheets(identity, add_ons, outcome, out)) {
         return false;
     }
+    std::map<std::string, std::string> app_names;
+    if (!app_asset_manifest.empty()) {
+        const std::optional<std::string> text =
+            read_file(std::filesystem::path(app_asset_manifest));
+        if (!text) {
+            return fail_add_on(outcome, "TESSERA_ASSET_MANIFEST",
+                               "cannot read the application asset manifest `" +
+                                   std::string(app_asset_manifest) + "`");
+        }
+        app_names = read_app_asset_names(*text);
+    }
     std::map<std::string, std::size_t> asset_names;
     for (const LoadedAddOn& add_on : add_ons) {
-        if (!merge_assets(identity, add_on, outcome, out, asset_names) ||
+        if (!merge_assets(identity, add_on, outcome, out, asset_names, app_names,
+                          app_asset_manifest) ||
             !merge_add_on_shaders(identity, add_on, outcome, out) ||
             !check_native(identity, add_on, outcome)) {
             return false;

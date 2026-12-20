@@ -174,7 +174,7 @@ private:
 } // namespace
 
 bool load_project_contributions(const ProjectIdentity& identity, Outcome& outcome,
-                                ProjectContributions& out) {
+                                ProjectContributions& out, std::string_view app_asset_manifest) {
     std::vector<LoadedAddOn> add_ons;
     if (!load_add_on_manifests(identity, outcome, add_ons)) {
         return false;
@@ -185,7 +185,7 @@ bool load_project_contributions(const ProjectIdentity& identity, Outcome& outcom
     }
     return std::ranges::all_of(add_ons,
                                [&](const LoadedAddOn& add_on) { return merge.add_on(add_on); }) &&
-           merge_add_on_resources(identity, add_ons, outcome, out.resources);
+           merge_add_on_resources(identity, add_ons, outcome, out.resources, app_asset_manifest);
 }
 
 } // namespace tessera::compiler::codegen::cli::internal

@@ -84,6 +84,7 @@ is not an add-on and is skipped; a package without a manifest is never read.
 | `TESSERA_PACKAGE_CONTRIBUTION_TYPE` | `contributes` is not an object; a list kind is not an array; a single-file kind is not a string; an entry is not a string |
 | `TESSERA_PACKAGE_PATH` | A path breaks the rules above |
 | `TESSERA_PACKAGE_DUPLICATE` | One list names the same normalized path, or the same capability, twice |
+| `TESSERA_ASSET_MANIFEST` | `--asset-manifest` names a file that cannot be read (the application's `tessera_embed_assets` manifest) |
 | `TESSERA_PACKAGE_CONTRIBUTION_MISSING` | A `contributes` path, a shader source, a `native.sources` pattern (no match) or a `native.include` directory does not exist under the package root |
 | `TESSERA_PACKAGE_NATIVE` | `native` is not an object, has an unknown key, or `sources`/`include` is not an array of paths |
 | `TESSERA_PACKAGE_CAPABILITY_UNKNOWN` | A capability is not a permission id of permissions-v1 section 3 (error) |
@@ -132,7 +133,7 @@ naming both packages.
 | Kind | Merge rule | Output |
 |---|---|---|
 | `stylesheets` | Each file is read, checked for a lexical error and compiled like an application stylesheet. The sheets join the cascade **before** the application's own, in package order then list order, so an equal cascade key is won by the application. They are application-origin CSS, not library CSS: an add-on has its own layers, and `@layer tessera-ui` (and anything nested in it) belongs to the first-party library, so writing it is `TESSERA_PACKAGE_RESERVED_LAYER` | `<module>_add_on_stylesheets.hpp`: `<module>_add_on::kEmbeddedStylesheets`, the table `AppHost::register_embedded_stylesheets` takes. The application registers the add-on table followed by `<module>::kEmbeddedStylesheets` in one call, because a call replaces the earlier registration |
-| `assets` | A file is one asset; a directory is every file under it, sorted. The logical name is the package-root-relative path (`icons/a.svg`), compared ignoring ASCII case so a Windows checkout cannot differ from Linux. A name outside `[A-Za-z0-9._/+@~()\[\]/]` cannot be embedded (the refusal names the offending character; the charset is stated normatively in [`project-config-v1.md`](project-config-v1.md) under `assets.images`). The application's own assets live in its own embed manifest and are composed with `ComposedAssetBundle` | the build embeds the files as `<target>_add_on_assets::bundle()` (`tessera_embed_assets`) |
+| `assets` | A file is one asset; a directory is every file under it, sorted. The logical name is the package-root-relative path (`icons/a.svg`), compared ignoring ASCII case so a Windows checkout cannot differ from Linux. A name outside `[A-Za-z0-9._/+@~()\[\]/]` cannot be embedded (the refusal names the offending character; the charset is stated normatively in [`project-config-v1.md`](project-config-v1.md) under `assets.images`). The application's own assets live in its own embed manifest and are composed with `ComposedAssetBundle`; an add-on asset whose name the application manifest lists (case-insensitively) is `TESSERA_PACKAGE_COLLISION` naming the manifest, so neither side silently shadows the other | the build embeds the files as `<target>_add_on_assets::bundle()` (`tessera_embed_assets`) |
 | `shaders` | The file is a [shader manifest](shader-manifest-v1.md) validated by `tessera_schema`; source paths are relative to it. An id (the entry `name`) is reverse-DNS: two or more dot-separated `[a-z][a-z0-9]*` segments, `tessera.` reserved. The framework's own ids have no dot, so they cannot clash. Only Vulkan GLSL is compiled; WGSL sources are listed and checked, not used | `<module>_add_on_shaders.hpp`: `kShaderId_<id>`, the SPIR-V arrays `glslc` writes, `kShaderIds` and `kShaderModules` (id plus words, the shape `rhi::PipelineDesc::shader_id` and the SPIR-V path consume) |
 | `native` | Every `sources` pattern must match a file and every `include` must be a directory | sources and include directories of the application target |
 
@@ -178,7 +179,8 @@ a malformed range and a name mismatch. `tests/unit/elements_manifest_tests.cpp` 
 reader and typings; `tests/unit/add_on_merge_cli_tests.cpp` runs a fixture add-on with a service and an
 element end to end (TSX use, both `.d.ts` files, determinism, each collision and error code).
 `tests/unit/add_on_resources_cli_tests.cpp` does the same for a fixture add-on carrying a stylesheet, assets, a
-shader and native sources (package order, the generated headers, every slice-4 code).
+shader and native sources (package order, the generated headers, every slice-4 code), including an
+add-on name colliding with the application's `--asset-manifest` in both spelling directions.
 `tests/cmake/add_ons/` (ctest `add_ons_cmake`, needs `glslc`) configures and builds a standalone fixture app
 through `TesseraAddOns.cmake`: the native source links, `glslc` writes SPIR-V and the asset bundle holds the
 files.

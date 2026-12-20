@@ -8,6 +8,7 @@
 #include "tessera/compiler/services/manifest_types.hpp"
 
 #include <optional>
+#include <string_view>
 #include <vector>
 
 // The registries one run compiles against: the project's own manifests plus what the add-ons of
@@ -34,7 +35,12 @@ struct ProjectContributions {
 // `TESSERA_PACKAGE_COLLISION` naming both providers, and an add-on service id under `tessera.` is
 // `TESSERA_PACKAGE_RESERVED_ID`. A manifest that does not parse reports the reader's own code. On
 // the first problem it reports one message, sets exit code 1 and returns false.
+//
+// `app_asset_manifest` is the application's own `tessera_embed_assets` manifest (`name = path`,
+// empty when the build passes none): an add-on asset with one of its normalized names is
+// `TESSERA_PACKAGE_COLLISION` naming the manifest (docs/specs/add-on-manifest-v1.md).
 [[nodiscard]] bool load_project_contributions(const ProjectIdentity& identity, Outcome& outcome,
-                                              ProjectContributions& out);
+                                              ProjectContributions& out,
+                                              std::string_view app_asset_manifest = {});
 
 } // namespace tessera::compiler::codegen::cli::internal

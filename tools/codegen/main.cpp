@@ -72,6 +72,10 @@ constexpr std::string_view kUsage =
     "  --embed-blobs     also write the serialized stylesheet blobs (<module>_stylesheets.hpp)\n"
     "                    for design time and hot reload; production embeds the constexpr\n"
     "                    tables of <module>_style_tables.hpp only (ADR-120)\n"
+    "  --asset-manifest FILE\n"
+    "                    the application's tessera_embed_assets manifest (a CMake `name = path`\n"
+    "                    file); an add-on asset whose normalized name it already holds is a\n"
+    "                    TESSERA_PACKAGE_COLLISION naming the manifest\n"
     "  --line-directives[=on|off]\n"
     "                    emit `#line <TSX line> \"<TSX file>\"` into the generated base, so a C++\n"
     "                    compiler error or debugger frame points at the TSX statement the code\n"
@@ -213,7 +217,7 @@ int main(int argc, char** argv) {
                    arg == "--style-coverage" || arg == "--catalog" || arg == "--dev-dir" ||
                    arg == "--coverage-css" || arg == "--list-outputs" || arg == "--used-hooks" ||
                    arg == "--amalgamate" || arg == "--import-i18next" || arg == "--ns" ||
-                   arg == "--catalog-out") {
+                   arg == "--catalog-out" || arg == "--asset-manifest") {
             if (i + 1 >= argc) {
                 return usage_error("`" + std::string(arg) + "` needs a value");
             }
@@ -247,6 +251,8 @@ int main(int argc, char** argv) {
                 options.import_ns = value;
             } else if (arg == "--catalog-out") {
                 options.catalog_out_path = value;
+            } else if (arg == "--asset-manifest") {
+                options.asset_manifest = value;
             } else if (arg == "--diagnostics-json") {
                 options.diagnostics_json_path = value;
             } else if (arg == "--style-coverage") {

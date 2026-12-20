@@ -53,10 +53,13 @@ struct AddOnResources {
 bool fail_add_on(Outcome& outcome, std::string_view code, const std::string& text);
 
 // Reads, checks and merges the stylesheets, assets, shaders and native paths of every add-on. The
-// first problem is reported once, with exit code 1.
+// first problem is reported once, with exit code 1. `app_asset_manifest` is the application's own
+// `tessera_embed_assets` manifest (`name = path`), or empty to skip the application-name check: an
+// add-on asset whose normalized name it lists is a TESSERA_PACKAGE_COLLISION naming the manifest.
 [[nodiscard]] bool merge_add_on_resources(const ProjectIdentity& identity,
                                           std::span<const LoadedAddOn> add_ons, Outcome& outcome,
-                                          AddOnResources& out);
+                                          AddOnResources& out,
+                                          std::string_view app_asset_manifest = {});
 
 // Adds the shader entries of one add-on (`contributes.shaders`); add_on_shaders.cpp.
 [[nodiscard]] bool merge_add_on_shaders(const ProjectIdentity& identity, const LoadedAddOn& add_on,

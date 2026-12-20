@@ -66,6 +66,12 @@ struct Options {
     // design-time and hot-reload loading (ADR-048). Production embeds the constexpr tables of
     // `<module>_style_tables.hpp` only (ADR-120), so the default writes no blob.
     bool embed_blobs = false;
+    // --asset-manifest PATH: the application's own `tessera_embed_assets` manifest (a CMake
+    // `name = path` file). Add-on asset names are checked against it, so a name the application
+    // already embeds is a build error naming the manifest instead of a first-bundle-wins lookup
+    // (docs/specs/add-on-manifest-v1.md "Stylesheets, assets, shaders and native sources").
+    // Empty leaves the application set unchecked, as before this flag existed.
+    std::string asset_manifest;
     // --catalog FILE: the default locale's JSON catalog. Its message ids are the key set a
     // `t("key")` literal of the i18n shim is checked against; empty leaves the keys unchecked.
     std::string catalog_path;

@@ -126,11 +126,14 @@ int main(int argc, char** argv) {
 
     int count = 0;
     fs::path output;
+    // The application's own embed manifest, when the case under test exercises the
+    // application-vs-add-on name check. Empty leaves the flag off, as a build with no app manifest.
+    std::string asset_manifest_arg;
     const auto run = [&] {
         output = work / ("out-" + std::to_string(++count));
         return run_cli(cli,
                        "--write --out " + quote(output.generic_string()) + " --root " +
-                           quote(project.generic_string()) + ' ' +
+                           quote(project.generic_string()) + ' ' + asset_manifest_arg + ' ' +
                            quote((project / "ui" / "App.tsx").generic_string()),
                        log);
     };
@@ -218,6 +221,36 @@ int main(int argc, char** argv) {
     check(run() == 0, "a parenthesized/@ add-on asset name merges: " + read_file(log));
     fs::remove(other / "icons" / "glow(1)@2x.svg");
     check(run() == 0, "distinct asset names merge: " + read_file(log));
+
+    // Application-vs-add-on names (#1137): the application's own `tessera_embed_assets` manifest
+    // is a CMake `name = path` file. A name it already embeds cannot also come from an add-on, in
+    // either spelling order, because the two bundles are composed and the application keeps
+    // control of its set.
+    const fs::path app_manifest = work / "app.manifest";
+    {
+        write_file(app_manifest, "# application assets\nicons/a.svg = assets/icons/a.svg\n"
+                                 "icons/app-only.svg = assets/icons/app-only.svg\n");
+        asset_manifest_arg = "--asset-manifest " + quote(app_manifest.generic_string());
+        check(run() == 1 && log_has("TESSERA_PACKAGE_COLLISION") &&
+                  log_has("package `acme.glow`") && log_has("icons/a.svg") &&
+                  log_has("application asset") && log_has(app_manifest.generic_string()),
+              "an add-on asset whose name the application manifest already embeds collides, "
+              "naming the manifest");
+        // The reverse direction: the application's spelling is checked case-insensitively against
+        // an add-on whose name is the lower-case normalized form.
+        write_file(app_manifest, "icons/B.SVG = assets/icons/B.SVG\n");
+        check(run() == 1 && log_has("TESSERA_PACKAGE_COLLISION") &&
+                  log_has("package `acme.other`") && log_has("icons/b.svg") &&
+                  log_has("icons/B.SVG") && log_has(app_manifest.generic_string()),
+              "an application asset name matches an add-on's case-insensitively, naming both");
+        write_file(app_manifest, "icons/app-only.svg = assets/icons/app-only.svg\n");
+        check(run() == 0, "a disjoint application manifest merges: " + read_file(log));
+        asset_manifest_arg =
+            "--asset-manifest " + quote((work / "missing.manifest").generic_string());
+        check(run() == 1 && log_has("TESSERA_ASSET_MANIFEST") && log_has("missing.manifest"),
+              "an unreadable application manifest is reported, not ignored");
+        asset_manifest_arg.clear();
+    }
 
     // Shaders.
     const fs::path shaders_json = glow / "shaders" / "manifest.json";

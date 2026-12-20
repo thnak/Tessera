@@ -172,7 +172,8 @@ Outcome run_impl(const Options& options) {
     // of the add-ons (ADR-082). Without a service entry `useService<T>()` has no interface to
     // resolve `T` against and is rejected.
     internal::ProjectContributions contributions;
-    if (!internal::load_project_contributions(*identity, outcome, contributions)) {
+    if (!internal::load_project_contributions(*identity, outcome, contributions,
+                                               options.asset_manifest)) {
         return outcome;
     }
     const services::ServicesManifest* const services_ptr =
