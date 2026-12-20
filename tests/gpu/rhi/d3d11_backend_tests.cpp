@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
-// Slice 1 of the Direct3D 11 backend (ADR-150): the device, buffers and textures on the real
+// Slices 1-2 of the Direct3D 11 backend (ADR-150): device, buffers, textures, render targets,
+// clears, copies and readback on the real
 // adapter (WARP counts). A host without a feature level 11_0 device prints a skip line and exits 0.
 
 #include "tessera/rendering/d3d11/d3d11_device.hpp"
@@ -146,9 +147,166 @@ void test_device(rhi::Device& device) {
            "a hardware device has a vendor id");
     expect(device.create_swapchain({}).error() == rhi::SwapchainError::NotSupported,
            "swapchains are a later slice");
-    expect(throws<std::runtime_error>([&] { device.create_command_list(); }),
-           "command lists are a later slice and say so");
     device.wait_idle();
+}
+
+std::vector<std::uint8_t> read_target(rhi::Device& device, rhi::RenderTarget& target) {
+    const rhi::Extent2D extent = target.extent();
+    const std::size_t bytes = static_cast<std::size_t>(extent.width) * extent.height *
+                              rhi::texture_format_bytes(target.format());
+    auto buffer = device.create_buffer({bytes, rhi::BufferUsage::Readback});
+    auto list = device.create_command_list();
+    list->copy_target_to_buffer(target, *buffer);
+    list->submit();
+    std::vector<std::uint8_t> image(bytes);
+    buffer->read(image.data(), bytes);
+    return image;
+}
+
+void pass(rhi::Device& device, rhi::RenderTarget& target, rhi::Color color, rhi::LoadOp load) {
+    rhi::RenderTargetDesc desc;
+    desc.extent = target.extent();
+    desc.format = target.format();
+    desc.clear_color = color;
+    desc.load_op = load;
+    auto list = device.create_command_list();
+    list->begin_render_pass(target, desc);
+    list->end_render_pass();
+    list->submit();
+}
+
+bool all_pixels(const std::vector<std::uint8_t>& image, std::array<std::uint8_t, 4> rgba) {
+    for (std::size_t i = 0; i + 3 < image.size(); i += 4) {
+        for (std::size_t c = 0; c < 4; ++c) {
+            if (image[i + c] != rgba[c]) {
+                return false;
+            }
+        }
+    }
+    return !image.empty();
+}
+
+void test_targets(rhi::Device& device) {
+    rhi::RenderTargetDesc desc;
+    desc.extent = {16, 8};
+    auto target = device.create_render_target(desc);
+    expect(target->extent().width == 16 && target->format() == rhi::TextureFormat::R8G8B8A8Unorm &&
+               !target->presentable() && !target->has_depth(),
+           "target reports extent, format, not presentable, no depth");
+
+    pass(device, *target, {1, 0, 0, 1}, rhi::LoadOp::Clear);
+    expect(all_pixels(read_target(device, *target), {255, 0, 0, 255}), "a clear fills the target");
+
+    // Load keeps the previous content; a second clear replaces it.
+    pass(device, *target, {0, 1, 0, 1}, rhi::LoadOp::Load);
+    expect(all_pixels(read_target(device, *target), {255, 0, 0, 255}),
+           "LoadOp::Load keeps content");
+    pass(device, *target, {0, 0, 1, 1}, rhi::LoadOp::Clear);
+    expect(all_pixels(read_target(device, *target), {0, 0, 255, 255}),
+           "a second clear replaces it");
+
+    // BGRA keeps the memory order of the format.
+    rhi::RenderTargetDesc bgra;
+    bgra.extent = {4, 4};
+    bgra.format = rhi::TextureFormat::B8G8R8A8Unorm;
+    auto bgra_target = device.create_render_target(bgra);
+    pass(device, *bgra_target, {1, 0, 0, 1}, rhi::LoadOp::Clear);
+    expect(all_pixels(read_target(device, *bgra_target), {0, 0, 255, 255}),
+           "a BGRA target stores blue first");
+
+    // copy_target_region moves only its rectangle.
+    rhi::RenderTargetDesc copy_desc;
+    copy_desc.extent = {16, 8};
+    auto copy = device.create_render_target(copy_desc);
+    pass(device, *copy, {0, 1, 0, 1}, rhi::LoadOp::Clear);
+    auto list = device.create_command_list();
+    list->copy_target_region(*target, {0, 0, 4, 2}, *copy, {8, 4});
+    list->submit();
+    const std::vector<std::uint8_t> image = read_target(device, *copy);
+    const auto pixel = [&](std::uint32_t x, std::uint32_t y) {
+        const std::size_t i = (static_cast<std::size_t>(y) * 16 + x) * 4;
+        return std::array<std::uint8_t, 4>{image[i], image[i + 1], image[i + 2], image[i + 3]};
+    };
+    const std::array<std::uint8_t, 4> blue{0, 0, 255, 255};
+    const std::array<std::uint8_t, 4> green{0, 255, 0, 255};
+    expect(pixel(8, 4) == blue && pixel(11, 5) == blue, "the copied rectangle holds the source");
+    expect(pixel(7, 4) == green && pixel(12, 4) == green && pixel(8, 6) == green,
+           "pixels outside the rectangle are untouched");
+
+    // Validation mirrors the null backend.
+    expect(throws<std::invalid_argument>(
+               [&] { list->copy_target_region(*target, {0, 0, 4, 2}, *target); }),
+           "copying a target onto itself is refused");
+    expect(throws<std::invalid_argument>(
+               [&] { list->copy_target_region(*target, {14, 0, 4, 2}, *copy); }),
+           "a source region outside the target is refused");
+    expect(throws<std::invalid_argument>(
+               [&] { list->copy_target_region(*target, {0, 0, 4, 2}, *bgra_target); }),
+           "a format mismatch is refused");
+    auto pass_list = device.create_command_list();
+    rhi::RenderTargetDesc pass_desc;
+    pass_desc.extent = target->extent();
+    pass_list->begin_render_pass(*target, pass_desc);
+    expect(throws<std::logic_error>([&] { pass_list->begin_render_pass(*target, pass_desc); }),
+           "a nested render pass is refused");
+    expect(throws<std::logic_error>([&] { pass_list->submit_async(); }),
+           "submitting inside a pass is refused");
+    pass_list->end_render_pass();
+    expect(throws<std::runtime_error>([&] { pass_list->draw(3, 0); }),
+           "draws say which slice provides them");
+
+    rhi::RenderTargetDesc bad = desc;
+    bad.depth_attachment = true;
+    expect(throws<std::runtime_error>([&] { device.create_render_target(bad); }),
+           "a depth attachment is refused until the 3D slice");
+    bad = desc;
+    bad.sample_count = 3;
+    expect(throws<std::invalid_argument>([&] { device.create_render_target(bad); }),
+           "an unsupported sample count is refused");
+}
+
+void test_completion(rhi::Device& device) {
+    auto list = device.create_command_list();
+    expect(!list->is_complete(), "an unsubmitted list is not complete");
+    list->submit_async();
+    expect(list->wait(5000) && list->is_complete(), "an async submit completes");
+}
+
+void test_buffer_to_texture(rhi::Device& device) {
+    auto source = device.create_buffer({512, rhi::BufferUsage::Staging});
+    std::vector<std::uint8_t> bytes(512, 0);
+    for (std::size_t row = 0; row < 2; ++row) {
+        for (std::size_t i = 0; i < 8; ++i) {
+            bytes[row * 256 + i] = static_cast<std::uint8_t>(10 + row * 8 + i);
+        }
+    }
+    source->write(bytes.data(), bytes.size());
+    rhi::TextureDesc desc;
+    desc.extent = {4, 4};
+    auto texture = device.create_texture(desc);
+    const std::vector<std::uint8_t> zeros(4 * 4 * 4, 0);
+    texture->write(zeros.data(), zeros.size());
+    auto list = device.create_command_list();
+    rhi::BufferTextureCopy copy;
+    copy.region = {1, 1, 2, 2};
+    list->copy_buffer_to_texture(*source, *texture, copy);
+    list->submit();
+    const std::vector<std::uint8_t> image = d3d11::debug_read_texture(device, *texture);
+    bool ok = true;
+    for (std::size_t row = 0; row < 2; ++row) {
+        for (std::size_t i = 0; i < 8; ++i) {
+            ok = ok && image[((1 + row) * 4 + 1) * 4 + i] == 10 + row * 8 + i;
+        }
+    }
+    expect(ok && image[0] == 0 && image[(3 * 4 + 3) * 4] == 0,
+           "copy_buffer_to_texture fills its region from the padded buffer rows");
+    expect(throws<std::invalid_argument>([&] {
+               rhi::BufferTextureCopy bad;
+               bad.region = {0, 0, 2, 2};
+               bad.buffer_row_pitch = 8;
+               list->copy_buffer_to_texture(*source, *texture, bad);
+           }),
+           "a pitch that is not 256-aligned is refused");
 }
 
 } // namespace
@@ -175,6 +333,9 @@ int main() {
     test_device(*device);
     test_buffer(*device);
     test_texture(*device);
+    test_targets(*device);
+    test_completion(*device);
+    test_buffer_to_texture(*device);
     if (failures != 0) {
         tessera::testing::err() << "d3d11_backend: " << failures << " failure(s)\n";
         return 1;

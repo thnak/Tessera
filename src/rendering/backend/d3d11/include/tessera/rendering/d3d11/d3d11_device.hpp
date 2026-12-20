@@ -18,8 +18,9 @@ namespace tessera::rendering::d3d11 {
 // Plain C++ on purpose, like the D3D12 header: no <d3d11.h>, no COM types. Only compiled when
 // TESSERA_BUILD_D3D11 is ON (Windows); there is no stub device.
 //
-// Slice 1 implements the device, buffers and textures. Pipelines, render targets, command lists and
-// swapchains throw `std::runtime_error` naming the missing slice until they land.
+// Slices 1-2 implement the device, buffers, textures, 1-sample color render targets, clears, target
+// and buffer copies, and readback. Pipelines, draws, blits and swapchains throw or report
+// unsupported, naming the missing slice, until they land.
 
 // Creates the D3D11 device on a hardware adapter (the high-performance one, or the adapter at
 // DeviceDesc::device_index when that is >= 0) and falls back to the WARP software adapter when no

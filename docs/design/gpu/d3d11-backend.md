@@ -19,14 +19,14 @@ header: `tessera/rendering/d3d11/d3d11_device.hpp` (no COM types).
 | Slice | Content | State |
 |---|---|---|
 | 1 | Device, adapter selection, buffers (CPU-visible staging), 2D textures (`write`, `write_region`, initial pixels), device status and identity | done; `d3d11_backend` test on hardware |
-| 2 | Render targets, command list, copy to buffer, readback; HLSL via the SPIR-V cross-compile path | next |
-| 3 | `batched2d` pipeline, push constants as a constant buffer, blending (incl. dual-source), conformance suite | planned |
+| 2 | 1-sample color render targets, command list (clear, copy to buffer, region copy, buffer to texture, completion query) | done |
+| 3 | HLSL via the SPIR-V cross-compile path, `batched2d` pipeline, push constants as a constant buffer, blending (incl. dual-source), draws, blit, conformance suite | next |
 | 4 | Swapchain (flip model where available), resize, damage present | planned |
 | 5 | Mip chains, 4x MSAA, storage buffers via SRV; pipeline cache identity | planned |
 
 Compute and the draw-3D seam are not planned (ADR-150 item 4).
 
-## Slice 1 decisions
+## Slice 1-2 decisions
 
 - **Buffers are STAGING.** The RHI `Buffer` is CPU readable and writable; nothing binds it yet, so
   one host-visible kind serves every usage. Slice 2 adds a GPU-side twin for vertex, index, uniform
@@ -34,6 +34,10 @@ Compute and the draw-3D seam are not planned (ADR-150 item 4).
 - **Textures are DEFAULT usage with a shader-resource bind**, updated with `UpdateSubresource`.
   `debug_read_texture` is a test hook that reads level 0 back through a staging copy; the RHI route
   (`copy_target_to_buffer`) replaces it in slice 2.
+- **The command list executes at record time.** D3D11's immediate context has no separate recording
+  object, so each call runs in order and the GPU runs it asynchronously. `submit_async` flushes and arms
+  an event query, `is_complete` polls it, `submit` waits. `copy_target_to_buffer` maps a staging
+  copy, so it blocks: a test and tooling path.
 - **One immediate context under a mutex.** The RHI contract is single-threaded per device; the lock
   covers resource destructors that run elsewhere.
 

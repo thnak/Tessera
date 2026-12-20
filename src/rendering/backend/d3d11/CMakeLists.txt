@@ -12,8 +12,10 @@ if (NOT WIN32)
 endif()
 
 add_library(tessera_rhi_d3d11 STATIC
+    src/d3d11_command_list.cpp
     src/d3d11_device.cpp
-    src/d3d11_resources.cpp)
+    src/d3d11_resources.cpp
+    src/d3d11_targets.cpp)
 
 target_include_directories(tessera_rhi_d3d11
     PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>

@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: MIT
+
+#include "d3d11_targets.hpp"
+
+#include <stdexcept>
+
+namespace tessera::rendering::d3d11 {
+
+D3d11RenderTarget::D3d11RenderTarget(D3d11Device& device, const rhi::RenderTargetDesc& desc)
+    : extent_(desc.extent),
+      format_(desc.format),
+      filter_(desc.filter),
+      address_(desc.address) {
+    if (desc.extent.width == 0 || desc.extent.height == 0) {
+        throw std::invalid_argument("create_render_target: extent must be non-zero");
+    }
+    if (!rhi::is_supported_sample_count(desc.sample_count)) {
+        throw std::invalid_argument("create_render_target: sample count must be 1 or 4");
+    }
+    if (desc.depth_attachment) {
+        if (!rhi::is_valid_depth_clear(desc.depth_clear)) {
+            throw std::invalid_argument("create_render_target: depth_clear must be in [0, 1]");
+        }
+        throw std::runtime_error("create_render_target: depth attachments are not implemented yet "
+                                 "(draw3d_capabilities().depth_attachment is false)");
+    }
+    if (desc.format == rhi::TextureFormat::Depth32Float) {
+        throw std::invalid_argument("create_render_target: Depth32Float is not a color format");
+    }
+    if (desc.sample_count != 1) {
+        throw std::runtime_error("create_render_target: 4x MSAA targets are not implemented yet");
+    }
+    D3D11_TEXTURE2D_DESC description{};
+    description.Width = desc.extent.width;
+    description.Height = desc.extent.height;
+    description.MipLevels = 1;
+    description.ArraySize = 1;
+    description.Format = dxgi_format(desc.format);
+    description.SampleDesc.Count = 1;
+    description.Usage = D3D11_USAGE_DEFAULT;
+    description.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+    check_hr(device.d3d()->CreateTexture2D(&description, nullptr, &texture_),
+             "CreateTexture2D(render target)");
+    check_hr(device.d3d()->CreateRenderTargetView(texture_.Get(), nullptr, &rtv_),
+             "CreateRenderTargetView");
+    check_hr(device.d3d()->CreateShaderResourceView(texture_.Get(), nullptr, &srv_),
+             "CreateShaderResourceView");
+}
+
+} // namespace tessera::rendering::d3d11

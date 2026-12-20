@@ -2,6 +2,7 @@
 
 #include "d3d11_internal.hpp"
 #include "d3d11_resources.hpp"
+#include "d3d11_targets.hpp"
 
 #include <cstdio>
 #include <stdexcept>
@@ -106,7 +107,7 @@ Opened open_device(const rhi::DeviceDesc& desc) {
 }
 
 constexpr const char* kNotYet = " is not implemented in the D3D11 backend yet (ADR-150 slice 1 "
-                                "covers the device, buffers and textures)";
+                                "covers the device, buffers, textures, targets and copies)";
 
 } // namespace
 
@@ -169,12 +170,13 @@ std::unique_ptr<rhi::Pipeline> D3d11Device::create_pipeline(const rhi::PipelineD
     throw std::runtime_error(std::string("create_pipeline") + kNotYet);
 }
 
-std::unique_ptr<rhi::RenderTarget> D3d11Device::create_render_target(const rhi::RenderTargetDesc&) {
-    throw std::runtime_error(std::string("create_render_target") + kNotYet);
+std::unique_ptr<rhi::RenderTarget>
+D3d11Device::create_render_target(const rhi::RenderTargetDesc& desc) {
+    return std::make_unique<D3d11RenderTarget>(*this, desc);
 }
 
 std::unique_ptr<rhi::CommandList> D3d11Device::create_command_list() {
-    throw std::runtime_error(std::string("create_command_list") + kNotYet);
+    return make_command_list(*this);
 }
 
 std::expected<std::unique_ptr<rhi::Swapchain>, rhi::SwapchainError>

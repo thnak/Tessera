@@ -76,6 +76,10 @@ public:
     [[nodiscard]] bool supports_storage_buffers() const override {
         return false;
     }
+    // copy_buffer_to_texture is a region upload from the buffer's bytes (ADR-072).
+    [[nodiscard]] bool supports_buffer_texture_copy() const override {
+        return true;
+    }
     [[nodiscard]] rhi::DeviceStatus status() const override;
     [[nodiscard]] rhi::DeviceIdentity device_identity() const override;
 
