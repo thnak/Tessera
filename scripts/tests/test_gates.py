@@ -49,6 +49,7 @@ GATE_FILES = {
     "version-policy": "check_version_policy.py",
     "memory-budget": "check_memory_budget.py",
     "hook-cost": "check_hook_cost.py",
+    "hook-link": "check_hook_link.py",
     "preview-budget": "check_preview_budget.py",
     "chart-api-coverage": "chart_api_coverage.py",
     "release-manifest": "check_release_manifest.py",
