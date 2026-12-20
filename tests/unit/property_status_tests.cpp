@@ -237,7 +237,7 @@ std::vector<AnimatableRow> read_animatable_rows() {
 bool is_animation_test_name(const std::string& name) {
     return name.ends_with("_interpolation_tests") || name == "animation_tests" ||
            name == "animation_style_tests" || name == "transition_runtime_tests" ||
-           name == "keyframes_tests";
+           name == "keyframes_tests" || name == "svg_animation_tests";
 }
 
 // The value sampled half way through a two-step keyframe block of `property`; `early`/`late`
@@ -282,6 +282,8 @@ const std::map<std::string, KindSample>& kind_samples() {
         {"clip-path", {"clip-path", "inset(0px)", "inset(10px)"}},
         {"gradient",
          {"background-image", "linear-gradient(red, blue)", "linear-gradient(blue, red)"}},
+        // SVG path data (issue #1322): an equal-command pair morphs point by point.
+        {"path", {"d", "M0 0 L10 0", "M0 0 L0 10"}},
     };
     return samples;
 }

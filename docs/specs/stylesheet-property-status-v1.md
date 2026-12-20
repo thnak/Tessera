@@ -426,9 +426,9 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `stroke` | interpolated | `color` | CSS `<color>`: `interpolate_color` in sRGB, non-premultiplied; `none` and `currentColor` flip | `animation_tests` |
 | `stroke-width` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units flip at 50% | `animation_tests` |
 | `stroke-linecap` | discrete | - | CSS discrete: keyword flips at 50% | - |
-| `stroke-dasharray` | interpolated | `length-list` | SVG 2 section 13.5.3: both lists repeat to the longer length and each entry blends; `none` to a list is discrete | `svg_animation` |
-| `stroke-dashoffset` | interpolated | `length` | A number or px length; the keyframe sampler blends the scalar and the overlay text stays parseable by the paint pass | `svg_animation` |
-| `d` | interpolated | `path` | CSS Masking 1 section 6.4: two values morph only when their command kinds and count match; a mismatch is rejected with `TESSERA_SVG_PATH_MORPH` and the `from` value is held, never a 50% flip. Equal-command morphs are typed at prepare and blended point by point | `svg_animation`, `svg_animation_golden` |
+| `stroke-dasharray` | interpolated | `length-list` | SVG 2 section 13.5.3: both lists repeat to the longer length and each entry blends; `none` to a list is discrete | `svg_animation_tests` |
+| `stroke-dashoffset` | interpolated | `length` | A number or px length; the keyframe sampler blends the scalar and the overlay text stays parseable by the paint pass | `svg_animation_tests` |
+| `d` | interpolated | `path` | CSS Masking 1 section 6.4: two values morph only when their command kinds and count match; a mismatch is rejected with `TESSERA_SVG_PATH_MORPH` and the `from` value is held, never a 50% flip. Equal-command morphs are typed at prepare and blended point by point | `svg_animation_tests` |
 | `mask-image` | discrete | - | CSS discrete: gradients are not interpolated (only `background-image` is, see below); flips at 50% | - |
 | `mask-size` | no | - | CSS interpolates `<length-percentage>` pairs; multi-value and multi-layer lists flip | - |
 | `mask-position` | no | - | CSS interpolates position pairs; multi-value and multi-layer lists flip | - |
