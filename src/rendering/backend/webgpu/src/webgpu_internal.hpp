@@ -7,6 +7,7 @@
 // native webgpu.h. See docs/design/gpu/webgpu-backend.md for what is verified.
 
 #include "tessera/rendering/rhi/device.hpp"
+#include "tessera/rendering/webgpu/error_log.hpp"
 #include "tessera/rendering/webgpu/shader_registry.hpp"
 #include "tessera/rendering/webgpu/webgpu_mapping.hpp"
 
@@ -27,6 +28,8 @@ struct WebGpuContext {
     // Keyed by `PipelineDesc::shader_id`; starts with the built-in programs.
     ShaderRegistry shaders = builtin_shader_registry();
     bool lost = false;
+    // Filled by ErrorScopeGuard pops (webgpu_error_scope.hpp); read through gpu_errors().
+    GpuErrorLog errors;
     // Mip chain generation (RHI 1.6, issue #510): one downsample pipeline per render-target
     // format and the linear sampler every level is read with, created on first use.
     struct MipPipeline {

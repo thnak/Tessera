@@ -5,6 +5,7 @@
 // docs/design/gpu/compute.md).
 
 #include "tessera/rendering/rhi/texture_region.hpp"
+#include "webgpu_error_scope.hpp"
 #include "webgpu_internal.hpp"
 
 #include <cstring>
@@ -31,6 +32,7 @@ WebGpuComputePipeline::WebGpuComputePipeline(std::shared_ptr<WebGpuContext> cont
     : context_(std::move(context)),
       storage_buffer_count_(desc.storage_buffer_count),
       push_constant_size_(desc.push_constant_size) {
+    const ErrorScopeGuard errors(context_, "create_compute_pipeline");
     if (desc.storage_buffer_count == 0 ||
         desc.storage_buffer_count > rhi::kMaxComputeStorageBuffers) {
         throw std::invalid_argument("create_compute_pipeline: storage_buffer_count " +

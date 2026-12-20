@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/rendering/rhi/device.hpp"
+#include "tessera/rendering/webgpu/error_log.hpp"
 #include "tessera/rendering/webgpu/shader_registry.hpp"
 
 #include <memory>
@@ -21,6 +22,13 @@ namespace tessera::rendering::webgpu {
 // registered). `device` must come from `create_device`. Returns false for any other device or an
 // empty id.
 bool register_shader(rhi::Device& device, std::string_view shader_id, const WgslProgram& program);
+
+// The errors WebGPU reported for work this backend submitted: validation, out-of-memory and
+// internal, captured by error scopes around submit, pipeline and buffer creation. Reports arrive
+// asynchronously, so a count is current as of the last event-loop turn that resolved a pop; poll it
+// after a frame completes. Null for a device that did not come from `create_device`. Single-thread
+// access only, like the device.
+[[nodiscard]] GpuErrorLog* gpu_errors(rhi::Device& device);
 
 // Wraps the current canvas texture view as an RHI render target (issue #167, P3 of
 // docs/design/reference-equantic-ui.md section 7.4). The page asks the configured canvas surface

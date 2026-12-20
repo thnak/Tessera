@@ -250,6 +250,13 @@ std::unique_ptr<rhi::Device> create_device(void* wgpu_device, void* wgpu_queue) 
     return std::make_unique<WebGpuDevice>(std::move(context));
 }
 
+GpuErrorLog* gpu_errors(rhi::Device& device) {
+    if (device.backend() != rhi::Backend::WebGpu) {
+        return nullptr;
+    }
+    return &static_cast<WebGpuDevice&>(device).context().errors;
+}
+
 bool register_shader(rhi::Device& device, std::string_view shader_id, const WgslProgram& program) {
     if (device.backend() != rhi::Backend::WebGpu) {
         return false;

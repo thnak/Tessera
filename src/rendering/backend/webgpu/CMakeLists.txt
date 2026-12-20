@@ -29,7 +29,8 @@ tessera_embed_wgsl(path_raster.wgsl)
 add_library(tessera_webgpu_mapping STATIC
     src/webgpu_mapping.cpp
     src/shader_registry.cpp
-    src/path_raster_pipeline.cpp)
+    src/path_raster_pipeline.cpp
+    src/error_log.cpp)
 
 target_include_directories(tessera_webgpu_mapping
     PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -42,6 +43,7 @@ target_compile_features(tessera_webgpu_mapping PUBLIC cxx_std_23)
 if (EMSCRIPTEN OR TESSERA_BUILD_WEBGPU)
     add_library(tessera_webgpu STATIC
         src/webgpu_device.cpp
+        src/webgpu_error_scope.cpp
         src/webgpu_resources.cpp
         src/webgpu_mipmaps.cpp
         src/webgpu_pipeline.cpp

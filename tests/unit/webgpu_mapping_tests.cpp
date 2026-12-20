@@ -2,6 +2,7 @@
 
 #include "tessera/rendering/gpu/shader_ids.hpp"
 #include "tessera/rendering/gpu/vertex2d.hpp"
+#include "tessera/rendering/webgpu/error_log.hpp"
 #include "tessera/rendering/webgpu/path_raster_pipeline.hpp"
 #include "tessera/rendering/webgpu/shader_registry.hpp"
 #include "tessera/rendering/webgpu/webgpu_mapping.hpp"
@@ -362,9 +363,44 @@ void test_path_raster_programs() {
            "the push block is the uniform at kBindingComputePush");
 }
 
+void test_error_log() {
+    wg::GpuErrorLog log;
+    expect(log.summary().total() == 0 && log.message_count() == 0, "a new log is empty");
+
+    log.record(wg::GpuErrorKind::Validation, "create_pipeline", "bad layout");
+    log.record(wg::GpuErrorKind::OutOfMemory, "create_buffer", "no memory");
+    log.record(wg::GpuErrorKind::Internal, "submit", "x");
+    log.record(wg::GpuErrorKind::Unknown, "submit", "y");
+    const wg::GpuErrorSummary summary = log.summary();
+    expect(summary.validation == 1 && summary.out_of_memory == 1 && summary.internal == 1 &&
+               summary.unknown == 1 && summary.total() == 4,
+           "each kind is counted once");
+    expect(log.message(0) == "create_pipeline: bad layout", "messages carry their operation");
+    expect(log.message(99).empty(), "an out-of-range index is empty");
+
+    // Past the cap, errors still count but are not kept.
+    for (std::size_t i = 0; i < wg::GpuErrorLog::kMaxMessages * 2; ++i) {
+        log.record(wg::GpuErrorKind::Validation, "submit", "again");
+    }
+    expect(log.message_count() == wg::GpuErrorLog::kMaxMessages, "kept messages are bounded");
+    expect(log.summary().validation == 1 + wg::GpuErrorLog::kMaxMessages * 2,
+           "dropped messages are still counted");
+
+    wg::GpuErrorLog long_log;
+    long_log.record(wg::GpuErrorKind::Validation, "op",
+                    std::string(wg::GpuErrorLog::kMaxMessageBytes * 2, 'x'));
+    expect(long_log.message(0).size() == wg::GpuErrorLog::kMaxMessageBytes,
+           "a long message is truncated");
+
+    log.clear();
+    expect(log.summary().total() == 0 && log.message_count() == 0 && log.message(0).empty(),
+           "clear resets counts and messages");
+}
+
 } // namespace
 
 int main() {
+    test_error_log();
     test_texture_formats();
     test_usage_flags();
     test_sampler_and_ops();
