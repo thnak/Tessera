@@ -52,3 +52,16 @@ tessera_add_test_executable(layout_context_parity_tests TEST layout_context_pari
         --skip "absolute_child_D2"
 )
 target_include_directories(layout_context_parity_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/ui/layout)
+
+# ADR-143 slice 6: the table group of the corpus through the formatting-context engine, compared
+# with the committed snapshot by node id (the context box walk is pre-order; the Yoga oracle's
+# emission order is rows before cells). The table node's wrapper box is skipped for the caption
+# cases; see the test's header.
+tessera_add_test_executable(layout_context_table_parity_tests TEST layout_context_table_parity
+    SOURCES layout_context_table_parity_tests.cpp
+    LIBS tessera_style_assign tessera_layout_parity tessera_layout tessera_text
+    TEST_TAIL
+        --snapshots "${PROJECT_SOURCE_DIR}/tests/golden/layout"
+        --font "${TESSERA_LAYOUT_PARITY_FONT}")
+target_include_directories(layout_context_table_parity_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/ui/layout)
