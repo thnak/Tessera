@@ -207,7 +207,7 @@ int main() {
         no_material.window_backdrop = window.metrics().backdrop;
         expect(no_material.window_backdrop == BackdropMaterial::NoMaterial,
                "fake window defaults to none");
-        expect(computed_background(no_material) == "#202020",
+        expect(computed_background(no_material) == "rgb(32, 32, 32)",
                "fallback applies without a material");
 
         // A platform that offered Mica reports it through the same WindowMetrics channel.
@@ -218,7 +218,8 @@ int main() {
         mica.window_backdrop = window.metrics().backdrop;
         expect(window.metrics().backdrop == BackdropMaterial::Mica, "fake metrics carry backdrop");
         expect(window.metrics().transparent, "fake metrics carry transparency");
-        expect(computed_background(mica) == "#000000", "fallback does not apply with a material");
+        expect(computed_background(mica) == "rgb(0, 0, 0)",
+               "fallback does not apply with a material");
 
         // The opaque fallback is reported, not hidden: the fake window can carry the flag the
         // platform sets when the request could not be honored.

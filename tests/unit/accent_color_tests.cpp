@@ -101,7 +101,7 @@ void test_engine_signal() {
             style::compile_stylesheet("View { accent-color: #ff0000; color: #00ff00; }");
         style::StyleNode node = view();
         const style::ComputedStyle computed = sheet.compute(node, nullptr);
-        check(value_of(computed, "--tessera-accent-color") == "#ff0000",
+        check(value_of(computed, "--tessera-accent-color") == "rgb(255, 0, 0)",
               "a declared accent-colour is published");
     }
     {
@@ -109,7 +109,7 @@ void test_engine_signal() {
             style::compile_stylesheet("View { accent-color: currentColor; color: #00ff00; }");
         style::StyleNode node = view();
         const style::ComputedStyle computed = sheet.compute(node, nullptr);
-        check(value_of(computed, "--tessera-accent-color") == "#00ff00",
+        check(value_of(computed, "--tessera-accent-color") == "rgb(0, 255, 0)",
               "currentColor resolves to the element's colour");
     }
     {
@@ -120,11 +120,11 @@ void test_engine_signal() {
         style::StyleNode root = view();
         root.set_id("root");
         const style::ComputedStyle root_style = sheet.compute(root, nullptr);
-        check(value_of(root_style, "--tessera-accent-color") == "#00ff00",
+        check(value_of(root_style, "--tessera-accent-color") == "rgb(0, 255, 0)",
               "the root resolves currentColor to its own colour");
         style::StyleNode part = view({"part"}, &root);
         const style::ComputedStyle part_style = sheet.compute(part, &root_style);
-        check(value_of(part_style, "--tessera-accent-color") == "#0000ff",
+        check(value_of(part_style, "--tessera-accent-color") == "rgb(0, 0, 255)",
               "a child with its own color resolves currentColor against that colour");
     }
     {
@@ -146,12 +146,12 @@ void test_engine_signal_inheritance() {
     style::StyleNode root = view();
     root.set_id("root");
     const style::ComputedStyle root_style = sheet.compute(root, nullptr);
-    check(value_of(root_style, "--tessera-accent-color") == "#ff0000",
+    check(value_of(root_style, "--tessera-accent-color") == "rgb(255, 0, 0)",
           "the root publishes the declared accent");
 
     style::StyleNode child = view({}, &root);
     const style::ComputedStyle child_style = sheet.compute(child, &root_style);
-    check(value_of(child_style, "--tessera-accent-color") == "#ff0000",
+    check(value_of(child_style, "--tessera-accent-color") == "rgb(255, 0, 0)",
           "a descendant inherits the accent signal");
 
     style::StyleNode reset = view({"reset"}, &root);
