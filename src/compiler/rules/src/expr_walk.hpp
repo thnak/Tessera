@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/compiler/jsx/ast.hpp"
+#include "tessera/compiler/jsx/hook_inventory.hpp"
 #include "tessera/compiler/jsx/hook_manifest.hpp"
 
 #include <string>
@@ -75,23 +76,14 @@ inline bool is_hook_name(std::string_view name) {
 // it is listed here so the placement and nesting rules treat it as a hook rather than as an
 // unknown name.
 inline bool is_core_hook(std::string_view name) {
-    return name == "useState" || name == "useEffect" || name == "useRef" ||
-           name == "useAnimatedValue" || name == "useId" || name == "useLayoutEffect" ||
-           name == "useReducer" ||
-           // ADR-066 item 5 (issue #802): `useContext` is a core hook whose form its own pass
-           // (context.cpp) checks against the module's `createContext` consts.
-           name == "useContext" ||
-           // ADR-050 section 3.1 (issue #177): `useService<T>()`, whose form its own pass
-           // (service.cpp) checks against the project's services manifest.
-           name == "useService" ||
-           // ADR-050 open question 6: `useObservable(svc.member)`, checked by observable.cpp.
-           name == "useObservable" ||
-           // ADR-115 (issue #1525): `useMutation(service.method, options)`, checked by
-           // mutation.cpp.
-           name == "useMutation" ||
-           // ADR-126: `useStageClock()`, the clock signal of a Stage's frame expressions; checked
-           // by stage_clock.cpp. There is no `useFrame` (ADR-090).
-           name == "useStageClock";
+    // The inventory is the single list (issue #1559): core hooks are its `core` entries, while the
+    // manifest stays the authority for the library hooks (`is_known_hook` checks it separately).
+    for (const jsx::BuiltinHook& hook : jsx::builtin_hooks()) {
+        if (hook.origin == jsx::HookOrigin::Core && hook.name == name) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // True for a name that is a hook call: a core hook, or a hook the manifest declares. The expansion

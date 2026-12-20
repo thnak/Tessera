@@ -16,9 +16,11 @@
 #include "dom_substitutes.hpp"
 #include "hook_expansion_expander.hpp"
 #include "image_target_scope.hpp"
+#include "tessera/compiler/jsx/hook_inventory.hpp"
 #include "tessera/compiler/jsx/shim_expansion.hpp"
 
 #include <algorithm>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -27,6 +29,35 @@
 namespace tessera::compiler::jsx {
 
 using internal::Substitutions;
+
+namespace {
+
+// Collect the built-in hook names a component body calls. Runs once before the source-to-source
+// rewrites (the author-level spelling: a core hook, a manifest hook or a shim like `useQuery`) and
+// once after every rewrite (the canonical hooks a shim or an expanded custom hook produced), so the
+// reported set covers both what the app wrote and what the generated code actually uses. A name a
+// project declares as a custom hook is not a built-in call and is skipped (#1559).
+void collect_hooks(const Module& module, const std::set<std::string>& declared_hooks,
+                   std::set<std::string>& used) {
+    for (const ModuleItem& item : module.items) {
+        if (item.kind != ItemKind::Component) {
+            continue;
+        }
+        for (const Statement& statement : item.body) {
+            if (!statement.init) {
+                continue;
+            }
+            const std::string_view name = callee_name(*statement.init);
+            if (name.empty() || declared_hooks.contains(std::string(name)) ||
+                !is_builtin_hook(name)) {
+                continue;
+            }
+            used.emplace(name);
+        }
+    }
+}
+
+} // namespace
 
 const HookDeclaration* Expander::resolve(std::string_view name) const {
     for (const HookDeclaration& declaration : declarations_) {
@@ -142,6 +173,15 @@ ExpansionMetrics expand_custom_hooks(Module& module, const SourceMap& map,
                                      const FrontEndOptions& options, DiagnosticSink& sink) {
     (void)map;
     ExpansionMetrics metrics;
+    std::set<std::string> declared_hooks;
+    if (options.used_hooks != nullptr) {
+        for (const ModuleItem& item : module.items) {
+            if (item.kind == ItemKind::Hook) {
+                declared_hooks.insert(item.name);
+            }
+        }
+        collect_hooks(module, declared_hooks, *options.used_hooks);
+    }
     // Shim packages (ADR-058 class B) are source-to-source too and independent of the custom-hook
     // switch: a shim import is checked and rewritten before any hook is expanded.
     // ADR-110: a browser global is rejected with its replacement, and `useShortcut` becomes the
@@ -160,10 +200,16 @@ ExpansionMetrics expand_custom_hooks(Module& module, const SourceMap& map,
                      options.defaulted_catalog_keys);
     }
     if (!options.custom_hooks) {
+        if (options.used_hooks != nullptr) {
+            collect_hooks(module, declared_hooks, *options.used_hooks);
+        }
         return metrics;
     }
     const std::vector<HookDeclaration> declarations = collect_hook_declarations(module, sink);
     if (declarations.empty()) {
+        if (options.used_hooks != nullptr) {
+            collect_hooks(module, declared_hooks, *options.used_hooks);
+        }
         return metrics;
     }
     Expander expander(declarations, map, sink, metrics);
@@ -194,6 +240,9 @@ ExpansionMetrics expand_custom_hooks(Module& module, const SourceMap& map,
         if (expander.failed()) {
             return metrics;
         }
+    }
+    if (options.used_hooks != nullptr) {
+        collect_hooks(module, declared_hooks, *options.used_hooks);
     }
     return metrics;
 }

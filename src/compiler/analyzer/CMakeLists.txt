@@ -10,6 +10,7 @@ add_library(tessera_jsx_frontend STATIC
     src/jsx_text.cpp
     src/json.cpp
     src/hook_manifest.cpp
+    src/hook_inventory.cpp
     src/parser.cpp
     src/parser_expr.cpp
     src/parser_jsx.cpp
@@ -102,6 +103,18 @@ target_include_directories(tessera_jsx_frontend
         $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>)
 
 target_compile_features(tessera_jsx_frontend PUBLIC cxx_std_23)
+
+# The built-in hook inventory is embedded in the front end (issue #1559): one table of every hook
+# name the compiler recognizes, for rules, the project allowlist and used-hook reporting. Embedded
+# as a raw string literal the same way the rules embed the hook manifest.
+set(TESSERA_HOOKS_INVENTORY_JSON
+    "${PROJECT_SOURCE_DIR}/src/compiler/analyzer/hooks-inventory.json")
+file(READ "${TESSERA_HOOKS_INVENTORY_JSON}" TESSERA_HOOKS_INVENTORY_TEXT)
+configure_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hooks_inventory_text.inc.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/hooks_inventory_text.inc"
+    @ONLY)
+target_include_directories(tessera_jsx_frontend PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 
 # The deterministic limits/stress corpus (docs/design/security.md section 3). It is registered
 # here, next to the limits it exercises, so this lane does not depend on tests/unit/CMakeLists.txt;

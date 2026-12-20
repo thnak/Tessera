@@ -140,8 +140,29 @@ service (and the UI falls back), fail a required one. **Planned**: declaring req
 `os` is the lowercased CMake system name (`web` under Emscripten), `arch` is `x86_64`, `arm64` or `wasm32`.
 An ISA tier that does not exist for the architecture is `false` whatever its option says. The
 `variant_manifest` ctest parses the file and checks it against the configured options.
-**Planned**: embedding it in the package archive and the release ledger entry, and generating store
-declarations from it (Android `uses-feature`, MSIX capabilities). Store mapping: see the ADR, decision 5.
+
+An **app variant manifest** uses the same schema and records the engine build facts above plus one
+additive field, `"hooks"`:
+
+```json
+{ "hooks": ["useEffect", "usePressFeedback", "useState"] }
+```
+
+`hooks` is the sorted, unique set of built-in hook names the app's compiled sources use (issue
+#1559). It contains the source spelling of every built-in hook a component body calls (a core hook,
+a manifest hook or a shim hook such as `useQuery`/`useTimeout`) and every canonical hook a shim or
+an expanded custom-hook body produced, including components imported from package roots. A project
+declared custom hook is not a built-in hook and is not listed; its expanded canonical hooks are.
+`tessera_codegen --used-hooks FILE` writes the set one name per line after a clean run, and
+`tessera_add_app()` merges it into `<current binary dir>/tessera-variant.json` (or the
+`VARIANT_MANIFEST` argument, recorded as target property `TESSERA_APP_VARIANT_MANIFEST`) with
+`cmake/tessera_app_variant.cmake`, copying the engine build's manifest as the template
+(`TESSERA_VARIANT_MANIFEST` from `TesseraConfig.cmake`, or the codegen target's property in a
+checkout). The app manifest is checked
+by the same schema rules; the engine build manifest itself has no `hooks` member. **Planned**:
+embedding the manifest in the package archive and the release ledger entry, using the hook set to
+select the smallest variant/store package, and generating store declarations from it (Android
+`uses-feature`, MSIX capabilities). Store mapping: see the ADR, decision 5.
 
 ## 10. Status
 

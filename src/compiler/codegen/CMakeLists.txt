@@ -59,6 +59,7 @@ add_library(tessera_codegen_driver STATIC
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_images.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_locales.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_emit.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_used_hooks.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/style_coverage.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_developer.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp
@@ -3161,6 +3162,17 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME codegen_cli_cost
         COMMAND codegen_cli_cost_tests $<TARGET_FILE:tessera_codegen_cli>
                 ${CMAKE_CURRENT_BINARY_DIR}/codegen_cli_cost_tests-work)
+
+    # `--used-hooks` (issue #1559): the sorted hook set report for the app variant manifest.
+    add_executable(codegen_cli_hooks_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_cli_hooks_tests.cpp)
+    target_link_libraries(codegen_cli_hooks_tests PRIVATE tessera_codegen)
+    if (CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
+        target_compile_definitions(codegen_cli_hooks_tests PRIVATE TESSERA_NO_SUBPROCESS=1)
+    endif ()
+    add_test(NAME codegen_cli_hooks
+        COMMAND codegen_cli_hooks_tests $<TARGET_FILE:tessera_codegen_cli>
+                ${CMAKE_CURRENT_BINARY_DIR}/codegen_cli_hooks_tests-work)
 
     # `compiler` of tessera.json, `--remarks` and `--dump-ir-after` (ADR-097): the optimize stage's
     # user-facing switches, through the built CLI. The scratch directory lives under the build tree.

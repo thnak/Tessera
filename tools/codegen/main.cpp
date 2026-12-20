@@ -91,6 +91,10 @@ constexpr std::string_view kUsage =
     "                    after a successful run, write the path of every generated file of the\n"
     "                    import graph, one per line, sorted; a build system reads it for the\n"
     "                    output list of its custom command (developer files are not outputs)\n"
+    "  --used-hooks FILE after a successful run, write every built-in hook name the compiled\n"
+    "                    module calls, one per line, sorted: the source spelling and the "
+    "canonical\n"
+    "                    hooks its shims and custom hooks produced (issue #1559)\n"
     "  --amalgamate FILE after a successful write, write a C++ translation unit that includes\n"
     "                    every generated and scaffolded .cpp of this run in --out; a custom\n"
     "                    command compiles that one fixed source path (issue #1846)\n"
@@ -207,8 +211,9 @@ int main(int argc, char** argv) {
                    arg == "--target" || arg == "--emit-ir" || arg == "--ir-out" ||
                    arg == "--emit-library-cpp" || arg == "--diagnostics-json" ||
                    arg == "--style-coverage" || arg == "--catalog" || arg == "--dev-dir" ||
-                   arg == "--coverage-css" || arg == "--list-outputs" || arg == "--amalgamate" ||
-                   arg == "--import-i18next" || arg == "--ns" || arg == "--catalog-out") {
+                   arg == "--coverage-css" || arg == "--list-outputs" || arg == "--used-hooks" ||
+                   arg == "--amalgamate" || arg == "--import-i18next" || arg == "--ns" ||
+                   arg == "--catalog-out") {
             if (i + 1 >= argc) {
                 return usage_error("`" + std::string(arg) + "` needs a value");
             }
@@ -230,6 +235,8 @@ int main(int argc, char** argv) {
                 options.dev_dir = value;
             } else if (arg == "--list-outputs") {
                 options.list_outputs_path = value;
+            } else if (arg == "--used-hooks") {
+                options.used_hooks_path = value;
             } else if (arg == "--amalgamate") {
                 options.amalgamate_path = value;
             } else if (arg == "--catalog") {

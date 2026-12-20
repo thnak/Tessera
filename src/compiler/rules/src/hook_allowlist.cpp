@@ -7,6 +7,7 @@
 
 #include "hook_allowlist.hpp"
 #include "reporter.hpp"
+#include "tessera/compiler/jsx/hook_inventory.hpp"
 
 #include <string>
 #include <string_view>
@@ -14,15 +15,11 @@
 namespace tessera::compiler::rules {
 namespace {
 
-// Every hook the rules recognize (core hooks plus the built-in manifest's environment and
-// behavior entries). A shim hook is rewritten to one of these (or to a service read) before the
-// rules run and is checked at its own call site through the rewritten record's span.
+// Every hook the rules recognize at the allowlist check (the canonical inventory entries plus a
+// caller-supplied manifest's environment and behavior entries). Shim spellings are not canonical:
+// they were rewritten before the rules run and are checked through the rewritten record's span.
 bool is_known_hook(const Context& ctx, std::string_view name) {
-    return name == "useState" || name == "useReducer" || name == "useContext" ||
-           name == "useService" || name == "useRef" || name == "useMergedRefs" ||
-           name == "useAnimatedValue" || name == "useEffect" || name == "useLayoutEffect" ||
-           name == "useMutation" || name == "useObservable" || name == "useId" ||
-           name == "useStageClock" || ctx.manifest.find(name) != nullptr;
+    return jsx::is_canonical_hook(name) || ctx.manifest.find(name) != nullptr;
 }
 
 } // namespace
