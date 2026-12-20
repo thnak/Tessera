@@ -10,6 +10,7 @@
 #include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
+#include <limits>
 #include <memory>
 
 namespace {
@@ -308,7 +309,7 @@ bool check_shader_constants_pack_and_fold_the_opaque_base() {
     plan.old_layer.translate_y = 3.0f;
     plan.old_layer.z_index = 1;
     plan.new_layer.opacity = 2.0f;
-    plan.new_layer.translate_x = 0.0f / 0.0f;
+    plan.new_layer.translate_x = std::numeric_limits<float>::quiet_NaN();
     plan.new_layer.circle_clip = true;
     plan.new_layer.circle_x = 32.0f;
     plan.new_layer.circle_y = 16.0f;
