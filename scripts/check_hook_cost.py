@@ -42,6 +42,7 @@ FIXTURES = ROOT / "tests" / "fixtures" / "hook_cost"
 BASELINE = "Plain"
 PROBE_CANDIDATES = (
     "tests/benchmarks/memory/hook_cost_probe",
+    "tests/benchmarks/memory/hook_cost_probe.exe",
     "tests/benchmarks/memory/Release/hook_cost_probe.exe",
 )
 

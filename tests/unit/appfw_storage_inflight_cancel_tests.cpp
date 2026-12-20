@@ -150,9 +150,12 @@ bool native_chunk_cancellation() {
                     partial.error().step == "write" && mid_write.calls >= 4,
                 "a write cancelled in the chunk loop reports Cancelled") &&
          ok;
-    ok = expect(fs::file_size(target, code) > 0 && !code &&
-                    fs::file_size(target, code) < payload.size(),
-                "the cancelled write stopped between bounded chunks") &&
+    // The cancel lands wherever the platform's in-flight check fires: the chunk loop stops before
+    // the next chunk on POSIX, while an overlapped Windows write can abort the current chunk with
+    // nothing written yet. The contract is that the whole payload never lands; zero or a partial
+    // prefix are both cancelled outcomes.
+    ok = expect(!code && fs::file_size(target, code) < payload.size(),
+                "the cancelled write did not store the whole payload") &&
          ok;
 
     ok = expect(files->write(target, payload).has_value(), "the full payload write succeeds") && ok;
