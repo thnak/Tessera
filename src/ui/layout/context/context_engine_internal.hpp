@@ -9,6 +9,7 @@
 #include "tessera/ui/layout/layout_engine.hpp"
 
 #include <cstdint>
+#include <unordered_map>
 
 namespace tessera::ui::layout::ctx {
 
@@ -21,6 +22,11 @@ struct SyncScope {
     // The viewport did not move and this is not the first pass, so a nonzero input
     // `subtree_signature` equal to the node's stored one may skip the whole subtree.
     bool may_skip = false;
+    // `resolve_style` is a pure function of the layout digest `style_digest_for` builds (it covers
+    // every declaration the resolved projection reads, the container context, the parent fill, the
+    // forwarded contents values and the viewport), so a pass that resolves many nodes sharing one
+    // computed style resolves the first and copies the rest - the cold frame's dominant cost.
+    std::unordered_map<std::uint64_t, ResolvedStyle>* style_memo = nullptr;
 };
 
 // Syncs the input tree into the store, reusing nodes by id, applying changed styles/text and

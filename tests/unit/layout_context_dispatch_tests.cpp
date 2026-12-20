@@ -5,6 +5,8 @@
 
 #include "layout_context_fakes.hpp"
 
+#include <array>
+
 namespace {
 
 using namespace tessera::ui::layout::ctx;
@@ -274,6 +276,44 @@ void absolute_through_static_and_positioned() {
     check(z->layout.position == Point{2.0f, 2.0f}, "against the positioned wrapper's padding box");
 }
 
+void wide_clean_node_keeps_many_measurements() {
+    // The regression the measure cache's sixteen slots exist for (ADR-143 section 13): a clean
+    // wide container is probed with more constraints than the two inline measure slots hold while
+    // an ancestor is laid out. Six slots evicted in rotation and re-ran the whole container every
+    // pass; sixteen (the vendored Yoga fork's `MaxCachedMeasurements`) answers every probe.
+    LayoutTree tree;
+    install(tree);
+    calls() = CallCounts{};
+    LayoutNode* const wide = make(tree, 1, ContextKind::Block);
+    tree.set_root(wide);
+    for (std::uint64_t i = 0; i < 20; ++i) {
+        LayoutNode* const leaf = make(tree, 100 + i, ContextKind::Leaf);
+        attach(tree, *wide, *leaf);
+    }
+    (void)compute_child_layout(tree, *wide, perform_fit());
+
+    std::array<ContextInput, 9> probes;
+    for (std::size_t i = 0; i < probes.size(); ++i) {
+        probes[i] = perform_fit();
+        probes[i].mode = RunMode::ComputeSize;
+        probes[i].avail.width = AvailableSpace::definite(40.0f + static_cast<float>(i) * 10.0f);
+    }
+    for (const ContextInput& probe : probes) {
+        (void)compute_child_layout(tree, *wide, probe);
+    }
+    check(tree.counters().total(tree.counters().measured) > 0, "the probes measured the wide node");
+    tree.counters().reset();
+    calls() = CallCounts{};
+    for (const ContextInput& probe : probes) {
+        (void)compute_child_layout(tree, *wide, probe);
+    }
+    check(tree.counters().total(tree.counters().measured) == 0,
+          "nine constraints do not evict each other");
+    check(tree.counters().total(tree.counters().cache_hit) == probes.size(),
+          "every probe is a cache hit");
+    check(calls().stack == 0, "the clean wide node is not recomputed");
+}
+
 } // namespace
 
 int main() {
@@ -283,6 +323,7 @@ int main() {
     hidden_nodes();
     absolute_positioning();
     absolute_through_static_and_positioned();
+    wide_clean_node_keeps_many_measurements();
     if (failures() == 0) {
         tessera::testing::out() << "layout_context_dispatch: ok\n";
     }

@@ -130,10 +130,13 @@ nothing.
 ## 4. The cache
 
 `NodeLayoutCache` is a final slot (the last `PerformLayout`), two inline measure slots and a lazily
-allocated block of four more. A leaf or an ordinary container measured with one or two keys never
-allocates the block (the budget of Yoga patch 4). Once all six measure slots are taken the oldest
-is replaced (round robin from slot 0; a refresh of an existing key does not consume the cursor).
-`clear` keeps the block for reuse, `shrink` frees it.
+allocated block of fourteen more: sixteen measure slots, the count the vendored Yoga fork kept
+(`NodeMeasureOverflow::MaxCachedMeasurements`). A leaf or an ordinary container measured with one
+or two keys never allocates the block (the budget of Yoga patch 4). The larger block is not spare
+capacity: a clean wide container is probed with nine constraints in one pass while an ancestor is
+laid out, and six slots evicted them in rotation and re-ran it every frame (section 13.1). Once all
+sixteen are taken the oldest is replaced (round robin from slot 0; a matching key does not consume
+the cursor). `clear` keeps the block for reuse, `shrink` frees it.
 
 Rules, all covered by `layout_context_cache_tests.cpp`:
 
@@ -295,7 +298,11 @@ the sum of today's Yoga node and retained node with its aux block (448 + 64 + 32
 prints the actual numbers. Slice 3 adds the flex style fields, the transient calculation fields and
 the leaf text payload; the budget test still passes. Slices 4 to 7 must keep it (the probe in slice
 7 measures lines touched per pass). Slice 6 packs the table part, flags and spans into the record's
-existing tail padding, leaving the size at 832 bytes.
+existing tail padding, leaving the size at 832 bytes. Slice 7's incremental box walk adds no field:
+its "this node or a descendant needs its box checked" bit lives in `table_flags` bit 6 (bits 4-5 are
+the text-fit fact, the low nibble the table keywords) and it keeps no per-node box offset - it walks
+the emission order with a running index and skips a clean subtree by its recorded box count, so the
+record stays at 832 bytes.
 
 ## 8. The flex context
 
@@ -532,15 +539,54 @@ Yoga event callbacks are gone; no slice before this adds a public counter or edi
 The Yoga arena ledger had 448 bytes per node; the new ledger records `sizeof(ctx::LayoutNode)`
 (832), which is the budget's ceiling, not a regression against it.
 
+### 13.1 The incremental pass (2026-12-20)
+
+The swap first measured slower than the slice-1 baseline on this machine (Linux, clang `ci-clang`
+Release, 12 000 nodes, 7 runs after 2 warm-ups); each cause below was fixed and the benchmark
+re-measured. The after column is the median of two full invocations.
+
+| Metric (ms) | `origin/main` 794722935 | swap before | swap after |
+|---|---|---|---|
+| first style + layout | 64.20 | 113.10 | **58.1-59.4** |
+| layout + paint, one text | 1.11 | 4.37 | **0.97-1.05** |
+| layout + paint, one size | 0.63 | 3.66 | **0.44-0.49** |
+| layout engine phase, one text | 0.30 | 3.55 | **0.09** |
+
+1. **The measure cache kept six slots; Yoga kept sixteen.** A clean wide container is probed with
+   nine constraints in one pass while an ancestor is laid out. The benchmark's `records` container
+   (2 338 rows) was re-run every frame: the one-text frame issued 11 729 `ComputeSize` dispatches
+   (11 722 hits) because the six-slot block evicted its keys in rotation. `NodeLayoutCache` now
+   keeps Yoga's sixteen (`kOverflowMeasureSlots = 14`); all nine probes hit, and
+   `layout_context_dispatch` asserts they do not evict each other. Lever 1 is realized in the
+   dispatcher's cache, where the retained measurements live, not in a second basis cache.
+2. **The cold sync resolved a style per node, not per distinct digest.** `sync_input` was 112 ms,
+   `resolve_style` 83 ms. The projection is a pure function of `style_digest_for`'s digest (which
+   already gates the clean-skip), so `ContextEngine` memoizes it by digest for one pass; 12 000
+   nodes sharing a few dozen styles dropped the sync to 23 ms and the resolves to 1.3 ms. The memo
+   is cleared per pass and reuses its buckets, so an every-frame style edit cannot grow it.
+3. **The box walk rebuilt all 12 000 boxes every pass.** `patch_boxes`
+   (`context_engine_boxes.cpp`) rewrites the box of every node the pass laid out (`box_dirty`, set
+   by the dispatcher and by `invalidate`) and leaves a clean subtree whose absolute bounds did not
+   move as the previous pass emitted it. A running pre-order index and the recorded box count skip
+   a clean subtree, so no per-node offset is added (832 bytes). A structural change, a text-cache
+   generation change, or a laid-out table falls back to `collect_boxes`; a failed patch marks the
+   result `changed_all`, so a partly rewritten list is never an incremental base. The one-text box
+   phase fell from 0.55-0.9 ms to 0.04-0.09 ms; `layout_context_block` pins one-box listing,
+   the zero-work steady frame, and equality with a from-scratch layout.
+
+The parity corpus is unchanged (`--skip absolute_child_D2`: 184 cases, 60 edit sequences, 0
+problems, D4 included), `layout_retained` still matches a from-scratch layout on all 400 frames,
+and the node ledger prints 832 bytes.
+
 ## 14. Tests
 
 | Test | Covers |
 |---|---|
 | `layout_context_cache` | key equality and normalization; layout answers measure; inline and overflow slots; eviction; clear and shrink; the leaf measure-cache compatibility rule |
-| `layout_context_dispatch` | counters, hits, layout-answers-measure through the dispatcher, dirty integration, viewport change, hidden, absolute against doubles (insets, padding box, static and positioned wrappers) |
+| `layout_context_dispatch` | counters, hits, layout-answers-measure through the dispatcher, dirty integration, viewport change, hidden, absolute against doubles (insets, padding box, static and positioned wrappers), and nine measure constraints on a clean wide node answered without re-running it (section 13.1) |
 | `layout_context_tree` | create/find, splice/reconcile, in-flow iteration, `abs_below` maintenance, invalidation climb and its stop rule, digest handling |
 | `layout_context_pool` | slot reuse and chunk order, trim, compaction with links, the node size budget |
-| `layout_context_block` | block children stacking and filling, auto-margin centring, no shrink on the block axis, `display: contents` flattening in a block parent, through `ContextEngine` |
+| `layout_context_block` | block children stacking and filling, auto-margin centring, no shrink on the block axis, `display: contents` flattening in a block parent, through `ContextEngine`; and section 13.1's incremental contract: a one-row edit lists exactly that box, a steady frame lists none and runs no context, the clean rows are not measured again, and every patched result (including across an insert) equals a from-scratch layout |
 | `layout_context_grid` | fixed/`fr`/auto tracks with gaps and spans through `ContextEngine`, and delta D2: an absolute child is out of flow at its insets and the next item takes its cell |
 | `layout_context_table` | the corpus geometry by node id (auto and collapsed tables, spans, captions, column widths), and the dispatcher's layout-answers-measure cache rule for a table |
 | `layout_context_table_parity` | the committed `table` snapshot: 24 cases and 184 boxes compared by node id, plus the `layout_update`/from-scratch equality; the table node's own box is excluded for the three caption cases (section 8.3) |

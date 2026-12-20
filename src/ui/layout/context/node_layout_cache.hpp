@@ -8,9 +8,13 @@
 // the same key (a full layout implies the size), and a `ComputeSize` result never answers a
 // `PerformLayout` query (it stored no child layout).
 //
-// Slots: the final one, two measure slots inline, and four more in a lazily allocated overflow
+// Slots: the final one, two measure slots inline, and fourteen more in a lazily allocated overflow
 // block, so a leaf or an ordinary container that is measured with one or two keys never allocates
-// (the same budget as Yoga patch 4). When all six measure slots are taken the oldest is replaced.
+// (the same budget as Yoga patch 4). Sixteen measure slots is the count the vendored Yoga fork
+// kept (`NodeMeasureOverflow::MaxCachedMeasurements`): a clean wide container (the benchmark's
+// 2 338-row list) is probed with nine distinct constraints per frame while an ancestor is laid
+// out, and a smaller cache evicts them in rotation and re-runs the whole container every frame
+// (ADR-143 section 13). When all sixteen measure slots are taken the oldest is replaced.
 
 #pragma once
 
@@ -26,7 +30,7 @@ namespace tessera::ui::layout::ctx {
 class NodeLayoutCache {
 public:
     static constexpr std::size_t kInlineMeasureSlots = 2;
-    static constexpr std::size_t kOverflowMeasureSlots = 4;
+    static constexpr std::size_t kOverflowMeasureSlots = 14;
     static constexpr std::size_t kMeasureSlots = kInlineMeasureSlots + kOverflowMeasureSlots;
 
     NodeLayoutCache() = default;

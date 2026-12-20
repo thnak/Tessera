@@ -3,6 +3,8 @@
 // Box emission for `ContextEngine`: the pre-order walk that turns the retained `LayoutTree` into
 // the caller's `LayoutResult`, with the table's own order and wrapper box (table-layout.md section
 // 5), the text-fit fact, and the incremental diff that lists the boxes a consumer must rewrite.
+// The incremental patch (`patch_boxes`, ADR-143 section 13.1) rewrites only the boxes a pass
+// touched and keeps every clean subtree whose absolute bounds did not move.
 // Split from `context_engine.cpp` to keep each file to one responsibility.
 
 #include "context/context_engine_boxes.hpp"
@@ -37,6 +39,8 @@ float paint_padding_px(const style::ComputedStyle& style, const char* name) {
     }
     return 0.0f;
 }
+
+} // namespace
 
 TextFit measure_text_fit(const LayoutNode& node, const LayoutInput& input, const rhi::Rect& bounds,
                          text::TextMeasureCache& cache) {
@@ -75,6 +79,8 @@ TextFit measure_text_fit(const LayoutNode& node, const LayoutInput& input, const
     }
     return TextFit::Fits;
 }
+
+namespace {
 
 // Emits `node`'s box and then its descendants' in the order a consumer applies them (CSS `order`
 // within each parent, ties keeping source order), and records each box's subtree box count
@@ -125,6 +131,7 @@ void emit_own_box(LayoutNode& node, const LayoutInput& input, float x, float y,
     }
     out.push_back(box);
     subtree.push_back(1);
+    node.set_box_dirty(false);
 }
 
 // The table's own emission order, recorded on the table node by the table context
@@ -208,6 +215,7 @@ void collect_boxes(LayoutNode& node, const LayoutInput& input, float parent_x, f
     const std::size_t index = out.size();
     out.push_back(box);
     subtree.push_back(1);
+    node.set_box_dirty(false);
     if (node.kind == ContextKind::Table) {
         collect_table_children(node, input, parent_x + node.layout.position.x,
                                parent_y + node.layout.position.y, cache, recompute_fits, out,
@@ -262,6 +270,115 @@ bool same_box(const LayoutBox& a, const LayoutBox& b) noexcept {
            a.content_insets == b.content_insets && a.text_fit == b.text_fit;
 }
 
+// True when a node's box can be left exactly as the previous pass emitted it: nothing below it
+// was laid out (`box_dirty` is clear), its absolute bounds did not move and its text-fit fact is
+// still valid. `x`, `y`, `width` and `height` are the box it would emit now.
+bool can_keep_box(const LayoutNode& node, const LayoutBox& old, float x, float y, float width,
+                  float height) noexcept {
+    return !node.box_dirty() && node.text_fit_valid() && old.bounds.x == x && old.bounds.y == y &&
+           old.bounds.width == width && old.bounds.height == height &&
+           old.content_insets.left == node.layout.inset_left &&
+           old.content_insets.top == node.layout.inset_top &&
+           old.content_insets.right == node.layout.inset_right &&
+           old.content_insets.bottom == node.layout.inset_bottom;
+}
+
+// Rewrites `node`'s box at the walk's running `index` and, only when it is dirty or moved,
+// descends. A clean subtree advances `index` by its recorded box count without a visit. Returns
+// false when the previous result cannot answer for this node (an index that no longer names it, a
+// child list the input does not match, a laid-out table whose emission order is the full walk's,
+// or a box count that no longer adds up): the caller then rebuilds.
+bool patch_node(LayoutNode& node, const LayoutInput& input, float parent_x, float parent_y,
+                text::TextMeasureCache& cache, std::vector<LayoutBox>& boxes,
+                const std::vector<std::uint32_t>& subtree, std::vector<std::uint32_t>& changed,
+                std::size_t& index) {
+    const std::size_t at = index;
+    if (at >= boxes.size() || at >= subtree.size() || subtree[at] == 0 || boxes[at].id != node.id) {
+        return false;
+    }
+    float x = parent_x + node.layout.position.x;
+    float y = parent_y + node.layout.position.y;
+    float width = node.layout.size.width;
+    float height = node.layout.size.height;
+    if (node.kind == ContextKind::Table) {
+        float top = 0.0f;
+        float bottom = 0.0f;
+        for (const LayoutNode* const child : node.children) {
+            if (child->table_part == TablePart::Caption) {
+                top += caption_height(*child, false);
+                bottom += caption_height(*child, true);
+            }
+        }
+        y += top;
+        height = std::max(0.0f, height - top - bottom);
+    }
+    if (can_keep_box(node, boxes[at], x, y, width, height)) {
+        index = at + subtree[at];
+        return index <= boxes.size(); // the whole clean subtree keeps its boxes
+    }
+    // A laid-out table re-emits its captions, groups, rows, cells and columns in the table
+    // context's own order (and its own box is caption-shrunk): the full walk owns that order.
+    if (node.kind == ContextKind::Table) {
+        return false;
+    }
+    const LayoutBox old = boxes[at];
+    LayoutBox fresh{input.id, rhi::Rect{x, y, width, height},
+                    LayoutInsets{node.layout.inset_left, node.layout.inset_top,
+                                 node.layout.inset_right, node.layout.inset_bottom}};
+    if (node.text_fit_valid()) {
+        fresh.text_fit = node.text_fit();
+    } else {
+        fresh.text_fit = measure_text_fit(node, input, fresh.bounds, cache);
+        node.set_text_fit(fresh.text_fit);
+    }
+    if (!same_box(old, fresh)) {
+        changed.push_back(static_cast<std::uint32_t>(at));
+    }
+    boxes[at] = fresh;
+    node.set_box_dirty(false);
+    if (node.children.size() != input.children.size()) {
+        return false;
+    }
+    index = at + 1;
+    bool ordered = false;
+    for (const LayoutNode* const child : node.children) {
+        if (child->style.order != 0) {
+            ordered = true;
+            break;
+        }
+    }
+    if (!ordered) {
+        for (std::size_t i = 0; i < node.children.size(); ++i) {
+            if (!patch_node(*node.children[i], input.children[i], x, y, cache, boxes, subtree,
+                            changed, index)) {
+                return false;
+            }
+        }
+    } else {
+        std::vector<std::size_t> order(node.children.size());
+        for (std::size_t i = 0; i < order.size(); ++i) {
+            order[i] = i;
+        }
+        for (std::size_t i = 1; i < order.size(); ++i) {
+            const std::size_t key = order[i];
+            const int key_order = node.children[key]->style.order;
+            std::size_t j = i;
+            while (j > 0 && node.children[order[j - 1]]->style.order > key_order) {
+                order[j] = order[j - 1];
+                --j;
+            }
+            order[j] = key;
+        }
+        for (const std::size_t child_index : order) {
+            if (!patch_node(*node.children[child_index], input.children[child_index], x, y, cache,
+                            boxes, subtree, changed, index)) {
+                return false;
+            }
+        }
+    }
+    return index == at + subtree[at];
+}
+
 // Lists the fresh boxes that differ from the previous result when the box list changed shape (a
 // node inserted, removed or reordered): boxes are matched by id, so an insertion does not make
 // every box after it look changed. A fresh id is a box the scene has never been written, which the
@@ -289,6 +406,14 @@ void diff_boxes_by_id(const std::vector<LayoutBox>& old_boxes, const std::vector
 }
 
 } // namespace
+
+bool patch_boxes(LayoutNode& root, const LayoutInput& input, float parent_x, float parent_y,
+                 text::TextMeasureCache& cache, std::vector<LayoutBox>& boxes,
+                 const std::vector<std::uint32_t>& subtree, std::vector<std::uint32_t>& changed) {
+    std::size_t index = 0;
+    return patch_node(root, input, parent_x, parent_y, cache, boxes, subtree, changed, index) &&
+           index == boxes.size();
+}
 
 void diff_boxes(const std::vector<LayoutBox>& old_boxes, const std::vector<LayoutBox>& fresh,
                 std::vector<std::uint32_t>& changed,

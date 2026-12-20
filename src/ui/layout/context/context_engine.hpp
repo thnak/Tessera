@@ -7,11 +7,13 @@
 #pragma once
 
 #include "context/context_counters.hpp"
+#include "context/resolved_style.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -84,6 +86,10 @@ private:
     // boxes are matched by id instead of position, so an insert, a remove or a reorder lists
     // exactly the boxes whose values moved (ADR-089).
     std::vector<std::pair<std::uint64_t, std::uint32_t>> old_order_scratch_;
+    // One `ResolvedStyle` per layout digest the store has seen (a digest always names the same
+    // projection), so the sync's cold/restyle walk resolves once per distinct computed style
+    // instead of once per node. Cleared when the store is rebuilt.
+    std::unordered_map<std::uint64_t, ResolvedStyle> style_memo_;
 };
 
 } // namespace tessera::ui::layout::ctx

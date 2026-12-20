@@ -56,6 +56,7 @@ void LayoutTree::invalidate_impl(LayoutNode& node, bool style_change) noexcept {
     node.cache.clear();
     node.dirty = true;
     node.zeroed = false;
+    node.set_box_dirty(true);
     if (style_change) {
         node.style_changed = true;
         node.saw_inexact_call = false;
@@ -67,6 +68,13 @@ void LayoutTree::invalidate_impl(LayoutNode& node, bool style_change) noexcept {
     for (LayoutNode* parent = node.parent; parent != nullptr; parent = parent->parent) {
         parent->cache.clear_measures();
         parent->child_dirty = true;
+        parent->set_box_dirty(true);
+    }
+}
+
+void LayoutTree::mark_box_dirty(LayoutNode& node) noexcept {
+    for (LayoutNode* walk = &node; walk != nullptr && !walk->box_dirty(); walk = walk->parent) {
+        walk->set_box_dirty(true);
     }
 }
 
@@ -84,6 +92,7 @@ void LayoutTree::invalidate_all() noexcept {
         node.dirty = true;
         node.child_dirty = true;
         node.zeroed = false;
+        node.set_box_dirty(true);
         node.style_changed = true;
         node.saw_inexact_call = false;
     }

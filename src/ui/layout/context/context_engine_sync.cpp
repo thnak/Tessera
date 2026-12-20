@@ -272,8 +272,22 @@ LayoutNode* sync_node(SyncScope& scope, const LayoutInput& input, const LayoutVi
     const std::uint64_t digest = style_digest_for(input, kind, inherited, fill, base);
     const bool style_changed = created || node->kind != kind || node->style_digest != digest;
     if (style_changed) {
-        ResolvedStyle style = resolve_style(input.style, element, inherited);
-        apply_parent_fill(style, fill);
+        ResolvedStyle style;
+        bool resolved = false;
+        if (scope.style_memo != nullptr) {
+            if (const auto found = scope.style_memo->find(digest);
+                found != scope.style_memo->end()) {
+                style = found->second;
+                resolved = true;
+            }
+        }
+        if (!resolved) {
+            style = resolve_style(input.style, element, inherited);
+            apply_parent_fill(style, fill);
+            if (scope.style_memo != nullptr) {
+                scope.style_memo->emplace(digest, style);
+            }
+        }
         const bool page = scope.viewport.width >= 0.0f && scope.viewport.height >= 0.0f;
         if (is_root && page) {
             apply_root_page(style, scope.viewport.height);

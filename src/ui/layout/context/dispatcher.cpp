@@ -274,6 +274,9 @@ ContextOutput compute_child_layout(LayoutTree& tree, LayoutNode& node, const Con
 
     if (input.mode == RunMode::PerformLayout) {
         ++counters.computed[kind];
+        // The incremental box walk must see every node this pass laid out, including one reached
+        // through a cache miss (never invalidated): mark it and its ancestors (ADR-143 section 13).
+        tree.mark_box_dirty(node);
         node.layout.size = output.size;
         node.layout.content_size = output.content_size;
         node.layout.first_baseline = output.first_baseline;

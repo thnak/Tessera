@@ -6,6 +6,7 @@
 
 #include "context/context_engine.hpp"
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 #include "tessera/ui/text/text_measure_cache.hpp"
 
@@ -22,6 +23,7 @@ using namespace tessera::ui::layout;
 using tessera::ui::layout::ctx::ContextEngine;
 using tessera::ui::text::StubTextMeasurer;
 using tessera::ui::text::TextMeasureCache;
+namespace perf = tessera::ui::perf;
 
 using Props = std::initializer_list<std::pair<const char*, const char*>>;
 
@@ -130,6 +132,86 @@ void contents_flatten_in_block() {
     expect_box(result, 4, 0.0f, 50.0f, 400.0f, 10.0f, "the host's sibling follows the stack");
 }
 
+bool same_box(const LayoutBox& a, const LayoutBox& b) {
+    return a.id == b.id && a.bounds.x == b.bounds.x && a.bounds.y == b.bounds.y &&
+           a.bounds.width == b.bounds.width && a.bounds.height == b.bounds.height &&
+           a.content_insets == b.content_insets && a.text_fit == b.text_fit;
+}
+
+bool same_boxes(const LayoutResult& a, const LayoutResult& b) {
+    if (a.boxes.size() != b.boxes.size() || a.subtree_boxes != b.subtree_boxes) {
+        return false;
+    }
+    for (std::size_t i = 0; i < b.boxes.size(); ++i) {
+        if (!same_box(a.boxes[i], b.boxes[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+std::uint64_t count(const perf::CounterSnapshot& snapshot, perf::Counter which) {
+    return snapshot[static_cast<std::size_t>(which)];
+}
+
+// ADR-143 section 13.1: a fixed-size page whose wide child holds 99 fixed rows and one edited row
+// at the end. Only the edited row can change, so the incremental pass has exactly one box to
+// rewrite; every other subtree is left as the previous pass emitted it.
+LayoutInput incremental_scene() {
+    std::vector<LayoutInput> rows;
+    for (std::uint64_t i = 0; i < 99; ++i) {
+        rows.push_back(box({{"height", "20px"}}, {}, 100 + i));
+    }
+    rows.push_back(box({{"height", "20px"}}, {}, 999));
+    return box({{"display", "block"}, {"height", "600px"}},
+               {box({{"display", "block"}, {"height", "500px"}}, std::move(rows), 2)}, 1);
+}
+
+void incremental_box_patch() {
+    Harness harness;
+    const LayoutViewport viewport{400.0f, 600.0f};
+    LayoutInput root = incremental_scene();
+    LayoutResult result = harness.engine.layout(root, viewport);
+    check(result.boxes.size() == 102, "root, column and 100 rows emit 102 boxes");
+    check(result.changed_all, "the first result is a whole one");
+
+    root.children[0].children.back().style.set("height", "40px");
+    const perf::CounterSnapshot before = perf::snapshot();
+    harness.engine.layout_update(result, root, viewport);
+    const perf::CounterSnapshot after = perf::snapshot();
+    Harness oracle;
+    const LayoutResult fresh = oracle.engine.layout(root, viewport);
+    check(same_boxes(result, fresh), "the patched result equals a from-scratch layout");
+    check(!result.changed_all && result.changed.size() == 1 && result.changed.front() == 101,
+          "a one-row edit lists exactly that row's box");
+    check(count(after, perf::Counter::LayoutComputed) -
+                  count(before, perf::Counter::LayoutComputed) <=
+              4,
+          "only the dirty path is laid out");
+    check(count(after, perf::Counter::LayoutMeasured) -
+                  count(before, perf::Counter::LayoutMeasured) <=
+              8,
+          "the clean rows are not measured again");
+
+    // A steady frame is answered from the cache and touches no box.
+    const perf::CounterSnapshot steady_before = perf::snapshot();
+    harness.engine.layout_update(result, root, viewport);
+    const perf::CounterSnapshot steady_after = perf::snapshot();
+    check(result.changed.empty() && !result.changed_all, "a steady frame lists no box");
+    check(count(steady_after, perf::Counter::LayoutComputed) ==
+              count(steady_before, perf::Counter::LayoutComputed),
+          "a steady frame runs no context");
+    check(same_boxes(result, fresh), "the steady frame keeps the same boxes");
+
+    // A structural edit still equals a from-scratch layout.
+    root.children[0].children.push_back(box({{"height", "10px"}}, {}, 1000));
+    harness.engine.layout_update(result, root, viewport);
+    Harness oracle_after;
+    const LayoutResult fresh_after = oracle_after.engine.layout(root, viewport);
+    check(result.boxes.size() == 103, "the inserted row is emitted");
+    check(same_boxes(result, fresh_after), "an insert still equals a from-scratch layout");
+}
+
 } // namespace
 
 int main() {
@@ -137,6 +219,7 @@ int main() {
     block_auto_margins_center();
     block_child_does_not_shrink();
     contents_flatten_in_block();
+    incremental_box_patch();
     if (failures() == 0) {
         tessera::testing::out() << "layout_context_block: ok\n";
     }

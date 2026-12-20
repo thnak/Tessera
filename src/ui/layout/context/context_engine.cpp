@@ -124,6 +124,7 @@ ContextEngine::~ContextEngine() = default;
 
 void ContextEngine::reset_tree() {
     tree_ = std::make_unique<LayoutTree>();
+    style_memo_.clear();
     primed_ = false;
     tree_->set_context(ContextKind::Block, &compute_block);
     tree_->set_context(ContextKind::Flex, &flex_detail::compute_flex);
@@ -191,6 +192,10 @@ LayoutResult ContextEngine::layout_subtree(const LayoutInput& root, std::uint64_
 
 void ContextEngine::sync_and_lay_out(LayoutResult& result, const LayoutInput& root_input,
                                      const LayoutViewport& viewport) {
+    // The memo lives for one pass: a scene's distinct computed styles are bounded, and a style
+    // edited every frame cannot grow it without bound. Its bucket storage is reused, so a steady
+    // frame allocates nothing.
+    style_memo_.clear();
     // Grid track lengths in viewport units resolve against this; unchanged between passes is a
     // no-op.
     tree_->set_viewport(Size{viewport.width, viewport.height});
@@ -208,7 +213,7 @@ void ContextEngine::sync_and_lay_out(LayoutResult& result, const LayoutInput& ro
     LayoutNode* root = nullptr;
     for (int attempt = 0; attempt < 2 && root == nullptr; ++attempt) {
         ++pass_;
-        SyncScope scope{*tree_, root_input, viewport, pass_, false, same_viewport};
+        SyncScope scope{*tree_, root_input, viewport, pass_, false, same_viewport, &style_memo_};
         root = sync_input(scope);
         if (scope.failed) {
             root = nullptr;
@@ -240,12 +245,8 @@ void ContextEngine::sync_and_lay_out(LayoutResult& result, const LayoutInput& ro
     const float origin_x =
         page ? root_auto_margin_offset(root->style, viewport.width, root->layout.size.width) : 0.0f;
 
-    boxes_scratch_.clear();
-    subtree_scratch_.clear();
     const std::uint64_t generation = cache_->generation();
     const bool recompute_fits = generation != fit_generation_;
-    collect_boxes(*root, root_input, origin_x, 0.0f, *cache_, recompute_fits, boxes_scratch_,
-                  subtree_scratch_);
     fit_generation_ = generation;
 
     const std::size_t live = tree_->node_count();
@@ -253,25 +254,43 @@ void ContextEngine::sync_and_lay_out(LayoutResult& result, const LayoutInput& ro
         peak_nodes_ = live;
     }
 
-    // The incremental contract (LayoutResult): patch the caller's result only when it is the one
-    // this engine wrote last. Boxes are matched by position when the list kept its order; a
-    // structural change (a node inserted, removed or reordered) falls back to matching by id, so
-    // the surviving boxes keep their slots and only the boxes that moved (or are new) are listed.
+    // The incremental contract (LayoutResult): a result this engine wrote last (token equal) is
+    // the base. A pass that touched only part of the tree patches its boxes in place and reuses
+    // every clean subtree (ADR-143 section 13); a structural change, a text-cache generation
+    // change, or an unpatched node falls back to the full pre-order walk. The full walk's diff
+    // matches boxes by position when the order held and by id across a structural change, so a
+    // surviving box whose values did not move is never listed.
     const bool base = result.token != 0 && result.token == last_token_;
-    if (base) {
-        diff_boxes(result.boxes, boxes_scratch_, result.changed, old_order_scratch_);
+    const bool can_patch = base && !recompute_fits && result.boxes.size() == live &&
+                           result.subtree_boxes.size() == result.boxes.size() &&
+                           !result.boxes.empty() && result.boxes.front().id == root->id;
+    bool patched = false;
+    if (can_patch) {
+        result.changed.clear();
+        patched = patch_boxes(*root, root_input, origin_x, 0.0f, *cache_, result.boxes,
+                              result.subtree_boxes, result.changed);
+    }
+    if (patched) {
         result.changed_all = false;
     } else {
-        result.changed.clear();
-        // A result this engine did not write (or one it rebuilt) gets a fresh token: the caller
-        // compares the token it applied against this one to know whether the incremental base is
-        // still the result it holds. A patched result keeps its token, because it is the same
-        // result, box for box, with only the listed boxes rewritten.
-        result.changed_all = true;
-        result.token = next_token_++;
+        boxes_scratch_.clear();
+        subtree_scratch_.clear();
+        collect_boxes(*root, root_input, origin_x, 0.0f, *cache_, recompute_fits, boxes_scratch_,
+                      subtree_scratch_);
+        if (base && !can_patch) {
+            diff_boxes(result.boxes, boxes_scratch_, result.changed, old_order_scratch_);
+            result.changed_all = false;
+        } else {
+            // A result this engine did not write, one it rebuilt, or one a failed patch touched:
+            // it gets a fresh token and lists every box. The caller compares the token it applied
+            // against this one to know whether the incremental base is still the result it holds.
+            result.changed.clear();
+            result.changed_all = true;
+            result.token = next_token_++;
+        }
+        result.boxes.swap(boxes_scratch_);
+        result.subtree_boxes.swap(subtree_scratch_);
     }
-    result.boxes.swap(boxes_scratch_);
-    result.subtree_boxes.swap(subtree_scratch_);
     last_token_ = result.token;
 
     // The pool policy (ADR-143 section 6.1): once per pass, pack the surviving nodes into the

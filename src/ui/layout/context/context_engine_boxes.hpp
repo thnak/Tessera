@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
 // Box emission for `ContextEngine` (ADR-143 slice 7): the pre-order walk from the retained
-// `LayoutTree` to the caller's `LayoutResult`, plus the incremental diff that lists the boxes a
-// consumer must rewrite. Internal to `src/ui/layout/context`.
+// `LayoutTree` to the caller's `LayoutResult`, the incremental patch that rewrites only the boxes
+// a pass touched (section 13.1), plus the incremental diff that lists the boxes a consumer must
+// rewrite. Internal to `src/ui/layout/context`.
 
 #pragma once
 
@@ -19,6 +20,24 @@ class TextMeasureCache;
 namespace tessera::ui::layout::ctx {
 
 struct LayoutNode;
+
+// The text-fit fact of `node`'s box (issue #490): measured through `cache` at the box's inner
+// size. The box walk caches it on the node until the node is laid out again.
+[[nodiscard]] TextFit measure_text_fit(const LayoutNode& node, const LayoutInput& input,
+                                       const rhi::Rect& bounds, text::TextMeasureCache& cache);
+
+// Patches a previous result's boxes (ADR-143 section 13): every node the pass laid out (the
+// `box_dirty` bit) has its box rewritten in place, a clean subtree whose absolute bounds did not
+// move is left exactly as the previous pass emitted it. `boxes` is a copy of that previous result
+// and `subtree` its box-count list; `changed` receives the ascending indexes that changed. Returns
+// false when the previous result cannot be patched (an index no longer names this node, a laid-out
+// table whose emission order and caption-shrunk box the full walk owns, or a box count that no
+// longer adds up): the caller then rebuilds.
+[[nodiscard]] bool patch_boxes(LayoutNode& root, const LayoutInput& input, float parent_x,
+                               float parent_y, text::TextMeasureCache& cache,
+                               std::vector<LayoutBox>& boxes,
+                               const std::vector<std::uint32_t>& subtree,
+                               std::vector<std::uint32_t>& changed);
 
 // Emits `node`'s box and its descendants' in the order a consumer applies them (CSS `order` within
 // each parent, ties keeping source order), recording each box's subtree box count (`subtree[i]`,

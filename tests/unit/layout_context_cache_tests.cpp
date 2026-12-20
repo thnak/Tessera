@@ -123,23 +123,28 @@ void slots_and_overflow() {
     cache.store(definite_key(3.0f), RunMode::ComputeSize, output_of(3.0f, 0.0f));
     check(cache.has_overflow() && cache.measure_count() == 3,
           "the third key allocates the overflow block");
-    for (float w = 4.0f; w <= 6.0f; w += 1.0f) {
+    constexpr std::size_t kSlots = NodeLayoutCache::kMeasureSlots;
+    for (float w = 4.0f; w <= static_cast<float>(kSlots); w += 1.0f) {
         cache.store(definite_key(w), RunMode::ComputeSize, output_of(w, 0.0f));
     }
-    check(cache.measure_count() == NodeLayoutCache::kMeasureSlots, "six measure slots in all");
-    for (float w = 1.0f; w <= 6.0f; w += 1.0f) {
+    check(cache.measure_count() == kSlots, "every measure slot holds a key");
+    for (float w = 1.0f; w <= static_cast<float>(kSlots); w += 1.0f) {
         check(cache.lookup(definite_key(w), RunMode::ComputeSize) != nullptr,
-              "all six keys present");
+              "all measure keys present");
     }
-    // The seventh replaces the oldest, then the next replaces the one after it.
-    cache.store(definite_key(7.0f), RunMode::ComputeSize, output_of(7.0f, 0.0f));
-    check(cache.lookup(definite_key(7.0f), RunMode::ComputeSize) != nullptr, "seventh stored");
-    check(cache.measure_count() == NodeLayoutCache::kMeasureSlots, "still six slots");
+    // One more replaces the oldest, then the next replaces the one after it.
+    cache.store(definite_key(static_cast<float>(kSlots) + 1.0f), RunMode::ComputeSize,
+                output_of(static_cast<float>(kSlots) + 1.0f, 0.0f));
+    check(cache.lookup(definite_key(static_cast<float>(kSlots) + 1.0f), RunMode::ComputeSize) !=
+              nullptr,
+          "the next key is stored");
+    check(cache.measure_count() == kSlots, "the slot count is unchanged");
     check(cache.lookup(definite_key(1.0f), RunMode::ComputeSize) == nullptr,
           "the oldest key was evicted");
     check(cache.lookup(definite_key(2.0f), RunMode::ComputeSize) != nullptr,
           "the next oldest is still there");
-    cache.store(definite_key(8.0f), RunMode::ComputeSize, output_of(8.0f, 0.0f));
+    cache.store(definite_key(static_cast<float>(kSlots) + 2.0f), RunMode::ComputeSize,
+                output_of(static_cast<float>(kSlots) + 2.0f, 0.0f));
     check(cache.lookup(definite_key(2.0f), RunMode::ComputeSize) == nullptr,
           "then the next one goes");
 }

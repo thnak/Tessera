@@ -147,6 +147,12 @@ public:
     void invalidate(LayoutNode& node) noexcept;
     // Viewport and font-size changes: every node's results are stale.
     void invalidate_all() noexcept;
+    // Marks `node` and its ancestors as needing their emitted box checked by the incremental box
+    // walk (ADR-143 section 13). The dispatcher calls it for every `PerformLayout` it computes, so
+    // a node re-laid out through a cache miss (never invalidated) still reaches the walk; the
+    // climb stops at the first node already marked, because a marked node above it was marked on
+    // the path from another box-dirty node and the walk clears the bit only after the pass.
+    void mark_box_dirty(LayoutNode& node) noexcept;
     void set_viewport(Size viewport);
     [[nodiscard]] Size viewport() const noexcept {
         return viewport_;

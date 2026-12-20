@@ -120,6 +120,9 @@ struct LayoutNode {
     std::uint16_t col_span = 1;
     std::uint16_t row_span = 1;
     TablePart table_part = TablePart::None;
+    // The incremental box walk keeps no per-node box offset: it walks the emission order with a
+    // running index and skips a clean subtree by its recorded box count, so the node record stays
+    // at its ADR-143 section 5 item 6 budget.
     // The table keywords (low nibble, see `table_flags`) and the text-fit fact of the last box
     // walk (issue #490) in bits 4-5: 0 = not computed, 1 + `TextFit` = computed. The fact is
     // reused until the node is laid out again, so a steady frame does not re-measure every text
@@ -140,6 +143,17 @@ struct LayoutNode {
     }
     void invalidate_text_fit() noexcept {
         table_flags = static_cast<std::uint8_t>(table_flags & 0xCFU);
+    }
+
+    // The incremental box walk's "this node or a descendant needs its box checked" bit, packed in
+    // `table_flags` bit 6 (bits 4-5 are the text-fit fact, the low nibble the table keywords; the
+    // sync preserves 0xF0 and the box walk owns it, so no separate field is needed and the node
+    // budget of ADR-143 section 5 item 6 is unchanged).
+    [[nodiscard]] bool box_dirty() const noexcept {
+        return (table_flags & 0x40U) != 0;
+    }
+    void set_box_dirty(bool dirty) noexcept {
+        table_flags = static_cast<std::uint8_t>((table_flags & 0xBFU) | (dirty ? 0x40U : 0U));
     }
 
     [[nodiscard]] bool is_out_of_flow() const noexcept {
