@@ -28,7 +28,7 @@
     "include/tessera/rendering/rhi/device_memory.hpp": 885,
     "include/tessera/rendering/rhi/device_status.hpp": 909,
     "include/tessera/rendering/rhi/draw3d.hpp": 885,
-    "include/tessera/rendering/rhi/geometry.hpp": 1820,
+    "include/tessera/rendering/rhi/geometry.hpp": 1821,
     "include/tessera/rendering/rhi/heap_budget.hpp": 885,
     "include/tessera/rendering/rhi/pipeline_cache.hpp": 886,
     "include/tessera/rendering/rhi/resource_state.hpp": 885,
