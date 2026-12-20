@@ -259,7 +259,12 @@ The normative record is [ADR-147](../../decisions/ADR-147-disk-saturation-io-lan
   rejected/dropped counters, and `runtime::IoHealthMetrics` publishes both into the diagnostics
   registry. A refused `post()` and a full-`CompletionQueue` completion drop are therefore visible,
   not silent. `appfw::SettingsSaveCoalescer` coalesces settings writes latest-wins, completing every
-  caller exactly once.
+  caller exactly once. `runtime::IoBackPressurePolicy` gives the other continuous writers
+  (journals, recording) the same decision without owning a queue: post at Normal, coalesce an
+  idempotent value at Elevated, and hold (or refuse, when configured) at Saturated with every
+  outcome counted. The app host publishes the executor's health once per tick through
+  `RuntimeLoop::set_io_health`, so the `io.<lane>.*` series reaches the registry with no second
+  timer.
 - **Remaining.** The Linux io_uring arm, async font loading and early cache trim on pressure follow
   in later slices; see [`disk-saturation.md`](disk-saturation.md) section 5.
 

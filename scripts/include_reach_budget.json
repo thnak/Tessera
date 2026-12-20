@@ -37,7 +37,7 @@
     "include/tessera/rendering/rhi/timestamp.hpp": 885,
     "include/tessera/rendering/rhi/types.hpp": 1438,
     "include/tessera/rendering/rhi/version.hpp": 886,
-    "include/tessera/runtime/clock.hpp": 678,
+    "include/tessera/runtime/clock.hpp": 679,
     "include/tessera/testing/err_stream.hpp": 1794,
     "include/tessera/ui/dirty.hpp": 1119,
     "include/tessera/ui/input.hpp": 666,

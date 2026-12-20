@@ -3317,6 +3317,12 @@ struct include/tessera/runtime/heap_trim.hpp tessera::runtime::HeapTrimConfig
 function include/tessera/runtime/heap_trim.hpp tessera::runtime::heap_sample
 function include/tessera/runtime/heap_trim.hpp tessera::runtime::heap_trim
 
+header include/tessera/runtime/io_backpressure.hpp
+class include/tessera/runtime/io_backpressure.hpp tessera::runtime::IoBackPressurePolicy
+struct include/tessera/runtime/io_backpressure.hpp tessera::runtime::IoBackPressureConfig
+enum include/tessera/runtime/io_backpressure.hpp tessera::runtime::IoWriteAction
+function include/tessera/runtime/io_backpressure.hpp tessera::runtime::io_write_action_name
+
 header include/tessera/runtime/io_executor.hpp
 class include/tessera/runtime/io_executor.hpp tessera::runtime::IoExecutor
 class include/tessera/runtime/io_executor.hpp tessera::runtime::WorkerExecutor

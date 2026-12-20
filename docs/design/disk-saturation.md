@@ -1,6 +1,6 @@
 # Responsiveness under disk saturation
 
-Status: the I/O-lane, bounded-shutdown, cancellable-file-I/O, UI-thread-watchdog, off-thread image-decode, prefetch-on-reactivation, OS-priority-hint and I/O-health/back-pressure slices of [#1859](https://github.com/thnak/Tessera/issues/1859) are implemented; the remaining parts of the decision are listed in section 5. Normative record: [ADR-147](../../decisions/ADR-147-disk-saturation-io-lanes-and-bounded-shutdown.md), which amends [ADR-021](../../decisions/ADR-021-async-runtime.md) ("never block the UI thread"). Related: [`async.md`](async.md), [`storage-module.md`](storage-module.md), [`services/storage.md`](services/storage.md).
+Status: the I/O-lane, bounded-shutdown, cancellable-file-I/O, UI-thread-watchdog, off-thread image-decode, prefetch-on-reactivation, OS-priority-hint, I/O-health/back-pressure and host health-publication slices of [#1859](https://github.com/thnak/Tessera/issues/1859) are implemented; the remaining parts of the decision are listed in section 5. Normative record: [ADR-147](../../decisions/ADR-147-disk-saturation-io-lanes-and-bounded-shutdown.md), which amends [ADR-021](../../decisions/ADR-021-async-runtime.md) ("never block the UI thread"). Related: [`async.md`](async.md), [`storage-module.md`](storage-module.md), [`services/storage.md`](services/storage.md).
 
 ## 1. Problem
 
@@ -94,6 +94,19 @@ per lane, the pending count, the age of the oldest pending task and a congestion
   caller's completion runs exactly once (with the outcome of the write that carried or replaced its
   value, or `Busy`/`Cancelled` when the submission was refused), and the intermediate values are
   never written.
+- `runtime::IoBackPressurePolicy` ([`io_backpressure.hpp`](../../include/tessera/runtime/io_backpressure.hpp))
+  is the reusable decision a continuous writer consults before it writes. Normal posts; Elevated
+  coalesces an idempotent value beside the in-flight/hold value (latest-wins) instead of queueing a
+  second write; Saturated holds the newest value (`Defer`, or `Reject` when configured) and every
+  decision moves one of `posted`/`coalesced`/`deferred`/`rejected`, with `released` counting a held
+  value that later posted. `max_consecutive_deferrals` bounds a lane that never recovers. The policy
+  owns no queue, allocates nothing and is opt-in: a one-shot document write that never names it
+  behaves exactly as before.
+- The app host publishes health once per tick. `RuntimeLoop::set_io_health` takes the registry's
+  `IoHealthMetrics` and one borrowed executor; `tick()` publishes after its own completion/timer
+  drain. `WindowDevice` attaches the image stack's decode/prefetch pool when presentation is built
+  and detaches it before the pool dies, so the `io.<lane>.*` series reflects the group's real lane
+  without a second timer. The publication is a bounded set of relaxed stores and allocates nothing.
 
 ## 3. Bounded shutdown (implemented)
 
@@ -183,6 +196,8 @@ edge now warms them on a worker instead:
 | `appfw_storage_inflight_cancel_tests` | native chunk fallback: pre-cancelled read is refused before open, a write cancelled between chunks reports `Cancelled` and leaves a bounded partial temp, a read cancelled between chunks reports `Cancelled`, a live token reads the full payload; production workers: the blocking fake holds a `Storage::load` read and a `Storage::save` temp write until cancelled, the completion is `Cancelled` with the target unchanged and no temp file, and a `ManualClock` `cancel_after` deadline fires `Timeout` cancellation into the blocked read; a background read blocked inside the fake does not reject or starve an interactive save on the same executor |
 | `io_health_tests` | `ManualIoExecutor` + `ManualClock`: a lane moves Normal -> Elevated (1 s) -> Saturated (5 s) by age, is Saturated by count at its bound, and returns to Normal when it drains; the injected priority-hint fake sees one call per background worker and none on the interactive pool, and a refused hint is counted; a full `CompletionQueue` drops a completion, increments `io.background.completions_dropped` through `IoHealthMetrics`, and a continuous writer is refused at the bound with `io.background.rejected` and the Saturated gauge published |
 | `settings_coalescer_tests` | three saves with one write in flight collapse to two storage writes and the latest value is stored; every completion runs once; a refused submit completes as `Busy`, an already-cancelled token as `Cancelled`, both counted |
+| `runtime_loop` | its I/O-health case drives `ManualIoExecutor` + `ManualClock` behind a counting `IoTaskExecutor`: `tick()` publishes the hand-driven pending/oldest/congestion/background values exactly once per tick, a clock advance moves `oldest_ms`, detaching freezes publication, reattaching catches up, and the tick allocates nothing |
+| `io_health_backpressure` | `ManualIoExecutor` + `ManualClock`: Normal posts; Elevated coalesces only idempotent work and defers ordered work holding a value; Saturated defers (or rejects when configured) with a counter, its deferral cap refuses after the run, and a drained lane releases the held value; the background lane's saturation never refuses an interactive writer; a throwing body changes no decision |
 | `cache_line_tests` | each worker I/O lane keeps UI, worker and shared counters on separate sharing lines |
 | `ui_thread_watchdog_tests` | `ManualClock` ticks: one stalled tick emits exactly one report with the page-fault delta (770), major delta, stack frames and beat; healthy ticks and a continued slow tick stay silent; a healthy tick closes the episode; `TickScope` closes the heartbeat; a nested `TickScope` neither double-counts nor restarts the sample; a configured 0.25 s threshold splits healthy from stalled; invalid counters still report without claiming a delta; `capture_stack=false` skips capture; an invalid threshold falls back; the warning, `app.ui_thread.*` metrics and `ui_thread_stall` trace marker are emitted |
 | `app_window_watchdog` | the 0.5 s default on both option structs, a device option reaching the group watchdog, and each direct group pump counting exactly one heartbeat |
@@ -198,6 +213,7 @@ No test uses a wall clock for an assertion: the blocked tasks wait on latches/pr
 | Linux io_uring arm for cancellable file I/O; Android/Web notes; manual Windows throttled-disk check | open (POSIX bounded-chunk fallback and Win32 overlapped + `CancelIoEx` landed) | HAL platform TUs |
 | Async image decode in paint sinks (placeholder until decode completes) and async font loading in `TextStack` | image decode landed (`AsyncImageDecoder` + `ImageDecodeCache::lookup`/`store` + `ImagePaintConfig::async`, test `async_image_decode_tests`); async font loading open (a face must be ready for layout, so a placeholder-first swap would reflow content-sized text) | rendering/text sinks |
 | Prefetch on reactivation and early cache trim on memory pressure | prefetch landed (`ReactivationPrefetcher` + `prefetch_pages`, wired on the window resume edge for the image bundle blob and font buffers, test `reactivation_prefetch_tests`); early cache trim on pressure open | platform/runtime |
-| Host wiring of `IoHealthMetrics::publish()` (and an executor's `Stats`) into the app's per-tick diagnostics | surface and tests landed; the window device does not yet publish its own decode lane | app host |
+| Host wiring of `IoHealthMetrics::publish()` (and an executor's `Stats`) into the app's per-tick diagnostics | landed (`RuntimeLoop::set_io_health`, attached to the window device's image decode/prefetch pool, test `runtime_loop`) | app host |
+| Continuous-writer back-pressure adopted by concrete journals/recording writers | policy landed (`IoBackPressurePolicy`, test `io_health_backpressure`); each writer adopts it when its module lands (#1834) | appfw/media |
 
 The acceptance list in #1859 stays open until the fault-injection, watchdog, no-UI-font-read, no-UI-decode and manual throttled-disk checks pass.

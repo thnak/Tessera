@@ -1489,6 +1489,13 @@ tessera_add_test_executable(worker_io_executor_tests TEST worker_io_executor
     SOURCES worker_io_executor_tests.cpp
     LIBS tessera_runtime)
 
+# Issue #1859 / ADR-147 decision 5: continuous-writer back-pressure. ManualIoExecutor and
+# ManualClock make the Normal/Elevated/Saturated decisions and their counters deterministic.
+# The ctest name keeps it in the `io_health` family the issue's lane runs.
+tessera_add_test_executable(io_backpressure_tests TEST io_health_backpressure
+    SOURCES io_backpressure_tests.cpp
+    LIBS tessera_runtime)
+
 tessera_add_test_executable(task_tests TEST task
     SOURCES task_tests.cpp
     LIBS tessera_runtime)
