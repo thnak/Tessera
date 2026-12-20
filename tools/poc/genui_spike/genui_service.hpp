@@ -12,6 +12,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace tessera::genui_spike {
@@ -47,6 +48,9 @@ struct CallRecord {
     std::vector<eval::Value> args;
     bool allowed = false;
     std::string refusal; // why it was refused, empty when allowed
+    // The named denial (ADR-140 section 6, issue #1801): GENUI_SERVICE_UNREGISTERED,
+    // GENUI_SERVICE_DENIED or GENUI_SERVICE_BUDGET; empty when the call was allowed.
+    std::string refusal_code;
     std::optional<eval::Value> result;
     std::string error; // the service's error text when the call failed
 };

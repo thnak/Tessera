@@ -264,5 +264,12 @@ functions and #944's retained layers.
   parsed (`GENUI_COMPONENT_UNREGISTERED`/`GENUI_COMPONENT_DENIED`, no fallback); props convert once
   per update into `CompiledProps` value structs and callbacks re-enter the evaluator; tests
   `genui_spike_registry`; benchmark `genui_spike_bench registry` and note section 10.2.
-- [ ] Trust profiles and hosts — [#1801](https://github.com/thnak/Tessera/issues/1801).
+- [ ] Trust profiles and hosts — [#1801](https://github.com/thnak/Tessera/issues/1801). Trust
+  profiles landed (first slice): one fixed matrix in `genui_trust.*` (`policy_for`) read by compile,
+  the stylesheet preparer and the instance; untrusted is the registry allow list with no package
+  source, the strict budget ceiling and broker grants, trusted lowers package sources, follows the
+  app's network policy and uses services by manifest type; a host can narrow a budget but never
+  widen it, and service refusals carry `GENUI_SERVICE_*` codes; tests `genui_spike_trust`; note
+  `docs/design/genui-spike.md` section 10.3. The four hosts (GenUiHost, signed server widgets,
+  plugin slots, debug hot reload) remain.
 - [x] Evaluator benchmark and bytecode threshold — [#1802](https://github.com/thnak/Tessera/issues/1802): `Evaluator::Budget` contract (steps, value bytes, depth) on by default; `genui_eval_bench` on the five-fixture reference corpus; numbers and threshold in ADR-140 section 5 evidence; tests `ir_eval_budget`, `genui_spike_limits`.

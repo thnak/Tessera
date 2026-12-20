@@ -172,6 +172,11 @@ public:
     [[nodiscard]] const StageTimes& times() const noexcept {
         return times_;
     }
+    // The budget this instance actually runs under: the host's request tightened to the profile's
+    // ceiling (ADR-140 section 6). Never larger than the unit's profile allows.
+    [[nodiscard]] const SandboxLimits& limits() const noexcept {
+        return options_.limits;
+    }
     [[nodiscard]] const std::shared_ptr<const CompiledUnit>& unit() const noexcept {
         return unit_;
     }

@@ -453,6 +453,39 @@ ADR-140 section 4, implemented on the spike's host path (`genui_spike_registry_t
   build and layout costs are unchanged, as they must be, because both paths produce the same
   scene.
 
+### 10.3 Trust profiles (#1801)
+
+ADR-140 section 6, implemented as one fixed table (`genui_trust.*`, `genui_spike_trust_tests`).
+`policy_for(TrustProfile)` is the only place a capability is decided: compile, the stylesheet
+preparer and the instance read that row instead of asking "is this untrusted?" themselves, so the
+matrix below and the code cannot drift.
+
+| Capability | Untrusted (model output, plugins) | Trusted (the app's own TSX) |
+|---|---|---|
+| Network, URLs | denied unless the host grants the call; external URL attributes are `GENUI_URL_DENIED` | the app's network policy; this host resolves no external URL, so the same named denial |
+| Imports | registry allow list; no package source is parsed (`package_files == 0`) | the staged package sources are parsed and lowered |
+| Registry components | allow list, narrowable by `Policy::components`; `GENUI_COMPONENT_UNREGISTERED` / `GENUI_COMPONENT_DENIED`, no fallback | every registered component and the unit's own |
+| Run-time CSS | scoped and attached at an isolation boundary; no `@import`, no external `url()` | scoped; no `@import` or external `url()` because the host resolves neither |
+| Service calls | broker with per-method grants; a missing grant is `GENUI_SERVICE_DENIED` | the app's services by manifest type (`ServiceAccess::ManifestDirect`) |
+| Budgets | strict (`strict_limits()`) | loose (`loose_limits()`: 4x the size and count caps plus a finite 5 s stage deadline), still bounded |
+
+- **Fixed at load, never widened.** `CompileOptions::profile` is stored on the immutable
+  `CompiledUnit`; the instance reads it and there is no setter. The budget is clamped twice:
+  `compile()` tightens the host's `limits` to `policy_for(profile).limits` and stores the result,
+  and `Instance` clamps its `Options::limits` to the profile ceiling at construction. A host that
+  passes an 8 MiB source cap to an untrusted unit still gets `GENUI_LIMIT_SOURCE_BYTES` at 64 KiB;
+  an untrusted instance asked for a million scene nodes still stops at 2,048. `tighten()` treats 0
+  as "no cap" on a field, so a host can raise a cap only up to its profile's ceiling.
+- **Named denials.** The service broker records `GENUI_SERVICE_UNREGISTERED`,
+  `GENUI_SERVICE_DENIED` and `GENUI_SERVICE_BUDGET` in `CallRecord::refusal_code` alongside the
+  prose; stylesheet and URL refusals keep `GENUI_CSS_IMPORT_DENIED`, `GENUI_CSS_URL_DENIED` and
+  `GENUI_URL_DENIED`, with the profile or app policy named in the detail.
+- **What remains.** Section 7's four hosts: `GenUiHost` over the sandbox lifetime, server widgets
+  with signature verification and the compiled placeholder, plugins contributing into ADR-082
+  slots, and debug-build hot reload. The fuzz target on the sandbox entry point (libFuzzer,
+  clang-only, gated like the existing `tests/fuzz` target) also remains; the cache key is already
+  SHA-256 over the source graph (section 10.1).
+
 ## 11. Decisions the spike made (for the owner)
 
 - **Where the walk lives.** The sandbox has its own demand-driven import walk instead of extending

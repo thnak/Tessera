@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "genui_instance.hpp"
+#include "genui_trust.hpp"
 #include "tessera/ui/automation/scene_snapshot.hpp"
 #include "tessera/ui/automation/snapshot_json.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
@@ -144,6 +145,9 @@ Instance::Instance(std::shared_ptr<const CompiledUnit> unit, std::shared_ptr<con
     : unit_(std::move(unit)),
       style_(std::move(style)),
       options_(std::move(options)) {
+    // ADR-140 section 6: the profile is already fixed on the unit; the instance clamps the host's
+    // budget to that profile's ceiling, so a run-time caller cannot widen it.
+    options_.limits = tighten(options_.limits, policy_for(unit_->profile).limits);
     eval::Evaluator::Budget budget;
     budget.max_value_bytes = options_.limits.max_value_bytes;
     budget.max_steps = options_.limits.max_handler_steps;
@@ -223,7 +227,7 @@ std::optional<Diagnostic> Instance::build() {
     metrics.width = style_->width();
     metrics.height = style_->height();
     ui::layout::LayoutSettle settle;
-    const bool boundary = unit_->profile == TrustProfile::Untrusted;
+    const bool boundary = policy_for(unit_->profile).css_boundary;
     SettleRound round{next.get(), &style_->sheet(), &engine, &metrics,
                       &settle,    unit_sheet_,      boundary};
     settle.set_relayout(&relayout_round, &round);

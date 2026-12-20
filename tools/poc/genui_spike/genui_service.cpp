@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "genui_service.hpp"
+#include "genui_trust.hpp"
 
 #include <utility>
 
@@ -43,11 +44,20 @@ ServiceBroker::invoke(Instance& instance, const std::string& target, const std::
     record.args = args;
     HostService* service = service_for(instance.component(), target, record.service);
     const auto granted = grant_.methods.find(record.service);
+    // ADR-140 section 6: the unit's fixed profile decides how the call is authorized, so a host
+    // cannot widen a unit by constructing the broker differently. Untrusted requires a per-method
+    // grant (BrokerGrants); trusted uses the app's services by manifest type (ManifestDirect), so
+    // the front end's type check is the authorization and the grant carries only the frame budget.
+    const ServiceAccess access = policy_for(instance.unit()->profile).services;
     if (service == nullptr) {
+        record.refusal_code = "GENUI_SERVICE_UNREGISTERED";
         record.refusal = "no service is registered for " + target;
-    } else if (granted == grant_.methods.end() || !granted->second.contains(method)) {
+    } else if (access == ServiceAccess::BrokerGrants &&
+               (granted == grant_.methods.end() || !granted->second.contains(method))) {
+        record.refusal_code = "GENUI_SERVICE_DENIED";
         record.refusal = "method " + method + " is not granted";
     } else if (++calls_this_frame_ > grant_.max_calls_per_frame) {
+        record.refusal_code = "GENUI_SERVICE_BUDGET";
         record.refusal = "the per-frame call budget is spent";
     } else {
         record.allowed = true;

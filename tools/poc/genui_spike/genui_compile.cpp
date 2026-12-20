@@ -3,6 +3,7 @@
 #include "genui_compile.hpp"
 #include "genui_css.hpp"
 #include "genui_policy.hpp"
+#include "genui_trust.hpp"
 #include "tessera/compiler/ids/assign_identity.hpp"
 #include "tessera/compiler/jsx/hook_expansion.hpp"
 #include "tessera/compiler/jsx/parser.hpp"
@@ -75,14 +76,17 @@ struct Unit {
 
 class Walk {
 public:
-    Walk(const PackageSources& package, const CompileOptions& options, StageTimes& times)
+    Walk(const PackageSources& package, const CompileOptions& options, const SandboxLimits& limits,
+         StageTimes& times)
         : package_(package),
           options_(options),
+          policy_(policy_for(options.profile)),
+          limits_(limits),
           times_(times) {
-        limits_.max_file_bytes = options.limits.max_source_bytes;
-        limits_.max_tokens = options.limits.max_tokens;
-        limits_.max_nesting_depth = options.limits.max_nesting_depth;
-        limits_.max_components = options.limits.max_components;
+        jsx_limits_.max_file_bytes = limits_.max_source_bytes;
+        jsx_limits_.max_tokens = limits_.max_tokens;
+        jsx_limits_.max_nesting_depth = limits_.max_nesting_depth;
+        jsx_limits_.max_components = limits_.max_components;
     }
 
     bool run(std::string_view source) {
@@ -137,7 +141,7 @@ private:
             // ADR-140 section 4/6: the build-generated registry is the untrusted profile's allow
             // list. A component neither registered nor declared by the unit is a named error, never
             // a fallback to lowering the package source.
-            if (options_.profile == TrustProfile::Untrusted) {
+            if (policy_.registry_allow_list) {
                 for (const jsx::ImportName& name : item.names) {
                     if (name.type_only) {
                         continue;
@@ -196,7 +200,7 @@ private:
         if (!is_package) {
             // The graph bound applies to the host-resolved units only. Package sources are staged
             // by the host under their own budget and are parsed as package files.
-            const SandboxLimits& sandbox = options_.limits;
+            const SandboxLimits& sandbox = limits_;
             if (sandbox.max_unit_files != 0 && ++unit_files_ > sandbox.max_unit_files) {
                 fail(diag("GENUI_LIMIT_GRAPH_FILES", "limits",
                           std::to_string(unit_files_) + " unit sources exceed the " +
@@ -223,7 +227,7 @@ private:
             ++times_.package_files;
             times_.package_bytes += text.size();
         }
-        const jsx::Limits limits = is_package ? jsx::Limits{} : limits_;
+        const jsx::Limits limits = is_package ? jsx::Limits{} : jsx_limits_;
 
         std::uint64_t t0 = now_of(options_.clock);
         unit->parsed = jsx::parse_module(text, limits);
@@ -286,7 +290,7 @@ private:
             // ADR-140 section 4: under the untrusted profile a package component comes from the
             // build-generated registry, never from its TSX. Skipping the walk here is what keeps
             // `times_.package_files` zero and the package sources out of the lowering input.
-            if (options_.profile == TrustProfile::Untrusted && is_package_specifier(edge.source)) {
+            if (!policy_.package_sources && is_package_specifier(edge.source)) {
                 continue;
             }
             std::string key;
@@ -330,8 +334,12 @@ private:
 
     const PackageSources& package_;
     const CompileOptions& options_;
+    // The profile row this compile runs under, and the budget after the profile ceiling clamps the
+    // host's request (ADR-140 section 6). Both are fixed for the whole walk.
+    TrustPolicy policy_;
+    SandboxLimits limits_;
     StageTimes& times_;
-    jsx::Limits limits_;
+    jsx::Limits jsx_limits_;
     std::map<std::string, Unit*> by_path_;
     std::vector<std::unique_ptr<Unit>> units_;
     // ADR-140 section 3.4: the recursion stack that turns a revisit into a cycle diagnostic, and
@@ -347,18 +355,22 @@ private:
 
 std::expected<std::shared_ptr<const CompiledUnit>, Diagnostic>
 compile(std::string_view source, const PackageSources& package, const CompileOptions& options) {
-    if (source.size() > options.limits.max_source_bytes) {
+    // ADR-140 section 6: the profile is chosen here and clamped here. `limits` is the host's
+    // request tightened to the profile ceiling, so an untrusted host cannot widen the budgets by
+    // passing larger numbers, and the effective budget rides on the immutable compiled unit.
+    const TrustPolicy policy = policy_for(options.profile);
+    const SandboxLimits limits = tighten(options.limits, policy.limits);
+    if (source.size() > limits.max_source_bytes) {
         return std::unexpected(diag("GENUI_LIMIT_SOURCE_BYTES", "limits",
                                     std::to_string(source.size()) + " bytes exceed the " +
-                                        std::to_string(options.limits.max_source_bytes) +
-                                        " byte limit"));
+                                        std::to_string(limits.max_source_bytes) + " byte limit"));
     }
     auto unit = std::make_shared<CompiledUnit>();
     unit->source_bytes = source.size();
     unit->profile = options.profile;
+    unit->limits = limits;
     if (!options.stylesheet.empty()) {
-        auto prepared =
-            prepare_unit_stylesheet(options.stylesheet, options.limits, options.profile);
+        auto prepared = prepare_unit_stylesheet(options.stylesheet, limits, options.profile);
         if (!prepared) {
             return std::unexpected(std::move(prepared.error()));
         }
@@ -367,15 +379,15 @@ compile(std::string_view source, const PackageSources& package, const CompileOpt
     StageTimes& times = unit->times;
     const std::uint64_t started = now_of(options.clock);
     const auto over_time = [&](std::string_view stage) -> std::optional<Diagnostic> {
-        if (options.clock && options.limits.max_stage_ns != 0 &&
-            now_of(options.clock) - started > options.limits.max_stage_ns) {
+        if (options.clock && limits.max_stage_ns != 0 &&
+            now_of(options.clock) - started > limits.max_stage_ns) {
             return diag("GENUI_LIMIT_TIME", std::string(stage),
                         "the compile exceeded its time limit");
         }
         return std::nullopt;
     };
 
-    Walk walk(package, options, times);
+    Walk walk(package, options, limits, times);
     if (!walk.run(source)) {
         return std::unexpected(
             walk.error().value_or(diag("GENUI_PARSE", "parse", "unknown failure")));
@@ -421,8 +433,15 @@ compile(std::string_view source, const PackageSources& package, const CompileOpt
             continue;
         }
         if (auto url = external_url_in(component.root)) {
-            return std::unexpected(diag("GENUI_URL_DENIED", "policy",
-                                        "an external URL attribute is not allowed: " + *url));
+            // ADR-140 section 6: an untrusted unit reaches no origin without a grant; a trusted
+            // unit follows the app's network policy, and this host's policy resolves no external
+            // URL.
+            return std::unexpected(
+                diag("GENUI_URL_DENIED", "policy",
+                     "an external URL attribute is not allowed: " + *url +
+                         (policy.network == NetworkAccess::Denied
+                              ? " (untrusted profile: no network URLs without a grant)"
+                              : " (the app's network policy denies external URL attributes)")));
         }
     }
 

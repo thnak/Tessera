@@ -119,6 +119,10 @@ struct CompiledUnit {
     // carried no CSS. Prepared once here, never reparsed per instance.
     std::shared_ptr<const ui::style::PreparedStyleSheet> stylesheet;
     TrustProfile profile = TrustProfile::Untrusted;
+    // The budget this compile actually ran under: the host's request tightened to the profile's
+    // ceiling (ADR-140 section 6). The instance clamps its own limits against the profile, never
+    // above this.
+    SandboxLimits limits;
 
     [[nodiscard]] const compiler::ir::Component& selected() const {
         return module.components[component];

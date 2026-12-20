@@ -17,7 +17,8 @@ add_library(tessera_genui_spike STATIC
     genui_policy.cpp
     genui_registry.cpp
     genui_service.cpp
-    genui_sources.cpp)
+    genui_sources.cpp
+    genui_trust.cpp)
 target_include_directories(tessera_genui_spike PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(tessera_genui_spike PUBLIC
     TESSERA_GENUI_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
@@ -57,7 +58,7 @@ add_executable(genui_size_full size/size_full.cpp)
 target_link_libraries(genui_size_full PRIVATE tessera_genui_spike tessera_layout tessera_scene
     tessera_automation_scene)
 
-foreach (_name IN ITEMS genui_spike genui_spike_corpus genui_spike_limits genui_spike_coverage genui_spike_gaps genui_spike_service genui_spike_effects genui_spike_css genui_spike_registry)
+foreach (_name IN ITEMS genui_spike genui_spike_corpus genui_spike_limits genui_spike_coverage genui_spike_gaps genui_spike_service genui_spike_effects genui_spike_css genui_spike_registry genui_spike_trust)
     add_executable(${_name}_tests ${PROJECT_SOURCE_DIR}/tests/unit/${_name}_tests.cpp)
     target_link_libraries(${_name}_tests PRIVATE tessera_genui_spike)
     add_test(NAME ${_name} COMMAND ${_name}_tests)
