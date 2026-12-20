@@ -47,6 +47,11 @@ const pageName = argument('--page', 'form');
 // `gallery --click ... --advance-ms` captures.
 const clickSpec = argument('--click', null);
 const advanceMs = Number(argument('--advance-ms', '0'));
+// The instrument page reads the material layer (#1885), a separate theme asset with the same ids
+// and core tokens plus the proposed --mat-* recipes. Every other page reads the core asset.
+const themeFile =
+  pageName === 'instrument' ? 'packages/tessera-ui/themes/instrument-material.theme.json'
+                            : 'packages/tessera-ui/themes/instrument.theme.json';
 
 let chromium;
 try {
@@ -56,7 +61,7 @@ try {
   process.exit(2);
 }
 
-const theme = JSON.parse(await readFile(join(root, 'packages/tessera-ui/themes/instrument.theme.json'), 'utf8'));
+const theme = JSON.parse(await readFile(join(root, themeFile), 'utf8'));
 const tokens = theme.themes[themeName];
 if (!tokens) {
   console.error(`unknown theme ${themeName}`);
@@ -73,7 +78,19 @@ const fontFaces = [
 ]
   .map(([weight, name]) => `@font-face { font-family: "ParityPlex"; font-weight: ${weight}; src: url("${fontFile(name)}"); }\n`)
   .join('');
+// The material layer names its families directly (`--mat-font-display: "IBM Plex Sans"`, the micro
+// family "IBM Plex Mono"). The engine is handed the pack's Plex Sans faces and paints every run with
+// one of them, so the twin declares those names over the same files: 600 selects the SemiBold face,
+// and the mono family falls back to the Regular face on both sides (no Plex Mono ships).
+const materialFaces =
+  [[400, 'IBMPlexSans-Regular'], [600, 'IBMPlexSans-SemiBold'], [700, 'IBMPlexSans-Bold']]
+    .map(([weight, name]) =>
+      `@font-face { font-family: "IBM Plex Sans"; font-weight: ${weight}; src: url("${fontFile(name)}"); }\n`,
+    )
+    .join('') +
+  `@font-face { font-family: "IBM Plex Mono"; font-weight: 400; src: url("${fontFile('IBMPlexSans-Regular')}"); }\n`;
 const tokenCss =
+  materialFaces +
   fontFaces +
   `:root {\n${Object.entries(tokens).map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n  --font-sans: "ParityPlex", sans-serif;\n}\n` +
   `html, body { background: ${tokens['--window-background']}; color: ${tokens['--window-foreground']}; font-family: "ParityPlex", sans-serif; }\n`;

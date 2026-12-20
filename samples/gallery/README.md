@@ -4,6 +4,16 @@ The component gallery and the native parity page (`--page form` paints `FormPage
 It has several screens (`Gallery`, `DashPage`, `FormPage`, `SafeAreaPage`, `SwatchPage`: every colour token of a theme, painted with the bundled Plex font pack; `ListsPage`: the `ul`/`ol` markers and inline `sub`/`sup`/`small`; `TablesPage`: the `table` tags with spans, collapsed borders and fixed layout; `TagsPage`: `input` checkbox/radio/range, `progress`, `meter` and `details` written as lowercase tags; `DialogPage` (`--page dialog`): the `<dialog>` tag lowered onto the library `Dialog`, opened by a View trigger (`gallery_dialog_runtime`, `dialog_<theme>` goldens); `WidgetsPage`: horizontal and vertical Tabs, IconButton, Link, Chip (one removable), warning/danger/success Banners and EmptyState; `InputsPage`: TextField, TextAreaField and List; `DataGridPage` (`--page datagrid`): the DataGrid parts (a paged sortable grid with selection and resize, a compact VirtualList grid, the empty and loading grids; `gallery_datagrid_runtime`), `WaveCPage` (`--page wavec`): Dialog, AlertDialog, Popover, Tooltip, Menu, Select, ComboBox, Toast, Calendar and DatePicker, which open on the window's overlay host), so it deliberately has no `tessera.json`: a project names one entry, and without one the Studio offers the screens as a choice
 and copies `packages/tessera-ui/Button.tsx` next to them the way `CMakeLists.txt` does for the native build.
 
+`InstrumentPage` (`--page instrument`, #1885) ports the Controls screen of
+`tools/reference/instrument-mock` on top of the material layer: `instrument-material.theme.json` is a
+separate theme asset with the same ids and core tokens as `instrument.theme.json` plus the mock's
+proposed `--mat-*` recipes (so Instrument core keeps its flat look, #1152), and the sheet pair
+`material.css` (the raised/plate/recess/well/engrave/inverse recipes) and `instrument.css` (the page,
+panel, key and matrix styles, scoped to `.ip-page`) paint it. The first slice covers the page header,
+panel 01 (Button) and panel 05 (Type); the remaining panels and the material gaps are tracked in
+#1885. Its goldens are `instrument_light`, `instrument_dark` and `instrument_high_contrast`, and the
+Chrome twin is `tools/parity/instrument.html` (`python -B scripts/ci/parity_gate.py --page instrument`).
+
 On the web (issue #1023) the same pages are the `gallery_web` target of the `wasm-webgpu` preset: `web_main.cpp` runs
 them on the web app driver, and the page, theme and density come from the URL query
 (`?page=form&theme=instrument-dark`). See [web-target.md](../../docs/design/web-target.md).

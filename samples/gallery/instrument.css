@@ -1,0 +1,248 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Instrument Controls screen (#1885), ported from tools/reference/instrument-mock/src: the page
+   shell (screens/page.css), the Panel plate + engraved head (components/panel.css), the Controls
+   matrix and type scale (screens/controls.css) and the tactile key on top of the library
+   packages/tessera-ui/button.css (components/button-extra.css). Class names are the mock's parts, so
+   tools/parity/instrument.html can carry the same structure element for element.
+
+   The page is app CSS and therefore unlayered; the library sheet is loaded into `@layer tessera-ui`
+   by `gallery::make_sheet`, so these rules outrank it regardless of specificity (ADR-048). The
+   gallery composes every page's sheet into one sheet, so the Button and Panel rules are scoped under
+   `.ip-page`: they must not restyle a library Button on another page. */
+
+.ip-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 1200px;
+  padding: var(--space-6);
+  background: linear-gradient(180deg, var(--mat-chassis-a), var(--mat-chassis-b));
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.ip-header {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.ip-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* The mock's own 26/32 display: it predates the theme's `--font-size-display` (32px). */
+.ip-title {
+  font-size: 26px;
+  line-height: 32px;
+}
+
+.ip-subtitle {
+  color: var(--on-surface-muted);
+}
+
+/* Panel: a plate with the engraved section head. */
+.ip-page .tpanel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ip-page .tpanel-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: var(--space-3) var(--space-4) 0px;
+}
+
+.ip-page .tpanel-title {
+  flex-shrink: 0;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  color: var(--on-surface);
+}
+
+.ip-page .tpanel-rule {
+  min-width: var(--space-4);
+}
+
+.ip-page .tpanel-meta {
+  flex-shrink: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ip-page .tpanel-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  min-width: 0;
+}
+
+/* Button matrix: one row per variant, one cell per forced state. */
+.ip-page .matrix {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: var(--space-2);
+}
+
+.ip-page .matrix-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ip-page .matrix-head,
+.ip-page .matrix-name,
+.ip-page .matrix-cell {
+  flex: 0 0 100px;
+}
+
+.ip-page .matrix-head {
+  font-family: var(--mat-font-micro);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--on-surface-muted);
+}
+
+.ip-page .matrix-name {
+  font-size: var(--font-size-label);
+  color: var(--on-surface-muted);
+}
+
+.ip-page .matrix-cell {
+  display: flex;
+  flex-direction: row;
+}
+
+.ip-page .type-display {
+  font-size: 26px;
+  line-height: 32px;
+}
+
+.ip-page .type-title {
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+}
+
+.ip-page .row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ip-page .mono {
+  font-family: var(--mat-font-micro);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The tactile key on top of button.css. Each variant sets a gradient pair and a shadow recipe;
+   hover lifts the key, press sinks it, disabled flattens it to a solid tray. The `.ip-page` ancestor
+   also keeps the override off the other gallery pages, and the doubled `.tbtn.tbtn` keeps beating
+   button.css even for a consumer that loads this sheet before the library layer. */
+.ip-page .tbtn.tbtn {
+  --btn-a: var(--mat-raised-a);
+  --btn-b: var(--mat-raised-b);
+  --btn-shadow: var(--mat-raised-shadow);
+  --btn-shadow-hover: var(--mat-raised-shadow-hover);
+  margin: 0;
+  flex-shrink: 0;
+  gap: var(--space-2);
+  white-space: nowrap;
+  min-height: 36px;
+  padding: 0px var(--space-4);
+  border: var(--mat-edge-width) solid var(--mat-edge);
+  border-radius: var(--mat-radius-key);
+  background: linear-gradient(180deg, var(--btn-a), var(--btn-b));
+  box-shadow: var(--btn-shadow);
+  color: var(--on-surface);
+  opacity: 1;
+  font-weight: var(--mat-display-weight);
+}
+
+.ip-page .tbtn.tbtn-primary {
+  --btn-a: var(--mat-accent-a);
+  --btn-b: var(--mat-accent-b);
+  color: var(--on-accent);
+}
+
+.ip-page .tbtn.tbtn-danger {
+  --btn-a: var(--mat-danger-a);
+  --btn-b: var(--mat-danger-b);
+  color: var(--on-danger);
+}
+
+/* The dark pill of the reference ("snapshot" key). */
+.ip-page .tbtn.tbtn-dark {
+  --btn-a: var(--mat-dark-key-a);
+  --btn-b: var(--mat-dark-key-b);
+  color: var(--mat-on-inverse);
+  border-radius: var(--mat-radius-pill);
+}
+
+/* Ghost: flush with the surface until touched. */
+.ip-page .tbtn.tbtn-ghost {
+  --btn-a: transparent;
+  --btn-b: transparent;
+  --btn-shadow: none;
+}
+
+.ip-page .tbtn.tbtn:hover,
+.ip-page .tbtn.tbtn.is-hover {
+  box-shadow: var(--btn-shadow-hover);
+  opacity: 1;
+}
+
+.ip-page .tbtn.tbtn-ghost:hover,
+.ip-page .tbtn.tbtn-ghost.is-hover {
+  --btn-a: var(--mat-raised-a);
+  --btn-b: var(--mat-raised-b);
+}
+
+.ip-page .tbtn.tbtn:active,
+.ip-page .tbtn.tbtn.is-active {
+  box-shadow: var(--mat-pressed-shadow);
+  transform: translateY(var(--mat-press-depth));
+  opacity: 1;
+}
+
+.ip-page .tbtn.tbtn.is-focus {
+  outline: 2px solid var(--mat-focus-ring);
+  outline-offset: 2px;
+}
+
+.ip-page .tbtn.tbtn-disabled {
+  --btn-a: var(--mat-level-3);
+  --btn-b: var(--mat-level-3);
+  --btn-shadow: none;
+  color: var(--on-surface-muted);
+  opacity: 1;
+  pointer-events: none;
+  /* tessera-gap: dashed-box-border (the style parses, but box borders always paint solid, so the
+     disabled key loses the dashed edge that distinguishes it from a flat tray) */
+  border: 1px dashed var(--border-strong);
+}

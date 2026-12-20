@@ -19,9 +19,15 @@ Link, Chip, Banner and EmptyState sheets, `--width 640 --height 760`, #240, #107
 (`IconsPage.tsx`, the Icon sheet, `--width 480 --height 280`, the page's gate default since #986).
 `form` (`FormPage.tsx`, `form.module.css`, light theme)
 uses a CSS module and `--emit-module-css` first.
+`instrument` (`InstrumentPage.tsx`, #1885) paints the material layer: `material.css` and
+`instrument.css` over the separate `instrument-material.theme.json`, which `chrome_parity.mjs` loads
+for `--page instrument` (the core asset for every other page). Its first slice is the Controls page
+header, the Button matrix and the type scale, at `--width 1280 --height 900`; the CSS is the mock's,
+so a difference is renderer or engine support, not the design.
 
 Both read the same files: `packages/tessera-ui/button.css`, `samples/gallery/form.module.css`, the theme
-tokens of `instrument.theme.json` (written into the page as `:root` variables) and the fonts
+tokens of `instrument.theme.json` (written into the page as `:root` variables; `--page instrument`
+instead reads `instrument-material.theme.json`, its core tokens plus the `--mat-*` layer) and the fonts
 `packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-{Regular,SemiBold,Bold}.ttf` (Plex Sans from the font pack, #970;
 `parity_gate.py` passes all three to the gallery with repeated `--font`, the engine picks one per run by the weight
 the file declares, and `chrome_parity.mjs` declares them as 400, 600 and 700, #973). A difference is therefore a difference in how the two
@@ -37,6 +43,7 @@ One command answers pass or fail (issue #529):
 ```bash
 python -B scripts/ci/parity_gate.py --page form
 python -B scripts/ci/parity_gate.py --page icons
+python -B scripts/ci/parity_gate.py --page instrument
 ```
 
 It exits 0 when `structure_diff_pct` is within the threshold (0.5 % by default, the form being at
@@ -135,6 +142,7 @@ These are not bugs; a markup author who writes for both has to know them.
 | The frame that applied a change painted the destination, then jumped back to the start | `FramePipeline::sample_started_animations` paints the first value in that frame |
 | Fading in from `transparent` passed through dark grey | colour interpolation is premultiplied (CSS Color 4) |
 | Text in a single-line `TextInput` sat at the top of the field | `paint_text.cpp` centres the line in the content box ([text-editing-v1.md](../specs/text-editing-v1.md)) |
+| A gradient on a transformed box disappeared entirely: the quad was pushed through the node's frame, but its rounded clip stayed at the frame-local origin and the shader clipped the whole quad away | `paint_gradient` now maps the clip through the frame with `device_clip`, exactly as overflow clips are; a frame that cannot represent a rounded rect falls back to an unrounded clip rather than blanking the gradient. Found by the Instrument Controls page (#1885); regression in `tests/unit/background_layers_tests.cpp` |
 
 ## 6. Known limits
 
@@ -143,9 +151,13 @@ These are not bugs; a markup author who writes for both has to know them.
   value, where Chrome fades it). The segment's base fill is `transparent` again, so the fade-in is compared
   from a transparent base; the shadow behind it is clipped to outside the border box (issue #461).
 
-- `background-image: linear-gradient(...)` from a stylesheet paints nothing: `PaintData::gradient` exists but no
-  style property feeds it ([stylesheet-v1.md](../specs/stylesheet-v1.md) lists gradients as a V1 non-goal). The
-  dashboard therefore uses a solid hero; a gradient there is the clearest visible gap against Chrome.
+- `background-image: linear-gradient(...)` and the several-layer list paint (#613, #614); the
+  `instrument` page above is the first parity case that relies on both. The engine paints a gradient
+  under a transform by mapping its rounded clip through the node's frame; a rotation or skew that a
+  rounded rect cannot represent falls back to square corners.
+- Box `border-style: dashed`/`dotted` parses but paints as a solid strip (`paint_borders` emits the
+  four edge rectangles without a dash pattern). The Instrument Controls disabled key loses its
+  dashed edge; it is tagged `tessera-gap: dashed-box-border` in `samples/gallery/instrument.css`.
 - A border with different widths or colours per side is not one ring and keeps the square edge strips
   on a rounded box.
 - Measured with Plex on lavapipe against Chromium (#973, `parity_gate.py`, 640x720): the form is at
@@ -154,8 +166,13 @@ These are not bugs; a markup author who writes for both has to know them.
   `border-box` (the form's `height: 36px` stayed 36 px) while Chrome's text inputs are `content-box` (36 + 2 border =
   38 px), shifting every row below. Fixed in the UA sheet: the form is now at 0.09 (`differing_pixels_pct` 3.51). The gallery goldens now render with Plex
   Sans Regular too (the default `TESSERA_GALLERY_FONT`).
-- The engine loads one face per weight (repeat `--font`, #973) and neither side synthesizes bold, but the
-  form and dashboard twins set no `font-weight` yet, so no bold run is compared until a page uses one. The form runs in the light theme and the dashboard in the dark one, both at
-  device scale 1; high contrast, RTL and scale 2 need their own runs.
+- The Instrument Controls page (`--page instrument`, 1280x900, light theme) measures
+  `structure_diff_pct` 0.20 and `differing_pixels_pct` 2.78 after the transform-gradient fix; it was
+  0.53 before. The residual is text rasterization plus the solid-for-dashed disabled edge above.
+- The engine loads one face per weight (repeat `--font`, #973) and neither side synthesizes bold. The
+  instrument page is the first case with a 600 run: both sides select the pack's SemiBold face. The
+  form and dashboard set no `font-weight`, so they compare no bold run. The form runs in the light
+  theme and the dashboard in the dark one, both at device scale 1; high contrast, RTL and scale 2
+  need their own runs.
 - The engine's element boxes are not exported, so layout is compared through the overlay, not as
   numbers.

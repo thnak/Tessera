@@ -238,7 +238,7 @@ void emit_gradient_layer(const style::BackgroundLayer& layer, const rhi::Rect& t
 }
 
 void paint_gradient(const Node& node, const style::ComputedStyle& style, const rhi::Rect& rect,
-                    float opacity, PaintSink& sink, PaintStats& stats,
+                    const Frame& frame, float opacity, PaintSink& sink, PaintStats& stats,
                     BackgroundLayerCache* const cache) {
     if (opacity <= 0.0f || rect.width <= 0.0f || rect.height <= 0.0f) {
         return;
@@ -249,7 +249,22 @@ void paint_gradient(const Node& node, const style::ComputedStyle& style, const r
     if (list == nullptr || list->empty()) {
         return;
     }
-    const RoundedClip clip = corner_clip(style, rect);
+    RoundedClip clip = corner_clip(style, rect);
+    if (frame.active) {
+        // The quad is emitted in the node's local frame and transformed by the sink; the shader
+        // tests a clip at gl_FragCoord, so the clip has to be mapped into device space too.
+        if (const std::optional<RoundedClip> mapped = device_clip(clip, frame);
+            mapped.has_value()) {
+            clip = *mapped;
+        } else {
+            // A rotation or skew cannot stay a rounded rect; an unrounded clip paints the gradient
+            // with square corners instead of dropping it (the overflow clip's conservative rule).
+            clip.top_left = 0.0f;
+            clip.top_right = 0.0f;
+            clip.bottom_right = 0.0f;
+            clip.bottom_left = 0.0f;
+        }
+    }
     const BackgroundGeometry geometry = resolve_background_geometry(style);
     if (is_initial_background_geometry(geometry)) {
         emit_background_layers(*list, rect, clip, opacity, sink, stats);

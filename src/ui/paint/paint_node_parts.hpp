@@ -15,8 +15,9 @@ void paint_backdrop(const style::ComputedStyle& style, const rhi::Rect& rect, fl
                     const PaintContext& context, PaintSink& sink, PaintStats& stats);
 
 void paint_box_and_border(const Node& node, const style::ComputedStyle& style,
-                          const rhi::Rect& rect, float opacity, const rhi::Color& current,
-                          float device_scale, PaintSink& sink, PaintStats& stats,
-                          bool reduce_effects, BackgroundLayerCache* layer_cache);
+                          const rhi::Rect& rect, const Frame& frame, float opacity,
+                          const rhi::Color& current, float device_scale, PaintSink& sink,
+                          PaintStats& stats, bool reduce_effects,
+                          BackgroundLayerCache* layer_cache);
 
 } // namespace tessera::ui::paint::detail

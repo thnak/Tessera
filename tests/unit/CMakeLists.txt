@@ -1826,7 +1826,8 @@ tessera_add_test_executable(instrument_theme_tests TEST instrument_theme
     SOURCES instrument_theme_tests.cpp
     LIBS tessera_style_theme
     DEFS
-        TESSERA_INSTRUMENT_THEME="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument.theme.json")
+        TESSERA_INSTRUMENT_THEME="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument.theme.json"
+        TESSERA_INSTRUMENT_MATERIAL_THEME="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument-material.theme.json")
 
 # The bundled font pack (issue #280): manifest, pinned hashes, the themes' pack pin, and the
 # recorded tabular-number gap.

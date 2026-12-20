@@ -274,7 +274,10 @@ file in Problems until it parses again (#1192).
 - A tactile (material) look is not an Instrument token set: ADR-064 made Instrument the flat demo theme and
   the tactile mock an optional second theme, so gradient pairs, raised and recessed shadow recipes, lip
   highlights and the app-shell part tokens wait for that theme (issue #618 item 1) and for engine support
-  for several background layers (#614).
+  for several background layers (#614). A demonstration port now exists as a separate asset,
+  `packages/tessera-ui/themes/instrument-material.theme.json` (#1885): the same ids and core token
+  values plus the mock's proposed `--mat-*` layer, loaded only by the gallery's `instrument` page. It
+  is a measured demo, not Instrument core, and the direction call still belongs to #618.
 - The high-contrast variant is light-on-white only. A dark high-contrast variant is a new
   `ThemeVariantSpec`, which the API already accepts; whether the design wants one is a design
   decision, not an implementation one.

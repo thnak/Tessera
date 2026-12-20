@@ -31,7 +31,12 @@ struct Resources {
     tessera::ui::style::PreparedStyleSheet lists_sheet;
     tessera::ui::style::PreparedStyleSheet tables_sheet;
     tessera::ui::style::PreparedStyleSheet settings_sheet;
+    // The Instrument material layer (#1885): a separate theme asset so Instrument core stays flat
+    // (#1152), and its two sheets, appended after the app sheets and scoped in CSS to `.ip-page`.
+    tessera::ui::style::PreparedStyleSheet material_sheet;
+    tessera::ui::style::PreparedStyleSheet instrument_sheet;
     std::vector<std::uint8_t> theme_blob;
+    std::vector<std::uint8_t> material_theme_blob;
 };
 
 // Reads every file; prints the reason and returns nullopt when one cannot be read or parsed.

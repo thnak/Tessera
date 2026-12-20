@@ -46,11 +46,12 @@ void paint_backdrop(const style::ComputedStyle& style, const rhi::Rect& rect, fl
 // CSS paints an inset shadow above the background and below the content (CSS Backgrounds 3 section
 // 7.1.1), which is why the outer shadows are emitted before this call and the inset ones inside it.
 void paint_box_and_border(const Node& node, const style::ComputedStyle& style,
-                          const rhi::Rect& rect, float opacity, const rhi::Color& current,
-                          float device_scale, PaintSink& sink, PaintStats& stats,
-                          bool reduce_effects, BackgroundLayerCache* const layer_cache) {
+                          const rhi::Rect& rect, const Frame& frame, float opacity,
+                          const rhi::Color& current, float device_scale, PaintSink& sink,
+                          PaintStats& stats, bool reduce_effects,
+                          BackgroundLayerCache* const layer_cache) {
     paint_background(style, rect, opacity, current, sink, stats);
-    paint_gradient(node, style, rect, opacity, sink, stats, layer_cache);
+    paint_gradient(node, style, rect, frame, opacity, sink, stats, layer_cache);
     // A collapsed table and its cells give their borders to the table's resolved lines, which
     // `paint_collapsed_table_borders` paints after the cells.
     if (collapses_borders(style)) {

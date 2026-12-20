@@ -26,7 +26,8 @@
 //                      charts (BarChart and the shared chart parts; #1076) or
 //                      foundations (Heading, VisuallyHidden, Stack; #240) or
 //                      wavec (the overlay and date components; click a trigger with --click) or
-//                      datagrid (DataGrid; #1531)
+//                      datagrid (DataGrid; #1531) or instrument (the Instrument material layer and
+//                      the Controls screen; #1885)
 //   --device D         none (default), notch, gesture, keyboard or fold: scripts the window metrics
 //                      a SafeArea reads (insets, cutout, keyboard, hinge) and, unless --width and
 //                      --height are given, the window size of that device
@@ -206,7 +207,10 @@ std::optional<Device> device_for(const std::string& name) {
 }
 
 void configure(tessera::app::AppHost& host, const Resources& resources, const Args& args) {
-    host.register_embedded_theme(resources.theme_blob);
+    // The Instrument page reads the material layer (#1885): a separate theme asset with the same
+    // ids and core tokens plus the proposed `--mat-*` recipes, so Instrument core stays flat.
+    host.register_embedded_theme(args.page == "instrument" ? resources.material_theme_blob
+                                                           : resources.theme_blob);
     if (const std::optional<Device> device = device_for(args.device);
         device && args.device != "none") {
         tessera::hal::WindowMetrics metrics = device->metrics;
@@ -353,7 +357,8 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
         << "usage: gallery [--capture out.png] [--theme ID] [--density comfortable|compact]\n"
            "               [--text-scale 100|125|150] [--rtl] [--state none|hover|active|focus]\n"
            "               [--page "
-           "buttons|safe-area|form|dash|swatch|icons|lists|controls|tables|tags|dialog|settings|"
+           "buttons|safe-area|form|dash|swatch|icons|lists|controls|instrument|tables|tags|dialog|"
+           "settings|"
            "display|"
            "wavea|wavec|waved|wavee|datagrid|"
            "charts|foundations|widgets|inputs|hotkeys|chart-options|chart-maps] "

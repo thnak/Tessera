@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "paint_frame.hpp"
 #include "tessera/foundation/value/background_layers.hpp"
 #include "tessera/ui/paint/background_layer_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -23,8 +24,14 @@ namespace tessera::ui::paint::detail {
 //
 // `cache` memoises the `background-image` parse per style (issue #733 item 2); null parses the
 // authored value on every call, which is the pre-cache behaviour and byte-identical output.
+//
+// `frame` is the node's painted frame. A transformed node emits its gradient quad in its own local
+// coordinates and the sink maps the quad through the frame, so the rounded clip must be mapped the
+// same way (`device_clip`); otherwise the clip stays at the local origin and clips the whole
+// gradient away. A frame that cannot represent a rounded rect falls back to an unrounded clip,
+// painting the gradient with square corners rather than blanking it.
 void paint_gradient(const Node& node, const style::ComputedStyle& style, const rhi::Rect& rect,
-                    float opacity, PaintSink& sink, PaintStats& stats,
+                    const Frame& frame, float opacity, PaintSink& sink, PaintStats& stats,
                     BackgroundLayerCache* cache = nullptr);
 
 // One already-resolved layer drawn into `tile` (the background geometry tiler passes one tile at

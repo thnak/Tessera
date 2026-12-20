@@ -120,16 +120,25 @@ std::optional<Resources> load_resources() {
     const auto lists_css = read_file(TESSERA_GALLERY_LISTS_CSS);
     const auto tables_css = read_file(TESSERA_GALLERY_TABLES_CSS);
     const auto settings_css = read_file(TESSERA_GALLERY_SETTINGS_CSS);
+    const auto material_css = read_file(TESSERA_GALLERY_MATERIAL_CSS);
+    const auto instrument_css = read_file(TESSERA_GALLERY_INSTRUMENT_CSS);
     const auto theme_json = read_file(TESSERA_GALLERY_THEME);
+    const auto material_theme_json = read_file(TESSERA_GALLERY_MATERIAL_THEME);
     if (!button_css || !icon_css || !switch_css || !checkbox_css || !radio_css || !range_css ||
         !progress_css || !disclosure_css || !safe_area_css || !gallery_css || !form_css ||
-        !dash_css || !swatch_css || !lists_css || !tables_css || !settings_css || !theme_json) {
+        !dash_css || !swatch_css || !lists_css || !tables_css || !settings_css || !material_css ||
+        !instrument_css || !theme_json || !material_theme_json) {
         std::cerr << "gallery: cannot read the library CSS, gallery CSS or theme asset\n";
         return std::nullopt;
     }
     const auto theme = style::parse_theme_asset(*theme_json);
     if (!theme) {
         std::cerr << "gallery: theme asset: " << theme.error().message << "\n";
+        return std::nullopt;
+    }
+    const auto material_theme = style::parse_theme_asset(*material_theme_json);
+    if (!material_theme) {
+        std::cerr << "gallery: material theme asset: " << material_theme.error().message << "\n";
         return std::nullopt;
     }
     Resources resources;
@@ -153,7 +162,10 @@ std::optional<Resources> load_resources() {
     resources.lists_sheet = style::prepare_stylesheet(*lists_css);
     resources.tables_sheet = style::prepare_stylesheet(*tables_css);
     resources.settings_sheet = style::prepare_stylesheet(*settings_css);
+    resources.material_sheet = style::prepare_stylesheet(*material_css);
+    resources.instrument_sheet = style::prepare_stylesheet(*instrument_css);
     resources.theme_blob = style::serialize_theme_asset(*theme);
+    resources.material_theme_blob = style::serialize_theme_asset(*material_theme);
     return resources;
 }
 
@@ -168,6 +180,8 @@ style::CompiledStyleSheet make_sheet(const Resources& resources) {
         {"lists.css", &resources.lists_sheet, style::Origin::Author, false},
         {"tables.css", &resources.tables_sheet, style::Origin::Author, false},
         {"settings.css", &resources.settings_sheet, style::Origin::Author, false},
+        {"material.css", &resources.material_sheet, style::Origin::Author, false},
+        {"instrument.css", &resources.instrument_sheet, style::Origin::Author, false},
     };
     return style::CompiledStyleSheet(sources);
 }

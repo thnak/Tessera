@@ -104,6 +104,8 @@ set(_gallery_outputs
     ${_gallery_gen}/ListsPage.g.hpp ${_gallery_gen}/ListsPage.hpp ${_gallery_gen}/ListsPage.cpp
     ${_gallery_gen}/ControlsPage.g.hpp ${_gallery_gen}/ControlsPage.hpp
     ${_gallery_gen}/ControlsPage.cpp
+    ${_gallery_gen}/InstrumentPage.g.hpp ${_gallery_gen}/InstrumentPage.hpp
+    ${_gallery_gen}/InstrumentPage.cpp
     ${_gallery_gen}/Switch.g.hpp ${_gallery_gen}/Switch.hpp ${_gallery_gen}/Switch.cpp
     ${_gallery_gen}/Checkbox.g.hpp ${_gallery_gen}/Checkbox.hpp ${_gallery_gen}/Checkbox.cpp
     ${_gallery_gen}/Radio.g.hpp ${_gallery_gen}/Radio.hpp ${_gallery_gen}/Radio.cpp
@@ -190,6 +192,7 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/ListsPage.tsx ${_gallery_gen}/src/ListsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_controls} ${_gallery_gen}/src
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${_gallery_gen}/src/ControlsPage.tsx
+    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/InstrumentPage.tsx ${_gallery_gen}/src/InstrumentPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/TablesPage.tsx ${_gallery_gen}/src/TablesPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_widgets} ${_gallery_gen}/src
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${_gallery_gen}/src/WidgetsPage.tsx
@@ -226,6 +229,7 @@ add_custom_command(
             ${_gallery_gen}/src/Icon.tsx
             ${_gallery_gen}/src/icons/IconGlyph.tsx ${_gallery_gen}/src/IconsPage.tsx
             ${_gallery_gen}/src/ListsPage.tsx ${_gallery_gen}/src/ControlsPage.tsx
+            ${_gallery_gen}/src/InstrumentPage.tsx
             ${_gallery_gen}/src/Switch.tsx ${_gallery_gen}/src/Checkbox.tsx
             ${_gallery_gen}/src/Radio.tsx ${_gallery_gen}/src/RadioGroup.tsx ${_gallery_gen}/src/TablesPage.tsx
             ${_gallery_gen}/src/TagsPage.tsx ${_gallery_gen}/src/DialogPage.tsx ${_gallery_gen}/src/Range.tsx
@@ -248,8 +252,8 @@ add_custom_command(
             ${_gallery_gen}/src/LineChart.tsx ${_gallery_gen}/src/Sparkline.tsx
             ${_gallery_gen}/src/Chart.tsx ${_gallery_gen}/src/ChartOptionsPage.tsx
             ${_gallery_gen}/src/ChartMapsPage.tsx
-    DEPENDS tessera_codegen_cli ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/ChartMapsPage.tsx ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveDPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveEPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DialogPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
-    DEPENDS tessera_codegen_cli ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/ChartMapsPage.tsx ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DataGridPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DataGridDemoRow.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DialogPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
+    DEPENDS tessera_codegen_cli ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/ChartMapsPage.tsx ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveDPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveEPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InstrumentPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DialogPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
+    DEPENDS tessera_codegen_cli ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/ChartMapsPage.tsx ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DataGridPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DataGridDemoRow.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InstrumentPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DialogPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
             ${CMAKE_CURRENT_SOURCE_DIR}/Gallery.tsx ${CMAKE_CURRENT_SOURCE_DIR}/SafeAreaPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/FormPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DashPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/SwatchPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/HotkeysPage.tsx
@@ -349,7 +353,10 @@ if (EMSCRIPTEN)
         lists.css=${CMAKE_CURRENT_SOURCE_DIR}/lists.css
         tables.css=${CMAKE_CURRENT_SOURCE_DIR}/tables.css
         settings.css=${_gallery_settings_css}
+        material.css=${CMAKE_CURRENT_SOURCE_DIR}/material.css
+        instrument.css=${CMAKE_CURRENT_SOURCE_DIR}/instrument.css
         instrument.theme.json=${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument.theme.json
+        instrument-material.theme.json=${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument-material.theme.json
         IBMPlexSans-Regular.ttf=${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-Regular.ttf)
     add_executable(gallery_web web_main.cpp resources.cpp form_module.cpp ${_gallery_outputs})
     target_include_directories(gallery_web PRIVATE ${_gallery_gen})
@@ -382,7 +389,10 @@ if (EMSCRIPTEN)
         TESSERA_GALLERY_LISTS_CSS="/gallery/lists.css"
         TESSERA_GALLERY_TABLES_CSS="/gallery/tables.css"
         TESSERA_GALLERY_SETTINGS_CSS="/gallery/settings.css"
-        TESSERA_GALLERY_THEME="/gallery/instrument.theme.json")
+        TESSERA_GALLERY_MATERIAL_CSS="/gallery/material.css"
+        TESSERA_GALLERY_INSTRUMENT_CSS="/gallery/instrument.css"
+        TESSERA_GALLERY_THEME="/gallery/instrument.theme.json"
+        TESSERA_GALLERY_MATERIAL_THEME="/gallery/instrument-material.theme.json")
     target_compile_features(gallery_web PRIVATE cxx_std_23)
     tessera_web_app(gallery_web)
     # The ThorVG rasterizer, the glyph atlas and the font want more than the default stack and heap.
@@ -457,7 +467,10 @@ target_compile_definitions(gallery PRIVATE
     TESSERA_GALLERY_LISTS_CSS="${CMAKE_CURRENT_SOURCE_DIR}/lists.css"
     TESSERA_GALLERY_TABLES_CSS="${CMAKE_CURRENT_SOURCE_DIR}/tables.css"
     TESSERA_GALLERY_SETTINGS_CSS="${_gallery_settings_css}"
-    TESSERA_GALLERY_THEME="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument.theme.json")
+    TESSERA_GALLERY_MATERIAL_CSS="${CMAKE_CURRENT_SOURCE_DIR}/material.css"
+    TESSERA_GALLERY_INSTRUMENT_CSS="${CMAKE_CURRENT_SOURCE_DIR}/instrument.css"
+    TESSERA_GALLERY_THEME="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument.theme.json"
+    TESSERA_GALLERY_MATERIAL_THEME="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument-material.theme.json")
 target_compile_features(gallery PRIVATE cxx_std_23)
 
 # The gallery's resource loading and form module, shared by the app and the wave C runtime test; they
@@ -720,6 +733,14 @@ if (TESSERA_BUILD_TESTS)
             "controls_${_theme}|--page controls --theme instrument-${_theme_id} --width 640 --height 360")
     endforeach ()
     list(APPEND _gallery_cases "controls_rtl|--page controls --rtl --width 640 --height 360")
+    # The Instrument Controls page (#1885): the material layer (a separate theme asset with the
+    # proposed --mat-* recipes) and the first Controls sections. The font pack's three faces are
+    # passed so weight 600 selects the SemiBold face, as the Chrome twin declares it.
+    foreach (_theme light dark high_contrast)
+        string(REPLACE "_" "-" _theme_id "${_theme}")
+        list(APPEND _gallery_cases
+            "instrument_${_theme}|--page instrument --theme instrument-${_theme_id} --width 1280 --height 900 --font ${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-Regular.ttf --font ${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-SemiBold.ttf --font ${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-Bold.ttf")
+    endforeach ()
     # The widgets page (issue #240): Tabs, IconButton, Link, Chip, Banner and EmptyState, per theme,
     # plus the right-to-left mirror on the light theme.
     foreach (_theme light dark high_contrast)

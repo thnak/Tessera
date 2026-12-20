@@ -1,0 +1,204 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Instrument material layer (#1885), ported from tools/reference/instrument-mock/src/styles/
+   material.css. The token values live in packages/tessera-ui/themes/instrument-material.theme.json,
+   a separate asset so Instrument core keeps its flat look (#1152). Three recipes carry the look:
+     RAISED   light gradient + outer drop + white top highlight + dark bottom hairline (keys, plates)
+     RECESS   darker tray + inset shadow + 1px white lip below (wells, trays, fields)
+     WELL     near-black LCD + inset shadow, scanlines and glowing readout text
+   plus ENGRAVE (a dark line with a white lip under it), INVERSE (the dark band between light
+   regions) and the decoration helpers.
+
+   Each technique is tagged when the engine does not support it. The engine paints inset box
+   shadows (#612), radial/repeating gradients (#613), several background layers (#614), clip-path
+   (#615), text-shadow (#616) and conic gradients (#617), so the recipes below are all painted
+   except the two sites tagged `tessera-gap:`. */
+
+/* RAISED */
+.m-raised {
+  background: linear-gradient(180deg, var(--mat-raised-a), var(--mat-raised-b));
+  box-shadow: var(--mat-raised-shadow);
+  border: var(--mat-edge-width) solid var(--mat-edge);
+}
+
+/* A plate is a large raised region: flatter drop, same highlight and hairline. */
+.m-plate {
+  background: linear-gradient(180deg, var(--mat-level-0), var(--mat-level-1));
+  box-shadow: var(--mat-plate-shadow);
+  border: var(--mat-edge-width) solid var(--mat-edge);
+  border-radius: var(--mat-radius-plate);
+}
+
+/* RECESS */
+.m-recess {
+  background: linear-gradient(180deg, var(--mat-recess-a), var(--mat-recess-b));
+  box-shadow: var(--mat-recess-shadow);
+  border: var(--mat-edge-width) solid var(--mat-edge);
+}
+
+/* WELL: the LCD. Scanlines are a second background layer under the content. */
+.m-well {
+  position: relative;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(0deg, var(--mat-scanline) 0px 1px, transparent 1px 3px),
+    linear-gradient(180deg, var(--mat-well-a), var(--mat-well-b));
+  box-shadow: var(--mat-well-shadow);
+  border: var(--mat-edge-width) solid var(--mat-edge);
+  color: var(--mat-on-well);
+}
+
+.m-glow {
+  color: var(--mat-signal);
+  text-shadow: 0px 0px 6px var(--mat-signal-glow);
+}
+
+.m-glow-warn {
+  color: var(--mat-signal-warn);
+  text-shadow: 0px 0px 6px var(--mat-signal-warn-glow);
+}
+
+/* ENGRAVE: a horizontal rule that fades out, with its white lip. */
+.m-engrave {
+  height: 1px;
+  flex-grow: 1;
+  background: linear-gradient(90deg, var(--mat-engrave), transparent);
+  box-shadow: 0px 1px 0px var(--mat-lip);
+}
+
+/* Vertical engraved seam between side-by-side regions. */
+.m-seam {
+  box-shadow: inset 1px 0px 0px var(--mat-engrave), inset 2px 0px 0px var(--mat-lip);
+}
+
+/* INVERSE: the dark band between light regions. */
+.m-inverse {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.06), transparent 60%),
+    linear-gradient(90deg, var(--mat-inverse-a), var(--mat-inverse-b) 50%, var(--mat-inverse-a));
+  box-shadow: var(--mat-inverse-shadow);
+  color: var(--mat-on-inverse);
+}
+
+/* Diagonal hatch over a dark surface (app bar). */
+.m-hatch {
+  background:
+    repeating-linear-gradient(115deg, var(--mat-hatch) 0px 1px, transparent 1px 7px),
+    linear-gradient(100deg, var(--mat-inverse-a), var(--mat-inverse-b) 60%, var(--mat-inverse-a));
+}
+
+/* Micro label: mono, uppercase, tracked. Never below the 11px label size, never a sub-AA colour.
+   The font pack ships no Plex Mono, so `--mat-font-micro` falls back to the provided face on the
+   engine and the parity twin declares the family over Plex Sans Regular (the mock's own finding). */
+.m-micro {
+  font-family: var(--mat-font-micro);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  letter-spacing: var(--mat-micro-tracking);
+  text-transform: uppercase;
+  color: var(--on-surface-muted);
+}
+
+.m-inverse .m-micro,
+.m-well .m-micro,
+.m-inverse.m-micro,
+.m-well.m-micro {
+  color: var(--mat-on-inverse-muted);
+}
+
+/* Numbered index badge (01, 02...): an engraved outline with a lip. */
+.m-index {
+  flex-shrink: 0;
+  padding: 1px 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: 0px 1px 0px var(--mat-lip);
+  font-family: var(--mat-font-micro);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* LED: a 6px dot; on = coloured with a glow, off = dim. */
+.m-led {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--mat-led-off);
+}
+
+.m-led-on {
+  background-color: var(--mat-signal);
+  box-shadow: 0px 0px 6px var(--mat-signal-glow);
+}
+
+.m-led-ok {
+  background-color: var(--mat-led-ok);
+  box-shadow: 0px 0px 6px var(--mat-led-ok-glow);
+}
+
+.m-led-warn {
+  background-color: var(--mat-signal-warn);
+  box-shadow: 0px 0px 6px var(--mat-signal-warn-glow);
+}
+
+/* 45 degree chamfered corners (top-right and bottom-left), as on the reference's badge. */
+.m-chamfer {
+  clip-path: polygon(0px 0px, calc(100% - var(--mat-chamfer)) 0px, 100% var(--mat-chamfer),
+      100% 100%, var(--mat-chamfer) 100%, 0px calc(100% - var(--mat-chamfer)));
+}
+
+/* Corner screw: a domed head. Decoration only; hidden in high contrast. The slotted head needs a
+   generated box (`::after`), which the engine does not materialise yet, so the slot is omitted. */
+.m-screw {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  opacity: var(--mat-decor-opacity);
+  background: radial-gradient(circle at 35% 30%, var(--mat-screw-a), var(--mat-screw-b) 65%, var(--mat-screw-c));
+  box-shadow: inset 0px 0px 0px 1px rgba(0, 0, 0, 0.15), 0px 1px 0px var(--mat-lip);
+  /* tessera-gap: pseudo-element-box (the `.m-screw::after` slot is not materialised) */
+  pointer-events: none;
+}
+
+.m-screw-tl {
+  left: 13px;
+  top: 13px;
+}
+
+.m-screw-tr {
+  right: 13px;
+  top: 13px;
+}
+
+.m-screw-bl {
+  left: 13px;
+  bottom: 13px;
+}
+
+.m-screw-br {
+  right: 13px;
+  bottom: 13px;
+}
+
+/* Perforated grille: a dot lattice over a soft gradient. The lattice is a background layer with a
+   position and size (`5px 5px / 7px 7px`), which the engine does not parse yet, so only the gradient
+   paints and the lattice is a named gap. */
+.m-grille {
+  opacity: var(--mat-decor-opacity);
+  background: linear-gradient(90deg, var(--mat-grille-a), var(--mat-grille-b));
+  box-shadow: inset -2px 0px 4px rgba(20, 25, 40, 0.14), inset 0px 1px 0px var(--mat-lip);
+  /* tessera-gap: background-position-size (#1883; the radial dot lattice is dropped) */
+  pointer-events: none;
+}
+
+/* Display headings: the font pack ships Plex Sans Regular, SemiBold and Bold; 600 selects the
+   SemiBold face when the driver passes the pack (tools/parity does, the default captures do not). */
+.m-display {
+  font-family: var(--mat-font-display);
+  font-weight: var(--mat-display-weight);
+  letter-spacing: -0.01em;
+}

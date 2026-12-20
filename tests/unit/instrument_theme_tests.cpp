@@ -4,6 +4,9 @@
 // instrument.theme.json` parses cleanly, defines the same tokens in light, dark and high-contrast,
 // carries its theme version, and meets WCAG 2.2 AA contrast for every text/background and
 // indicator/background token pair of each theme (high-contrast text meets 7:1).
+//
+// It also checks the separate material asset (#1885): the same ids and every core token value
+// unchanged, plus the mock's `--mat-*` recipes appended in one order to all three themes.
 
 #include "tessera/foundation/value/color_value.hpp"
 #include "tessera/testing/err_stream.hpp"
@@ -114,6 +117,63 @@ int pixels_of(const style::Theme* theme, std::string_view name) {
     return token != nullptr ? std::atoi(token->value.c_str()) : -1;
 }
 
+// The #1885 material layer is a separate asset so Instrument core stays flat (#1152): the same
+// three ids and every core token byte-identical, with the mock's proposed `--mat-*` recipes
+// appended in the same order to all three themes.
+void check_material_asset(const style::ThemeAsset& core) {
+    const auto material = style::parse_theme_asset(read_file(TESSERA_INSTRUMENT_MATERIAL_THEME));
+    check(material.has_value(), "the material theme asset parses");
+    if (!material) {
+        return;
+    }
+    check(material->warnings.empty(), "the material themes define the same token set");
+    check(material->start == "instrument-light", "the material start theme is instrument-light");
+    const style::Theme* first = nullptr;
+    for (const std::string& id :
+         {"instrument-light", "instrument-dark", "instrument-high-contrast"}) {
+        const style::Theme* base = core.find(id);
+        const style::Theme* theme = material->find(id);
+        check(base != nullptr && theme != nullptr, id + " exists in both assets");
+        if (base == nullptr || theme == nullptr) {
+            continue;
+        }
+        check(theme->version == "1.0.0", id + " material asset is version 1.0.0");
+        bool core_intact = true;
+        for (const style::ThemeToken& token : base->tokens) {
+            const style::ThemeToken* found = theme->find(token.name);
+            if (found == nullptr || found->value != token.value) {
+                check(false, id + " keeps core token " + token.name);
+                core_intact = false;
+            }
+        }
+        check(core_intact, id + " keeps every core token value");
+        for (const std::string_view name :
+             {"--mat-raised-a", "--mat-raised-shadow", "--mat-pressed-shadow", "--mat-plate-shadow",
+              "--mat-well-shadow", "--mat-inverse-shadow", "--mat-signal", "--mat-focus-ring",
+              "--mat-edge-width", "--mat-radius-key", "--mat-font-display"}) {
+            check(theme->find(name) != nullptr, id + " defines " + std::string(name));
+        }
+        check(pixels_of(theme, "--mat-radius-key") == 9, id + " key radius is 9px");
+        check(pixels_of(theme, "--mat-radius-plate") == 14, id + " plate radius is 14px");
+        if (first == nullptr) {
+            first = theme;
+        } else if (theme->tokens.size() == first->tokens.size()) {
+            for (std::size_t i = 0; i < theme->tokens.size(); ++i) {
+                check(theme->tokens[i].name == first->tokens[i].name,
+                      id + " token order matches at " + first->tokens[i].name);
+            }
+        } else {
+            check(false, id + " has the same token count as instrument-light");
+        }
+    }
+    if (const style::Theme* high = material->find("instrument-high-contrast"); high != nullptr) {
+        const style::ThemeToken* shadow = high->find("--mat-raised-shadow");
+        check(shadow != nullptr && shadow->value == "none",
+              "high contrast turns the raised recipe off");
+        check(pixels_of(high, "--mat-edge-width") == 2, "high contrast carries a 2px edge");
+    }
+}
+
 } // namespace
 
 int main() {
@@ -208,6 +268,8 @@ int main() {
             check(px >= 2 && px <= 8, id + " " + std::string(radius) + " is 2 to 8 px");
         }
     }
+
+    check_material_asset(*parsed);
 
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";

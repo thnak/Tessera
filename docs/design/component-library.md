@@ -25,6 +25,11 @@ team rebuilding inputs, dialogs, menus, and data grids.
   ([`stylesheet-v1.md`](../specs/stylesheet-v1.md) section 9.1). Contrast is a test, not a review
   step: every text pair meets 4.5:1 (7:1 in high-contrast) and every indicator pair 3:1
   (`tests/unit/instrument_theme_tests.cpp`).
+- The Instrument mock's proposed tactile material layer is ported as a **separate**
+  `packages/tessera-ui/themes/instrument-material.theme.json` (#1885): the same theme ids and core
+  token values plus the `--mat-*` gradient, shadow, glow and radius recipes. It is loaded only by the
+  gallery's `instrument` page, so Instrument core stays flat until the direction call in #618 item 1
+  and token work in #1152 settle.
 
 ## 3. Catalog
 

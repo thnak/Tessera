@@ -284,9 +284,46 @@ public:
     void fill_linear_gradient(const GradientDraw& draw) override {
         gradients.push_back(draw);
     }
+    // A transformed node opens its local frame only on a sink that can apply the matrix; the
+    // gradient clip regression below needs that path.
+    [[nodiscard]] bool supports_transform() const override {
+        return true;
+    }
     int fills = 0;
     std::vector<GradientDraw> gradients;
 };
+
+// A transformed node paints its gradient quad in its own local frame and the sink maps it through
+// the frame; the shader tests the rounded clip at gl_FragCoord, so the clip must be mapped into the
+// same device space. Before the fix the clip stayed at the local origin and blanked the gradient
+// (found by the Instrument Controls parity page, #1885).
+bool transformed_clip() {
+    Node node(1);
+    node.set_bounds({40.0f, 30.0f, 100.0f, 50.0f});
+    node.set_transform(tessera::rendering::rhi::Mat3::translation(5.0f, 3.0f));
+    StubStyles styles;
+    ComputedStyle style;
+    style.set("background-image", "linear-gradient(180deg, #ff0000 0%, #0000ff 100%)");
+    style.set("border-top-left-radius", "9px");
+    style.set("border-top-right-radius", "9px");
+    style.set("border-bottom-right-radius", "9px");
+    style.set("border-bottom-left-radius", "9px");
+    styles.set(1, style);
+
+    RecordingSink sink;
+    paint_scene(node, styles, sink);
+    bool ok = expect(sink.gradients.size() == 1, "a transformed node paints its gradient");
+    if (ok) {
+        const GradientDraw& draw = sink.gradients[0];
+        ok = expect(near(draw.rect.x, 0.0F) && near(draw.rect.y, 0.0F),
+                    "the gradient quad stays in the node's local frame") &&
+             expect(near(draw.clip.rect.x, 45.0F) && near(draw.clip.rect.y, 33.0F),
+                    "the rounded clip is mapped into device space") &&
+             expect(near(draw.clip.top_left, 9.0F), "the mapped clip keeps the border radius") &&
+             ok;
+    }
+    return ok;
+}
 
 // The paint order is the CSS one: the last layer is emitted first, the first layer last (on top).
 bool paint_order() {
@@ -365,6 +402,7 @@ int main() {
     ok = shorthand() && ok;
     ok = interpolation() && ok;
     ok = paint_order() && ok;
+    ok = transformed_clip() && ok;
     if (!ok) {
         tessera::testing::err() << "background_layers: FAILED\n";
         return 1;
