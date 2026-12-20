@@ -152,13 +152,13 @@ bool merge_add_on_shaders(const ProjectIdentity& identity, const LoadedAddOn& ad
         std::vector<AddOnWgslSource> wgsl;
         wgsl.reserve(entry.webgpu_sources.size());
         for (const std::string& source : entry.webgpu_sources) {
-            const std::optional<std::string> text = read_file(dir_on_disk / fs::path(source));
-            if (!text) {
+            const std::optional<std::string> wgsl_text = read_file(dir_on_disk / fs::path(source));
+            if (!wgsl_text) {
                 return fail_add_on(outcome, "TESSERA_PACKAGE_CONTRIBUTION_MISSING",
                                    "shader `" + entry.name + "` of package `" + add_on.package +
                                        "`: WGSL source `" + source + "` cannot be read");
             }
-            wgsl.push_back(AddOnWgslSource{source, *text});
+            wgsl.push_back(AddOnWgslSource{source, *wgsl_text});
         }
         out.shaders.push_back(AddOnShader{add_on.package, dir, std::move(entry), std::move(wgsl)});
     }
