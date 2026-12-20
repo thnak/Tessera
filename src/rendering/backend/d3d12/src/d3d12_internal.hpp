@@ -98,6 +98,12 @@ public:
     [[nodiscard]] bool supports_dual_source_blend() const override;
     [[nodiscard]] bool supports_texture_mipmaps(rhi::TextureFormat format) const override;
     [[nodiscard]] bool supports_storage_buffers() const override;
+    // RHI 1.35 (issue #1302): shared NT handles a real adapter can open. A WARP device reports
+    // nothing, the issue's WARP acceptance run; import then answers Unsupported instead of failing
+    // inside OpenSharedHandle.
+    [[nodiscard]] rhi::ExternalTextureCaps external_texture_caps() const override;
+    std::expected<std::unique_ptr<rhi::ExternalTexture>, rhi::ExternalTextureError>
+    import_external_texture(const rhi::ExternalTextureDesc& desc) override;
     [[nodiscard]] rhi::DeviceStatus status() const override;
     [[nodiscard]] rhi::DeviceIdentity device_identity() const override;
     bool load_pipeline_cache(std::span<const std::uint8_t> data) override;

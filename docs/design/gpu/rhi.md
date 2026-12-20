@@ -125,6 +125,9 @@ RHI versioning and capabilities (ADR-049):
   1.29 adds the allocation-failure seam (issue #1790): `rhi::AllocationFailure` (device_status.hpp), `Device::report_allocation_failure()`/`Device::take_allocation_failure()` (concrete on `Device`, no backend override) and the `device_memory.hpp` split of `DeviceMemoryStats` (fields unchanged). A framework cache records the value after its evict-and-retry-once fails; the host drains and forwards it to the app pressure detector, so rendering never names appfw.
   1.30 adds the persistent pipeline cache surface ([ADR-145](../../../decisions/ADR-145-startup-caches-across-launches.md), issue #1860): `DeviceIdentity` ([`pipeline_cache.hpp`](../../../include/tessera/rendering/rhi/pipeline_cache.hpp)), `Device::device_identity()`, `Device::load_pipeline_cache()` and `Device::pipeline_cache_data()`. All defaulted on `Device` (unsupported backends answer empty/false), so existing backends compile unchanged. A blob is wrapped with the device/driver identity and checksum; a mismatched or corrupt blob is dropped, and the driver payload stays opaque. App and framework versions are part of the cache-store key, not the device identity.
   1.31 adds abstract resource-state transitions (ADR-146, issue #1854): `ResourceState`, `ResourceStateTransition` (`resource_state.hpp`) and the defaulted `CommandList::transition_resources(span)` batch. Entries are recorded outside a render pass, name exactly one target/texture/buffer, require a defined after state (`before == after` is a no-op), and reject attachment/present states on textures/buffers and Present on non-presentable targets (`std::invalid_argument`). Vulkan lowers to image/buffer memory barriers, D3D12 to transition barriers, WebGPU/Metal validate and treat the batch as a pass boundary where the API tracks states, and the null backend records every request in `NullCommandStats::resource_state_transitions`; the default throws for a non-empty batch (empty is a no-op). 1.33 adds `Backend::D3D11`, the reduced-feature Direct3D 11 old-device backend ([ADR-150](../../../decisions/ADR-150-d3d11-and-old-device-fallback.md), [`d3d11-backend.md`](d3d11-backend.md)); appended, no interface member changes. 1.34 adds per-pass GPU timestamp pairs (ADR-146 landing 6, issue #1854): the defaulted `CommandList::begin_gpu_pass_timestamps(slot, pass_count)`, `write_gpu_pass_timestamp(pass, begin)` and `gpu_pass_time_ms(pass, out_ms)`. A backend that does not implement them keeps its CPU timings; Vulkan records one pair per pass in its bounded query ring (read after `is_complete()`, never waiting), and the null backend reports no capability.
+  1.35 adds external texture import (issue #1302, [`external-textures.md`](external-textures.md)): the
+  `external_texture.hpp` types, `Device::external_texture_caps()`/`import_external_texture()` and
+  `CommandList::bind_external_texture`, all defaulted so existing backends and callers are unchanged.
   1.25 adds `Swapchain::supports_copy_present()` ([ADR-083](../../../decisions/ADR-083-persistent-frame-target.md)):
   when true, `copy_target_region` may write an acquired swapchain image, so a window can paint into a
   persistent frame target and copy it into the image. Vulkan answers it from `TRANSFER_DST` usage; WebGPU
@@ -163,7 +166,7 @@ Target additions:
 
 ## 4. Descriptors
 
-Header layout (RHI 1.32): geometry types live in `rhi/geometry.hpp`; `types.hpp` includes it and holds the enums and descriptors below. Geometry-only consumers include the light header; no declaration, layout or enumerator changed.
+Header layout (RHI 1.32): geometry types live in `rhi/geometry.hpp`; `types.hpp` includes it and holds the enums and descriptors below. Geometry-only consumers include the light header; no declaration, layout or enumerator changed. RHI 1.35 likewise moves the resource wrappers (`Buffer`, `Texture`, `Pipeline`, `ComputePipeline`, `RenderTarget`) to `rhi/resources.hpp`, which `device.hpp` includes; no declaration changed.
 
 B1 fields:
 
@@ -527,6 +530,14 @@ texture a draw samples with no CPU round trip and no extra submission
 - **Tests:** `buffer_texture_copy_null` (validation matrix, record, order) and
   `buffer_texture_copy` (staging, storage and compute-fed pixels read back on a real device).
 
+### 5.8 External textures (RHI 1.35)
+
+`Device::import_external_texture` samples a producer's texture without a CPU copy. The contract is
+`external_texture.hpp`: the capability struct is the only authority (a missing one answers
+`Unsupported`, never a copy), the texture is sampled only, and `bind_external_texture` samples
+BGRA8/RGBA8 now; NV12 import is validated but its Y/UV conversion (`nv12_sampling`) remains. See
+[`external-textures.md`](external-textures.md).
+
 ## 6. Lifetime and threading
 - The device owns GPU objects; users own handles and destroy them before the device.
 - Resources referenced by in-flight frames retire after their completion value; never destroy
@@ -557,28 +568,15 @@ texture a draw samples with no CPU round trip and no extra submission
 
 ## 8. Null backend
 
-The null backend implements the same object/command API with no GPU. It records:
-
-- render-pass begin/end
-- pipeline/vertex/texture binds, including `bind_sampled_target` with the sampled target's slot,
-  extent, format, sample count and sampler state
-- the state a created pipeline asked for (`NullPipeline::sample_count`/`blend_mode`), so a pipeline
-  request - including `BlendMode::DualSource`, which has no pixels to inspect - is assertable
-- viewports/scissors
-- push-constant size
-- draw calls/vertices
-- copies/submits, including the region and destination offset of `copy_target_region`
-- `copy_buffer_to_texture` (RHI 1.17): the source usage, destination extent, region, offset and
-  effective pitch; the bytes really land in the null texture
-- every recorded operation in command order (`NullCommandStats::command_order`), so a structural
-  test can assert a sequence - the composite seam's attachment -> copy -> sample -> composite - and
-  not only counts
-- the pipeline cache blob (RHI 1.30): a null device accepts only a well-formed blob for its current
-  `DeviceIdentity`, counts accepted/rejected loads and non-empty serializations, and serializes it
-  back; drops and round trips are testable without a GPU (`NullDeviceControl`)
-
-Null is the default unit/structural test path. It must reject invalid command order the same way
-a validating backend would, so tests catch contract errors without a GPU.
+The null backend implements the same object/command API with no GPU. It records render-pass
+begin/end; pipeline, vertex, texture and sampled-target binds (slot, extent, format, sample count,
+sampler state); a created pipeline's requested state (`NullPipeline`, so a request with no pixels to
+inspect is assertable); viewports/scissors, push-constant size and draw calls/vertices;
+copies/submits, including `copy_target_region`'s region/offset and `copy_buffer_to_texture`'s
+usage/region/pitch (its bytes really land); every operation in command order
+(`NullCommandStats::command_order`); the pipeline cache blob (RHI 1.30) and the external texture
+seam (RHI 1.35, behind `create_null_external_texture_device`). It is the default unit/structural
+path and must reject invalid command order like a validating backend.
 
 ## 9. Determinism and tests
 

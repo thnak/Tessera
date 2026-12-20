@@ -19,6 +19,9 @@ public:
     void bind_texture(std::uint32_t slot, const rhi::Texture& texture) override;
     void bind_storage_buffer(std::uint32_t slot, const rhi::Buffer& buffer) override;
     void bind_sampled_target(std::uint32_t slot, const rhi::RenderTarget& target) override;
+    // RHI 1.35: the import's single-plane SRV into the pipeline's sampled slot. NV12 refuses until
+    // the Y/UV conversion pipeline exists (`nv12_sampling` is false).
+    void bind_external_texture(std::uint32_t slot, const rhi::ExternalTexture& texture) override;
     void set_viewport(const rhi::Viewport& viewport) override;
     void set_scissor(const rhi::Scissor& scissor) override;
     void push_constants(const void* data, std::size_t size) override;

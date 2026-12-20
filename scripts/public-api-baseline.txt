@@ -2894,11 +2894,14 @@ header include/tessera/rendering/null/null_device.hpp
 class include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullCommandList
 class include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullComputePipeline
 class include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullDeviceControl
+class include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullExternalTexture
 class include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullPipeline
 struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullBufferTextureCopy
 struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullCommandStats
 struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullDispatchRecord
 struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullDrawRecord
+struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullExternalTextureBind
+struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullExternalTextureStats
 struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullIndexBufferBind
 struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullIndexedDrawRecord
 struct include/tessera/rendering/null/null_device.hpp tessera::rendering::null::NullResourceStateTransition
@@ -2909,7 +2912,9 @@ enum include/tessera/rendering/null/null_device.hpp tessera::rendering::null::Nu
 function include/tessera/rendering/null/null_device.hpp tessera::rendering::null::create_null_3d_device
 function include/tessera/rendering/null/null_device.hpp tessera::rendering::null::create_null_compute_device
 function include/tessera/rendering/null/null_device.hpp tessera::rendering::null::create_null_device
+function include/tessera/rendering/null/null_device.hpp tessera::rendering::null::create_null_external_texture_device
 function include/tessera/rendering/null/null_device.hpp tessera::rendering::null::null_device_control
+function include/tessera/rendering/null/null_device.hpp tessera::rendering::null::null_external_texture_stats
 
 header include/tessera/rendering/null/null_swapchain.hpp
 class include/tessera/rendering/null/null_swapchain.hpp tessera::rendering::null::NullSwapchain
@@ -3042,13 +3047,8 @@ function include/tessera/rendering/redraw_plan.hpp tessera::rendering::make_redr
 function include/tessera/rendering/redraw_plan.hpp tessera::rendering::should_full_redraw
 
 header include/tessera/rendering/rhi/device.hpp
-class include/tessera/rendering/rhi/device.hpp tessera::rendering::rhi::Buffer
 class include/tessera/rendering/rhi/device.hpp tessera::rendering::rhi::CommandList
-class include/tessera/rendering/rhi/device.hpp tessera::rendering::rhi::ComputePipeline
 class include/tessera/rendering/rhi/device.hpp tessera::rendering::rhi::Device
-class include/tessera/rendering/rhi/device.hpp tessera::rendering::rhi::Pipeline
-class include/tessera/rendering/rhi/device.hpp tessera::rendering::rhi::RenderTarget
-class include/tessera/rendering/rhi/device.hpp tessera::rendering::rhi::Texture
 struct include/tessera/rendering/rhi/device.hpp tessera::rendering::rhi::RhiCapabilities
 
 header include/tessera/rendering/rhi/device_memory.hpp
@@ -3064,6 +3064,20 @@ function include/tessera/rendering/rhi/draw3d.hpp tessera::rendering::rhi::depth
 function include/tessera/rendering/rhi/draw3d.hpp tessera::rendering::rhi::index_type_bytes
 function include/tessera/rendering/rhi/draw3d.hpp tessera::rendering::rhi::indexed_draw_fits
 function include/tessera/rendering/rhi/draw3d.hpp tessera::rendering::rhi::valid_vertex_offset
+
+header include/tessera/rendering/rhi/external_texture.hpp
+class include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::ExternalTexture
+struct include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::ExternalTextureCaps
+struct include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::ExternalTextureDesc
+struct include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::YuvColorInfo
+enum include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::ExternalFenceType
+enum include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::ExternalHandleType
+enum include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::ExternalTextureError
+enum include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::ExternalTextureFormat
+enum include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::ExternalTextureUsage
+enum include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::YuvMatrix
+enum include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::YuvRange
+function include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::valid_external_texture_desc
 
 header include/tessera/rendering/rhi/geometry.hpp
 struct include/tessera/rendering/rhi/geometry.hpp tessera::rendering::rhi::Color
@@ -3091,6 +3105,13 @@ class include/tessera/rendering/rhi/resource_state.hpp tessera::rendering::rhi::
 struct include/tessera/rendering/rhi/resource_state.hpp tessera::rendering::rhi::ResourceStateTransition
 enum include/tessera/rendering/rhi/resource_state.hpp tessera::rendering::rhi::ResourceState
 function include/tessera/rendering/rhi/resource_state.hpp tessera::rendering::rhi::validate_resource_state_transition
+
+header include/tessera/rendering/rhi/resources.hpp
+class include/tessera/rendering/rhi/resources.hpp tessera::rendering::rhi::Buffer
+class include/tessera/rendering/rhi/resources.hpp tessera::rendering::rhi::ComputePipeline
+class include/tessera/rendering/rhi/resources.hpp tessera::rendering::rhi::Pipeline
+class include/tessera/rendering/rhi/resources.hpp tessera::rendering::rhi::RenderTarget
+class include/tessera/rendering/rhi/resources.hpp tessera::rendering::rhi::Texture
 
 header include/tessera/rendering/rhi/swapchain.hpp
 class include/tessera/rendering/rhi/swapchain.hpp tessera::rendering::rhi::RenderTarget

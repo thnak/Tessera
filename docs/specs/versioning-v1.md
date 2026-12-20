@@ -88,6 +88,10 @@ Rules:
   an out-of-tree backend can name the contract it implements. A breaking RHI change moves the major,
   an additive one the minor, and a change that only touches comments moves neither. Backends declare
   the implemented major with a `static_assert` and report it through `Device::capabilities()`.
+  The RHI's sanctioned OS-handle crossing is external texture import (RHI 1.35, issue #1302):
+  `ExternalTextureDesc` carries an opaque integer handle plus a kind tag, never a vendor type in a
+  public header, the operation is capability-gated, and a missing capability is `Unsupported`, never
+  a copy. It is additive; the handle kinds that follow extend the same shape.
 - The **Extension API** ([ADR-082](../../decisions/ADR-082-add-on-packages-and-extension-api.md)) is the
   other declared surface: the headers that carry the line comment `// tessera: extension`, the
   add-on manifest schema and its compiler rules. Its version is

@@ -397,6 +397,21 @@ void VulkanDevice::create_device() {
     if (memory_budget_enabled_) {
         device_extensions.push_back(VK_EXT_MEMORY_BUDGET_EXTENSION_NAME);
     }
+    // Windows external texture interop (RHI 1.35, issue #1302). Each extension is enabled only when
+    // the driver advertises it; the capability answer then reports the pair it actually obtained,
+    // and a caller without them keeps its CPU-copy path. Nothing is enabled on a non-Windows build.
+#if defined(_WIN32) && defined(VK_USE_PLATFORM_WIN32_KHR)
+    external_memory_win32_enabled_ =
+        has_device_extension(physical_device_, VK_KHR_EXTERNAL_MEMORY_WIN32_EXTENSION_NAME);
+    if (external_memory_win32_enabled_) {
+        device_extensions.push_back(VK_KHR_EXTERNAL_MEMORY_WIN32_EXTENSION_NAME);
+    }
+    external_semaphore_win32_enabled_ =
+        has_device_extension(physical_device_, VK_KHR_EXTERNAL_SEMAPHORE_WIN32_EXTENSION_NAME);
+    if (external_semaphore_win32_enabled_) {
+        device_extensions.push_back(VK_KHR_EXTERNAL_SEMAPHORE_WIN32_EXTENSION_NAME);
+    }
+#endif
 
 #if defined(TESSERA_VULKAN_HAS_PRESENT_SURFACE) && defined(TESSERA_VULKAN_HAS_PRESENT_SCALING)
     // Oversized present scaling (vulkan_present_scaling.hpp), when the driver offers it.
@@ -444,6 +459,9 @@ void VulkanDevice::create_device() {
     // Draw 3D (RHI 1.28, slice 3): the depth format features and joint 4x support, probed once per
     // generation like the compute limits above (vulkan_draw3d.cpp).
     probe_draw3d_capabilities();
+    // External texture import (RHI 1.35, issue #1302): the interop extensions this generation
+    // enabled and the NV12 format's sampled feature.
+    probe_external_texture_capabilities();
     create_pipeline_cache();
 }
 

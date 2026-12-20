@@ -9,6 +9,7 @@
 // values with a switch (enum numbering differs between webgpu.h revisions, so no cast is relied
 // on), except the usage bit masks, whose values are fixed by the WebGPU specification.
 
+#include "tessera/rendering/rhi/external_texture.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 
 #include <cstdint>
@@ -167,5 +168,12 @@ enum class VertexLayoutError : std::uint8_t {
 inline constexpr std::uint32_t kMaxVertexAttributes = 16;
 inline constexpr std::uint32_t kMaxVertexStride = 2048;
 [[nodiscard]] VertexLayoutError validate_vertex_layout(const rhi::VertexBufferLayout& layout);
+
+// RHI 1.35 external texture import (issue #1302). WebGPU's `importExternalTexture` names an
+// `HTMLVideoElement`/`VideoFrame` from the Web platform, not the opaque native handle the RHI seam
+// carries, and a native Dawn device has no equivalent. The answer is the empty capability set on
+// every host; it lives here, host-built and unit-tested, rather than only in the Emscripten-only
+// device so the "unsupported" claim is checked in the normal lane.
+[[nodiscard]] rhi::ExternalTextureCaps external_texture_import_caps();
 
 } // namespace tessera::rendering::webgpu

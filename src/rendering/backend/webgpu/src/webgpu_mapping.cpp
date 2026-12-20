@@ -244,4 +244,10 @@ VertexLayoutError validate_vertex_layout(const rhi::VertexBufferLayout& layout) 
     return VertexLayoutError::None;
 }
 
+rhi::ExternalTextureCaps external_texture_import_caps() {
+    // WebGPU imports a DOM video element, not a native handle (see the header). Reporting nothing
+    // keeps `import_external_texture` on its Unsupported default and the caller on its CPU path.
+    return {};
+}
+
 } // namespace tessera::rendering::webgpu

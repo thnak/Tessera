@@ -84,6 +84,20 @@ if (TARGET tessera_rhi_vulkan)
 endif()
 add_test(NAME rhi_memory COMMAND rhi_memory_tests)
 
+# RHI 1.35 external texture import (issue #1302) on a real Vulkan device: on this host the Win32
+# interop extensions cannot be enabled, so the caps are empty and an import is refused cleanly. The
+# Windows lane compiles the interop and accepts either reported answer.
+add_executable(external_texture_backend_tests
+    rhi/external_texture_backend_tests.cpp)
+target_link_libraries(external_texture_backend_tests PRIVATE tessera_rhi_null)
+if (TARGET tessera_rhi_vulkan)
+    target_link_libraries(external_texture_backend_tests PRIVATE tessera_rhi_vulkan)
+    target_compile_definitions(external_texture_backend_tests PRIVATE TESSERA_TEST_HAS_VULKAN)
+endif()
+add_test(NAME external_texture_backend COMMAND external_texture_backend_tests)
+set_tests_properties(external_texture_backend PROPERTIES
+    SKIP_REGULAR_EXPRESSION "external_texture_backend: skipped")
+
 # RHI 1.5 dual-source blend contract (issue #471 slice 1): `BlendMode::DualSource` plus
 # `Device::supports_dual_source_blend()`. The null half runs everywhere and asserts the recorded
 # blend mode; the Vulkan half creates a DualSource pipeline on a device that reports the feature and

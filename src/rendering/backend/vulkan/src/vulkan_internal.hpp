@@ -329,6 +329,10 @@ public:
     void bind_texture_array(std::uint32_t slot,
                             const std::vector<const rhi::Texture*>& textures) override;
     void bind_sampled_target(std::uint32_t slot, const rhi::RenderTarget& target) override;
+    // RHI 1.35 (vulkan_external_texture.cpp): binds an imported external texture's descriptor set
+    // at slot 0 and records the layout transition the first bind needs. Refuses NV12 until the
+    // Y/UV conversion pipeline exists (`ExternalTextureCaps::nv12_sampling` is false).
+    void bind_external_texture(std::uint32_t slot, const rhi::ExternalTexture& texture) override;
     void bind_storage_buffer(std::uint32_t slot, const rhi::Buffer& buffer) override;
     // RHI 1.16 compute (vulkan_compute.cpp).
     void bind_compute_pipeline(const rhi::ComputePipeline& pipeline) override;

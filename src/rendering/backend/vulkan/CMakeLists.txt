@@ -186,6 +186,7 @@ set(TESSERA_VULKAN_RHI_SOURCES
     src/vulkan_compute.cpp
     src/vulkan_buffer_texture_copy.cpp
     src/vulkan_resource_state.cpp
+    src/vulkan_external_texture.cpp
     src/vulkan_mipmaps.cpp
     src/vulkan_pipeline.cpp
     src/vulkan_pipeline_cache.cpp

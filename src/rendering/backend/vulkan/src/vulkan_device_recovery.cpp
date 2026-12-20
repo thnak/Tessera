@@ -58,6 +58,12 @@ void VulkanDevice::destroy_device_objects() {
     dual_source_blend_ = false;
     // The draw-3D probe belongs to the destroyed generation too (RHI 1.28, slice 3).
     draw3d_caps_ = {};
+    // External texture interop is a device-generation capability (RHI 1.35, issue #1302); pending
+    // fence edges belonged to callers whose imports are invalid after the loss.
+    external_caps_ = {};
+    external_memory_win32_enabled_ = false;
+    external_semaphore_win32_enabled_ = false;
+    external_sync_.clear();
     destroy_descriptor_pools();
     // The array set and its layout belong to the generation too (RHI 1.7, issue #480 part 2).
     destroy_texture_array();

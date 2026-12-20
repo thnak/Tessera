@@ -5,7 +5,9 @@
 // Internal Vulkan device definition, included at the end of vulkan_internal.hpp (which supplies the
 // RHI wrapper classes, CommandResources, and InjectedDeviceFault). Do not include it directly.
 
+#include "vulkan_external_sync.hpp"
 #include "vulkan_pipeline_wrapper.hpp"
+#include "vulkan_texture_timer.hpp"
 
 #include <array>
 #include <atomic>
@@ -110,6 +112,16 @@ public:
     [[nodiscard]] bool supports_buffer_texture_copy() const override {
         return true;
     }
+    // RHI 1.35 (issue #1302): the external-texture interop this generation enabled. Empty unless a
+    // Windows build found VK_KHR_external_memory_win32/VK_KHR_external_semaphore_win32 at device
+    // creation, so every other host reports "nothing" rather than a capability it cannot honour.
+    [[nodiscard]] rhi::ExternalTextureCaps external_texture_caps() const override {
+        return external_caps_;
+    }
+    // Imports a shared NT handle (vulkan_external_texture.cpp). Unsupported without the extensions;
+    // never a fallback copy.
+    std::expected<std::unique_ptr<rhi::ExternalTexture>, rhi::ExternalTextureError>
+    import_external_texture(const rhi::ExternalTextureDesc& desc) override;
     // RHI 1.30 (ADR-144): device/driver identity and the persistent pipeline cache blob.
     [[nodiscard]] rhi::DeviceIdentity device_identity() const override;
     bool load_pipeline_cache(std::span<const std::uint8_t> data) override;
@@ -127,22 +139,6 @@ public:
     [[nodiscard]] rhi::HeapBudgets heap_budgets() const;
 
     // Per-step `create_texture` timers (issue #697); see TextureCreateTimings.
-    struct TextureTimer {
-        std::atomic<std::uint64_t> calls{0};
-        std::atomic<std::uint64_t> image_ns{0};
-        std::atomic<std::uint64_t> image_ns_max{0};
-        std::atomic<std::uint64_t> staging_write_ns{0};
-        std::atomic<std::uint64_t> staging_write_ns_max{0};
-        std::atomic<std::uint64_t> submit_ns{0};
-        std::atomic<std::uint64_t> submit_ns_max{0};
-        static void add(std::atomic<std::uint64_t>& total, std::atomic<std::uint64_t>& max,
-                        std::uint64_t ns) noexcept {
-            total.fetch_add(ns, std::memory_order_relaxed);
-            std::uint64_t seen = max.load(std::memory_order_relaxed);
-            while (ns > seen && !max.compare_exchange_weak(seen, ns, std::memory_order_relaxed)) {
-            }
-        }
-    };
     mutable TextureTimer texture_timer_;
 
     // ---- D7 device-loss state -------------------------------------------------------------
@@ -294,6 +290,20 @@ public:
         return texture_array_set_;
     }
 
+    // The sampled-image layout (set 0, RHI 1.35): an imported external texture allocates its one
+    // descriptor set from it, exactly as a created texture does.
+    [[nodiscard]] VkDescriptorSetLayout sampled_descriptor_layout() const {
+        return descriptor_set_layout_;
+    }
+
+    // RHI 1.35: the per-frame external-fence edges the next submission consumes.
+    [[nodiscard]] VulkanExternalSyncQueue& external_sync() {
+        return external_sync_;
+    }
+    [[nodiscard]] const VulkanExternalSyncQueue& external_sync() const {
+        return external_sync_;
+    }
+
     // The storage-buffer layout and its one set, for a command list's bind_storage_buffer (RHI
     // 1.12, ADR-068). Both are VK_NULL_HANDLE when the device reports no storage buffers. The set
     // is rewritten in place (UPDATE_AFTER_BIND), so a frame records no descriptor allocation; the
@@ -322,6 +332,9 @@ private:
     // RHI 1.28 (vulkan_draw3d.cpp): fills `draw3d_caps_` from the physical device's format
     // features and sample counts.
     void probe_draw3d_capabilities();
+    // RHI 1.35 (vulkan_external_texture.cpp): fills `external_caps_` from the interop extensions
+    // the device generation enabled and the NV12 format's sampled feature.
+    void probe_external_texture_capabilities();
     void create_allocator();
     void create_descriptor_layout();
     // RHI 1.30 (ADR-144): creates the empty pipeline cache for this device generation.
@@ -464,6 +477,12 @@ private:
     // RHI 1.28 (slice 3): what this generation can do for mesh draws, probed in
     // probe_draw3d_capabilities(). Cleared with the rest of the device generation.
     rhi::Draw3dCapabilities draw3d_caps_{};
+    // RHI 1.35 (issue #1302): the external-memory/semaphore Win32 extensions this generation
+    // enabled. Always false outside a Windows build, so external_texture_caps() stays empty there.
+    bool external_memory_win32_enabled_ = false;
+    bool external_semaphore_win32_enabled_ = false;
+    rhi::ExternalTextureCaps external_caps_{};
+    VulkanExternalSyncQueue external_sync_;
 
     void account(std::int64_t& counter, std::int64_t delta, std::uint32_t epoch) {
         if (epoch == epoch_) {

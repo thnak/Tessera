@@ -179,7 +179,10 @@ inline constexpr std::uint32_t kRhiVersionMajor = 1;
 // throws), so existing backends and callers compile and behave unchanged; a form of external memory
 // is never silently copied. Vulkan and D3D12 report their Windows interop when the extensions are
 // present, WebGPU/Metal/D3D11 and a Vulkan build without them report nothing, and the null backend
-// records the seam behind `create_null_external_texture_device`.
+// records the seam behind `create_null_external_texture_device`. The same version moves the
+// resource wrappers (`Buffer`, `Texture`, `Pipeline`, `ComputePipeline`, `RenderTarget`) to
+// `rhi/resources.hpp`, which `device.hpp` includes: header layout only, no declaration, layout or
+// enumerator change (the 1.32 `geometry.hpp` precedent).
 inline constexpr std::uint32_t kRhiVersionMinor = 35;
 inline constexpr std::uint32_t kRhiVersion = (kRhiVersionMajor << 16) | kRhiVersionMinor;
 

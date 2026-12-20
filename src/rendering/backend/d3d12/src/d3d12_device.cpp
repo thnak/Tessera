@@ -257,6 +257,25 @@ bool D3d12Device::supports_storage_buffers() const {
     return true;
 }
 
+rhi::ExternalTextureCaps D3d12Device::external_texture_caps() const {
+    if (software_) {
+        // The issue's WARP acceptance rule: report unsupported, and import answers Unsupported
+        // rather than letting OpenSharedHandle fail on a software adapter.
+        return {};
+    }
+    rhi::ExternalTextureCaps caps;
+    caps.d3d11_texture = true;
+    caps.d3d12_resource = true;
+    caps.bgra8 = true;
+    caps.rgba8 = true;
+    caps.nv12 = true;
+    // NV12 is imported and its planes are viewable, but the batched2D Y/UV conversion pipeline is
+    // the remaining slice (issue #1302 item 4), so no sampling claim is made.
+    caps.nv12_sampling = false;
+    caps.fence_sync = true;
+    return caps;
+}
+
 rhi::DeviceStatus D3d12Device::status() const {
     return lost_.load() ? rhi::DeviceStatus::Lost : rhi::DeviceStatus::Ready;
 }

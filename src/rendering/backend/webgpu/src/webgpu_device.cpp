@@ -196,6 +196,13 @@ public:
         return true;
     }
 
+    // RHI 1.35 (issue #1302): `importExternalTexture` takes a DOM video element, not a native
+    // handle, so the RHI import seam has no mapping here. The host-tested mapping function holds
+    // the answer; the default import then answers Unsupported.
+    [[nodiscard]] rhi::ExternalTextureCaps external_texture_caps() const override {
+        return external_texture_import_caps();
+    }
+
     // The limits the device was created with, not the adapter's best: a device requested with the
     // default limits reports WebGPU's guaranteed floor (workgroup size 256, 16 KiB of shared
     // memory). Subgroup size is 0: it is not part of core WebGPU, so a shader must not assume it.

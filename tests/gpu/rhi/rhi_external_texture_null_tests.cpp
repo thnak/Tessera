@@ -180,6 +180,12 @@ int main() {
         tessera::testing::err() << "an unfenced release should answer 0\n";
         return 21;
     }
+    // A release with no prior acquire has no edge to signal, like the real backends.
+    auto unacquired = device->import_external_texture(desc);
+    if (!unacquired.has_value() || (*unacquired)->release() != 0) {
+        tessera::testing::err() << "a release without an acquire should answer 0\n";
+        return 31;
+    }
 
     // NV12 imports with its color info and binds like a single-plane import on this recording
     // device (the pixels do not exist; the record is the observable).

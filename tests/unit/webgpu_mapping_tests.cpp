@@ -397,6 +397,15 @@ void test_error_log() {
            "clear resets counts and messages");
 }
 
+void test_external_texture_import_unsupported() {
+    // RHI 1.35 (#1302): WebGPU imports a DOM video element, not an opaque native handle, so the RHI
+    // import seam reports nothing and the caller keeps its CPU path.
+    const rhi::ExternalTextureCaps caps = wg::external_texture_import_caps();
+    expect(!caps.d3d11_texture && !caps.d3d12_resource && !caps.bgra8 && !caps.rgba8 &&
+               !caps.nv12 && !caps.nv12_sampling && !caps.fence_sync,
+           "WebGPU reports no external-texture import");
+}
+
 } // namespace
 
 int main() {
@@ -414,6 +423,7 @@ int main() {
     test_mip_downsample_program();
     test_builtin_wgsl();
     test_path_raster_programs();
+    test_external_texture_import_unsupported();
     if (g_failures != 0) {
         tessera::testing::err() << "webgpu_mapping: " << g_failures << " failure(s)\n";
         return 1;

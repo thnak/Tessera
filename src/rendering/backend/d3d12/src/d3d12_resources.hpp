@@ -158,6 +158,46 @@ private:
     D3D12_CPU_DESCRIPTOR_HANDLE srv_{};
 };
 
+// An imported external texture (RHI 1.35, issue #1302): the D3D12 resource opened from the
+// producer's shared NT handle, one SRV for BGRA/RGBA or two plane SRVs for NV12, and the imported
+// shared fence. The acquire/release handshake is queue-side (ID3D12CommandQueue::Wait/Signal), so
+// it never blocks the CPU.
+class D3d12ExternalTexture final : public rhi::ExternalTexture {
+public:
+    D3d12ExternalTexture(D3d12Device& device, rhi::ExternalTextureDesc desc,
+                         ComPtr<ID3D12Resource> resource,
+                         std::array<D3D12_CPU_DESCRIPTOR_HANDLE, 2> srvs, std::uint32_t srv_count,
+                         ComPtr<ID3D12Fence> fence);
+    ~D3d12ExternalTexture() override;
+
+    [[nodiscard]] rhi::Extent2D extent() const override {
+        return desc_.extent;
+    }
+    [[nodiscard]] rhi::ExternalTextureFormat format() const override {
+        return desc_.format;
+    }
+    [[nodiscard]] rhi::YuvColorInfo color() const override {
+        return desc_.color;
+    }
+    void acquire(std::uint64_t producer_value) override;
+    [[nodiscard]] std::uint64_t release() override;
+
+    // The single-plane SRV `bind_external_texture` copies into the shader-visible ring.
+    [[nodiscard]] D3D12_CPU_DESCRIPTOR_HANDLE srv() const {
+        return srvs_[0];
+    }
+
+private:
+    D3d12Device& device_;
+    rhi::ExternalTextureDesc desc_;
+    ComPtr<ID3D12Resource> resource_;
+    std::array<D3D12_CPU_DESCRIPTOR_HANDLE, 2> srvs_{};
+    std::uint32_t srv_count_ = 0;
+    ComPtr<ID3D12Fence> fence_;
+    std::uint64_t acquired_value_ = 0;
+    bool acquired_ = false;
+};
+
 class D3d12Pipeline final : public rhi::Pipeline {
 public:
     D3d12Pipeline(D3d12Device& device, const rhi::PipelineDesc& desc);

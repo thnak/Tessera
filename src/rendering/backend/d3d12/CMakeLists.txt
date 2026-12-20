@@ -81,6 +81,7 @@ add_library(tessera_rhi_d3d12 STATIC
     src/d3d12_resource_state.cpp
     src/d3d12_device.cpp
     src/d3d12_device_bindings.cpp
+    src/d3d12_external_texture.cpp
     src/d3d12_device_memory.cpp
     src/d3d12_pipeline_cache.cpp
     src/d3d12_shader_registry.cpp

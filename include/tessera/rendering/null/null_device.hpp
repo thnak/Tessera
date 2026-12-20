@@ -230,11 +230,13 @@ public:
         ++stats_->acquires;
         stats_->last_acquired_fence_value = producer_value;
         last_acquired_ = producer_value;
+        acquired_ = true;
     }
     [[nodiscard]] std::uint64_t release() override {
         ++stats_->releases;
+        // Match the real backends: no fence or no prior acquire means there is no edge to signal.
         const std::uint64_t value =
-            desc_.fence_type == rhi::ExternalFenceType::None ? 0 : last_acquired_ + 1;
+            desc_.fence_type == rhi::ExternalFenceType::None || !acquired_ ? 0 : last_acquired_ + 1;
         stats_->last_released_fence_value = value;
         return value;
     }
@@ -246,6 +248,7 @@ private:
     rhi::ExternalTextureDesc desc_;
     NullExternalTextureStats* stats_ = nullptr;
     std::uint64_t last_acquired_ = 0;
+    bool acquired_ = false;
 };
 
 // The null backend's pipeline record: what a creation request asked for, and nothing else, because

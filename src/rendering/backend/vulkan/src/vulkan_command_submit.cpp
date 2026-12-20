@@ -64,11 +64,13 @@ void VulkanCommandList::submit_async() {
     // (docs/design/gpu/frames.md section 5.1). Offscreen targets publish no binding and keep the
     // blocking fence path.
     const bool presentable = current_target_ != nullptr && current_target_->presentable();
-    std::array<VkSemaphore, 2> wait_semaphores{};
-    std::array<VkPipelineStageFlags, 2> wait_stages{};
-    std::array<std::uint64_t, 2> wait_values{};
-    std::array<VkSemaphore, 2> signal_semaphores{};
-    std::array<std::uint64_t, 2> signal_values{};
+    // Acquire + render-finished, plus the bounded external-texture fence edges (RHI 1.35).
+    constexpr std::size_t kSyncCapacity = 2 + VulkanExternalSyncQueue::kMaxEdges;
+    std::array<VkSemaphore, kSyncCapacity> wait_semaphores{};
+    std::array<VkPipelineStageFlags, kSyncCapacity> wait_stages{};
+    std::array<std::uint64_t, kSyncCapacity> wait_values{};
+    std::array<VkSemaphore, kSyncCapacity> signal_semaphores{};
+    std::array<std::uint64_t, kSyncCapacity> signal_values{};
     std::uint32_t wait_count = 0;
     std::uint32_t signal_count = 0;
 
@@ -100,9 +102,29 @@ void VulkanCommandList::submit_async() {
     if (render_finished != VK_NULL_HANDLE) {
         signal_semaphores[signal_count++] = render_finished;
     }
+    // External texture fence edges (RHI 1.35, issue #1302): acquire() queued a wait on the
+    // producer's timeline value, release() a signal for the renderer's value. They ride this
+    // submission and are consumed once; the arrays are bounded where the edges were queued.
+    const std::span<const VulkanExternalSyncEdge> external_waits = owner_.external_sync().waits();
+    const std::span<const VulkanExternalSyncEdge> external_signals =
+        owner_.external_sync().signals();
+    for (const VulkanExternalSyncEdge& edge : external_waits) {
+        wait_stages[wait_count] = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+        wait_semaphores[wait_count] = edge.semaphore;
+        wait_values[wait_count] = edge.value;
+        ++wait_count;
+    }
+    for (const VulkanExternalSyncEdge& edge : external_signals) {
+        signal_semaphores[signal_count] = edge.semaphore;
+        signal_values[signal_count] = edge.value;
+        ++signal_count;
+    }
+    const bool timeline_edges =
+        timeline_signaled || !external_waits.empty() || !external_signals.empty();
+    owner_.external_sync().clear();
 
     VkTimelineSemaphoreSubmitInfo timeline_info{};
-    if (timeline_signaled) {
+    if (timeline_edges) {
         timeline_info.sType = VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO;
         // Binary semaphores in the same submission ignore their value entry, so the zeroed waits
         // are the documented encoding for them.

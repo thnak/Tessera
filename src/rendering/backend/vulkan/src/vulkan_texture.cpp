@@ -27,7 +27,7 @@ std::optional<TextureCreateTimings> texture_create_timings(const rhi::Device& de
         return std::nullopt;
     }
     const auto& vulkan = static_cast<const VulkanDevice&>(device);
-    const VulkanDevice::TextureTimer& timer = vulkan.texture_timer_;
+    const TextureTimer& timer = vulkan.texture_timer_;
     TextureCreateTimings timings;
     timings.calls = timer.calls.load(std::memory_order_relaxed);
     timings.image_ns = timer.image_ns.load(std::memory_order_relaxed);
