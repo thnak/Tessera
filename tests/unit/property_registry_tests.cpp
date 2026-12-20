@@ -425,14 +425,14 @@ int main() {
             return 48;
         }
 
-        StyleNode parent;
-        parent.set_tag("view");
-        parent.set_classes({"parent"});
-        StyleNode child;
-        child.set_tag("path");
-        child.set_classes({"child"});
-        child.parent = &parent;
-        parent.children().push_back(&child);
+        StyleNode parent_node;
+        parent_node.set_tag("view");
+        parent_node.set_classes({"parent"});
+        StyleNode child_node;
+        child_node.set_tag("path");
+        child_node.set_classes({"child"});
+        child_node.parent = &parent_node;
+        parent_node.children().push_back(&child_node);
         StyleNode var_node;
         var_node.set_tag("view");
         var_node.set_classes({"var"});
@@ -441,8 +441,8 @@ int main() {
             "stroke-linecap: round; }\n"
             ".child { fill: currentColor; }\n"
             ".var { --ink: #00ff00; fill: var(--ink); stroke: var(--ink); }\n");
-        const ComputedStyle parent_style = sheet.compute(parent, nullptr);
-        const ComputedStyle child_style = sheet.compute(child, &parent_style);
+        const ComputedStyle parent_style = sheet.compute(parent_node, nullptr);
+        const ComputedStyle child_style = sheet.compute(child_node, &parent_style);
         const ComputedStyle var_style = sheet.compute(var_node, nullptr);
         const auto typed_fill = parent_style.typed_color(PropertyId::Fill);
         const auto typed_width = parent_style.effective_typed(PropertyId::StrokeWidth);
