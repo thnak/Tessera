@@ -84,6 +84,30 @@ struct NullResourceStateTransition {
     rhi::ResourceState after = rhi::ResourceState::Undefined;
 };
 
+// One bind_external_texture() request (RHI 1.35, issue #1302), as validated. The null backend
+// samples nothing; the record is what a structural test asserts (the slot, extent, format and color
+// info the import carried).
+struct NullExternalTextureBind {
+    std::uint32_t slot = 0;
+    rhi::Extent2D extent;
+    rhi::ExternalTextureFormat format = rhi::ExternalTextureFormat::Bgra8Unorm;
+    rhi::YuvColorInfo color;
+};
+
+// Device-level external-texture counters (RHI 1.35). The null backend imports nothing, so these are
+// the observable answer: a successful import, an acquisition or a release; an import refused
+// because the device's caps are empty; and an import that asks to render into the texture (sampled
+// only, never a target). The last two are refusals, not silent successes.
+struct NullExternalTextureStats {
+    std::uint32_t imports = 0;
+    std::uint32_t acquires = 0;
+    std::uint32_t releases = 0;
+    std::uint32_t unsupported_caps_rejections = 0;
+    std::uint32_t sampled_only_refusals = 0;
+    std::uint64_t last_acquired_fence_value = 0;
+    std::uint64_t last_released_fence_value = 0;
+};
+
 // Every recorded operation, in command-buffer order. The counters below answer "how many"; this log
 // answers "in what order", which is what the composite seam has to pin (attachment -> copy ->
 // sample -> composite) and what a counter cannot express.
@@ -112,6 +136,8 @@ enum class NullCommandKind : std::uint8_t {
     Submit,
     // RHI 1.31 abstract resource-state transitions (ADR-146, issue #1854).
     TransitionResources,
+    // RHI 1.35 external texture sampling (issue #1302).
+    BindExternalTexture,
 };
 
 // One dispatch or dispatch_indirect request, in recording order. For an indirect one the counts are
@@ -161,6 +187,11 @@ struct NullCommandStats {
     std::uint32_t transition_calls = 0;
     std::uint32_t transitions = 0;
     std::vector<NullResourceStateTransition> resource_state_transitions;
+    // RHI 1.35 external textures: one bind count and one record per bind in recording order, and
+    // the refusals (a slot other than 0, a missing pipeline, or NV12 without the sampling path).
+    std::uint32_t external_texture_binds = 0;
+    std::uint32_t external_texture_refusals = 0;
+    std::vector<NullExternalTextureBind> external_texture_records;
     // Ordered log of everything the list recorded.
     std::vector<NullCommandKind> command_order;
     // Sample count of the most recent begin_render_pass target (1 or 4).
@@ -174,6 +205,47 @@ struct NullCommandStats {
     std::uint32_t indexed_draws = 0;
     bool last_pass_has_depth = false;
     std::vector<NullIndexedDrawRecord> indexed_draw_records;
+};
+
+// The null backend's imported external texture (RHI 1.35): the validated descriptor plus the
+// device's recording counters. It produces no pixels; `acquire`/`release` record the producer
+// handshake, and `release` answers the deterministic value a producer waits for (the acquired value
+// plus one, or 0 when the import named no fence).
+class NullExternalTexture final : public rhi::ExternalTexture {
+public:
+    NullExternalTexture(rhi::ExternalTextureDesc desc, NullExternalTextureStats& stats)
+        : desc_(desc),
+          stats_(&stats) {}
+
+    [[nodiscard]] rhi::Extent2D extent() const override {
+        return desc_.extent;
+    }
+    [[nodiscard]] rhi::ExternalTextureFormat format() const override {
+        return desc_.format;
+    }
+    [[nodiscard]] rhi::YuvColorInfo color() const override {
+        return desc_.color;
+    }
+    void acquire(std::uint64_t producer_value) override {
+        ++stats_->acquires;
+        stats_->last_acquired_fence_value = producer_value;
+        last_acquired_ = producer_value;
+    }
+    [[nodiscard]] std::uint64_t release() override {
+        ++stats_->releases;
+        const std::uint64_t value =
+            desc_.fence_type == rhi::ExternalFenceType::None ? 0 : last_acquired_ + 1;
+        stats_->last_released_fence_value = value;
+        return value;
+    }
+    [[nodiscard]] const rhi::ExternalTextureDesc& desc() const {
+        return desc_;
+    }
+
+private:
+    rhi::ExternalTextureDesc desc_;
+    NullExternalTextureStats* stats_ = nullptr;
+    std::uint64_t last_acquired_ = 0;
 };
 
 // The null backend's pipeline record: what a creation request asked for, and nothing else, because
@@ -229,10 +301,12 @@ private:
 
 class NullCommandList final : public rhi::CommandList {
 public:
-    // `compute`/`draw3d` mirror the device's capabilities: a list from a default null device
-    // throws from every compute and 3D call, exactly like a backend without them.
-    explicit NullCommandList(bool compute = false, bool draw3d = false)
+    // `compute`/`draw3d`/`external` mirror the device's capabilities: a list from a default null
+    // device throws from every compute, 3D and external-texture call, exactly like a backend
+    // without them.
+    explicit NullCommandList(bool compute = false, bool draw3d = false, bool external = false)
         : compute_enabled_(compute),
+          external_enabled_(external),
           draw3d_enabled_(draw3d) {}
 
     void begin_render_pass(const rhi::RenderTarget& target,
@@ -244,6 +318,8 @@ public:
     void bind_texture_array(std::uint32_t slot,
                             const std::vector<const rhi::Texture*>& textures) override;
     void bind_sampled_target(std::uint32_t slot, const rhi::RenderTarget& target) override;
+    // RHI 1.35: validated (capability, slot 0, pipeline, an NV12 sampling path) and recorded.
+    void bind_external_texture(std::uint32_t slot, const rhi::ExternalTexture& texture) override;
     void bind_storage_buffer(std::uint32_t slot, const rhi::Buffer& buffer) override;
     void set_viewport(const rhi::Viewport& viewport) override;
     void set_scissor(const rhi::Scissor& scissor) override;
@@ -293,6 +369,7 @@ private:
     // RHI 1.12) can reject a bind the shader could never read. Null until bind_pipeline.
     const NullPipeline* current_pipeline_ = nullptr;
     bool compute_enabled_ = false;
+    bool external_enabled_ = false;
     // Draw-3D state (RHI 1.28): the bound index buffer's element count and the smallest index it
     // holds (read from its bytes at bind time, since the null backend executes no shader), plus
     // whether a vertex buffer is bound - the two facts draw_indexed validates (rules 3-4).
@@ -338,6 +415,11 @@ public:
 
 [[nodiscard]] NullDeviceControl* null_device_control(rhi::Device& device) noexcept;
 
+// The external-texture counters of any null device (RHI 1.35, issue #1302). Null for a non-null
+// device. A default null device reports empty capabilities and counts an import refused as
+// unsupported, so the capability-honesty path is testable.
+[[nodiscard]] NullExternalTextureStats* null_external_texture_stats(rhi::Device& device) noexcept;
+
 std::unique_ptr<rhi::Device> create_null_device(const rhi::DeviceDesc& desc);
 
 // A null device that also records compute (RHI 1.16/1.18): `supports_compute()` is true, the
@@ -352,5 +434,13 @@ std::unique_ptr<rhi::Device> create_null_compute_device(const rhi::DeviceDesc& d
 // `NullCommandStats`. Opt-in for the same reason compute is: `create_null_device` keeps
 // answering all-false, so existing null-device tests are unchanged. It produces no pixels.
 std::unique_ptr<rhi::Device> create_null_3d_device(const rhi::DeviceDesc& desc);
+
+// A null device that reports and records external texture import (RHI 1.35, issue #1302): the caps
+// are all-true (including NV12 sampling, which the record stands in for), a valid import returns a
+// `NullExternalTexture` that counts acquire/release, and a command list records
+// `bind_external_texture`. Opt-in for the same reason compute is: `create_null_device` keeps
+// answering "nothing", so a capability probe never routes a default null run down a path it cannot
+// execute.
+std::unique_ptr<rhi::Device> create_null_external_texture_device(const rhi::DeviceDesc& desc);
 
 } // namespace tessera::rendering::null

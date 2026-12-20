@@ -169,7 +169,18 @@ inline constexpr std::uint32_t kRhiVersionMajor = 1;
 // defaulted to false/no-op on the base interface. A backend that does not implement them keeps
 // its CPU timings and reports an unavailable sample; Vulkan implements the seam for lavapipe and
 // hardware, the null backend records nothing. No existing declaration changes.
-inline constexpr std::uint32_t kRhiVersionMinor = 34;
+// 1.35 (2026-12-20): additive external texture import (issue #1302, V1-M3):
+// `external_texture.hpp` (`ExternalHandleType`/`ExternalFenceType`, `ExternalTextureFormat`,
+// `YuvMatrix`/`YuvRange`/`YuvColorInfo`, `ExternalTextureUsage`, `ExternalTextureDesc`,
+// `ExternalTextureCaps`, `ExternalTextureError`, `ExternalTexture` and the shared
+// `valid_external_texture_desc`), the defaulted `Device::external_texture_caps()` /
+// `Device::import_external_texture()` pair and the defaulted
+// `CommandList::bind_external_texture`. Every new virtual has a default (empty caps, `Unsupported`,
+// throws), so existing backends and callers compile and behave unchanged; a form of external memory
+// is never silently copied. Vulkan and D3D12 report their Windows interop when the extensions are
+// present, WebGPU/Metal/D3D11 and a Vulkan build without them report nothing, and the null backend
+// records the seam behind `create_null_external_texture_device`.
+inline constexpr std::uint32_t kRhiVersionMinor = 35;
 inline constexpr std::uint32_t kRhiVersion = (kRhiVersionMajor << 16) | kRhiVersionMinor;
 
 } // namespace tessera::rendering::rhi

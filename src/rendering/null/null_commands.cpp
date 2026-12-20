@@ -93,6 +93,40 @@ void NullCommandList::bind_texture(std::uint32_t, const rhi::Texture&) {
     stats_.command_order.push_back(NullCommandKind::BindTexture);
 }
 
+void NullCommandList::bind_external_texture(std::uint32_t slot,
+                                            const rhi::ExternalTexture& texture) {
+    // Validating-backend parity (RHI 1.35): a list from a device without the capability refuses the
+    // call exactly as a backend without the extensions does, and every refusal is counted so a
+    // structural test can prove the path was taken.
+    if (!external_enabled_) {
+        ++stats_.external_texture_refusals;
+        throw std::runtime_error("bind_external_texture: this device has no external textures "
+                                 "(external_texture_caps() is empty)");
+    }
+    if (current_pipeline_ == nullptr) {
+        ++stats_.external_texture_refusals;
+        throw std::logic_error("null bind_external_texture: missing pipeline");
+    }
+    if (slot != 0) {
+        ++stats_.external_texture_refusals;
+        throw std::invalid_argument(
+            "null bind_external_texture: the layout declares the sampled image at slot 0 only");
+    }
+    const auto* external = dynamic_cast<const NullExternalTexture*>(&texture);
+    if (external == nullptr) {
+        ++stats_.external_texture_refusals;
+        throw std::invalid_argument(
+            "null bind_external_texture: not an external texture imported by this backend");
+    }
+    // The null external-texture device reports NV12 sampling, so there is no conversion path to
+    // refuse: the bind is recorded like any other. A real backend with `nv12_sampling` false
+    // refuses it at this point instead.
+    ++stats_.external_texture_binds;
+    stats_.external_texture_records.push_back(
+        NullExternalTextureBind{slot, external->extent(), external->format(), external->color()});
+    stats_.command_order.push_back(NullCommandKind::BindExternalTexture);
+}
+
 void NullCommandList::bind_texture_array(std::uint32_t,
                                          const std::vector<const rhi::Texture*>& textures) {
     // An empty array is a no-op on every backend, so a caller that resolves no textures this batch

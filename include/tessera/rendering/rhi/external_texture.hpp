@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: MIT
+//
+// External texture import (RHI 1.35, issue #1302): a texture whose pixels are produced outside
+// Tessera (a platform video decoder, a camera, a native surface) and sampled by Tessera's draws
+// without a CPU copy. No vendor API type appears here: a handle is an integer plus a kind tag, the
+// rule ADR-137 states for every OS-handle crossing of the RHI seam. The import direction (the RHI
+// consumes a producer's handle) is the one issue #1302 decides; ADR-137's export direction is a
+// separate surface.
+
+#pragma once
+
+#include "tessera/rendering/rhi/geometry.hpp"
+
+#include <cstdint>
+
+namespace tessera::rendering::rhi {
+
+// The producer API a handle comes from. Only the NT-handle families the first slice imports are
+// named; Android `AHardwareBuffer`, Linux dma-buf and iOS surfaces follow with their platforms.
+enum class ExternalHandleType : std::uint8_t {
+    None,
+    // An `ID3D11Texture2D` created with `D3D11_RESOURCE_MISC_SHARED_NTHANDLE` and shared as an NT
+    // handle (the Media Foundation decoder's output, issue #1303).
+    D3D11Texture,
+    // An `ID3D12Resource` created with `D3D12_HEAP_FLAG_SHARED` and shared as an NT handle.
+    D3D12Resource,
+};
+
+// The shared timeline fence the producer signals and the renderer waits on.
+enum class ExternalFenceType : std::uint8_t { None, D3D12Fence };
+
+enum class ExternalTextureFormat : std::uint8_t {
+    Bgra8Unorm,
+    Rgba8Unorm,
+    // Two-plane 4:2:0: an R8 luma plane at the full extent and an R8G8 chroma plane at half width
+    // and height. `extent` is the luma extent and both dimensions must be even.
+    Nv12,
+};
+
+// The YUV-to-RGB conversion the descriptor asks for. HDR transfer functions (PQ/HLG) are not
+// expressible in this slice and are reported unsupported rather than approximated.
+enum class YuvMatrix : std::uint8_t { Bt601, Bt709, Bt2020 };
+enum class YuvRange : std::uint8_t { Limited, Full };
+
+struct YuvColorInfo {
+    YuvMatrix matrix = YuvMatrix::Bt709;
+    YuvRange range = YuvRange::Limited;
+};
+
+// What an import is for. An external texture is produced elsewhere and sampled only; a descriptor
+// that asks to render into one is refused (`ExternalTextureError::SampledOnly`), never silently
+// treated as a sampled binding.
+enum class ExternalTextureUsage : std::uint8_t { Sampled, RenderTarget };
+
+struct ExternalTextureDesc {
+    ExternalHandleType handle_type = ExternalHandleType::None;
+    // The shared NT handle value the producer owns. The import borrows it; the caller keeps its own
+    // reference for the import's lifetime.
+    std::uint64_t handle = 0;
+    // The shared timeline fence handle, or 0 with `fence_type == None` for a producer that
+    // synchronizes CPU-side. The renderer never blocks the CPU on it (ADR-021).
+    ExternalFenceType fence_type = ExternalFenceType::None;
+    std::uint64_t fence_handle = 0;
+    Extent2D extent;
+    ExternalTextureFormat format = ExternalTextureFormat::Bgra8Unorm;
+    YuvColorInfo color;
+    ExternalTextureUsage usage = ExternalTextureUsage::Sampled;
+};
+
+// Whether a descriptor's shape is well formed, before device support is consulted: a named handle
+// type and a non-zero handle, a non-zero extent, an even NV12 extent, and a fence handle exactly
+// when a fence type is named. Every backend refuses a malformed descriptor with
+// `ExternalTextureError::InvalidArgument`.
+[[nodiscard]] constexpr bool valid_external_texture_desc(const ExternalTextureDesc& desc) noexcept {
+    if (desc.handle_type == ExternalHandleType::None || desc.handle == 0) {
+        return false;
+    }
+    if (desc.extent.width == 0 || desc.extent.height == 0) {
+        return false;
+    }
+    if ((desc.fence_type == ExternalFenceType::None) != (desc.fence_handle == 0)) {
+        return false;
+    }
+    if (desc.format == ExternalTextureFormat::Nv12) {
+        return desc.extent.width % 2 == 0 && desc.extent.height % 2 == 0;
+    }
+    return true;
+}
+
+// What a device can import (RHI 1.35). The only authority; a caller never infers a handle or format
+// from the backend name. Zero-init is "nothing", so a backend written before this version answers
+// honestly without a change. A backend without the platform's interop extensions reports exactly
+// that and `import_external_texture` answers `Unsupported`; there is no fallback copy in this
+// slice.
+struct ExternalTextureCaps {
+    bool d3d11_texture = false;  // ExternalHandleType::D3D11Texture
+    bool d3d12_resource = false; // ExternalHandleType::D3D12Resource
+    bool bgra8 = false;
+    bool rgba8 = false;
+    bool nv12 = false; // import_external_texture accepts an NV12 handle
+    // `CommandList::bind_external_texture` can sample NV12 (the Y/UV conversion path). Kept apart
+    // from `nv12` so a working import is never reported as a sampling path that does not exist yet.
+    bool nv12_sampling = false;
+    // The shared-fence acquire/release handshake works. False means the caller synchronizes
+    // CPU-side and acquire/release are no-ops.
+    bool fence_sync = false;
+};
+
+enum class ExternalTextureError : std::uint8_t {
+    Unsupported,     // the device does not import this handle type or format
+    InvalidArgument, // malformed descriptor (`valid_external_texture_desc`)
+    SampledOnly,     // usage == RenderTarget; an imported texture is never writable
+    DeviceLost,
+    Backend, // the platform API rejected the handle
+};
+
+// An imported texture, sampled by the draws that follow `CommandList::bind_external_texture`. It is
+// not a `Texture` and not a `RenderTarget`: an upload or a render pass cannot name it, which is the
+// structural half of the sampled-only rule. It owns the import for its lifetime; destroying it
+// releases the API object, not the producer's memory.
+class ExternalTexture {
+public:
+    virtual ~ExternalTexture() = default;
+    [[nodiscard]] virtual Extent2D extent() const = 0;
+    [[nodiscard]] virtual ExternalTextureFormat format() const = 0;
+    [[nodiscard]] virtual YuvColorInfo color() const = 0;
+
+    // Per-frame handshake with the producer's timeline fence, when the import named one. The
+    // producer signals `producer_value` when its frame is complete; this records a GPU wait on that
+    // value in the next submission that samples the texture. It never blocks the CPU (ADR-021).
+    virtual void acquire(std::uint64_t producer_value) = 0;
+    // Records a GPU signal of the renderer's fence value once the sampling submission completes,
+    // and returns that value for the producer to wait on before it rewrites the texture. Call after
+    // recording the submission that sampled it. Returns 0 when the import named no fence.
+    [[nodiscard]] virtual std::uint64_t release() = 0;
+};
+
+} // namespace tessera::rendering::rhi

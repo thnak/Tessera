@@ -22,6 +22,12 @@ tessera_add_test_executable(resource_state_null_tests TEST resource_state_null
     SOURCES rhi/resource_state_null_tests.cpp
     LIBS tessera_rhi_null)
 
+# RHI 1.35 external texture import (issue #1302) on the null backend: descriptor validation, the
+# sampled-only refusal, capability honesty, the acquire/release handshake and the recorded bind.
+tessera_add_test_executable(rhi_external_texture_null_tests TEST rhi_external_texture_null
+    SOURCES rhi/rhi_external_texture_null_tests.cpp
+    LIBS tessera_rhi_null)
+
 add_executable(rhi_buffer_bounds_tests
     rhi/rhi_buffer_bounds_tests.cpp)
 target_link_libraries(rhi_buffer_bounds_tests PRIVATE tessera_rhi_null)

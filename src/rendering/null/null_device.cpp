@@ -18,11 +18,22 @@ namespace {
 
 static_assert(rhi::kRhiVersionMajor == 1, "Null backend implements RHI 1.x");
 
-class NullDevice final : public rhi::Device, public NullDeviceControl {
+// The external-texture counters of a null device (RHI 1.35). A private interface so the accessor
+// can hand them out without naming the concrete device, the way NullDeviceControl does.
+class NullExternalTextureControl {
 public:
-    explicit NullDevice(bool compute = false, bool draw3d = false)
+    virtual ~NullExternalTextureControl() = default;
+    [[nodiscard]] virtual NullExternalTextureStats& external_texture_stats() = 0;
+};
+
+class NullDevice final : public rhi::Device,
+                         public NullDeviceControl,
+                         public NullExternalTextureControl {
+public:
+    explicit NullDevice(bool compute = false, bool draw3d = false, bool external = false)
         : compute_(compute),
-          draw3d_(draw3d) {
+          draw3d_(draw3d),
+          external_(external) {
         identity_.backend = rhi::Backend::Null;
         identity_.rhi_version = rhi::kRhiVersion;
     }
@@ -83,6 +94,46 @@ public:
     }
     [[nodiscard]] std::size_t pipeline_cache_serializations() const override {
         return pipeline_cache_serializations_;
+    }
+    [[nodiscard]] NullExternalTextureStats& external_texture_stats() override {
+        return external_texture_stats_;
+    }
+
+    // RHI 1.35 (issue #1302): the opt-in external-texture device reports every handle family and
+    // format, including NV12 sampling (the record stands in for the pixels). The default null
+    // device reports nothing, so a capability probe never routes a run down a path it cannot
+    // execute.
+    [[nodiscard]] rhi::ExternalTextureCaps external_texture_caps() const override {
+        if (!external_) {
+            return {};
+        }
+        rhi::ExternalTextureCaps caps;
+        caps.d3d11_texture = true;
+        caps.d3d12_resource = true;
+        caps.bgra8 = true;
+        caps.rgba8 = true;
+        caps.nv12 = true;
+        caps.nv12_sampling = true;
+        caps.fence_sync = true;
+        return caps;
+    }
+    std::expected<std::unique_ptr<rhi::ExternalTexture>, rhi::ExternalTextureError>
+    import_external_texture(const rhi::ExternalTextureDesc& desc) override {
+        // The shape rule every backend shares, then the sampled-only rule, then the capability;
+        // the order is the contract's (device.hpp).
+        if (!rhi::valid_external_texture_desc(desc)) {
+            return std::unexpected(rhi::ExternalTextureError::InvalidArgument);
+        }
+        if (desc.usage != rhi::ExternalTextureUsage::Sampled) {
+            ++external_texture_stats_.sampled_only_refusals;
+            return std::unexpected(rhi::ExternalTextureError::SampledOnly);
+        }
+        if (!external_) {
+            ++external_texture_stats_.unsupported_caps_rejections;
+            return std::unexpected(rhi::ExternalTextureError::Unsupported);
+        }
+        ++external_texture_stats_.imports;
+        return std::make_unique<NullExternalTexture>(desc, external_texture_stats_);
     }
 
     // Null parity: declares 4x support for every format it accepts so MSAA code paths are testable
@@ -192,7 +243,7 @@ public:
     }
 
     std::unique_ptr<rhi::CommandList> create_command_list() override {
-        return std::make_unique<NullCommandList>(compute_, draw3d_);
+        return std::make_unique<NullCommandList>(compute_, draw3d_, external_);
     }
 
     // Draw 3D is opt-in (create_null_3d_device): the default null device keeps answering all-false
@@ -263,6 +314,8 @@ public:
 private:
     bool compute_ = false;
     bool draw3d_ = false;
+    bool external_ = false;
+    NullExternalTextureStats external_texture_stats_;
     rhi::DeviceMemoryStats stats_;
     std::uint32_t texture_failures_ = 0;
     rhi::DeviceIdentity identity_;
@@ -280,6 +333,13 @@ NullDeviceControl* null_device_control(rhi::Device& device) noexcept {
     return dynamic_cast<NullDeviceControl*>(&device);
 }
 
+NullExternalTextureStats* null_external_texture_stats(rhi::Device& device) noexcept {
+    if (auto* control = dynamic_cast<NullExternalTextureControl*>(&device)) {
+        return &control->external_texture_stats();
+    }
+    return nullptr;
+}
+
 std::unique_ptr<rhi::Device> create_null_device(const rhi::DeviceDesc&) {
     return std::make_unique<NullDevice>();
 }
@@ -290,6 +350,10 @@ std::unique_ptr<rhi::Device> create_null_compute_device(const rhi::DeviceDesc&) 
 
 std::unique_ptr<rhi::Device> create_null_3d_device(const rhi::DeviceDesc&) {
     return std::make_unique<NullDevice>(false, true);
+}
+
+std::unique_ptr<rhi::Device> create_null_external_texture_device(const rhi::DeviceDesc&) {
+    return std::make_unique<NullDevice>(false, false, true);
 }
 
 } // namespace tessera::rendering::null

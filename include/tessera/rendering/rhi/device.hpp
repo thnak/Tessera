@@ -5,6 +5,7 @@
 #include "tessera/rendering/rhi/device_memory.hpp"
 #include "tessera/rendering/rhi/device_status.hpp"
 #include "tessera/rendering/rhi/draw3d.hpp"
+#include "tessera/rendering/rhi/external_texture.hpp"
 #include "tessera/rendering/rhi/pipeline_cache.hpp"
 #include "tessera/rendering/rhi/resource_state.hpp"
 #include "tessera/rendering/rhi/swapchain.hpp"
@@ -136,6 +137,18 @@ public:
                                     const std::vector<const Texture*>& /*textures*/) {
         throw std::runtime_error("bind_texture_array: this backend has no texture array "
                                  "(texture_array_capacity() is 0)");
+    }
+
+    // Binds an imported external texture at the sampled-image slot of the bound pipeline (RHI 1.35,
+    // issue #1302), read with the sampler state the import chose. An external texture is sampled
+    // only: it is not a `Texture` and not a `RenderTarget`, so no call here can upload into it or
+    // open a render pass on it. Slot 0 is the one sampled-image slot this layout declares, as for
+    // `bind_texture`; another slot is `std::invalid_argument`. A backend without the capability
+    // throws `std::runtime_error`; an NV12 texture throws when `nv12_sampling` is false. Record it
+    // outside a render pass, after `bind_pipeline`.
+    virtual void bind_external_texture(std::uint32_t /*slot*/, const ExternalTexture& /*texture*/) {
+        throw std::runtime_error("bind_external_texture: this backend has no external textures "
+                                 "(external_texture_caps() is empty)");
     }
 
     // Binds `buffer` as a read-only storage buffer at descriptor `slot` (RHI 1.12, ADR-068): the
@@ -384,6 +397,25 @@ public:
     // RHI 1.17 (ADR-072): true when `CommandList::copy_buffer_to_texture` works on this device.
     [[nodiscard]] virtual bool supports_buffer_texture_copy() const {
         return false;
+    }
+
+    // RHI 1.35 (issue #1302): external texture import. `external_texture_caps()` is the only
+    // authority on the handle types and formats this device imports; when it says no,
+    // `import_external_texture` answers `Unsupported` and the caller keeps its CPU-copy path. There
+    // is no fallback copy inside an import (the issue's acceptance rule). The default reports
+    // nothing, so a backend written before 1.35 compiles and behaves unchanged.
+    [[nodiscard]] virtual ExternalTextureCaps external_texture_caps() const {
+        return {};
+    }
+    // Imports `desc`'s producer handle for sampling. The descriptor's shape is validated first
+    // (`valid_external_texture_desc`), then `usage` (an imported texture is never a render target),
+    // then the capability. A malformed descriptor is `InvalidArgument`, a write request
+    // `SampledOnly`, a missing capability `Unsupported`, and a handle the platform rejects
+    // `Backend`; a lost device is `DeviceLost`. The returned object owns the import; the producer
+    // keeps its own handle reference for the import's lifetime.
+    [[nodiscard]] virtual std::expected<std::unique_ptr<ExternalTexture>, ExternalTextureError>
+    import_external_texture(const ExternalTextureDesc& /*desc*/) {
+        return std::unexpected(ExternalTextureError::Unsupported);
     }
     // RHI 1.30 (ADR-144): persistent pipeline cache blob. `device_identity()` names the
     // device/driver generation; a blob for another identity or a corrupt one is dropped.

@@ -45,9 +45,10 @@ int main() {
     // allocation-failure seam; 1.30 added the persistent pipeline-cache surface; 1.31 added
     // abstract resource-state transitions (ADR-146); 1.32 split the geometry types into
     // `rhi/geometry.hpp` (header layout only, no ABI change); 1.33 added `Backend::D3D11`
-    // (ADR-150); 1.34 added per-pass GPU timestamp commands (ADR-146). All are additive.
-    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 34 ||
-        rhi::kRhiVersion != ((1u << 16) | 34u)) {
+    // (ADR-150); 1.34 added per-pass GPU timestamp commands (ADR-146); 1.35 added external texture
+    // import (issue #1302). All are additive.
+    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 35 ||
+        rhi::kRhiVersion != ((1u << 16) | 35u)) {
         tessera::testing::err() << "unexpected RHI version constants\n";
         return 1;
     }
