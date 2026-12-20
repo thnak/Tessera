@@ -120,11 +120,12 @@ void test_the_sandbox_scene_is_the_scene_preview_scene() {
     check(has_text(*box.instance, "Count 1"), "the handler updated the tree");
 }
 
-// How the existing preview resolves the package: it has no PackageRoot, so `tessera-ui/Card` does
-// not resolve, while the same files staged as project files and imported by a relative path do. The
-// sandbox adds the PackageRoot (genui_compile.cpp) instead of staging a copy of the package per
-// source.
-void test_the_existing_preview_resolves_the_package_only_as_project_files() {
+// How the preview resolves the package: its bundled registry (the build-generated compiled
+// components, ADR-140 section 4) answers a bare `tessera-ui/Card`, and the same files staged as
+// project files and imported by a relative path resolve through the ordinary file path. Before the
+// registry carried more than Field/Form the bare import produced an empty document, which this test
+// used to pin.
+void test_the_preview_resolves_the_bundled_package() {
     const gs::PackageSources& package = gs::repository_package();
     std::vector<std::string> paths = package.paths();
     std::vector<cli::ProjectFile> files;
@@ -149,8 +150,8 @@ void test_the_existing_preview_resolves_the_package_only_as_project_files() {
         }
         return count;
     };
-    check(nodes_of(bare) == 0,
-          "a bare tessera-ui import yields an empty document in the existing preview");
+    check(nodes_of(bare) > 0,
+          "a bare tessera-ui import resolves through the build-generated compiled registry");
     check(nodes_of(relative) > 0,
           "the same component through a relative project import yields a scene");
     check(make(bare).ok(), "the sandbox resolves the bare import through its PackageRoot");
@@ -284,7 +285,7 @@ int main() {
     test_a_form_with_payload_callbacks_keeps_state_across_a_rebuild();
     test_a_dashboard_switches_tabs();
     test_the_sandbox_scene_is_the_scene_preview_scene();
-    test_the_existing_preview_resolves_the_package_only_as_project_files();
+    test_the_preview_resolves_the_bundled_package();
     test_compile_is_deterministic();
     test_a_failed_rebuild_keeps_the_previous_tree();
     test_the_compile_cache_shares_ir_and_wakes_without_recompiling();

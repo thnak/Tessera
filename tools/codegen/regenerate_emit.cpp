@@ -72,7 +72,9 @@ void emit_single_output(const Options& options, const ProjectIdentity& identity,
             outcome.exit_code = 2;
             return;
         }
-    } else if (std::string why; !emit_library_components_cpp(module, target.string(), why)) {
+    } else if (std::string why; !emit_library_components_cpp(
+                   module, target.string(), why,
+                   LibraryIdentity{options.library_package, options.library_package_version})) {
         report(outcome, true, "tessera_codegen: " + why);
         outcome.exit_code = 1;
         return;

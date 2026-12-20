@@ -39,6 +39,12 @@ constexpr std::string_view kUsage =
     "  --emit-library-cpp FILE\n"
     "                    write the build-time C++ translation unit that rebuilds the lowered\n"
     "                    library components as IR data (no --out needed)\n"
+    "  --library-package NAME\n"
+    "                    with --emit-library-cpp: the package the registry belongs to\n"
+    "                    (default tessera-ui)\n"
+    "  --library-package-version X.Y.Z\n"
+    "                    with --emit-library-cpp: the manifest version the declarations came\n"
+    "                    from, so a component is keyed by name plus package version\n"
     "  --style-coverage FILE\n"
     "                    write the style coverage report (ADR-088 slice 1) and no C++ (no --out\n"
     "                    needed)\n"
@@ -213,7 +219,8 @@ int main(int argc, char** argv) {
             }
         } else if (arg == "--out" || arg == "--namespace" || arg == "--salt" || arg == "--root" ||
                    arg == "--target" || arg == "--emit-ir" || arg == "--ir-out" ||
-                   arg == "--emit-library-cpp" || arg == "--diagnostics-json" ||
+                   arg == "--emit-library-cpp" || arg == "--library-package" ||
+                   arg == "--library-package-version" || arg == "--diagnostics-json" ||
                    arg == "--style-coverage" || arg == "--catalog" || arg == "--dev-dir" ||
                    arg == "--coverage-css" || arg == "--list-outputs" || arg == "--used-hooks" ||
                    arg == "--amalgamate" || arg == "--import-i18next" || arg == "--ns" ||
@@ -235,6 +242,10 @@ int main(int argc, char** argv) {
                 options.emit_ir_path = value;
             } else if (arg == "--emit-library-cpp") {
                 options.emit_library_cpp_path = value;
+            } else if (arg == "--library-package") {
+                options.library_package = value;
+            } else if (arg == "--library-package-version") {
+                options.library_package_version = value;
             } else if (arg == "--dev-dir") {
                 options.dev_dir = value;
             } else if (arg == "--list-outputs") {

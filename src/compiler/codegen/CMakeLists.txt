@@ -75,7 +75,9 @@ add_library(tessera_codegen_driver STATIC
     ${PROJECT_SOURCE_DIR}/tools/codegen/elements_registry_writer.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_capabilities.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components.cpp
-    ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components_expr.cpp)
+    ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components_expr.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_hooks.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_actions.cpp)
 target_link_libraries(tessera_codegen_driver PUBLIC
     tessera_codegen_project
     tessera_services_manifest

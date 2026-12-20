@@ -38,6 +38,12 @@ struct Options {
     // IR data. This is the build-time path for packages/tessera-ui/*.tsx (issue #70); --out is not
     // required. The TSX sources are the source of truth, so an unlowerable source fails the run.
     std::string emit_library_cpp_path;
+    // --library-package NAME / --library-package-version X.Y.Z: the package the generated library
+    // registry belongs to and the version its declarations were lowered from (ADR-140 section 4).
+    // The build reads the version from the package's `tessera-package.json` and passes it here, so
+    // the generated registry's key is name plus the manifest version.
+    std::string library_package = "tessera-ui";
+    std::string library_package_version;
     // --diagnostics-json FILE: write the machine-readable diagnostics document
     // (docs/specs/compiler-diagnostics-v1.md) and generate nothing. The preview page calls the same
     // serializer through the Wasm entry point, which is what makes native and browser diagnostics

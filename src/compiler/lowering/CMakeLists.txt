@@ -143,8 +143,53 @@ target_compile_features(tessera_lowering_bootstrap PUBLIC cxx_std_23)
 # is current. Stale committed data fails the host build rather than silently shipping to mobile.
 set(_tessera_library_tsx_dir ${PROJECT_SOURCE_DIR}/packages/tessera-ui)
 # ADR-133: Field composes the multi-root FieldLabel and FieldStatus, so they ship beside it.
-set(_tessera_library_tsx ${_tessera_library_tsx_dir}/Field.tsx ${_tessera_library_tsx_dir}/Form.tsx
-    ${_tessera_library_tsx_dir}/FieldLabel.tsx ${_tessera_library_tsx_dir}/FieldStatus.tsx)
+# ADR-140 section 4 (issue #1800): the registry also carries every linked component the interpreted
+# tier's compiled-component allow list needs. The list is the components the genui-spike fixtures
+# and the sample dashboards import; a component absent from it is refused by the untrusted profile,
+# never lowered from its package source.
+set(_tessera_library_tsx
+    ${_tessera_library_tsx_dir}/Field.tsx ${_tessera_library_tsx_dir}/Form.tsx
+    ${_tessera_library_tsx_dir}/FieldLabel.tsx ${_tessera_library_tsx_dir}/FieldStatus.tsx
+    ${_tessera_library_tsx_dir}/Avatar.tsx ${_tessera_library_tsx_dir}/Badge.tsx
+    ${_tessera_library_tsx_dir}/Button.tsx ${_tessera_library_tsx_dir}/Card.tsx
+    ${_tessera_library_tsx_dir}/Checkbox.tsx ${_tessera_library_tsx_dir}/Chip.tsx
+    ${_tessera_library_tsx_dir}/Divider.tsx ${_tessera_library_tsx_dir}/EmptyState.tsx
+    ${_tessera_library_tsx_dir}/Heading.tsx ${_tessera_library_tsx_dir}/Icon.tsx
+    ${_tessera_library_tsx_dir}/Label.tsx ${_tessera_library_tsx_dir}/List.tsx
+    ${_tessera_library_tsx_dir}/ListItem.tsx ${_tessera_library_tsx_dir}/Meter.tsx
+    ${_tessera_library_tsx_dir}/ProgressBar.tsx ${_tessera_library_tsx_dir}/Section.tsx
+    ${_tessera_library_tsx_dir}/Spinner.tsx ${_tessera_library_tsx_dir}/Stack.tsx
+    ${_tessera_library_tsx_dir}/Stat.tsx ${_tessera_library_tsx_dir}/Switch.tsx
+    ${_tessera_library_tsx_dir}/Tab.tsx ${_tessera_library_tsx_dir}/Table.tsx
+    ${_tessera_library_tsx_dir}/TableCell.tsx ${_tessera_library_tsx_dir}/TableHeadCell.tsx
+    ${_tessera_library_tsx_dir}/TableRow.tsx ${_tessera_library_tsx_dir}/TabPanel.tsx
+    ${_tessera_library_tsx_dir}/Tabs.tsx ${_tessera_library_tsx_dir}/primitives/Progress.tsx
+    ${_tessera_library_tsx_dir}/icons/IconGlyph.tsx)
+# The generator resolves relative imports by project-relative path, so the command line passes the
+# sources that way (the project root is the working directory). The absolute list above is only for
+# CMake's dependency tracking.
+set(_tessera_library_tsx_rel
+    packages/tessera-ui/Field.tsx packages/tessera-ui/Form.tsx
+    packages/tessera-ui/FieldLabel.tsx packages/tessera-ui/FieldStatus.tsx
+    packages/tessera-ui/Avatar.tsx packages/tessera-ui/Badge.tsx
+    packages/tessera-ui/Button.tsx packages/tessera-ui/Card.tsx
+    packages/tessera-ui/Checkbox.tsx packages/tessera-ui/Chip.tsx
+    packages/tessera-ui/Divider.tsx packages/tessera-ui/EmptyState.tsx
+    packages/tessera-ui/Heading.tsx packages/tessera-ui/Icon.tsx
+    packages/tessera-ui/Label.tsx packages/tessera-ui/List.tsx
+    packages/tessera-ui/ListItem.tsx packages/tessera-ui/Meter.tsx
+    packages/tessera-ui/ProgressBar.tsx packages/tessera-ui/Section.tsx
+    packages/tessera-ui/Spinner.tsx packages/tessera-ui/Stack.tsx
+    packages/tessera-ui/Stat.tsx packages/tessera-ui/Switch.tsx
+    packages/tessera-ui/Tab.tsx packages/tessera-ui/Table.tsx
+    packages/tessera-ui/TableCell.tsx packages/tessera-ui/TableHeadCell.tsx
+    packages/tessera-ui/TableRow.tsx packages/tessera-ui/TabPanel.tsx
+    packages/tessera-ui/Tabs.tsx packages/tessera-ui/primitives/Progress.tsx
+    packages/tessera-ui/icons/IconGlyph.tsx)
+set(_tessera_library_manifest ${_tessera_library_tsx_dir}/tessera-package.json)
+file(READ ${_tessera_library_manifest} _tessera_library_manifest_json)
+string(JSON _tessera_library_package GET "${_tessera_library_manifest_json}" name)
+string(JSON _tessera_library_version GET "${_tessera_library_manifest_json}" version)
 set(_tessera_library_committed_cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/generated/library_components_generated.cpp)
 
@@ -177,14 +222,16 @@ if (NOT CMAKE_CROSSCOMPILING)
         COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_library_generated_dir}
         COMMAND $<TARGET_FILE:tessera_library_ir_gen>
                 --emit-library-cpp ${_tessera_library_generated_cpp}
-                packages/tessera-ui/Field.tsx packages/tessera-ui/Form.tsx
-                packages/tessera-ui/FieldLabel.tsx packages/tessera-ui/FieldStatus.tsx
+                --library-package ${_tessera_library_package}
+                --library-package-version ${_tessera_library_version}
+                ${_tessera_library_tsx_rel}
         DEPENDS
             tessera_library_ir_gen
             ${_tessera_library_tsx}
+            ${_tessera_library_manifest}
             ${CMAKE_CURRENT_SOURCE_DIR}/src/library_components_generated.hpp
         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
-        COMMENT "Generating the library component IR from packages/tessera-ui/{Field,Form,FieldLabel,FieldStatus}.tsx"
+        COMMENT "Generating the compiled-component registry IR from packages/tessera-ui"
         VERBATIM)
 else ()
     # A cross build cannot execute the host generator; it consumes the committed copy that the host
@@ -212,7 +259,7 @@ if (NOT CMAKE_CROSSCOMPILING)
         COMMAND ${CMAKE_COMMAND} -E compare_files
                 ${_tessera_library_committed_cpp} ${_tessera_library_generated_cpp}
         DEPENDS ${_tessera_library_generated_cpp} ${_tessera_library_committed_cpp}
-        COMMENT "Checking committed library component IR against packages/tessera-ui/{Field,Form}.tsx"
+        COMMENT "Checking committed compiled-component registry IR against packages/tessera-ui"
         VERBATIM)
     add_dependencies(tessera_library_components tessera_library_components_check)
 endif ()
