@@ -401,7 +401,7 @@ platform callback -> record raw event (no user code)
 | Clipboard (UTF-8 text) | Win32 `CF_UNICODETEXT` | unsupported stub | unsupported stub | cached ClipboardManager bridge | unsupported stub | deferred |
 | Tray / notifications | `tray()`/`notifications()` null (reported once) | null | null | null | null | — |
 | Power/thermal/fold | #1849 / no hinge API | logind/UPower planned | logind planned | `PowerManager`/Jetpack WM | host | `NSProcessInfo` |
-| IME | `WM_IME_*` | XIM/IC | `zwp_text_input_v3` | `InputConnection` | browser IME | `NSTextInputClient` |
+| IME | TSF text store (`WM_IME_*` fallback) | XIM/IC | `zwp_text_input_v3` | `InputConnection` | browser IME | `NSTextInputClient` |
 
 Wayland rows are implemented: one `wl_display` per process, window create/show/hide/close, the
 configure/ack handshake, compositor-owned resize, activated/suspended lifecycle, a

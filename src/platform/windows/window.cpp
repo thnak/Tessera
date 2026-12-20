@@ -18,6 +18,7 @@
 #include "tessera/hal/window.hpp"
 #include "win32_connection.hpp"
 #include "win32_input.hpp"
+#include "win32_text_input.hpp"
 #include "win32_window.hpp"
 #include "window_accessibility_win.hpp"
 #include "window_backdrop.hpp"
@@ -108,6 +109,16 @@ public:
     void set_input_queue(ui::InputQueue* queue) override {
         input_.set_queue(queue);
     }
+    // Text input (issue #1894): the focused field's TSF document, IMM32 as the fallback.
+    void set_text_input_active(bool active) override {
+        text_input_.set_active(active);
+    }
+    void set_text_input_surrounding(const TextInputSurrounding& surrounding) override {
+        text_input_.set_surrounding(surrounding);
+    }
+    void set_text_input_rect(const TextInputRect& rect) override {
+        text_input_.set_rect(rect);
+    }
     void set_accessibility_root(AccessibilityRoot root) override {
         accessibility_root_ = root;
     }
@@ -127,6 +138,7 @@ private:
     DWORD owner_thread_ = GetCurrentThreadId();
     EventQueue events_;
     Win32InputTranslator input_;
+    detail::Win32TextInput text_input_;
     AccessibilityRoot accessibility_root_{};
     bool focused_ = false;
     bool minimized_ = false;
@@ -186,6 +198,7 @@ bool Win32Window::create(const WindowDesc& desc) {
         connection_->add_peer(this);
         peer_registered_ = true;
     }
+    text_input_.attach(hwnd_, input_);
 
     // The initial monitor may not match the system DPI used above; normalize the client area so
     // WindowDesc stays logical pixels on the monitor the window actually landed on.
@@ -227,6 +240,7 @@ Win32Window::~Win32Window() {
     // leaks the OS window rather than racing the owning thread's message loop.
     SetWindowLongPtrW(hwnd_, GWLP_USERDATA, 0);
     if (GetCurrentThreadId() == owner_thread_) {
+        text_input_.detach(input_);
         DestroyWindow(hwnd_);
     }
     hwnd_ = nullptr;

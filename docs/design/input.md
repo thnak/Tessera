@@ -103,12 +103,12 @@ window's thread, so the queue's single producer is the UI thread.
 - **IME (`WM_IME_*`):** start/end emit `CompositionStart`/`CompositionEnd`;
   `WM_IME_COMPOSITION` reads `GCS_COMPSTR`/`GCS_RESULTSTR`/`GCS_CURSORPOS` and emits
   `CompositionUpdate` and/or committed `EditText` (result first), bounded UTF-8 with UTF-16
-  code-unit offsets and at most 512 units per string; messages are returned handled. Candidate
-  windows are deferred.
+  code-unit offsets and at most 512 units per string; messages are returned handled. Fallback
+  only: with a TSF session (section 8) these are swallowed; `WM_IME_SETCONTEXT` hides the OS window.
 - **Focus and waking:** `WM_SETFOCUS`/`WM_KILLFOCUS` also emit `Focus`/`Blur`; `Platform::pump`
   wakes on input routed into the window queue, which lets a render-on-demand loop sleep.
 - **Not yet:** dead keys, per-key physical `code`, OS-level pointer capture, IME candidate-window
-  styling/positioning, and pen tilt.
+  styling, and pen tilt.
 
 ### 2.2 Linux/X11 XInput2 translation (implemented)
 
@@ -477,9 +477,9 @@ Implemented plumbing (the text editor itself is a later slice):
   offsets are UTF-8 byte offsets into that payload; Win32 converts `GCS_CURSORPOS` from UTF-16.
 - Win32 reads `GCS_COMPSTR`/`GCS_RESULTSTR`/`GCS_CURSORPOS` bounded to 512 UTF-16 units and returns
   the messages handled, so there is no default IME insertion.
-
-Not implemented: editable nodes (`TextInputKind`), candidate-window positioning/styles, password
-handling, and IME producers beyond Win32.
+- Windows TSF (#1894): a per-window session (`win32_tsf.*`, `win32_text_store.*`, rules in
+  `win32_text_store_model.*`) exposes the focused field's text, selection and caret rect, and
+  `set_text_input_active` moves TSF focus with the field. Paint lays the preedit inline. Candidate-window styles: not done.
 
 ## 9. Determinism and recording
 
@@ -596,5 +596,5 @@ handling, and IME producers beyond Win32.
 - Accessibility actions (invoke, set value) mapped into the same event flow (see [`accessibility.md`](accessibility.md)).
 - Gamepad input, and a tilt/orientation field on the normalized event (XI2 classifies tilt, but the
   event has nowhere to carry it).
-- IME candidate-window styling and positioning across platforms.
+- IME candidate-window styling across platforms.
 - Event timestamp source and clock correlation with the game loop.

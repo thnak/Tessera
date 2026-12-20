@@ -34,7 +34,34 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
     // An empty field shows its placeholder in place of the (empty) value, at half alpha.
     const bool placeholder_shown =
         data.text.empty() && !decoration.composition_active && !decoration.placeholder.empty();
-    const std::string& text = placeholder_shown ? decoration.placeholder : data.text;
+    const std::string& source = placeholder_shown ? decoration.placeholder : data.text;
+    // An uncommitted preedit is laid out inline (issue #1894): the composed line is the committed
+    // text with the replaced range swapped for the preedit bytes, so the suffix shifts right, the
+    // preedit width counts toward the caret scroll window, and the preedit is underlined in the
+    // field's own font. Offsets from the decoration address the committed text and are mapped
+    // through `map_offset`; a caret at the insertion point lands after the preedit.
+    const bool inline_preedit = decoration.composition_active && !decoration.preedit_text.empty();
+    const std::size_t replace_begin =
+        std::min({decoration.preedit_begin, decoration.preedit_end, source.size()});
+    const std::size_t replace_end =
+        std::min(std::max(decoration.preedit_begin, decoration.preedit_end), source.size());
+    std::string composed;
+    if (inline_preedit) {
+        composed.reserve(source.size() + decoration.preedit_text.size());
+        composed.append(source, 0, replace_begin);
+        composed.append(decoration.preedit_text);
+        composed.append(source, replace_end, std::string::npos);
+    }
+    const std::string& text = inline_preedit ? composed : source;
+    const auto map_offset = [&](std::size_t offset) {
+        if (!inline_preedit || offset < replace_begin) {
+            return offset;
+        }
+        if (offset >= replace_end) {
+            return offset - (replace_end - replace_begin) + decoration.preedit_text.size();
+        }
+        return replace_begin;
+    };
     const rhi::Color color = placeholder_shown ? rhi::Color{text_color.r, text_color.g,
                                                             text_color.b, text_color.a * 0.5f}
                                                : text_color;
@@ -84,10 +111,10 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
     const bool scrolls = !wrap && !local_layout.lines.empty();
     const text::TextLine& caret_line = local_layout.lines.front();
     const float caret_prefix =
-        scrolls
-            ? line_offset_x(text, caret_line, std::min(decoration.caret_byte_offset, text.size()),
-                            text_style, *metrics_source)
-            : 0.0f;
+        scrolls ? line_offset_x(text, caret_line,
+                                std::min(map_offset(decoration.caret_byte_offset), text.size()),
+                                text_style, *metrics_source)
+                : 0.0f;
     const float scroll_x =
         scrolls ? field_scroll_x(decoration.scroll_x, caret_prefix, caret_line.width, content.width)
                 : 0.0f;
@@ -110,8 +137,8 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
         line_top += line.height;
     }
 
-    std::size_t selection_begin = std::min(decoration.selection_begin, text.size());
-    std::size_t selection_end = std::min(decoration.selection_end, text.size());
+    std::size_t selection_begin = std::min(map_offset(decoration.selection_begin), text.size());
+    std::size_t selection_end = std::min(map_offset(decoration.selection_end), text.size());
     if (selection_begin > selection_end) {
         std::swap(selection_begin, selection_end);
     }
@@ -173,49 +200,16 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
                        selection_begin, selection_end, sink, stats);
     }
 
-    // IME preedit: underline the composition range and, when the preedit is not part of the painted
-    // text, draw the uncommitted run at the composition anchor: after the glyph runs (above the
-    // selection), before the caret. The byte range -> line-box mapping is the selection/caret one.
+    // IME preedit: underline the composition range. With an inline preedit the range is the
+    // preedit's own bytes inside the composed line; otherwise it is the replaced committed range.
     if (decoration.composition_active) {
-        const std::size_t begin = std::min(decoration.preedit_begin, text.size());
-        const std::size_t end = std::min(decoration.preedit_end, text.size());
-        const std::size_t range_begin = std::min(begin, end);
-        const std::size_t range_end = std::max(begin, end);
+        const std::size_t range_begin = replace_begin;
+        const std::size_t range_end =
+            inline_preedit ? replace_begin + decoration.preedit_text.size() : replace_end;
         const float thickness = context.device_scale >= 2.0f ? 2.0f : 1.0f;
 
-        const LineGeometry* anchor = &lines.back();
-        for (const LineGeometry& geometry : lines) {
-            if (range_begin >= geometry.line.begin && range_begin <= geometry.line.end) {
-                anchor = &geometry;
-                break;
-            }
-        }
-        const std::size_t clamped = std::min(range_begin, anchor->line.end);
-        const float prefix =
-            line_offset_x(text, anchor->line, clamped, text_style, *metrics_source);
-        const float x = std::round(anchor->x + prefix);
-        const float top = std::round(anchor->top);
-
-        if (!decoration.preedit_text.empty()) {
-            TextDraw run;
-            run.rect = {x, top,
-                        std::round(metrics_source->advance(decoration.preedit_text, text_style)),
-                        anchor->line.height};
-            run.text = decoration.preedit_text;
-            run.font_size = text_style.font_size;
-            run.font_weight = text_style.font_weight;
-            run.features = text_style.features;
-            run.color = color;
-            run.baseline = std::round(anchor->top + anchor->line.baseline);
-            sink.draw_text(run);
-            ++stats.texts;
-            if (decoration.preedit_underline) {
-                sink.fill_rect({x, std::round(anchor->top + anchor->line.height - thickness),
-                                run.rect.width, thickness},
-                               color);
-            }
-        } else if (decoration.preedit_underline) {
-            // The composition is already in the painted text: underline only the replaced range.
+        if (decoration.preedit_underline) {
+            // The composition is in the painted text: underline just its range.
             for (const LineGeometry& geometry : lines) {
                 const text::TextLine& line = geometry.line;
                 const std::size_t start = std::max(range_begin, line.begin);
@@ -262,7 +256,7 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
     const bool caret_visible = decoration.caret_visible && decoration.blink_phase >= 0.5f;
     if (caret_visible && caret_color.a > 0.0f) {
         // The shared helper, so the IME's `requestCursorUpdates` answer is this geometry exactly.
-        const CaretBox box = caret_box_at(decoration.caret_byte_offset);
+        const CaretBox box = caret_box_at(map_offset(decoration.caret_byte_offset));
         sink.fill_rect(
             {std::round(box.x), std::round(box.y), std::max(box.width, 1.0f), box.height},
             caret_color);
@@ -280,10 +274,10 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
                 caret_color, kSelectionHandleRadius);
         };
         if (decoration.show_start_handle) {
-            draw_handle(decoration.selection_begin);
+            draw_handle(map_offset(decoration.selection_begin));
         }
         if (decoration.show_end_handle) {
-            draw_handle(decoration.selection_end);
+            draw_handle(map_offset(decoration.selection_end));
         }
     }
 }

@@ -411,16 +411,31 @@ bool Win32InputTranslator::handle(HWND window, UINT message, WPARAM wparam, LPAR
         // System keys (Alt combinations, F10) must still reach DefWindowProc.
         return message == WM_KEYDOWN || message == WM_KEYUP;
     }
+    case WM_IME_SETCONTEXT: {
+        // The preedit is laid out inline in the field, so the IME must not draw its own
+        // composition window (issue #1894); the candidate list is still the IME's.
+        result = DefWindowProcW(window, message, wparam,
+                                lparam & ~static_cast<LPARAM>(ISC_SHOWUICOMPOSITIONWINDOW));
+        return true;
+    }
     case WM_IME_STARTCOMPOSITION: {
+        if (tsf_owned_) {
+            return true;
+        }
         ui::InputEvent event;
         event.type = ui::InputEventType::CompositionStart;
         push(event);
         return true;
     }
     case WM_IME_COMPOSITION:
-        ime_composition(window, lparam);
+        if (!tsf_owned_) {
+            ime_composition(window, lparam);
+        }
         return true;
     case WM_IME_ENDCOMPOSITION: {
+        if (tsf_owned_) {
+            return true;
+        }
         ui::InputEvent event;
         event.type = ui::InputEventType::CompositionEnd;
         push(event);

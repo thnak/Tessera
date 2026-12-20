@@ -119,6 +119,16 @@ public:
         ++surrounding_requests_;
         last_surrounding_ = surrounding;
     }
+    void set_text_input_active(bool active) override {
+        text_input_active_ = active;
+        ++active_requests_;
+    }
+    [[nodiscard]] bool text_input_active() const noexcept {
+        return text_input_active_;
+    }
+    [[nodiscard]] std::size_t active_requests() const noexcept {
+        return active_requests_;
+    }
     void set_text_input_purpose(hal::TextInputPurpose purpose) override {
         ++purpose_requests_;
         last_purpose_ = purpose;
@@ -247,6 +257,8 @@ private:
     std::size_t cursor_requests_ = 0;
     std::size_t surrounding_requests_ = 0;
     std::size_t purpose_requests_ = 0;
+    bool text_input_active_ = false;
+    std::size_t active_requests_ = 0;
     hal::TextInputSurrounding last_surrounding_{};
     hal::TextInputPurpose last_purpose_ = hal::TextInputPurpose::Normal;
     std::size_t text_input_rect_requests_ = 0;

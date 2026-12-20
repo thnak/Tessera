@@ -1171,6 +1171,28 @@ if (TARGET tessera_rhi_vulkan)
         tessera_paint tessera_text_render tessera_gpu tessera_rhi_vulkan)
     add_test(NAME paint_text_gpu COMMAND paint_text_gpu_tests "${TESSERA_FONT_FIXTURE}")
     set_tests_properties(paint_text_gpu PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+    # Pixel golden of an inline IME preedit with text after the caret (#1894). Built everywhere;
+    # registered on the lavapipe lane only (UNIX), and it skips on hardware devices (ADR-009).
+    add_executable(paint_text_preedit_golden_tests
+        text/paint_text_preedit_golden_tests.cpp)
+    target_compile_definitions(paint_text_preedit_golden_tests PRIVATE
+        TESSERA_PREEDIT_GOLDEN_PATH="${PROJECT_SOURCE_DIR}/tests/golden/baseline/paint_text_preedit/inline_suffix.png")
+    target_link_libraries(paint_text_preedit_golden_tests PRIVATE tessera_style_assign
+        tessera_paint tessera_text_render tessera_gpu tessera_rhi_vulkan tessera_harness_image)
+    if (UNIX)
+        find_file(TESSERA_PREEDIT_LAVAPIPE_ICD
+            NAMES lvp_icd.x86_64.json lvp_icd.json
+            PATHS /usr/share/vulkan/icd.d /etc/vulkan/icd.d)
+        if (TESSERA_PREEDIT_LAVAPIPE_ICD)
+            add_test(NAME paint_text_preedit_golden
+                COMMAND paint_text_preedit_golden_tests "${TESSERA_FONT_FIXTURE}")
+            set_tests_properties(paint_text_preedit_golden PROPERTIES
+                ENVIRONMENT "VK_ICD_FILENAMES=${TESSERA_PREEDIT_LAVAPIPE_ICD}"
+                SKIP_REGULAR_EXPRESSION "skipped"
+                FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+        endif()
+    endif()
+
     add_executable(paint_gradient_gpu_tests
         paint_gradient_tests.cpp)
     target_include_directories(paint_gradient_gpu_tests PRIVATE
@@ -2047,6 +2069,20 @@ if (TARGET tessera_app_window)
         add_test(NAME app_window_input COMMAND app_window_input_tests)
         set_tests_properties(app_window_input PROPERTIES
             SKIP_REGULAR_EXPRESSION "skipped")
+
+        # Windows Telex end to end (#1894): opt-in (TESSERA_TELEX_E2E=1), needs a desktop.
+        if (WIN32)
+            add_executable(app_window_ime_telex_tests
+                app_window_ime_telex_tests.cpp)
+            target_compile_definitions(app_window_ime_telex_tests PRIVATE
+                TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+            target_link_libraries(app_window_ime_telex_tests PRIVATE
+                tessera_app_window
+                tessera_compiler_demo ole32 uuid)
+            add_test(NAME app_window_ime_telex COMMAND app_window_ime_telex_tests)
+            set_tests_properties(app_window_ime_telex PROPERTIES
+                SKIP_REGULAR_EXPRESSION "skipped")
+        endif()
     endif()
 
     # The frame-boundary hook of the window driver (#1225).

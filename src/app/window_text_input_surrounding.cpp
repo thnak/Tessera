@@ -29,16 +29,22 @@ bool sync_text_input_surrounding(hal::Window& window, const ui::Node* focused,
                                  TextInputSurroundingState& state) {
     const ui::text::TextInputRuntime* runtime = focused_runtime(focused);
     if (runtime == nullptr) {
+        const bool was_active = state.node != nullptr;
         state = {};
+        if (was_active) {
+            window.set_text_input_active(false);
+        }
         return false;
     }
     const ui::text::EditBuffer& buffer = runtime->controller().buffer();
     const hal::TextInputPurpose purpose = runtime->purpose();
+    bool sent = false;
     if (state.node != focused) {
         state = {};
         state.node = focused;
+        window.set_text_input_active(true);
+        sent = true;
     }
-    bool sent = false;
     if (!state.sent_purpose || *state.sent_purpose != purpose) {
         window.set_text_input_purpose(purpose);
         state.sent_purpose = purpose;
