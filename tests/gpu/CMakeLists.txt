@@ -1664,6 +1664,14 @@ if (TARGET tessera_app_window)
     add_test(NAME app_window_services COMMAND app_window_services_tests)
     set_tests_properties(app_window_services PROPERTIES SKIP_REGULAR_EXPRESSION "skipped")
 
+    # Issue #1859: the UI-thread watchdog threshold on WindowOptions/WindowDeviceOptions reaches the
+    # group watchdog, and a direct group pump counts as exactly one UI tick. Null backend, no surface.
+    add_executable(app_window_watchdog_tests app_window_watchdog_tests.cpp)
+    target_link_libraries(app_window_watchdog_tests PRIVATE
+        tessera_app_window tessera_app tessera_runtime tessera_diagnostics)
+    add_test(NAME app_window_watchdog COMMAND app_window_watchdog_tests)
+    set_tests_properties(app_window_watchdog PROPERTIES SKIP_REGULAR_EXPRESSION "skipped")
+
     # appfw-vs-gpui section 9 item 4: a held ActivityGuard shortens the group park to the activity
     # poll (WindowDevice::next_wait_seconds), and releasing it restores the idle clamp. Null backend.
     add_executable(app_window_activity_tests app_window_activity_tests.cpp)

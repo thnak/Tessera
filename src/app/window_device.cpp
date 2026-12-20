@@ -27,7 +27,8 @@ namespace tessera::app {
 WindowDevice::WindowDevice(const WindowDeviceOptions& options)
     : platform_(hal::create_platform(hal::PlatformDesc{hal::LoopMode::Owned, false})),
       pacer_(runtime::FramePacerConfig{0.0, 0.0, false}),
-      ui_watchdog_(std::make_unique<diagnostics::UiThreadWatchdog>(clock_)),
+      ui_watchdog_(std::make_unique<diagnostics::UiThreadWatchdog>(
+          clock_, diagnostics::UiThreadWatchdog::Config{options.ui_stall_threshold_seconds, true})),
       // The group's activity table (app/activity_guard.hpp): built once from the options'
       // borrowed diagnostics collaborators, in declaration order with the other group state.
       activity_registry_(ActivityRegistry::kDefaultCapacity, options.logger, options.metrics),
@@ -59,6 +60,10 @@ WindowDevice::WindowDevice(const WindowDeviceOptions& options)
     recovery_ = std::make_unique<runtime::DeviceRecoveryController>(*device_);
     loop_->set_device_recovery(recovery_.get());
     install_network_images(options);
+}
+
+diagnostics::UiThreadWatchdog* WindowDevice::ui_thread_watchdog() noexcept {
+    return ui_watchdog_.get();
 }
 
 WindowDevice::~WindowDevice() {
@@ -108,10 +113,10 @@ std::size_t WindowDevice::pump_windows_once() {
     if (loop_ == nullptr) {
         return 0;
     }
-    // One tick for the whole group. `RuntimeLoop::tick()` *consumes* the render request, so a
-    // second window that ticked the loop itself would see `should_render == false` and never paint
-    // - which is exactly the bug the two-window pacing case caught. The tick is taken here and
-    // handed to every window, so one tick can produce one frame per window.
+    const diagnostics::UiThreadWatchdog::TickScope heartbeat(*ui_watchdog_);
+    // One tick for the whole group: `RuntimeLoop::tick()` consumes the render request, so the
+    // group takes it once and hands it to every window (otherwise a second window could never
+    // paint - the two-window pacing case).
     const runtime::RuntimeTick tick = loop_->tick();
     pump_async_completions();
     std::size_t presented = 0;
@@ -119,8 +124,7 @@ std::size_t WindowDevice::pump_windows_once() {
     // walking a shrinking list by index would skip the window that moved into the freed slot.
     const std::size_t count = window_list_size_;
     for (std::size_t index = 0; index < count; ++index) {
-        // A window that unregistered itself during an earlier iteration of this same walk is gone
-        // from the list, so re-read the slot rather than trusting the snapshot.
+        // A window that unregistered itself earlier in this walk is gone; re-read the slot.
         if (index >= window_list_size_) {
             break;
         }
@@ -134,8 +138,7 @@ std::size_t WindowDevice::pump_windows_once() {
             ++presented;
         }
     }
-    // One tick, one present interval. Advancing the pacer here rather than per window is what makes
-    // two windows present in the same tick instead of the first one starving the second.
+    // One tick, one present interval: advancing the pacer per window would starve siblings.
     if (presented > 0) {
         pacer_.present(hal::steady_now_seconds());
     }

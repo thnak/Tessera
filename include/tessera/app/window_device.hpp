@@ -114,22 +114,22 @@ struct WindowDeviceOptions {
     // More faces of the same family (a bold file): picked per run by CSS `font-weight` from the
     // weight each file declares. Same "empty means the window's own" rule as `font_path`.
     std::vector<std::string> extra_font_paths;
-    // The RHI backend. `Vulkan` is production; `Null` is the deterministic backend the multi-window
-    // acceptance runs on, because it records commands instead of presenting and therefore needs no
-    // surface. A null-backend group still creates a real platform window (the HAL is independent of
-    // the RHI), so the window lifecycle, input and metrics paths are exercised for real.
+    // The RHI backend. `Vulkan` is production; `Null` records commands instead of presenting and
+    // needs no surface (a null-backend group still creates a real platform window for lifecycle,
+    // input and metrics coverage).
     rhi::Backend backend = rhi::Backend::Vulkan;
     // Network images (#1300, docs/design/network-images.md section 7): the device installs a lazy
     // `appfw::NetImageHost` as the UI thread's `RemoteImageSource` when none is installed; true
     // builds transport/cache only for the first image, false leaves the source to the app.
     bool network_images = true;
-    // Diagnostics collaborators for the group's activity registry (app/activity_guard.hpp), async
-    // effect failures and UI-thread watchdog: borrowed, all may be null. The driver passes each
-    // window's `WindowOptions` logger/metrics/trace for a private group; a caller-provided group
-    // keeps its own.
+    // Borrowed diagnostics collaborators for activity, async effects and the watchdog; all may be
+    // null. A caller-provided group keeps its own pointers and stall threshold.
     diagnostics::Logger* logger = nullptr;
     diagnostics::MetricsRegistry* metrics = nullptr;
     diagnostics::TraceRecorder* trace = nullptr;
+    // UI-thread watchdog stall threshold in seconds; non-finite/non-positive uses the 0.5 s
+    // default.
+    double ui_stall_threshold_seconds = 0.5;
     // Names the app's directory under the platform cache base (`platform_cache_root`). The
     // single-window `WindowHost` passes its title.
     std::string app_name;
@@ -158,9 +158,8 @@ inline constexpr std::size_t kFramesInFlightPerWindow = 2;
 class WindowDevice final : public tessera::hal::LoopClient {
 public:
     // `validation` turns the Khronos validation layer on for this device (a GPU test reads the
-    // backend's validation_message_count() to assert a run was clean). `surface` is the
-    // presentation family the device builds surfaces for; `Auto` keeps the environment-based
-    // resolution.
+    // backend's validation_message_count() to assert a run was clean). `surface` chooses the
+    // presentation family; `Auto` keeps the environment-based resolution.
     explicit WindowDevice(const WindowDeviceOptions& options = {});
     ~WindowDevice();
 
@@ -174,6 +173,8 @@ public:
     [[nodiscard]] bool available() const noexcept {
         return device_ != nullptr;
     }
+    // The group's UI-thread watchdog (diagnostics and test seam); never null.
+    [[nodiscard]] diagnostics::UiThreadWatchdog* ui_thread_watchdog() noexcept;
 
     // The process platform this group owns (ADR-142): the one OS connection its windows share.
     [[nodiscard]] hal::Platform* platform() noexcept {

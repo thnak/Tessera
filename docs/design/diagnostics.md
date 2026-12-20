@@ -146,8 +146,10 @@ Implemented core (`diagnostics::MetricsRegistry`, `diagnostics/metrics.hpp`):
 - Not implemented yet: histograms, sampling/rate limits, time-series retention, and exporters.
 
 UI-thread watchdog (`diagnostics/ui_thread_watchdog.hpp`): brackets active UI ticks (the window
-driver wraps `WindowDevice::tick()` in a `TickScope`), samples process page faults at the tick
-boundaries (`getrusage` / `GetProcessMemoryInfo`), and on a stall over the threshold publishes one
+driver wraps each group tick, direct pump, automation `pump_once()` and live-resize callback in a
+`TickScope`, with nested scopes deferring to the outer sample; the threshold comes from
+`WindowDeviceOptions` / `WindowOptions`), samples process page faults at the tick boundaries
+(`getrusage` / `GetProcessMemoryInfo`), and on a stall over the threshold publishes one
 `UiThreadStallReport` per episode with the page-fault delta and stack where available. It updates
 `app.ui_thread.stalls`, `app.ui_thread.beats`, `app.ui_thread.last_stall_ms` and
 `app.ui_thread.last_page_fault_delta`, logs a `Warn` record on the App category, and writes the

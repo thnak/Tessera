@@ -10,6 +10,7 @@
 // a paused iteration parks on the same bounded platform wait as an idle one.
 
 #include "tessera/app/idle_policy.hpp"
+#include "tessera/diagnostics/ui_thread_watchdog.hpp"
 #include "tessera/hal/platform.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "window_cursor.hpp"
@@ -363,6 +364,9 @@ bool WindowHost::Impl::pump_once(bool advance_pacer) {
     if (!available) {
         return false;
     }
+    // Automation's direct iteration is a UI tick too; inside a group tick the nested scope is a
+    // no-op so the outer tick still owns the sample (#1859).
+    const diagnostics::UiThreadWatchdog::TickScope heartbeat(*group->ui_thread_watchdog());
     // The single-window path ticks the shared loop itself, exactly as it did before #180.
     const runtime::RuntimeTick tick = loop->tick();
     group->pump_async_completions();

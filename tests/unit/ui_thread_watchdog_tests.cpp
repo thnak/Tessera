@@ -262,6 +262,73 @@ bool check_invalid_faults_and_disabled_stack() {
     return ok;
 }
 
+bool check_nested_tick_scope() {
+    ManualClock clock;
+    UiThreadWatchdog watchdog(clock);
+    FaultState faults;
+    ReportCapture capture;
+    watchdog.set_page_fault_source(fault_source, &faults);
+    watchdog.set_report_sink(report_sink, &capture);
+    bool ok = true;
+    faults.values = {100, 0, true};
+    {
+        const UiThreadWatchdog::TickScope outer(watchdog);
+        clock.advance(0.4);
+        {
+            const UiThreadWatchdog::TickScope inner(watchdog);
+            clock.advance(0.15);
+        }
+        ok = expect(watchdog.stats().beats == 0,
+                    "a nested scope does not close or count the outer tick") &&
+             ok;
+        clock.advance(0.1);
+    }
+    ok = expect(capture.reports.size() == 1, "the outer scope reports the stalled tick") &&
+         expect(near(capture.reports[0].stall_seconds, 0.65),
+                "the stall sample includes nested work instead of restarting") &&
+         expect(watchdog.stats().beats == 1, "the outer scope counts one beat") && ok;
+
+    faults.values = {150, 0, true};
+    {
+        const UiThreadWatchdog::TickScope outer(watchdog);
+        clock.advance(0.1);
+        {
+            const UiThreadWatchdog::TickScope inner(watchdog);
+            clock.advance(0.1);
+        }
+    }
+    ok = expect(watchdog.stats().beats == 2 && capture.reports.size() == 1,
+                "a nested scope in a healthy tick adds no beat or report") &&
+         ok;
+    return ok;
+}
+
+bool check_custom_threshold() {
+    ManualClock clock;
+    UiThreadWatchdog::Config config;
+    config.stall_threshold_seconds = 0.25;
+    UiThreadWatchdog watchdog(clock, config);
+    FaultState faults;
+    ReportCapture capture;
+    watchdog.set_page_fault_source(fault_source, &faults);
+    watchdog.set_report_sink(report_sink, &capture);
+
+    bool ok = true;
+    faults.values = {10, 0, true};
+    watchdog.begin_tick();
+    clock.advance(0.2);
+    ok = expect(!watchdog.end_tick(), "a tick under the configured threshold is healthy") && ok;
+    watchdog.begin_tick();
+    clock.advance(0.3);
+    const bool reported = watchdog.end_tick();
+    ok = expect(reported, "a tick over the configured threshold stalls") &&
+         expect(capture.reports.size() == 1 && near(capture.reports[0].threshold_seconds, 0.25) &&
+                    near(capture.reports[0].stall_seconds, 0.3),
+                "the report carries the configured threshold and the measured stall") &&
+         ok;
+    return ok;
+}
+
 bool check_config_and_unpaired_calls() {
     ManualClock clock;
     UiThreadWatchdog::Config invalid;
@@ -289,6 +356,8 @@ int main() {
     ok = check_stall_report() && ok;
     ok = check_episode_latch_and_tick_scope() && ok;
     ok = check_invalid_faults_and_disabled_stack() && ok;
+    ok = check_nested_tick_scope() && ok;
+    ok = check_custom_threshold() && ok;
     ok = check_config_and_unpaired_calls() && ok;
     if (!ok) {
         tessera::testing::err() << "ui_thread_watchdog: FAILED\n";

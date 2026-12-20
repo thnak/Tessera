@@ -334,6 +334,7 @@ void WindowHost::construct_impl(
     device_options.logger = options.logger;
     device_options.metrics = options.metrics;
     device_options.trace = options.trace;
+    device_options.ui_stall_threshold_seconds = options.ui_stall_threshold_seconds;
     device_options.app_name = options.title;
     std::unique_ptr<WindowDevice> owned_group;
     WindowDevice* group = shared_group;

@@ -51,5 +51,5 @@ The implemented lane and shutdown rules keep the rest of ADR-021 intact: `post()
 
 - HAL: Linux io_uring arm for cancellable file I/O; Android/Web notes; manual Windows throttled-disk check (bounded-chunk fallback and Win32 overlapped + `CancelIoEx` landed with `appfw_storage_inflight_cancel_tests`).
 - OS priority hints for background worker threads/handles.
-- UI-thread watchdog follow-up: expose the threshold on `WindowOptions`; bracket direct `WindowHost::pump_once()` automation and the live-resize callback; async image decode in paint sinks; async font loading in `TextStack`.
+- UI-thread watchdog: the threshold is exposed on `WindowOptions` / `WindowDeviceOptions`, and direct `WindowHost::pump_once()`, `WindowDevice::pump_windows_once()` and the live-resize callback are bracketed (landed). Remaining: async image decode in paint sinks; async font loading in `TextStack`.
 - Prefetch on reactivation; I/O health age/congestion/back-pressure and latest-wins settings coalescing.

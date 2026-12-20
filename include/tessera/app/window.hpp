@@ -198,6 +198,9 @@ struct WindowOptions {
     // `sync_caret_target`. Null keeps `caret_target`.
     ui::text::TextInputRuntime* (*caret_target_fn)(void* user) = nullptr;
     void* caret_target_user = nullptr;
+    // UI-thread watchdog stall threshold in seconds; non-finite/non-positive uses the 0.5 s
+    // default. Device-wide for a private group; a caller-provided group keeps its own value.
+    double ui_stall_threshold_seconds = 0.5;
     // Borrowed sinks for the offscreen pool's warning and counters; null: stderr, none.
     diagnostics::Logger* logger = nullptr;
     diagnostics::MetricsRegistry* metrics = nullptr;

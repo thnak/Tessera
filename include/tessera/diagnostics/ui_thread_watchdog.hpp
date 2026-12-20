@@ -92,15 +92,20 @@ public:
     UiThreadWatchdog(UiThreadWatchdog&&) = delete;
     UiThreadWatchdog& operator=(UiThreadWatchdog&&) = delete;
 
-    // RAII begin/end pair for a UI tick, so early returns still close the heartbeat.
+    // RAII begin/end pair for a UI tick, so early returns still close the heartbeat. A nested
+    // scope (a live-resize callback inside a group tick) does not open or close a second sample;
+    // the outer owner measures the whole tick.
     class TickScope final {
     public:
         explicit TickScope(UiThreadWatchdog& watchdog) noexcept
-            : watchdog_(&watchdog) {
-            watchdog_->begin_tick();
+            : watchdog_(&watchdog),
+              owner_(!watchdog.active_) {
+            if (owner_) {
+                watchdog_->begin_tick();
+            }
         }
         ~TickScope() {
-            if (watchdog_ != nullptr) {
+            if (owner_) {
                 (void)watchdog_->end_tick();
             }
         }
@@ -111,6 +116,7 @@ public:
 
     private:
         UiThreadWatchdog* watchdog_ = nullptr;
+        bool owner_ = false;
     };
 
     // Brackets one active UI-thread tick. Calls must be paired; a nested begin without an end

@@ -8,6 +8,7 @@
 #include "tessera/app/frame_guard.hpp"
 #include "tessera/app/idle_policy.hpp"
 #include "tessera/app/recovery_policy.hpp"
+#include "tessera/diagnostics/ui_thread_watchdog.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
 #include "window_impl.hpp"
 #include "window_view_transition.hpp"
@@ -316,6 +317,8 @@ void WindowHost::set_live_resize_frames(bool enabled) {
 }
 
 void WindowHost::Impl::live_resize_frame() {
+    // The Windows modal drag loop calls this from outside the normal tick on some paths (#1859).
+    const diagnostics::UiThreadWatchdog::TickScope heartbeat(*group->ui_thread_watchdog());
     try {
         live_resize_frame_body();
     } catch (...) {
