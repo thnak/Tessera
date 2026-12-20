@@ -221,10 +221,22 @@ void test_array_and_string_methods() {
       <Text>{[1, 2, 3].slice(1).join("")}</Text>
       <Text>{"é".codePointAt(0)}</Text>
       <Text>{"a".localeCompare("b")}</Text>
+      <Text>{[1, 2, 3].toReversed().join("")}</Text>
+      <Text>{[1, 2, 3].toSpliced(1, 1, 9).join("")}</Text>
+      <Text>{[1, 2, 3].with(1, 9).join("")}</Text>
+      <Text>{JSON.parse("[1, [2, [3]]]").flat(2).join("")}</Text>
+      <Text>{[1, 2].flatMap((x) => [x, x * 10]).join(",")}</Text>
+      <Text>{Array.from("ab").join("|")}</Text>
+      <Text>{Object.values({ a: 1, b: 2 }).join(",")}</Text>
+      <Text>{[1, 2, 3].at(-1)}</Text>
+      <Text>{[1, 2, 3].findLast((x) => x < 3)}</Text>
+      <Text>{[1, 2, 3].every((x) => x > 0) ? "y" : "n"}</Text>
     </View>
   );
 })tsx";
-    expect_scene(source, {"1-2-3", "abcabc", "007", "1,2,3", "1 2 3 4 5", "a:b", "23", "233", "-1"},
+    expect_scene(source,
+                 {"1-2-3", "abcabc", "007", "1,2,3", "1 2 3 4 5", "a:b", "23", "233", "-1", "321",
+                  "193", "193", "123", "1,10,2,20", "a|b", "1,2", "3", "2", "y"},
                  "array and string methods");
 }
 
