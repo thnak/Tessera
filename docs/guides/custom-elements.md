@@ -202,6 +202,7 @@ Add a normal entry to `tools/shaders/manifest.json` (see
 
 - Shaders are compiled and reflected at build time; no shader source is loaded at runtime.
 - Pipeline state lives in `ui/elements.json`; shader interface lives in the shader manifest.
+- An add-on contributes its shader through its own shader manifest; name it in `elements.json` by its reverse-DNS id (`acme.uvgradient`). The compiler resolves it into the generated registry, and `tessera::element::pipeline_desc(*manifest())` builds the pipeline in `on_attach`; the element's vertex buffer must match the shader manifest's packed `vertexLayout`.
 - Vulkan-only elements must be marked unavailable on WebGPU; elements available on both need a WGSL (WebGPU shading language) source that matches the Vulkan shader's output.
 - Every shader has a smoke test (renders without validation errors); a golden (deterministic reference image) is required where output is deterministic.
 

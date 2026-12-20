@@ -291,6 +291,16 @@ lane adds the artifact-level checks; it is not what proves parity.
 - The shader manifest owns the interface (`stages`, vertex layout, bindings, push constants,
   reflection); the element manifest owns pipeline state (topology, depth/cull/blend, formats,
   samples).
+- An add-on shader is referenced by its reverse-DNS id (`acme.uvgradient`); a bare id is a
+  framework shader. The compiler resolves the reference against the merged add-on table at build
+  time (issue #1137): the generated registry names the add-on header's `kShaderId_<id>` and
+  `kSpirv_<id>_<source>` arrays, fills `ElementManifest::shader_pipeline`, and
+  `element::pipeline_desc` turns it into an `rhi::PipelineDesc` (`shader_id` + SPIR-V words). An
+  add-on's element may reference only its own shaders. Unknown ids, cross-add-on references and
+  entries without vertex/fragment SPIR-V are `TESSERA_ELEMENT_SHADER_*` build diagnostics.
+- `vertexLayout` records locations/formats/semantics but no offsets or stride, so the compiler
+  packs the attributes in ascending location order and the stride is the sum of their sizes; the
+  element's vertex buffer must match that packed layout.
 - No runtime shader compilation: an element only selects a prebuilt manifest shader/pipeline.
 - Shared/portable elements provide WGSL and respect the WebGPU floor. Vulkan-only elements are
   allowed only when `ui/elements.json` excludes WebGPU; their shader entries may omit WGSL.

@@ -99,6 +99,10 @@ is not an add-on and is skipped; a package without a manifest is never read.
 | `TESSERA_SHADER_MANIFEST_INVALID` | A shader manifest fails `tessera_schema` validation; the message carries its code token and JSON path |
 | `TESSERA_CSS_READ`, `TESSERA_CSS_SYNTAX` | As for the application's own stylesheets: an add-on stylesheet cannot be read, or has an unterminated string |
 | `TESSERA_ELEMENT_MANIFEST_SYNTAX`, `_VERSION`, `_TYPE`, `_DUPLICATE` | An `elements.json` is malformed, has `elementsVersion` other than 1, an unknown prop or payload type, or repeats an id, prop or event name |
+| `TESSERA_ELEMENT_SHADER_UNKNOWN` | An element's `shaders`/`pipeline.shader` names a reverse-DNS id that no add-on contributes |
+| `TESSERA_ELEMENT_SHADER_OWNER` | An add-on's element references a shader contributed by a different add-on (the application's own elements may reference any add-on shader) |
+| `TESSERA_ELEMENT_SHADER_STAGE` | The referenced add-on shader has no vertex or no fragment SPIR-V source; a custom-element pipeline needs both |
+| `TESSERA_ELEMENT_SHADER_WGSL_ONLY` | The referenced add-on shader has no Vulkan source (`sources.vulkan` is required by the shader schema, so this is a guard on the native-lane rule rather than a currently reachable manifest) |
 
 `TESSERA_PACKAGE_VERSION` stays the code of package-manifest-v1 (a `packages[].version` requirement
 that is malformed or unmet).
@@ -141,8 +145,13 @@ No shader is compiled at run time: `glslc` runs in the application's build (`-mf
 `add_on_shaders/<id>/<source>.spv.inc` per source), as the framework's own shaders do. WGSL sources
 are embedded at build time too (one raw string per entry, the manifest's entry-point names kept), so
 the Wasm lane registers the same table with `webgpu::ShaderRegistry` and no runtime shader file or
-translation is involved. Element manifests may then name an add-on shader by id (the custom-element
-compiler slice resolves it).
+translation is involved. Element manifests may then name an add-on shader by id: the custom-element
+compiler resolves it at build time (issue #1137) into the generated registry, which names
+`kShaderId_<id>` and the `kSpirv_<id>_<source>` arrays, so the element's `rhi::PipelineDesc` uses
+the same id + SPIR-V path every other pipeline uses (see [custom-elements-v1](custom-elements-v1.md)
+section 3). The shader manifest's `vertexLayout` is packed in ascending location order (the schema
+records no offsets or stride) and becomes the pipeline's vertex layout; the element's vertex buffer
+must match it.
 
 ### Build integration
 
@@ -171,7 +180,7 @@ declaration visible. The application accepts a capability by listing the same id
 | `requires` ranges compared with the compiler and Extension API versions; `kExtensionApiVersion*` header; the `extension` marker in the public-API gate | Landed (slice 5) |
 | Merge services and elements into the registries; id collisions; the reserved `tessera.*` namespace; `services.d.ts` and `elements.d.ts` across packages (`add_on_merge.*`, `elements_manifest.*`) | Landed (slice 3) |
 | Stylesheets, assets, shaders; native sources; the generated headers and `cmake/TesseraAddOns.cmake` (`add_on_resources.cpp`, `add_on_shaders.cpp`, `add_on_emit.cpp`) | Landed (slice 4); WGSL `sources.webgpu` is embedded and registered with `webgpu::ShaderRegistry` (follow-up #1137) |
-| Custom-element pipelines naming an add-on shader id | Not yet (custom-element compiler slice) |
+| Custom-element pipelines naming an add-on shader id | Landed (issue #1137): the reference is validated against the merged table (`TESSERA_ELEMENT_SHADER_*` codes) and resolved into `ElementManifest::shader_pipeline` (`kShaderId_`/`kSpirv_` symbols); `element::pipeline_desc` builds the `rhi::PipelineDesc`. Lavapipe golden `tests/gpu/vulkan/custom_element_shader_golden_tests.cpp` |
 | `capabilities` against the permissions vocabulary and `tessera.json` `permissions` (`add_on_capabilities.*`) | Landed (slice 6); see Capabilities below |
 | Conformance fixture: one add-on carrying an element, a service and a stylesheet, dual-lane build, link-graph check, automation test, a11y notes (`tests/fixtures/add_ons/conformance/`, ctest `add_on_conformance`) | Landed (slice 7); see [extension-api-v1](extension-api-v1.md) section 4 |
 
@@ -189,7 +198,15 @@ add-on name colliding with the application's `--asset-manifest` in both spelling
 `tests/fixtures/add_ons/wgsl/` and `tests/unit/add_on_wgsl/` (ctest `add_on_wgsl`) generate a
 shader header with the real CLI and run its `register_wgsl_shaders` against a
 `webgpu::ShaderRegistry`: the embedded WGSL text, the manifest entry points and idempotent
-registration are checked on the native lane.
+registration are checked on the native lane. `tests/unit/add_on_element_shader_cli_tests.cpp`
+(ctest `add_on_element_shader_cli`) runs the real CLI over a fixture whose element references an
+add-on shader: the generated `elements.g.cpp` names the header's `kShaderId_`/`kSpirv_` symbols and
+packed layout, and the unknown, cross-add-on and no-graphics-source references each stop the run
+with their `TESSERA_ELEMENT_SHADER_*` code. `tests/fixtures/add_ons/shader/` and
+`tests/gpu/vulkan/custom_element_shader_golden_tests.cpp` (ctest `custom_element_shader_golden`,
+lavapipe) compile the fixture GLSL with `glslc`, resolve the reference through the real CLI, drive
+the element through `ElementSceneHost::render_tick`, and pin the offscreen pixels in
+`tests/golden/gpu/custom_element_shader/uvquad.png`.
 `tests/cmake/add_ons/` (ctest `add_ons_cmake`, needs `glslc`) configures and builds a standalone fixture app
 through `TesseraAddOns.cmake`: the native source links, `glslc` writes SPIR-V and the asset bundle holds the
 files.

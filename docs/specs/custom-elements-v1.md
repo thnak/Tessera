@@ -120,8 +120,8 @@ Fields:
 | `input` | no | `pointer`, `wheel`, `key`, `text`, `gamepad` |
 | `focusable` | no | Keyboard/focus participation; default `false` |
 | `semantics` | no | Static accessibility defaults |
-| `shaders` | yes | Manifest shader names used by this element |
-| `pipeline` | yes | Pipeline state; shader must be in `shaders` |
+| `shaders` | yes | Manifest shader names; a reverse-DNS id names an add-on shader resolved at compile time (shader-manifest-v1 section 7) |
+| `pipeline` | yes | Pipeline state; shader must be in `shaders`; the compiler resolves it into the element's `rhi::PipelineDesc` |
 | `render` | yes | Composition/format/depth/samples/size cap |
 | `test` | no | Unit/headless/golden/snapshot capabilities |
 | `platforms` | no | Supported platforms; default all; exclude `webgpu` for Vulkan-only |
@@ -287,7 +287,7 @@ Custom elements may use:
 Rules:
 
 - No raw backend API, no `vkCmd*`, no `wgpu*`, no OS window/surface handles.
-- No runtime shader compilation; shaders are manifest entries built offline.
+- No runtime shader compilation; shaders are manifest entries built offline. An add-on reference is resolved into `ElementManifest::shader_pipeline` (id + SPIR-V words + packed layout) and `element::pipeline_desc` builds the `rhi::PipelineDesc`.
 - No pipeline creation in `on_render` steady state; create/reuse in `on_attach`/on-demand with
   the cache.
 - No blocking waits/maps/readbacks in `on_render`; uploads are scheduled, not synchronous.
@@ -569,7 +569,7 @@ is `ElementHost::render` (slice 5); no args map, so spans carry the frame index 
 
 ## 13. Tests
 
-- Manifest validation: unknown id/prop/event/shader, duplicate, traversal, bad formats.
+- Manifest validation: unknown id/prop/event/shader (`TESSERA_ELEMENT_SHADER_*` for add-on references), duplicate, traversal, bad formats.
 - JSX typing/lowering: literal element, props/events, no children, no dynamic element.
 - Generation: deterministic registry/typings; compile-time factory; no dynamic loading.
 - Lifecycle: attach/update/resize/render/event/detach order; keyed reuse; no leaks; generated dynamic sites (`codegen_custom_element_dynamic`).
