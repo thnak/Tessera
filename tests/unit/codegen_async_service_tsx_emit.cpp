@@ -212,8 +212,7 @@ int main(int argc, char** argv) {
     Compiled bare;
     Compiled fallback;
     Compiled task_local;
-    if (!compile("Loader", kLoader, manifest, loader) ||
-        !compile("Bare", kBare, manifest, bare) ||
+    if (!compile("Loader", kLoader, manifest, loader) || !compile("Bare", kBare, manifest, bare) ||
         !compile("Fallback", kFallback, manifest, fallback) ||
         !compile("TaskLocal", kTaskLocal, manifest, task_local)) {
         return 1;
