@@ -67,6 +67,7 @@ private:
         Queue queue = Queue::Graphics;
         std::string_view name;
         bool side_effect = false;
+        bool self_managed = false;
         std::uint32_t read_offset = 0;
         std::uint32_t read_count = 0;
         std::uint32_t write_offset = 0;

@@ -176,6 +176,7 @@ std::expected<PassId, FrameGraphError> FrameGraph::add_pass(const PassDesc& desc
     record.queue = desc.queue;
     record.name = desc.name;
     record.side_effect = desc.side_effect;
+    record.self_managed = desc.self_managed;
     record.record = desc.record;
     record.user = desc.user;
     record.read_offset = static_cast<std::uint32_t>(reads_.size());
@@ -233,6 +234,7 @@ PassView FrameGraph::pass(PassId id) const noexcept {
     view.queue = record.queue;
     view.name = record.name;
     view.side_effect = record.side_effect;
+    view.self_managed = record.self_managed;
     view.record = record.record;
     view.user = record.user;
     if (record.read_count > 0) {

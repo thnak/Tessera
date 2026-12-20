@@ -84,6 +84,10 @@ private:
     void visit_arrow(const Expr& arrow) {
         const std::size_t before = shadow_.size();
         shadow_.insert(shadow_.end(), arrow.params.begin(), arrow.params.end());
+        // ADR-140 section 3.3 (#1798): destructured parameter locals shadow outer names too.
+        for (const jsx::ParamPatternBinding& binding : arrow.param_bindings) {
+            shadow_.push_back(binding.local);
+        }
         for (const auto& operand : arrow.operands) {
             (*this)(*operand);
         }

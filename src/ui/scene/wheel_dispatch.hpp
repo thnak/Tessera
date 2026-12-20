@@ -4,6 +4,7 @@
 
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
+#include "tessera/ui/scene/scroll_physics.hpp"
 
 namespace tessera::ui {
 
@@ -18,7 +19,7 @@ namespace tessera::ui {
 // (apply_wheel_scroll_smooth, interaction-defaults-v1 section 7.2); a continuous delta is always
 // applied 1:1. It is off for a headless dispatcher, whose caller never ticks the frame loop, and
 // on for a window.
-InputDispatchResult dispatch_wheel(Node& root, const InputEvent& input,
-                                   bool smooth_notches = false);
+InputDispatchResult dispatch_wheel(Node& root, const InputEvent& input, bool smooth_notches = false,
+                                   const ScrollPhysicsProfile* physics = nullptr);
 
 } // namespace tessera::ui

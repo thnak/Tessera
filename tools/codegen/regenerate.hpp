@@ -117,6 +117,11 @@ struct Options {
     // --list-outputs: after a successful run, write the generated files' paths (in `output_dir`,
     // sorted, one per line) to this file so a build rule can declare them as outputs (#1224).
     std::string list_outputs_path;
+    // --used-hooks FILE: after a successful run, write every built-in hook name the compiled module
+    // calls, sorted and one per line: the source-level spelling and the canonical hooks its shims
+    // and custom hooks produced (issue #1559). The build merges this set into the app variant
+    // manifest (`tessera_add_app`, platform-caps-v1 section 9).
+    std::string used_hooks_path;
     // --amalgamate: after a successful write, write one C++ translation unit that includes every
     // generated and scaffolded `.cpp` of the module in `output_dir`. A build system that runs the
     // compiler as a custom command then has one fixed source path to compile without knowing the
@@ -171,6 +176,8 @@ struct Outcome {
     bool drift = false; // some generated file is new or differs from the disk (dry run only)
     // `--dump-ir-after`: the IR JSON the flag asked for; the CLI prints it after the messages.
     std::vector<std::string> ir_dumps;
+    // Set by `Options::used_hooks_path`: the sorted used-hook set of a clean run.
+    std::vector<std::string> used_hooks;
 };
 
 // Regenerates the C++ of one project. Deterministic: first-error-only diagnostics, no partial

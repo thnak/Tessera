@@ -6,7 +6,8 @@
 #   tessera_add_app(<target>
 #       [ENTRY <ui/App.tsx>] [TSX <files...>] [SOURCES <files...>]
 #       [NAMESPACE <ns>] [ROOT <project root>] [DEV_DIR <developer source dir>]
-#       [GENERATED_DIR <dir>] [PACKAGES_DIR <dir>] [LIBRARIES <targets...>])
+#       [GENERATED_DIR <dir>] [PACKAGES_DIR <dir>] [VARIANT_MANIFEST <file>]
+#       [LIBRARIES <targets...>])
 #
 #   tessera_add_component_library(<target>
 #       [TSX <files...>] [SOURCES <files...>]
@@ -44,6 +45,27 @@ function(_tessera_codegen_tool out)
             "TESSERA_CODEGEN_EXECUTABLE to a built tessera_codegen binary.")
     endif ()
     set(${out} "${_tool}" PARENT_SCOPE)
+endfunction()
+
+# The engine build's variant manifest (ADR-119, platform-caps-v1 section 9), used as the template
+# for an app variant manifest: the installed package sets TESSERA_VARIANT_MANIFEST, and a checkout
+# sets it on the codegen tool target (a normal variable would not cross into the app's scope).
+function(_tessera_variant_template out tool)
+    if (DEFINED TESSERA_VARIANT_MANIFEST AND NOT TESSERA_VARIANT_MANIFEST STREQUAL "" AND
+        EXISTS "${TESSERA_VARIANT_MANIFEST}")
+        set(${out} "${TESSERA_VARIANT_MANIFEST}" PARENT_SCOPE)
+        return()
+    endif ()
+    if (TARGET "${tool}")
+        get_target_property(_manifest "${tool}" TESSERA_VARIANT_MANIFEST)
+        if (_manifest AND EXISTS "${_manifest}")
+            set(${out} "${_manifest}" PARENT_SCOPE)
+            return()
+        endif ()
+    endif ()
+    message(FATAL_ERROR
+        "Tessera: no engine variant manifest template found. Use an installed Tessera package, "
+        "a checkout configured with tessera_variant.cmake, or set TESSERA_VARIANT_MANIFEST.")
 endfunction()
 
 # Where the bundled tessera-ui package root lives: TESSERA_PACKAGES_DIR from the caller or the
@@ -98,13 +120,32 @@ function(_tessera_abs out value base)
 endfunction()
 
 # The codegen custom command shared by both helpers. Sets <amalgamation_var> to the fixed-name
-# translation unit that the target compiles, and <stamp_var> to the rule's declared OUTPUT.
-function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_inputs amalgamation_var
-         stamp_var)
+# translation unit that the target compiles, and <stamp_var> to the rule's declared OUTPUT. When
+# `variant_manifest` is non-empty, also reports used hooks (`--used-hooks`) and merges them into
+# that app variant manifest (issue #1559).
+function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_inputs
+                                variant_manifest amalgamation_var stamp_var)
     _tessera_codegen_tool(_tool)
     string(MAKE_C_IDENTIFIER "${target}" _ident)
     set(_amalgamation "${gen}/${_ident}_generated.cpp")
     set(_stamp "${gen}/${_ident}_codegen.stamp")
+    set(_used_hooks_flag "")
+    set(_variant_command "")
+    set(_variant_outputs "")
+    set(_variant_byproducts "")
+    if (NOT variant_manifest STREQUAL "")
+        _tessera_variant_template(_engine_variant "${_tool}")
+        set(_hooks "${gen}/${_ident}_used_hooks.txt")
+        set(_used_hooks_flag --used-hooks "${_hooks}")
+        set(_variant_command
+            COMMAND ${CMAKE_COMMAND}
+                "-DENGINE_MANIFEST=${_engine_variant}"
+                "-DHOOKS_FILE=${_hooks}"
+                "-DOUTPUT=${variant_manifest}"
+                -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/tessera_app_variant.cmake")
+        set(_variant_outputs "${variant_manifest}")
+        set(_variant_byproducts "${_hooks}")
+    endif ()
     set(_tsx_abs "")
     foreach (_tsx IN LISTS tsx_inputs)
         _tessera_abs(_tsx_abs "${_tsx}" "${root}")
@@ -142,15 +183,18 @@ function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_input
     # created by the first run joins the list at the next configure; the first build is ordered by
     # the stamp below, which is enough for it.
     file(GLOB_RECURSE _generated CONFIGURE_DEPENDS "${gen}/*")
-    list(REMOVE_ITEM _generated "${_stamp}" "${_amalgamation}" ${_addon_outputs})
+    list(REMOVE_ITEM _generated "${_stamp}" "${_amalgamation}" ${_addon_outputs}
+        ${_variant_outputs} ${_variant_byproducts})
 
     add_custom_command(
         OUTPUT "${_stamp}"
         BYPRODUCTS "${_amalgamation}" ${_generated} ${_addon_outputs}
+            ${_variant_outputs} ${_variant_byproducts}
         COMMAND ${CMAKE_COMMAND} -E make_directory "${gen}"
         COMMAND $<TARGET_FILE:${_tool}> --write --out "${gen}" --namespace "${ns}"
                 --root "${root}" --dev-dir "${dev_dir}"
-                --amalgamate "${_amalgamation}" ${_tsx_abs}
+                --amalgamate "${_amalgamation}" ${_used_hooks_flag} ${_tsx_abs}
+        ${_variant_command}
         # Touch only the stamp, the declared OUTPUT: the rule must run when an input changes, and
         # restat then prunes everything downstream that did not change. The generated files follow
         # write_if_changed, so an edit that changes no output leaves the headers and the
@@ -180,7 +224,7 @@ endfunction()
 # ---------------------------------------------------------------------------------------------
 function(tessera_add_app target)
     cmake_parse_arguments(ARG ""
-        "ENTRY;NAMESPACE;ROOT;DEV_DIR;GENERATED_DIR;PACKAGES_DIR"
+        "ENTRY;NAMESPACE;ROOT;DEV_DIR;GENERATED_DIR;PACKAGES_DIR;VARIANT_MANIFEST"
         "TSX;SOURCES;LIBRARIES" ${ARGN})
     if (ARG_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR
@@ -220,8 +264,13 @@ function(tessera_add_app target)
     if (NOT _tsx)
         set(_tsx "${_root}/ui/App.tsx")
     endif ()
+    if (ARG_VARIANT_MANIFEST)
+        _tessera_abs(_variant_manifest "${ARG_VARIANT_MANIFEST}" "${CMAKE_CURRENT_BINARY_DIR}")
+    else ()
+        set(_variant_manifest "${CMAKE_CURRENT_BINARY_DIR}/tessera-variant.json")
+    endif ()
     _tessera_codegen_rule(${target} "${_root}" "${_gen}" "${_namespace}" "${_dev}"
-        "${_packages}" "${_tsx}" _amalgamation _codegen_stamp)
+        "${_packages}" "${_tsx}" "${_variant_manifest}" _amalgamation _codegen_stamp)
 
     set(_sources ${ARG_SOURCES})
     add_executable(${target} ${_sources} "${_amalgamation}")
@@ -258,8 +307,11 @@ function(tessera_add_app target)
     if (COMMAND tessera_apply_add_ons)
         tessera_apply_add_ons(${target} PROJECT_ROOT "${_root}")
     endif ()
-    set_target_properties(${target} PROPERTIES TESSERA_GENERATED_DIR "${_gen}")
+    set_target_properties(${target} PROPERTIES
+        TESSERA_GENERATED_DIR "${_gen}"
+        TESSERA_APP_VARIANT_MANIFEST "${_variant_manifest}")
     message(STATUS "Tessera: app ${target} -> generated from ${_tsx} into ${_gen}")
+    message(STATUS "Tessera: app ${target} variant manifest -> ${_variant_manifest}")
 endfunction()
 
 # ---------------------------------------------------------------------------------------------
@@ -301,7 +353,7 @@ function(tessera_add_component_library target)
     endif ()
     _tessera_stage_packages("${_root}" "${_packages}")
     _tessera_codegen_rule(${target} "${_root}" "${_gen}" "${_namespace}" "${_dev}"
-        "${_packages}" "${ARG_TSX}" _amalgamation _codegen_stamp)
+        "${_packages}" "${ARG_TSX}" "" _amalgamation _codegen_stamp)
 
     add_library(${target} STATIC ${ARG_SOURCES} "${_amalgamation}")
     # Same order-only rule as tessera_add_app (issue #1893).

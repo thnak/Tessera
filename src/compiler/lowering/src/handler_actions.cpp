@@ -213,8 +213,12 @@ std::vector<ir::Action> lower_statements(HookState& state, const jsx::Expr& arro
     for (const std::string& local : state.loop_locals) {
         names.add_local(local);
     }
-    for (const std::string& param : arrow.params) {
-        names.add_local(param);
+    if (arrow.param_bindings.empty()) {
+        for (const std::string& param : arrow.params) {
+            names.add_local(param);
+        }
+    } else if (!bind_handler_parameters(state, arrow, names)) {
+        return actions;
     }
     // ADR-124: an `async` handler arrow may `await`, like an async effect body; a step arrow of a
     // chain is not async, so the flag is off while its body is lowered.

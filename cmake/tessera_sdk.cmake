@@ -415,6 +415,7 @@ endforeach ()
 install(FILES
     "${PROJECT_SOURCE_DIR}/cmake/TesseraApp.cmake"
     "${PROJECT_SOURCE_DIR}/cmake/TesseraAssets.cmake"
+    "${PROJECT_SOURCE_DIR}/cmake/tessera_app_variant.cmake"
     "${PROJECT_SOURCE_DIR}/cmake/TesseraAddOns.cmake"
     "${PROJECT_SOURCE_DIR}/cmake/embed_assets.cmake"
     # The generated-component PCH (issue #1893): TesseraApp.cmake includes this module and the
@@ -441,6 +442,7 @@ if (CURL_FOUND AND TARGET CURL::libcurl)
     set(TESSERA_CONFIG_NEEDS_CURL ON)
 endif ()
 set(TESSERA_PACKAGE_INSTALL_SUBDIR "${TESSERA_SDK_PACKAGES_SUBDIR}")
+set(TESSERA_VARIANT_INSTALL_SUBDIR "${CMAKE_INSTALL_DATADIR}/tessera")
 
 configure_package_config_file(
     "${PROJECT_SOURCE_DIR}/cmake/TesseraConfig.cmake.in"

@@ -50,6 +50,7 @@ shorthand border-left box-model
 
 # Scrolling: the four runtime/style inputs of the scroll controller.
 longhand scroll-behavior scrolling
+longhand overflow-anchor scrolling
 longhand overscroll-behavior scrolling
 longhand overscroll-effect scrolling
 longhand scrollbar-gutter scrolling

@@ -6795,6 +6795,10 @@
     },
     {
       "kind": "keyword",
+      "name": "overflow-anchor"
+    },
+    {
+      "kind": "keyword",
       "name": "overscroll-behavior"
     },
     {

@@ -55,6 +55,10 @@ public:
     // `useState` called `form` cannot steal a reducer whose parameter is also `form`). An empty
     // alias list (every other caller) leaves resolution unchanged.
     void add_state_alias(std::string source_name, std::string ir_id);
+    // ADR-140 section 3.3 (#1798): a local bound by a destructured handler parameter (`({ detail
+    // }) => ...`) resolves to a dotted action-local id (`@p0.detail`). Like a state alias it
+    // shadows declarations and `const` locals of the same name.
+    void add_pattern_alias(std::string source_name, std::string ir_id);
 
     // ADR-066 item 2: a `const x = <PureExpr>;` inside a handler body. It is a local like a
     // component-level one, so it is inlined at each use (decision 8) rather than referenced; this

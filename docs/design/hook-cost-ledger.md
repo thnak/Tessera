@@ -108,6 +108,17 @@ To add a hook: add its fixture and an entry to the probe list in `tests/benchmar
     `compiler.passes.dead-hooks: off`), so the warnings do not depend on the switch while the module stays
     unchanged. The tests cover the warnings, the IR validity after the rewrite, and a lowered TSX fixture.
 
+- **Used-hook set in the app variant manifest (issue #1559 item 3, 2026-12-18).** The single built-in
+  hook inventory (`src/compiler/analyzer/hooks-inventory.json`, embedded in the front end) lists the
+  13 core hooks, the 23 manifest hooks and the 18 source-to-source shim hooks; rules recognition, the
+  project allowlist and used-hook reporting share it. `tessera_codegen --used-hooks FILE` writes the
+  sorted unique names a clean run calls at either level (source spelling and the canonical hooks its
+  shims/custom hooks produced), and `tessera_add_app()` merges that set into the app's
+  `tessera-variant.json` (`"hooks"`, template from the engine manifest) for store packaging, with a
+  non-empty hook set exercised by `codegen_cli_hooks` and `hook_inventory`, the merge by
+  `app_variant_manifest`, and the hook-free consume fixture checked by `scripts/check_consume.py`.
+  The report is an over-approximation before dead-hook elimination, not a variant selector yet.
+
 ## 5. Not done, and why
 
 | Item of #1559 | State |
@@ -115,10 +126,11 @@ To add a hook: add its fixture and an entry to the probe list in `tests/benchmar
 | 1. Per-hook ledger and gate | Done for the hooks that compile without a developer member or a host (above); the rest are `unmeasured` rows with reasons |
 | 1b. Unmeasured hooks | `useEffect`, `useLayoutEffect` (need a `bind::` member, so a scaffolded developer class per fixture), `useReducer` (a reducer declaration), the 16 manifest behavior hooks (an `Instance` plus an argument vector per use, needs a target ref) and the 6 environment-kind hooks (need a host environment in the probe). Next slice |
 | 2. Engine link audit | Done for the minimal no-hook and one-behavior binaries (`hook_link`); per-behavior factories replace registry calls in generated code. A full app-level link and `--gc-sections` are not measured |
-| 3. Provider check at compile time | Partial: codegen rejects a behavior not in the engine registry (`TESSERA_BEHAVIOR_UNKNOWN`) and an environment provider the engine does not provide (`TESSERA_HOOK_PROVIDER_MISSING`), `hook_provider_manifest` pins the manifest/registry/codegen contract, and `ui.hooks.allowed` enforces the project-manifest hook allowlist (`TESSERA_REACT_HOOK_NOT_ALLOWED`, strict or warning; `project_hardening`). The used-hook set in `tessera-variant.json` is not implemented yet |
+| 3. Provider check at compile time | Done for built-in hooks: codegen rejects a behavior not in the engine registry (`TESSERA_BEHAVIOR_UNKNOWN`) and an environment provider the engine does not provide (`TESSERA_HOOK_PROVIDER_MISSING`), `hook_provider_manifest` pins the manifest/registry/codegen contract, `ui.hooks.allowed` enforces the project-manifest hook allowlist (`TESSERA_REACT_HOOK_NOT_ALLOWED`, strict or warning; `project_hardening`), and `--used-hooks` feeds the app variant manifest's sorted `"hooks"` array via `tessera_add_app()`. Selecting/shipping a variant from the hook set is not built |
 | 4. Dead-hook elimination in IR | Done (`dead-hooks` pass): write-only state, empty inline effects, uncalled mutations and unreachable handlers are removed with `TESSERA_HOOK_NO_EFFECT`; components with developer `bind::` bindings conservatively keep their state, mutations and handlers |
 | 5. Rare per-node state in a side table | Not started; the node side of the byte ledger is [node-footprint.md](node-footprint.md) section 6 |
 
-Shim-lowered hooks (`useService`, `useObservable`, `useMutation`, `useQuery`, the timer family) are recognized by
-passes that have no single table, so completeness for them is not gated; adding one table for them is the first step of
-item 3.
+The built-in inventory now lists the shim-lowered hooks (`useService`, `useObservable`, `useMutation`, `useQuery`, the
+timer family and the other DOM/shim spellings) in one table for recognition and used-hook reporting. The hook-cost
+coverage gate still derives its required set from the core-hook diagnostic text plus the manifest, so ledger rows for
+the other built-in hooks (step 1b) remain the next work.

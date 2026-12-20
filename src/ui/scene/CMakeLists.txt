@@ -46,6 +46,7 @@ add_library(tessera_scene STATIC
     static_selection_router.cpp
     static_selection_scope.hpp
     scroll.cpp
+    scroll_anchor.cpp
     scroll_animation.cpp
     scroll_registry.cpp
     scroll_snap.cpp
@@ -75,6 +76,13 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(scroll_properties_tests PRIVATE tessera_scene_style tessera_layout tessera_style_stylesheet)
     add_test(NAME scroll_properties COMMAND scroll_properties_tests)
 
+    # CSS Scroll Anchoring 1 (`overflow-anchor`, issue #1861): registry grammar, @supports, the
+    # computed-style -> scene path and the layout-time anchor adjustment.
+    add_executable(scroll_anchor_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/scroll_anchor_tests.cpp)
+    target_link_libraries(scroll_anchor_tests PRIVATE tessera_scene_style tessera_layout tessera_style_stylesheet)
+    add_test(NAME scroll_anchor COMMAND scroll_anchor_tests)
+
     add_executable(scroll_wheel_smooth_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scroll_wheel_smooth_tests.cpp)
     target_link_libraries(scroll_wheel_smooth_tests PRIVATE tessera_scene)
@@ -94,6 +102,12 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/scroll_motion_tests.cpp)
     target_link_libraries(scroll_motion_tests PRIVATE tessera_scene)
     add_test(NAME scroll_motion COMMAND scroll_motion_tests)
+
+    # Platform scroll physics profiles and reduced-motion tuning (issue #1861 slice 3).
+    add_executable(scroll_physics_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/scroll_physics_tests.cpp)
+    target_link_libraries(scroll_physics_tests PRIVATE tessera_scene)
+    add_test(NAME scroll_physics COMMAND scroll_physics_tests)
 
     add_executable(scroll_fling_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scroll_fling_tests.cpp)

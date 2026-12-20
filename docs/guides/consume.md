@@ -29,7 +29,8 @@ include/tessera/...                  public headers, merged from every include r
 lib/libtessera_*.a (or .lib)         framework static libraries
 lib/tessera_deps/...                 static third-party archives referenced by the link graph
 lib/cmake/Tessera/                   TesseraConfig.cmake, TesseraTargets.cmake, TesseraDeps.cmake,
-                                     TesseraConfigVersion.cmake, TesseraApp.cmake
+                                     TesseraConfigVersion.cmake, TesseraApp.cmake,
+                                     tessera_app_variant.cmake
 bin/tessera_codegen[.exe]            TSX -> C++ compiler (build-host tool)
 bin/tessera_identity[.exe]           app identity generator (build-host tool)
 share/tessera/packages/tessera-ui    bundled component library (staged into apps)
@@ -140,15 +141,21 @@ tessera_add_component_library(my_widgets
 | `DEV_DIR <dir>` | developer-class directory for scaffolding/checks (default `<root>/src`) |
 | `GENERATED_DIR <dir>` | build-tree output directory (default `${CMAKE_CURRENT_BINARY_DIR}/generated`) |
 | `PACKAGES_DIR <dir>` | bundled packages root (default: installed/checkout `packages`) |
+| `VARIANT_MANIFEST <file>` | app variant manifest path (default `${CMAKE_CURRENT_BINARY_DIR}/tessera-variant.json`) |
 | `LIBRARIES <targets...>` | link libraries (app default: `Tessera::app_window` when present, else `Tessera::app`, plus `Tessera::harness_image` and `Tessera::element_scene`) |
 
 The build step runs `tessera_codegen --write --out <gen> --root <root> --dev-dir <dev>
---amalgamate <gen>/<ident>_generated.cpp`. `--amalgamate` (issue #1846) writes one fixed-name C++
-translation unit that `#include`s every generated and scaffolded `.cpp` of the import graph, so CMake
-adds exactly one source path to the target at configure time and the compiler discovers generated
-headers and sources at build time. The custom command depends on the TSX/CSS/locales/services/JSON
-under `ui/`, `src/`, `locales/` and the bundled package, so editing an imported TSX or stylesheet
-reruns codegen. Developer classes are scaffolded once into `DEV_DIR` and never rewritten (ADR-040).
+--amalgamate <gen>/<ident>_generated.cpp --used-hooks <gen>/<ident>_used_hooks.txt`. `--amalgamate`
+(issue #1846) writes one fixed-name C++ translation unit that `#include`s every generated and
+scaffolded `.cpp` of the import graph, so CMake adds exactly one source path to the target at
+configure time and the compiler discovers generated headers and sources at build time.
+`--used-hooks` (issue #1559) lists the built-in hooks the compiled module calls, one per line; a
+second command merges that set into the app variant manifest (`VARIANT_MANIFEST`, target property
+`TESSERA_APP_VARIANT_MANIFEST`, schema in
+[`platform-caps-v1.md`](../specs/platform-caps-v1.md) section 9). The custom command depends on the
+TSX/CSS/locales/services/JSON under `ui/`, `src/`, `locales/` and the bundled package, so editing an
+imported TSX or stylesheet reruns codegen. Developer classes are scaffolded once into `DEV_DIR` and
+never rewritten (ADR-040).
 
 The bundled `tessera-ui` package is staged into `<root>/packages` only when the project's
 `tessera.json` declares `packages`, mirroring the `tessera new` templates.

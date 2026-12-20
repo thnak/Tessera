@@ -2,6 +2,7 @@
 
 #include "tessera/ui/layout/apply_layout.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/scroll_anchor.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -158,11 +159,15 @@ void apply_node(Node& node, BoxIndex& boxes, float parent_x, float parent_y,
     node.set_text_fits_box(box->text_fit == TextFit::Fits);
     ++result.applied;
 
+    // `overflow-anchor` (issue #1861): read the anchor from the children's *old* boxes before this
+    // pass writes their new ones, then restore its visual position after the content size is set.
+    const ScrollAnchor anchor = probe_scroll_anchor(node);
     for (const auto& child : node.live_children()) {
         apply_node(*child, boxes, box->bounds.x, box->bounds.y, result, resized,
                    ancestor_resized || size_changed);
     }
     produce_scroll_content(node);
+    apply_scroll_anchor(node, anchor);
 }
 
 } // namespace
@@ -246,6 +251,7 @@ void apply_changes_node(Node& node, ChangeWalk& walk, std::size_t index, float p
         walk.ok = false;
         return;
     }
+    const ScrollAnchor anchor = probe_scroll_anchor(node);
     std::size_t child_index = index + 1;
     for (const auto& child : node.live_children()) {
         if (child_index >= end) {
@@ -260,6 +266,7 @@ void apply_changes_node(Node& node, ChangeWalk& walk, std::size_t index, float p
         child_index += walk.result.subtree_boxes[child_index];
     }
     produce_scroll_content(node);
+    apply_scroll_anchor(node, anchor);
 }
 
 } // namespace

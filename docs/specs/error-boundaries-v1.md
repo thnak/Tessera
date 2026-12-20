@@ -169,6 +169,9 @@ deterministic schedule, not an adaptive one:
 - Async tasks return `Result<T, Error>`; they never throw across threads.
 - A task's error handler reports to the owning boundary:
   `boundary.report(std::move(error))`.
+- A compiled async effect's uncaught failure arrives as `AsyncEffectHost::report_failure`; install the
+  `AsyncEffectFailureRoute` sink (issue #1524) on the host to turn that value into
+  `BoundaryTable::report_async`, so the owning boundary shows its fallback and calls `onError`.
 - The report is delivered on the UI thread at a frame boundary.
 - If the boundary/child is gone, drop the report with a diagnostic (no stale callback).
 - Cancellation is not an error; do not show the fallback for cancellation.

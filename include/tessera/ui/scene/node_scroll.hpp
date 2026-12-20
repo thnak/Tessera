@@ -124,9 +124,20 @@ public:
         return bar_held_;
     }
 
+    // CSS Scroll Anchoring 1 (`overflow-anchor`, issue #1861). The layout apply consults this after
+    // writing a scroll container's children: while enabled (the initial `auto`) it restores the
+    // anchor child's visual position when content above it moved. Stored here rather than in the
+    // packed style byte because that byte has no free bit; it is one bool in this slot's padding.
+    [[nodiscard]] bool anchoring_disabled() const noexcept {
+        return anchor_disabled_;
+    }
+    void set_anchoring_disabled(bool disabled) noexcept {
+        anchor_disabled_ = disabled;
+    }
+
 private:
-    // Fourteen floats and one flag (60 of the slot's 64 bytes); see the header comment for why the
-    // flag is not a separate field on the node.
+    // Fourteen floats and two flags (60 of the slot's 64 bytes); see the header comment for why the
+    // flags are not separate fields on the node.
     // `static_assert` in node.hpp pins the sizeof(ui::Node) consequence.
     float content_width_ = 0.0f;
     float content_height_ = 0.0f;
@@ -143,6 +154,7 @@ private:
     float bar_alpha_ = 0.0f;
     float bar_hold_ = 0.0f;
     bool bar_held_ = false;
+    bool anchor_disabled_ = false;
 };
 
 } // namespace tessera::ui

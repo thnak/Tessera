@@ -71,12 +71,17 @@ bool is_single_keyword(std::string_view value, std::initializer_list<std::string
 
 bool is_scroll_style_property(std::string_view property) {
     return property == "scroll-behavior" || property == "overscroll-behavior" ||
-           property == "overscroll-effect" || property == "scrollbar-gutter";
+           property == "overscroll-effect" || property == "scrollbar-gutter" ||
+           property == "overflow-anchor";
 }
 
 bool scroll_style_value_supported(std::string_view property, std::string_view value) {
     if (property == "scroll-behavior") {
         return is_single_keyword(value, {"auto", "smooth"});
+    }
+    // CSS Scroll Anchoring 1: exactly the two keywords, like the other scroll inputs.
+    if (property == "overflow-anchor") {
+        return is_single_keyword(value, {"auto", "none"});
     }
     if (property == "overscroll-behavior") {
         return is_single_keyword(value, {"auto", "contain", "none"});
@@ -97,6 +102,9 @@ const char* scroll_style_message(std::string_view property) {
     }
     if (property == "overscroll-behavior") {
         return "overscroll-behavior takes one of auto, contain or none";
+    }
+    if (property == "overflow-anchor") {
+        return "overflow-anchor takes one of auto or none";
     }
     if (property == "overscroll-effect") {
         return "overscroll-effect takes one of none, glow, stretch, bounce or platform";

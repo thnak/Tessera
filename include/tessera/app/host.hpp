@@ -406,6 +406,7 @@ public:
     // animation runtime and the installed scheduler; a scheduler installed later inherits it.
     void set_reduced_motion(bool reduced);
     [[nodiscard]] bool reduced_motion() const;
+    [[nodiscard]] const ui::ScrollPhysicsProfile& scroll_physics() const; // issue #1861
 
     // One-shot: the next layout round lands at once instead of sliding (element-transitions-v1
     // section 3.7: a hidden/occluded window, a view-transition update). Also cancels running moves.

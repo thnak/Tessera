@@ -46,6 +46,12 @@ struct FrontEndOptions {
     // appends them to the catalog.
     std::map<std::string, std::string>* defaulted_catalog_keys = nullptr;
 
+    // Optional output (issue #1559): every built-in hook name the module calls, as written and as
+    // it survives source-to-source lowering (a shim spelling and the canonical hook it becomes, a
+    // built-in spliced from an expanded custom hook). Used by the build to write the used-hook set
+    // for the app variant manifest. Owned by the caller; null when not collected.
+    std::set<std::string>* used_hooks = nullptr;
+
     // Value namespaces the file imports from other project files, keyed by the local name (#1034).
     // Owned by the caller; null when there are none. `collect_imported_namespaces` builds it.
     const NamespaceTable* imported_namespaces = nullptr;

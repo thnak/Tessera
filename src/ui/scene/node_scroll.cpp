@@ -196,6 +196,17 @@ void NodeScrollApi::set_overscroll_effect(OverscrollEffect effect) {
     node().scroll_style_.set_overscroll_effect(effect);
 }
 
+void NodeScrollApi::set_overflow_anchor(OverflowAnchor anchor) {
+    Node& self = node();
+    const bool disabled = anchor == OverflowAnchor::None;
+    // The default is `auto`; a node that never opts out stores nothing (the absent slot answers
+    // `anchoring_disabled() == false`), so applying the initial value allocates no scroll slot.
+    if (self.peek<NodeScroll>().anchoring_disabled() == disabled) {
+        return;
+    }
+    self.slot<NodeScroll>().set_anchoring_disabled(disabled);
+}
+
 void NodeScrollApi::set_scroll_animation_target(float x, float y, float time_constant,
                                                 float budget) {
     Node& self = node();

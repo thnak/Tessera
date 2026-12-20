@@ -129,12 +129,15 @@ through runtime configuration, never read from the OS. A row without a test is *
 
 ### 7.1 Overscroll
 
-- One Tessera profile on every platform. The default effect is `stretch` for **touch, pen and
-  trackpad** (every continuous input) and `none` for a notched wheel. The `platform` request of
+- The default effect is `stretch` for **touch, pen and trackpad** (every continuous input) and
+  `none` for a notched wheel; it is the same effect on every platform. The `platform` request of
   [animation-v1.md](animation-v1.md) section 7 is an explicit opt-in, never the default.
-- Shape, resistance and spring are the normative values of animation-v1 section 7
+- Shape, resistance and spring come from the selected `ScrollPhysicsProfile`
+  ([scroll-and-gestures-v1.md](scroll-and-gestures-v1.md) section 3, `scroll_physics.hpp`, issue
+  #1861). The neutral `Default` profile holds the normative values of animation-v1 section 7
   (`max_stretch_ratio` 0.12, `max_stretch_px` 64, stiffness 220, damping 26, `visual = max * raw /
-  (raw + max)`). This section adds only which input uses them.
+  (raw + max)`); the platform profiles change only this data. This section adds only which input
+  uses them.
 - A trackpad pushes the edge through the same resistance as a drag. The OS inertia events that follow
   a lift are accepted as they arrive (Tessera adds no inertia of its own); when no wheel event has
   arrived for `pad_release_ms` = 90 ms the spring returns to zero.
@@ -185,20 +188,26 @@ frame loop and the loop idles at rest.
 
 - Release velocity is taken from the pointer samples of the last `fling_window_ms` = 100 ms, and is 0
   when the newest sample is older than 80 ms.
-- It is clamped to `fling_max_px_s` = 8000 and decays as `v *= 0.998 ^ dt_ms` (time constant about
-  0.5 s), the same curve on every platform. The fling stops below `fling_min_px_s` = 20.
+- The clamp, decay and minimum speed are data of the selected `ScrollPhysicsProfile`. The neutral
+  `Default` profile clamps to `fling_max_px_s` = 8000, decays as `v *= 0.998 ^ dt_ms` (time constant
+  about 0.5 s) and stops below `fling_min_px_s` = 20; the platform profiles may change those values
+  (scroll-and-gestures-v1 section 3).
 - A fling that reaches an edge of an inner container whose `overscroll-behavior` is `auto` hands
   the remaining delta and momentum to the next scroll ancestor (scroll-and-gestures-v1 section 4);
-  `contain`/`none` stop it. The last eligible container of the chain hands
-  `min(20% of v, 1500 px/s)` to the overscroll spring (7.1) and stops; with `none` or reduced motion
-  it just stops.
+  `contain`/`none` stop it. The last eligible container of the chain hands the profile's
+  `fling_edge_share` of `v` (capped at `fling_edge_max_speed`: 20% and 1500 px/s in `Default`) to
+  the overscroll spring (7.1) and stops; with `none` it just stops.
+- Under reduced motion edge bounce is off (so nothing goes to the spring) and the fling coasts on
+  the profile's stronger `reduced_motion_fling_decay_per_ms`, so it travels less and stops sooner
+  instead of dropping the momentum at once.
 - A new pointer down cancels a fling without a jump. A drag below the slop of section 3 is a tap.
-- Implemented (#1403; nested hand-off #1861): `start_fling` / `advance_scroll_motion` /
-  `pan_release_velocity`, plus pan delta chaining and fling momentum handoff across nested scroll
-  containers governed by `overscroll-behavior`. Beyond a final edge there is no fling: the spring
-  takes the part of the release velocity that points further out, capped at the hand-off speed. A
-  drag fast enough to be claimed as a swipe pans and flings like a slower one. The fling and the
-  spring tick the host's frame loop and nothing else.
+- Implemented (#1403; nested hand-off and profiles #1861): `start_fling` /
+  `advance_scroll_motion` / `pan_release_velocity`, plus pan delta chaining and fling momentum
+  handoff across nested scroll containers governed by `overscroll-behavior`, with the physics
+  data in `ScrollPhysicsProfile` (`scroll_physics.hpp`) and the reduced-motion shortening. Beyond a
+  final edge there is no fling: the spring takes the part of the release velocity that points
+  further out, capped at the hand-off speed. A drag fast enough to be claimed as a swipe pans and
+  flings like a slower one. The fling and the spring tick the host's frame loop and nothing else.
 
 ### 7.4 Scrollbar
 

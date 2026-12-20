@@ -105,6 +105,9 @@ bool value_supported(std::string_view property, std::string_view value) {
     if (property == "overscroll-behavior") {
         return keyword_in(normalized, {"auto", "contain", "none"});
     }
+    if (property == "overflow-anchor") {
+        return keyword_in(normalized, {"auto", "none"});
+    }
     if (property == "overscroll-effect") {
         return keyword_in(normalized, {"none", "glow", "stretch", "bounce", "platform"});
     }

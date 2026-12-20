@@ -71,6 +71,16 @@ int main() {
         return 5;
     }
 
+    // Timing-function keywords (issue #1313): `step-start`/`step-end` are the CSS Easing 1 aliases
+    // the animation parser now accepts, so `@supports` must report them supported on both the
+    // animation and transition longhands.
+    if (!expect(matches("(animation-timing-function: step-start)", registry) &&
+                    matches("(animation-timing-function: step-end)", registry) &&
+                    matches("(transition-timing-function: step-end)", registry),
+                "step timing-function keywords")) {
+        return 8;
+    }
+
     if (!expect(matches("not (display: flow-root)", registry), "not") ||
         !expect(!matches("not (display: flex)", registry), "not false") ||
         !expect(matches("(display: flex) and (color: red)", registry), "and") ||

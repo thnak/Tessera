@@ -291,6 +291,7 @@ std::expected<void, FrameGraphError> CompiledFrameGraph::compile(const FrameGrap
             compiled.queue = Queue::Graphics;
         }
         compiled.side_effect = record.side_effect;
+        compiled.self_managed = record.self_managed;
         compiled.name = record.name;
         compiled.record = record.record;
         compiled.user = record.user;

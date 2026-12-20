@@ -227,5 +227,5 @@ options are `TESSERA_IR_EVAL_RANGE`.
 - `tests/unit/interpreter_stdlib_host_tests.cpp`: `ManualClock` Date, locale callbacks and
   fallback, fixed-seed/source random, and budget tests for large inputs.
 - `tests/unit/interpreter_stdlib_tsx_tests.cpp`: end-to-end interpreted TSX samples (`join`,
-  `Math.max`, object literals, JSON, destructuring, optional chaining, template literals, Date,
-  Intl) plus the pinned compiled-tier rejections.
+  `Math.max`, object literals, JSON, component and arrow/function parameter destructuring,
+  optional chaining, template literals, Date, Intl) plus the pinned compiled-tier rejections.

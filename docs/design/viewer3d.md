@@ -1,6 +1,6 @@
 # 3D viewer: glTF static models in the 2D scene
 
-Status: proposal (ADR-099, Proposed). Slices 0 (camera math, section 13), 1 (vendored cgltf loader, `Model`, `gltf_validate`), 2 (RHI 1.28 seam, section 15) and 3 (Vulkan draw 3D on lavapipe, section 16) are implemented; slices 4+ remain design. The decision and its reasons are in
+Status: proposal (ADR-099, Accepted). Slices 0 (camera math, section 13), 1 (vendored cgltf loader, `Model`, `gltf_validate`), 2 (RHI 1.28 seam, section 15), 3 (Vulkan draw 3D on lavapipe, section 16) and 4 (renderer, shaders, uploads and goldens, section 17) are implemented; slices 5+ remain design. The decision and its reasons are in
 [ADR-099](../../decisions/ADR-099-gltf-3d-viewer-and-rhi-3d-extension.md); this note carries the design
 detail. The owner ordered the viewer after the Map component.
 
@@ -375,7 +375,7 @@ Each slice is behavior plus tests plus docs and lands green on its own.
 | 1 | **Done.** Vendor cgltf (`dependencies.md` row to V1 optional, `THIRD_PARTY_NOTICES.md` entry, pin and hash), `Model` and `gltf_validate`, extension table, limits, flatten, bounds | loader unit tests: valid fixtures, every corrupt-input case of section 6, limits, extension handling |
 | 2 | **Done.** RHI 1.28 (1.27 was taken by the mix-blend composite on main): types, commands, capability, null-backend recording and validation, `version.hpp` entry, public-API baseline update | null-backend command-stream and rejection tests; `check_public_api` |
 | 3 | **Done.** Vulkan: depth target, depth/cull state, indexed draw, MSAA depth (depth charged under `RenderTarget`; `Model3D` is for slice 4's model buffers) | lavapipe goldens: cube, depth order, MSAA |
-| 4 | Renderer: shaders (GLSL), pipelines, upload slices, material storage buffer and texture array, blend ordering, target sizing | PBR and fixture goldens; budget and idle tests |
+| 4 | **Done.** Renderer: shaders (GLSL), pipelines, upload, material storage buffer and texture array, blend ordering | structural `viewer3d_renderer`; `viewer3d_vulkan`; PBR/texture/blend lavapipe goldens |
 | 5 | `Viewer3DSurface`, `Viewer3DHost`, in-pass paint hook, input mapping, pick, a11y, loss recovery, dormancy release | composition golden, input tests with `ManualClock`, recovery test, a11y snapshot |
 | 6 | TSX `<Viewer3D>`: library component, compile diagnostics (`alt`, `src`), spec `docs/specs/components/viewer3d.md`, gallery page | codegen tests like `library_menu_select`, gallery golden |
 | 7 | WebGPU mapping, WGSL registry entries, Wasm budget re-measure | WGSL validation gate, preview budget |
@@ -385,10 +385,12 @@ Slices 1 and 2 are independent and can proceed in parallel; 3 needs 2; 4 needs 1
 
 ## 12. Files (planned)
 
-`include/tessera/ui/viewer3d/{camera,model,gltf_loader,viewer_surface,viewer_host}.hpp`,
+`include/tessera/ui/viewer3d/{camera,model,gltf_loader,viewer_renderer,viewer_surface,viewer_host}.hpp`,
 `src/ui/viewer3d/`, `third_party/cgltf/`, shader sources beside the batched2d shaders, `tests/unit/viewer3d_*_tests.cpp`,
-`tests/gpu/viewer3d_*`. Each file respects the 300 line soft and 500 line hard limit; the loader splits into
-parse, validate, flatten and material mapping.
+`tests/gpu/viewer3d_*`. Slice 4's Vulkan descriptors are backend-owned
+(`include/tessera/rendering/vulkan/viewer3d_pipeline.hpp`, `src/rendering/backend/vulkan/src/viewer3d_pipeline.cpp`);
+the portable recorder never includes a backend header. Each file respects the 300 line soft and 500 line hard
+limit; the loader splits into parse, validate, flatten and material mapping.
 
 ## 13. Slice 0 as built
 
@@ -469,3 +471,55 @@ exists (the existing `release_all` pattern, extended to the depth view/image/all
 (slice 4), and the other backends. Tests: `draw3d_vulkan` (capability derivation, refusal matrix,
 accounting), `draw3d_golden` (cube/depth-order/MSAA lavapipe goldens in `tests/golden/gpu/draw3d/`,
 bit-exact), plus the slice-2 `draw3d_null` unchanged.
+
+## 17. Slice 4 as built
+
+**Renderer seam** (`include/tessera/ui/viewer3d/viewer_renderer.hpp`,
+`src/ui/viewer3d/viewer_upload.cpp`, `viewer_draw.cpp`): `ViewerRenderer::upload` stages one
+`Model` into a vertex buffer, an index buffer, a material storage buffer and one texture per
+decoded image plus a trailing 1x1 white fallback, all charged to `MemoryCategory::Model3D`.
+Validation is before any allocation: empty model, a draw with an empty range, a range or an
+index value outside the shared arrays, the 64-material and 4-image caps, then the device
+capability (`depth_attachment`, `indexed_draw`, and `uint32_indices` only when a value does not
+fit `UInt16`; values are tested, not counts). The staged vertex is the 32-byte slice-1 `Vertex`
+plus a per-vertex `UInt` material index, so the stride is 36 bytes and the two matrices stay the
+only 128-byte push constant; indices are rebased to the contiguous staged vertex block and each
+draw's `vertex_offset` is therefore 0. `viewer_program_desc` returns the portable program
+descriptor (layout, `shader_id`, sets, depth/cull/topology) with no shader words. Vulkan consumes
+its own descriptors from `viewer3d_unlit_pipeline_desc` / `viewer3d_pbr_pipeline_desc`, so the
+recorder entry is `draw_into` taking caller-supplied pipelines; a convenience that created
+pipelines from the portable descriptor was dropped because Vulkan cannot resolve `shader_id`
+(it needs the embedded SPIR-V beside the backend descriptor builders).
+
+**Programs** (GLSL to SPIR-V through glslc, manifest entries `viewer3d_unlit` and
+`viewer3d_pbr`): one 36-byte vertex layout, `sampler2D[32]` at set 0 (the existing texture-array
+descriptor set, with the per-image fallback when `texture_array_capacity()` is 0) and a
+`std430` record array at set 1 (record 0 is the reserved frame record, records 1..N are the
+model's materials). The unlit program multiplies the base-color factor, its folded texture and
+`KHR_texture_transform`; the PBR program is PBR-lite metallic-roughness (Schlick Fresnel,
+Trowbridge-Reitz GGX, Smith visibility) under a fixed directional key plus ambient - no IBL,
+transmission or shadows, and a fixed view direction (exact for the pinned goldens). Normal and
+occlusion slots are carried but unread; metallic-roughness and emissive textures are uploaded and
+carried in the record but the fragment stages in this slice read only the base-color slot.
+
+**Ordering**: opaque and Mask batches record first in table order (depth test and write), then
+BLEND batches (depth test, no write) sorted back-to-front by item-centre view-space distance into
+renderer-owned scratch, so a steady-state frame allocates nothing. Culling is back-face with CCW
+fronts, matching the Y-down projection. Mask materials carry `alpha_cutoff` in the record but do
+not discard on it yet: a SPIR-V `discard` needs `shaderDemoteToHelperInvocation`, which the
+Vulkan device does not enable (the same policy as the 2D shaders' AA paths); the mask discard is
+deferred with that feature enablement.
+
+**Tests**: `viewer3d_renderer` (no GPU: upload refusals including an out-of-range index value,
+the UInt16/UInt32 choice, material-record bytes, and a recorded null stream with two indexed
+draws and one storage bind each), `viewer3d_vulkan` (lavapipe capability pin, upload and byte
+accounting, no validation messages), `viewer3d_golden` (lavapipe only; `sphere_pbr` with a
+roughness ramp at one 8-bit step tolerance, `textured_quad` bit-exact, `blend_sorted` at one
+8-bit step). Goldens live in `tests/golden/gpu/viewer3d/` and are regenerated only with
+`--update-goldens` on a software device.
+
+**Deferred**: `Viewer3DSurface`/`Viewer3DHost` and the in-pass paint hook (slice 5, so the
+target sizing/`maxPixelSize`, MSAA-4 target variant and idle-dormancy rules above are not yet
+exercised by a surface), the per-texture fallback path's structural test, device-loss re-upload,
+normal/occlusion/metallic-roughness/emissive texture sampling, view-dependent specular, and the
+other backends.

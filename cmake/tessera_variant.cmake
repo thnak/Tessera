@@ -58,6 +58,12 @@ if (NOT _variant_arch STREQUAL "arm64")
 endif()
 
 set(TESSERA_VARIANT_MANIFEST "${PROJECT_BINARY_DIR}/tessera-variant.json")
+# A checkout's tessera_add_app() (FetchContent or add_subdirectory) finds the engine template
+# through the codegen target; an installed package sets it in TesseraConfig.cmake.
+if (TARGET tessera_codegen_cli)
+    set_property(TARGET tessera_codegen_cli PROPERTY
+        TESSERA_VARIANT_MANIFEST "${TESSERA_VARIANT_MANIFEST}")
+endif ()
 file(WRITE "${TESSERA_VARIANT_MANIFEST}" "{
   \"schema\": \"tessera.variant/1\",
   \"version\": \"${PROJECT_VERSION}\",
@@ -94,4 +100,9 @@ if (TESSERA_BUILD_TESTS)
             -DEXPECT_AVX512=${_v_avx512}
             -DEXPECT_VULKAN=${_v_vulkan}
             -P ${CMAKE_CURRENT_LIST_DIR}/check_variant_manifest.cmake)
+    add_test(NAME app_variant_manifest
+        COMMAND ${CMAKE_COMMAND}
+            -DSOURCE_DIR=${PROJECT_SOURCE_DIR}
+            -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/app_variant_manifest_test
+            -P ${PROJECT_SOURCE_DIR}/tests/unit/app_variant_manifest_tests.cmake)
 endif()

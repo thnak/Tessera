@@ -279,8 +279,17 @@ bool reduced_motion_and_chain() {
     (void)scroll_to(node, 0.0f, 800.0f);
     (void)scroll_continuous(node, 0.0f, 30.0f, true);
     (void)start_fling(node, 0.0f, -2000.0f);
-    if (!expect(!advance_scroll_motion(node, kStep, true) && node.scroll_motion().at_rest(),
-                "reduced motion drops the stretch and the fling")) {
+    int reduced_frames = 0;
+    while (advance_scroll_motion(node, kStep, true) && reduced_frames < 300) {
+        ++reduced_frames;
+    }
+    if (!expect(node.scroll_motion().at_rest(),
+                "reduced motion ends the shortened fling at rest") ||
+        !expect(node.scroll_motion().stretch[1] == 0.0f && node.scroll_motion().spring[1] == 0.0f,
+                "reduced motion turns edge bounce off") ||
+        !expect(reduced_frames > 5 && reduced_frames < 60, "the reduced fling is shortened") ||
+        !expect(node.scroll_y() > 500.0f && node.scroll_y() < 700.0f,
+                "the shortened fling travels less than the normal curve")) {
         return false;
     }
     // Nested: the inner container is at its end, the outer one has room, so the outer scrolls and

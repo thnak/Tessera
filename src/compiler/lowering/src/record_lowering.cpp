@@ -105,7 +105,7 @@ bool handler_shape_matches(std::string_view handler_type, const HandlerShape& sh
 ir::ExprPtr lower_literal_field(RecordLoweringState& state, const jsx::Expr& expr,
                                 const ir::RecordMember& member, std::string_view owner) {
     const ExpressionLoweringContext context{state.source_map, state.file, nullptr};
-    LoweringState lowering{context, std::nullopt, {}, {}, nullptr, {}, nullptr};
+    LoweringState lowering{context, std::nullopt, {}, {}, {}, nullptr, {}, nullptr};
     ir::ExprPtr value = lower_literal(lowering, expr);
     if (value) {
         return value;

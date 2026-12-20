@@ -43,6 +43,13 @@ if (NOT DEFINED TESSERA_PACKAGES_DIR)
     set(TESSERA_PACKAGES_DIR "${PACKAGE_PREFIX_DIR}/@TESSERA_PACKAGE_INSTALL_SUBDIR@")
 endif ()
 
+# The engine build's variant manifest, the template tessera_add_app() copies into an app variant
+# manifest (issue #1559, platform-caps-v1 section 9).
+if (NOT DEFINED TESSERA_VARIANT_MANIFEST)
+    set(TESSERA_VARIANT_MANIFEST
+        "${PACKAGE_PREFIX_DIR}/@TESSERA_VARIANT_INSTALL_SUBDIR@/tessera-variant.json")
+endif ()
+
 # Components are the exported target names. `Tessera::` and the full `tessera_` target spelling are
 # accepted too, so `COMPONENTS app_window`, `COMPONENTS Tessera::app_window` and
 # `COMPONENTS tessera_app_window` all resolve to Tessera::app_window.

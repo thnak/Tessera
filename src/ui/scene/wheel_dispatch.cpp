@@ -28,7 +28,8 @@ Event make_wheel_event(const InputEvent& input) {
 
 } // namespace
 
-InputDispatchResult dispatch_wheel(Node& root, const InputEvent& input, bool smooth_notches) {
+InputDispatchResult dispatch_wheel(Node& root, const InputEvent& input, bool smooth_notches,
+                                   const ScrollPhysicsProfile* physics) {
     InputDispatchResult result;
     result.type = EventType::Wheel;
 
@@ -50,7 +51,7 @@ InputDispatchResult dispatch_wheel(Node& root, const InputEvent& input, bool smo
         } else if (smooth_notches) {
             // A precision touchpad's fractional deltas apply 1:1, and its edge stretches
             // (interaction-defaults-v1 sections 7.1 and 7.2).
-            apply_wheel_scroll_continuous(*target, event.scroll_x, event.scroll_y);
+            apply_wheel_scroll_continuous(*target, event.scroll_x, event.scroll_y, physics);
         } else {
             apply_wheel_scroll(*target, event.scroll_x, event.scroll_y);
         }

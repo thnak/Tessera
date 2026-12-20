@@ -194,6 +194,11 @@ WindowHost::Impl::Impl(
     config.view_transition_max_mb = options.runtime.view_transition_max_mb;
     config.layout_animation_max_nodes = options.runtime.layout_animation_max_nodes;
     config.skip_animations = options.runtime.power_policy == PowerPolicy::PowerSave;
+    config.scroll_platform = ui::current_scroll_platform();
+    config.scroll_physics = options.scroll_physics;
+    const ui::ScrollPhysicsProfile scroll_physics = ui::resolve_scroll_physics(
+        config.scroll_platform, config.scroll_physics ? &*config.scroll_physics : nullptr);
+    pump.set_scroll_physics(scroll_physics);
     config.logger = options.logger;
     config.trace = options.trace;
     // The startup preference is recorded once so a later broadcast only moves the host when the

@@ -24,6 +24,7 @@
 #include "regenerate_source_file.hpp"
 #include "regenerate_stylesheets.hpp"
 #include "regenerate_text.hpp"
+#include "regenerate_used_hooks.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ids/assign_identity.hpp"
 #include "tessera/compiler/ids/manifest.hpp"
@@ -45,6 +46,7 @@
 #include <fstream>
 #include <memory>
 #include <optional>
+#include <set>
 #include <span>
 #include <sstream>
 #include <string>
@@ -189,6 +191,8 @@ Outcome run_impl(const Options& options) {
                            : options.catalog_path;
     }
     jsx::FrontEndOptions front_end;
+    std::set<std::string> used_hooks;
+    front_end.used_hooks = options.used_hooks_path.empty() ? nullptr : &used_hooks;
     front_end.image_target = image_target;
     front_end.defaulted_catalog_keys = options.extract_catalog ? &catalog.defaulted : nullptr;
     front_end.catalog_keys = catalog.loaded ? &catalog.keys : nullptr;
@@ -206,6 +210,9 @@ Outcome run_impl(const Options& options) {
     detail::finish_sources(sources, *identity, front_end, services_ptr);
     if (!internal::check_sources(sources, outcome)) {
         return outcome;
+    }
+    if (!options.used_hooks_path.empty()) {
+        outcome.used_hooks.assign(used_hooks.begin(), used_hooks.end());
     }
 
     std::vector<lowering::ModuleSource> module_sources;
@@ -462,6 +469,9 @@ Outcome run(const Options& options) {
     Outcome outcome = run_impl(effective);
     if (!options.list_outputs_path.empty() && outcome.exit_code == 0) {
         write_output_list(options, outcome);
+    }
+    if (!options.used_hooks_path.empty() && outcome.exit_code == 0) {
+        internal::write_used_hooks(options.used_hooks_path, outcome);
     }
     if (options.diagnostics_json_path.empty()) {
         return outcome;

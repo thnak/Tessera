@@ -69,6 +69,22 @@ def configure(source: Path, build: Path, cache: Sequence[str], generator: Option
     run(command)
 
 
+def check_app_variant_manifest(build: Path) -> None:
+    path = build / "tessera-variant.json"
+    if not path.is_file():
+        raise CheckError("tessera_add_app() did not write {}".format(path))
+    try:
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise CheckError("app variant manifest is not JSON: {}".format(error)) from error
+    if manifest.get("schema") != "tessera.variant/1":
+        raise CheckError("app variant manifest schema: {!r}".format(manifest.get("schema")))
+    if manifest.get("hooks") != []:
+        raise CheckError("the hook-free consume fixture listed hooks: {!r}".format(
+            manifest.get("hooks")))
+    print("app variant manifest: schema tessera.variant/1, hooks []", flush=True)
+
+
 def build_and_run(build: Path, jobs: int) -> str:
     # Explicit target: in the FetchContent route the fixture project's ALL also contains every
     # tessera target added by the subproject; building only the app exercises its dependency graph.
@@ -98,6 +114,7 @@ def build_and_run(build: Path, jobs: int) -> str:
                     "consumer linked the dynamic C/C++ runtime ({}); ADR-012 requires static".format(
                         unwanted))
     print(output.strip(), flush=True)
+    check_app_variant_manifest(build)
     return output
 
 
@@ -114,6 +131,7 @@ def check_installed_prefix(prefix: Path) -> None:
         "lib/cmake/Tessera/TesseraTargets.cmake",
         "lib/cmake/Tessera/TesseraDeps.cmake",
         "lib/cmake/Tessera/TesseraApp.cmake",
+        "lib/cmake/Tessera/tessera_app_variant.cmake",
         "share/tessera/packages/tessera-ui/tessera-package.json",
         "share/tessera/packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-Regular.ttf",
         "share/tessera/licenses/LICENSE",

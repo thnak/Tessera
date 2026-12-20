@@ -214,9 +214,9 @@ What landed of decision 2, and where it deliberately narrows the text above:
 
 Open and exact: (1) the rest of async effects, Decision 2 (`onError`, the
 `useEffect(() => { void run(); async function run() { ... } })` spelling, `WindowDevice` host wiring and diagnostics
-failure routing landed in slices 3-4, task-local `await` of another `Task<T>` in slice 5; still open: a compiled
-error-boundary root installing the sink through the `AsyncEffectHost` seam; the service awaits and `try/catch` landed,
-see slice 2);
+failure routing landed in slices 3-4, task-local `await` of another `Task<T>` in slice 5; the sink-to-boundary route
+landed as `AsyncEffectFailureRoute`, still open: a compiled error-boundary root registering it; the service awaits and
+`try/catch` landed, see slice 2);
 (2) done (`useTimeout` / `useInterval` / `useDebouncedValue` are shim rewrites, #1526); (3) done (#1611/#1524):
 `WindowDevice` (the loop's owner, which every `WindowHost` presents through) provides a `TimerHost` on its clock and
 timer queue, anchored once with `system_epoch_offset_ms`, and an `AsyncEffectHost` on its completion queue, in a frozen

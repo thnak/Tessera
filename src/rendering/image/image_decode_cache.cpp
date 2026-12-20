@@ -10,22 +10,22 @@
 namespace tessera::rendering::image {
 namespace {
 
+std::uint64_t decoded_bytes(const DecodedImage& image) noexcept {
+    return static_cast<std::uint64_t>(image.rgba.size());
+}
+
+} // namespace
+
 // FNV-1a content hash, matching the identity rule used by the vector document/texture keys: the
 // hash only selects a bucket, and colliding content is an accepted (documented) risk rather than a
 // correctness break, because an embedded bundle cannot contain two assets with the same bytes.
-[[nodiscard]] std::uint64_t content_hash(std::span<const std::uint8_t> bytes) noexcept {
+std::uint64_t image_content_hash(std::span<const std::uint8_t> bytes) noexcept {
     std::uint64_t hash = 1469598103934665603ULL;
     for (const std::uint8_t byte : bytes) {
         hash = (hash ^ byte) * 1099511628211ULL;
     }
     return hash;
 }
-
-std::uint64_t decoded_bytes(const DecodedImage& image) noexcept {
-    return static_cast<std::uint64_t>(image.rgba.size());
-}
-
-} // namespace
 
 struct ImageDecodeCache::Impl {
     struct Key {
@@ -89,11 +89,34 @@ ImageDecodeCache::~ImageDecodeCache() = default;
 std::expected<std::shared_ptr<const DecodedImage>, ImageError>
 ImageDecodeCache::acquire(std::span<const std::uint8_t> bytes, ImageLimits limits,
                           DecodeTarget target) {
-    const std::uint64_t hash = content_hash(bytes);
+    DecodeLookup found = lookup(bytes, limits, target);
+    if (found.hit()) {
+        ++impl_->stats.hits;
+        return std::move(found.image);
+    }
+    if (found.error.has_value()) {
+        return std::unexpected(*found.error);
+    }
+
+    ++impl_->stats.misses;
+    auto decoded = decode_image(bytes, limits, target);
+    if (!decoded.has_value()) {
+        return std::unexpected(decoded.error());
+    }
+    ++impl_->stats.decodes;
+    decoded->content_hash = image_content_hash(bytes);
+    auto shared = std::make_shared<const DecodedImage>(std::move(*decoded));
+    store(shared, target);
+    return shared;
+}
+
+DecodeLookup ImageDecodeCache::lookup(std::span<const std::uint8_t> bytes, ImageLimits limits,
+                                      DecodeTarget target) {
+    const std::uint64_t hash = image_content_hash(bytes);
     // The key is the target as asked; a target that turns out not to shrink the image decodes at
-    // source size and is stored under the original key below.
-    Impl::Key key{hash, target.original() ? 0U : target.width,
-                  target.original() ? 0U : target.height};
+    // source size and is stored under the original key (see `store`).
+    const Impl::Key key{hash, target.original() ? 0U : target.width,
+                        target.original() ? 0U : target.height};
     auto found = impl_->index.find(key);
     if (found == impl_->index.end() && key.width != 0) {
         // A source-size decode already cached serves any target that would not shrink it.
@@ -108,56 +131,53 @@ ImageDecodeCache::acquire(std::span<const std::uint8_t> bytes, ImageLimits limit
             }
         }
     }
-    if (found != impl_->index.end()) {
-        // The entry may have been decoded under looser limits; the caller's limits still apply, so
-        // a hit is judged exactly as a fresh decode of the same bytes would be.
-        const DecodedImage& cached = *found->second->image;
-        if (bytes.empty() || limits.max_input_bytes == 0U || limits.max_width == 0U ||
-            limits.max_height == 0U || limits.max_pixels == 0U) {
-            return std::unexpected(ImageError::invalid_argument);
-        }
-        if (bytes.size() > limits.max_input_bytes) {
-            return std::unexpected(ImageError::input_too_large);
-        }
-        if (cached.source_width > limits.max_width || cached.source_height > limits.max_height ||
-            static_cast<std::uint64_t>(cached.source_width) * cached.source_height >
-                limits.max_pixels) {
-            return std::unexpected(ImageError::limit_exceeded);
-        }
-        // A hit moves the entry to the front (deterministic LRU order).
-        impl_->entries.splice(impl_->entries.begin(), impl_->entries, found->second);
-        ++impl_->stats.hits;
-        return found->second->image;
+    if (found == impl_->index.end()) {
+        return {};
     }
+    // The entry may have been decoded under looser limits; the caller's limits still apply, so a
+    // hit is judged exactly as a fresh decode of the same bytes would be.
+    const DecodedImage& cached = *found->second->image;
+    if (bytes.empty() || limits.max_input_bytes == 0U || limits.max_width == 0U ||
+        limits.max_height == 0U || limits.max_pixels == 0U) {
+        return {nullptr, ImageError::invalid_argument};
+    }
+    if (bytes.size() > limits.max_input_bytes) {
+        return {nullptr, ImageError::input_too_large};
+    }
+    if (cached.source_width > limits.max_width || cached.source_height > limits.max_height ||
+        static_cast<std::uint64_t>(cached.source_width) * cached.source_height >
+            limits.max_pixels) {
+        return {nullptr, ImageError::limit_exceeded};
+    }
+    // A hit moves the entry to the front (deterministic LRU order).
+    impl_->entries.splice(impl_->entries.begin(), impl_->entries, found->second);
+    return {found->second->image, std::nullopt};
+}
 
-    ++impl_->stats.misses;
-    auto decoded = decode_image(bytes, limits, target);
-    if (!decoded.has_value()) {
-        return std::unexpected(decoded.error());
+void ImageDecodeCache::store(std::shared_ptr<const DecodedImage> image, DecodeTarget target) {
+    if (image == nullptr || image->content_hash == 0) {
+        return;
     }
-    ++impl_->stats.decodes;
-    decoded->content_hash = hash;
-    auto shared = std::make_shared<const DecodedImage>(std::move(*decoded));
-    const std::uint64_t bytes_used = decoded_bytes(*shared);
+    const std::uint64_t bytes_used = decoded_bytes(*image);
     if (bytes_used > impl_->config.max_bytes) {
-        // Not cacheable: return it without retaining it, so a single huge image cannot flush the
-        // whole cache on every request.
-        return shared;
+        // Not cacheable: a single huge image cannot flush the whole cache on every request.
+        return;
     }
+    Impl::Key key{image->content_hash, target.original() ? 0U : target.width,
+                  target.original() ? 0U : target.height};
     impl_->evict_until_fits(bytes_used);
     // A decode that did not shrink is the source-size entry whatever target asked for it.
-    if (shared->width == shared->source_width && shared->height == shared->source_height) {
-        key = Impl::Key{hash, 0, 0};
+    if (image->width == image->source_width && image->height == image->source_height) {
+        key = Impl::Key{image->content_hash, 0, 0};
     }
     if (const auto stale = impl_->index.find(key); stale != impl_->index.end()) {
         impl_->total_bytes -= stale->second->bytes;
         impl_->entries.erase(stale->second);
         impl_->index.erase(stale);
     }
-    impl_->entries.push_front(Impl::Entry{key, shared, bytes_used});
+    impl_->entries.push_front(Impl::Entry{key, std::move(image), bytes_used});
     impl_->index[key] = impl_->entries.begin();
     impl_->total_bytes += bytes_used;
-    return shared;
 }
 
 void ImageDecodeCache::clear() {

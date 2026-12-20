@@ -2755,7 +2755,9 @@ class include/tessera/rendering/image/image_animation.hpp tessera::rendering::im
 
 header include/tessera/rendering/image/image_decode_cache.hpp
 class include/tessera/rendering/image/image_decode_cache.hpp tessera::rendering::image::ImageDecodeCache
+struct include/tessera/rendering/image/image_decode_cache.hpp tessera::rendering::image::DecodeLookup
 struct include/tessera/rendering/image/image_decode_cache.hpp tessera::rendering::image::ImageDecodeCacheConfig
+function include/tessera/rendering/image/image_decode_cache.hpp tessera::rendering::image::image_content_hash
 
 header include/tessera/rendering/image/image_decoder.hpp
 class include/tessera/rendering/image/image_decoder.hpp tessera::rendering::image::IImageDecoder
@@ -3130,6 +3132,14 @@ function include/tessera/rendering/vulkan/storage_probe_pipeline.hpp tessera::re
 
 header include/tessera/rendering/vulkan/view_transition_pipeline.hpp
 function include/tessera/rendering/vulkan/view_transition_pipeline.hpp tessera::rendering::vulkan::view_transition_pipeline_desc
+
+header include/tessera/rendering/vulkan/viewer3d_pipeline.hpp
+function include/tessera/rendering/vulkan/viewer3d_pipeline.hpp tessera::rendering::vulkan::viewer3d_pbr_pipeline_desc
+function include/tessera/rendering/vulkan/viewer3d_pipeline.hpp tessera::rendering::vulkan::viewer3d_unlit_pipeline_desc
+constant include/tessera/rendering/vulkan/viewer3d_pipeline.hpp tessera::rendering::vulkan::kViewer3dAttribCount
+constant include/tessera/rendering/vulkan/viewer3d_pipeline.hpp tessera::rendering::vulkan::kViewer3dPbrShaderId
+constant include/tessera/rendering/vulkan/viewer3d_pipeline.hpp tessera::rendering::vulkan::kViewer3dPushConstantBytes
+constant include/tessera/rendering/vulkan/viewer3d_pipeline.hpp tessera::rendering::vulkan::kViewer3dUnlitShaderId
 
 header include/tessera/rendering/vulkan/vulkan_device.hpp
 struct include/tessera/rendering/vulkan/vulkan_device.hpp tessera::rendering::vulkan::TextureCreateTimings
@@ -4309,6 +4319,9 @@ constant include/tessera/ui/behavior/window_event.hpp tessera::ui::behavior::kWi
 
 header include/tessera/ui/behavior/window_title.hpp
 class include/tessera/ui/behavior/window_title.hpp tessera::ui::behavior::WindowTitleSink
+
+header include/tessera/ui/boundary/async_effect_route.hpp
+class include/tessera/ui/boundary/async_effect_route.hpp tessera::ui::boundary::AsyncEffectFailureRoute
 
 header include/tessera/ui/boundary/boundary.hpp
 class include/tessera/ui/boundary/boundary.hpp tessera::ui::boundary::BoundaryTable
@@ -6045,6 +6058,11 @@ enum include/tessera/ui/overlay/placement.hpp tessera::ui::OverlayAlign
 enum include/tessera/ui/overlay/placement.hpp tessera::ui::OverlaySide
 function include/tessera/ui/overlay/placement.hpp tessera::ui::compute_placement
 
+header include/tessera/ui/paint/async_image_decode.hpp
+class include/tessera/ui/paint/async_image_decode.hpp tessera::ui::paint::AsyncImageDecoder
+struct include/tessera/ui/paint/async_image_decode.hpp tessera::ui::paint::ImageDecodeResult
+enum include/tessera/ui/paint/async_image_decode.hpp tessera::ui::paint::ImageDecodeState
+
 header include/tessera/ui/paint/background_layer_cache.hpp
 class include/tessera/ui/paint/background_layer_cache.hpp tessera::ui::paint::BackgroundLayerCache
 struct include/tessera/ui/paint/background_layer_cache.hpp tessera::ui::paint::BackgroundLayerCacheConfig
@@ -6052,6 +6070,7 @@ struct include/tessera/ui/paint/background_layer_cache.hpp tessera::ui::paint::B
 
 header include/tessera/ui/paint/batched2d_sink.hpp
 class include/tessera/ui/paint/batched2d_sink.hpp tessera::rendering::gpu::Batched2DRenderer
+class include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::paint::AsyncImageDecoder
 class include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::paint::Batched2DSink
 class include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::text::TextRenderer
 class include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::text::TextShaper
@@ -6723,6 +6742,7 @@ class include/tessera/ui/scene/node_scroll_style.hpp tessera::ui::NodeScrollStyl
 header include/tessera/ui/scene/node_types.hpp
 struct include/tessera/ui/scene/node_types.hpp tessera::ui::PaintOutsets
 enum include/tessera/ui/scene/node_types.hpp tessera::ui::FocusGroup
+enum include/tessera/ui/scene/node_types.hpp tessera::ui::OverflowAnchor
 enum include/tessera/ui/scene/node_types.hpp tessera::ui::OverscrollBehavior
 enum include/tessera/ui/scene/node_types.hpp tessera::ui::OverscrollEffect
 enum include/tessera/ui/scene/node_types.hpp tessera::ui::ScrollBehavior
@@ -6812,6 +6832,12 @@ constant include/tessera/ui/scene/scroll.hpp tessera::ui::kSmoothScrollTimeConst
 constant include/tessera/ui/scene/scroll.hpp tessera::ui::kWheelSmoothCap
 constant include/tessera/ui/scene/scroll.hpp tessera::ui::kWheelSmoothTimeConstant
 
+header include/tessera/ui/scene/scroll_anchor.hpp
+class include/tessera/ui/scene/scroll_anchor.hpp tessera::ui::Node
+struct include/tessera/ui/scene/scroll_anchor.hpp tessera::ui::ScrollAnchor
+function include/tessera/ui/scene/scroll_anchor.hpp tessera::ui::apply_scroll_anchor
+function include/tessera/ui/scene/scroll_anchor.hpp tessera::ui::probe_scroll_anchor
+
 header include/tessera/ui/scene/scroll_motion.hpp
 struct include/tessera/ui/scene/scroll_motion.hpp tessera::ui::PanSample
 struct include/tessera/ui/scene/scroll_motion.hpp tessera::ui::PanVelocity
@@ -6842,6 +6868,13 @@ constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kOverscrollRest
 constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kOverscrollRestSpeed
 constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kOverscrollStiffness
 constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kPadReleaseSeconds
+
+header include/tessera/ui/scene/scroll_physics.hpp
+struct include/tessera/ui/scene/scroll_physics.hpp tessera::ui::ScrollPhysicsProfile
+enum include/tessera/ui/scene/scroll_physics.hpp tessera::ui::ScrollPlatform
+function include/tessera/ui/scene/scroll_physics.hpp tessera::ui::current_scroll_platform
+function include/tessera/ui/scene/scroll_physics.hpp tessera::ui::resolve_scroll_physics
+function include/tessera/ui/scene/scroll_physics.hpp tessera::ui::scroll_physics_profile
 
 header include/tessera/ui/scene/scroll_registry.hpp
 function include/tessera/ui/scene/scroll_registry.hpp tessera::ui::scroll_registry::collect_under
@@ -7825,6 +7858,18 @@ struct include/tessera/ui/viewer3d/model.hpp tessera::ui::viewer3d::Vertex
 enum include/tessera/ui/viewer3d/model.hpp tessera::ui::viewer3d::AlphaMode
 constant include/tessera/ui/viewer3d/model.hpp tessera::ui::viewer3d::kNoMaterial
 constant include/tessera/ui/viewer3d/model.hpp tessera::ui::viewer3d::kNoTexture
+
+header include/tessera/ui/viewer3d/viewer_renderer.hpp
+class include/tessera/ui/viewer3d/viewer_renderer.hpp tessera::ui::viewer3d::ViewerRenderer
+class include/tessera/ui/viewer3d/viewer_renderer.hpp tessera::ui::viewer3d::ViewerUpload
+struct include/tessera/ui/viewer3d/viewer_renderer.hpp tessera::ui::viewer3d::ViewerDrawBatch
+struct include/tessera/ui/viewer3d/viewer_renderer.hpp tessera::ui::viewer3d::ViewerMaterialRecord
+enum include/tessera/ui/viewer3d/viewer_renderer.hpp tessera::ui::viewer3d::ViewerUploadError
+alias include/tessera/ui/viewer3d/viewer_renderer.hpp tessera::ui::viewer3d::rhi
+function include/tessera/ui/viewer3d/viewer_renderer.hpp tessera::ui::viewer3d::to_string
+function include/tessera/ui/viewer3d/viewer_renderer.hpp tessera::ui::viewer3d::viewer_program_desc
+constant include/tessera/ui/viewer3d/viewer_renderer.hpp tessera::ui::viewer3d::kMaxViewerMaterials
+constant include/tessera/ui/viewer3d/viewer_renderer.hpp tessera::ui::viewer3d::kMaxViewerTextures
 
 header include/tessera/ui/virtual/collection_semantics.hpp
 class include/tessera/ui/virtual/collection_semantics.hpp tessera::ui::virtualization::CollectionSemantics

@@ -67,6 +67,32 @@ VkPipelineStageFlags stage_for(rhi::ResourceState state) {
                : static_cast<VkPipelineStageFlags>(VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
 }
 
+VkAccessFlags access_for_layout(VkImageLayout layout) {
+    switch (layout) {
+    case VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL:
+        return VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+    case VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL:
+        return VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT |
+               VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+    case VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL:
+        return VK_ACCESS_TRANSFER_READ_BIT;
+    case VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL:
+        return VK_ACCESS_TRANSFER_WRITE_BIT;
+    case VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL:
+        return VK_ACCESS_SHADER_READ_BIT;
+    case VK_IMAGE_LAYOUT_GENERAL:
+        return VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
+    default:
+        return 0;
+    }
+}
+
+VkPipelineStageFlags stage_for_layout(VkImageLayout layout) {
+    return layout == VK_IMAGE_LAYOUT_UNDEFINED
+               ? static_cast<VkPipelineStageFlags>(VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT)
+               : static_cast<VkPipelineStageFlags>(VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
+}
+
 void record_level_transition(VkCommandBuffer command_buffer, VkImage image,
                              VkImageAspectFlags aspect, std::uint32_t levels,
                              rhi::ResourceState before, rhi::ResourceState after) {
@@ -128,27 +154,32 @@ void VulkanCommandList::transition_resources(
                                      &barrier);
                 continue;
             }
-            const bool color_attachment =
-                transition.before == rhi::ResourceState::ColorAttachment ||
-                transition.after == rhi::ResourceState::ColorAttachment;
-            const VkImage image = target.sample_count() > 1 && color_attachment
+            // A multisampled target is only the color attachment while a pass renders into it;
+            // every other state (including leaving the attachment) observes the resolved 1-sample
+            // image.
+            const bool enters_attachment = transition.after == rhi::ResourceState::ColorAttachment;
+            const VkImage image = target.sample_count() > 1 && enters_attachment
                                       ? target.image()
                                       : target.readback_image();
             // The backend's own pass/copy paths leave the readable image in a tracked layout that
             // can differ from the graph's abstract state (end_render_pass leaves it TRANSFER_SRC
-            // while a graph pass writes ColorAttachment). Use the tracked layout as oldLayout so
-            // the barrier never names a stale previous layout; the abstract after state still
-            // decides the new layout and access.
+            // while a graph pass writes ColorAttachment). When leaving or not entering an
+            // attachment, use the tracked layout and its matching source access/stage so the
+            // barrier never names a stale previous layout or an incompatible source access.
             VkImageLayout old_layout = layout_for(transition.before);
-            if (target.sample_count() <= 1 || !color_attachment) {
+            VkAccessFlags src_access = access_for(transition.before);
+            VkPipelineStageFlags src_stage = stage_for(transition.before);
+            if (!enters_attachment) {
                 const VkImageLayout tracked = target.image_layout();
                 if (tracked != VK_IMAGE_LAYOUT_UNDEFINED) {
                     old_layout = tracked;
+                    src_access = access_for_layout(tracked);
+                    src_stage = stage_for_layout(tracked);
                 }
             }
             record_image_transition(buffer_, image, old_layout, layout_for(transition.after),
-                                    access_for(transition.before), access_for(transition.after),
-                                    stage_for(transition.before), stage_for(transition.after));
+                                    src_access, access_for(transition.after), src_stage,
+                                    stage_for(transition.after));
             target.mark_image_layout(layout_for(transition.after));
         } else if (transition.texture != nullptr) {
             const auto& texture = vulkan_cast<const VulkanTexture>(*transition.texture);

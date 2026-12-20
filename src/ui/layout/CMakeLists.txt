@@ -4,6 +4,23 @@ add_library(tessera_layout STATIC
     anonymous_table.cpp
     apply_layout.cpp
     container_query_tracker.cpp
+    context/block_context.cpp
+    context/context_engine.cpp
+    context/context_engine_sync.cpp
+    context/context_types.cpp
+    context/dispatcher.cpp
+    context/dispatcher_absolute.cpp
+    context/flex_context.cpp
+    context/flex_layout.cpp
+    context/flex_lines.cpp
+    context/flex_position.cpp
+    context/layout_node_pool.cpp
+    context/layout_tree.cpp
+    context/leaf_context.cpp
+    context/node_layout_cache.cpp
+    context/style_fill.cpp
+    context/style_resolve.cpp
+    context/style_resolve_edges.cpp
     damage_pass.cpp
     damage_tracker.cpp
     grid_auto_repeat.cpp
@@ -42,6 +59,10 @@ add_library(tessera_layout STATIC
 
 target_include_directories(tessera_layout PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
+
+# The ADR-143 layer includes its own headers as "context/...".
+target_include_directories(tessera_layout PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR})
 
 target_link_libraries(tessera_layout PUBLIC
     tessera_damage
@@ -180,4 +201,21 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/src/ui/layout)
     target_link_libraries(layout_style_template_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME layout_style_template COMMAND layout_style_template_tests)
+
+    # The ADR-143 layout layer (slice 2): the cache key and per-node cache, the dispatcher with its
+    # test-double contexts, the store, and the pool with its compaction. The layer is not wired into
+    # LayoutEngine yet (slice 7), so these are its only users.
+    foreach (suite IN ITEMS cache dispatch tree pool)
+        tessera_add_test_executable(layout_context_${suite}_tests TEST layout_context_${suite}
+            SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/layout_context_${suite}_tests.cpp
+            LIBS tessera_layout
+            INCLUDES ${PROJECT_SOURCE_DIR}/src/ui/layout ${PROJECT_SOURCE_DIR}/tests/unit)
+    endforeach ()
+
+    # Slice 4: the block context through the engine, with real styles (the corpus also pins the
+    # boxes against the Yoga snapshot; this asserts the rules directly).
+    tessera_add_test_executable(layout_context_block_tests TEST layout_context_block
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/layout_context_block_tests.cpp
+        LIBS tessera_style_assign tessera_layout
+        INCLUDES ${PROJECT_SOURCE_DIR}/src/ui/layout ${PROJECT_SOURCE_DIR}/tests/unit)
 endif()

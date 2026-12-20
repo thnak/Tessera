@@ -213,8 +213,16 @@ private:
         std::vector<TypePtr> types;
         std::vector<ParamBinding> pattern;
         std::vector<std::string> array_pattern;
+        std::vector<ParamPatternBinding> bindings;
         TypePtr return_type;
     };
+    // ADR-140 section 3.3 (#1798): interpreted-tier arrow parameters with object/array
+    // destructuring. The list parser is called just after `(` and stops before `)`; it fills
+    // `params` with one placeholder or name per parameter, `types`, and `bindings`.
+    bool parse_interpreted_arrow_params(ArrowSignature& signature);
+    bool parse_interpreted_param(ArrowSignature& signature);
+    bool parse_binding_pattern(std::size_t param, std::vector<PatternStep> path,
+                               ArrowSignature& signature);
     bool parse_function_signature(ArrowSignature& signature, std::string& name);
     ExprPtr parse_arrow(std::uint32_t begin, ArrowSignature signature);
     // ADR-066 item 2: the statements a handler block body may hold.

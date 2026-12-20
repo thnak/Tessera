@@ -23,6 +23,7 @@ struct CompiledPass {
     Queue queue =
         Queue::Graphics; // resolved: a Compute/Transfer request without capability is Graphics
     bool side_effect = false;
+    bool self_managed = false;
     std::string_view name;
     FrameGraphPassRecord record = nullptr;
     void* user = nullptr;

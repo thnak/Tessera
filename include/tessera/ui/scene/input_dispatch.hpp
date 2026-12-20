@@ -8,6 +8,7 @@
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
+#include "tessera/ui/scene/scroll_physics.hpp"
 #include "tessera/ui/scene/scrollbar.hpp"
 #include "tessera/ui/scene/static_selection.hpp"
 
@@ -187,6 +188,15 @@ public:
     }
     [[nodiscard]] bool wheel_smoothing() const {
         return wheel_smoothing_;
+    }
+
+    // The fling/overscroll profile the continuous wheel path uses (issue #1861). Off-profile
+    // baseline keeps the neutral Default profile, matching `advance_scroll_motion` without one.
+    void set_scroll_physics(const ScrollPhysicsProfile& profile) {
+        scroll_physics_ = profile;
+    }
+    [[nodiscard]] const ScrollPhysicsProfile& scroll_physics() const {
+        return scroll_physics_;
     }
 
     // Accessibility Invoke/Press (and any programmatic activation): dispatches a Click with
@@ -370,6 +380,7 @@ private:
     FocusManager focus_manager_;
     KeyBindingRegistry accelerators_;
     bool wheel_smoothing_ = false;
+    ScrollPhysicsProfile scroll_physics_ = kDefaultScrollPhysics;
     const behavior::Services* host_services_ = nullptr;
     // The thumb drag in flight (one at a time, whichever pointer started it) and the container
     // whose thumb the hovering pointer is holding.

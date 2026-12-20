@@ -71,6 +71,13 @@ enum class OverscrollEffect : std::uint8_t {
     Bounce,
     Platform,
 };
+// CSS Scroll Anchoring 1 (`overflow-anchor`, issue #1861): `Auto` keeps the content in the
+// scrollport visually stable when content above it changes size; `None` opts the container out.
+// One bit in `NodeScroll`'s padding, not the packed style byte, which is already full.
+enum class OverflowAnchor : std::uint8_t {
+    Auto,
+    None,
+};
 
 // JSX `focusTrap` and `focusGroup` (issue #236): a `focus_group` node is a roving-focus group whose
 // focusable descendants form one Tab stop. `Grid` (ADR-109) is the two-dimensional roving of the

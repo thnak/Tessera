@@ -2816,6 +2816,14 @@ tessera_add_test_executable(hook_provider_manifest_tests
     LIBS tessera_codegen tessera_react_rules tessera_behavior
     DEFS TESSERA_HOOKS_MANIFEST="${PROJECT_SOURCE_DIR}/src/compiler/analyzer/hooks-manifest.json")
 
+# Issue #1559: the single built-in hook inventory (core, manifest and shim hooks) and the
+# front-end used-hook collection for the app variant manifest.
+tessera_add_test_executable(hook_inventory_tests
+    TEST hook_inventory
+    SOURCES hook_inventory_tests.cpp
+    LIBS tessera_jsx_frontend
+    DEFS TESSERA_HOOKS_MANIFEST="${PROJECT_SOURCE_DIR}/src/compiler/analyzer/hooks-manifest.json")
+
 tessera_add_test_executable(lowering_behaviors_tests TEST lowering_behaviors
     SOURCES lowering_behaviors_tests.cpp
     LIBS tessera_lowering)

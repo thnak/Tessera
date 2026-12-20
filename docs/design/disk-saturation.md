@@ -1,6 +1,6 @@
 # Responsiveness under disk saturation
 
-Status: the I/O-lane, bounded-shutdown, cancellable-file-I/O and UI-thread-watchdog slices of [#1859](https://github.com/thnak/Tessera/issues/1859) are implemented; the remaining parts of the decision are listed in section 5. Normative record: [ADR-147](../../decisions/ADR-147-disk-saturation-io-lanes-and-bounded-shutdown.md), which amends [ADR-021](../../decisions/ADR-021-async-runtime.md) ("never block the UI thread"). Related: [`async.md`](async.md), [`storage-module.md`](storage-module.md), [`services/storage.md`](services/storage.md).
+Status: the I/O-lane, bounded-shutdown, cancellable-file-I/O, UI-thread-watchdog and off-thread image-decode slices of [#1859](https://github.com/thnak/Tessera/issues/1859) are implemented; the remaining parts of the decision are listed in section 5. Normative record: [ADR-147](../../decisions/ADR-147-disk-saturation-io-lanes-and-bounded-shutdown.md), which amends [ADR-021](../../decisions/ADR-021-async-runtime.md) ("never block the UI thread"). Related: [`async.md`](async.md), [`storage-module.md`](storage-module.md), [`services/storage.md`](services/storage.md).
 
 ## 1. Problem
 
@@ -67,6 +67,34 @@ The watchdog is `diagnostics::UiThreadWatchdog` ([`ui_thread_watchdog.hpp`](../.
 - On a report, the watchdog calls an optional report sink, logs a `Warn` record on `LogCategory::App` when enabled, increments `app.ui_thread.stalls` / `app.ui_thread.beats` and sets `app.ui_thread.last_stall_ms` / `app.ui_thread.last_page_fault_delta`, and writes the `ui_thread_stall` trace marker when tracing is compiled in. Sink and logger failures are caught at this boundary so diagnostics never unwind the UI tick.
 - Both the page-fault source and the stack source are injectable for deterministic tests; the native stack capture uses `backtrace` on POSIX and `RtlCaptureStackBackTrace` on Windows.
 
+## 3.2 Async image decode (implemented)
+
+Paint sinks no longer decode raster images on the UI thread. `ui::paint::AsyncImageDecoder`
+([`async_image_decode.hpp`](../../include/tessera/ui/paint/async_image_decode.hpp)) sits between the
+sink and the decode cache:
+
+- The sink consults `ImageDecodeCache::lookup()` (a hit-only, stats-neutral query that applies the
+  caller's limits and touches the LRU) and, on a miss, calls `request(bytes, limits, target)`.
+  `request()` copies the encoded bytes once and posts an `IoTask` on `IoLane::Background`; the draw
+  paints its placeholder and the frame ends. It never decodes inline.
+- The completion runs on the thread that drains the executor's `CompletionQueue` (the UI thread),
+  stores the decode with `ImageDecodeCache::store()` under the key `acquire()` would use, and wakes
+  one frame, so the next paint draws it. The cache stays single-threaded; the worker returns a
+  `DecodedImage`, only the completion inserts it.
+- Bounds: `Config::max_pending` (4) caps queued+running decodes and a request past it is `rejected`
+  (placeholder, retried next frame), so a paint loop cannot grow the queue. Requests dedup by
+  (content hash, decode target), and deterministic failures are remembered in a bounded negative
+  cache (`max_failures`, 64) so a repaint does not decode corrupt bytes again. The executor's own
+  bound also applies; a refused post is `rejected`.
+- Cancellation: `cancel()` (also the destructor) cancels the token and drops pending requests; a
+  decode still running stops at the provider's next token check. A completion that arrives after
+  the decoder was destroyed locks a `weak_ptr` to its state and does nothing, so it never touches a
+  destroyed sink, cache or wake callback.
+- Wiring: `WindowDevice` owns one bounded `WorkerIoExecutor` over the group's completion queue and
+  passes it to `ImageStack`, whose decoder the sink's `ImagePaintConfig::async` points at. The
+  completion's wake calls `RuntimeLoop::request_frame()`, so a render-on-demand host paints while
+  idle. The windowless frame capture and a build without the executor keep the synchronous decode.
+
 ## 4. Test map
 
 | Test | Proves |
@@ -78,6 +106,7 @@ The watchdog is `diagnostics::UiThreadWatchdog` ([`ui_thread_watchdog.hpp`](../.
 | `cache_line_tests` | each worker I/O lane keeps UI, worker and shared counters on separate sharing lines |
 | `ui_thread_watchdog_tests` | `ManualClock` ticks: one stalled tick emits exactly one report with the page-fault delta (770), major delta, stack frames and beat; healthy ticks and a continued slow tick stay silent; a healthy tick closes the episode; `TickScope` closes the heartbeat; a nested `TickScope` neither double-counts nor restarts the sample; a configured 0.25 s threshold splits healthy from stalled; invalid counters still report without claiming a delta; `capture_stack=false` skips capture; an invalid threshold falls back; the warning, `app.ui_thread.*` metrics and `ui_thread_stall` trace marker are emitted |
 | `app_window_watchdog` | the 0.5 s default on both option structs, a device option reaching the group watchdog, and each direct group pump counting exactly one heartbeat |
+| `async_image_decode_tests` | `ManualIoExecutor`: a cache miss is queued and returns `pending` with nothing executed or decoded on the calling thread; a repeated request dedups; the completion stores the decode in the cache without an `acquire()` decode, wakes exactly one frame, and the next request and a synchronous `acquire()` hit it; undecodable bytes fail once and are remembered without a second submit; `max_pending` rejects instead of queueing and the retry succeeds after the slot frees; `cancel()` drops the pending request, a queued body/completion that still run store and wake nothing after the decoder is destroyed, and a cancelled decoder refuses work. The `Batched2DSink` case paints the placeholder on the first paint of a ready network image and draws it on the repaint after the completion |
 
 No test uses a wall clock for an assertion: the blocked tasks wait on latches/promises, and the deadline outcome is deterministic because the latch is released only after `shutdown()` returns. The production seam tests use bounded `wait_for` guards only against hangs.
 
@@ -87,8 +116,8 @@ No test uses a wall clock for an assertion: the blocked tasks wait on latches/pr
 |---|---|---|
 | Linux io_uring arm for cancellable file I/O; Android/Web notes; manual Windows throttled-disk check | open (POSIX bounded-chunk fallback and Win32 overlapped + `CancelIoEx` landed) | HAL platform TUs |
 | OS priority hints for background I/O (Windows `THREAD_MODE_BACKGROUND_BEGIN` / `IoPriorityHintLow`, Linux `ioprio_set` idle class) | open | background worker creation / handles |
-| Async image decode in paint sinks (placeholder until decode completes) and async font loading in `TextStack` | open | rendering/text sinks |
+| Async image decode in paint sinks (placeholder until decode completes) and async font loading in `TextStack` | image decode landed (`AsyncImageDecoder` + `ImageDecodeCache::lookup`/`store` + `ImagePaintConfig::async`, test `async_image_decode_tests`); async font loading open | rendering/text sinks |
 | Prefetch on reactivation and early cache trim on memory pressure | open | platform/runtime |
 | I/O health: age of oldest pending task, congestion state, back-pressure for continuous writers, latest-wins settings coalescing | open | executor health + appfw storage |
 
-The acceptance list in #1859 stays open until the fault-injection, watchdog, no-UI-decode/font-read and manual throttled-disk checks pass.
+The acceptance list in #1859 stays open until the fault-injection, watchdog, no-UI-font-read, no-UI-decode and manual throttled-disk checks pass.

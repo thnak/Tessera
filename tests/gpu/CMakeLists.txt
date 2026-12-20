@@ -826,6 +826,34 @@ if (TARGET tessera_rhi_vulkan)
                 SKIP_REGULAR_EXPRESSION "skipped"
                 FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
         endif()
+
+        # Viewer renderer goldens (slice 4): PBR sphere, textured quad, sorted blend. The
+        # same lavapipe-only registration as draw3d_golden (UNIX + a lavapipe manifest).
+        add_executable(viewer3d_vulkan_tests
+            vulkan/viewer3d_vulkan_tests.cpp)
+        target_include_directories(viewer3d_vulkan_tests PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/vulkan)
+        target_link_libraries(viewer3d_vulkan_tests PRIVATE tessera_rhi_vulkan tessera_viewer3d)
+        add_test(NAME viewer3d_vulkan COMMAND viewer3d_vulkan_tests)
+        set_tests_properties(viewer3d_vulkan PROPERTIES
+            SKIP_REGULAR_EXPRESSION "skipped"
+            FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+
+        add_executable(viewer3d_golden_tests
+            vulkan/viewer3d_golden_tests.cpp)
+        target_include_directories(viewer3d_golden_tests PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/vulkan)
+        target_compile_definitions(viewer3d_golden_tests PRIVATE
+            TESSERA_VIEWER3D_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/gpu/viewer3d")
+        target_link_libraries(viewer3d_golden_tests PRIVATE
+            tessera_harness_image tessera_rhi_vulkan tessera_viewer3d)
+        if (TESSERA_DRAW3D_LAVAPIPE_ICD)
+            add_test(NAME viewer3d_golden COMMAND viewer3d_golden_tests)
+            set_tests_properties(viewer3d_golden PROPERTIES
+                ENVIRONMENT "VK_ICD_FILENAMES=${TESSERA_DRAW3D_LAVAPIPE_ICD}"
+                SKIP_REGULAR_EXPRESSION "skipped"
+                FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+        endif()
     endif()
 
     # Custom-element offscreen golden (issue #1432 slice 5): a scripted element draws one red

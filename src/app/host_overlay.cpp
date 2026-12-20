@@ -70,6 +70,7 @@ void AppHost::attach_focus_manager(ui::FocusManager& focus) {
 void AppHost::attach_input_router(ui::InputRouter& router) {
     attach_focus_manager(router.focus_manager());
     router.set_wheel_smoothing(true);
+    router.set_scroll_physics(impl_->scroll_physics);
     // Static-text selection (issue #1326 slice 2): this host is the established owner of the
     // router's collaborators (wheel smoothing and the focus manager above, the behavior services
     // through `set_host_services`), so it lends the selection bridge the same way - built from

@@ -20,6 +20,8 @@ ExprPtr clone_expr(const Expr& expr) {
     copy->boolean = expr.boolean;
     copy->template_strings = expr.template_strings;
     copy->params = expr.params;
+    copy->param_bindings = expr.param_bindings;
+    copy->param_pattern = expr.param_pattern;
     copy->array_pattern = expr.array_pattern;
     copy->arrow_block_body = expr.arrow_block_body;
     copy->is_async = expr.is_async;

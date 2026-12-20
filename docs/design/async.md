@@ -325,8 +325,9 @@ tick:
   over the same clock and timer queue as its `TimerHost` and provides them in `services()`; `TestApp` provides the
   same three over a `ManualClock`. The group loop drains the device queue (and drains it explicitly per tick when a
   host attached another loop queue). An uncaught failure routes through the host's sink, which the device points at
-  the diagnostics logger (`Async` category) and the `async.effect.failures` counter; an app root replaces it for a
-  boundary route. The tests (`app_window_services`, `appfw_async_effect_host`) drive both paths.
+  the diagnostics logger (`Async` category) and the `async.effect.failures` counter; an app root replaces it with
+  `ui::boundary::AsyncEffectFailureRoute`, which turns the value into `BoundaryTable::report_async`. The tests
+  (`app_window_services`, `appfw_async_effect_host`, `boundary_async_effect_route`) drive both paths.
 - Shutdown cancels scopes, drains bounded queues, and waits with a timeout; no infinite join (worker pools return a `ShutdownOutcome`; see section 3.1).
 
 ## 6. GPU waits and present

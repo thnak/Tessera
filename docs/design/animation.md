@@ -50,9 +50,10 @@ tick(dt):
 
 V1 (first-release scope, see [AGENTS.md rule 8](../../AGENTS.md#non-negotiables)):
 
-- linear, ease, ease-in, ease-out, ease-in-out
+- linear, ease, ease-in, ease-out, ease-in-out, step-start, step-end
 - cubic-bezier(x1,y1,x2,y2)
-- steps(n, start|end)
+- steps(n, jump-start|jump-end|jump-none|jump-both), with `start`/`end` aliases
+- linear(<stops>) (CSS Easing 2)
 - spring (damped harmonic oscillator; deterministic integration)
 
 Interpolate:

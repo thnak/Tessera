@@ -214,6 +214,9 @@ TESSERA_STYLE_PROPERTY(OutlineColor, "outline-color", "currentColor", false)
 TESSERA_STYLE_PROPERTY(OutlineOffset, "outline-offset", "0", false)
 TESSERA_STYLE_PROPERTY(OutlineStyle, "outline-style", "none", false)
 TESSERA_STYLE_PROPERTY(OutlineWidth, "outline-width", "medium", false)
+// CSS Scroll Anchoring 1 (issue #1861): `auto` keeps the visible content stable when content above
+// the scrollport changes size; `none` disables it for this scroll container. Not inherited.
+TESSERA_STYLE_PROPERTY(OverflowAnchor, "overflow-anchor", "auto", false)
 // Initial `break-word`, not CSS `normal`: Tessera has always split a word wider than its line, so
 // `normal` is the opt-out that lets it overflow (docs/design/text-line-flow.md).
 TESSERA_STYLE_PROPERTY(OverflowWrap, "overflow-wrap", "break-word", true)

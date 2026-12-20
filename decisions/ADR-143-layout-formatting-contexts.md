@@ -5,7 +5,7 @@
 - Area: layout
 - Issues: #1840, #1851, #1853, #1854
 - Supersedes: ADR-005, ADR-096
-- Evidence: Accepted (owner, 2026-12-16); slice 1 parity corpus landed ([layout-parity-corpus.md](../docs/design/layout-parity-corpus.md)), slices 2-8 are pending on the integration branch.
+- Evidence: Accepted (owner, 2026-12-16); slice 1 parity corpus landed ([layout-parity-corpus.md](../docs/design/layout-parity-corpus.md)); slices 2-4 (the interface, the flex/leaf contexts, and the block context with the parent-fill and contents rules) are implemented and tested against the corpus snapshots ([layout-contexts.md](../docs/design/layout-contexts.md)); slices 5-8 are pending.
 - Related: [ADR-005](ADR-005-yoga-layout-adapter.md) (Yoga for Flexbox, a small Grid subset; its
   Yoga half is superseded by this ADR once slice 8 lands),
   [ADR-096](ADR-096-yoga-maintained-fork.md) (the Yoga fork and its patches 1 to 17; superseded by
@@ -23,7 +23,7 @@
   [#1840](https://github.com/thnak/Tessera/issues/1840). Order of the structural refactors:
   [AGENTS.md, Implementation priority](../AGENTS.md#implementation-priority) item 3 (platform layer
   #1853, frame graph #1854, then this one).
-- History: Accepted (owner, 2026-12-16: the five decisions in section 2 are the owner's, recorded on [#1851](https://github.com/thnak/Tessera/issues/1851); the owner also confirmed the integration branch reading of section 9 item 5 and that Yoga removal is its own PR right after the swap, and chose the `display: grid-lanes` spelling. Nothing here is implemented yet.)
+- History: Accepted (owner, 2026-12-16: the five decisions in section 2 are the owner's, recorded on [#1851](https://github.com/thnak/Tessera/issues/1851); the owner also confirmed the integration branch reading of section 9 item 5 and that Yoga removal is its own PR right after the swap, and chose the `display: grid-lanes` spelling. Slices 2 to 4 are implemented and tested; nothing in `LayoutEngine` calls the layer yet, which waits for slice 7.)
 
 ## 1. Context
 
@@ -584,7 +584,7 @@ Costs and risks:
    [`layout-parity-corpus.md`](../docs/design/layout-parity-corpus.md).
 3. The integration-branch reading (item 5) is confirmed by the owner (2026-12-16): slices 2-7 on one long-lived branch merged once; Yoga removal is the next PR. (The grid lanes
    spelling was decided on 2026-12-16, section 9 item 7.)
-4. Slice 2 writes `docs/design/layout-contexts.md` (interface, cache slots,
+4. Slice 2 writes [`docs/design/layout-contexts.md`](../docs/design/layout-contexts.md) (interface, cache slots,
    dirty integration, rounding, the plug-in points of section 3.8, the "errata we keep" table).
 5. After slice 8: ADR-005 gets "Superseded in part by ADR-143" (Yoga), ADR-096 gets "Superseded by
    ADR-143", ADR-079's table engine note names `TableContext`.

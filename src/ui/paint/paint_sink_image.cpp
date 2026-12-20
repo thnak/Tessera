@@ -8,6 +8,7 @@
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/image/image_resize.hpp"
 #include "tessera/ui/assets/asset_image.hpp"
+#include "tessera/ui/paint/async_image_decode.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 #include "tessera/ui/paint/image_fit.hpp"
 #include "tessera/ui/paint/image_src.hpp"
@@ -18,6 +19,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
+#include <span>
 #include <string_view>
 
 namespace tessera::ui::paint {
@@ -114,6 +117,28 @@ Batched2DSink::ImageAttempt Batched2DSink::draw_image_attempt(const ImageDraw& d
     // content box x scale. One extent given means the other is unknown, so the box is square.
     const rendering::image::DecodeTarget target = image_decode_target(draw, image_.device_scale);
     std::shared_ptr<const rendering::image::DecodedImage> decoded_image;
+    // Off-thread decode (#1859): a decoded image is ready to upload; `pending` ends the attempt so
+    // the draw's placeholder paints, and the decoder's completion wakes the repaint. `failed` is
+    // the same outcome a synchronous decode error has.
+    const auto request_async =
+        [&](std::span<const std::uint8_t> bytes) -> std::optional<ImageAttempt> {
+        const ImageDecodeResult result = image_.async->request(bytes, image_.limits, target);
+        switch (result.state) {
+        case ImageDecodeState::ready:
+            decoded_image = result.image;
+            return std::nullopt;
+        case ImageDecodeState::pending:
+        case ImageDecodeState::rejected:
+            ++image_stats_.decode_pending;
+            renderer_->note_layer_degraded();
+            return ImageAttempt::pending;
+        case ImageDecodeState::failed:
+            ++image_stats_.corrupted_assets;
+            renderer_->note_layer_degraded();
+            return ImageAttempt::failed;
+        }
+        return ImageAttempt::failed;
+    };
     switch (classify_image_src(asset)) {
     case ImageSrcKind::network: {
         // A network source (#1300): the node's handle answers from the remote source's memory or
@@ -136,6 +161,12 @@ Batched2DSink::ImageAttempt Batched2DSink::draw_image_attempt(const ImageDraw& d
             renderer_->note_layer_degraded();
             return ImageAttempt::failed;
         }
+        if (image_.async != nullptr) {
+            if (const auto early = request_async(view.bytes); early.has_value()) {
+                return *early;
+            }
+            break;
+        }
         auto decoded = image_.decoded->acquire(view.bytes, image_.limits, target);
         if (!decoded.has_value()) {
             ++image_stats_.corrupted_assets;
@@ -150,6 +181,20 @@ Batched2DSink::ImageAttempt Batched2DSink::draw_image_attempt(const ImageDraw& d
             ++image_stats_.missing_assets;
             renderer_->note_layer_degraded();
             return ImageAttempt::failed;
+        }
+        if (image_.async != nullptr) {
+            const auto found = image_.bundle->find(asset);
+            if (!found.has_value()) {
+                ++image_stats_.missing_assets;
+                renderer_->note_layer_degraded();
+                return ImageAttempt::failed;
+            }
+            const std::span<const std::uint8_t> bytes(
+                reinterpret_cast<const std::uint8_t*>(found->bytes.data()), found->bytes.size());
+            if (const auto early = request_async(bytes); early.has_value()) {
+                return *early;
+            }
+            break;
         }
         auto decoded = ui::assets::load_asset_image(*image_.bundle, asset, *image_.decoded,
                                                     image_.limits, target);

@@ -241,6 +241,67 @@ void test_template_literals() {
     expect_scene(source, {"Tess:3:7"}, "template literal with stdlib values");
 }
 
+void test_destructured_parameters() {
+    constexpr std::string_view source = R"tsx(export function A() {
+  const rows = [{ id: 1, name: "Ada" }, { id: 2, name: "Bob" }];
+  const label = ({ id, name }) => `${name}#${id}`;
+  const renamed = ({ id: code, name: who }) => who + code;
+  const nested = ({ user: { name } }) => name;
+  const pair = ([a, b]) => a + "-" + b;
+  const skipped = ([, second]) => second;
+  const mixedPair = ([first, { second }]) => first + second;
+  const withBody = ({ a, b }) => {
+    const sum = a + b;
+    return sum * 2;
+  };
+  const mixed = rows.map(({ name }, index) => name + index).join(",");
+  return (
+    <View>
+      <Text>{rows.map(({ name, id }) => `${name}${id}`).join(",")}</Text>
+      <Text>{label(rows[0])}</Text>
+      <Text>{renamed(rows[1])}</Text>
+      <Text>{nested({ user: { name: "Cy" } })}</Text>
+      <Text>{pair([3, 4])}</Text>
+      <Text>{skipped([1, 2])}</Text>
+      <Text>{mixedPair([1, { second: 2 }])}</Text>
+      <Text>{mixed}</Text>
+      <Text>{withBody({ a: 2, b: 3 })}</Text>
+      <Text>{rows.map(({ id: value }) => value * 10).join("|")}</Text>
+      <Text>{rows.filter(({ name }) => name === "Ada").length}</Text>
+    </View>
+  );
+})tsx";
+    expect_scene(
+        source,
+        {"Ada1,Bob2", "Ada#1", "Bob2", "Cy", "3-4", "2", "3", "Ada0,Bob1", "10", "10|20", "1"},
+        "destructured arrow parameters");
+    const SceneOutcome duplicate = evaluate_scene(R"tsx(export function A() {
+  const f = ({ a }, { a }) => a;
+  return <Text>{f({ a: 1 }, { a: 2 })}</Text>;
+})tsx");
+    check(duplicate.error.starts_with("TESSERA_IR_MALFORMED"),
+          "a duplicated destructured local is malformed: " + duplicate.error);
+    const SceneOutcome handler = evaluate_scene(R"tsx(export function A() {
+  const [n, setN] = useState<int>(0);
+  return (
+    <View>
+      <Button onClick={({ button: b }) => { setN(b); }}>Set</Button>
+      <View onPointerDown={({ x, y }) => { setN(x + y); }} />
+      <Text>{n}</Text>
+    </View>
+  );
+})tsx");
+    check(handler.error.empty(),
+          "a destructured event handler parameter lowers and validates: " + handler.error);
+    const SceneOutcome compiled = evaluate_scene(
+        R"tsx(export function A() {
+  const f = ({ a }) => a;
+  return <Text>{f({ a: 1 })}</Text>;
+})tsx",
+        jsx::Tier::Compiled);
+    check(!compiled.error.empty(), "the compiled tier still rejects destructured arrow parameters");
+}
+
 void test_compiled_tier_keeps_its_rejections() {
     const SceneOutcome join = evaluate_scene(
         R"tsx(export function A() { const xs = [1, 2]; return <Text>{xs.join(",")}</Text>; })tsx",
@@ -262,6 +323,7 @@ int main() {
     test_object_literals_and_json();
     test_date_and_intl();
     test_template_literals();
+    test_destructured_parameters();
     test_compiled_tier_keeps_its_rejections();
     if (failures != 0) {
         return 1;

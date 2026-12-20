@@ -9,6 +9,7 @@
 
 #include <functional>
 #include <string>
+#include <utility>
 
 namespace tessera::layout_parity {
 
@@ -25,6 +26,10 @@ void add_both(std::vector<CorpusCase>& cases, const std::string& name, float wid
 
 constexpr const char* kParagraph =
     "The quick brown fox jumps over the lazy dog while seven wizards quickly box jars";
+
+LayoutInput contents(std::vector<LayoutInput> children) {
+    return box({{"display", "contents"}}, std::move(children));
+}
 
 } // namespace
 
@@ -78,6 +83,20 @@ CorpusGroup block_text_group() {
                                {text({}, "first line"), text({{"font-size", "24px"}}, "second"),
                                 box({{"height", "8px"}})}),
                            Measurer::Stub));
+
+    // `display: contents` hosts in a block parent (ADR-136, slice 4): the host has no box, and its
+    // children join the block stack in place, nested hosts included.
+    cases.push_back(single(
+        "block_contents_flattens", 400, 300,
+        box({{"display", "block"}},
+            {contents({box({{"height", "20px"}}), box({{"height", "30px"}, {"width", "50px"}})}),
+             box({{"height", "10px"}})})));
+    cases.push_back(
+        single("block_nested_contents_and_flex", 400, 300,
+               box({{"display", "block"}},
+                   {contents({contents({box({{"height", "15px"}})}), box({{"height", "25px"}})}),
+                    box({{"display", "flex"}, {"height", "40px"}}, {box({{"flex-grow", "1"}})}),
+                    box({{"height", "10px"}})})));
 
     // Text leaves.
     add_both(cases, "text_single_line", 400, 100, [] {

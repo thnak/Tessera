@@ -8,6 +8,7 @@
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/scroll_motion.hpp"
+#include "tessera/ui/scene/scroll_physics.hpp"
 
 #include <array>
 #include <cstddef>
@@ -66,9 +67,11 @@ struct InputPumpStats {
 // Gesture pan scrolling (part of the same opt-in pipeline): a `Drag` claim whose PointerDown target
 // has a scroll container scrolls the innermost scrollable ancestor by the per-move pointer delta in
 // logical pixels, with the scroll model's clamp applied on every move. Content follows the pointer,
-// so a downward drag decreases `scroll_y`. At a clamped edge the gesture keeps its claim and the
-// excess delta is discarded (no nested chaining, no momentum/fling). `PointerCancel` ends the pan
-// and drops the remaining delta. A press over a non-scrollable chain produces no scroll: the drag
+// so a downward drag decreases `scroll_y`. At a clamped edge the remainder chains to the next
+// scroll ancestor while `overscroll-behavior` is `auto`; `contain`/`none` stop it, and only the
+// last eligible container stretches. Release starts a fling (using the pump's physics profile)
+// and a fast swipe pans and flings the same way. `PointerCancel` ends the pan and releases any
+// held stretch on the chain. A press over a non-scrollable chain produces no scroll: the drag
 // still reaches the gesture callback and the pointer handlers, because the arena has no scene
 // knowledge and pointer events are never suppressed. Wheel routing is untouched.
 //
@@ -125,6 +128,15 @@ public:
     // Installs the callback that receives every gesture event produced by a pump()/tick() call.
     // `nullptr` clears it. The callback runs synchronously on the pumping thread.
     void set_gesture_callback(GestureCallback callback, void* user = nullptr);
+
+    // The fling/overscroll profile the gesture pan and release use (issue #1861). The default is
+    // the neutral Default profile; the window driver sets the selected platform or app override.
+    void set_scroll_physics(const ScrollPhysicsProfile& profile) {
+        scroll_physics_ = profile;
+    }
+    [[nodiscard]] const ScrollPhysicsProfile& scroll_physics() const {
+        return scroll_physics_;
+    }
 
     // A hook that sees every event before the router does (overlay dismissal, issue #302). It
     // returns true to consume the event: the router and the gesture arena never see it. `nullptr`
@@ -213,7 +225,8 @@ private:
     };
     static void record_pan_sample(PanSlot& slot, const GestureEvent& event);
     // The release of a drag: a spring-back at a stretched edge, otherwise a fling.
-    static void release_pan(Node& container, const PanSlot& slot, double release_t);
+    static void release_pan(Node& container, const PanSlot& slot, double release_t,
+                            const ScrollPhysicsProfile& profile);
 
     void deliver_gestures();
     // Dispatches the scene LongPress event for one arena Began (see the class comment). Resolves
@@ -263,6 +276,7 @@ private:
     // One flag per arena event of the current pump call (issue #1861): true when the scene
     // gesture dispatch set prevent_default, suppressing the scroll-pan default for it.
     std::array<bool, GestureArena::kMaxEvents> gesture_blocked_{};
+    ScrollPhysicsProfile scroll_physics_ = kDefaultScrollPhysics;
     LongPressRecognizer long_press_recognizer_;
     TapRecognizer tap_recognizer_;
     SwipeRecognizer swipe_recognizer_;
