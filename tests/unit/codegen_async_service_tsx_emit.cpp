@@ -152,13 +152,14 @@ struct Compiled {
     std::unique_ptr<rules::AnalyzedModule> analyzed;
 };
 
-bool compile(const char* source, const services::ServicesManifest& manifest, Compiled& out) {
+bool compile(const char* name, const char* source, const services::ServicesManifest& manifest,
+             Compiled& out) {
     out.text = source;
     out.parsed = jsx::parse_module(out.text);
     out.map = std::make_unique<jsx::SourceMap>(out.text);
     jsx::DiagnosticSink sink(*out.map, jsx::Limits{});
     if (!out.parsed.ok()) {
-        tessera::testing::err() << "the fixture does not parse\n";
+        tessera::testing::err() << name << ": the fixture does not parse\n";
         return false;
     }
     // `useAsyncEffect` becomes the async `useEffect` in this pass, before the analysis.
@@ -167,15 +168,15 @@ bool compile(const char* source, const services::ServicesManifest& manifest, Com
     for (const jsx::Diagnostic& diagnostic : sink.diagnostics()) {
         if (diagnostic.severity == jsx::Severity::Error) {
             tessera::testing::err()
-                << "expansion: " << diagnostic.code << ": " << diagnostic.message << "\n";
+                << name << " expansion: " << diagnostic.code << ": " << diagnostic.message << "\n";
             return false;
         }
     }
     out.analyzed = std::make_unique<rules::AnalyzedModule>(rules::analyze_module(
         *out.parsed.root, *out.map, jsx::Limits{}, nullptr, &metrics.call_sites, &manifest));
     if (out.analyzed->has_errors()) {
-        tessera::testing::err() << "analysis: " << out.analyzed->diagnostics.front().code << ": "
-                                << out.analyzed->diagnostics.front().message << "\n";
+        tessera::testing::err() << name << " analysis: " << out.analyzed->diagnostics.front().code
+                                << ": " << out.analyzed->diagnostics.front().message << "\n";
         return false;
     }
     return true;
@@ -211,8 +212,10 @@ int main(int argc, char** argv) {
     Compiled bare;
     Compiled fallback;
     Compiled task_local;
-    if (!compile(kLoader, manifest, loader) || !compile(kBare, manifest, bare) ||
-        !compile(kFallback, manifest, fallback) || !compile(kTaskLocal, manifest, task_local)) {
+    if (!compile("Loader", kLoader, manifest, loader) ||
+        !compile("Bare", kBare, manifest, bare) ||
+        !compile("Fallback", kFallback, manifest, fallback) ||
+        !compile("TaskLocal", kTaskLocal, manifest, task_local)) {
         return 1;
     }
     const std::vector<lowering::ModuleSource> sources{
