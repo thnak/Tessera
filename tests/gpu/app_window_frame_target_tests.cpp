@@ -294,6 +294,23 @@ int main() {
             steady_ok = pump_until_presented(host, stats.presented, label, iteration) && steady_ok;
         }
         steady_target_frames = stats.frame_target_frames - target_before;
+        // Frame-graph diagnostics (ADR-146 landing 6): a completed submission publishes one timing
+        // entry per live pass, and every pass either produced a GPU interval or counted an
+        // unavailable sample. The frame content above is unchanged, which the readbacks below
+        // prove.
+        steady_ok = expect(stats.frame_graph_passes > 0 &&
+                               stats.frame_graph_pass_timing_count == stats.frame_graph_passes,
+                           "the window publishes one timing per live graph pass") &&
+                    steady_ok;
+        steady_ok =
+            expect(stats.frame_graph_gpu_pass_samples + stats.frame_graph_gpu_pass_unavailable > 0,
+                   "the window accounts per-pass timestamp samples") &&
+            steady_ok;
+        bool named = false;
+        for (std::uint32_t i = 0; i < stats.frame_graph_pass_timing_count; ++i) {
+            named = named || !stats.frame_graph_pass_timings[i].name.empty();
+        }
+        steady_ok = expect(named, "the timing entries carry the compiled pass names") && steady_ok;
 
         // 2. A forced downgrade presents through the scaled resample, not the frame target.
         for (std::uint32_t miss = 0; miss < 4; ++miss) {

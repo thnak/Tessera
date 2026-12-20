@@ -1399,6 +1399,19 @@ if (TARGET tessera_rhi_vulkan)
     set_tests_properties(frame_graph_vulkan PROPERTIES
         SKIP_REGULAR_EXPRESSION "frame_graph_vulkan: skipped"
         FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+
+    # Per-pass GPU timestamps on Vulkan/lavapipe (ADR-146 landing 6, issue #1854): the frame pair
+    # and the per-pass ring arm, submit, and read nonzero intervals without waiting. Skips without
+    # a Vulkan device or usable timestamp queries.
+    add_executable(frame_graph_diagnostics_vulkan_tests
+        vulkan/frame_graph_diagnostics_vulkan_tests.cpp)
+    target_link_libraries(frame_graph_diagnostics_vulkan_tests PRIVATE
+        tessera_frame_graph tessera_rhi_vulkan tessera_diagnostics)
+    add_test(NAME frame_graph_diagnostics_vulkan
+        COMMAND frame_graph_diagnostics_vulkan_tests)
+    set_tests_properties(frame_graph_diagnostics_vulkan PROPERTIES
+        SKIP_REGULAR_EXPRESSION "frame_graph_diagnostics_vulkan: skipped"
+        FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
 endif()
 
 # Metal compute (issue #946): the same kernels and exact results as compute_conformance, from the
@@ -2169,6 +2182,12 @@ tessera_add_test_executable(frame_graph_resources_tests TEST frame_graph_resourc
 tessera_add_test_executable(frame_graph_execute_tests TEST frame_graph_execute
     SOURCES frame_graph/frame_graph_execute_tests.cpp
     LIBS tessera_frame_graph tessera_rhi_null)
+
+# Frame-graph diagnostics (ADR-146 landing 6, issue #1854): counter values for a known graph,
+# plan-cache hit/miss, per-pass CPU timings, trace marker order and the zero/unavailable accounting.
+tessera_add_test_executable(frame_graph_diagnostics_tests TEST frame_graph_diagnostics
+    SOURCES frame_graph/frame_graph_diagnostics_tests.cpp
+    LIBS tessera_frame_graph tessera_rhi_null tessera_diagnostics)
 
 # Frame graph render-pass grouping rules (ADR-146, issue #1854): merge compatibility and every
 # break reason at compile time.
