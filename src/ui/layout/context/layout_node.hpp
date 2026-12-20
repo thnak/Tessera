@@ -152,8 +152,8 @@ struct LayoutNode {
     [[nodiscard]] bool box_dirty() const noexcept {
         return (table_flags & 0x40U) != 0;
     }
-    void set_box_dirty(bool dirty) noexcept {
-        table_flags = static_cast<std::uint8_t>((table_flags & 0xBFU) | (dirty ? 0x40U : 0U));
+    void set_box_dirty(bool value) noexcept {
+        table_flags = static_cast<std::uint8_t>((table_flags & 0xBFU) | (value ? 0x40U : 0U));
     }
 
     [[nodiscard]] bool is_out_of_flow() const noexcept {
