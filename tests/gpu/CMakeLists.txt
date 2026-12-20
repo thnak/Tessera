@@ -2047,6 +2047,20 @@ if (TARGET tessera_app_window)
         add_test(NAME app_window_input COMMAND app_window_input_tests)
         set_tests_properties(app_window_input PROPERTIES
             SKIP_REGULAR_EXPRESSION "skipped")
+
+        # Windows Telex end to end (#1894): opt-in (TESSERA_TELEX_E2E=1), needs a desktop.
+        if (WIN32)
+            add_executable(app_window_ime_telex_tests
+                app_window_ime_telex_tests.cpp)
+            target_compile_definitions(app_window_ime_telex_tests PRIVATE
+                TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+            target_link_libraries(app_window_ime_telex_tests PRIVATE
+                tessera_app_window
+                tessera_compiler_demo ole32 uuid)
+            add_test(NAME app_window_ime_telex COMMAND app_window_ime_telex_tests)
+            set_tests_properties(app_window_ime_telex PROPERTIES
+                SKIP_REGULAR_EXPRESSION "skipped")
+        endif()
     endif()
 
     # The frame-boundary hook of the window driver (#1225).
