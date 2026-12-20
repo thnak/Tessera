@@ -38,6 +38,10 @@ public:
         // Seconds shutdown() waits for the pool to drain before abandoning busy workers (#1859).
         // 0 abandons immediately without waiting; non-finite values are treated as 0.
         double shutdown_deadline_seconds = 2.5;
+        // Runs once at the start of each worker thread (issue #1859). It is where the background
+        // lane applies its OS priority hint; a failure is the caller's to count, and an exception
+        // is swallowed so a hint can never keep a worker from running.
+        std::function<void()> on_worker_start{};
     };
 
     struct Stats {

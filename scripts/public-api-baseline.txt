@@ -1038,6 +1038,9 @@ struct include/tessera/appfw/service_thread.hpp tessera::appfw::ThreadFault
 enum include/tessera/appfw/service_thread.hpp tessera::appfw::FaultKind
 enum include/tessera/appfw/service_thread.hpp tessera::appfw::JoinOutcome
 
+header include/tessera/appfw/settings_coalescer.hpp
+class include/tessera/appfw/settings_coalescer.hpp tessera::appfw::SettingsSaveCoalescer
+
 header include/tessera/appfw/shell.hpp
 class include/tessera/appfw/shell.hpp tessera::appfw::ShellService
 class include/tessera/appfw/shell.hpp tessera::appfw::detail::ShellServiceImpl
@@ -2017,6 +2020,13 @@ function include/tessera/hal/fullscreen.hpp tessera::hal::fullscreen_restorable
 header include/tessera/hal/geometry.hpp
 struct include/tessera/hal/geometry.hpp tessera::hal::WindowInsets
 struct include/tessera/hal/geometry.hpp tessera::hal::WindowRect
+
+header include/tessera/hal/io_priority.hpp
+class include/tessera/hal/io_priority.hpp tessera::hal::IoPriorityHints
+enum include/tessera/hal/io_priority.hpp tessera::hal::IoPriorityClass
+function include/tessera/hal/io_priority.hpp tessera::hal::apply_file_io_priority
+function include/tessera/hal/io_priority.hpp tessera::hal::make_native_io_priority_hints
+function include/tessera/hal/io_priority.hpp tessera::hal::thread_is_background_priority
 
 header include/tessera/hal/loop_client.hpp
 class include/tessera/hal/loop_client.hpp tessera::hal::LoopClient
@@ -3251,7 +3261,10 @@ enum include/tessera/runtime/device_recovery.hpp tessera::runtime::DeviceRecover
 alias include/tessera/runtime/device_recovery.hpp tessera::runtime::rhi
 
 header include/tessera/runtime/diagnostics.hpp
+class include/tessera/runtime/diagnostics.hpp tessera::diagnostics::MetricsRegistry
 class include/tessera/runtime/diagnostics.hpp tessera::runtime::FrameDiagnostics
+class include/tessera/runtime/diagnostics.hpp tessera::runtime::IoHealthMetrics
+class include/tessera/runtime/diagnostics.hpp tessera::runtime::IoTaskExecutor
 
 header include/tessera/runtime/fixed_step.hpp
 class include/tessera/runtime/fixed_step.hpp tessera::runtime::FixedStepLoop
@@ -3297,6 +3310,14 @@ header include/tessera/runtime/io_executor.hpp
 class include/tessera/runtime/io_executor.hpp tessera::runtime::IoExecutor
 class include/tessera/runtime/io_executor.hpp tessera::runtime::WorkerExecutor
 
+header include/tessera/runtime/io_health.hpp
+struct include/tessera/runtime/io_health.hpp tessera::runtime::IoCongestionThresholds
+struct include/tessera/runtime/io_health.hpp tessera::runtime::IoHealth
+struct include/tessera/runtime/io_health.hpp tessera::runtime::IoLaneHealth
+enum include/tessera/runtime/io_health.hpp tessera::runtime::IoCongestion
+function include/tessera/runtime/io_health.hpp tessera::runtime::classify_io_congestion
+function include/tessera/runtime/io_health.hpp tessera::runtime::io_congestion_name
+
 header include/tessera/runtime/io_task_executor.hpp
 class include/tessera/runtime/io_task_executor.hpp tessera::runtime::IoTaskExecutor
 struct include/tessera/runtime/io_task_executor.hpp tessera::runtime::IoLaneStats
@@ -3304,6 +3325,7 @@ struct include/tessera/runtime/io_task_executor.hpp tessera::runtime::IoTask
 enum include/tessera/runtime/io_task_executor.hpp tessera::runtime::IoLane
 
 header include/tessera/runtime/manual_io_executor.hpp
+class include/tessera/runtime/manual_io_executor.hpp tessera::runtime::Clock
 class include/tessera/runtime/manual_io_executor.hpp tessera::runtime::ManualIoExecutor
 
 header include/tessera/runtime/page_prefetch.hpp
@@ -3369,6 +3391,8 @@ class include/tessera/runtime/worker_executor.hpp tessera::runtime::WorkerExecut
 enum include/tessera/runtime/worker_executor.hpp tessera::runtime::ShutdownOutcome
 
 header include/tessera/runtime/worker_io_executor.hpp
+class include/tessera/runtime/worker_io_executor.hpp tessera::hal::IoPriorityHints
+class include/tessera/runtime/worker_io_executor.hpp tessera::runtime::Clock
 class include/tessera/runtime/worker_io_executor.hpp tessera::runtime::WorkerIoExecutor
 struct include/tessera/runtime/worker_io_executor.hpp tessera::runtime::detail::WorkerIoExecutorLaneCounters
 struct include/tessera/runtime/worker_io_executor.hpp tessera::runtime::detail::WorkerIoExecutorState

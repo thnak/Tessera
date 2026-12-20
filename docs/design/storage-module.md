@@ -74,6 +74,16 @@ call through the cancellable `hal::FileSystem` overloads (ADR-147 decision 2): `
 adapts the token to `hal::FileCancellation`, POSIX checks between bounded chunks and Windows
 interrupts an overlapped call with `CancelIoEx`. See [`disk-saturation.md`](disk-saturation.md).
 
+**I/O health and settings coalescing (ADR-147 decision 5).** `IoTaskExecutor::health()` reports
+per-lane pending/oldest-age/congestion and `lane_stats()` the cumulative rejected/dropped counters,
+so a refused submission is observable instead of a silent stall; `runtime::IoHealthMetrics`
+publishes them into the diagnostics registry. For settings specifically,
+`appfw::SettingsSaveCoalescer` (`settings_coalescer.hpp`) keeps one `save_settings` write in flight
+per entry and replaces the pending value latest-wins, so a save-on-every-keystroke surface cannot
+queue one write per keystroke. Every caller's completion runs exactly once with the outcome of the
+write that carried or replaced its value (or `Busy`/`Cancelled` when the executor refused the
+submission), and intermediate values are never written.
+
 ## 3. The atomic-write sequence
 
 `appfw::atomic_replace` is the only code path that writes.

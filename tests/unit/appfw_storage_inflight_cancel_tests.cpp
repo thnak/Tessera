@@ -35,9 +35,13 @@ using tessera::appfw::StorageErrorCode;
 using tessera::appfw::StoredValue;
 using tessera::hal::FileCancellation;
 using tessera::hal::FileErrorCode;
+using tessera::runtime::CancellationRegistration;
 using tessera::runtime::CancellationSource;
+using tessera::runtime::CancellationToken;
 using tessera::runtime::CancelReason;
 using tessera::runtime::CompletionQueue;
+using tessera::runtime::IoLane;
+using tessera::runtime::IoTask;
 using tessera::runtime::ManualClock;
 using tessera::runtime::ShutdownOutcome;
 using tessera::runtime::TimerQueue;
@@ -49,6 +53,39 @@ bool expect(bool condition, const char* message) {
     }
     return condition;
 }
+
+// A small hal::FileCancellation over a runtime token, for a raw background `IoTask` that drives the
+// blocking fake directly (the storage module has its own private adapter).
+class TokenCancellation final : public FileCancellation {
+public:
+    explicit TokenCancellation(CancellationToken token)
+        : token_(std::move(token)) {}
+    ~TokenCancellation() override {
+        clear_cancel_callback();
+    }
+
+    TokenCancellation(const TokenCancellation&) = delete;
+    TokenCancellation& operator=(const TokenCancellation&) = delete;
+
+    [[nodiscard]] bool cancelled() const noexcept override {
+        return token_.cancelled();
+    }
+    [[nodiscard]] bool set_cancel_callback(void* context,
+                                           void (*callback)(void*)) noexcept override {
+        if (token_.cancelled()) {
+            return false;
+        }
+        registration_ = token_.on_cancel([context, callback] { callback(context); });
+        return registration_.active();
+    }
+    void clear_cancel_callback() noexcept override {
+        registration_.reset();
+    }
+
+private:
+    CancellationToken token_;
+    CancellationRegistration registration_;
+};
 
 // A deterministic cancellation probe for the native chunk fallback: reports cancelled once it has
 // been polled `cancel_at` times, so a bounded chunk loop sees it between chunks without a thread.
@@ -260,6 +297,71 @@ bool storage_read_deadline_expiry() {
     return ok;
 }
 
+// A saturated background lane (its only worker blocked inside the file system) must not reject or
+// starve an interactive save on the same executor (issue #1859, ADR-147 decision 3).
+bool background_saturation_keeps_interactive_free() {
+    CompletionQueue queue(64);
+    WorkerIoExecutor::Config executor_config;
+    executor_config.max_in_flight = 1;
+    executor_config.workers = 1;
+    executor_config.queue_capacity = 4;
+    executor_config.background_max_in_flight = 1;
+    executor_config.background_workers = 1;
+    executor_config.background_queue_capacity = 4;
+    executor_config.shutdown_deadline_seconds = 10.0;
+    WorkerIoExecutor executor(queue, executor_config);
+
+    FakeFileSystem files;
+    files.put("/cache/item", "payload");
+    files.set_block_until_cancelled(FailStep::Read);
+    CancellationSource source;
+    const bool posted = executor.post(IoTask{
+        [&] {
+            TokenCancellation cancellation(source.token());
+            (void)files.read("/cache/item", 64, &cancellation);
+        },
+        {},
+        IoLane::Background,
+    });
+    bool ok = expect(posted, "the blocking background read is posted");
+    ok = expect(files.wait_until_blocked(std::chrono::seconds(10)),
+                "the background read blocks inside the file system") &&
+         ok;
+
+    StorageConfig config;
+    config.root = "/store";
+    Storage store(config, executor, files);
+    bool saved = false;
+    std::expected<void, StorageError> save_result;
+    ok = expect(store.save("doc", "data", {},
+                           [&](std::expected<void, StorageError> result) {
+                               saved = true;
+                               save_result = std::move(result);
+                           }),
+                "an interactive save is accepted while the background lane is saturated") &&
+         ok;
+    ok = expect(wait_for_completion(queue, [&] { return saved; }),
+                "the interactive save completes while the background read is stuck") &&
+         expect(save_result.has_value(), "the interactive save succeeded") &&
+         expect(executor.stats().interactive.completed == 1 &&
+                    executor.stats().background.in_flight == 1,
+                "the stuck work is attributed to the background lane") &&
+         ok;
+
+    source.cancel();
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    while (executor.stats().background.in_flight != 0 &&
+           std::chrono::steady_clock::now() < deadline) {
+        queue.run(8);
+        std::this_thread::yield();
+    }
+    ok = expect(executor.stats().background.in_flight == 0,
+                "the cancelled background read released its slot") &&
+         ok;
+    ok = expect(executor.shutdown() == ShutdownOutcome::Drained, "the executor drained") && ok;
+    return ok;
+}
+
 } // namespace
 
 int main() {
@@ -268,6 +370,7 @@ int main() {
     ok = storage_read_blocks_until_cancelled() && ok;
     ok = storage_write_blocks_until_cancelled() && ok;
     ok = storage_read_deadline_expiry() && ok;
+    ok = background_saturation_keeps_interactive_free() && ok;
     if (!ok) {
         tessera::testing::err() << "appfw_storage_inflight_cancel: FAILED\n";
         return 1;

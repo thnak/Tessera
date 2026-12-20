@@ -155,6 +155,14 @@ driver wraps each group tick, direct pump, automation `pump_once()` and live-res
 `app.ui_thread.last_page_fault_delta`, logs a `Warn` record on the App category, and writes the
 `ui_thread_stall` trace marker; see [`disk-saturation.md`](disk-saturation.md) section 3.1.
 
+I/O health (`runtime::IoHealthMetrics`, `runtime/diagnostics.hpp`; issue #1859): registers and
+publishes `io.<lane>.pending`, `io.<lane>.oldest_ms`, `io.<lane>.congestion` (0 Normal, 1 Elevated,
+2 Saturated), `io.<lane>.rejected`, `io.<lane>.completions_dropped` and
+`io.<lane>.priority_hint_failures` for the interactive and background lanes. `publish(executor)` is
+a handful of relaxed stores after one registration, so a host can call it per tick; it is what makes
+a refused post or a dropped "saving" completion visible instead of silent. See
+[`disk-saturation.md`](disk-saturation.md) section 2.3.
+
 - Frame/tick: frame time, tick time, update/style/layout/paint/render/present wait, dropped
   steps, missed deadlines.
 - Input: queue depth, coalesced events, hit tests, focus changes, input-to-style/render latency.

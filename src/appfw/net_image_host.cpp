@@ -82,6 +82,8 @@ NetImageHostServices platform_net_image_services() {
         [](runtime::CompletionQueue& queue) -> std::unique_ptr<runtime::IoTaskExecutor> {
         runtime::WorkerIoExecutor::Config config;
         config.workers = 1;
+        // Cache writes and disk reads are deferred work: OS-background priority (#1859).
+        config.use_native_background_priority = true;
         return std::make_unique<runtime::WorkerIoExecutor>(queue, config);
     };
     services.files = [] { return hal::create_native_file_system(); };

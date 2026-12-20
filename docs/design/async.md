@@ -249,9 +249,19 @@ The normative record is [ADR-147](../../decisions/ADR-147-disk-saturation-io-lan
   read/write: POSIX checks between 1 MiB bounded chunks, Windows uses overlapped I/O and
   `CancelIoEx`. The blocking `FakeFileSystem` proves in-flight cancellation and the storage error
   mapping; see [`disk-saturation.md`](disk-saturation.md) section 2.1.
-- **Remaining.** The Linux io_uring arm, OS priority hints, async image decode/font loading,
-  prefetch on resume and I/O-health back-pressure follow in later slices; see
-  [`disk-saturation.md`](disk-saturation.md) section 5.
+- **Priority hints.** The background pool applies an OS background class once per worker through
+  `hal::IoPriorityHints` (Linux `ioprio_set` idle class, Windows `THREAD_MODE_BACKGROUND_BEGIN`), and
+  the Windows file backend gives handles opened on such a thread the very-low `FileIoPriorityHintInfo`
+  hint. A refusal is counted, never fatal; the seam is injectable so tests never call the OS.
+- **I/O health and back-pressure.** `IoTaskExecutor::health()` reports per-lane pending, the age of
+  the oldest pending task and a Normal/Elevated/Saturated congestion state (pure classification, so
+  a `ManualClock` makes the transitions deterministic); `lane_stats()` carries the cumulative
+  rejected/dropped counters, and `runtime::IoHealthMetrics` publishes both into the diagnostics
+  registry. A refused `post()` and a full-`CompletionQueue` completion drop are therefore visible,
+  not silent. `appfw::SettingsSaveCoalescer` coalesces settings writes latest-wins, completing every
+  caller exactly once.
+- **Remaining.** The Linux io_uring arm, async font loading and early cache trim on pressure follow
+  in later slices; see [`disk-saturation.md`](disk-saturation.md) section 5.
 
 ## 4. What is async, what is not
 

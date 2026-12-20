@@ -4,10 +4,17 @@
 
 #include "tessera/runtime/frame_counters.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 
+namespace tessera::diagnostics {
+class MetricsRegistry;
+} // namespace tessera::diagnostics
+
 namespace tessera::runtime {
+
+class IoTaskExecutor;
 
 // The frame-diagnostics aggregate: three unrelated subjects that used to share one counter bag
 // (docs/architecture/god-type-audit-v1.md section 3.9). Each subject now owns its own state and
@@ -138,6 +145,27 @@ private:
     FrameCounters counters_;
     AdaptiveQualityCounters quality_;
     FrameTimeSourceCounter frame_time_;
+};
+
+// Publishes one I/O executor's health and cumulative per-lane counters into the metrics registry
+// (issue #1859, ADR-147 decision 5). Registration happens once in the constructor; `publish` is a
+// handful of relaxed stores, so a host may call it every tick. Publishing is what makes a refused
+// post (`io.<lane>.rejected`) or a dropped completion (`io.<lane>.completions_dropped`) visible
+// instead of silent.
+class IoHealthMetrics {
+public:
+    explicit IoHealthMetrics(tessera::diagnostics::MetricsRegistry& metrics);
+
+    void publish(const IoTaskExecutor& executor);
+
+private:
+    // One metric id per published series, in the order `pending`, `oldest_ms`, `congestion`,
+    // `rejected`, `completions_dropped`, `priority_hint_failures`.
+    using LaneIds = std::array<std::size_t, 6>;
+
+    tessera::diagnostics::MetricsRegistry* metrics_;
+    LaneIds interactive_{};
+    LaneIds background_{};
 };
 
 } // namespace tessera::runtime

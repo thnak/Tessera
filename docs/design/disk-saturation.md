@@ -1,6 +1,6 @@
 # Responsiveness under disk saturation
 
-Status: the I/O-lane, bounded-shutdown, cancellable-file-I/O, UI-thread-watchdog, off-thread image-decode and prefetch-on-reactivation slices of [#1859](https://github.com/thnak/Tessera/issues/1859) are implemented; the remaining parts of the decision are listed in section 5. Normative record: [ADR-147](../../decisions/ADR-147-disk-saturation-io-lanes-and-bounded-shutdown.md), which amends [ADR-021](../../decisions/ADR-021-async-runtime.md) ("never block the UI thread"). Related: [`async.md`](async.md), [`storage-module.md`](storage-module.md), [`services/storage.md`](services/storage.md).
+Status: the I/O-lane, bounded-shutdown, cancellable-file-I/O, UI-thread-watchdog, off-thread image-decode, prefetch-on-reactivation, OS-priority-hint and I/O-health/back-pressure slices of [#1859](https://github.com/thnak/Tessera/issues/1859) are implemented; the remaining parts of the decision are listed in section 5. Normative record: [ADR-147](../../decisions/ADR-147-disk-saturation-io-lanes-and-bounded-shutdown.md), which amends [ADR-021](../../decisions/ADR-021-async-runtime.md) ("never block the UI thread"). Related: [`async.md`](async.md), [`storage-module.md`](storage-module.md), [`services/storage.md`](services/storage.md).
 
 ## 1. Problem
 
@@ -45,6 +45,55 @@ Callers: `CacheStore` (including the pipeline cache store that shares it) posts 
 - **Storage wiring**: [`storage_cancel.hpp`](../../src/appfw/storage_cancel.hpp) bridges `runtime::CancellationToken` to `hal::FileCancellation` (`on_cancel` registration with RAII unregister). `Storage`, `CacheStore`, streaming `append`/`write_at`/`read_at` and plain-file `read_file` pass the adapter into each running FS call; `FileErrorCode::Cancelled` maps to `StorageErrorCode::Cancelled` with step `cancelled`, a failed/cancelled atomic write removes its temp file, and a deadline is an ordinary `CancellationSource::cancel_after(clock, timers, seconds)` on the same token. `read`/`write` cancellation is observable while the call is inside the file system, not only at the next step boundary.
 - **FakeFileSystem fault injection** ([`filesystem_fake.hpp`](../../include/tessera/appfw/filesystem_fake.hpp)): `set_block_until_cancelled(FailStep)` makes the named cancellable operation block on a condition variable until its cancellation callback fires, then return `Cancelled` without changing files; `wait_until_blocked(timeout)` is the test's deterministic handshake before cancelling.
 - **Scope notes**: metadata operations (`replace`, `remove`, `create_directory`, `exists`, `size`, `list`) are short and remain checked between storage steps rather than interrupted in flight; Windows-overlapped and chunk-fallback paths share the same chunk size and error mapping.
+
+## 2.2 OS priority hints for the background lane (implemented)
+
+The background pool runs at OS background priority so deferred work (cache writes, journals,
+recording, decode) yields to a save the user is waiting on:
+
+- `hal::IoPriorityHints` ([`io_priority.hpp`](../../include/tessera/hal/io_priority.hpp)) is the
+  injectable seam. `WorkerExecutor::Config::on_worker_start` runs once per thread; the background
+  pool's hook calls `set_thread_class(Background)`. The interactive pool gets no hook, so a test can
+  assert it was never asked.
+- Linux (`src/hal/io_priority/io_priority.cpp`): `ioprio_set(IOPRIO_WHO_PROCESS, 0,
+  IOPRIO_CLASS_IDLE)` plus a best-effort `setpriority(PRIO_PROCESS, 0, 19)` for CPU share. The
+  kernel applies a thread's I/O class to the synchronous I/O it issues, so no per-handle arm is
+  needed (`apply_file_io_priority` is a POSIX no-op).
+- Windows: `THREAD_MODE_BACKGROUND_BEGIN` on the worker; the file-system backend calls
+  `apply_file_io_priority(handle)` after each open, which sets `FileIoPriorityHintInfo` to the
+  very-low hint while the calling thread is in the background class.
+- Best effort throughout: a refused hint is counted in `IoLaneStats::priority_hint_failures` (and
+  `Stats::priority_hint_failures`) and never fails the work. `Config::use_native_background_priority`
+  opts the production call sites in; it defaults off so a deterministic unit test with an injected
+  fake never calls the OS.
+
+## 2.3 I/O health, back-pressure and latest-wins settings (implemented)
+
+`IoTaskExecutor::health()` ([`io_health.hpp`](../../include/tessera/runtime/io_health.hpp)) reports,
+per lane, the pending count, the age of the oldest pending task and a congestion state:
+
+- `classify_io_congestion` is pure: Normal, Elevated at half the lane's in-flight bound or the
+  elevated age (default 1 s), Saturated at the bound or the saturated age (default 5 s). Thresholds
+  are `WorkerIoExecutor::Config::congestion_thresholds`; a `health_clock` (a `ManualClock` in tests)
+  makes every transition deterministic.
+- `WorkerIoExecutor` records each admitted task's post time and removes it when its slot is released
+  (completions can be out of order, so the lane scans rather than popping); `ManualIoExecutor` keeps
+  a FIFO beside its work queue.
+- Back-pressure is visible, not silent: a refused `post()` is counted per lane
+  (`IoLaneStats::rejected`) and `lane_stats()` reports the cumulative counters. A continuous writer
+  reads `health()`/`lane_stats()` and backs off instead of spinning.
+- Completion drops are visible too: a full `CompletionQueue` increments
+  `IoLaneStats::completions_dropped` (the body already ran), so the "saving" state cannot vanish
+  without a counter moving.
+- `runtime::IoHealthMetrics` ([`diagnostics.hpp`](../../include/tessera/runtime/diagnostics.hpp))
+  registers `io.<lane>.pending`, `.oldest_ms`, `.congestion`, `.rejected`, `.completions_dropped`
+  and `.priority_hint_failures` once, then `publish(executor)` is a few relaxed stores a host may run
+  per tick.
+- `appfw::SettingsSaveCoalescer` ([`settings_coalescer.hpp`](../../include/tessera/appfw/settings_coalescer.hpp))
+  keeps one settings write in flight per entry and replaces the pending value latest-wins; every
+  caller's completion runs exactly once (with the outcome of the write that carried or replaced its
+  value, or `Busy`/`Cancelled` when the submission was refused), and the intermediate values are
+  never written.
 
 ## 3. Bounded shutdown (implemented)
 
@@ -131,7 +180,9 @@ edge now warms them on a worker instead:
 | `worker_executor_tests` | drained shutdown joins and reports `Drained`; a latch-blocked worker is abandoned at the deadline, its queued task is dropped and never runs, the outcome is idempotent, the stuck task still returns safely after release |
 | `worker_io_executor_tests` | manual per-lane bounds/stats and interactive-first drain; production background saturation rejects only background and an interactive job runs on its own worker while background is blocked; stuck background worker abandoned at the shared deadline drops its queued task and late completion, releases its slot, and rejects new work |
 | `appfw_storage_tests` | storage/cache round trips and cancellation still work through `ManualIoExecutor` with `CacheStore` on the background lane; the suite also covers the manual executor capacity bound and a throwing body |
-| `appfw_storage_inflight_cancel_tests` | native chunk fallback: pre-cancelled read is refused before open, a write cancelled between chunks reports `Cancelled` and leaves a bounded partial temp, a read cancelled between chunks reports `Cancelled`, a live token reads the full payload; production workers: the blocking fake holds a `Storage::load` read and a `Storage::save` temp write until cancelled, the completion is `Cancelled` with the target unchanged and no temp file, and a `ManualClock` `cancel_after` deadline fires `Timeout` cancellation into the blocked read |
+| `appfw_storage_inflight_cancel_tests` | native chunk fallback: pre-cancelled read is refused before open, a write cancelled between chunks reports `Cancelled` and leaves a bounded partial temp, a read cancelled between chunks reports `Cancelled`, a live token reads the full payload; production workers: the blocking fake holds a `Storage::load` read and a `Storage::save` temp write until cancelled, the completion is `Cancelled` with the target unchanged and no temp file, and a `ManualClock` `cancel_after` deadline fires `Timeout` cancellation into the blocked read; a background read blocked inside the fake does not reject or starve an interactive save on the same executor |
+| `io_health_tests` | `ManualIoExecutor` + `ManualClock`: a lane moves Normal -> Elevated (1 s) -> Saturated (5 s) by age, is Saturated by count at its bound, and returns to Normal when it drains; the injected priority-hint fake sees one call per background worker and none on the interactive pool, and a refused hint is counted; a full `CompletionQueue` drops a completion, increments `io.background.completions_dropped` through `IoHealthMetrics`, and a continuous writer is refused at the bound with `io.background.rejected` and the Saturated gauge published |
+| `settings_coalescer_tests` | three saves with one write in flight collapse to two storage writes and the latest value is stored; every completion runs once; a refused submit completes as `Busy`, an already-cancelled token as `Cancelled`, both counted |
 | `cache_line_tests` | each worker I/O lane keeps UI, worker and shared counters on separate sharing lines |
 | `ui_thread_watchdog_tests` | `ManualClock` ticks: one stalled tick emits exactly one report with the page-fault delta (770), major delta, stack frames and beat; healthy ticks and a continued slow tick stay silent; a healthy tick closes the episode; `TickScope` closes the heartbeat; a nested `TickScope` neither double-counts nor restarts the sample; a configured 0.25 s threshold splits healthy from stalled; invalid counters still report without claiming a delta; `capture_stack=false` skips capture; an invalid threshold falls back; the warning, `app.ui_thread.*` metrics and `ui_thread_stall` trace marker are emitted |
 | `app_window_watchdog` | the 0.5 s default on both option structs, a device option reaching the group watchdog, and each direct group pump counting exactly one heartbeat |
@@ -145,9 +196,8 @@ No test uses a wall clock for an assertion: the blocked tasks wait on latches/pr
 | Item | Status | Where it lands |
 |---|---|---|
 | Linux io_uring arm for cancellable file I/O; Android/Web notes; manual Windows throttled-disk check | open (POSIX bounded-chunk fallback and Win32 overlapped + `CancelIoEx` landed) | HAL platform TUs |
-| OS priority hints for background I/O (Windows `THREAD_MODE_BACKGROUND_BEGIN` / `IoPriorityHintLow`, Linux `ioprio_set` idle class) | open | background worker creation / handles |
 | Async image decode in paint sinks (placeholder until decode completes) and async font loading in `TextStack` | image decode landed (`AsyncImageDecoder` + `ImageDecodeCache::lookup`/`store` + `ImagePaintConfig::async`, test `async_image_decode_tests`); async font loading open (a face must be ready for layout, so a placeholder-first swap would reflow content-sized text) | rendering/text sinks |
 | Prefetch on reactivation and early cache trim on memory pressure | prefetch landed (`ReactivationPrefetcher` + `prefetch_pages`, wired on the window resume edge for the image bundle blob and font buffers, test `reactivation_prefetch_tests`); early cache trim on pressure open | platform/runtime |
-| I/O health: age of oldest pending task, congestion state, back-pressure for continuous writers, latest-wins settings coalescing | open | executor health + appfw storage |
+| Host wiring of `IoHealthMetrics::publish()` (and an executor's `Stats`) into the app's per-tick diagnostics | surface and tests landed; the window device does not yet publish its own decode lane | app host |
 
 The acceptance list in #1859 stays open until the fault-injection, watchdog, no-UI-font-read, no-UI-decode and manual throttled-disk checks pass.
