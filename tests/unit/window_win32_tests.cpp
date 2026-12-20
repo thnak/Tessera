@@ -422,8 +422,7 @@ int main() {
             return 27;
         }
         pump_messages(*platform);
-        if (!expect(filter.seen > 0 && filter.saw_close,
-                    "the raw filter saw the WM_CLOSE") ||
+        if (!expect(filter.seen > 0 && filter.saw_close, "the raw filter saw the WM_CLOSE") ||
             !expect(window->poll_events(events) == 0,
                     "a consumed WM_CLOSE never reaches Tessera")) {
             return 28;

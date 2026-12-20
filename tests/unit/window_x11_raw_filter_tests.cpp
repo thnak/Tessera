@@ -144,7 +144,8 @@ int main() {
         return 1;
     }
     const auto native_handle = window->native_handle();
-    const auto native = static_cast<::Window>(reinterpret_cast<std::uintptr_t>(native_handle.window));
+    const auto native =
+        static_cast<::Window>(reinterpret_cast<std::uintptr_t>(native_handle.window));
     if (!expect(native != 0, "the window exposes a native X11 id")) {
         XCloseDisplay(display);
         return 1;

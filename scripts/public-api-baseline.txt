@@ -1192,7 +1192,11 @@ function include/tessera/appfw/storage_migration.hpp tessera::appfw::migration_o
 header include/tessera/appfw/system_event_bridge.hpp
 class include/tessera/appfw/system_event_bridge.hpp tessera::appfw::SystemEventBridge
 struct include/tessera/appfw/system_event_bridge.hpp tessera::appfw::SystemEventBatch
+struct include/tessera/appfw/system_event_bridge.hpp tessera::appfw::TypedSystemEventBatch
+enum include/tessera/appfw/system_event_bridge.hpp tessera::appfw::SystemEventClass
+function include/tessera/appfw/system_event_bridge.hpp tessera::appfw::system_event_class
 constant include/tessera/appfw/system_event_bridge.hpp tessera::appfw::kMaxSystemEventBatch
+constant include/tessera/appfw/system_event_bridge.hpp tessera::appfw::kMaxTypedSystemEventBatch
 
 header include/tessera/appfw/task_scope.hpp
 class include/tessera/appfw/task_scope.hpp tessera::appfw::TaskScope
@@ -2230,12 +2234,14 @@ header include/tessera/hal/window.hpp
 class include/tessera/hal/window.hpp tessera::hal::Window
 class include/tessera/hal/window.hpp tessera::ui::InputQueue
 struct include/tessera/hal/window.hpp tessera::hal::AccessibilityRoot
+struct include/tessera/hal/window.hpp tessera::hal::RawOsEvent
 struct include/tessera/hal/window.hpp tessera::hal::WindowEvent
 struct include/tessera/hal/window.hpp tessera::hal::WindowMetrics
 struct include/tessera/hal/window.hpp tessera::ui::InputEvent
 enum include/tessera/hal/window.hpp tessera::hal::WindowEventCategory
 enum include/tessera/hal/window.hpp tessera::hal::WindowEventType
 enum include/tessera/hal/window.hpp tessera::hal::WindowSystem
+alias include/tessera/hal/window.hpp tessera::hal::RawEventFilter
 function include/tessera/hal/window.hpp tessera::hal::window_event_category
 function include/tessera/hal/window.hpp tessera::hal::window_event_coalesces
 function include/tessera/hal/window.hpp tessera::hal::window_event_order_rank
