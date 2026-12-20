@@ -349,6 +349,41 @@ int main(int argc, char** argv) {
                 "real metrics select a different wrap than the stub") &&
          ok;
 
+    // Inline IME preedit (issue #1894): a field composing "i" between "A" and "B" paints exactly
+    // what the committed text "AiB" paints, so the suffix shifts instead of being overdrawn.
+    Node composing_root(3);
+    composing_root.set_bounds({static_cast<float>(kTextRectX), static_cast<float>(kTextRectY),
+                               static_cast<float>(kTextRectW), static_cast<float>(kTextRectH)});
+    PaintData composing_data;
+    composing_data.text = "AB";
+    composing_data.text_style_mut().font_size = 24.0f;
+    tessera::ui::TextDecoration preedit;
+    preedit.composition_active = true;
+    preedit.preedit_begin = 1;
+    preedit.preedit_end = 1;
+    preedit.preedit_text = "i";
+    preedit.preedit_underline = false;
+    composing_data.decoration_mut() = preedit;
+    composing_root.set_paint_data(std::move(composing_data));
+    Node committed_root(4);
+    committed_root.set_bounds(composing_root.bounds());
+    PaintData committed_data;
+    committed_data.text = "AiB";
+    committed_data.text_style_mut().font_size = 24.0f;
+    committed_data.decoration_mut() = tessera::ui::TextDecoration{}; // same decorated paint path
+    committed_root.set_paint_data(std::move(committed_data));
+    const auto field_style = styled({{"background-color", "black"}, {"color", "white"}});
+    styles.set(3, field_style);
+    styles.set(4, field_style);
+    const std::vector<std::uint8_t> composing =
+        render_frame(renderer, sink, composing_root, *target1, desc1);
+    const std::vector<std::uint8_t> committed =
+        render_frame(renderer, sink, committed_root, *target1, desc1);
+    ok = expect(count_non_background(composing) > 0, "the composing field paints its text") && ok;
+    ok = expect(composing == committed,
+                "an inline preedit paints exactly the committed text it will become") &&
+         ok;
+
     if (argc > 2 && std::string_view(argv[2]) == "--bench") {
         std::string words;
         for (int word = 0; word < 200; ++word) {
