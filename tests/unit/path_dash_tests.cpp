@@ -5,11 +5,14 @@
 // on/off runs on the ThorVG backend. The GPU-side phase rewrite itself is covered by
 // `gpu_path_encoder_tests`; this file pins the model contract and the CPU pixels.
 
+#include "tessera/rendering/path/gpu_path_document.hpp"
 #include "tessera/rendering/path/gpu_path_encoder.hpp"
 #include "tessera/rendering/path/gpu_path_scene.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/rendering/path/path_texture_key.hpp"
 #include "tessera/testing/err_stream.hpp"
 
+#include <bit>
 #include <cstdint>
 #include <limits>
 #include <memory>
@@ -135,10 +138,73 @@ bool cpu_raster() {
     return expect(inked && gap, "the dash paints alternating on and off runs");
 }
 
+// The cost property (issue #1322): an animated dash offset must reuse the flattened geometry, and a
+// changed `d` must re-encode it. The document cache keys the encoding on the optional geometry id,
+// which the paint override identity excludes the phase from.
+bool cost_reuse() {
+    path::GpuPathDocumentCache cache(1U << 20);
+    path::PathTextureKey key;
+    key.document = true;
+    key.path_id = 100;
+    key.path_version = 1;
+    key.document_geometry_id = 0x1234;
+    key.document_geometry_version = 3;
+
+    path::PathShape first = dashed_line({8.0f, 8.0f}, 0.0f);
+    const auto document = cache.acquire(key, std::span<const path::PathShape>(&first, 1), 2.0f);
+    bool ok = expect(document != nullptr, "the first raster encodes the document");
+    ok = expect(cache.stats().misses == 1 && cache.stats().hits == 0,
+                "the first acquire is an encode") &&
+         ok;
+    if (document == nullptr) {
+        return false;
+    }
+    // The encoded geometry is grounded so a per-raster phase supplies the offset.
+    ok = expect(!document->encoded.dash_base.empty() && document->encoded.dash_base[0] == 0.0f,
+                "the encoded dash offset is grounded") &&
+         ok;
+
+    // A new phase: a different texture identity (path_id/version) but the same geometry id.
+    path::PathTextureKey phase_key = key;
+    phase_key.path_id = 101;
+    phase_key.path_version = 2;
+    path::PathShape phased = dashed_line({8.0f, 8.0f}, 5.0f);
+    const auto reused =
+        cache.acquire(phase_key, std::span<const path::PathShape>(&phased, 1), 2.0f);
+    ok = expect(reused == document, "a dash-phase change reuses the encoded document") &&
+         expect(cache.stats().hits == 1 && cache.stats().misses == 1,
+                "the phase change is a document-cache hit, not a re-encode") &&
+         ok;
+
+    // A changed `d` changes the geometry id: the document must be re-encoded.
+    path::PathTextureKey morph_key = key;
+    morph_key.path_id = 102;
+    morph_key.path_version = 3;
+    morph_key.document_geometry_id = 0x5678;
+    path::PathShape morphed = dashed_line({8.0f, 8.0f}, 0.0f);
+    morphed.path.segments[1].p0 = {32.0f, 16.0f};
+    const auto reencoded =
+        cache.acquire(morph_key, std::span<const path::PathShape>(&morphed, 1), 2.0f);
+    ok = expect(reencoded != nullptr && reencoded != document,
+                "a changed `d` produces a new encoded document") &&
+         expect(cache.stats().misses == 2, "the morph re-encodes the geometry") && ok;
+
+    // The phase rewrite touches the dash record only, never the segments.
+    path::EncodedGpuScene copy = document->encoded;
+    const std::size_t segments = copy.segs.size();
+    const float phase = 3.0f;
+    path::write_dash_offsets(copy, std::span<const float>(&phase, 1));
+    ok = expect(copy.segs.size() == segments && !copy.dashes.empty() &&
+                    std::bit_cast<float>(copy.dashes[1]) == 3.0f,
+                "a phase rewrite leaves the encoded geometry and writes the offset") &&
+         ok;
+    return ok;
+}
+
 } // namespace
 
 int main() {
-    bool ok = validation() && encoder() && cpu_raster();
+    bool ok = validation() && encoder() && cpu_raster() && cost_reuse();
     if (!ok) {
         tessera::testing::err() << "path_dash: FAILED\n";
         return 1;

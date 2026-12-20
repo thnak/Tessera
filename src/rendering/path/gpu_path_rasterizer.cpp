@@ -36,13 +36,13 @@ std::expected<void, GpuRasterError> GpuPathRasterizer::enqueue(std::span<const P
     std::vector<std::uint32_t> paths = std::move(scene->paths);
     scene->paths.clear();
     return impl_->queue(std::move(scene), std::move(paths), 1.0f, target, extent, max_row_nodes,
-                        false);
+                        false, {});
 }
 
 std::expected<void, GpuRasterError>
 GpuPathRasterizer::enqueue(std::shared_ptr<const GpuPathDocument> document, float scale,
-                           rhi::Texture& target, rhi::Extent2D extent,
-                           std::uint64_t max_row_nodes) {
+                           rhi::Texture& target, rhi::Extent2D extent, std::uint64_t max_row_nodes,
+                           std::span<const float> dash_phase) {
     if (!document || extent.width == 0U || extent.height == 0U || !(scale > 0.0f) ||
         scale > document->max_scale) {
         return std::unexpected(GpuRasterError::too_large);
@@ -53,12 +53,13 @@ GpuPathRasterizer::enqueue(std::shared_ptr<const GpuPathDocument> document, floa
         make_path_records(document->encoded, matrices, extent.width, extent.height);
     std::shared_ptr<const EncodedGpuScene> scene(document, &document->encoded);
     return impl_->queue(std::move(scene), std::move(paths), document->max_scale, target, extent,
-                        max_row_nodes, true);
+                        max_row_nodes, true, dash_phase);
 }
 
 std::expected<void, GpuRasterError> GpuPathRasterizer::Impl::queue(
     std::shared_ptr<const EncodedGpuScene> scene, std::vector<std::uint32_t> paths, float max_scale,
-    rhi::Texture& target, rhi::Extent2D extent, std::uint64_t max_row_nodes, bool resident_ok) {
+    rhi::Texture& target, rhi::Extent2D extent, std::uint64_t max_row_nodes, bool resident_ok,
+    std::span<const float> dash_phase) {
     if (!GpuPathRasterizer::supported(device)) {
         return std::unexpected(GpuRasterError::unsupported);
     }
@@ -82,6 +83,9 @@ std::expected<void, GpuRasterError> GpuPathRasterizer::Impl::queue(
     job.layout = *layout;
     job.target = &target;
     job.extent = extent;
+    if (!dash_phase.empty()) {
+        job.dash_phase.assign(dash_phase.begin(), dash_phase.end());
+    }
     if (resident_ok) {
         make_resident(job);
     }

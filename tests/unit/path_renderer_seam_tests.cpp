@@ -50,7 +50,8 @@ public:
     }
     std::expected<void, path::PathRenderError> enqueue(std::shared_ptr<const path::GpuPathDocument>,
                                                        float, rhi::Texture&, rhi::Extent2D,
-                                                       std::uint64_t) override {
+                                                       std::uint64_t,
+                                                       std::span<const float>) override {
         ++document_enqueues;
         return refuse ? std::expected<void, path::PathRenderError>(
                             std::unexpected(path::PathRenderError::too_dense))

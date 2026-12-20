@@ -64,6 +64,11 @@ Interpolate:
   gamut-mapped on parse, see section 11)
 - transforms (translate/scale/rotate/skew) as affine matrices
 - opacity
+- the SVG presentation properties on `Path` (issue #1322): `stroke`/`fill` as colours,
+  `stroke-dashoffset` as a number/length and `stroke-dasharray` as a repeated length list; `d`
+  morphs only when both values have the same command list, otherwise the pair is rejected with
+  `TESSERA_SVG_PATH_MORPH` and the `from` value is held (CSS Masking 1 section 6.4) rather than
+  flipped at 50 %
 
 Discrete properties (display, visibility) use step semantics; do not interpolate them.
 

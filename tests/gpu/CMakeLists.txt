@@ -2048,6 +2048,29 @@ if (TARGET tessera_app_window)
         endif()
     endif()
 
+    # Lavapipe contact sheets for CSS animation of SVG presentation properties (#1322): a line-draw
+    # (`stroke-dashoffset`) and an equal-command `d` morph, each at five fixed instants through the
+    # real capture path. Registered on the lavapipe lane only; the test skips on a hardware device
+    # or without ThorVG.
+    add_executable(svg_animation_golden_tests
+        svg_animation_golden_tests.cpp)
+    target_compile_definitions(svg_animation_golden_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf"
+        TESSERA_SVG_ANIMATION_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/gpu")
+    target_link_libraries(svg_animation_golden_tests PRIVATE
+        tessera_app_window tessera_golden tessera_stb tessera_rhi_vulkan)
+    if (UNIX)
+        find_file(TESSERA_SVG_ANIMATION_LAVAPIPE_ICD
+            NAMES lvp_icd.x86_64.json lvp_icd.json
+            PATHS /usr/share/vulkan/icd.d /etc/vulkan/icd.d)
+        if (TESSERA_SVG_ANIMATION_LAVAPIPE_ICD)
+            add_test(NAME svg_animation_golden COMMAND svg_animation_golden_tests)
+            set_tests_properties(svg_animation_golden PROPERTIES
+                ENVIRONMENT "VK_ICD_FILENAMES=${TESSERA_SVG_ANIMATION_LAVAPIPE_ICD}"
+                SKIP_REGULAR_EXPRESSION "skipped")
+        endif()
+    endif()
+
     # The SVG stack on the real window path (ADR-071): an asset bundle given through WindowOptions is
     # painted by a scene node, every frame a new raster that routes to the GPU rasterizer, flushed
     # ahead of the draw list - validation-clean with two frames in flight.

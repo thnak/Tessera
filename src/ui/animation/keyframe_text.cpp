@@ -10,6 +10,9 @@
 #include "shadow_interpolation.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/foundation/value/color_value.hpp"
+#include "tessera/foundation/value/path_data_parse.hpp"
+#include "tessera/ui/animation/dash_array_interpolation.hpp"
+#include "tessera/ui/animation/path_data_interpolation.hpp"
 #include "tessera/ui/style/color/color.hpp"
 #include "transform_interpolation.hpp"
 
@@ -163,6 +166,26 @@ std::string& interpolate_value_into(std::string& out, std::string_view property,
     }
     if (property == "transform") {
         if (interpolate_transform_into(out, from, to, t)) {
+            return out;
+        }
+    }
+    if (property == "d") {
+        // CSS Masking 1 section 6.4: two path values interpolate only when their command lists
+        // match. A mismatched pair is rejected by holding the `from` endpoint, never a 50 % flip;
+        // the typed sampler reports the named diagnostic and both paths keep the same rule.
+        const style::PathDataParseResult lhs = style::path_data_from_text(from);
+        const style::PathDataParseResult rhs = style::path_data_from_text(to);
+        if (lhs.ok() && rhs.ok()) {
+            if (const auto mixed = interpolate_path_data_typed(lhs.value, rhs.value, t)) {
+                format_path_data_typed_into(out, *mixed);
+            } else {
+                out.assign(tessera::detail::trim(from));
+            }
+            return out;
+        }
+    }
+    if (property == "stroke-dasharray") {
+        if (interpolate_dash_array_into(out, from, to, t)) {
             return out;
         }
     }

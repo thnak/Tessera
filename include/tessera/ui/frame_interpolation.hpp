@@ -16,6 +16,7 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -30,6 +31,22 @@
 // offsets that feed layout, and text advances are never part of a sample, so no render-rate pass
 // can move a box or change what hit testing sees. The scene graph stays authoritative for geometry.
 namespace tessera::ui::frame {
+
+// The interpolated CSS text of the SVG presentation properties (issue #1322). They ride as text
+// because paint already reads each one from the computed style (`fill`, `stroke`, `d`,
+// `stroke-dasharray`, `stroke-dashoffset`), including the `none`/`currentColor` keywords the typed
+// paint overlay cannot express on its own. A steady frame stores the sampler's canonical text.
+struct SvgPaintSample {
+    std::optional<std::string> fill;
+    std::optional<std::string> stroke;
+    std::optional<std::string> stroke_dashoffset;
+    std::optional<std::string> stroke_dasharray;
+    std::optional<std::string> d;
+
+    [[nodiscard]] bool empty() const noexcept {
+        return !fill && !stroke && !stroke_dashoffset && !stroke_dasharray && !d;
+    }
+};
 
 // One node's paint-only visual state at one simulation tick. Absent fields keep whatever the
 // caller's style provider resolved for that node.
@@ -48,6 +65,8 @@ struct PaintSample {
     // `calc()`) and stays null on typed steady frames.
     std::shared_ptr<const style::SampledPaintValues> paint;
     std::shared_ptr<const style::SampledRawPaintValues> raw_paint;
+    // The SVG presentation properties from the same tick (issue #1322), applied as style text.
+    std::shared_ptr<const SvgPaintSample> svg;
 };
 
 // A sorted flat map of node id -> sample. std::map allocated a node per entry every tick (and a

@@ -9,6 +9,7 @@
 #include "tessera/foundation/value/filter_value.hpp"
 #include "tessera/foundation/value/layer_geometry.hpp"
 #include "tessera/foundation/value/mask_layers.hpp"
+#include "tessera/foundation/value/path_data_value.hpp"
 #include "tessera/foundation/value/property_id.hpp"
 #include "tessera/foundation/value/transform_types.hpp"
 #include "tessera/foundation/value/typed_value.hpp"
@@ -111,6 +112,9 @@ enum class AggregateKind : std::uint8_t {
     // `object-position` (ADR-085 slice 7 remainder): one `<position>`, stored as the shared
     // layer-position model (fraction + px per axis).
     ObjectPosition,
+    // The CSS `d` property (issue #1322): parsed absolute path data, appended so the existing
+    // serialized values do not change.
+    PathData,
 };
 
 // A class rather than an alias so a header that only names a pointer to one (`ComputedStyle`)
@@ -120,7 +124,7 @@ struct AggregateValue
                    Filter, BackdropFilter, TransformValue, TransformOriginValue, TranslateValue,
                    RotateValue, ScaleValue, LayerSizeList, LayerPositionList, LayerRepeatList,
                    BorderSpacingValue, ScrollbarColorValue, ClipPathValue, LayerValueList<MaskMode>,
-                   LayerValueList<MaskBox>, LayerValueList<MaskComposite>> {
+                   LayerValueList<MaskBox>, LayerValueList<MaskComposite>, PathDataValue> {
     using variant::variant;
     using variant::operator=;
 };

@@ -53,6 +53,12 @@ struct PathTextureKey {
     // single shape, is the content identity, so the per-shape fill/stroke signature is unused).
     // Single-shape keys leave this false; the flag keeps the two namespaces from colliding.
     bool document = false;
+    // Optional geometry identity for the GPU document cache (issue #1322): the encoded document can
+    // be shared across a per-frame dash phase, which belongs to this raster's texture identity
+    // (`path_id`/`path_version`) but not to the flattened geometry. Zero means "use path_id/
+    // path_version", the pre-existing rule.
+    std::uint64_t document_geometry_id = 0;
+    std::uint32_t document_geometry_version = 0;
 
     [[nodiscard]] bool operator==(const PathTextureKey&) const noexcept = default;
 };

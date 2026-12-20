@@ -8,6 +8,7 @@
 #include "tessera/foundation/value/clip_path_values.hpp"
 #include "tessera/foundation/value/filter_value.hpp"
 #include "tessera/foundation/value/layer_geometry.hpp"
+#include "tessera/foundation/value/path_data_value.hpp"
 
 #include <optional>
 #include <string>
@@ -30,11 +31,14 @@ struct SampledPaintValues {
     std::optional<Filter> filter;
     std::optional<BackdropFilter> backdrop_filter;
     std::optional<BackgroundLayerList> mask_image;
+    // The CSS `d` morph (issue #1322). Present on a steady animated frame so paint reads the
+    // blended commands directly instead of re-parsing text.
+    std::optional<PathDataValue> path_data;
 
     [[nodiscard]] bool empty() const noexcept {
         return !box_shadow && !text_shadow && !clip_path && !background_image && !background_size &&
                !background_position && !background_repeat && !filter && !backdrop_filter &&
-               !mask_image;
+               !mask_image && !path_data;
     }
 };
 
@@ -52,11 +56,13 @@ struct SampledRawPaintValues {
     std::optional<std::string> filter;
     std::optional<std::string> backdrop_filter;
     std::optional<std::string> mask_image;
+    // An untyped `d` (a `var()` hole or an unsupported form); paint parses it at draw time.
+    std::optional<std::string> path_data;
 
     [[nodiscard]] bool empty() const noexcept {
         return !box_shadow && !text_shadow && !clip_path && !background_image && !background_size &&
                !background_position && !background_repeat && !filter && !backdrop_filter &&
-               !mask_image;
+               !mask_image && !path_data;
     }
 };
 

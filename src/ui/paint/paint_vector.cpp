@@ -12,15 +12,22 @@
 #include "paint_vector.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/foundation/value/color_value.hpp"
+#include "tessera/foundation/value/path_data_parse.hpp"
+#include "tessera/foundation/value/path_data_value.hpp"
+#include "tessera/foundation/value/sampled_paint_values.hpp"
 #include "tessera/foundation/value/style_value.hpp"
+#include "tessera/foundation/value/svg_paint_values.hpp"
 #include "tessera/foundation/value/value_codec.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <variant>
+#include <vector>
 
 namespace tessera::ui::paint::detail {
 namespace {
@@ -119,6 +126,88 @@ std::optional<rendering::path::LineCap> read_stroke_cap(const style::ComputedSty
     return std::nullopt;
 }
 
+// The parsed `d` for this paint: the animation overlay first (a steady morphing frame is typed),
+// then the style's own aggregate. A raw/hole value is parsed by `read_path_segments`.
+const style::PathDataValue* typed_path_data(const style::ComputedStyle& style) {
+    if (const auto* overlay = style.paint_overlay(); overlay != nullptr && overlay->path_data) {
+        return &*overlay->path_data;
+    }
+    if (const auto* aggregate = style.aggregate(style::PropertyId::D)) {
+        return std::get_if<style::PathDataValue>(aggregate);
+    }
+    return nullptr;
+}
+
+void append_segments(const style::PathDataValue& value,
+                     std::vector<rendering::path::PathSegment>& out) {
+    using rendering::path::PathSegment;
+    using rendering::path::SegmentKind;
+    out.reserve(value.commands.size());
+    for (const style::PathDataCommand& command : value.commands) {
+        SegmentKind kind = SegmentKind::close;
+        switch (command.kind) {
+        case style::PathDataCommandKind::move_to:
+            kind = SegmentKind::move_to;
+            break;
+        case style::PathDataCommandKind::line_to:
+            kind = SegmentKind::line_to;
+            break;
+        case style::PathDataCommandKind::quad_to:
+            kind = SegmentKind::quad_to;
+            break;
+        case style::PathDataCommandKind::cubic_to:
+            kind = SegmentKind::cubic_to;
+            break;
+        case style::PathDataCommandKind::close:
+            kind = SegmentKind::close;
+            break;
+        }
+        out.push_back(PathSegment{kind,
+                                  {command.p0.x, command.p0.y},
+                                  {command.p1.x, command.p1.y},
+                                  {command.p2.x, command.p2.y}});
+    }
+}
+
+// CSS `d`: true when the style carries geometry that replaces the asset's. `d: none` keeps the
+// asset (the conservative V1 reading; the empty initial already means "use the document").
+bool read_path_segments(const style::ComputedStyle& style,
+                        std::vector<rendering::path::PathSegment>& out) {
+    if (const style::PathDataValue* value = typed_path_data(style)) {
+        append_segments(*value, out);
+        return !out.empty();
+    }
+    const style::StyleValue raw = style.keyword_or_raw(style::PropertyId::D);
+    if (!raw || raw->empty() || style::keyword_equals(lower(trim(*raw)), "none")) {
+        return false;
+    }
+    const style::PathDataParseResult parsed = style::path_data_from_text(*raw);
+    if (!parsed.ok() || parsed.value.commands.empty()) {
+        return false;
+    }
+    append_segments(parsed.value, out);
+    return !out.empty();
+}
+
+std::optional<style::SvgDashArray> read_dash_array(const style::ComputedStyle& style) {
+    const style::StyleValue raw = style.find_normalized("stroke-dasharray");
+    if (raw == nullptr) {
+        return std::nullopt;
+    }
+    return style::stroke_dasharray_from_text(*raw);
+}
+
+std::optional<float> read_dash_offset(const style::ComputedStyle& style) {
+    if (const auto typed = typed_px_length_or_number(style, style::PropertyId::StrokeDashoffset)) {
+        return *typed;
+    }
+    const style::StyleValue raw = style.find_normalized("stroke-dashoffset");
+    if (raw == nullptr) {
+        return std::nullopt;
+    }
+    return style::stroke_dashoffset_from_text(*raw);
+}
+
 } // namespace
 
 void paint_vector_content(const Node& node, const style::ComputedStyle& style,
@@ -144,6 +233,17 @@ void paint_vector_content(const Node& node, const style::ComputedStyle& style,
     const PaintValue stroke = read_paint(style, style::PropertyId::Stroke, "stroke", node_color);
     const std::optional<float> stroke_width = read_stroke_width(style);
     const std::optional<rendering::path::LineCap> stroke_cap = read_stroke_cap(style);
+    // CSS `d` and dashing (issue #1322). Both borrow stack/local storage that lives until the
+    // synchronous draw_vector below; a recording sink copies before the span dies.
+    std::vector<rendering::path::PathSegment> segments;
+    const bool segment_override = read_path_segments(style, segments);
+    std::array<float, style::kMaxSvgDashEntries> dash_lengths{};
+    std::size_t dash_count = 0;
+    if (const auto dash = read_dash_array(style); dash && dash->count > 0) {
+        dash_lengths = dash->lengths;
+        dash_count = dash->count;
+    }
+    const float dash_offset = read_dash_offset(style).value_or(0.0f);
 
     const bool color_override =
         fill.state == VectorPaintOverride::color || stroke.state == VectorPaintOverride::color;
@@ -174,6 +274,13 @@ void paint_vector_content(const Node& node, const style::ComputedStyle& style,
     draw.stroke_color = stroke.color;
     draw.stroke_width = stroke_width;
     draw.stroke_cap = stroke_cap;
+    if (segment_override) {
+        draw.segments = segments;
+    }
+    if (dash_count > 0) {
+        draw.dash = std::span<const float>(dash_lengths.data(), dash_count);
+        draw.dash_offset = dash_offset;
+    }
     if (bake_current_color) {
         draw.current_color = node_color;
     }

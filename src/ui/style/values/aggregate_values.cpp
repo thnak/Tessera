@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/foundation/value/aggregate_values.hpp"
+#include "tessera/foundation/value/path_data_parse.hpp"
 #include "tessera/foundation/value/typed_print.hpp"
 #include "tessera/foundation/value/value_codec.hpp"
 #include "tessera/ui/style/color/color.hpp"
@@ -70,6 +71,8 @@ AggregateKind aggregate_kind_for(PropertyId property) noexcept {
         return AggregateKind::MaskComposite;
     case PropertyId::ObjectPosition:
         return AggregateKind::ObjectPosition;
+    case PropertyId::D:
+        return AggregateKind::PathData;
     default:
         return AggregateKind::None;
     }
@@ -268,6 +271,13 @@ std::optional<AggregateValue> parse_aggregate_value(AggregateKind kind, std::str
             return AggregateValue{*list};
         }
         return std::nullopt;
+    }
+    case AggregateKind::PathData: {
+        const PathDataParseResult parsed = path_data_from_text(text);
+        if (!parsed.ok() || parsed.value.commands.empty()) {
+            return std::nullopt;
+        }
+        return AggregateValue{parsed.value};
     }
     case AggregateKind::None:
         return std::nullopt;

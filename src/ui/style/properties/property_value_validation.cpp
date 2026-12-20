@@ -268,7 +268,8 @@ bool validate_property_value(const Declaration& declaration, std::string_view pr
             "once (docs/design/text.md section 3.1); the declaration is ignored"});
         return false;
     }
-    // SVG paint for `Path` (issue #1883 slice 6): the shared grammar in svg_paint_values.cpp.
+    // SVG paint and `d` for `Path` (issue #1883 slice 6, #1322): the shared grammar in
+    // svg_paint_values.cpp.
     // A `var()` reference is substituted after this check; judge the resolved text then.
     if (is_svg_paint_property(property)) {
         if (detail::has_substitution_function(value) ||

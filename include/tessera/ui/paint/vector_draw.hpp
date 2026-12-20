@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string_view>
 
 namespace tessera::ui::paint {
@@ -47,6 +48,20 @@ struct VectorDraw {
     // Path `tint_current_color` with a CSS color override: bake the node's color into the
     // document's white paints instead of tinting the whole texture, so override colors stay exact.
     std::optional<rendering::path::Rgba8> current_color;
+    // CSS `d` (issue #1322): absolute segments that replace the decoded document's geometry. Empty
+    // keeps the asset. The span borrows for the draw call; a sink that records the draw copies it,
+    // and the paint cache never stores a draw with a geometry or dash override.
+    std::span<const rendering::path::PathSegment> segments;
+    // CSS `stroke-dasharray`/`stroke-dashoffset` on the drawn stroke. Empty leaves the stroke
+    // solid; `dash_offset` shifts the pattern's phase.
+    std::span<const float> dash;
+    float dash_offset = 0.0f;
+
+    // True when the draw carries state the paint cache's op encoding cannot hold. Such a record is
+    // painted live and never replayed (the recorder keeps the node's base record out of the cache).
+    [[nodiscard]] bool has_geometry_override() const noexcept {
+        return !segments.empty() || !dash.empty();
+    }
 };
 
 // Fixed 20-byte encoding of a VectorDraw's overrides for `DrawAssetOp` (the paint cache's op size

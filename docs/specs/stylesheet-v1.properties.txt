@@ -125,6 +125,9 @@ longhand fill paint
 longhand stroke paint
 longhand stroke-width paint
 longhand stroke-linecap paint
+longhand stroke-dasharray paint
+longhand stroke-dashoffset paint
+longhand d paint
 longhand mask-image paint
 longhand mask-size paint
 longhand mask-position paint

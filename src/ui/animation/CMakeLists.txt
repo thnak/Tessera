@@ -11,6 +11,8 @@ target_compile_features(tessera_easing PUBLIC cxx_std_23)
 add_library(tessera_animation STATIC
     animated_scalar.cpp
     clip_path_interpolation.cpp
+    dash_array_interpolation.cpp
+    path_data_interpolation.cpp
     keyframe_text.cpp
     keyframes.cpp
     keyframes_paint.cpp

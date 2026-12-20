@@ -96,7 +96,8 @@ public:
     // records (64 bytes per path) are built. Same contract as the overload above otherwise.
     [[nodiscard]] std::expected<void, GpuRasterError>
     enqueue(std::shared_ptr<const GpuPathDocument> document, float scale, rhi::Texture& target,
-            rhi::Extent2D extent, std::uint64_t max_row_nodes = 0) override;
+            rhi::Extent2D extent, std::uint64_t max_row_nodes = 0,
+            std::span<const float> dash_phase = {}) override;
 
     // Drops the queued rasters without submitting them (their target textures are about to go away,
     // for example on device loss). Flights already submitted are untouched.

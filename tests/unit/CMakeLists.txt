@@ -2074,6 +2074,12 @@ tessera_add_test_executable(clip_path_interpolation_tests TEST clip_path_interpo
     SOURCES clip_path_interpolation_tests.cpp
     LIBS tessera_animation tessera_paint)
 
+# SVG presentation properties from CSS (issue #1322): the animatable set, the typed `d` morph and
+# its named rejection, the dash-list interpolator and the paint-time override application.
+tessera_add_test_executable(svg_animation_tests TEST svg_animation
+    SOURCES svg_animation_tests.cpp
+    LIBS tessera_animation tessera_paint tessera_style_properties)
+
 tessera_add_test_executable(animation_quality_pause_tests TEST animation_quality_pause
     SOURCES animation_quality_pause_tests.cpp
     LIBS tessera_animation)

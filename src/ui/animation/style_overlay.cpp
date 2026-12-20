@@ -61,6 +61,9 @@ void apply_animation_sample(style::ComputedStyle& style, const AnimationSample& 
         if (raw.mask_image) {
             style.set("mask-image", *raw.mask_image);
         }
+        if (raw.path_data) {
+            style.set("d", *raw.path_data);
+        }
     }
     if (sample.paint) {
         style.apply_paint_overlay(sample.paint);

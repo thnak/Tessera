@@ -46,6 +46,26 @@ void InterpolationPaintView::overlay_style(NodeId node, style::ComputedStyle& st
                             style::inline_color_value(*sample.border_colors[index]));
         }
     }
+    // The SVG presentation properties (issue #1322) are applied as text; paint reads each one from
+    // the same computed-style lookup it uses for a static declaration.
+    if (sample.svg) {
+        const SvgPaintSample& svg = *sample.svg;
+        if (svg.fill) {
+            style.set("fill", *svg.fill);
+        }
+        if (svg.stroke) {
+            style.set("stroke", *svg.stroke);
+        }
+        if (svg.stroke_dashoffset) {
+            style.set("stroke-dashoffset", *svg.stroke_dashoffset);
+        }
+        if (svg.stroke_dasharray) {
+            style.set("stroke-dasharray", *svg.stroke_dasharray);
+        }
+        if (svg.d) {
+            style.set("d", *svg.d);
+        }
+    }
     if (sample.raw_paint) {
         const style::SampledRawPaintValues& raw = *sample.raw_paint;
         // Raw fallback values (relative-unit/calc() holes) still parse from text; the typed
@@ -79,6 +99,9 @@ void InterpolationPaintView::overlay_style(NodeId node, style::ComputedStyle& st
         }
         if (raw.mask_image) {
             style.set("mask-image", *raw.mask_image);
+        }
+        if (raw.path_data) {
+            style.set("d", *raw.path_data);
         }
     }
     // Paint-only typed values are applied as one derived overlay last: any `set`/`set_typed`

@@ -6,8 +6,10 @@
 #include "animation_paint_values.hpp"
 #include "clip_path_interpolation.hpp"
 #include "keyframes_paint.hpp"
+#include "tessera/detail/text_util.hpp"
 #include "tessera/foundation/value/symbol.hpp"
 #include "tessera/foundation/value/typed_tables.hpp"
+#include "tessera/ui/animation/path_data_interpolation.hpp"
 
 #include <optional>
 #include <string>
@@ -58,6 +60,7 @@ bool paint_only_property(style::PropertyId id) noexcept {
     case style::PropertyId::BackdropFilter:
     case style::PropertyId::WebkitBackdropFilter:
     case style::PropertyId::MaskImage:
+    case style::PropertyId::D:
         return true;
     default:
         return false;
@@ -97,6 +100,9 @@ void store_raw_paint(PaintState& state, style::PropertyId id, std::string_view t
         break;
     case style::PropertyId::MaskImage:
         state.raw.mask_image = value;
+        break;
+    case style::PropertyId::D:
+        state.raw.path_data = value;
         break;
     default:
         break;
@@ -140,6 +146,9 @@ void store_typed_paint(PaintState& state, style::PropertyId id, style::SampledPa
         break;
     case style::PropertyId::MaskImage:
         state.values.mask_image = std::move(values.mask_image);
+        break;
+    case style::PropertyId::D:
+        state.values.path_data = std::move(values.path_data);
         break;
     default:
         break;
@@ -242,6 +251,18 @@ bool populate_endpoint_paint(PaintState& state, const style::Declaration& declar
             values.mask_image = *typed;
         } else {
             store_raw_paint(state, id, declaration.value);
+            return true;
+        }
+        break;
+    case style::PropertyId::D:
+        if (const auto typed = declaration_aggregate<style::PathDataValue>(
+                declaration, style::AggregateKind::PathData)) {
+            values.path_data = *typed;
+        } else {
+            // `none` is the keyword that clears the override; anything else is an untyped hole.
+            if (tessera::detail::lower(tessera::detail::trim(declaration.value)) != "none") {
+                store_raw_paint(state, id, declaration.value);
+            }
             return true;
         }
         break;
@@ -402,6 +423,25 @@ bool blend_typed_paint(PaintState& state, style::PropertyId id, const style::Dec
         }
         store_discrete_paint(state, &style::SampledPaintValues::background_position,
                              use_from ? *lhs : *rhs, from, *target, use_from, sampled);
+        return true;
+    }
+    case style::PropertyId::D: {
+        const auto lhs =
+            declaration_aggregate<style::PathDataValue>(from, style::AggregateKind::PathData);
+        const auto rhs =
+            declaration_aggregate<style::PathDataValue>(*target, style::AggregateKind::PathData);
+        if (!lhs || !rhs) {
+            return false; // a keyword or a hole: leave the untyped fallback
+        }
+        if (const auto mixed = interpolate_path_data_typed(*lhs, *rhs, t)) {
+            state.values.path_data = *mixed;
+            state.has_typed = true;
+            format_path_data_typed_into(sampled.value, *mixed);
+            return true;
+        }
+        // Different command lists are not a morph. CSS Masking 1 section 6.4 rejects the pair
+        // rather than flipping at 50 %: hold `from` and count the diagnostic. A state entry was
+        // never written, so `sampled` keeps the `from` endpoint it was seeded with.
         return true;
     }
     case style::PropertyId::BackgroundRepeat: {

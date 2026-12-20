@@ -253,9 +253,11 @@ inline SubtreeRecord make_subtree_record(PaintCache::Recorder& recorder, const P
     record.stats.culled_nodes = current.culled_nodes - before.culled_nodes;
     record.stats.layers = current.layers - before.layers;
     record.stats.culled_subtrees = current.culled_subtrees - before.culled_subtrees;
-    // A subtree holding a network image (#1300) is walked, not replayed: the image resolves through
-    // its node's handle at draw time. Its tombstone goes when the image changes and marks the path.
-    if (captured.ops.size() < kMinSubtreeOps || recorder.has_remote_image()) {
+    // A subtree holding a network image (#1300) or a CSS `d`/dash vector override (#1322) is
+    // walked, not replayed: both resolve through borrowed state at draw time. Its tombstone goes
+    // when the input changes and marks the path.
+    if (captured.ops.size() < kMinSubtreeOps || recorder.has_remote_image() ||
+        recorder.has_volatile_vector()) {
         record.tombstone = true;
         return record;
     }
@@ -274,7 +276,7 @@ inline void commit_paint_record(PaintCache& cache, PaintCache::Recorder& recordi
                                 PaintCacheSignature signature, const Node& node,
                                 const PaintCounts& counts, bool pushed_clip,
                                 const RoundedClip& clip, float effective_opacity) {
-    if (recording.has_remote_image()) {
+    if (recording.has_remote_image() || recording.has_volatile_vector()) {
         cache.erase(node.id());
         return;
     }

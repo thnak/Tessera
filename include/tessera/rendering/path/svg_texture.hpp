@@ -25,6 +25,11 @@ struct SvgTextureKey {
     std::uint32_t width = 0;
     std::uint32_t height = 0;
     std::uint32_t scale_milli = 1000; // raster scale x1000
+    // Optional geometry identity for the GPU document cache (issue #1322): a per-frame dash phase
+    // belongs to `document_id`/`document_version` (the texture) but not to the flattened geometry,
+    // so the encoded document is shared across phases. Zero falls back to the document identity.
+    std::uint64_t document_geometry_id = 0;
+    std::uint32_t document_geometry_version = 0;
 
     [[nodiscard]] bool operator==(const SvgTextureKey&) const noexcept = default;
 };
@@ -40,6 +45,7 @@ struct SvgTextureKey {
 // UNORM/sRGB format rule and D7 device-generation handling). The texture is marked as a document
 // composite so it cannot collide with a single-shape key of the same id/version/size/scale.
 [[nodiscard]] std::expected<CachedPathTexture, PathTextureError>
-acquire_svg_texture(PathTextureCache& cache, const SvgTextureKey& key, const SvgDocument& document);
+acquire_svg_texture(PathTextureCache& cache, const SvgTextureKey& key, const SvgDocument& document,
+                    std::span<const float> dash_phase = {});
 
 } // namespace tessera::rendering::path

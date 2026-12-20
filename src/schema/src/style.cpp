@@ -15,6 +15,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <span>
 #include <string_view>
 
@@ -126,6 +127,13 @@ constexpr StyleProperty kStyleProperties[] = {
     {"stroke", StyleKind::Color, "colour, none or currentColor on a Path"},
     {"stroke-width", StyleKind::Length, "non-negative px length or bare number"},
     {"stroke-linecap", StyleKind::Keyword, "butt, round or square"},
+    // SVG geometry/animation on a Path (issue #1322). `d` is path data, which no small schema kind
+    // models, so it takes `Keyword` (the arbitrary-string kind, as `clip-path` does); the grammar
+    // is
+    // validated by the style parser and the paint side.
+    {"d", StyleKind::Keyword, "none or SVG path data (M/L/H/V/C/S/Q/T/Z)"},
+    {"stroke-dasharray", StyleKind::List, "none or non-negative px lengths"},
+    {"stroke-dashoffset", StyleKind::Length, "px length or bare number"},
     {"z-index", StyleKind::Number, ""},
 
     // Typography: the font longhands and the text properties.
@@ -312,13 +320,33 @@ constexpr StyleProperty kStyleProperties[] = {
     {"border-inline-end-color", StyleKind::Color, ""},
 };
 
+constexpr std::uint64_t style_name_hash(std::string_view name) noexcept {
+    std::uint64_t hash = 1469598103934665603ULL;
+    for (const char c : name) {
+        hash ^= static_cast<unsigned char>(c);
+        hash *= 1099511628211ULL;
+    }
+    return hash;
+}
+
+// Duplicate names are a table bug. The hashes are precomputed so the O(n^2) pass compares integers
+// and stays under the compiler's constexpr step limit at ~230 rows; only a hash match compares the
+// names themselves.
 constexpr bool style_rows_are_valid(std::span<const StyleProperty> list) {
+    constexpr std::size_t kMaxRows = 512;
+    if (list.size() > kMaxRows) {
+        return false;
+    }
+    std::array<std::uint64_t, kMaxRows> hashes{};
     for (std::size_t i = 0; i < list.size(); ++i) {
         if (list[i].name.empty()) {
             return false;
         }
+        hashes[i] = style_name_hash(list[i].name);
+    }
+    for (std::size_t i = 0; i < list.size(); ++i) {
         for (std::size_t j = i + 1; j < list.size(); ++j) {
-            if (list[i].name == list[j].name) {
+            if (hashes[i] == hashes[j] && list[i].name == list[j].name) {
                 return false;
             }
         }
@@ -330,7 +358,7 @@ constexpr bool style_rows_are_valid(std::span<const StyleProperty> list) {
 // `logical_properties.cpp` and `property_registry_extra.cpp`) lists 141 longhands; the
 // `schema_style_registry` test in that module checks that this table and the registry agree name
 // for name and kind for grammar.
-static_assert(std::size(kStyleProperties) == 229, "the style table has one row per longhand");
+static_assert(std::size(kStyleProperties) == 232, "the style table has one row per longhand");
 static_assert(style_rows_are_valid(kStyleProperties), "style rows are unique and named");
 
 } // namespace

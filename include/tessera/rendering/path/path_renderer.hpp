@@ -48,10 +48,14 @@ public:
             std::uint64_t max_row_nodes) = 0;
 
     // Queues a scale-independent `document` at `scale`: the encoded geometry is shared between
-    // every size, so only the per-raster records are built.
+    // every size, so only the per-raster records are built. `dash_phase` is a single entry for the
+    // whole document (an SVG document's shapes share one CSS `stroke-dashoffset`) or one entry per
+    // path: the encoded dash offsets are grounded, and the phase is added here, so an animated
+    // `stroke-dashoffset` reuses the encoding (issue #1322).
     [[nodiscard]] virtual std::expected<void, PathRenderError>
     enqueue(std::shared_ptr<const GpuPathDocument> document, float scale, rhi::Texture& target,
-            rhi::Extent2D extent, std::uint64_t max_row_nodes) = 0;
+            rhi::Extent2D extent, std::uint64_t max_row_nodes,
+            std::span<const float> dash_phase = {}) = 0;
 
     // Drops the queued rasters without submitting them (their targets are going away).
     virtual void discard_pending() = 0;

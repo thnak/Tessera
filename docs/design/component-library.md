@@ -162,7 +162,10 @@ pass `onClick` through; a plain `View` has no `disabled` prop.
   `calcMode`. Anything else reports `TESSERA_ICON_ANIMATION_UNSUPPORTED` and falls back to the
   static first frame.
 - Animated icons run on the animation runtime: they respect reduced motion (end state shown),
-  pause when hidden and keep render-on-demand.
+  pause when hidden and keep render-on-demand. The same presentation properties animate from
+  ordinary CSS `transition`/`@keyframes` on a `Path` (issue #1322): `opacity`, `fill`, `stroke`,
+  `transform`, `stroke-dasharray`, `stroke-dashoffset` and an equal-command `d` morph, so a
+  line-draw or icon morph does not need the build-time converter.
 - Lottie animations are a separate component (stage 5), not part of the icon path.
 
 ### 3.2 Safe areas, notches and folds

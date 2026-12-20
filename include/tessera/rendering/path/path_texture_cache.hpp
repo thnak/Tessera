@@ -97,13 +97,17 @@ public:
     // is ignored on a hit, so callers may pass a cheap placeholder then; use
     // `make_path_texture_key()` to build keys so the signature and geometry stay consistent.
     [[nodiscard]] std::expected<CachedPathTexture, PathTextureError>
-    acquire(const PathTextureKey& key, const PathShape& shape);
+    acquire(const PathTextureKey& key, const PathShape& shape,
+            std::span<const float> dash_phase = {});
 
     // Composites several shapes in one raster + one upload: used for a whole decoded SVG document
     // (one texture per document/size/scale) instead of one texture per shape. Hit, eviction, bounds
-    // and D7 generation handling are identical to the single-shape form.
+    // and D7 generation handling are identical to the single-shape form. `dash_phase` holds one
+    // entry per shape for the GPU document route: the document's encoded dash offsets are grounded,
+    // so an animated phase reuses the encoding (issue #1322).
     [[nodiscard]] std::expected<CachedPathTexture, PathTextureError>
-    acquire(const PathTextureKey& key, std::span<const PathShape> shapes);
+    acquire(const PathTextureKey& key, std::span<const PathShape> shapes,
+            std::span<const float> dash_phase = {});
 
     // Routes large rasters to the GPU rasterizer (ADR-071) instead of ThorVG. `gpu` is not owned
     // and must outlive the cache; nullptr (the default) keeps every miss on the CPU. The policy

@@ -154,7 +154,10 @@ float round_text_number(double value) {
 }
 
 bool is_paint_color_property(std::string_view property) {
-    if (property == "color" || property == "background-color") {
+    // `fill`/`stroke` are SVG paint colours (issue #1322): a keyframe pair blends them with the
+    // same colour interpolation as any other paint colour, including the authored colour space.
+    if (property == "color" || property == "background-color" || property == "fill" ||
+        property == "stroke") {
         return true;
     }
     for (const char* border : kPaintBorderColorProperties) {

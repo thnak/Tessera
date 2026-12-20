@@ -66,12 +66,14 @@ struct GpuPathRasterizer::Impl {
         std::size_t pitch = 0;
         bool resident = false; // geometry lives in the arena at `slice`
         GpuPathArena::Slice slice;
+        // Per-path dash phase added to the document's grounded offsets at pack time (issue #1322).
+        std::vector<float> dash_phase;
     };
 
     [[nodiscard]] std::expected<void, GpuRasterError>
     queue(std::shared_ptr<const EncodedGpuScene> scene, std::vector<std::uint32_t> paths,
           float max_scale, rhi::Texture& target, rhi::Extent2D extent, std::uint64_t max_row_nodes,
-          bool resident_ok);
+          bool resident_ok, std::span<const float> dash_phase);
 
     struct Flight {
         std::unique_ptr<rhi::CommandList> list;

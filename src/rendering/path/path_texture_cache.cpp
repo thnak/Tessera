@@ -48,6 +48,8 @@ constexpr std::uint32_t kMaxRasterExtent = 16384;
     mix(static_cast<std::uint64_t>(key.stroke.cap));
     mix(static_cast<std::uint64_t>(key.stroke.join));
     mix(key.document ? 1U : 0U);
+    mix(key.document_geometry_id);
+    mix(key.document_geometry_version);
     return static_cast<std::size_t>(hash);
 }
 
@@ -216,10 +218,9 @@ struct PathTextureCache::Impl {
     // document once (shared by every size of the same geometry) and applies the scale on the
     // device, so a resize re-encodes and re-uploads no geometry. Only a scale outside the document
     // buckets falls back to pre-scaled shapes.
-    [[nodiscard]] std::optional<CachedPathTexture> try_gpu(const PathTextureKey& key,
-                                                           std::span<const PathShape> shapes,
-                                                           float scale, rhi::Extent2D extent,
-                                                           std::uint64_t entry_bytes) {
+    [[nodiscard]] std::optional<CachedPathTexture>
+    try_gpu(const PathTextureKey& key, std::span<const PathShape> shapes, float scale,
+            rhi::Extent2D extent, std::uint64_t entry_bytes, std::span<const float> dash_phase) {
         if (gpu == nullptr || !gpu_encodes_paints(shapes)) {
             return std::nullopt; // no GPU route, or gradient paints stay on the CPU (#1159)
         }
@@ -250,7 +251,7 @@ struct PathTextureCache::Impl {
             }
         }
         const auto enqueue = [&] {
-            return document ? gpu->enqueue(document, scale, *texture, extent, max_nodes)
+            return document ? gpu->enqueue(document, scale, *texture, extent, max_nodes, dash_phase)
                             : gpu->enqueue(scaled, *texture, extent, max_nodes);
         };
         auto queued = enqueue();
@@ -272,7 +273,7 @@ struct PathTextureCache::Impl {
 
     [[nodiscard]] std::expected<CachedPathTexture, PathTextureError>
     rasterize_and_upload(const PathTextureKey& key, std::span<const PathShape> shapes,
-                         rhi::Extent2D extent) {
+                         rhi::Extent2D extent, std::span<const float> dash_phase) {
         const std::uint64_t row_bytes = static_cast<std::uint64_t>(extent.width) * kBytesPerPixel;
         const std::uint64_t entry_bytes = row_bytes * extent.height;
 
@@ -280,7 +281,7 @@ struct PathTextureCache::Impl {
         // box restores the authored stroke width. A whole document is scaled as a unit; the rule is
         // shared with CPU-side sinks through path_scale.hpp.
         const float scale = static_cast<float>(key.scale_milli) / 1000.0f;
-        if (auto gpu_texture = try_gpu(key, shapes, scale, extent, entry_bytes)) {
+        if (auto gpu_texture = try_gpu(key, shapes, scale, extent, entry_bytes, dash_phase)) {
             return *gpu_texture;
         }
         const std::vector<PathShape> scaled_storage = scale_path_shapes(shapes, scale);
@@ -348,12 +349,14 @@ PathTextureCache::PathTextureCache(rhi::Device& device, PathRasterizer& rasteriz
 PathTextureCache::~PathTextureCache() = default;
 
 std::expected<CachedPathTexture, PathTextureError>
-PathTextureCache::acquire(const PathTextureKey& key, const PathShape& shape) {
-    return acquire(key, std::span<const PathShape>(&shape, 1));
+PathTextureCache::acquire(const PathTextureKey& key, const PathShape& shape,
+                          std::span<const float> dash_phase) {
+    return acquire(key, std::span<const PathShape>(&shape, 1), dash_phase);
 }
 
 std::expected<CachedPathTexture, PathTextureError>
-PathTextureCache::acquire(const PathTextureKey& key, std::span<const PathShape> shapes) {
+PathTextureCache::acquire(const PathTextureKey& key, std::span<const PathShape> shapes,
+                          std::span<const float> dash_phase) {
     if (impl_->observe_device()) {
         return std::unexpected(PathTextureError::device_lost);
     }
@@ -383,7 +386,8 @@ PathTextureCache::acquire(const PathTextureKey& key, std::span<const PathShape> 
         return std::unexpected(PathTextureError::entry_too_large);
     }
 
-    return impl_->rasterize_and_upload(key, shapes, rhi::Extent2D{extent_width, extent_height});
+    return impl_->rasterize_and_upload(key, shapes, rhi::Extent2D{extent_width, extent_height},
+                                       dash_phase);
 }
 
 void PathTextureCache::set_gpu_rasterizer(GpuPathRasterizer* gpu, RasterRouteConfig route) {

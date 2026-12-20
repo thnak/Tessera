@@ -5,7 +5,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <span>
 #include <utility>
+#include <vector>
 
 namespace tessera::rendering::path {
 
@@ -34,8 +36,29 @@ std::shared_ptr<const GpuPathDocument> make_gpu_document(std::span<const PathSha
     }
     auto document = std::make_shared<GpuPathDocument>();
     document->max_scale = std::max(max_scale, 1.0f);
+    // A dash phase is per raster, not geometry: encode the document with grounded offsets so the
+    // same encoded document serves every phase (the raster adds the phase back). Copy only when a
+    // stroke actually carries an offset.
+    std::vector<PathShape> grounded;
+    bool needs_grounding = false;
+    for (const PathShape& shape : shapes) {
+        if (shape.paint.stroke.has_value() && shape.paint.stroke->dash_offset != 0.0f) {
+            needs_grounding = true;
+            break;
+        }
+    }
+    if (needs_grounding) {
+        grounded.assign(shapes.begin(), shapes.end());
+        for (PathShape& shape : grounded) {
+            if (shape.paint.stroke.has_value()) {
+                shape.paint.stroke->dash_offset = 0.0f;
+            }
+        }
+    }
     // 0.05 px of chord error in the device at the largest scale, in document units.
-    const GpuPathScene scene = gpu_scene_from_shapes(shapes, 0.05f / document->max_scale);
+    const GpuPathScene scene =
+        gpu_scene_from_shapes(needs_grounding ? std::span<const PathShape>(grounded) : shapes,
+                              0.05f / document->max_scale);
     // The size arguments only clamp the per-path device boxes, which a document does not keep. The
     // flattener's own output always matches its contour metadata, so a refusal here would be a bug,
     // not bad input; keeping the document empty lets the cache caller fall back instead of serving
@@ -67,11 +90,19 @@ GpuPathDocumentCache::acquire(const PathTextureKey& key, std::span<const PathSha
     if (bucket == 0.0f) {
         return nullptr;
     }
-    // The same geometry at any size is one document: the size fields are not identity.
+    // The same geometry at any size is one document: the size fields are not identity. A document
+    // composite may key its flattened geometry separately from its texture, so an animated dash
+    // phase reuses the encoding while each frame still owns its own texture (issue #1322).
     PathTextureKey identity = key;
     identity.width = 0;
     identity.height = 0;
     identity.scale_milli = 1000;
+    if (key.document_geometry_id != 0) {
+        identity.path_id = key.document_geometry_id;
+        identity.path_version = key.document_geometry_version;
+        identity.document_geometry_id = 0;
+        identity.document_geometry_version = 0;
+    }
     ++tick_;
     for (Entry& entry : entries_) {
         if (entry.bucket == bucket && entry.key == identity) {

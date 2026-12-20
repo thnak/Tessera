@@ -3,15 +3,18 @@
 #include "animation_paint_values.hpp"
 #include "clip_path_interpolation.hpp"
 #include "gradient_interpolation.hpp"
+#include "keyframe_text.hpp"
 #include "layer_geometry_interpolation.hpp"
 #include "paint_sample_detail.hpp"
 #include "shadow_interpolation.hpp"
+#include "svg_paint_sample.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/foundation/value/sampled_paint_values.hpp"
 #include "tessera/foundation/value/style_value.hpp"
 #include "tessera/foundation/value/symbol.hpp"
 #include "tessera/foundation/value/transform_types.hpp"
 #include "tessera/foundation/value/typed_tables.hpp"
+#include "tessera/ui/animation/path_data_interpolation.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/transform/transform.hpp"
@@ -227,7 +230,7 @@ std::optional<style::ColorRgba> interpolate_color(const std::optional<style::Col
 
 bool is_empty(const PaintSample& sample) {
     if (sample.transform || sample.opacity || sample.color || sample.background_color ||
-        sample.paint || sample.raw_paint) {
+        sample.paint || sample.raw_paint || sample.svg) {
         return false;
     }
     for (const auto& border : sample.border_colors) {
@@ -270,7 +273,6 @@ blend_verbatim(const std::optional<std::string>& from, const std::optional<std::
 }
 
 } // namespace
-
 void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
                           const std::vector<style::Declaration>& declarations,
                           const style::TransformValue* sampled_transform,
@@ -349,6 +351,7 @@ void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
                                                              have_extra_typed);
     captured.raw_paint =
         paint_sample_detail::merge_raw_values(sampled_raw, std::move(extra_raw), have_extra_raw);
+    captured.svg = capture_svg_paint(declarations);
     if (!is_empty(captured)) {
         samples[scene_node.id()] = std::move(captured);
     }
@@ -431,6 +434,12 @@ void interpolate_paint_samples_into(PaintSamples& result, const PaintSamples& pr
                 [](const style::LayerPositionList& a, const style::LayerPositionList& b, float f) {
                     return animation::interpolate_background_position_typed(a, b, f);
                 });
+            blend_typed_field(
+                out.path_data, src ? (src->path_data ? &*src->path_data : nullptr) : nullptr,
+                target.paint->path_data, fraction,
+                [](const style::PathDataValue& a, const style::PathDataValue& b, float f) {
+                    return animation::interpolate_path_data_typed(a, b, f);
+                });
             // Discrete or held properties: the current tick owns them.
             out.background_repeat = target.paint->background_repeat;
             out.filter = target.paint->filter;
@@ -439,6 +448,10 @@ void interpolate_paint_samples_into(PaintSamples& result, const PaintSamples& pr
             if (!out.empty()) {
                 blended.paint = std::make_shared<const style::SampledPaintValues>(std::move(out));
             }
+        }
+        if (target.svg) {
+            blended.svg = blend_svg_paint(source != nullptr ? source->svg.get() : nullptr,
+                                          target.svg, fraction);
         }
         if (target.raw_paint) {
             const style::SampledRawPaintValues* src =
@@ -467,6 +480,14 @@ void interpolate_paint_samples_into(PaintSamples& result, const PaintSamples& pr
             out.backdrop_filter = target.raw_paint->backdrop_filter;
             out.mask_image = target.raw_paint->mask_image;
             out.background_repeat = target.raw_paint->background_repeat;
+            if (target.raw_paint->path_data) {
+                const std::string& from =
+                    src && src->path_data ? *src->path_data : *target.raw_paint->path_data;
+                std::string mixed;
+                animation::interpolate_keyframe_value_into(
+                    mixed, "d", from, *target.raw_paint->path_data, fraction, nullptr);
+                out.path_data = std::move(mixed);
+            }
             if (!out.empty()) {
                 blended.raw_paint =
                     std::make_shared<const style::SampledRawPaintValues>(std::move(out));

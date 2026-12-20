@@ -288,6 +288,11 @@ void PaintCache::Recorder::draw_text(const TextDraw& run) {
 }
 
 void PaintCache::Recorder::draw_vector(const VectorDraw& draw) {
+    // A CSS `d` or dash override borrows geometry the op encoding cannot hold; the record is
+    // painted live and never replayed (see `has_volatile_vector`).
+    if (draw.has_geometry_override()) {
+        volatile_vector_ = true;
+    }
     DrawAssetOp asset;
     asset.rect = draw.rect;
     if (!draw.asset.empty()) {

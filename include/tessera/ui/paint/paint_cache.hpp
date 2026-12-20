@@ -337,6 +337,11 @@ public:
         [[nodiscard]] bool has_remote_image() const noexcept {
             return remote_image_;
         }
+        // A vector draw carried a CSS `d` or dash override (issue #1322): the op encoding holds
+        // only paint fields, so the record must be painted live rather than replayed.
+        [[nodiscard]] bool has_volatile_vector() const noexcept {
+            return volatile_vector_;
+        }
 
     private:
         void record(PaintOp op);
@@ -368,6 +373,7 @@ public:
         bool retain_pending_ = false;
         std::uint32_t retained_depth_ = 0;
         bool remote_image_ = false;
+        bool volatile_vector_ = false;
     };
 
 private:

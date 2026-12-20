@@ -1770,6 +1770,16 @@ function include/tessera/foundation/value/parse_counters.hpp tessera::ui::style:
 constant include/tessera/foundation/value/parse_counters.hpp tessera::ui::style::kParseCountersEnabled
 constant include/tessera/foundation/value/parse_counters.hpp tessera::ui::style::kParseKindCount
 
+header include/tessera/foundation/value/path_data_parse.hpp
+struct include/tessera/foundation/value/path_data_parse.hpp tessera::ui::style::PathDataParseResult
+function include/tessera/foundation/value/path_data_parse.hpp tessera::ui::style::path_data_from_text
+
+header include/tessera/foundation/value/path_data_value.hpp
+struct include/tessera/foundation/value/path_data_value.hpp tessera::ui::style::PathDataCommand
+struct include/tessera/foundation/value/path_data_value.hpp tessera::ui::style::PathDataPoint
+struct include/tessera/foundation/value/path_data_value.hpp tessera::ui::style::PathDataValue
+enum include/tessera/foundation/value/path_data_value.hpp tessera::ui::style::PathDataCommandKind
+
 header include/tessera/foundation/value/property_id.hpp
 struct include/tessera/foundation/value/property_id.hpp tessera::ui::style::PropertyDef
 enum include/tessera/foundation/value/property_id.hpp tessera::ui::style::PropertyId
@@ -1824,9 +1834,13 @@ class include/tessera/foundation/value/style_value.hpp tessera::ui::style::Style
 function include/tessera/foundation/value/style_value.hpp tessera::ui::style::keyword_equals
 
 header include/tessera/foundation/value/svg_paint_values.hpp
+struct include/tessera/foundation/value/svg_paint_values.hpp tessera::ui::style::SvgDashArray
 enum include/tessera/foundation/value/svg_paint_values.hpp tessera::ui::style::SvgStrokeLineCap
 function include/tessera/foundation/value/svg_paint_values.hpp tessera::ui::style::parse_stroke_linecap
 function include/tessera/foundation/value/svg_paint_values.hpp tessera::ui::style::parse_stroke_width
+function include/tessera/foundation/value/svg_paint_values.hpp tessera::ui::style::stroke_dasharray_from_text
+function include/tessera/foundation/value/svg_paint_values.hpp tessera::ui::style::stroke_dashoffset_from_text
+constant include/tessera/foundation/value/svg_paint_values.hpp tessera::ui::style::kMaxSvgDashEntries
 
 header include/tessera/foundation/value/symbol.hpp
 class include/tessera/foundation/value/symbol.hpp tessera::ui::style::SymbolTable
@@ -4037,6 +4051,9 @@ header include/tessera/ui/animation/composition.hpp
 function include/tessera/ui/animation/composition.hpp tessera::ui::animation::apply_animation_compositions
 function include/tessera/ui/animation/composition.hpp tessera::ui::animation::compose_values
 
+header include/tessera/ui/animation/dash_array_interpolation.hpp
+function include/tessera/ui/animation/dash_array_interpolation.hpp tessera::ui::animation::interpolate_dash_array_into
+
 header include/tessera/ui/animation/easing.hpp
 struct include/tessera/ui/animation/easing.hpp tessera::ui::animation::Easing
 struct include/tessera/ui/animation/easing.hpp tessera::ui::animation::EasingParseResult
@@ -4073,6 +4090,13 @@ struct include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::Moti
 enum include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::MotionSpeedKind
 function include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::motion_dash_offset
 function include/tessera/ui/animation/motion_path.hpp tessera::ui::animation::motion_point_at
+
+header include/tessera/ui/animation/path_data_interpolation.hpp
+function include/tessera/ui/animation/path_data_interpolation.hpp tessera::ui::animation::format_path_data_typed_into
+function include/tessera/ui/animation/path_data_interpolation.hpp tessera::ui::animation::interpolate_path_data_typed
+function include/tessera/ui/animation/path_data_interpolation.hpp tessera::ui::animation::path_data_morph_compatible
+function include/tessera/ui/animation/path_data_interpolation.hpp tessera::ui::animation::path_data_morph_rejections
+constant include/tessera/ui/animation/path_data_interpolation.hpp tessera::ui::animation::kPathMorphDiagnosticCode
 
 header include/tessera/ui/animation/property_dirty.hpp
 function include/tessera/ui/animation/property_dirty.hpp tessera::ui::animation::declarations_dirty_paint_subtree
@@ -5840,6 +5864,7 @@ header include/tessera/ui/frame_interpolation.hpp
 class include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::InterpolationPaintView
 class include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::PaintSamples
 struct include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::PaintSample
+struct include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::SvgPaintSample
 function include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::capture_paint_sample
 function include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::interpolate_paint_samples
 function include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::interpolate_paint_samples_into

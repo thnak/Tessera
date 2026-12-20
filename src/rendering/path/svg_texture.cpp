@@ -21,8 +21,8 @@ SvgTextureKey make_svg_texture_key(std::uint64_t document_id, std::uint32_t docu
 }
 
 std::expected<CachedPathTexture, PathTextureError>
-acquire_svg_texture(PathTextureCache& cache, const SvgTextureKey& key,
-                    const SvgDocument& document) {
+acquire_svg_texture(PathTextureCache& cache, const SvgTextureKey& key, const SvgDocument& document,
+                    std::span<const float> dash_phase) {
     if (key.width == 0U || key.height == 0U || key.scale_milli == 0U) {
         return std::unexpected(PathTextureError::invalid_request);
     }
@@ -37,7 +37,9 @@ acquire_svg_texture(PathTextureCache& cache, const SvgTextureKey& key,
     texture_key.scale_milli = key.scale_milli;
     texture_key.fill_rule = FillRule::non_zero;
     texture_key.document = true;
-    return cache.acquire(texture_key, std::span<const PathShape>(document.shapes));
+    texture_key.document_geometry_id = key.document_geometry_id;
+    texture_key.document_geometry_version = key.document_geometry_version;
+    return cache.acquire(texture_key, std::span<const PathShape>(document.shapes), dash_phase);
 }
 
 } // namespace tessera::rendering::path

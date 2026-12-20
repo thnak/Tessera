@@ -21,10 +21,12 @@
 #include "text_request_cache.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <span>
 #include <vector>
 
 namespace tessera::ui::paint {
@@ -218,20 +220,27 @@ void Batched2DSink::draw_vector(const VectorDraw& draw) {
     // derive a document with the overridden shape paint and fold the override identity into the
     // key, so distinct overrides never alias each other or the un-overridden document. With no
     // overrides the decoded document and key are exactly the pre-existing path.
+    // A dash phase is per raster, not geometry: the document's encoded offsets are grounded and
+    // the GPU document cache shares the encoding across phases (issue #1322).
+    const std::array<float, 1> dash_phase_storage{draw.dash_offset};
+    const std::span<const float> dash_phase =
+        draw.dash.empty() ? std::span<const float>{} : std::span<const float>(dash_phase_storage);
     std::expected<rendering::path::CachedPathTexture, rendering::path::PathTextureError> texture;
     if (!has_vector_paint_overrides(draw)) {
         const rendering::path::SvgDocumentKey document_key =
             rendering::path::make_svg_document_key(as_u8(asset->bytes));
         const rendering::path::SvgTextureKey texture_key = rendering::path::make_svg_texture_key(
             document_key.content_hash, 0, decoded, request->scale_milli);
-        texture = rendering::path::acquire_svg_texture(*vector_.textures, texture_key, decoded);
+        texture = rendering::path::acquire_svg_texture(*vector_.textures, texture_key, decoded,
+                                                       dash_phase);
     } else {
         const rendering::path::SvgDocumentKey document_key =
             rendering::path::make_svg_document_key(as_u8(asset->bytes));
         const rendering::path::SvgDocument derived = apply_vector_paint_overrides(decoded, draw);
         const rendering::path::SvgTextureKey texture_key = make_vector_override_texture_key(
             document_key.content_hash, draw, derived, request->scale_milli);
-        texture = rendering::path::acquire_svg_texture(*vector_.textures, texture_key, derived);
+        texture = rendering::path::acquire_svg_texture(*vector_.textures, texture_key, derived,
+                                                       dash_phase);
     }
     if (!texture.has_value()) {
         ++vector_stats_.failed_assets;

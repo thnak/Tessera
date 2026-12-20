@@ -34,6 +34,22 @@ inline std::optional<float> typed_px_length(const style::ComputedStyle& style,
     return std::nullopt;
 }
 
+// A px length or a bare number, either sign. `stroke-dashoffset` accepts a negative offset; the
+// scalar interpolator treats both tags as compatible px lengths.
+inline std::optional<float> typed_px_length_or_number(const style::ComputedStyle& style,
+                                                      style::PropertyId id) {
+    const auto value = style.effective_typed(id);
+    if (!value) {
+        return std::nullopt;
+    }
+    if ((value->tag == style::ValueTag::Length && value->unit == style::Unit::Px) ||
+        value->tag == style::ValueTag::Number) {
+        const float number = value->as_float();
+        return std::isfinite(number) ? std::optional<float>{number} : std::nullopt;
+    }
+    return std::nullopt;
+}
+
 inline std::optional<float> typed_number(const style::ComputedStyle& style, style::PropertyId id) {
     const auto value = style.effective_typed(id);
     if (!value) {

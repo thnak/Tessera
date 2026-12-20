@@ -13,8 +13,12 @@ namespace tessera::rendering::path {
 std::unique_ptr<GpuPathRasterizer::Impl::Flight> GpuPathRasterizer::Impl::pack_and_record() {
     const std::uint32_t count = static_cast<std::uint32_t>(pending.size());
     const Totals total = totals_of(pending);
-    const bool all_resident = arena && std::all_of(pending.begin(), pending.end(),
-                                                   [](const Job& job) { return job.resident; });
+    // A per-raster dash phase rewrites the dash records after the arena upload, so a batch with one
+    // re-uploads its geometry instead of reading the resident copy (the encoding itself is still
+    // shared; issue #1322).
+    const bool all_resident =
+        arena && std::all_of(pending.begin(), pending.end(),
+                             [](const Job& job) { return job.resident && job.dash_phase.empty(); });
     const auto words = [](std::uint64_t value, std::size_t minimum) {
         return std::max<std::size_t>(static_cast<std::size_t>(value), minimum) *
                sizeof(std::uint32_t);
@@ -66,7 +70,27 @@ std::unique_ptr<GpuPathRasterizer::Impl::Flight> GpuPathRasterizer::Impl::pack_a
         if (!all_resident) {
             put(kSegs, job.scene->segs, base.segs);
             put(kStrokes, job.scene->strokes, base.strokes);
-            put(kDashes, job.scene->dashes, base.dashes);
+            if (job.dash_phase.empty()) {
+                put(kDashes, job.scene->dashes, base.dashes);
+            } else {
+                // The encoded dash offsets are grounded to zero; add this raster's phase. A single
+                // entry is the whole document's phase (its shapes share one CSS offset); a longer
+                // span is one entry per path.
+                const bool uniform = job.dash_phase.size() == 1;
+                std::vector<std::uint32_t> dashes = job.scene->dashes;
+                for (std::size_t p = 0; p < job.scene->path_count; ++p) {
+                    if (!uniform && p >= job.dash_phase.size()) {
+                        break;
+                    }
+                    std::uint32_t* record = &dashes[p * kGpuDashWords];
+                    if (record[0] != 0) {
+                        const float phase = uniform ? job.dash_phase.front() : job.dash_phase[p];
+                        record[1] =
+                            std::bit_cast<std::uint32_t>(std::bit_cast<float>(record[1]) + phase);
+                    }
+                }
+                put(kDashes, dashes, base.dashes);
+            }
         }
         put(kPaths, job.paths, base.paths);
         base.segs += job.scene->segs.size();
