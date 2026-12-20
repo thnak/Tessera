@@ -145,9 +145,10 @@ class GoldenToleranceTests(unittest.TestCase):
         positions = [header.index(f'"{pair}"') for pair in PAIR_NAMES]
         self.assertEqual(positions, sorted(positions))
         self.assertIn(".edge_tolerance = 8", header)
-        # Every pair carries the interior tolerance; only Metal relaxes it (one level).
-        self.assertEqual(header.count(".interior_tolerance = 0"), 4)
-        self.assertEqual(header.count(".interior_tolerance = 1"), 1)
+        # Every pair carries the interior tolerance; the pairs a real GPU's fixed-point blend can
+        # round one level away from lavapipe (Metal, Vulkan, D3D11) relax it by one.
+        self.assertEqual(header.count(".interior_tolerance = 0"), 2)
+        self.assertEqual(header.count(".interior_tolerance = 1"), 3)
         self.assertIn(".min_ssim = 0.99", header)
         self.assertIn("kParityPairTolerances = {{\n", header)
         self.assertIn("}};\n", header)
