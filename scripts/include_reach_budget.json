@@ -94,6 +94,7 @@
     "include/tessera/ui/text/text_feature_runs.hpp": 850,
     "include/tessera/ui/text/text_layout.hpp": 636,
     "include/tessera/ui/text/text_measure.hpp": 768,
+    "src/compiler/analyzer/include/tessera/compiler/jsx/limits.hpp": 602,
     "src/compiler/ir/include/tessera/compiler/ir/action.hpp": 798,
     "src/compiler/ir/include/tessera/compiler/ir/component.hpp": 797,
     "src/compiler/ir/include/tessera/compiler/ir/expr.hpp": 805,
