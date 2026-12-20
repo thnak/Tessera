@@ -24,6 +24,10 @@
 
 namespace tessera::hal::detail {
 
+// The bounded transfer size shared by the POSIX chunk loop, the io_uring arm and the Windows
+// overlapped arm, so a cancellation check lands at the same granularity on every platform.
+inline constexpr std::size_t kIoChunkBytes = 1U << 20;
+
 enum class WriteMode : std::uint8_t {
     Truncate, // create or truncate `path`, then write from offset 0
     NoFollow, // like Truncate, but refuse a symbolic link at the final component

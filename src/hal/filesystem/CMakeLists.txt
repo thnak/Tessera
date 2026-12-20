@@ -46,4 +46,13 @@ if (WIN32)
 else()
     target_sources(tessera_hal_filesystem PRIVATE
         ${PROJECT_SOURCE_DIR}/src/platform/linux/filesystem_posix.cpp)
+    # ADR-147 decision 2 (issue #1859): the io_uring arm. Raw syscalls against the stable kernel
+    # UAPI, so there is no liburing dependency; the runtime probe falls back to the bounded-chunk
+    # loop on kernels or seccomp policies without it. Android and non-Linux POSIX keep the
+    # fallback (recorded as not applicable in docs/design/disk-saturation.md).
+    if (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID)
+        target_sources(tessera_hal_filesystem PRIVATE
+            ${PROJECT_SOURCE_DIR}/src/platform/linux/io_uring_file.cpp)
+        target_compile_definitions(tessera_hal_filesystem PRIVATE TESSERA_HAS_IO_URING=1)
+    endif()
 endif()
