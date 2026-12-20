@@ -37,9 +37,19 @@ std::size_t count_occurrences(std::string_view text, std::string_view needle) {
     return count;
 }
 
+// MSVC deprecates tmpfile (C4996, an error under /WX); tmpfile_s is its replacement.
+std::FILE* open_tmpfile() {
+#if defined(_WIN32)
+    std::FILE* file = nullptr;
+    return tmpfile_s(&file) == 0 ? file : nullptr;
+#else
+    return std::tmpfile();
+#endif
+}
+
 struct CapturedStderr {
     CapturedStderr()
-        : file(std::tmpfile()) {
+        : file(open_tmpfile()) {
         if (file == nullptr) {
             return;
         }
