@@ -81,8 +81,6 @@ namespace {
     return FileError{FileErrorCode::Cancelled, step, 0};
 }
 
-constexpr std::size_t kIoChunkBytes = 1u << 20;
-
 struct OverlappedCancel {
     HANDLE handle = INVALID_HANDLE_VALUE;
     OVERLAPPED* overlapped = nullptr;

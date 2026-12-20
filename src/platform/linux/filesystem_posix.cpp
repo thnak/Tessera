@@ -16,6 +16,10 @@
 #include "filesystem_internal.hpp"
 #include "tessera/hal/filesystem.hpp"
 
+#ifdef TESSERA_HAS_IO_URING
+#include "io_uring_file.hpp"
+#endif
+
 #include <algorithm>
 #include <cerrno>
 #include <cstddef>
@@ -51,8 +55,6 @@ namespace {
     return FileError{FileErrorCode::Cancelled, step, 0};
 }
 
-constexpr std::size_t kIoChunkBytes = 1u << 20;
-
 } // namespace
 
 FileReadResult platform_read_file(std::string_view path, std::uint64_t offset,
@@ -72,6 +74,28 @@ FileReadResult platform_read_file(std::string_view path, std::uint64_t offset,
     std::string bytes;
     bytes.resize(max_bytes);
     std::size_t received = 0;
+#ifdef TESSERA_HAS_IO_URING
+    // The cancellable arm: one ring for the whole transfer. `Unavailable` is the counted
+    // fallback; it may still report bytes already transferred, so the chunk loop resumes there.
+    const IoUringTransfer ring =
+        io_uring_read(descriptor, bytes.data(), max_bytes, offset, cancellation);
+    if (ring.status != IoUringStatus::Unavailable) {
+        const int closed = ::close(descriptor);
+        if (ring.status == IoUringStatus::Cancelled ||
+            (cancellation != nullptr && cancellation->cancelled())) {
+            return std::unexpected(cancelled_error(step));
+        }
+        if (ring.status == IoUringStatus::Error) {
+            return std::unexpected(ring.error == 0 ? FileError{FileErrorCode::Io, step, 0}
+                                                   : mapped_errno(step, ring.error));
+        }
+        if (closed != 0) {
+            return std::unexpected(mapped_errno(step, errno));
+        }
+        return bytes;
+    }
+    received = ring.bytes;
+#endif
     while (received < max_bytes) {
         if (cancellation != nullptr && cancellation->cancelled()) {
             ::close(descriptor);
@@ -134,6 +158,26 @@ FileResult platform_write_file(std::string_view path, std::string_view data, Wri
         return std::unexpected(mapped_errno(step, errno));
     }
     std::size_t written = 0;
+#ifdef TESSERA_HAS_IO_URING
+    const IoUringTransfer ring = io_uring_write(descriptor, data.data(), data.size(), offset,
+                                                mode == WriteMode::Append, cancellation);
+    if (ring.status != IoUringStatus::Unavailable) {
+        const int closed = ::close(descriptor);
+        if (ring.status == IoUringStatus::Cancelled ||
+            (cancellation != nullptr && cancellation->cancelled())) {
+            return std::unexpected(cancelled_error(step));
+        }
+        if (ring.status == IoUringStatus::Error) {
+            return std::unexpected(ring.error == 0 ? FileError{FileErrorCode::Io, step, 0}
+                                                   : mapped_errno(step, ring.error));
+        }
+        if (closed != 0) {
+            return std::unexpected(mapped_errno(step, errno));
+        }
+        return {};
+    }
+    written = ring.bytes;
+#endif
     while (written < data.size()) {
         if (cancellation != nullptr && cancellation->cancelled()) {
             ::close(descriptor);
