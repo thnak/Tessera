@@ -152,7 +152,9 @@ framework checkout (`TESSERA_SOURCE_DIR`). It reads `tessera.json` and each pack
 `tessera_add_on_files` returns the generated headers (the `OUTPUT` of the codegen rule) and the add-on files
 (its `DEPENDS`), and `tessera_apply_add_ons(<target>)` adds the native sources and include directories, one
 `glslc` rule per shader source and the asset embed. The codegen driver is the validator; the module only
-reads what it accepted.
+reads what it accepted. A project that also embeds its own assets passes the same `name = path` manifest it
+gives `tessera_embed_assets` to `tessera_codegen --asset-manifest`, so a duplicate name fails the codegen
+rule rather than being resolved first-bundle-wins at run time.
 
 ## Capabilities
 
