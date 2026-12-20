@@ -6,7 +6,9 @@ Inspects an executable's dynamic dependencies with ``ldd`` (Linux), ``otool -L``
 ``dumpbin /dependents`` (Windows), then fails when a third-party dynamic library is outside the
 per-OS allowlist or when the C/C++ runtime (``libstdc++``, ``libgcc_s``, ``VCRUNTIME*``,
 ``MSVCP*``) is linked dynamically. System libraries that cannot be static (the Vulkan loader,
-X11/Wayland, Win32, macOS frameworks) are allowlisted per platform.
+X11/Wayland, Win32, macOS frameworks) are allowlisted per platform. A binary that links
+``tessera_appfw_net`` may pass ``--allow-network``: the Linux backend deliberately uses the
+distro's libcurl (docs/specs/dependencies.md, #836), whose dynamic closure is then allowed too.
 
 The script is stdlib-only and deterministic. ``--from-output`` parses synthetic tool output so
 the behavior can be tested on any OS; the allowlist can be replaced with ``--allowlist``.
@@ -84,6 +86,48 @@ DEFAULT_ALLOWLISTS: Dict[str, Tuple[str, ...]] = {
         "dwmapi.dll",
         "shcore.dll",
     ),
+}
+
+# The Linux network backend links the distro's libcurl on purpose (docs/specs/dependencies.md,
+# #836: the system TLS and trust store arrive with the distro's security updates; nothing is
+# vendored), so a binary that links `tessera_appfw_net` carries curl's whole dynamic closure.
+# `--allow-network` opts such a binary into this list; it is never part of the default, so a
+# shipped artifact that links one of these by accident still fails.
+NETWORK_ALLOWLIST: Dict[str, Tuple[str, ...]] = {
+    "linux": (
+        "libcurl.so.*",
+        "libssl.so.*",
+        "libcrypto.so.*",
+        "libz.so.*",
+        "libzstd.so.*",
+        "libbrotlicommon.so.*",
+        "libbrotlidec.so.*",
+        "libgnutls.so.*",
+        "libnettle.so.*",
+        "libhogweed.so.*",
+        "libgmp.so.*",
+        "libtasn1.so.*",
+        "libp11-kit.so.*",
+        "libffi.so.*",
+        "libldap.so.*",
+        "liblber.so.*",
+        "libsasl2.so.*",
+        "libkrb5.so.*",
+        "libk5crypto.so.*",
+        "libkrb5support.so.*",
+        "libgssapi_krb5.so.*",
+        "libcom_err.so.*",
+        "libkeyutils.so.*",
+        "libnghttp2.so.*",
+        "libpsl.so.*",
+        "libidn2.so.*",
+        "libunistring.so.*",
+        "librtmp.so.*",
+        "libssh2.so.*",
+        "libresolv.so.*",
+    ),
+    "macos": (),
+    "windows": (),
 }
 
 # Dynamic C/C++ runtimes are always a failure, even when a custom allowlist would match them.
@@ -456,6 +500,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         help="replace the built-in allowlist with one glob per line",
     )
     parser.add_argument(
+        "--allow-network",
+        action="store_true",
+        help="also allow the system network stack (libcurl and its closure); only for binaries "
+        "that link tessera_appfw_net (docs/specs/dependencies.md)",
+    )
+    parser.add_argument(
         "--print-allowlist", action="store_true", help="print the effective allowlist and exit"
     )
     parser.add_argument("--json", action="store_true", dest="as_json", help="machine-readable report")
@@ -471,6 +521,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print("error: allowlist not found: {}".format(allowlist_path), file=sys.stderr)
             return 2
         patterns = load_allowlist(allowlist_path)
+    if args.allow_network:
+        patterns = tuple(patterns) + NETWORK_ALLOWLIST[os_name]
 
     if args.print_allowlist:
         for pattern in patterns:
