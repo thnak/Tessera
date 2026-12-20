@@ -1,0 +1,17 @@
+{
+  "$schema": "https://tessera.dev/schema/project-v1.json",
+  "schemaVersion": 3,
+  "app": {
+    "name": "wgsl-fixture",
+    "namespace": "wgsl_fixture",
+    "entry": "ui/App.tsx",
+    "targets": ["linux"]
+  },
+  "packages": [
+    { "name": "acme.wgsl", "root": "packages/wgsl" }
+  ],
+  "ui": {
+    "sourceDirs": ["ui"],
+    "include": ["**/*.tsx"]
+  }
+}

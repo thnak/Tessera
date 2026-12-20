@@ -49,6 +49,79 @@ std::string identifier(std::string id) {
     return id;
 }
 
+// A C++ string literal for text the schema allows to be free-form (an entry-point name). The
+// shader id itself is reverse-DNS validated and needs no escaping.
+std::string quoted(std::string_view text) {
+    std::string out = "\"";
+    for (const char c : text) {
+        if (c == '"' || c == '\\') {
+            out += '\\';
+        }
+        out += c;
+    }
+    out += '"';
+    return out;
+}
+
+// A raw string literal for the WGSL text. A C++ raw-string delimiter is at most 16 characters, so
+// the delimiter is short and padded with `_` on the (pathological) chance the source contains the
+// closing sequence; if it still collides, an escaped ordinary literal is the fallback.
+std::string raw_literal(std::string_view text) {
+    std::string delimiter = "TESSERA_WGSL";
+    while (text.find(")" + delimiter + "\"") != std::string_view::npos && delimiter.size() < 16) {
+        delimiter += '_';
+    }
+    if (text.find(")" + delimiter + "\"") == std::string_view::npos) {
+        return "R\"" + delimiter + "(" + std::string(text) + ")" + delimiter + "\"";
+    }
+    std::string escaped = "\"";
+    for (const char c : text) {
+        switch (c) {
+        case '\\':
+            escaped += "\\\\";
+            break;
+        case '"':
+            escaped += "\\\"";
+            break;
+        case '\n':
+            escaped += "\\n";
+            break;
+        case '\r':
+            escaped += "\\r";
+            break;
+        case '\t':
+            escaped += "\\t";
+            break;
+        default:
+            escaped += c;
+            break;
+        }
+    }
+    escaped += '"';
+    return escaped;
+}
+
+std::string_view stage_entry(const tessera::schema::ShaderEntry& entry,
+                             tessera::schema::ShaderStage stage) {
+    for (const tessera::schema::StageEntry& point : entry.entries) {
+        if (point.stage == stage) {
+            return point.entry;
+        }
+    }
+    return {};
+}
+
+std::string joined_wgsl(const AddOnShader& shader) {
+    std::string text;
+    for (const AddOnWgslSource& source : shader.wgsl) {
+        if (!text.empty()) {
+            text += '\n';
+        }
+        text += source.text;
+    }
+    return text;
+}
+
 void emit_shaders(const std::string& name, const AddOnResources& resources,
                   std::vector<GeneratedFile>& files) {
     std::string text;
@@ -57,8 +130,15 @@ void emit_shaders(const std::string& name, const AddOnResources& resources,
         "// Shader ids contributed by add-ons (docs/specs/add-on-manifest-v1.md) and the SPIR-V\n";
     text += "// words glslc compiled from their GLSL in the application's build\n";
     text += "// (cmake/TesseraAddOns.cmake writes add_on_shaders/<id>/<source>.spv.inc).\n";
+    text += "// `kWgslModules` carries the same shaders' WGSL for the Wasm lane; when the WebGPU\n";
+    text += "// registry header is on the include path, `register_wgsl_shaders` adds them to the\n";
+    text += "// table a Wasm device starts from (ADR-049).\n";
     text += "#pragma once\n#include <array>\n#include <cstdint>\n#include <span>\n";
-    text += "#include <string_view>\n\nnamespace " + name + " {\n\n";
+    text += "#include <string_view>\n";
+    text += "#if __has_include(\"tessera/rendering/webgpu/shader_registry.hpp\")\n";
+    text += "#include \"tessera/rendering/webgpu/shader_registry.hpp\"\n";
+    text += "#endif\n\n";
+    text += "namespace " + name + " {\n\n";
     text += "struct ShaderModule {\n    std::string_view shader_id;\n";
     text += "    std::span<const std::uint32_t> words;\n};\n\n";
     std::string ids;
@@ -81,7 +161,51 @@ void emit_shaders(const std::string& name, const AddOnResources& resources,
     text += "inline constexpr std::array<std::string_view, " +
             std::to_string(resources.shaders.size()) + "> kShaderIds = {{\n" + ids + "}};\n\n";
     text += "inline constexpr std::array<ShaderModule, " + std::to_string(module_count) +
-            "> kShaderModules = {{\n" + modules + "}};\n\n} // namespace " + name + "\n";
+            "> kShaderModules = {{\n" + modules + "}};\n\n";
+
+    // WebGPU (ADR-049): one `WgslProgram` per shader entry. `WgslProgram` holds one module, so an
+    // entry's webgpu sources are concatenated in manifest order with a newline; the built-in
+    // entries carry one file each, which is the shape an add-on should author.
+    text += "// One WGSL module per shader entry, embedded at build time (ADR-011: no runtime\n";
+    text +=
+        "// shader files, no translation). Entry points come from the manifest's `entry` map.\n";
+    text += "struct WgslModule {\n    std::string_view shader_id;\n";
+    text += "    std::string_view source;\n    std::string_view vertex_entry;\n";
+    text += "    std::string_view fragment_entry;\n    std::string_view compute_entry;\n};\n\n";
+    std::string wgsl_modules;
+    std::size_t wgsl_count = 0;
+    for (const AddOnShader& shader : resources.shaders) {
+        if (shader.wgsl.empty()) {
+            continue;
+        }
+        const std::string ident = identifier(shader.entry.name);
+        text += "inline constexpr std::string_view kWgsl_" + ident + " =\n" +
+                raw_literal(joined_wgsl(shader)) + ";\n\n";
+        wgsl_modules +=
+            "    {kShaderId_" + ident + ", kWgsl_" + ident + ", " +
+            quoted(stage_entry(shader.entry, tessera::schema::ShaderStage::Vertex)) + ", " +
+            quoted(stage_entry(shader.entry, tessera::schema::ShaderStage::Fragment)) + ", " +
+            quoted(stage_entry(shader.entry, tessera::schema::ShaderStage::Compute)) + "},\n";
+        ++wgsl_count;
+    }
+    text += "inline constexpr std::array<WgslModule, " + std::to_string(wgsl_count) +
+            "> kWgslModules = {{\n" + wgsl_modules + "}};\n\n";
+    text += "#if __has_include(\"tessera/rendering/webgpu/shader_registry.hpp\")\n";
+    text += "// Adds every embedded WGSL program to `registry`, the table a Wasm device starts "
+            "from.\n";
+    text += "inline void register_wgsl_shaders("
+            "tessera::rendering::webgpu::ShaderRegistry& registry) {\n";
+    text += "    for (const WgslModule& module : kWgslModules) {\n";
+    text += "        tessera::rendering::webgpu::WgslProgram program;\n";
+    text += "        program.source = module.source;\n";
+    text += "        program.vertex_entry = module.vertex_entry;\n";
+    text += "        program.fragment_entry = module.fragment_entry;\n";
+    text += "        program.compute_entry = module.compute_entry;\n";
+    text += "        (void)registry.add(module.shader_id, program);\n";
+    text += "    }\n";
+    text += "}\n";
+    text += "#endif\n\n";
+    text += "} // namespace " + name + "\n";
     files.push_back(GeneratedFile{name + "_shaders.hpp", std::move(text)});
 }
 

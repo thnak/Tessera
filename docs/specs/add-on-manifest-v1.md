@@ -134,12 +134,15 @@ naming both packages.
 |---|---|---|
 | `stylesheets` | Each file is read, checked for a lexical error and compiled like an application stylesheet. The sheets join the cascade **before** the application's own, in package order then list order, so an equal cascade key is won by the application. They are application-origin CSS, not library CSS: an add-on has its own layers, and `@layer tessera-ui` (and anything nested in it) belongs to the first-party library, so writing it is `TESSERA_PACKAGE_RESERVED_LAYER` | `<module>_add_on_stylesheets.hpp`: `<module>_add_on::kEmbeddedStylesheets`, the table `AppHost::register_embedded_stylesheets` takes. The application registers the add-on table followed by `<module>::kEmbeddedStylesheets` in one call, because a call replaces the earlier registration |
 | `assets` | A file is one asset; a directory is every file under it, sorted. The logical name is the package-root-relative path (`icons/a.svg`), compared ignoring ASCII case so a Windows checkout cannot differ from Linux. A name outside `[A-Za-z0-9._/+@~()\[\]/]` cannot be embedded (the refusal names the offending character; the charset is stated normatively in [`project-config-v1.md`](project-config-v1.md) under `assets.images`). The application's own assets live in its own embed manifest and are composed with `ComposedAssetBundle`; an add-on asset whose name the application manifest lists (case-insensitively) is `TESSERA_PACKAGE_COLLISION` naming the manifest, so neither side silently shadows the other | the build embeds the files as `<target>_add_on_assets::bundle()` (`tessera_embed_assets`) |
-| `shaders` | The file is a [shader manifest](shader-manifest-v1.md) validated by `tessera_schema`; source paths are relative to it. An id (the entry `name`) is reverse-DNS: two or more dot-separated `[a-z][a-z0-9]*` segments, `tessera.` reserved. The framework's own ids have no dot, so they cannot clash. Only Vulkan GLSL is compiled; WGSL sources are listed and checked, not used | `<module>_add_on_shaders.hpp`: `kShaderId_<id>`, the SPIR-V arrays `glslc` writes, `kShaderIds` and `kShaderModules` (id plus words, the shape `rhi::PipelineDesc::shader_id` and the SPIR-V path consume) |
+| `shaders` | The file is a [shader manifest](shader-manifest-v1.md) validated by `tessera_schema`; source paths are relative to it. An id (the entry `name`) is reverse-DNS: two or more dot-separated `[a-z][a-z0-9]*` segments, `tessera.` reserved. The framework's own ids have no dot, so they cannot clash. Vulkan GLSL is compiled by `glslc`; WGSL (`sources.webgpu`) is embedded and registered with the WebGPU shader table | `<module>_add_on_shaders.hpp`: `kShaderId_<id>`, the SPIR-V arrays `glslc` writes, `kShaderIds` and `kShaderModules` (id plus words, the shape `rhi::PipelineDesc::shader_id` and the SPIR-V path consume), plus `kWgslModules` (id, WGSL text and the manifest's entry points) and `register_wgsl_shaders(webgpu::ShaderRegistry&)` |
 | `native` | Every `sources` pattern must match a file and every `include` must be a directory | sources and include directories of the application target |
 
 No shader is compiled at run time: `glslc` runs in the application's build (`-mfmt=c`, one
-`add_on_shaders/<id>/<source>.spv.inc` per source), as the framework's own shaders do. Element
-manifests may then name an add-on shader by id (the custom-element compiler slice resolves it).
+`add_on_shaders/<id>/<source>.spv.inc` per source), as the framework's own shaders do. WGSL sources
+are embedded at build time too (one raw string per entry, the manifest's entry-point names kept), so
+the Wasm lane registers the same table with `webgpu::ShaderRegistry` and no runtime shader file or
+translation is involved. Element manifests may then name an add-on shader by id (the custom-element
+compiler slice resolves it).
 
 ### Build integration
 
@@ -165,7 +168,7 @@ declaration visible. The application accepts a capability by listing the same id
 | Parse and validate the fields above (`tools/codegen/add_on_manifest.*`, `add_on_load.*`) | Landed (slice 1); the typed result is `LoadedAddOn` |
 | `requires` ranges compared with the compiler and Extension API versions; `kExtensionApiVersion*` header; the `extension` marker in the public-API gate | Landed (slice 5) |
 | Merge services and elements into the registries; id collisions; the reserved `tessera.*` namespace; `services.d.ts` and `elements.d.ts` across packages (`add_on_merge.*`, `elements_manifest.*`) | Landed (slice 3) |
-| Stylesheets, assets, shaders; native sources; the generated headers and `cmake/TesseraAddOns.cmake` (`add_on_resources.cpp`, `add_on_shaders.cpp`, `add_on_emit.cpp`) | Landed (slice 4) |
+| Stylesheets, assets, shaders; native sources; the generated headers and `cmake/TesseraAddOns.cmake` (`add_on_resources.cpp`, `add_on_shaders.cpp`, `add_on_emit.cpp`) | Landed (slice 4); WGSL `sources.webgpu` is embedded and registered with `webgpu::ShaderRegistry` (follow-up #1137) |
 | Custom-element pipelines naming an add-on shader id | Not yet (custom-element compiler slice) |
 | `capabilities` against the permissions vocabulary and `tessera.json` `permissions` (`add_on_capabilities.*`) | Landed (slice 6); see Capabilities below |
 | Conformance fixture: one add-on carrying an element, a service and a stylesheet, dual-lane build, link-graph check, automation test, a11y notes (`tests/fixtures/add_ons/conformance/`, ctest `add_on_conformance`) | Landed (slice 7); see [extension-api-v1](extension-api-v1.md) section 4 |
@@ -181,6 +184,10 @@ element end to end (TSX use, both `.d.ts` files, determinism, each collision and
 `tests/unit/add_on_resources_cli_tests.cpp` does the same for a fixture add-on carrying a stylesheet, assets, a
 shader and native sources (package order, the generated headers, every slice-4 code), including an
 add-on name colliding with the application's `--asset-manifest` in both spelling directions.
+`tests/fixtures/add_ons/wgsl/` and `tests/unit/add_on_wgsl/` (ctest `add_on_wgsl`) generate a
+shader header with the real CLI and run its `register_wgsl_shaders` against a
+`webgpu::ShaderRegistry`: the embedded WGSL text, the manifest entry points and idempotent
+registration are checked on the native lane.
 `tests/cmake/add_ons/` (ctest `add_ons_cmake`, needs `glslc`) configures and builds a standalone fixture app
 through `TesseraAddOns.cmake`: the native source links, `glslc` writes SPIR-V and the asset bundle holds the
 files.

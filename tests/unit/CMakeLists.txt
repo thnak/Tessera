@@ -3797,6 +3797,8 @@ add_subdirectory(dom_tsx)
 add_subdirectory(static_style)
 # Add-on conformance fixture (ADR-082 slice 7): one add-on with element, service and stylesheet.
 add_subdirectory(add_on_conformance)
+# Add-on WGSL registration (ADR-082 slice 4): the generated table through webgpu::ShaderRegistry.
+add_subdirectory(add_on_wgsl)
 
 # ICU-backed text tests exist only when the reduced-data option is on (CI keeps it off).
 if (TESSERA_ICU_REDUCED_DATA)

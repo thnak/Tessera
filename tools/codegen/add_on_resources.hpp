@@ -37,10 +37,16 @@ struct AddOnAsset {
 
 // One shader entry of an add-on's shader manifest. `dir` is the project-relative directory of that
 // manifest; the entry's source paths (normalized) are relative to it.
+struct AddOnWgslSource {
+    std::string path; // the manifest's source name, used in diagnostics
+    std::string text; // the WGSL module text, embedded in the generated header
+};
+
 struct AddOnShader {
     std::string package;
     std::string dir;
     tessera::schema::ShaderEntry entry;
+    std::vector<AddOnWgslSource> wgsl; // the `sources.webgpu` files, in manifest order
 };
 
 struct AddOnResources {
@@ -66,8 +72,8 @@ bool fail_add_on(Outcome& outcome, std::string_view code, const std::string& tex
                                         Outcome& outcome, AddOnResources& out);
 
 // The generated files of the merged resources: `<module>_add_on_stylesheets.hpp` (the blobs, in
-// cascade order) and `<module>_add_on_shaders.hpp` (the shader ids and their SPIR-V words), each
-// only when the add-ons contribute that kind.
+// cascade order) and `<module>_add_on_shaders.hpp` (the shader ids, their SPIR-V words and their
+// WGSL modules), each only when the add-ons contribute that kind.
 [[nodiscard]] std::vector<GeneratedFile> add_on_files(std::string_view module_name,
                                                       const AddOnResources& resources);
 

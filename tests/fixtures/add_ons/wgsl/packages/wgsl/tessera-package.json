@@ -1,0 +1,7 @@
+{
+  "name": "acme.wgsl",
+  "version": "1.0.0",
+  "contributes": {
+    "shaders": "shaders/manifest.json"
+  }
+}

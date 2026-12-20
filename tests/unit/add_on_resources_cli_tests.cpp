@@ -83,6 +83,20 @@ constexpr std::string_view kFrag =
            R"("tests":[{"name":"glow_smoke"}]}]})";
 }
 
+// The WebGPU twin (ADR-049): one WGSL module with the manifest's entry-point names.
+constexpr std::string_view kWgsl =
+    "@vertex fn vs_main() -> @builtin(position) vec4<f32> { return vec4<f32>(0.0); }\n"
+    "@fragment fn fs_main() -> @location(0) vec4<f32> { return vec4<f32>(1.0); }\n";
+
+[[nodiscard]] std::string shader_manifest_wgsl(std::string_view id) {
+    return R"({"manifestVersion":1,"shaders":[{"name":")" + std::string(id) +
+           R"(","stages":["vertex","fragment"],)"
+           R"("entry":{"vertex":"vs_main","fragment":"fs_main"},)"
+           R"("sources":{"vulkan":["glow.vert","glow.frag"],"webgpu":["glow.wgsl"]},)"
+           R"("vertexLayout":[{"location":0,"format":"float2","semantic":"position"}],)"
+           R"("tests":[{"name":"glow_smoke"}]}]})";
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -265,6 +279,26 @@ int main(int argc, char** argv) {
           "two add-ons declaring one shader id collide");
     write_file(other / "shaders" / "manifest.json", shader_manifest("acme.dial"));
     check(run() == 0, "distinct shader ids merge: " + read_file(log));
+
+    // WebGPU (ADR-049, #1137): `sources.webgpu` is embedded and registered with
+    // webgpu::ShaderRegistry rather than only validated.
+    write_file(other / "shaders" / "glow.wgsl", kWgsl);
+    write_file(other / "shaders" / "manifest.json", shader_manifest_wgsl("acme.dial"));
+    check(run() == 0, "a shader with WGSL sources merges: " + read_file(log));
+    {
+        std::string header;
+        for (const fs::directory_entry& entry : fs::directory_iterator(output)) {
+            if (entry.path().filename().string().ends_with("_add_on_shaders.hpp")) {
+                header = read_file(entry.path());
+            }
+        }
+        check(has(header, "kWgslModules") && has(header, "kWgsl_acme_dial") &&
+                  has(header, "@vertex fn vs_main()") && has(header, "register_wgsl_shaders") &&
+                  has(header, "\"vs_main\", \"fs_main\", \"\""),
+              "the shader header embeds the WGSL, its entry points and the registry helper");
+        check(!has(header, "kWgsl_acme_glow"), "a Vulkan-only shader contributes no WGSL module");
+    }
+    write_file(other / "shaders" / "manifest.json", shader_manifest("acme.dial"));
     write_file(other / "shaders" / "manifest.json", shader_manifest("Dial"));
     check(run() == 1 && log_has("TESSERA_PACKAGE_SHADER_ID"),
           "a shader id must be reverse-DNS lowercase");

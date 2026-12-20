@@ -146,7 +146,21 @@ bool merge_add_on_shaders(const ProjectIdentity& identity, const LoadedAddOn& ad
                            outcome)) {
             return false;
         }
-        out.shaders.push_back(AddOnShader{add_on.package, dir, std::move(entry)});
+        // The WebGPU lane needs the WGSL text inside the binary (no runtime shader files), so the
+        // emitter embeds it like the SPIR-V arrays. Reading here keeps the file IO with the same
+        // identity checks the other contributions use.
+        std::vector<AddOnWgslSource> wgsl;
+        wgsl.reserve(entry.webgpu_sources.size());
+        for (const std::string& source : entry.webgpu_sources) {
+            const std::optional<std::string> text = read_file(dir_on_disk / fs::path(source));
+            if (!text) {
+                return fail_add_on(outcome, "TESSERA_PACKAGE_CONTRIBUTION_MISSING",
+                                   "shader `" + entry.name + "` of package `" + add_on.package +
+                                       "`: WGSL source `" + source + "` cannot be read");
+            }
+            wgsl.push_back(AddOnWgslSource{source, *text});
+        }
+        out.shaders.push_back(AddOnShader{add_on.package, dir, std::move(entry), std::move(wgsl)});
     }
     return true;
 }
