@@ -70,6 +70,13 @@ class TesseraConan(ConanFile):
         tc.cache_variables["TESSERA_APPFW_SQLITE"] = "OFF"
         tc.cache_variables["TESSERA_ICU_REDUCED_DATA"] = "OFF"
         tc.cache_variables["TESSERA_USE_COMPILER_CACHE"] = "OFF"
+        # The shared standard-library PCH is built per compile-option set, and the Conan toolchain
+        # adds `-fpie` to executables under its `fPIC` option; a CI ccache with
+        # `CCACHE_SLOPPINESS=pch_defines` can then hand a target a PCH built with different PIE
+        # flags, which GCC rejects ("created and used with different settings of -fpie") under
+        # -Werror. A packaging build does not need the PCH, so drop it instead of depending on
+        # launcher flags nobody controls from here.
+        tc.cache_variables["TESSERA_PRECOMPILE_STD_HEADERS"] = "OFF"
         tc.cache_variables["TESSERA_STATIC_RUNTIME"] = "ON"
         tc.cache_variables["TESSERA_INSTALL"] = "ON"
         tc.cache_variables["BUILD_SHARED_LIBS"] = "OFF"
