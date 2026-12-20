@@ -118,6 +118,11 @@ public:
     // a min-height container used to get. `mirror_width` is the one `run` used for RTL mirroring.
     void stretch_rows(float inner_height, float mirror_width);
 
+    // Grid lanes (ADR-143 section 7): the lane axis is `columns_` and its track sizing is the same
+    // `size_axis` the grid context uses. Items are measured once at their lane's width and placed
+    // in the shortest lane (ties: the earliest); there is no row axis and no settle loop.
+    void run_lanes(const ContentBox& content);
+
 private:
     void read_tracks();
     void read_areas();
@@ -126,7 +131,7 @@ private:
     void measure_items();
     void remeasure_heights_at_column_widths();
     void size_axis(Axis& axis, float container_size, bool definite, bool is_column,
-                   GridContentAlign content_align);
+                   GridContentAlign content_align, bool use_item_contributions = true);
     void position_items(float mirror_width);
     void expand_auto_repeat(Axis& axis, float container_size, bool definite);
     void collapse_empty_repeats(Axis& axis, bool is_column);
@@ -167,5 +172,10 @@ private:
 
 [[nodiscard]] ContextOutput compute_grid(LayoutTree& tree, LayoutNode& node,
                                          const ContextInput& input);
+
+// The grid lanes entry (ADR-143 slice 9): the same container box resolution as `compute_grid`,
+// with `run_lanes` for the content and the tallest lane end as the block size.
+[[nodiscard]] ContextOutput compute_grid_lanes(LayoutTree& tree, LayoutNode& node,
+                                               const ContextInput& input);
 
 } // namespace tessera::ui::layout::ctx::grid_detail

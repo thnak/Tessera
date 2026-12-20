@@ -10,6 +10,7 @@
 #include "context/context_engine_internal.hpp"
 #include "context/flex_internal.hpp"
 #include "context/grid_context.hpp"
+#include "context/grid_lanes_context.hpp"
 #include "context/layout_tree.hpp"
 #include "context/leaf_context.hpp"
 #include "context/style_math.hpp"
@@ -129,6 +130,7 @@ void ContextEngine::reset_tree() {
     tree_->set_context(ContextKind::Block, &compute_block);
     tree_->set_context(ContextKind::Flex, &flex_detail::compute_flex);
     tree_->set_context(ContextKind::Grid, &compute_grid);
+    tree_->set_context(ContextKind::GridLanes, &compute_grid_lanes);
     tree_->set_context(ContextKind::Table, &compute_table);
     tree_->set_context(ContextKind::Leaf, &compute_leaf);
     tree_->set_keep_fn(ContextKind::Block, &can_keep_clean_children);

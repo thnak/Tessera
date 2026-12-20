@@ -18,6 +18,7 @@ add_library(tessera_layout STATIC
     context/grid_auto_repeat.cpp
     context/grid_context.cpp
     context/grid_items.cpp
+    context/grid_lanes_context.cpp
     context/grid_placement.cpp
     context/grid_tracks.cpp
     context/layout_node_pool.cpp
@@ -198,6 +199,11 @@ if (TESSERA_BUILD_TESTS)
         INCLUDES ${PROJECT_SOURCE_DIR}/src/ui/layout ${PROJECT_SOURCE_DIR}/tests/unit)
     tessera_add_test_executable(layout_context_grid_tests TEST layout_context_grid
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/layout_context_grid_tests.cpp
+        LIBS tessera_style_assign tessera_layout
+        INCLUDES ${PROJECT_SOURCE_DIR}/src/ui/layout ${PROJECT_SOURCE_DIR}/tests/unit)
+    # Slice 9: the grid lanes context (display: grid-lanes) through the engine.
+    tessera_add_test_executable(grid_lanes_layout_tests TEST grid_lanes_layout
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/grid_lanes_layout_tests.cpp
         LIBS tessera_style_assign tessera_layout
         INCLUDES ${PROJECT_SOURCE_DIR}/src/ui/layout ${PROJECT_SOURCE_DIR}/tests/unit)
     # Slice 6: the table context through the engine, compared by node id with the corpus geometry.

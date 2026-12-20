@@ -236,7 +236,7 @@ float GridLayout::contribution(const Item& item, bool is_column, bool maximum) c
 }
 
 void GridLayout::size_axis(Axis& axis, float container_size, bool definite, bool is_column,
-                           GridContentAlign content_align) {
+                           GridContentAlign content_align, bool use_item_contributions) {
     const int count = std::max(axis.count, 1);
     const auto size = static_cast<std::size_t>(count);
     axis.base.assign(size, 0.0f);
@@ -281,16 +281,20 @@ void GridLayout::size_axis(Axis& axis, float container_size, bool definite, bool
     }
 
     const std::vector<float> unlimited(size, kInfinity);
-    for (const Item& item : items_) {
-        const int start = (is_column ? item.column_start : item.row_start) - 1;
-        const int span = is_column ? item.column_span : item.row_span;
-        if (start < 0 || start + span > count) {
-            continue;
+    // Grid lanes pass `false`: the lane widths come from the track list alone, so each item is
+    // measured once (after the widths are known) at its lane's width.
+    if (use_item_contributions) {
+        for (const Item& item : items_) {
+            const int start = (is_column ? item.column_start : item.row_start) - 1;
+            const int span = is_column ? item.column_span : item.row_span;
+            if (start < 0 || start + span > count) {
+                continue;
+            }
+            grow_tracks(axis.base, axis.content_based, unlimited, start, span,
+                        contribution(item, is_column, false));
+            grow_tracks(axis.growth_limit, axis.content_based, unlimited, start, span,
+                        contribution(item, is_column, true));
         }
-        grow_tracks(axis.base, axis.content_based, unlimited, start, span,
-                    contribution(item, is_column, false));
-        grow_tracks(axis.growth_limit, axis.content_based, unlimited, start, span,
-                    contribution(item, is_column, true));
     }
     for (int i = 0; i < count; ++i) {
         const auto index = static_cast<std::size_t>(i);
