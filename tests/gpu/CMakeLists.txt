@@ -58,6 +58,14 @@ if (TARGET tessera_rhi_d3d11)
     add_test(NAME d3d11_swapchain COMMAND d3d11_swapchain_tests)
     set_tests_properties(d3d11_swapchain PROPERTIES SKIP_REGULAR_EXPRESSION "d3d11_backend: skipped|d3d11_swapchain: skipped")
     add_test(NAME d3d11_backend COMMAND d3d11_backend_tests)
+    # The same programs on the WARP software adapter: the old-device path (ADR-150 item 2) runs on
+    # any Windows machine, GPU or not.
+    add_test(NAME d3d11_backend_warp COMMAND d3d11_backend_tests)
+    add_test(NAME d3d11_draw_warp COMMAND d3d11_draw_tests)
+    add_test(NAME d3d11_swapchain_warp COMMAND d3d11_swapchain_tests)
+    set_tests_properties(d3d11_backend_warp d3d11_draw_warp d3d11_swapchain_warp PROPERTIES
+        ENVIRONMENT "TESSERA_D3D11_ADAPTER=warp"
+        SKIP_REGULAR_EXPRESSION "d3d11_backend: skipped|d3d11_swapchain: skipped")
     set_tests_properties(d3d11_backend PROPERTIES SKIP_REGULAR_EXPRESSION "d3d11_backend: skipped")
 endif()
 

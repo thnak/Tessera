@@ -8,6 +8,7 @@
 #include "d3d11_targets.hpp"
 
 #include <cstdio>
+#include <cstdlib>
 #include <stdexcept>
 #include <string>
 
@@ -51,8 +52,50 @@ bool try_create(IDXGIAdapter1* adapter, D3D_DRIVER_TYPE type, bool validation, O
     return false;
 }
 
+std::string env_text(const char* name) {
+    char* value = nullptr;
+    std::size_t length = 0;
+    std::string text;
+    if (_dupenv_s(&value, &length, name) == 0 && value != nullptr) {
+        text = value;
+        std::free(value);
+    }
+    return text;
+}
+
+// Opens a device on the WARP software adapter, the fallback when no hardware qualifies (ADR-150).
+bool open_warp(bool validation, Opened& opened) {
+    if (!try_create(nullptr, D3D_DRIVER_TYPE_WARP, validation, opened)) {
+        return false;
+    }
+    opened.software = true;
+    ComPtr<IDXGIDevice> dxgi_device;
+    if (SUCCEEDED(opened.device.As(&dxgi_device))) {
+        ComPtr<IDXGIAdapter> base;
+        if (SUCCEEDED(dxgi_device->GetAdapter(&base))) {
+            base.As(&opened.adapter);
+        }
+    }
+    return true;
+}
+
+// TESSERA_D3D11_ADAPTER=warp forces the software adapter (to test the old-device path on a machine
+// with a GPU); a number selects the DXGI adapter at that index, like DeviceDesc::device_index.
 Opened open_device(const rhi::DeviceDesc& desc) {
     Opened opened;
+    int wanted = desc.device_index;
+    if (wanted < 0) {
+        const std::string text = env_text("TESSERA_D3D11_ADAPTER");
+        if (text == "warp") {
+            if (open_warp(desc.validation, opened)) {
+                return opened;
+            }
+            throw std::runtime_error("create_d3d11_device: the WARP adapter is unavailable");
+        }
+        if (!text.empty()) {
+            wanted = std::atoi(text.c_str());
+        }
+    }
     ComPtr<IDXGIFactory1> factory;
     check_hr(CreateDXGIFactory1(IID_PPV_ARGS(&factory)), "CreateDXGIFactory1");
     ComPtr<IDXGIFactory6> factory6;
@@ -66,16 +109,15 @@ Opened open_device(const rhi::DeviceDesc& desc) {
         return SUCCEEDED(factory->EnumAdapters1(index, &adapter));
     };
 
-    if (desc.device_index >= 0) {
+    if (wanted >= 0) {
         ComPtr<IDXGIAdapter1> adapter;
         // A named adapter is enumerated in DXGI order, like the D3D12 backend.
-        if (SUCCEEDED(factory->EnumAdapters1(static_cast<UINT>(desc.device_index), &adapter)) &&
+        if (SUCCEEDED(factory->EnumAdapters1(static_cast<UINT>(wanted), &adapter)) &&
             try_create(adapter.Get(), D3D_DRIVER_TYPE_UNKNOWN, desc.validation, opened)) {
             opened.adapter = adapter;
             return opened;
         }
-        throw std::runtime_error("create_d3d11_device: adapter " +
-                                 std::to_string(desc.device_index) +
+        throw std::runtime_error("create_d3d11_device: adapter " + std::to_string(wanted) +
                                  " cannot create a feature level 11_0 device");
     }
     for (UINT index = 0;; ++index) {
@@ -94,15 +136,7 @@ Opened open_device(const rhi::DeviceDesc& desc) {
         }
     }
     // No hardware adapter qualifies: WARP, the software rasterizer (ADR-150 item 2).
-    if (try_create(nullptr, D3D_DRIVER_TYPE_WARP, desc.validation, opened)) {
-        opened.software = true;
-        ComPtr<IDXGIDevice> dxgi_device;
-        if (SUCCEEDED(opened.device.As(&dxgi_device))) {
-            ComPtr<IDXGIAdapter> base;
-            if (SUCCEEDED(dxgi_device->GetAdapter(&base))) {
-                base.As(&opened.adapter);
-            }
-        }
+    if (open_warp(desc.validation, opened)) {
         return opened;
     }
     throw std::runtime_error(

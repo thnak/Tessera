@@ -47,7 +47,9 @@ cache blob (no pipeline state objects), so `load_pipeline_cache` keeps its defau
 
 Three ctest entries run on a hardware or WARP device: `d3d11_backend` (device, buffers, textures,
 targets, copies), `d3d11_draw` (the batched 2D pipeline; skips without DXBC) and
-`gpu_conformance_d3d11` (the shared suite, 12 checks, timestamps skipped).
+`gpu_conformance_d3d11` (the shared suite, 12 checks, timestamps skipped), plus `d3d11_swapchain` on a
+real window. Each has a `_warp` twin that sets `TESSERA_D3D11_ADAPTER=warp`, so the software
+old-device path runs on any Windows machine; a number in that variable picks a DXGI adapter.
 
 
 `tests/gpu/rhi/d3d11_backend_tests.cpp` (ctest `d3d11_backend`): device and capability flags,

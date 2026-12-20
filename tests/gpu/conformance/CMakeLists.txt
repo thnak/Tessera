@@ -89,6 +89,12 @@ add_test(NAME gpu_conformance_d3d11
         --summary "${CMAKE_CURRENT_BINARY_DIR}/conformance_d3d11.json")
 set_tests_properties(gpu_conformance_d3d11 PROPERTIES
     SKIP_REGULAR_EXPRESSION "gpu_conformance: skipped")
+add_test(NAME gpu_conformance_d3d11_warp
+    COMMAND gpu_conformance --backend d3d11
+        --summary "${CMAKE_CURRENT_BINARY_DIR}/conformance_d3d11_warp.json")
+set_tests_properties(gpu_conformance_d3d11_warp PROPERTIES
+    ENVIRONMENT "TESSERA_D3D11_ADAPTER=warp"
+    SKIP_REGULAR_EXPRESSION "gpu_conformance: skipped")
 
 # Summary determinism and shape: two null runs must serialize byte-identically.
 add_executable(conformance_summary_tests
