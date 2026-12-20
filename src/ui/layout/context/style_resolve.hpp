@@ -77,8 +77,8 @@ struct ContentsForwarding {
 // Resolves one node's style against `element_viewport` (the base viewport with this element's
 // `font-size` and nearest container units). `inherited` carries what a `display: contents` ancestor
 // chain declared; it fills only edges/factors this node does not declare itself.
-[[nodiscard]] ResolvedStyle resolve_style(const style::ComputedStyle& computed,
-                                          const LayoutViewport& element_viewport,
-                                          const ContentsForwarding& inherited = {});
+[[nodiscard]] ResolvedStyle
+resolve_style(const style::ComputedStyle& computed, const LayoutViewport& element_viewport,
+              const ContentsForwarding& inherited = ContentsForwarding{});
 
 } // namespace tessera::ui::layout::ctx

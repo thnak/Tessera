@@ -107,6 +107,17 @@ if (MSVC)
     endif()
 else()
     add_compile_options(-Wall -Wextra -Wpedantic)
+    # GCC 13.3 (the Ubuntu 24.04 Conan consume lane) has false positives the newer lanes never see:
+    # -Warray-bounds/-Wstringop-overflow/-Wstringop-overread reject an ordinary
+    # `std::string(...) + literal` chain's move construction and a `std::vector<bool>::reserve()`,
+    # and -Wmaybe-uninitialized reads an `std::optional<double>` payload through `std::isfinite` as
+    # unset. GCC 14 and 15 compile the same files cleanly (the dev/ci-clang lanes are
+    # warning-free), so the policy is unchanged there and the suppression is scoped to GCC 13
+    # exactly rather than weakening the warnings everywhere.
+    if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 14)
+        add_compile_options(-Wno-array-bounds -Wno-stringop-overflow -Wno-stringop-overread
+                            -Wno-maybe-uninitialized)
+    endif()
     if (TESSERA_WARNINGS_AS_ERRORS)
         add_compile_options(-Werror)
     endif()
