@@ -256,10 +256,13 @@ void test_malformed_hook_forms_are_rejected() {
     check(effect_const->analyzed.diagnostics.size() == 1 &&
               effect_const->analyzed.diagnostics[0].code == "TESSERA_REACT_HOOK_FORM",
           "the value of useEffect is not used");
+    // Issue #1524: the third argument of `useEffect` is the `onError` route, which only an async
+    // effect has, so a sync effect with one is an argument error (HOOK_ARG), not a form error: the
+    // call's statement shape is the accepted one, the extra argument is what does not fit.
     const auto extra_arg = analyze(component("  useEffect(() => { go(); }, [], 1);\n"));
     check(extra_arg->analyzed.diagnostics.size() == 1 &&
-              extra_arg->analyzed.diagnostics[0].code == "TESSERA_REACT_HOOK_FORM",
-          "useEffect takes at most two arguments");
+              extra_arg->analyzed.diagnostics[0].code == "TESSERA_REACT_HOOK_ARG",
+          "useEffect's third argument is an async effect's onError");
     const auto no_args = analyze(component("  useEffect();\n"));
     check(no_args->analyzed.diagnostics.size() == 1 &&
               no_args->analyzed.diagnostics[0].code == "TESSERA_REACT_HOOK_FORM",
