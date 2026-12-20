@@ -87,11 +87,18 @@ ignores a key it does not know only inside `cpp`; elsewhere an unknown key is
    entry (`builtin_services.hpp`); a manifest entry of the same name wins.
 1. **`useService<Name>()`** (rules of hooks, top level of the component body) resolves `Name` against
    `services[].name`. A name not in the manifest, a concrete class, a string or a variable is
-   `TESSERA_REACT_SERVICE_UNKNOWN` with the TSX location (ADR-050 section 3.1 item 2).
+   `TESSERA_REACT_SERVICE_UNKNOWN` with the TSX location (ADR-050 section 3.1 item 2). A name the
+   manifest does not list is the missing-provider case of issue #1559: the message names the hook, the
+   provider and the manifest (`` `useService<Settings>` provider `Settings` is missing from
+   `ui/services.json` ``), and the suggestion is the `{ "name": ..., "cpp": ..., "methods": ... }` entry
+   to add.
 2. **A call `svc.method(args)`** is checked against `methods[]`: an unknown method, a wrong argument count
    or an argument that does not convert to the declared IR type is a diagnostic naming the method and
    the manifest line. The call is accepted only in a handler or an effect (ADR-050 section 3.1 item 4);
-   in the render body it is `TESSERA_REACT_SERVICE_CALL_IN_RENDER`. An unknown method is `TESSERA_REACT_SERVICE_METHOD`; using the service value other than as a call receiver is `TESSERA_REACT_SERVICE_VALUE`.
+   in the render body it is `TESSERA_REACT_SERVICE_CALL_IN_RENDER`. An unknown method is `TESSERA_REACT_SERVICE_METHOD`; using the service value other than as a call receiver is `TESSERA_REACT_SERVICE_VALUE`. A
+   `useMutation(svc.method)` whose method the manifest does not list is the same missing-provider
+   error: the message names `useMutation`, `Service.method` and `ui/services.json`, and the suggestion is
+   the `methods` entry to add (issue #1559 step 3).
 3. **Lowering** adds one `ir::Component::services` entry per distinct service (`id`, `name`, `type`,
    `header`, `source`) and one call action per call. Codegen reads the IR only.
 4. **`services.d.ts`** is generated from the manifest: one `interface Name` per service with the listed

@@ -197,12 +197,40 @@ void test_diagnostics() {
           "TESSERA_REACT_SERVICE_CALL_IN_RENDER", "mutate while rendering");
 }
 
+// Issue #1559 step 3: `useMutation` names a service method, so a method the app manifest does not
+// list is a compile error that names the hook, the provider and the entry to add. A listed method
+// stays clean.
+void test_a_missing_provider_names_the_hook_and_the_entry() {
+    const services::ServicesManifest manifest = make_manifest();
+    const ServiceFile present("ui/Form.tsx",
+                              component("  const save = useMutation(api.saveItem);\n", "<View />"),
+                              &manifest);
+    check(!present.analyzed.has_errors(),
+          "a declared mutation provider is not an error: " + present.first_code());
+    const ServiceFile missing(
+        "ui/Form.tsx", component("  const save = useMutation(api.nope);\n", "<View />"), &manifest);
+    check(missing.first_code() == "TESSERA_REACT_SERVICE_METHOD",
+          "a missing mutation provider is TESSERA_REACT_SERVICE_METHOD: " + missing.first_code());
+    if (!missing.analyzed.diagnostics.empty()) {
+        const jsx::Diagnostic& diagnostic = missing.analyzed.diagnostics.front();
+        check(diagnostic.message.find("`useMutation` provider `Api.nope`") != std::string::npos,
+              "the diagnostic names the hook and the provider: " + diagnostic.message);
+        check(diagnostic.message.find("missing from `ui/services.json`") != std::string::npos,
+              "the diagnostic names the manifest: " + diagnostic.message);
+        check(diagnostic.suggestion.find("\"name\": \"nope\"") != std::string::npos,
+              "the suggestion is the method entry to add: " + diagnostic.suggestion);
+        check(diagnostic.suggestion.find("`methods` of `Api`") != std::string::npos,
+              "the suggestion names the service entry: " + diagnostic.suggestion);
+    }
+}
+
 } // namespace
 
 int main() {
     test_a_mutation_lowers();
     test_a_mutation_without_options_lowers();
     test_diagnostics();
+    test_a_missing_provider_names_the_hook_and_the_entry();
     if (failures == 0) {
         tessera::testing::out() << "lowering mutation tests passed\n";
     }

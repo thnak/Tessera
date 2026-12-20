@@ -36,13 +36,11 @@ constexpr std::string_view kRender = "TESSERA_REACT_SERVICE_CALL_IN_RENDER";
 constexpr std::string_view kValue = "TESSERA_REACT_SERVICE_VALUE";
 constexpr std::string_view kAsync = "TESSERA_REACT_SERVICE_ASYNC";
 
-// The names a manifest declares, for the "did you mean" note.
-std::string declared_names(const services::ServicesManifest& manifest) {
-    std::string names;
-    for (const services::ManifestService& service : manifest.services) {
-        names += (names.empty() ? "" : ", ") + service.name;
-    }
-    return names.empty() ? "none" : names;
+// The `ui/services.json` entry a `useService<T>()` author adds (issue #1559 step 3): the
+// diagnostic names the hook, the provider and the exact entry, so a missing provider is fixed at
+// the compiler like TESSERA_BEHAVIOR_TARGET_UNUSED, not discovered as a run-time no-op.
+std::string service_entry(const std::string& name) {
+    return "\"name\": \"" + name + "\", \"cpp\": { ... }, \"methods\": [ ... ]";
 }
 
 std::string method_names(const services::ManifestService& service) {
@@ -377,20 +375,27 @@ void check_services(Context& ctx) {
             continue;
         }
         if (ctx.services == nullptr) {
-            ctx.error(
-                kUnknown,
-                "`" + type.text +
-                    "` is not a service interface: this project has no "
-                    "`ui/services.json`",
-                statement.span,
-                "declare the interface in `ui/services.json` (docs/specs/services-manifest-v1.md)");
+            // Issue #1559 step 3: a provider the app manifest does not declare is a compile error
+            // that names the hook, the provider and the entry to add, like
+            // TESSERA_BEHAVIOR_TARGET_UNUSED names what is missing. The manifest is the app's
+            // `ui/services.json` (docs/specs/services-manifest-v1.md), the one place a provider is
+            // registered.
+            ctx.error(kUnknown,
+                      "`useService<" + type.text + ">` provider `" + type.text +
+                          "` is missing: this project has no `ui/services.json`",
+                      statement.span,
+                      "create `ui/services.json` with `{ \"version\": 1, \"services\": [ { " +
+                          service_entry(type.text) + " } ] }`");
             continue;
         }
         const services::ManifestService* decl = listed;
         if (decl == nullptr) {
             ctx.error(kUnknown,
-                      "`" + type.text + "` is not a service interface listed in `ui/services.json`",
-                      statement.span, "the manifest lists: " + declared_names(*ctx.services));
+                      "`useService<" + type.text + ">` provider `" + type.text +
+                          "` is missing from `ui/services.json`",
+                      statement.span,
+                      "add `{ " + service_entry(type.text) +
+                          " }` to `services` in `ui/services.json`");
             continue;
         }
         add_service_use(ctx, statement, index, type.text, decl);

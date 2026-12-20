@@ -263,6 +263,52 @@ void test_a_use_without_a_call_still_compiles() {
           "a declared requirement that is never called is not an error: " + file.first_code());
 }
 
+// Issue #1559 step 3: a provider the app manifest does not declare is a compile error that names
+// the hook, the provider and the entry to add, and a declared provider stays clean. The manifest
+// is the app's `ui/services.json` (docs/specs/services-manifest-v1.md), not a second list.
+void test_a_missing_provider_names_the_hook_and_the_entry() {
+    const services::ServicesManifest manifest = make_manifest();
+    {
+        const ServiceFile present("ui/Inbox.tsx",
+                                  component("  const nav = useService<Navigator>();\n", "<View />"),
+                                  &manifest);
+        check(!present.analyzed.has_errors(),
+              "a declared provider is not an error: " + present.first_code());
+    }
+    {
+        const ServiceFile missing("ui/Inbox.tsx",
+                                  component("  const nav = useService<Settings>();\n", "<View />"),
+                                  &manifest);
+        check(missing.first_code() == "TESSERA_REACT_SERVICE_UNKNOWN",
+              "a missing provider is TESSERA_REACT_SERVICE_UNKNOWN: " + missing.first_code());
+        if (!missing.analyzed.diagnostics.empty()) {
+            const jsx::Diagnostic& diagnostic = missing.analyzed.diagnostics.front();
+            check(diagnostic.message.find("`useService<Settings>`") != std::string::npos,
+                  "the diagnostic names the hook and the provider: " + diagnostic.message);
+            check(diagnostic.message.find("missing from `ui/services.json`") != std::string::npos,
+                  "the diagnostic names the manifest: " + diagnostic.message);
+            check(diagnostic.suggestion.find("\"name\": \"Settings\"") != std::string::npos,
+                  "the suggestion is the entry to add: " + diagnostic.suggestion);
+            check(diagnostic.suggestion.find("`services`") != std::string::npos,
+                  "the suggestion names the manifest array: " + diagnostic.suggestion);
+        }
+    }
+    {
+        const ServiceFile absent("ui/Inbox.tsx",
+                                 component("  const nav = useService<Settings>();\n", "<View />"),
+                                 nullptr);
+        check(absent.first_code() == "TESSERA_REACT_SERVICE_UNKNOWN",
+              "no manifest is the same missing-provider error: " + absent.first_code());
+        if (!absent.analyzed.diagnostics.empty()) {
+            const jsx::Diagnostic& diagnostic = absent.analyzed.diagnostics.front();
+            check(diagnostic.message.find("no `ui/services.json`") != std::string::npos,
+                  "the no-manifest case says the manifest is absent: " + diagnostic.message);
+            check(diagnostic.suggestion.find("create `ui/services.json`") != std::string::npos,
+                  "and how to create it: " + diagnostic.suggestion);
+        }
+    }
+}
+
 } // namespace
 
 int main() {
@@ -272,6 +318,7 @@ int main() {
     test_every_diagnostic_has_its_code();
     test_a_ternary_of_service_calls();
     test_a_use_without_a_call_still_compiles();
+    test_a_missing_provider_names_the_hook_and_the_entry();
     if (failures == 0) {
         tessera::testing::out() << "services frontend tests passed\n";
     }

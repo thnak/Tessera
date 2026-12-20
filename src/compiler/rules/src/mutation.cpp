@@ -176,9 +176,16 @@ void check_mutation_services(Context& ctx) {
         }
         const services::ManifestMethod* method = use->decl->find_method(info.method);
         if (method == nullptr) {
+            // Issue #1559 step 3: the provider of `useMutation` is the service method, so a method
+            // the app manifest does not list is a compile error naming the hook, the provider and
+            // the entry to add, not a mutation that silently does nothing.
             ctx.error(kMethod,
-                      "service `" + use->service + "` lists no method `" + info.method + "`",
-                      info.span, "the method is declared in `ui/services.json`");
+                      "`useMutation` provider `" + use->service + "." + info.method +
+                          "` is missing from `ui/services.json`",
+                      info.span,
+                      "add `{ \"name\": \"" + info.method +
+                          "\", \"params\": [ ... ], \"returns\": \"void\" }` to `methods` of `" +
+                          use->service + "` in `ui/services.json`");
             mutations.erase(mutations.begin() + static_cast<std::ptrdiff_t>(at));
             continue;
         }
