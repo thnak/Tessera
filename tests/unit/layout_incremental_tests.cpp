@@ -120,12 +120,17 @@ bool same_scene(const Node& a, const Node& b, int& mismatches) {
     const auto& y = b.bounds();
     if (a.id() != b.id() || x.x != y.x || x.y != y.y || x.width != y.width ||
         x.height != y.height || a.text_fits_box() != b.text_fits_box() ||
+        a.used_content_width() != b.used_content_width() ||
+        a.used_content_height() != b.used_content_height() ||
         a.children().size() != b.children().size()) {
         ++mismatches;
         tessera::testing::err() << "node " << a.id() << " differs: (" << x.x << "," << x.y << ","
                                 << x.width << "," << x.height << ") fit " << a.text_fits_box()
-                                << " vs (" << y.x << "," << y.y << "," << y.width << "," << y.height
-                                << ") fit " << b.text_fits_box() << "\n";
+                                << " content " << a.used_content_width() << "x"
+                                << a.used_content_height() << " vs (" << y.x << "," << y.y << ","
+                                << y.width << "," << y.height << ") fit " << b.text_fits_box()
+                                << " content " << b.used_content_width() << "x"
+                                << b.used_content_height() << "\n";
         return false;
     }
     for (std::size_t i = 0; i < a.children().size(); ++i) {

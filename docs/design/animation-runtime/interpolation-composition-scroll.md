@@ -88,7 +88,13 @@ the other px endpoint. The layout apply step stores the used content box on the 
 allocation and no second layout pass. Because the host runs layout before the style stage,
 `StyleBridge` reads the after-change used box from the node on the change frame and keeps the
 previous frame's box on its per-node snapshot for the before side; `TransitionEndpoints` carries the
-pair into `start_style_transitions`. The recorded readings:
+pair into `start_style_transitions`. The box itself moves on the opt-in path the engine already
+defines (element-transitions-v1 section 3.7): a node with `layout-animation: size | all` receives the
+sampled declaration through `LayoutMotion::shape_style`; elsewhere a CSS layout-property transition is
+still ignored and reported, as specified. When a transition starts in the style stage,
+`FramePipeline::refresh_layout_animation_samples` folds its zero-time sample into that overlay and the
+host lays out once more, so the opted-in node shows its from size on the first frame. The recorded
+readings:
 
 - The used value is the content box under `box-sizing: content-box` (the default) and the border box
   under `border-box`, matching what `width`/`height` mean.

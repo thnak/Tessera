@@ -37,6 +37,18 @@ std::size_t FramePipeline::observe_layout_motion(Node& root, paint::StyleProvide
     return result.started;
 }
 
+bool FramePipeline::refresh_layout_animation_samples(Node& root) {
+    if (!layout_motion_.enabled()) {
+        return false;
+    }
+    // `collect_css` rotates its previous map; calling it a second time in one frame replaces the
+    // tick's overlay with this (zero-time) one, which is exactly the same set of ids.
+    motion_ids_.clear();
+    layout_motion_.collect_css(current_animation_.samples, motion_ids_);
+    mark_layout_motion_ids(root);
+    return layout_motion_.shaping();
+}
+
 void FramePipeline::mark_layout_motion_ids(Node& root) {
     if (motion_ids_.empty()) {
         return;

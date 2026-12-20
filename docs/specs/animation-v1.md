@@ -107,7 +107,11 @@ tick(dt):
 
 - Use the simulation clock, never wall time; deterministic mode injects start time and dt.
 - Sampling happens before style/layout/paint; render may interpolate between ticks.
-- An animation that only changes transform/opacity does not mark layout dirty.
+- An animation that only changes transform/opacity does not mark layout dirty. A layout property
+  marks layout dirty only on a node that opts into `layout-animation: size | all` (or an exiting
+  presence node); a transition started on such a node in the style stage is laid out once more at
+  its zero-time sample so its first frame shows the from value (`refresh_layout_animation_samples`,
+  issue #1313).
 - Completion callbacks run on the UI thread at a tick boundary; no detached tasks (AGENTS.md Non-negotiables rule 12, [ADR-021](../../decisions/ADR-021-async-runtime.md) (async runtime)).
 - Hidden/occluded/minimized pauses animations by default; setting the runtime config key `pauseWhenOccluded=false` ([`runtime-config-v1.md`](runtime-config-v1.md)) allows them to continue.
 

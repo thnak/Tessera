@@ -150,17 +150,29 @@ public:
         return style_bridge_snapshot_;
     }
 
-    // Paints the transitions and animations `sync_style` just started at their first value. They
-    // start after this frame's tick, so without it the frame that applies a change paints the
-    // destination style and the next one jumps back to the start (a one-frame flash). Samples the
-    // new entries at zero elapsed time and marks their targets paint-dirty; a no-op when the last
-    // `sync_style` started nothing or interpolation is off. Call before `finish_frame`.
+    // Samples the transitions and animations `sync_style` just started at their first (zero-time)
+    // value. They start after this frame's tick, so without it the frame that applies a change
+    // paints the destination style and the next one jumps back to the start (a one-frame flash).
+    // With interpolation on it also captures paint samples and marks the targets dirt; with
+    // interpolation off it still resamples the retained result so a layout transition can be laid
+    // out at its from value (#1313, `refresh_layout_animation_samples`). A no-op when the last
+    // `sync_style` started nothing. Call before `finish_frame`.
     void sample_started_animations(Node& root);
 
     // Layout animation (element-transitions-v1.md section 3.7), once per frame after the natural
     // layout round: starts position slides and size tweens; `animate` false lands at once.
     std::size_t observe_layout_motion(Node& root, paint::StyleProvider& styles, bool animate,
                                       bool size_animate = true);
+    // Re-reads the layout-motion CSS overlay from the (zero-time) samples
+    // `sample_started_animations` just produced, so a CSS layout transition that started this frame
+    // is laid out at its from value instead of flashing the destination. Returns whether any node
+    // is overlaid, i.e. whether the caller owes another layout round. Only a node whose style opts
+    // into `layout-animation: size | all` (or an exiting presence node) is overlaid; every other
+    // started layout-property animation keeps being ignored and reported, as section 3.7 specifies.
+    [[nodiscard]] bool refresh_layout_animation_samples(Node& root);
+    // True when the most recent tick or zero-time sample animates a layout property, so a started
+    // transition may owe the layout-motion overlay a refresh (see above).
+    [[nodiscard]] bool animation_affects_layout() const;
     // Size tweens: step by `dt` marking their nodes dirty (true when any); mark every pinned node.
     bool advance_layout_motion(Node& root, double dt);
     void mark_layout_motion_nodes(Node& root);

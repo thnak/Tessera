@@ -196,7 +196,13 @@ paint::SceneStyleSyncResult FramePipeline::sync_style(Node& root, paint::StylePr
 }
 
 void FramePipeline::sample_started_animations(Node& root) {
-    if (!interpolate_ || style_bridge_snapshot_.ids.empty()) {
+    if (style_bridge_snapshot_.ids.empty()) {
+        return;
+    }
+    if (!interpolate_) {
+        // Paint interpolation is off, but the host still needs the started entries' zero-time
+        // samples so a layout transition can be laid out at its from size this frame (#1313).
+        animation::tick_animations_into(*animations_, *loop_, current_animation_, 0.0);
         return;
     }
     sample_zero_time(root);

@@ -99,6 +99,15 @@ void AppHost::Impl::restyle_and_layout(ui::frame::FrameTick& tick,
         ui::perf::bump(ui::perf::Counter::StyleMemoHit, compute.memo_hits);
     }
     pipeline->sample_started_animations(root);
+    // A layout transition that started in this style pass has only an unanimated layout so far:
+    // the frame's earlier pass used the tick before the change. Fold the zero-time sample into the
+    // layout-motion CSS overlay and lay out once more, so an opted-in node shows its from size
+    // instead of flashing the destination. Not opted in: `refresh` overlays nothing and no pass
+    // runs (element-transitions-v1 section 3.7).
+    if (!pipeline->style_bridge().ids.empty() && pipeline->animation_affects_layout() &&
+        pipeline->refresh_layout_animation_samples(root)) {
+        run_layout_pass(*provider, incremental);
+    }
     // The tracker holds `Node*` and a REBUILT selector tree can change the shape, so the containers
     // are re-registered from this style pass (issue #693 decision 2). A restyle in place keeps the
     // tracker's entries, so a container remembers the size it was last styled at.

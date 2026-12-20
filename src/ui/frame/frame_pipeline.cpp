@@ -244,6 +244,17 @@ FrameTick FramePipeline::tick_impl(Node& root, double dt, double alpha, bool int
     return result;
 }
 
+bool FramePipeline::animation_affects_layout() const {
+    for (const animation::AnimationSample& sample : current_animation_.samples) {
+        for (const style::Declaration& declaration : sample.declarations) {
+            if (animation::is_layout_property(declaration.property)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 InterpolationPaintView FramePipeline::interpolation_view() const {
     if (!interpolate_ || current_samples_.empty()) {
         return {};

@@ -134,6 +134,16 @@ void produce_scroll_content(Node& node) {
     node.set_content_size(width, height);
 }
 
+// The used content-box size (issue #1313): the border box, inset by the padding and border layout
+// applied. Transitions to/from intrinsic sizing keywords resolve against it; a negative result from
+// rounding clamps to 0. Both apply paths write it, so an incremental box update does not leave a
+// stale measurement behind.
+void write_used_content_size(Node& node, const LayoutBox& box) {
+    node.set_used_content_size(
+        std::max(0.0f, box.bounds.width - box.content_insets.left - box.content_insets.right),
+        std::max(0.0f, box.bounds.height - box.content_insets.top - box.content_insets.bottom));
+}
+
 void apply_node(Node& node, BoxIndex& boxes, float parent_x, float parent_y,
                 LayoutApplyResult& result, std::vector<const Node*>* resized,
                 bool ancestor_resized) {
@@ -154,12 +164,7 @@ void apply_node(Node& node, BoxIndex& boxes, float parent_x, float parent_y,
     }
     node.set_bounds(rhi::Rect{box->bounds.x - parent_x, box->bounds.y - parent_y, box->bounds.width,
                               box->bounds.height});
-    // The used content-box size (issue #1313): the border box just written, inset by the padding
-    // and border layout applied. Transitions to/from intrinsic sizing keywords resolve against it;
-    // a negative result from rounding clamps to 0.
-    node.set_used_content_size(
-        std::max(0.0f, box->bounds.width - box->content_insets.left - box->content_insets.right),
-        std::max(0.0f, box->bounds.height - box->content_insets.top - box->content_insets.bottom));
+    write_used_content_size(node, *box);
     // The text-fit fact is rewritten on every pass, `Unknown` included, so a node whose box no
     // longer proves a fit stops being cullable in the same frame (issue #490).
     node.set_text_fits_box(box->text_fit == TextFit::Fits);
@@ -243,6 +248,7 @@ void apply_changes_node(Node& node, ChangeWalk& walk, std::size_t index, float p
         }
         node.set_bounds(rhi::Rect{box.bounds.x - parent_x, box.bounds.y - parent_y,
                                   box.bounds.width, box.bounds.height});
+        write_used_content_size(node, box);
         node.set_text_fits_box(box.text_fit == TextFit::Fits);
         ++walk.applied.applied;
     } else if (walk.next < changed.size() && changed[walk.next] < index) {
