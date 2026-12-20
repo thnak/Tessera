@@ -3,6 +3,7 @@
 #pragma once
 
 #include "genui_compile.hpp"
+#include "genui_registry.hpp"
 #include "genui_types.hpp"
 #include "scene_build.hpp"
 #include "scene_layout.hpp"
@@ -181,6 +182,19 @@ public:
         return unit_sheet_;
     }
 
+    // ADR-140 section 4: the compiled-component boundary. One value struct per compiled component
+    // instance, produced once per update from the prop cells the scene build evaluated. `callbacks`
+    // in each struct names the caller's handler, which is how a compiled callback re-enters the
+    // evaluator. Empty when the unit instantiates no registered component.
+    [[nodiscard]] const std::vector<CompiledProps>& compiled_props() const noexcept {
+        return compiled_props_;
+    }
+    // The number of updates that converted their props. A `flush()` with no change does not
+    // convert, because it does not rebuild.
+    [[nodiscard]] std::size_t compiled_updates() const noexcept {
+        return compiled_updates_;
+    }
+
 private:
     struct CallContext;
     // One run of an async effect, suspended at an `await sleep`: the top-level action to resume at,
@@ -222,6 +236,9 @@ private:
     std::vector<cli::SceneBuildResult::SceneEventHandler> handlers_;
     std::size_t nodes_ = 0;
     std::size_t rebuilds_ = 0;
+    // The compiled-component boundary value structs of the last update (ADR-140 section 4).
+    std::vector<CompiledProps> compiled_props_;
+    std::size_t compiled_updates_ = 0;
     bool dirty_ = false;
     StageTimes times_;
     CallContext* active_call_ = nullptr;

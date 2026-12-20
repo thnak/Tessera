@@ -265,7 +265,9 @@ project walk), the cost is reported by the size check, and the owner's acceptanc
   components (sections 3.1, 3.2 — implemented; function values, JSX values and dynamic components reuse
   `TESSERA_JSX_SUBSET_FUNCTION_VALUE` as the compiled-tier diagnostic, while recursive components keep
   the compiled `TESSERA_IR_CYCLE` error and gain `recursive-component` in `dynamicFeatures`); #1798 standard library (section 3.3 — implemented; spec in `docs/specs/interpreter-stdlib-v1.md`, canonical Call names allowlisted, `stdlib` dynamic feature, tests `interpreter_stdlib_eval`/`interpreter_stdlib_host`/`interpreter_stdlib_tsx`); #1799 run-time CSS and
-  modules (section 3.4); #1800 compiled-component registry (section 4); #1801 trust profiles and
+  modules (section 3.4 — implemented); #1800 compiled-component registry (section 4 — implemented;
+  the generated registry is the untrusted allow list, the boundary converts props once per update
+  and callbacks re-enter the evaluator, `docs/design/genui-spike.md` section 10.2); #1801 trust profiles and
   the four hosts (sections 6, 7); #1802 evaluator benchmark and the bytecode threshold (section 5 —
   implemented, evidence in section 5.1).
 - `jsx-subset-v1.md`: a "tiers" section listing the dynamic features and the `TESSERA_TIER_DYNAMIC_*`

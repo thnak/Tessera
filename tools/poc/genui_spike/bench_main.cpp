@@ -290,7 +290,9 @@ int run_coverage() {
             verdict = "FAIL " + unit.error().code;
             detail = unit.error().detail;
         } else {
-            Instance instance(*unit, style, Instance::Options{});
+            Instance::Options instance_options;
+            instance_options.clock = steady_ns;
+            Instance instance(*unit, style, instance_options);
             if (auto failed = instance.build()) {
                 verdict = "FAIL " + failed->code;
                 detail = failed->detail;
@@ -347,6 +349,68 @@ int run_probe(const char* path) {
     return 0;
 }
 
+// The compiled-component registry versus the interpret-everything path (ADR-140 section 4, issue
+// #1800): the same `registry_dashboard` source compiled under both profiles. The registry profile
+// reads no package source; the trusted profile lowers the package TSX. Reported as medians, in
+// microseconds, with the package files each path parsed.
+int run_registry(int runs) {
+    const std::string source = fixture("registry_dashboard");
+    const auto style = package_style();
+    std::printf("compiled registry vs source lowering: registry_dashboard, median of %d runs\n",
+                runs);
+    std::printf("%-10s %9s %9s %9s %9s %7s %6s\n", "profile", "compile", "build", "layout", "total",
+                "files", "nodes");
+    double last_compile = 0.0;
+    for (const TrustProfile profile : {TrustProfile::Untrusted, TrustProfile::Trusted}) {
+        std::vector<std::uint64_t> compile_ns;
+        std::vector<std::uint64_t> build_ns;
+        std::vector<std::uint64_t> layout_ns;
+        std::vector<std::uint64_t> total_ns;
+        std::size_t files = 0;
+        std::size_t nodes = 0;
+        for (int run = 0; run < runs; ++run) {
+            CompileOptions options;
+            options.profile = profile;
+            options.clock = steady_ns;
+            auto unit = compile(source, repository_package(), options);
+            if (!unit) {
+                std::printf("%s: %s: %s\n",
+                            profile == TrustProfile::Untrusted ? "untrusted" : "trusted",
+                            unit.error().code.c_str(), unit.error().detail.c_str());
+                return 1;
+            }
+            Instance::Options instance_options;
+            instance_options.clock = steady_ns;
+            Instance instance(*unit, style, instance_options);
+            if (auto failed = instance.build()) {
+                std::printf("build: %s: %s\n", failed->code.c_str(), failed->detail.c_str());
+                return 1;
+            }
+            const std::uint64_t compile_time = (*unit)->times.compile_ns();
+            const std::uint64_t build_time = instance.times().build_ns;
+            const std::uint64_t layout_time = instance.times().layout_ns;
+            compile_ns.push_back(compile_time);
+            build_ns.push_back(build_time);
+            layout_ns.push_back(layout_time);
+            total_ns.push_back(compile_time + build_time + layout_time);
+            files = (*unit)->times.package_files;
+            nodes = instance.node_count();
+        }
+        const double compile_us = median_us(std::move(compile_ns));
+        std::printf("%-10s %9.1f %9.1f %9.1f %9.1f %7zu %6zu\n",
+                    profile == TrustProfile::Untrusted ? "registry" : "sources", compile_us,
+                    median_us(std::move(build_ns)), median_us(std::move(layout_ns)),
+                    median_us(std::move(total_ns)), static_cast<std::size_t>(files),
+                    static_cast<std::size_t>(nodes));
+        if (profile == TrustProfile::Trusted && last_compile > 0.0 && compile_us > 0.0) {
+            std::printf("source lowering costs %.2fx the registry compile (%.1f us -> %.1f us)\n",
+                        compile_us / last_compile, last_compile, compile_us);
+        }
+        last_compile = compile_us;
+    }
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -370,10 +434,13 @@ int main(int argc, char** argv) {
     if (mode == "coverage") {
         return run_coverage();
     }
+    if (mode == "registry") {
+        return run_registry(runs);
+    }
     if (mode == "probe" && argc > 2) {
         return run_probe(argv[2]);
     }
-    std::printf(
-        "usage: genui_spike_bench bench|cache|memory|package|coverage [runs] | probe FILE\n");
+    std::printf("usage: genui_spike_bench bench|cache|memory|package|coverage|registry [runs] | "
+                "probe FILE\n");
     return 2;
 }

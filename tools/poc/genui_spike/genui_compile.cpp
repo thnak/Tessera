@@ -6,6 +6,7 @@
 #include "tessera/compiler/ids/assign_identity.hpp"
 #include "tessera/compiler/jsx/hook_expansion.hpp"
 #include "tessera/compiler/jsx/parser.hpp"
+#include "tessera/compiler/lowering/library_components.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
 
@@ -122,16 +123,33 @@ private:
             return true;
         }
         if (policy.allow_package && is_package_specifier(item.source)) {
-            if (policy.components.empty()) {
-                return true;
+            if (!policy.components.empty()) {
+                for (const jsx::ImportName& name : item.names) {
+                    if (std::ranges::find(policy.components, std::string(name.name)) ==
+                        policy.components.end()) {
+                        fail(diag("GENUI_COMPONENT_DENIED", "policy",
+                                  "component `" + std::string(name.name) +
+                                      "` is not on the allow list"));
+                        return false;
+                    }
+                }
             }
-            for (const jsx::ImportName& name : item.names) {
-                if (std::ranges::find(policy.components, std::string(name.name)) ==
-                    policy.components.end()) {
-                    fail(diag("GENUI_COMPONENT_DENIED", "policy",
-                              "component `" + std::string(name.name) +
-                                  "` is not on the allow list"));
-                    return false;
+            // ADR-140 section 4/6: the build-generated registry is the untrusted profile's allow
+            // list. A component neither registered nor declared by the unit is a named error, never
+            // a fallback to lowering the package source.
+            if (options_.profile == TrustProfile::Untrusted) {
+                for (const jsx::ImportName& name : item.names) {
+                    if (name.type_only) {
+                        continue;
+                    }
+                    if (lowering::find_library_component(name.name) == nullptr) {
+                        fail(diag("GENUI_COMPONENT_UNREGISTERED", "policy",
+                                  "component `" + std::string(name.name) +
+                                      "` is not a compiled component of `" +
+                                      std::string(PackageSources::kName) +
+                                      "`; the untrusted profile allows only the registry"));
+                        return false;
+                    }
                 }
             }
             return true;
@@ -265,6 +283,12 @@ private:
         by_path_.emplace(path, raw);
         units_.push_back(std::move(unit));
         for (const Edge& edge : edges) {
+            // ADR-140 section 4: under the untrusted profile a package component comes from the
+            // build-generated registry, never from its TSX. Skipping the walk here is what keeps
+            // `times_.package_files` zero and the package sources out of the lowering input.
+            if (options_.profile == TrustProfile::Untrusted && is_package_specifier(edge.source)) {
+                continue;
+            }
             std::string key;
             if (is_relative(edge.source)) {
                 key = lowering::join_project_path(directory_of(path), edge.source);

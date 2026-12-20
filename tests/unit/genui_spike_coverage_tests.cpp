@@ -37,7 +37,12 @@ std::map<std::string, std::string> expected() {
 }
 
 std::string outcome_of(const gs::ComponentCase& probe) {
-    auto unit = gs::compile(probe.source, gs::repository_package(), {});
+    // The coverage question is "does the package source evaluate", so the trusted profile lowers
+    // the package files; the untrusted profile intentionally refuses a component that is not in
+    // the compiled registry (ADR-140 section 6).
+    gs::CompileOptions options;
+    options.profile = gs::TrustProfile::Trusted;
+    auto unit = gs::compile(probe.source, gs::repository_package(), options);
     if (!unit) {
         return "FAIL " + unit.error().code;
     }

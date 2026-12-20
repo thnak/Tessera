@@ -85,7 +85,7 @@
     "include/tessera/ui/style/computed/style_defaults.hpp": 1145,
     "include/tessera/ui/style/layout/touch_action.hpp": 1084,
     "include/tessera/ui/style/query/media_query.hpp": 913,
-    "include/tessera/ui/style/query/style_environment.hpp": 601,
+    "include/tessera/ui/style/query/style_environment.hpp": 602,
     "include/tessera/ui/style/selector/pseudo_state.hpp": 1127,
     "include/tessera/ui/style/selector/selector.hpp": 619,
     "include/tessera/ui/style/syntax/keyframes.hpp": 620,

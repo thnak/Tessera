@@ -247,6 +247,20 @@ std::optional<Diagnostic> Instance::build() {
     nodes_ = built.nodes;
     dirty_ = false;
     ++rebuilds_;
+    // ADR-140 section 4: convert the compiled components' props once, here, after the scene build
+    // evaluated them. This is the only conversion point; no frame path reads it again.
+    compiled_props_.clear();
+    for (const cli::SceneInstanceFrame& frame : frames_) {
+        if (frame.component == nullptr) {
+            continue;
+        }
+        const lowering::LibraryComponent* entry = ComponentRegistry::find(frame.component->name);
+        if (entry == nullptr || !ComponentRegistry::is_compiled(*frame.component)) {
+            continue;
+        }
+        compiled_props_.push_back(ComponentRegistry::bind(*entry, *frame.scope, frame.callbacks));
+    }
+    ++compiled_updates_;
     start_effects();
     return std::nullopt;
 }

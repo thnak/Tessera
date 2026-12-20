@@ -123,12 +123,14 @@ asset; the 81 stylesheets are 152 KB and a host with the library already ships t
 ## 5. tessera-ui coverage and package resolution (question 3)
 
 **Resolution.** The front end resolves a bare specifier through a `PackageRoot` (`lower_project`, ADR-014):
-`from "tessera-ui/Button"` becomes `packages/tessera-ui/Button`. The bundled library registry holds
-only `Field` and `Form` (pre-lowered IR compiled into the binary). The existing
-preview (`evaluate_project`, the Wasm module) passes **no** package roots, so a bare `tessera-ui` import
-produces an empty document there (a test pins it); only a relative import of staged package files
-works. The sandbox therefore does its own walk: import discovery over relative paths and the package
-prefix, demand driven (a file is parsed only when an import reaches it), and passes the root to the lowering.
+`from "tessera-ui/Button"` becomes `packages/tessera-ui/Button`. The bundled registry (ADR-140
+section 4) holds the linked components, keyed by name and package version, and now carries more than
+`Field` and `Form` (section 10.2). A bare `tessera-ui` import therefore resolves in the preview too;
+a project that stages the package files still lowers them through `lower_project`, and the sandbox's
+trusted profile does the same. In the **untrusted** profile the sandbox does not read a package
+source at all: its imports resolve from the registry. The sandbox's own walk still does import
+discovery over relative paths and the package prefix, demand driven (a file is parsed only when an
+import reaches it), and passes the root to the lowering.
 
 **Coverage.** For every one of the 159 files in `packages/tessera-ui` the test writes a minimal usage from
 the component's props type (required props only, callbacks as setters, children as a `Text`), then
@@ -396,6 +398,61 @@ Not in this slice: a per-unit CSS attachment for imported units (their CSS is no
 entry unit carries a stylesheet here), and the switch of the spike's compile path to the interpreted
 tier.
 
+### 10.2 The compiled-component registry (#1800)
+
+ADR-140 section 4, implemented on the spike's host path (`genui_spike_registry_tests`):
+
+- **The table is generated at build time.** `tessera_codegen --emit-library-cpp` lowers
+  `packages/tessera-ui/*.tsx` and writes `src/compiler/lowering/generated/library_components_generated.cpp`,
+  compiled into `tessera_library_components`. Each entry is the component name, its IR id, the
+  package and the **package version** read from `packages/tessera-ui/tessera-package.json`, a
+  **typed prop description** (name, IR type, optional) generated from the TSX props type, and the
+  **factory** that rebuilds the lowered declaration. The writer now emits the whole component model
+  (state, handlers and actions, effects, refs, animated values, behaviors, services, resources,
+  observables, mutations), not the props-and-nodes subset of the first writer, so stateful and
+  callback-bearing components such as `Button`, `Checkbox`, `Chip` and `Tab` are in the registry.
+  The linked set is the components the measured fixtures and the sample dashboards use: the 34
+  entries listed in `src/compiler/lowering/CMakeLists.txt`.
+- **It is the untrusted allow list.** Under `TrustProfile::Untrusted`, `genui_compile.cpp` checks
+  every package import against the registry before anything is parsed, and the import walk does not
+  visit the package file. `StageTimes::package_files`/`package_bytes` and both package stages stay
+  zero: no library source is parsed, analyzed or lowered. A component that is not registered is
+  `GENUI_COMPONENT_UNREGISTERED` with the name in the message; a host's `Policy::components` narrows
+  the registry further and a name outside it is `GENUI_COMPONENT_DENIED`. There is no fallback to
+  the package source. The trusted profile keeps the interpret-everything path and lowers the staged
+  sources.
+- **One value struct per update at the boundary.** `genui_registry.*` exposes the table as
+  `ComponentRegistry` and converts each compiled instance's evaluated prop cells into
+  `CompiledProps` (component, package, version, `CompiledPropValue` list, callback handler ids).
+  `Instance::build()` produces it once after the scene build; `compiled_updates()` counts the
+  conversions. The scene build already evaluates each prop expression once per update (it rebuilds
+  only when the scope is dirty), so the struct is a conversion of those values, not a second
+  evaluation: `flush()` with nothing dirty does not rebuild and nothing converts per frame.
+- **Scope of "compiled" here.** The factory rebuilds the component's **build-time lowered IR**, the
+  same representation `tessera_library_components` has always carried and the compiled tier
+  instantiates through the ordinary component path. Generating a C++ class and a type-erased
+  runtime for every library component is the compiled tier's own codegen path, not this slice; the
+  registry's contract (name + package version, typed props, factory) is what that path would also
+  serve, so a later generated-class factory can replace the IR factory without changing the host
+  boundary.
+- **Callbacks re-enter the evaluator.** A callback prop is not a value: the instance frame's
+  `callbacks` map (event name to the caller's handler id) is recorded in `CompiledProps`, and the
+  scene session already runs that caller handler in the caller's frame when the compiled component's
+  handler reaches `callProp`. The test clicks the compiled `Chip`, its `onToggle` re-enters the
+  evaluator, and the interpreted state cell changes.
+- **Benchmark** (`genui_spike_bench registry`, same `registry_dashboard` source under both
+  profiles; median of 200 runs, Linux x86-64, clang Release):
+
+  | profile | compile us | build us | layout us | total us | package files | nodes |
+  |---|---|---|---|---|---|---|
+  | registry (untrusted) | 434.9 | 116.6 | 471.2 | 1,023.3 | 0 | 44 |
+  | sources (trusted) | 1,551.0 | 116.1 | 557.2 | 2,226.7 | 11 | 44 |
+
+  Source lowering costs 3.57x the registry compile, and the built tree is the same (44 nodes):
+  the registry removes the package parse/analyze/lower work, not the glue the unit writes. The
+  build and layout costs are unchanged, as they must be, because both paths produce the same
+  scene.
+
 ## 11. Decisions the spike made (for the owner)
 
 - **Where the walk lives.** The sandbox has its own demand-driven import walk instead of extending
@@ -417,13 +474,15 @@ tier.
 cmake -S . -B build-rel -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build-rel --target genui_spike_bench genui_eval_bench genui_spike_tests \
   genui_spike_service_tests genui_spike_limits_tests genui_spike_gaps_tests \
-  genui_spike_coverage_tests genui_spike_effects_tests genui_spike_css_tests
+  genui_spike_coverage_tests genui_spike_effects_tests genui_spike_css_tests \
+  genui_spike_registry_tests
 ctest --test-dir build-rel -R genui_spike
 taskset -c 3 build-rel/tools/poc/genui_spike/genui_spike_bench bench 200   # per-stage medians
 taskset -c 3 build-rel/tools/poc/genui_spike/genui_spike_bench cache 200   # wake versus recompile
 build-rel/tools/poc/genui_spike/genui_spike_bench memory                   # heap bytes
 build-rel/tools/poc/genui_spike/genui_spike_bench package                  # whole package lowered
 build-rel/tools/poc/genui_spike/genui_spike_bench coverage                 # tessera-ui table
+taskset -c 3 build-rel/tools/poc/genui_spike/genui_spike_bench registry 200  # registry vs sources
 build-rel/tools/poc/genui_spike/genui_spike_bench gaps                     # gap table
 build-rel/tools/poc/genui_spike/genui_eval_bench 200                       # evaluator + allocation benchmark
 ```
