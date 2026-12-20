@@ -119,7 +119,7 @@ tessera_add_test_executable(jsx_bind_tests TEST jsx_bind
 
 tessera_add_test_executable(jsx_rules_tests TEST jsx_rules
     SOURCES jsx_rules_tests.cpp
-    LIBS tessera_jsx_frontend)
+    LIBS tessera_react_rules)
 
 tessera_add_test_executable(jsx_adversarial_tests TEST jsx_adversarial
     SOURCES jsx_adversarial_tests.cpp

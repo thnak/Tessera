@@ -111,6 +111,9 @@ void reclassify_interpreted_function_values(Context& ctx, const std::vector<jsx:
 // network.cpp: ADR-124 decision 13 (issue #1571 slice 0). A `fetch(...)` nothing chains or awaits
 // is `TESSERA_JSX_ASYNC_UNCONSUMED`.
 void check_network_consumed(Context& ctx);
+// network.cpp: ADR-124 decision 2. `Promise.resolve`/`Promise.reject` anywhere in a component
+// create a promise with no owner, so they are `TESSERA_JSX_SUBSET_ASYNC`.
+void check_async_rejected(Context& ctx);
 void check_effect_deps(Context& ctx); // effect_deps.cpp: exact dependency match
 // memo_deps.cpp: a memo/callback list is compared, not required to match exactly (issue #829).
 void check_memo_deps(Context& ctx);

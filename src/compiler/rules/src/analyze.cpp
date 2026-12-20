@@ -97,6 +97,7 @@ AnalyzedModule analyze_module(const jsx::Module& module, const jsx::SourceMap& m
         check_mutation_services(ctx);
         check_observable_services(ctx);
         check_network_consumed(ctx);
+        check_async_rejected(ctx);
         classify_arrows(ctx);
         check_async_tasks(ctx);
         check_service_calls(ctx);

@@ -14,11 +14,13 @@
 
 #include "arrows_effects.hpp"
 #include "async_join.hpp"
+#include "async_steps.hpp"
 #include "async_task.hpp"
 
 #include <algorithm>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -237,6 +239,11 @@ private:
             result.ok = false;
             return result;
         }
+        // ADR-124 decision 2: the step parameter has the previous step's declared type; `?.` on a
+        // non-optional one warns (it is never an error, so the chain still lowers).
+        if (!array_param && !argument.params.empty()) {
+            warn_optional_on_step(ctx_, argument, argument.params[0], value);
+        }
         if (!argument.arrow_block_body && argument.operands.size() == 1 && argument.operands[0]) {
             const services::ManifestMethod* next = service_method(ctx_, *argument.operands[0]);
             if (next != nullptr && next->async) {
@@ -258,6 +265,18 @@ private:
 
     void end_link(const Expr& argument, std::string_view name, std::size_t max_params,
                   jsx::Span span) {
+        // ADR-124 decision 2, `.finally` row: an `await` or a chain inside the finalizer is
+        // `TESSERA_JSX_SUBSET_ASYNC` (the finalizer is one segment of the run, not a new chain).
+        if (name == "finally" && argument.kind == ExprKind::Arrow &&
+            (argument.is_async || holds_chain_or_await(argument))) {
+            ctx_.error(kSubset,
+                       "an `await` or a chain inside a `.finally` callback is not supported: the "
+                       "finalizer is one segment of the run",
+                       span,
+                       "move the chain before the `.finally`, and keep the finalizer to "
+                       "setter and service calls");
+            return;
+        }
         if (argument.kind != ExprKind::Arrow || argument.params.size() > max_params ||
             argument.is_async || !statements_are_handler(ctx_, argument)) {
             ctx_.error(kChain,
@@ -288,11 +307,6 @@ private:
     std::size_t tuple_arity_ = 0;
 };
 
-bool bound_await(const Context& ctx, const Expr& s) {
-    return s.kind == ExprKind::Const && s.operands.size() == 1 && s.operands[0] &&
-           is_awaited_service_call(ctx, *s.operands[0]);
-}
-
 class AsyncBodyChecker {
 public:
     AsyncBodyChecker(Context& ctx, const Expr& arrow)
@@ -300,6 +314,7 @@ public:
           arrow_(arrow) {}
 
     std::size_t run() {
+        check_optional_reads(ctx_, arrow_);
         for (const jsx::ExprPtr& statement : arrow_.operands) {
             if (statement) {
                 visit(*statement, false);
@@ -328,6 +343,15 @@ private:
         if (statement.kind == ExprKind::Try) {
             const bool catches = statement.boolean;
             if (statement.operands.size() == 3) {
+                // ADR-124 decision 2, `try` row: a `try` with no `await` or chain inside has
+                // nothing to catch (a handler does not throw); the only error would be a rethrow.
+                if (!block_has_async_step(ctx_, *statement.operands[0])) {
+                    ctx_.error("TESSERA_JSX_SUBSET_STATEMENT",
+                               "a `try` with no `await` or chain inside has nothing to catch: a "
+                               "handler does not throw",
+                               statement.span, "remove the `try`, or `await` the call it guards");
+                    return;
+                }
                 for (const jsx::ExprPtr& inner : statement.operands[0]->operands) {
                     if (inner) {
                         visit(*inner, catches);
@@ -345,7 +369,7 @@ private:
             unhandled_ = unhandled_ || !in_try_catch;
             return;
         }
-        if (is_awaited_service_call(ctx_, statement) || bound_await(ctx_, statement)) {
+        if (is_awaited_service_call(ctx_, statement) || is_bound_await(ctx_, statement)) {
             ++steps_;
             unhandled_ = unhandled_ || !in_try_catch;
             if (statement.kind == ExprKind::Const) {
@@ -415,7 +439,7 @@ bool chain_statement(const Expr& expr) {
 bool is_async_handler_statement(const Context& ctx, const Expr& statement) {
     return handler_statement(ctx, statement) || chain_statement(statement) ||
            is_join_statement(statement) || is_await_sleep(ctx, statement) ||
-           is_awaited_service_call(ctx, statement) || bound_await(ctx, statement) ||
+           is_awaited_service_call(ctx, statement) || is_bound_await(ctx, statement) ||
            is_awaited_identifier_statement(statement) ||
            is_task_binding_statement(ctx, statement) || is_try_statement(ctx, statement);
 }
@@ -437,6 +461,16 @@ bool uses_async(const Expr& arrow) {
 }
 
 void check_async_handler(Context& ctx, const Expr& arrow) {
+    // ADR-124 decision 2, `setTimeout` row: a timer is owned by an effect (ADR-104 decision 1); a
+    // handler or a continuation that starts one has no effect to end it. Checked before the async
+    // gate so a sync handler gets the same code and the same help.
+    if (const jsx::Expr* timer = find_timer_call(ctx, arrow)) {
+        ctx.error(kSubset, "a timer started in a handler or continuation has no effect to end it",
+                  timer->span,
+                  "use `await sleep(ms)` inside a `useAsyncEffect`, or start the timer in a "
+                  "`useEffect` (ADR-104)");
+        return;
+    }
     if (!uses_async(arrow)) {
         return;
     }

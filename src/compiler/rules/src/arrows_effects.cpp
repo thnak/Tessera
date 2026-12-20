@@ -81,6 +81,23 @@ bool is_timer_start_call(const Context& ctx, const Expr& expr) {
            timer_option_shape(expr.operands[3].get()) == TimerOptionShape::Valid;
 }
 
+const Expr* find_timer_call(const Context& ctx, const Expr& expr) {
+    // The callee name test is deliberately looser than `is_timer_start_call`: a malformed timer in
+    // a handler is still a timer in a handler, and the handler rejection names the sanctioned
+    // spelling rather than the argument shape.
+    if (is_global_call(ctx, expr, "setTimeout", "setInterval")) {
+        return &expr;
+    }
+    const Expr* found = nullptr;
+    auto visit = [&](const Expr& child) {
+        if (found == nullptr) {
+            found = find_timer_call(ctx, child);
+        }
+    };
+    for_each_child(expr, visit);
+    return found;
+}
+
 // `clearTimeout(t)` / `clearInterval(t)` on a handle an earlier statement of the same effect
 // stored. The handle is never a value: it only names the call site.
 bool is_timer_clear_call(const Context& ctx, const Expr& expr,

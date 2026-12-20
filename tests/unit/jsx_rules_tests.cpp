@@ -3,6 +3,7 @@
 // Rules decided from syntax alone: list loops, array methods, `style`, spread
 // (docs/specs/jsx-subset-v1.md sections 10.2, 10.3, 10.5, 12).
 
+#include "analyzer_async_chain_cases.hpp"
 #include "jsx_test_util.hpp"
 
 #include <string>
@@ -132,5 +133,6 @@ int main() {
     test_style_rules();
     test_spread_rules();
     test_typed_native_handler_makes_valid_component();
+    async_chain_cases::run();
     return finish("jsx rules tests");
 }

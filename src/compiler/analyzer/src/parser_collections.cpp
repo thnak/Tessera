@@ -19,6 +19,16 @@ constexpr std::string_view kLoopShape =
 ExprPtr Parser::parse_for_of_statement() {
     const std::uint32_t begin = cur_.span.offset;
     advance(LexMode::Code); // past `for`
+    if (cur_.is_keyword("await")) {
+        // ADR-124 decision 2: `for await` is rejected; the table names it among the async forms
+        // that stay outside V1, so it keeps `TESSERA_JSX_SUBSET_ASYNC`, not a parse error.
+        fail("TESSERA_JSX_SUBSET_ASYNC",
+             "`for await` is not supported: a stream is an `Observable` owned by its subscription",
+             cur_.span,
+             "use `useObservable` (ADR-050), or loop over a fixed list with `for (const "
+             "x of list)`");
+        return nullptr;
+    }
     if (!expect_punct("(", LexMode::Code)) {
         return nullptr;
     }
@@ -67,6 +77,16 @@ ExprPtr Parser::parse_new_expression() {
     const std::uint32_t begin = cur_.span.offset;
     const Span new_span = cur_.span;
     advance(LexMode::Code); // past `new`
+    if (cur_.kind == TokenKind::Identifier && cur_.text == "Promise") {
+        // ADR-124 decision 2 and 9: `new Promise` creates a promise with no owner. The row names
+        // `TESSERA_JSX_SUBSET_ASYNC` specifically, not the generic `new` rejection.
+        fail("TESSERA_JSX_SUBSET_ASYNC",
+             "`new Promise` is not supported: a promise with no owner has no lifetime rule",
+             new_span,
+             "return a `Task<T>` from a `bind::` method, or call an async service method and "
+             "`await` it");
+        return nullptr;
+    }
     if (cur_.kind == TokenKind::Identifier && cur_.text == "WeakMap") {
         fail("TESSERA_JSX_TYPE_MAP", "`new WeakMap` has no map form", cur_.span,
              "use `Record<string, T>` or `new Map()` (ADR-111 item 4)");

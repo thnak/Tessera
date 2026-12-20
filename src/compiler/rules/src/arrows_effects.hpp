@@ -13,6 +13,10 @@ namespace tessera::compiler::rules::arrow_detail {
 [[nodiscard]] bool setter_only(const Context& ctx, const jsx::Expr& arrow);
 
 [[nodiscard]] bool is_timer_start_call(const Context& ctx, const jsx::Expr& expr);
+// The first `setTimeout`/`setInterval` call anywhere inside `expr` (a nested callback included),
+// or null. A timer is allowed in an effect body only (ADR-104 decision 1); a handler or a chain
+// continuation that holds one is `TESSERA_JSX_SUBSET_ASYNC` (ADR-124 decision 2).
+[[nodiscard]] const jsx::Expr* find_timer_call(const Context& ctx, const jsx::Expr& expr);
 [[nodiscard]] bool is_timer_clear_call(const Context& ctx, const jsx::Expr& expr,
                                        const std::vector<std::string>& handles);
 // Issue #1611: `tesseraClock(setter, ms)`, the clock intrinsic `useNow` rewrites to.

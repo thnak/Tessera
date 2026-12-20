@@ -51,6 +51,15 @@ ExprPtr Parser::parse_async_function_statement() {
         return nullptr;
     }
     advance(LexMode::Code); // past `function`
+    if (at_punct("*")) {
+        // ADR-124 decision 2 and 9: an async generator is a suspended frame with no owner, so it
+        // keeps `TESSERA_JSX_SUBSET_ASYNC` rather than the generic unexpected-token parse error.
+        fail("TESSERA_JSX_SUBSET_ASYNC",
+             "an async generator is not supported: a generator has no owning effect",
+             span_from(begin),
+             "use `useObservable` (ADR-050), or a `bind::` method for a native stream");
+        return nullptr;
+    }
     if (cur_.kind != TokenKind::Identifier) {
         fail_unexpected("a name for the async function");
         return nullptr;

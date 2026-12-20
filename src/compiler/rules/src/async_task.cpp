@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: MIT
 
-// Task<T> locals in async effects and handlers (issue #1524, ADR-104 decision 2). See
-// async_task.hpp.
+// Task<T> locals in async effects and handlers (issue #1524, ADR-104 decision 2) and the typed
+// step helpers of ADR-124 decision 2/3 (async_steps.hpp): the `try` step shape and the
+// optional-chaining nullability warning. See async_task.hpp.
 
+#include "arrows_effects.hpp"
+#include "async_join.hpp"
+#include "async_steps.hpp"
 #include "async_task.hpp"
 #include "expr_walk.hpp"
 
@@ -258,6 +262,154 @@ void check_async_tasks(Context& ctx) {
             continue;
         }
         TaskChecker(ctx).check_arrow(*info.arrow);
+    }
+}
+
+} // namespace tessera::compiler::rules
+
+namespace tessera::compiler::rules {
+namespace {
+
+using jsx::Expr;
+using jsx::ExprKind;
+
+bool is_void_type(const std::string& type) {
+    return type.empty() || type == "void";
+}
+
+bool is_optional_type(const std::string& type) {
+    return type.starts_with("optional<");
+}
+
+// The manifest method of `svc.method(...)` when it names a service binding, else null.
+const services::ManifestMethod* method_of(const Context& ctx, const Expr& call) {
+    if (!is_service_call(ctx, call) || call.operands.empty() || !call.operands[0] ||
+        call.operands[0]->operands.empty()) {
+        return nullptr;
+    }
+    const Expr& callee = *call.operands[0];
+    const Symbol* symbol = ctx.out.find(callee.operands[0]->text);
+    if (symbol == nullptr) {
+        return nullptr;
+    }
+    for (const ServiceUseInfo& use : ctx.out.service_uses) {
+        if (use.name == symbol->name && use.decl != nullptr) {
+            return use.decl->find_method(callee.text);
+        }
+    }
+    return nullptr;
+}
+
+// The first `?.` read of `base` anywhere inside `expr`, or null.
+const Expr* find_optional_member(const Expr& expr, std::string_view base) {
+    if (expr.kind == ExprKind::OptionalMember && !expr.operands.empty() && expr.operands[0] &&
+        expr.operands[0]->kind == ExprKind::Identifier && expr.operands[0]->text == base) {
+        return &expr;
+    }
+    const Expr* found = nullptr;
+    auto visit = [&](const Expr& child) {
+        if (found == nullptr) {
+            found = find_optional_member(child, base);
+        }
+    };
+    for_each_child(expr, visit);
+    return found;
+}
+
+struct AwaitedBinding {
+    std::string name;
+    std::string type;
+};
+
+void collect_awaited_bindings(const Context& ctx, const std::vector<jsx::ExprPtr>& statements,
+                              std::vector<AwaitedBinding>& out) {
+    for (const jsx::ExprPtr& statement : statements) {
+        if (!statement) {
+            continue;
+        }
+        if (statement->kind == ExprKind::Try && statement->operands.size() == 3) {
+            collect_awaited_bindings(ctx, statement->operands[0]->operands, out);
+            continue;
+        }
+        if (statement->kind != ExprKind::Const || statement->operands.size() != 1 ||
+            !statement->operands[0] || statement->text.empty()) {
+            continue;
+        }
+        const Expr& value = *statement->operands[0];
+        if (value.kind != ExprKind::Unary || value.text != "await" || value.operands.size() != 1 ||
+            !value.operands[0]) {
+            continue;
+        }
+        const services::ManifestMethod* method = method_of(ctx, *value.operands[0]);
+        if (method != nullptr && !is_void_type(method->returns)) {
+            out.push_back({statement->text, method->returns});
+        }
+    }
+}
+
+} // namespace
+
+bool is_bound_await(const Context& ctx, const Expr& expr) {
+    return expr.kind == ExprKind::Const && expr.operands.size() == 1 && expr.operands[0] &&
+           arrow_detail::is_awaited_service_call(ctx, *expr.operands[0]);
+}
+
+bool holds_chain_or_await(const Expr& expr) {
+    if (arrow_detail::chain_statement(expr) || arrow_detail::is_join_statement(expr)) {
+        return true;
+    }
+    if (expr.kind == ExprKind::Unary && expr.text == "await") {
+        return true;
+    }
+    bool found = false;
+    auto visit = [&](const Expr& child) { found = found || holds_chain_or_await(child); };
+    for_each_child(expr, visit);
+    return found;
+}
+
+bool block_has_async_step(const Context& ctx, const Expr& block) {
+    if (block.kind != ExprKind::Block) {
+        return false;
+    }
+    for (const jsx::ExprPtr& statement : block.operands) {
+        if (!statement) {
+            continue;
+        }
+        if (arrow_detail::chain_statement(*statement) ||
+            arrow_detail::is_join_statement(*statement) ||
+            arrow_detail::is_await_sleep(ctx, *statement) ||
+            arrow_detail::is_awaited_service_call(ctx, *statement) ||
+            is_bound_await(ctx, *statement) ||
+            arrow_detail::is_awaited_identifier_statement(*statement) ||
+            arrow_detail::is_task_binding_statement(ctx, *statement)) {
+            return true;
+        }
+        if (statement->kind == ExprKind::Try && statement->operands.size() == 3 &&
+            block_has_async_step(ctx, *statement->operands[0])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void warn_optional_on_step(Context& ctx, const jsx::Expr& callback, std::string_view name,
+                           const std::string& type) {
+    if (is_void_type(type) || is_optional_type(type)) {
+        return;
+    }
+    if (const Expr* access = find_optional_member(callback, name)) {
+        ctx.warning("TESSERA_JSX_ASYNC_TYPE",
+                    "`" + std::string(name) + "` is not optional (`" + type +
+                        "`): `?.` has no null case here",
+                    access->span, "use `.`, or make the step's result `optional<T>`");
+    }
+}
+
+void check_optional_reads(Context& ctx, const jsx::Expr& arrow) {
+    std::vector<AwaitedBinding> bindings;
+    collect_awaited_bindings(ctx, arrow.operands, bindings);
+    for (const AwaitedBinding& binding : bindings) {
+        warn_optional_on_step(ctx, arrow, binding.name, binding.type);
     }
 }
 

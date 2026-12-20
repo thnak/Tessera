@@ -127,6 +127,14 @@ void classify_declared_arrow(Context& ctx, const jsx::Statement& statement) {
         // ADR-140 section 3.1 (#1797): in the interpreted tier an arrow that is neither a native
         // handler nor an inline setter handler is a function value (a local helper or closure).
         add_arrow(ctx, arrow, ArrowRole::Other);
+    } else if (const jsx::Expr* timer = arrow_detail::find_timer_call(ctx, arrow)) {
+        // ADR-124 decision 2, `setTimeout` row: a sync handler that starts a timer is named as the
+        // timer form, not as a function value, because the sanctioned spelling is different.
+        ctx.error("TESSERA_JSX_SUBSET_ASYNC",
+                  "a timer started in a handler has no effect to end it", timer->span,
+                  "use `await sleep(ms)` inside a `useAsyncEffect`, or start the timer in a "
+                  "`useEffect` (ADR-104)");
+        add_arrow(ctx, arrow, ArrowRole::Other);
     } else {
         const std::string name = statement.names.empty() ? std::string() : statement.names[0];
         ctx.error(

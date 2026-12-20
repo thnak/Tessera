@@ -7,7 +7,12 @@
 // bare statement, an argument, a JSX child, a local nothing chains or awaits) is a fire-and-forget
 // request, the detached task the runtime forbids, and the lowering would drop it without a trace.
 // This is the check the genui sandbox used to run on its own (it now reads this diagnostic).
+//
+// The same pass rejects `Promise.resolve`/`Promise.reject` (decision 2): both create a promise
+// with no owner, just like a detached request.
 
+#include "arrows_effects.hpp"
+#include "expr_walk.hpp"
 #include "reporter.hpp"
 
 #include <set>
@@ -197,6 +202,66 @@ private:
 
 void check_network_consumed(Context& ctx) {
     Scan(ctx).run();
+}
+
+} // namespace tessera::compiler::rules
+
+namespace tessera::compiler::rules {
+namespace {
+
+using jsx::Expr;
+using jsx::ExprKind;
+
+bool is_promise_static_call(const Expr& expr) {
+    if (expr.kind != ExprKind::Call || expr.operands.empty() || !expr.operands[0]) {
+        return false;
+    }
+    const Expr& callee = *expr.operands[0];
+    return callee.kind == ExprKind::Member && callee.operands.size() == 1 && callee.operands[0] &&
+           callee.operands[0]->kind == ExprKind::Identifier &&
+           callee.operands[0]->text == "Promise" &&
+           (callee.text == "resolve" || callee.text == "reject");
+}
+
+void scan_promise_statics(Context& ctx, const Expr& expr) {
+    if (is_promise_static_call(expr)) {
+        ctx.error("TESSERA_JSX_SUBSET_ASYNC",
+                  "`Promise." + expr.operands[0]->text +
+                      "` creates a promise with no owner; a chain starts at an async service call",
+                  expr.span,
+                  "return a `Task<T>` from a `bind::` method, or call an async service method and "
+                  "`await` it");
+        return;
+    }
+    if (arrow_detail::chain_statement(expr)) {
+        // The base of a chain is the chain checker's to report (`TESSERA_JSX_SUBSET_ASYNC` at the
+        // chain); scanning the callbacks still finds a `Promise.resolve` inside one.
+        for (std::size_t i = 1; i < expr.operands.size(); ++i) {
+            if (expr.operands[i]) {
+                scan_promise_statics(ctx, *expr.operands[i]);
+            }
+        }
+        return;
+    }
+    auto visit = [&](const Expr& child) { scan_promise_statics(ctx, child); };
+    for_each_child(expr, visit);
+}
+
+} // namespace
+
+void check_async_rejected(Context& ctx) {
+    if (ctx.item.init) {
+        scan_promise_statics(ctx, *ctx.item.init);
+    }
+    for (const jsx::Statement& statement : ctx.item.body) {
+        if (statement.init) {
+            scan_promise_statics(ctx, *statement.init);
+        }
+    }
+    if (ctx.item.returned) {
+        auto visit = [&](const Expr& child) { scan_promise_statics(ctx, child); };
+        for_each_jsx_expr(*ctx.item.returned, visit);
+    }
 }
 
 } // namespace tessera::compiler::rules
