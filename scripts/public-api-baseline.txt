@@ -4310,6 +4310,9 @@ constant include/tessera/ui/behavior/window_event.hpp tessera::ui::behavior::kWi
 header include/tessera/ui/behavior/window_title.hpp
 class include/tessera/ui/behavior/window_title.hpp tessera::ui::behavior::WindowTitleSink
 
+header include/tessera/ui/boundary/async_effect_route.hpp
+class include/tessera/ui/boundary/async_effect_route.hpp tessera::ui::boundary::AsyncEffectFailureRoute
+
 header include/tessera/ui/boundary/boundary.hpp
 class include/tessera/ui/boundary/boundary.hpp tessera::ui::boundary::BoundaryTable
 class include/tessera/ui/boundary/boundary.hpp tessera::ui::boundary::RootHandler

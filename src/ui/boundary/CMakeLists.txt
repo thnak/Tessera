@@ -4,6 +4,7 @@
 # parallel slices never edit the root subdirectory list at the same time.
 
 add_library(tessera_boundary STATIC
+    async_effect_route.cpp
     boundary.cpp
     boundary_catch.cpp
     error.cpp

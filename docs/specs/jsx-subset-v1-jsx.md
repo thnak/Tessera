@@ -369,8 +369,9 @@ useEffect(() => {
   level or in a try body and is awaited once there (an outer binding may be awaited inside a try body), never read as
   a value, and never left unawaited; errors follow the same `try`/`catch`/`onError`/host route, and a task that returns
   no value cannot be bound with `const` (`TESSERA_JSX_SUBSET_ASYNC` or `TESSERA_JSX_ASYNC_TYPE`).
-- **Not yet** (ADR-104 follow-up): a compiled error-boundary root is not wired to the sink on its own; the app root
-  installs its boundary route through `AsyncEffectHost::set_failure_sink`.
+- **Boundary route.** `AsyncEffectFailureRoute` installs the host's failure sink over a `BoundaryTable`: an uncaught
+  async failure becomes an `Async` report (fallback, onError; a removed boundary is dropped with a diagnostic). A
+  compiled error-boundary root that registers the route itself is still pending.
 
 ### 12.3 Async handlers and promise chains (ADR-124)
 

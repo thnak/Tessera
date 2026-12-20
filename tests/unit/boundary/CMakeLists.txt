@@ -23,3 +23,9 @@ tessera_add_test_executable(boundary_guard_tests TEST boundary_guard
 tessera_add_test_executable(boundary_cancellation_tests TEST boundary_cancellation
     SOURCES boundary_cancellation_tests.cpp
     LIBS tessera_boundary)
+
+# Issue #1524: an uncaught `AsyncEffectHost` failure routed to the owning boundary. Links the app
+# framework too, because the test installs the route on the host's real failure sink.
+tessera_add_test_executable(boundary_async_effect_route_tests TEST boundary_async_effect_route
+    SOURCES async_effect_route_tests.cpp
+    LIBS tessera_boundary tessera_appfw_core)
