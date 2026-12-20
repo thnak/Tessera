@@ -51,6 +51,14 @@ header include/tessera/app/frame_guard.hpp
 class include/tessera/app/frame_guard.hpp tessera::app::BusyRetryBudget
 class include/tessera/app/frame_guard.hpp tessera::app::FrameFailureGuard
 
+header include/tessera/app/frame_layer_hook.hpp
+class include/tessera/app/frame_layer_hook.hpp tessera::rendering::rhi::CommandList
+class include/tessera/app/frame_layer_hook.hpp tessera::rendering::rhi::Device
+class include/tessera/app/frame_layer_hook.hpp tessera::rendering::rhi::RenderTarget
+struct include/tessera/app/frame_layer_hook.hpp tessera::app::FrameLayerContext
+struct include/tessera/app/frame_layer_hook.hpp tessera::app::FrameLayerHook
+enum include/tessera/app/frame_layer_hook.hpp tessera::app::FrameLayerUsage
+
 header include/tessera/app/frame_times.hpp
 class include/tessera/app/frame_times.hpp tessera::app::PresentRecorder
 struct include/tessera/app/frame_times.hpp tessera::app::FrameTimeSummary

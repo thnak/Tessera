@@ -389,13 +389,13 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
         return false;
     }
 
-    // Caret tick, between the pause guard and the frame decision: an inactive blink is skipped
-    // entirely and a flip marks the frame dirty (single-iteration twin of the call in run()).
+    // Caret tick before the frame decision; an inactive blink is skipped, a flip marks it dirty.
     tick_caret();
     tick_text_scale();
-    // Behavior versions of the same prompt wake (#1890): a deadline due now ticks the behaviors
-    // and marks the loop dirty so the render decision below sees the output change.
+    // Behavior versions of the same prompt wake (#1890): a due deadline ticks and marks it dirty.
     const bool behavior_ticked = service_behavior_deadline(caret_now_seconds());
+    // A hook's wants_frame request paints this iteration; mere registration never does (#1850).
+    const bool layer_requested = poll_layer_hooks();
 
     if (stats.frames == 0 || subtree_dirty(root)) {
         // Startup is a frame cause, exactly like run(): the scene has no dirty flags until the
@@ -405,7 +405,7 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
 
     const bool view_transition_due = view_transition != nullptr && view_transition->due();
     if (tick.device_blocked || tick.device_failed || tick.device_recovered ||
-        (!tick.should_render && !view_transition_due)) {
+        (!tick.should_render && !layer_requested && !view_transition_due)) {
         // Nothing to paint (run() owns recovery); a settled scene gets run()'s idle pool trim.
         trim_idle_offscreen(hal::steady_now_seconds());
         return false;

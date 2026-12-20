@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/app/frame_layer_hook.hpp"
 #include "tessera/app/frame_times.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/app/lifecycle_sink.hpp"
@@ -72,18 +73,13 @@ struct WindowOptions {
     std::uint32_t height = 620;
     bool visible = true;
     bool vsync = true;
-    // Present-rate cap for the driver: 0 = uncapped (the display/vsync is the practical limit).
-    // A non-zero cap makes the loop park on the pacer deadline instead of presenting early.
-    // Negative or non-finite values are rejected by the WindowHost constructor.
+    // Present-rate cap: 0 = uncapped (display/vsync is the practical limit). A non-zero cap makes
+    // the loop park on the pacer deadline instead of presenting early; invalid values are rejected.
     double max_fps = 0.0;
     // The display refresh, in Hz; 0 = unknown. A caller normally leaves this at 0: the host
-    // resolves it once from the platform (`hal::Platform::displays()` for the display named by
-    // `WindowMetrics::display`: the window's monitor on Windows, the active RandR CRTC on
-    // X11/Xvfb, unknown elsewhere) and an explicit non-zero
-    // value always wins over that query. It is the divisor base of the adaptive present cap
-    // (docs/design/performance.md section 6, step 3) and the ceiling that cap may never exceed;
-    // with 0 there is no divisor, so the adaptive cap stays at `max_fps` and the pacer keeps its
-    // documented deadline pacing (runtime-config-v1.md section 5.2).
+    // resolves it once from the platform (the window's monitor on Windows, the active RandR CRTC
+    // on X11/Xvfb) and an explicit non-zero value always wins. It is the divisor base and ceiling
+    // of the adaptive present cap (performance.md 6 step 3); with 0 the pacer keeps its pacing.
     double refresh_hz = 0.0;
     std::string font_path;
     std::vector<std::string> extra_font_paths; // more weights, picked per run by `font-weight`
@@ -346,6 +342,10 @@ public:
     // no input was dispatched. Null clears it; do so before `user` dies.
     using FrameTickHook = void (*)(void* user, double now_s);
     void set_frame_tick_hook(FrameTickHook hook, void* user = nullptr);
+
+    // Underlay/overlay RHI hooks (ADR-146 landing 4, #1850); see frame_layer_hook.hpp.
+    void set_underlay_hook(FrameLayerHook hook = {});
+    void set_overlay_hook(FrameLayerHook hook = {});
     // Behavior wake-deadline query (#1890): earliest absolute instant a behavior needs ticking, or
     // infinity; the driver joins it into idle parks and ticks the frame hook when due.
     using BehaviorDeadlineHook = double (*)(void* user);

@@ -40,7 +40,13 @@ void WindowHost::Impl::record_frame_paint_pass(detail::FrameGraphFrameState& sta
         load.load_op = rhi::LoadOp::Load;
         renderer()->begin_damaged(*state.commands, *state.paint_target, load, plan);
     } else {
-        renderer()->begin(*state.commands, *state.paint_target, state.desc);
+        // A registered underlay painted (and owns the clear of) the target before this pass, so the
+        // UI pass loads instead of clearing it away (ADR-146 landing 4, issue #1850).
+        rhi::RenderTargetDesc desc = state.desc;
+        if (state.underlay_pass.hook != nullptr) {
+            desc.load_op = rhi::LoadOp::Load;
+        }
+        renderer()->begin(*state.commands, *state.paint_target, desc);
     }
     const ui::scale::ContentScale transform = apply_frame_transform(*renderer(), state.adaptive);
     stats.content_scale_x = transform.x;

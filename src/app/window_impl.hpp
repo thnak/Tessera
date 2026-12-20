@@ -151,8 +151,7 @@ struct WindowHost::Impl {
     [[nodiscard]] bool paused() const noexcept {
         return paused_ || hidden_by_app_;
     }
-    // Folds one normalized platform event into the driver state. True means the window asked to
-    // close (the caller ends the run).
+    // Folds one platform event into the driver state; true means the window asked to close.
     bool handle_window_event(const hal::WindowEvent& event);
     // Drains queued input through the pump and marks the render dirty when the scene went dirty.
     void pump_input();
@@ -161,12 +160,13 @@ struct WindowHost::Impl {
     std::pair<WindowHost::FrameTickHook, void*> frame_tick_hook{};               // #1376
     std::pair<WindowHost::BehaviorDeadlineHook, void*> behavior_deadline_hook{}; // #1890
     detail::WindowNotices notices; // `useWindowEvent` (#1527)
+    // App RHI layer hooks (ADR-146 landing 4, #1850); `wants_frame` is polled per iteration.
+    FrameLayerHook underlay_hook{}, overlay_hook{};
+    bool poll_layer_hooks(); // requests a full repaint when a hook's wants_frame says so
 
-    // Recomputes `paused_` from the lifecycle flags and the latest metrics; a pause -> resume edge
-    // latches a full repaint so nothing on screen can be stale.
+    // Recomputes `paused_`; a pause -> resume edge latches a full repaint.
     void update_pause_state();
-    // Shows or hides the platform window and re-derives the pause from what the platform resolved
-    // (issue #181). A hidden window paints nothing; showing latches a full repaint.
+    // Shows/hides the window and re-derives the pause (#181); showing latches a full repaint.
     void set_visible(bool visible);
     [[nodiscard]] bool visible() const;
     // Honours JSX `autoFocus` (issue #226) once, after the first begin_frame() has laid the tree

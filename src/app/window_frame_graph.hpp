@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "frame_layer_pass.hpp"
 #include "tessera/diagnostics/trace.hpp"
 #include "tessera/rendering/frame_graph/compiled_frame_graph.hpp"
 #include "tessera/rendering/frame_graph/frame_graph.hpp"
@@ -28,6 +29,8 @@ namespace rhi = tessera::rendering::rhi;
 using FrameGraphPassContext = tessera::rendering::frame_graph::FrameGraphPassContext;
 
 inline constexpr std::size_t kFrameGraphMaxResources = 4;
+// paint + compose + underlay + overlay, with headroom for the next feature landing.
+inline constexpr std::size_t kFrameGraphMaxPasses = 6;
 inline constexpr std::size_t kFrameGraphMaxTransitions = 16;
 
 // Per-frame state shared by the planner in window_frame.cpp, the graph callbacks and the paint/
@@ -60,6 +63,10 @@ struct FrameGraphFrameState {
     double record_accum_ms = 0.0;
     diagnostics::TraceSpan* record_pre = nullptr;
     std::optional<diagnostics::TraceSpan>* record_post = nullptr;
+    // The underlay/overlay passes (ADR-146 landing 4, issue #1850); their hooks are null unless one
+    // is registered, and their target/partial/damage are bound before record().
+    FrameLayerPassState underlay_pass;
+    FrameLayerPassState overlay_pass;
 };
 
 class WindowFrameGraph {
