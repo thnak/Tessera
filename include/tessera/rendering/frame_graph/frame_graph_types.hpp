@@ -185,6 +185,10 @@ struct PassDesc {
     Queue queue = Queue::Graphics;
     std::string_view name;
     bool side_effect = false;
+    // True when the pass callback records its own RHI render pass/commands (e.g. the batched 2D
+    // renderer or a view-transition composer). The executor never wraps such a pass in a managed
+    // RenderPassGroup even when it is a Graphics pass with one color attachment.
+    bool self_managed = false;
     std::span<const ResourceAccess> reads{};
     std::span<const ResourceAccess> writes{};
     std::span<const PassId> depends_on{};
@@ -197,6 +201,7 @@ struct PassView {
     Queue queue = Queue::Graphics;
     std::string_view name;
     bool side_effect = false;
+    bool self_managed = false;
     std::span<const ResourceAccess> reads{};
     std::span<const ResourceAccess> writes{};
     std::span<const PassId> depends_on{};

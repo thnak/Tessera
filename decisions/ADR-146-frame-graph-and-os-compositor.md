@@ -6,7 +6,7 @@
 - Issues: #1854, #1840, #1850, #1835, #1836, #1302, #1848
 - Amends: ADR-003, ADR-018, ADR-020
 - Supersedes: ADR-083
-- Evidence: Accepted (owner, 2026-12-16, [#1854](https://github.com/thnak/Tessera/issues/1854)); the design is in [`../docs/design/gpu/frame-graph.md`](../docs/design/gpu/frame-graph.md). Landings 1 and 2 are on main: [`frame_graph_types.hpp`](../include/tessera/rendering/frame_graph/frame_graph_types.hpp), [`frame_graph.hpp`](../include/tessera/rendering/frame_graph/frame_graph.hpp), [`compiled_frame_graph.hpp`](../include/tessera/rendering/frame_graph/compiled_frame_graph.hpp), [`frame_graph_plan_cache.hpp`](../include/tessera/rendering/frame_graph/frame_graph_plan_cache.hpp), [`frame_graph_executor.hpp`](../include/tessera/rendering/frame_graph/frame_graph_executor.hpp), [`src/rendering/frame_graph/`](../src/rendering/frame_graph/frame_graph.cpp) (including `render_pass_grouping.cpp`), [`resource_state.hpp`](../include/tessera/rendering/rhi/resource_state.hpp), the `transition_resources` lowering in `src/rendering/*`, and tests `frame_graph_compile`, `frame_graph_order`, `frame_graph_record`, `frame_graph_resources`, `frame_graph_execute`, `frame_graph_grouping`, `frame_graph_vulkan`, `resource_state_null`, `resource_state_vulkan`; the window-path switch, feature nodes, OS compositor layers and measurements remain in landings 3-6.
+- Evidence: Accepted (owner, 2026-12-16, [#1854](https://github.com/thnak/Tessera/issues/1854)); the design is in [`../docs/design/gpu/frame-graph.md`](../docs/design/gpu/frame-graph.md). Landings 1 and 2 are on main: [`frame_graph_types.hpp`](../include/tessera/rendering/frame_graph/frame_graph_types.hpp), [`frame_graph.hpp`](../include/tessera/rendering/frame_graph/frame_graph.hpp), [`compiled_frame_graph.hpp`](../include/tessera/rendering/frame_graph/compiled_frame_graph.hpp), [`frame_graph_plan_cache.hpp`](../include/tessera/rendering/frame_graph/frame_graph_plan_cache.hpp), [`frame_graph_executor.hpp`](../include/tessera/rendering/frame_graph/frame_graph_executor.hpp), [`src/rendering/frame_graph/`](../src/rendering/frame_graph/frame_graph.cpp) (including `render_pass_grouping.cpp`), [`resource_state.hpp`](../include/tessera/rendering/rhi/resource_state.hpp), the `transition_resources` lowering in `src/rendering/*`, and tests `frame_graph_compile`, `frame_graph_order`, `frame_graph_record`, `frame_graph_resources`, `frame_graph_execute`, `frame_graph_grouping`, `frame_graph_vulkan`, `resource_state_null`, `resource_state_vulkan`; landing 3 (the window-path switch: [`window_frame_graph.hpp`](../src/app/window_frame_graph.hpp), [`window_frame_graph.cpp`](../src/app/window_frame_graph.cpp), [`window_frame_passes.cpp`](../src/app/window_frame_passes.cpp), the `self_managed` pass flag, and the removed `window_present_targets.cpp`/`window_paint_target.hpp`) is on main behind the parity gate; feature nodes, OS compositor layers and measurements remain in landings 4-6.
 - Related: [ADR-003](ADR-003-thin-rhi-and-batched-2d-renderer.md) (thin RHI stays thin; amended by
   section 9), [ADR-083](ADR-083-persistent-frame-target.md) (persistent frame target; superseded by
   section 3 and folded into a graph resource), [ADR-018](ADR-018-dirty-rendering-and-frame-pacing.md)
@@ -37,8 +37,9 @@
   transition derivation, transient lifetime/pool/aliasing planning, the RHI 1.31
   `ResourceState`/`transition_resources` seam with null/Vulkan/D3D12/WebGPU/Metal lowering and
   conformance tests, and executor-side transition recording with resource bindings and
-  render-pass grouping) have landed; section 8's remaining landings 3-6 are next. ADR-083's decision
-  is folded in and superseded.
+  render-pass grouping) and landing 3 (the window frame built as a graph configuration with paint and
+  compose passes, its hand-written paint-target planner deleted) have landed; section 8's remaining
+  landings 4-6 are next. ADR-083's decision is folded in and superseded.
 
 ## Context
 

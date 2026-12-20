@@ -244,9 +244,10 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         # is on.
         window_overlay.cpp
         window_overlay.hpp
-        # The frame's paint-target decision (adaptive render scale, glass, 4x MSAA presentation),
-        # split out of window.cpp for its size budget.
-        window_present_targets.cpp
+        # The frame path as a frame-graph configuration (ADR-146 landing 3): configuration planner,
+        # paint/compose pass bodies and the graph execution seam.
+        window_frame_graph.cpp
+        window_frame_passes.cpp
         window_recovery.cpp
         # The SVG stack the group paints vector nodes through: document and texture caches plus the
         # GPU path rasterizer (ADR-071), built with the other per-device caches.
@@ -289,6 +290,8 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         tessera_text
         tessera_text_edit
         tessera_text_render
+        # ADR-146 landing 3: the window frame's graph configuration and transition planning.
+        tessera_frame_graph
         # The view-transition host (issue #1810): controller/compositor glue and the frame plan.
         tessera_view_transition_host)
     # Network images (#1300): the device's lazy `NetImageHost` and the platform transport.

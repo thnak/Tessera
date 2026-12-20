@@ -15,7 +15,7 @@ void CompiledFrameGraph::derive_render_passes() noexcept {
     for (std::size_t index = 0; index < passes_.size(); ++index) {
         CompiledPass& pass = passes_[index];
         pass.render_pass = kInvalidFrameGraphIndex;
-        if (pass.kind != PassKind::Graphics) {
+        if (pass.kind != PassKind::Graphics || pass.self_managed) {
             continue;
         }
         ResourceId attachment{};

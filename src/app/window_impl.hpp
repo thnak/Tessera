@@ -33,11 +33,11 @@
 #include "tessera/ui/text/caret_blink.hpp"
 #include "tessera/ui/text/text_input_runtime.hpp"
 #include "window_config.hpp"
+#include "window_frame_graph.hpp"
 #include "window_impl_constants.hpp"
 #include "window_internal.hpp"
 #include "window_notices.hpp"
 #include "window_overlay.hpp"
-#include "window_paint_target.hpp"
 #include "window_run_state.hpp"
 #include "window_text_input_rect.hpp"
 #include "window_text_input_surrounding.hpp"
@@ -220,11 +220,16 @@ struct WindowHost::Impl {
     [[nodiscard]] bool ensure_scaled_target(std::size_t frame_slot, rhi::Extent2D extent,
                                             std::uint32_t sample_count = 1);
 
-    // The target this frame paints into: see window_paint_target.hpp for the decision it records.
-    [[nodiscard]] std::optional<detail::PaintTarget>
-    prepare_paint_target(std::size_t frame_slot, const rhi::Extent2D& presented,
-                         const ui::scale::AdaptiveTargetExtent& adaptive, bool partial_candidate,
-                         bool view_transition_compose = false);
+    // The frame's graph configuration (window_frame_graph.cpp) and its two pass bodies
+    // (window_frame_passes.cpp).
+    bool prepare_frame_graph(std::size_t frame_slot, const rhi::Extent2D& presented,
+                             const ui::scale::AdaptiveTargetExtent& adaptive,
+                             bool partial_candidate, bool view_transition_compose,
+                             bool full_repaint, detail::FrameGraphFrameState& state);
+    void record_frame_paint_pass(detail::FrameGraphFrameState& state);
+    void record_frame_compose_pass(detail::FrameGraphFrameState& state);
+    static void frame_graph_paint_entry(void* user, const detail::FrameGraphPassContext& context);
+    static void frame_graph_compose_entry(void* user, const detail::FrameGraphPassContext& context);
 
     // --- GPU frame-time signal (docs/design/performance.md section 6.1) ----------------------
     // The device probe's answer, the pending interval of a completed submission and the selection
@@ -393,7 +398,8 @@ struct WindowHost::Impl {
     // Adaptive render-scale targets (performance.md 6.1): allocated only while the controller is
     // below full quality, at the decided extent; the slot gate (kFramesInFlight) proves one free.
     detail::ScaledTargets scaled_targets;
-    detail::FrameTarget frame_target; // runtime.frameTarget (ADR-083): see frame_target.hpp
+    detail::FrameTarget frame_target;     // runtime.frameTarget (ADR-083): see frame_target.hpp
+    detail::WindowFrameGraph frame_graph; // ADR-146 landing 3 frame-graph configuration
     // True when the platform window presents a translucent client area (glass-v1.md section 6), so
     // every frame clears to transparent black instead of the app window background.
     bool translucent_presentation = false;

@@ -10,8 +10,10 @@ recording plus render-pass grouping) are implemented in `include/tessera/renderi
 `src/rendering/frame_graph/`, `include/tessera/rendering/rhi/resource_state.hpp` and the backends,
 covered by the `frame_graph_compile`, `frame_graph_order`, `frame_graph_record`,
 `frame_graph_resources`, `frame_graph_execute`, `frame_graph_grouping`, `frame_graph_vulkan`,
-`resource_state_null` and `resource_state_vulkan` tests; the window-path switch and landings 3-6
-remain.
+`resource_state_null` and `resource_state_vulkan` tests. Landing 3 (the window-path switch: the
+window frame built as a graph configuration with paint and compose passes, and the hand-written
+paint-target planner deleted) has landed too, with the parity-gate window tests unchanged; feature
+nodes, OS compositor layers and measurements remain in landings 4-6.
 Related: [`rhi.md`](rhi.md), [`frames.md`](frames.md),
 [`offscreen-layers.md`](offscreen-layers.md), [`../window-resize.md`](../window-resize.md),
 [`../dirty-rendering.md`](../dirty-rendering.md), ADR-003, ADR-083 (superseded), ADR-142.
@@ -41,9 +43,11 @@ state transitions and pass declarations and lowers them.
 
 ## 2. Why the four hand-written paths cannot grow
 
-Today `WindowHost::Impl::prepare_paint_target` (`src/app/window_present_targets.cpp`) picks one of
-four painting targets, and `WindowHost::Impl::render_and_present` (`src/app/window_frame.cpp`) has
-one branch per target plus the persistent frame target of ADR-083 and view-transition composition:
+Before landing 3, `WindowHost::Impl::prepare_paint_target` (`src/app/window_present_targets.cpp`)
+picked one of four painting targets, and `WindowHost::Impl::render_and_present`
+(`src/app/window_frame.cpp`) had one branch per target plus the persistent frame target of ADR-083
+and view-transition composition. Landing 3 replaced both with the graph configuration in
+`src/app/window_frame_graph.cpp`/`window_frame_passes.cpp`; the branches below are what it encoded:
 
 - direct: `Batched2D` pass into the acquired swapchain image, present;
 - adaptive scale: per-slot offscreen target at `renderScale`, linear `blit_target` into the image;
@@ -291,7 +295,7 @@ rules and the `NativeHost` decision (#1848); UI layout never moves into the OS c
 ## 9. Consequences and alternatives
 
 Expected gains: one frame path instead of four; previously excluded combinations work; new features
-declare passes instead of branching `prepare_paint_target`; per-pass timings and graph diagnostics
+declare passes instead of branching the window frame; per-pass timings and graph diagnostics
 come for free; the persistent frame target and retention rules live in one model.
 
 Costs: compile must be cached and allocation-free; barriers/aliasing correctness moves above the
