@@ -80,10 +80,10 @@ pointer per `ContextKind` (`set_context`), the dispatcher indexes it with the no
 and calls it: no virtual call, no RTTI, no allocation per call, no state in the context. The
 abstract `LayoutContext` class of the ADR sketch is the contract those functions implement; making
 it a class would add a vtable load per node for nothing, which section 3.1 of the ADR rules out.
-A kind without a registered function answers a zero output. Slices 3 to 6 register `Flex`, `Leaf`,
-`Block`, `Grid` and `Table`; `GridLanes` waits for slice 9 (a hidden node is handled by the
-dispatcher before any context runs). `ContextEngine::reset_tree` is the one place that registers
-them, so the swap in slice 7 reuses it.
+A kind without a registered function answers a zero output. Slices 3 to 9 register `Flex`, `Leaf`,
+`Block`, `Grid`, `GridLanes` and `Table` (a hidden node is handled by the dispatcher before any
+context runs). `ContextEngine::reset_tree` is the one place that registers them, so the swap in
+slice 7 reuses it.
 
 ### 2.2 The keep table
 
@@ -421,6 +421,17 @@ in emission order, and the table node's own box is excluded for the three captio
 caption, row, cell, group and structural box matches. Where the swap publishes boxes it must keep
 the wrapper-box rule of [`table-layout.md`](table-layout.md) section 5.
 
+### 8.4 The grid lanes context
+
+`compute_grid_lanes` (ADR-143 section 7; [`grid-lanes-v1.md`](../specs/grid-lanes-v1.md)) is the
+fourth context and needs no new mechanism. The lane axis is `grid-template-columns`, sized by the
+same `size_axis` with item contributions off, so `repeat(auto-fill/auto-fit, ...)` and `column-gap`
+come from the grid code. Items are sorted by `order` then source order, each measured once through
+`compute_child_layout` with a known width equal to its lane, and placed in the shortest lane (ties:
+earliest); the block size is the tallest lane end, with no row axis and no settle loop. Absolute
+children stay out of flow through the dispatcher. Spanning above one lane, subgrid and dense packing
+are out of scope; an auto-fit collapse re-sizes the lane axis once.
+
 ## 9. The leaf context
 
 `compute_leaf` reproduces `measureNodeWithMeasureFunc`: a text leaf or a `field-sizing: content`
@@ -464,36 +475,29 @@ the fixture font or the stub measurer).
 | 6 (done) | `TableContext` (section 8.3): `table_*.cpp` ported onto the dispatcher, cells and captions through `compute_child_layout` with the old fill rule, the structure/`colspan`/`rowspan`/border arithmetic kept, and `anonymous_table` still a pre-pass. `TableEngine` and `GridItemLayouter` stayed for the old engine until the swap |
 | 7 (done) | `LayoutEngine` runs the dispatcher on the tree root; the old engine adapters (`layout_cold`, `layout_measure`, the retained tree, the old engine grid and table engines) are deleted and `layout_subtree` is a scoped run; counters and pool policy; `apply_layout` reads `NodeLayout`; the table wrapper box's emission rule (section 12); the incremental result splices boxes across an insert, a remove or a reorder |
 | 8 (done) | The vendored fork, its oracle target, the old-engine internals tests and the probe that linked them are removed from the build; `layout.md` describes this layer; the dependency and notice entries and the ADR-096 supersession are recorded |
+| 9 (done) | `GridLanesContext` (section 8.4): `display: grid-lanes` as its own value and kind, the lane axis shared with `GridContext`'s track sizing, one measure per item, shortest-lane placement, the `grid_lanes` corpus group and snapshot |
 
 ## 12. Old-engine errata we keep
 
-The contexts reproduce the old engine's boxes byte for byte, so every old-engine behavior the corpus pins
-is kept rather than "corrected". Slice 3 recorded no case where the snapshot differs from CSS in a
-way worth calling out; the arithmetic the old engine quirk visible in the code is that `margin_for_axis` sums
-physical left+right (or top+bottom) without a direction flip, which the later slices preserve
-unless a corpus case proves otherwise. Slice 4 added one errata: the old engine's measure cache can answer a
-call at an exact width with a measurement made at a looser width, and the committed font corpus
-records the result. Measuring the same text again at exactly the width a previous measurement
-returned can wrap one line further (the wrap's fit test and its width update associate the gap and
-the unit differently, `(current + gap) + width` vs `current + (gap + width)`, a one-ulp difference
-at the boundary). The leaf context therefore reproduces the old engine's `canUseCachedMeasurement` rule
-(section 4); the wrap arithmetic itself is left unchanged, because changing it would deviate from
-the recorded snapshots (`text_letter_and_word_spacing_font` and `text_max_width_wraps_font` pull in
-opposite directions at the boundary).
+The contexts reproduce the old engine's boxes byte for byte, so a behavior the corpus pins is kept
+rather than "corrected": `margin_for_axis` sums left+right (or top+bottom) without a direction
+flip. Slice 4 added one errata: the measure cache answers an exact-width call with a measurement
+made at a looser width, and measuring the same text again at exactly a returned width can wrap one
+line further (the fit test and width update associate the gap differently, a one-ulp boundary). The
+leaf context reproduces `canUseCachedMeasurement` (section 4); the wrap arithmetic is unchanged
+because `text_letter_and_word_spacing_font` and `text_max_width_wraps_font` pin opposite sides of
+that boundary.
 
 | Behavior | the old engine result kept | Corpus case |
 |---|---|---|
 | A measure at an exact width equal to the last measured width reuses that measurement, so "spaced word gaps" at `word-spacing: 6px` stays one line | one line | `text_letter_and_word_spacing_font` |
 | The text-fit fact re-measures at the box width and can report an overflow the layout's own wrap did not produce | `fit=O` on a box whose lines fit it by the layout measurement | `text_max_width_wraps_font` |
 
-Slice 5 keeps no grid errata: `nested_grid_content_track_D1` passes unchanged because both the old
-measured-leaf rule and the new intrinsic rule give the nested grid 80px there. Delta D2 does change
-a corpus box: the committed `absolute_child_D2` case records the old rule (the absolute child takes
-a cell at `(0, 50)` and its insets shift it to `(5, 57)`, while the following item keeps cell two).
-The grid context implements the ADR's intended rule (the child is out of flow at `(5, 7)` and the
-next item takes its cell), so the parity gate excludes that case from the context comparison
-(`--skip absolute_child_D2`) rather than re-baselining the shared snapshot. ADR-143 section 6.3
-requires the owner to approve the delta; `layout_context_grid` asserts the new behavior meanwhile.
+Slice 5 keeps no grid errata: `nested_grid_content_track_D1` passes unchanged (both rules give the
+nested grid 80px). Delta D2 changes one corpus box: `absolute_child_D2` records the old cell
+occupation, while the grid context makes the child out of flow and lets the next item take its
+cell. The parity gate excludes it (`--skip absolute_child_D2`) until the owner approves D2;
+`layout_context_grid` asserts the new rule meanwhile.
 
 Slice 6 keeps no table errata either: the fill rule (an available axis is the exact border box and
 an authored point size on the other axis is border-box), the collapsed-border overlap arithmetic
@@ -505,18 +509,14 @@ box walk is the old order (a table's captions, groups, rows, cells and structura
 order). The `table` snapshot therefore passes in emission order with the table node's own box
 included, and no snapshot changed.
 
-Slice 7 records one corpus delta as the owner's D4: `contents_in_block_and_grid` nests a
-`display: contents` host inside a grid whose children are two empty boxes. The old snapshot
-recorded the old engine's box for that host (the host took the 200x60 cell, the two children got zero boxes);
-the grid context flattens the host into the item list as section 8.2 and ADR-136 require, so the
-host is zero and the children are the two 200x60 cells. The block half of the same case already
-flattened in the old engine, so only that one case was re-recorded; every other corpus case is byte-equal and
-the D2 case stays excluded as before.
+Slice 7 records the owner's D4: `contents_in_block_and_grid` nests a `display: contents` host in a
+grid. The old snapshot kept the host's 200x60 cell and gave the children zero boxes; the layer
+flattens the host (section 8.2, ADR-136), so the host is zero and the children are the 200x60
+cells. Only that case was re-recorded; every other case is byte-equal and D2 stays excluded.
 
-The `born_parked` test now fails on `main` independently of this slice: `overflow-anchor` (#1861)
-and `Dormancy::anchor_woken` both compensate the same wake, so a row woken above the viewport is
-scrolled past twice. The old engine shows the same numbers (`#1851` reproduces it on an
-`origin/main` build), so the swap neither introduces nor masks it.
+The `born_parked` failure is independent: `overflow-anchor` (#1861) and `Dormancy::anchor_woken`
+both compensate one wake, and `origin/main` shows the same numbers, so the swap neither causes nor
+masks it.
 
 ## 13. Counters
 
@@ -589,9 +589,10 @@ and the node ledger prints 832 bytes.
 | `layout_context_pool` | slot reuse and chunk order, trim, compaction with links, the node size budget |
 | `layout_context_block` | block children stacking and filling, auto-margin centring, no shrink on the block axis, `display: contents` flattening in a block parent, through `ContextEngine`; and section 13.1's incremental contract: a one-row edit lists exactly that box, a steady frame lists none and runs no context, the clean rows are not measured again, and every patched result (including across an insert) equals a from-scratch layout |
 | `layout_context_grid` | fixed/`fr`/auto tracks with gaps and spans through `ContextEngine`, and delta D2: an absolute child is out of flow at its insets and the next item takes its cell |
+| `grid_lanes_layout` | the lane context through `ContextEngine` (section 8.4): equal and mixed heights, both gaps, auto-fill lanes, `order`-then-source placement, an absolute child, and both nesting directions |
 | `layout_context_table` | the corpus geometry by node id (auto and collapsed tables, spans, captions, column widths), and the dispatcher's layout-answers-measure cache rule for a table |
 | `layout_context_table_parity` | the committed `table` snapshot: 24 cases and 184 boxes compared by node id, plus the `layout_update`/from-scratch equality; the table node's own box is excluded for the three caption cases (section 8.3) |
-| `layout_context_parity` | the committed `flex`, `flex_more`, `block_text` and `grid` snapshots (134 cases; the grid group with `absolute_child_D2` excluded pending the owner's D2 decision) through `ContextEngine`, byte for byte, plus the from-scratch/incremental equality the driver checks |
+| `layout_context_parity` | the committed `flex`, `flex_more`, `block_text`, `grid` and `grid_lanes` snapshots (142 cases; `grid`'s `absolute_child_D2` excluded pending the owner's D2 decision) through `ContextEngine`, byte for byte, plus the from-scratch/incremental equality the driver checks |
 
 The unit-test contexts are doubles (`tests/unit/layout_context_fakes.hpp`: a leaf and a block that
 stacks in-flow children, both counting calls); they prove the layer, not any CSS behavior.

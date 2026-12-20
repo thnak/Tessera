@@ -34,7 +34,7 @@ property that is *documented* as applied and is not, which is what the cross-che
 
 | Property | Status | Consumer / evidence |
 |---|---|---|
-| `display` | applied | `layout_style.cpp` maps `none`/`contents`/`flex`/`block`/`list-item` onto layout (list-item is the block flow and paint generates its marker, [`counters.md`](../design/counters.md)); `layout` |
+| `display` | applied | `src/ui/layout/context/style_resolve.cpp` `resolve_display` maps `none`/`contents`/`flex`/`block`/`grid`/`grid-lanes`/`table`/`list-item` onto the formatting contexts (list-item is the block flow and paint generates its marker, [`counters.md`](../design/counters.md)); `grid-lanes` is the lane context ([`grid-lanes-v1.md`](grid-lanes-v1.md)). The earlier `masonry` value is dropped with an unsupported-value diagnostic; `grid_style`, `grid_lanes_layout` |
 | `position` | applied | `layout_style.cpp` `apply_position`; `layout` |
 | `box-sizing` | applied | `layout_style.cpp` `YGNodeStyleSetBoxSizing`; `layout` |
 | `width` | applied | `layout_style.cpp` `apply_dimension`; `layout` |

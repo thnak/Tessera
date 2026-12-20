@@ -194,8 +194,8 @@ when it must not be measured.
 
 ## 7. Out of scope for V1
 
-Subgrid, masonry (neither is standardised or implementable on the current track model without a
-nested track sizing pass), `fit-content()` inside `minmax()`, the
+Subgrid (not standardised or implementable on the current track model without a nested track sizing
+pass), `fit-content()` inside `minmax()`, the
 `grid`/`grid-template` shorthands, the `grid-column-start`-style longhands, implicit tracks before
 the first explicit line (a negative named count clamps to line 1), and `baseline` alignment
 (accepted and treated as `start`). `minmax()` with a flexible minimum is
