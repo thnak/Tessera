@@ -86,6 +86,7 @@
 #include <expected>
 #include <functional>
 #include <memory>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -331,11 +332,14 @@ public:
     // last target loss). `false` for a plain node. Paint composites only when true; on error
     // the hook paints the deterministic placeholder instead (§12, below).
     [[nodiscard]] bool has_composite(const ui::Node& node) const noexcept;
-    // How many times a render of this entry fell back to the placeholder (target, render or
-    // device failure — spec §12 counting). Zero for a plain node.
+    // Last offscreen readback (tightly packed RGBA8) and extent; borrowed until the next tick.
+    // Empty/zero before the first successful render; spec §11.5's pixel oracle (issue #1137).
+    [[nodiscard]] std::span<const std::uint8_t>
+    rendered_pixels(const ui::Node& node) const noexcept;
+    [[nodiscard]] rendering::rhi::Extent2D rendered_extent(const ui::Node& node) const noexcept;
+    // Render fallbacks (target/render/device failure, spec §12) and target clamps (§7.1); zero
+    // for a plain node.
     [[nodiscard]] std::uint64_t render_fallbacks(const ui::Node& node) const noexcept;
-    // How many times the entry's target was clamped into `maxPixelSize` (hostile/oversize
-    // geometry — spec §7.1 cap). Zero for a plain node.
     [[nodiscard]] std::uint64_t render_clamps(const ui::Node& node) const noexcept;
     // How many times a bridge route was refused for running inside `on_render`
     // (`TESSERA_ELEMENT_RENDER_REENTRANT` — the contract-violation counter). Zero when clean.

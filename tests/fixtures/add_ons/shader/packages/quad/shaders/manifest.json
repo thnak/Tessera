@@ -1,0 +1,20 @@
+{
+  "manifestVersion": 1,
+  "shaders": [
+    {
+      "name": "acme.uvgradient",
+      "kind": "element",
+      "stages": ["vertex", "fragment"],
+      "sources": {
+        "vulkan": ["uvquad.vert", "uvquad.frag"]
+      },
+      "vertexLayout": [
+        { "location": 0, "format": "float2", "semantic": "position" },
+        { "location": 1, "format": "float2", "semantic": "uv" }
+      ],
+      "tests": [
+        { "name": "uvgradient_smoke" }
+      ]
+    }
+  ]
+}

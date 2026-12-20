@@ -34,6 +34,7 @@
 #include <cmath>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 
@@ -302,6 +303,20 @@ std::expected<void, ui::boundary::Error> ElementSceneHost::request_render(ui::No
 bool ElementSceneHost::has_composite(const ui::Node& node) const noexcept {
     const Entry* entry = find(node);
     return entry != nullptr && entry->has_composite && entry->upload_texture != nullptr;
+}
+
+std::span<const std::uint8_t>
+ElementSceneHost::rendered_pixels(const ui::Node& node) const noexcept {
+    const Entry* entry = find(node);
+    if (entry == nullptr || !entry->has_composite) {
+        return {};
+    }
+    return entry->pixels;
+}
+
+rendering::rhi::Extent2D ElementSceneHost::rendered_extent(const ui::Node& node) const noexcept {
+    const Entry* entry = find(node);
+    return entry != nullptr ? entry->rendered_pixels : rendering::rhi::Extent2D{};
 }
 
 std::uint64_t ElementSceneHost::render_fallbacks(const ui::Node& node) const noexcept {

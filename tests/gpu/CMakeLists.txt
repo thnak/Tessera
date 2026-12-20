@@ -899,6 +899,70 @@ if (TARGET tessera_rhi_vulkan)
         endif()
     endif()
 
+    # Custom-element add-on shader golden (issue #1137): the real codegen CLI resolves the fixture
+    # element's `acme.uvgradient` reference into the add-on shader header's id and SPIR-V arrays,
+    # glslc compiles the fixture GLSL at build time, and the element draws through the bridge's own
+    # render_tick on lavapipe. Needs the codegen CLI, glslc and a lavapipe manifest; the pixels are
+    # pinned in tests/golden/gpu/custom_element_shader/uvquad.png.
+    if (NOT CMAKE_CROSSCOMPILING AND TARGET tessera_codegen_cli)
+        find_program(TESSERA_CUSTOM_ELEMENT_SHADER_GLSLC NAMES glslc
+            HINTS "$ENV{VULKAN_SDK}/Bin" "$ENV{VULKAN_SDK}/bin")
+        find_file(TESSERA_CUSTOM_ELEMENT_SHADER_LAVAPIPE_ICD
+            NAMES lvp_icd.x86_64.json lvp_icd.json
+            PATHS /usr/share/vulkan/icd.d /etc/vulkan/icd.d)
+        if (TESSERA_CUSTOM_ELEMENT_SHADER_GLSLC AND TESSERA_CUSTOM_ELEMENT_SHADER_LAVAPIPE_ICD)
+            set(_ces_fixture ${PROJECT_SOURCE_DIR}/tests/fixtures/add_ons/shader)
+            set(_ces_gen ${CMAKE_CURRENT_BINARY_DIR}/custom_element_shader)
+            file(GLOB_RECURSE _ces_fixture_files CONFIGURE_DEPENDS "${_ces_fixture}/*")
+            set(_ces_spirv "")
+            foreach (_stage vert frag)
+                set(_ces_out
+                    ${_ces_gen}/add_on_shaders/acme.uvgradient/uvquad.${_stage}.spv.inc)
+                add_custom_command(
+                    OUTPUT ${_ces_out}
+                    COMMAND ${CMAKE_COMMAND} -E make_directory
+                            ${_ces_gen}/add_on_shaders/acme.uvgradient
+                    COMMAND ${TESSERA_CUSTOM_ELEMENT_SHADER_GLSLC} -mfmt=c
+                            --target-env=vulkan1.3
+                            ${_ces_fixture}/packages/quad/shaders/uvquad.${_stage}
+                            -o ${_ces_out}
+                    DEPENDS ${_ces_fixture}/packages/quad/shaders/uvquad.${_stage}
+                    COMMENT "glslc acme.uvgradient: uvquad.${_stage}"
+                    VERBATIM)
+                list(APPEND _ces_spirv ${_ces_out})
+            endforeach()
+            add_custom_target(custom_element_shader_spirv DEPENDS ${_ces_spirv})
+            add_custom_command(
+                OUTPUT ${_ces_gen}/elements.g.cpp
+                       ${_ces_gen}/custom_element_shader_add_on_shaders.hpp
+                COMMAND ${CMAKE_COMMAND} -E make_directory ${_ces_gen}
+                COMMAND $<TARGET_FILE:tessera_codegen_cli> --write
+                        --out ${_ces_gen} --namespace custom_element_shader
+                        --root ${_ces_fixture} ${_ces_fixture}/ui/App.tsx
+                DEPENDS tessera_codegen_cli ${_ces_fixture_files} ${_ces_spirv}
+                COMMENT "Generating the custom-element shader golden fixture"
+                VERBATIM)
+            add_executable(custom_element_shader_golden_tests
+                vulkan/custom_element_shader_golden_tests.cpp
+                ${_ces_gen}/elements.g.cpp)
+            add_dependencies(custom_element_shader_golden_tests custom_element_shader_spirv)
+            target_include_directories(custom_element_shader_golden_tests PRIVATE
+                ${CMAKE_CURRENT_SOURCE_DIR}/vulkan
+                ${_ces_gen}
+                ${_ces_fixture}/packages/quad)
+            target_compile_definitions(custom_element_shader_golden_tests PRIVATE
+                TESSERA_CUSTOM_ELEMENT_SHADER_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/gpu/custom_element_shader")
+            target_link_libraries(custom_element_shader_golden_tests PRIVATE
+                tessera_element tessera_element_scene tessera_harness_image tessera_rhi_vulkan)
+            add_test(NAME custom_element_shader_golden
+                COMMAND custom_element_shader_golden_tests)
+            set_tests_properties(custom_element_shader_golden PROPERTIES
+                ENVIRONMENT "VK_ICD_FILENAMES=${TESSERA_CUSTOM_ELEMENT_SHADER_LAVAPIPE_ICD}"
+                SKIP_REGULAR_EXPRESSION "skipped"
+                FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+        endif()
+    endif()
+
     # PathTextureCache with the GPU rasterizer attached: routing, flush_gpu, fallback, eviction of a
     # queued raster. Skips without Vulkan, compute or ThorVG.
     add_executable(path_texture_cache_gpu_tests

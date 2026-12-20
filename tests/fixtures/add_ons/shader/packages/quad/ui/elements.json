@@ -1,0 +1,18 @@
+{
+  "elementsVersion": 1,
+  "elements": [
+    {
+      "id": "acme.UVQuad",
+      "cppClass": "acme::UVQuad",
+      "source": "ui/elements/UVQuad.cpp",
+      "shaders": ["acme.uvgradient"],
+      "pipeline": {
+        "shader": "acme.uvgradient",
+        "topology": "triangle_list",
+        "blend": "opaque"
+      },
+      "render": { "mode": "onDemand" },
+      "test": { "unit": true }
+    }
+  ]
+}

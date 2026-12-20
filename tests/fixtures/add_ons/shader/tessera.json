@@ -1,0 +1,17 @@
+{
+  "$schema": "https://tessera.dev/schema/project-v1.json",
+  "schemaVersion": 3,
+  "app": {
+    "name": "shader-fixture",
+    "namespace": "shader_fixture",
+    "entry": "ui/App.tsx",
+    "targets": ["linux"]
+  },
+  "packages": [
+    { "name": "acme.quad", "root": "packages/quad" }
+  ],
+  "ui": {
+    "sourceDirs": ["ui"],
+    "include": ["**/*.tsx"]
+  }
+}

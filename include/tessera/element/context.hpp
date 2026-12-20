@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: MIT
 //
-// The CPU-slice attach context (spec section 5.1, with the device half deferred). The spec's
-// `CustomElementContext` exposes `rhi::Device&`, an `ElementResourceCache&` and a `FrameArena&`;
-// slice 1 has no GPU, so none of those exist yet. What is stable from slice 1 on is the *shape*:
-// an interface object the host hands to `on_attach`, carrying the manifest and the current frame
-// facts. The render slice adds a separate `CustomElementRenderContext` (declared here, empty) for
-// command recording and slots the device in there, so growing this context never changes the
-// `CustomElement` vtable the generated registry (slice 6) compiles subclasses against. The
-// resource cache arrives with the render slice and plugs in behind this same interface.
+// The CPU-slice attach context (spec section 5.1). The spec's `CustomElementContext` exposes
+// `rhi::Device&`, an `ElementResourceCache&` and a `FrameArena&`; the device half is a borrowed
+// pointer here (null on a CPU-only host), set by the scene bridge before `on_attach`, so an
+// element whose manifest resolved an add-on shader can create its pipeline through the ordinary
+// RHI path (issue #1137). The resource cache and arena are still deferred. What is stable from
+// slice 1 on is the *shape*: an interface object the host hands to `on_attach`, carrying the
+// manifest and the current frame facts. The render slice adds a separate
+// `CustomElementRenderContext` for command recording, so growing this context never changes the
+// `CustomElement` vtable the generated registry (slice 6) compiles subclasses against.
 
 #pragma once
 
@@ -40,10 +41,21 @@ public:
     void set_frame(FrameInfo frame) {
         frame_ = frame;
     }
+    // The borrowed render device (spec section 5.1's `rhi::Device&`; a pointer here so a
+    // CPU-only host can attach an element with no GPU). The scene bridge sets it from its
+    // `set_render_device` before `on_attach`, so an element with a resolved manifest pipeline can
+    // create it through `Device::create_pipeline` in attach. Null when the host has no renderer.
+    [[nodiscard]] rendering::rhi::Device* device() noexcept {
+        return device_;
+    }
+    void set_device(rendering::rhi::Device* device) noexcept {
+        device_ = device;
+    }
 
 private:
     const ElementManifest& manifest_;
     FrameInfo frame_;
+    rendering::rhi::Device* device_ = nullptr;
 };
 
 // The offscreen render context of spec section 5.1 (slice 5 as built): the host builds one per

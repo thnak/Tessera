@@ -1,0 +1,9 @@
+{
+  "name": "acme.quad",
+  "version": "1.0.0",
+  "requires": { "tessera": "^0.1.0", "extensionApi": "^0.1.0" },
+  "contributes": {
+    "elements": "ui/elements.json",
+    "shaders": "shaders/manifest.json"
+  }
+}

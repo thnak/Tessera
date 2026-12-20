@@ -97,6 +97,9 @@ ElementSceneHost::register_element(ui::Node& node, const ElementRegistry& regist
     }
     auto host = std::make_unique<ElementHost>(registry);
     CustomElementContext context(manifest, frame);
+    // The element may create its manifest-resolved pipeline in `on_attach` (issue #1137); the
+    // device is null on a host that never set one, exactly like `render_tick`.
+    context.set_device(render_device_);
     if (auto attached = host->attach(manifest, context); !attached) {
         return attached;
     }
