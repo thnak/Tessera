@@ -33,6 +33,12 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+
+// `windows.h` defines `min`/`max` macros unless this guard comes first; they break `std::min`
+// below. The other Windows TUs do the same (window.cpp, window_display_win.cpp).
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 
 namespace tessera::hal::detail {
