@@ -15,6 +15,7 @@ add_library(tessera_ir_eval STATIC
     src/evaluator_list.cpp
     src/evaluator_message.cpp
     src/evaluator_service.cpp
+    src/evaluator_template.cpp
     src/evaluator_stdlib.cpp
     src/evaluator_stdlib_intl.cpp
     src/evaluator_stdlib_sequence.cpp
