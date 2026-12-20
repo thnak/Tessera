@@ -50,6 +50,7 @@ add_library(tessera_scene STATIC
     scroll_animation.cpp
     scroll_registry.cpp
     scroll_snap.cpp
+    scroll_zoom.cpp
     scrollbar.cpp
     text_input_dispatch.cpp
     update_scheduler.cpp

@@ -66,8 +66,9 @@ inline bool moved_less_than(const std::array<float, 8>& a, const std::array<floa
 
 // The matrix `node` paints with under `view`, composed exactly like the paint pass composes it:
 // painted_world(n) = painted_world(parent) * translation(-parent_scroll) *
-//                    translation(bounds.xy) * local(n). Kept here so damage can cover the
-//                    interpolated box; paint_pass.cpp composes the same formula incrementally.
+//                    scale(parent_zoom) * translation(bounds.xy) * local(n). Kept here so damage
+//                    can cover the interpolated box; paint_pass.cpp composes the same formula
+//                    incrementally.
 inline rhi::Mat3 painted_world(const Node& node, const paint::PaintView& view) {
     const std::optional<rhi::Mat3> own = view.local_transform(node.id());
     rhi::Mat3 world =
@@ -76,9 +77,11 @@ inline rhi::Mat3 painted_world(const Node& node, const paint::PaintView& view) {
     for (const Node* parent = node.parent(); parent != nullptr; parent = parent->parent()) {
         const std::optional<rhi::Mat3> local = view.local_transform(parent->id());
         overridden = overridden || local.has_value();
+        const float zoom = parent->zoom();
         world = rhi::Mat3::translation(parent->bounds().x, parent->bounds().y) *
                 local.value_or(parent->transform()) *
-                rhi::Mat3::translation(-parent->scroll_x(), -parent->scroll_y()) * world;
+                rhi::Mat3::translation(-parent->scroll_x(), -parent->scroll_y()) *
+                (zoom == 1.0f ? world : rhi::Mat3::scale(zoom, zoom) * world);
     }
     return overridden ? world : node.world_transform();
 }

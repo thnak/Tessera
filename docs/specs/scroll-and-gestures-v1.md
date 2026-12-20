@@ -429,6 +429,16 @@ and `onRotate` (payload `GestureEvent`: `phase`, node-local `x`/`y`, `velocityX`
   logs (`tests/unit/gesture_scene_tests.cpp`; compiler side `tests/unit/lowering_gesture_events_tests.cpp`
   and `tests/unit/codegen_gesture_props_tests.cpp`).
 
+### 5.4 Scroll pinch zoom (implemented, issue #1861)
+
+`Scroll` accepts `zoomable`, `minZoom` (default 1) and `maxZoom` (default 4). A zoomable container
+scrolls and zooms both axes; offsets and clamps use the scaled extent. A `Pinch` claim sets
+`start_zoom * event.scale`, clamped to the limits, and anchors the midpoint:
+`offset = (focus + offset) / zoom * next_zoom - focus`, then clamps. The threshold movement is
+consumed by the claim; at a limit nothing changes and `Canceled` keeps the reached scale.
+A scene `onPinch` handler's `preventDefault` and `touch-action` without `pinch-zoom` suppress the
+default; custom-element pinch/rotate stays open. Determinism: `tests/unit/scroll_zoom_tests.cpp`.
+
 ## 6. Sticky, anchoring, and focus
 
 - Sticky headers are constrained to their scroll container and resolved after offset changes.
@@ -579,15 +589,11 @@ Gap-closure decisions:
 
 ## 10. Deferred/open questions
 
-Gesture handler props and their capture forms are decided and implemented (section 5.3, issue
-#1861), nested scroll momentum handoff (`overscroll-behavior` for pan deltas and flings) is
-implemented (section 4, issue #1861), platform scroll physics profiles with reduced-motion tuning
-are implemented (section 3, `scroll_physics.hpp`, issue #1861 slice 3), and scroll anchoring
-(`overflow-anchor`) is implemented for `Scroll` containers (section 6, `scroll_anchor_tests`, issue
-#1861); the remaining items below stay open.
+Gesture props, momentum handoff, physics profiles, anchoring and Scroll pinch zoom (sections 5.3,
+5.4, 4, 3 and 6, issue #1861) are implemented; the items below stay open.
 
 - Scrollbar timing and overlay-vs-gutter are decided once for every platform (hold 800 ms, fade 150 ms, overlay; [`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7.4); the thumb, its hold timer and its style properties are implemented (#1274, #1404, #1405).
 - Pull-to-refresh/custom overscroll effects (library, not core).
 - Scroll anchoring heuristics tuned for virtualized lists (the base `overflow-anchor` behavior is
   implemented; a windowed list's realized-row placeholders still use `Dormancy::anchor_woken`).
-- Scroll pinch-zoom (`zoomable`/`minZoom`/`maxZoom`) and pinch/rotate for custom-element content.
+- Pinch/rotate for custom-element content.

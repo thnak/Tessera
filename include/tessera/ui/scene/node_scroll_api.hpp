@@ -60,6 +60,22 @@ public:
     // stores nothing; only `None` touches the scroll slot.
     void set_overflow_anchor(OverflowAnchor anchor);
     [[nodiscard]] OverflowAnchor overflow_anchor() const;
+
+    // Built-in pinch zoom (docs/specs/scroll-and-gestures-v1.md section 5.4, issue #1861). A
+    // zoomable container scrolls on both axes (pinch pans the scaled content in two dimensions),
+    // so enabling it turns on `scrollable_x`/`scrollable_y` as well; disabling the zoom leaves the
+    // axes enabled because the original axis value is not retained. The scale is clamped into
+    // [min_zoom, max_zoom] and the stored offset is re-clamped whenever the effective content size
+    // changes. Every change marks Paint|Render; layout is never affected (the transform scales the
+    // laid-out content).
+    void set_zoomable(bool zoomable);
+    [[nodiscard]] bool zoomable() const;
+    void set_zoom_limits(float min_zoom, float max_zoom);
+    [[nodiscard]] float min_zoom() const;
+    [[nodiscard]] float max_zoom() const;
+    [[nodiscard]] float zoom() const;
+    // Stores a clamped scale; no-op (false) on a container that is not zoomable.
+    bool set_zoom(float zoom);
     // Defaults are the programmatic scroll's constants (scroll.hpp); a wheel move passes its own.
     void set_scroll_animation_target(float x, float y, float time_constant = 0.1f,
                                      float budget = 0.0f);

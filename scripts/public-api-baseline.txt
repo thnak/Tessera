@@ -6725,8 +6725,13 @@ class include/tessera/ui/scene/node_presence.hpp tessera::ui::NodePresence
 
 header include/tessera/ui/scene/node_scroll.hpp
 class include/tessera/ui/scene/node_scroll.hpp tessera::ui::NodeScroll
+class include/tessera/ui/scene/node_scroll.hpp tessera::ui::NodeZoom
 function include/tessera/ui/scene/node_scroll.hpp tessera::ui::scroll_activity_epoch
 function include/tessera/ui/scene/node_scroll.hpp tessera::ui::scroll_offset_epoch
+constant include/tessera/ui/scene/node_scroll.hpp tessera::ui::kScrollZoomDefaultMax
+constant include/tessera/ui/scene/node_scroll.hpp tessera::ui::kScrollZoomDefaultMin
+constant include/tessera/ui/scene/node_scroll.hpp tessera::ui::kScrollZoomMaxScale
+constant include/tessera/ui/scene/node_scroll.hpp tessera::ui::kScrollZoomMinScale
 
 header include/tessera/ui/scene/node_scroll_api.hpp
 class include/tessera/ui/scene/node_scroll_api.hpp tessera::ui::Node
@@ -6913,6 +6918,12 @@ function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::sett
 function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::size
 function include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::target
 constant include/tessera/ui/scene/scroll_snap.hpp tessera::ui::scroll_snap::kProximityRatio
+
+header include/tessera/ui/scene/scroll_zoom.hpp
+struct include/tessera/ui/scene/scroll_zoom.hpp tessera::ui::ScrollZoomState
+function include/tessera/ui/scene/scroll_zoom.hpp tessera::ui::apply_scroll_zoom
+function include/tessera/ui/scene/scroll_zoom.hpp tessera::ui::clamp_scroll_zoom
+function include/tessera/ui/scene/scroll_zoom.hpp tessera::ui::scroll_zoom_about
 
 header include/tessera/ui/scene/scrollbar.hpp
 struct include/tessera/ui/scene/scrollbar.hpp tessera::ui::ScrollbarActivity

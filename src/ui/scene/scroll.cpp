@@ -130,22 +130,26 @@ float scrollport_height(const Node& node) {
 }
 
 float max_scroll_x(const Node& node) {
-    return node.scrollable_x() ? std::max(0.0f, node.content_width() - scrollport_width(node))
-                               : 0.0f;
+    // Zoomed content is laid out at its intrinsic size and painted scaled about the content
+    // origin, so the pan range grows with the built-in zoom (issue #1861).
+    const float content = node.content_width() * node.zoom();
+    return node.scrollable_x() ? std::max(0.0f, content - scrollport_width(node)) : 0.0f;
 }
 
 float max_scroll_y(const Node& node) {
-    return node.scrollable_y() ? std::max(0.0f, node.content_height() - scrollport_height(node))
-                               : 0.0f;
+    const float content = node.content_height() * node.zoom();
+    return node.scrollable_y() ? std::max(0.0f, content - scrollport_height(node)) : 0.0f;
 }
 
 bool scroll_to(Node& node, float x, float y) {
     const float before_x = node.scroll_x();
     const float before_y = node.scroll_y();
+    // The offset is in painted pixels, so the clamp range uses the scaled content extent.
+    const float zoom = node.zoom();
     const float next_x =
-        clamp_axis(node.scrollable_x(), node.content_width(), scrollport_width(node), x);
+        clamp_axis(node.scrollable_x(), node.content_width() * zoom, scrollport_width(node), x);
     const float next_y =
-        clamp_axis(node.scrollable_y(), node.content_height(), scrollport_height(node), y);
+        clamp_axis(node.scrollable_y(), node.content_height() * zoom, scrollport_height(node), y);
     if (!node.set_scroll_offset(next_x, next_y)) {
         return false;
     }
@@ -278,6 +282,11 @@ bool scroll_into_view(Node& node) {
         // shrinks it further by `scroll-padding` (CSS Scroll Snap). The target's `scroll-margin-*`
         // expands the rect that must become visible, so both are applied inside the alignment math.
         rhi::Rect content = transformed_bounds(inverse, target->world_bounds());
+        // `content` is in the container's content space (already unscaled by the zoom transform),
+        // while padding, margins, insets and offsets are painted pixels. `zoom` converts between
+        // them; at scale 1 every expression below is the pre-zoom one.
+        const float zoom = ancestor->zoom() > 0.0f ? ancestor->zoom() : 1.0f;
+        const float inverse_zoom = 1.0f / zoom;
         const float port_x = scrollport_width(*ancestor);
         const float port_y = scrollport_height(*ancestor);
         float pad_left = 0.0f;
@@ -292,10 +301,13 @@ bool scroll_into_view(Node& node) {
             pad_bottom = scroll_snap::resolve_inset(padding->bottom, port_y);
         }
         if (const SnapInsets* margin = scroll_snap::scroll_margin(*target)) {
-            const float margin_left = scroll_snap::resolve_inset(margin->left, port_x);
-            const float margin_right = scroll_snap::resolve_inset(margin->right, port_x);
-            const float margin_top = scroll_snap::resolve_inset(margin->top, port_y);
-            const float margin_bottom = scroll_snap::resolve_inset(margin->bottom, port_y);
+            const float margin_left =
+                scroll_snap::resolve_inset(margin->left, port_x) * inverse_zoom;
+            const float margin_right =
+                scroll_snap::resolve_inset(margin->right, port_x) * inverse_zoom;
+            const float margin_top = scroll_snap::resolve_inset(margin->top, port_y) * inverse_zoom;
+            const float margin_bottom =
+                scroll_snap::resolve_inset(margin->bottom, port_y) * inverse_zoom;
             content.x -= margin_left;
             content.width += margin_left + margin_right;
             content.y -= margin_top;
@@ -306,25 +318,26 @@ bool scroll_into_view(Node& node) {
         const float extent_x = std::max(0.0f, port_x - pad_left - pad_right);
         const float extent_y = std::max(0.0f, port_y - pad_top - pad_bottom);
 
+        // Visible content span at the current offset, in content units.
         float next_x = ancestor->scroll_x();
         float next_y = ancestor->scroll_y();
         if (ancestor->scrollable_x() && extent_x > 0.0f) {
-            if (content.x < next_x + left) {
+            if (content.x < (next_x + left) * inverse_zoom) {
                 // Starts before the window: align its start edge (an oversized node keeps the top
                 // or left edge visible, matching the pre-inset behaviour).
-                next_x = content.x - left;
-            } else if (content.x + content.width > next_x + left + extent_x) {
-                next_x = content.x + content.width - left - extent_x;
+                next_x = content.x * zoom - left;
+            } else if ((content.x + content.width) * zoom > next_x + left + extent_x) {
+                next_x = (content.x + content.width) * zoom - left - extent_x;
             }
         }
         if (ancestor->scrollable_y() && extent_y > 0.0f) {
-            if (content.y < next_y + top) {
-                next_y = content.y - top;
-            } else if (content.y + content.height > next_y + top + extent_y) {
+            if (content.y < (next_y + top) * inverse_zoom) {
+                next_y = content.y * zoom - top;
+            } else if ((content.y + content.height) * zoom > next_y + top + extent_y) {
                 // A placeholder that comes from below is aligned at the start edge: the row will
                 // be taller than its placeholder once it wakes, and grows into the view.
-                next_y =
-                    target != &node ? content.y - top : content.y + content.height - top - extent_y;
+                next_y = target != &node ? content.y * zoom - top
+                                         : (content.y + content.height) * zoom - top - extent_y;
             }
         }
         if (scroll_to(*ancestor, next_x, next_y)) {

@@ -57,7 +57,8 @@ std::optional<ScrollbarGeometry> scrollbar_geometry(const Node& node, ScrollbarA
     const float hit_width = scrollbar_hit_width(node);
     const float max = vertical ? max_scroll_y(node) : max_scroll_x(node);
     const float viewport = vertical ? scrollport_height(node) : scrollport_width(node);
-    const float content = vertical ? node.content_height() : node.content_width();
+    // The thumb reflects the painted extent, so built-in zoom scales the content it measures.
+    const float content = (vertical ? node.content_height() : node.content_width()) * node.zoom();
     if (!(max > 0.0f) || !(viewport > 0.0f) || !(content > 0.0f)) {
         return std::nullopt;
     }

@@ -75,6 +75,14 @@ struct InputPumpStats {
 // still reaches the gesture callback and the pointer handlers, because the arena has no scene
 // knowledge and pointer events are never suppressed. Wheel routing is untouched.
 //
+// Built-in pinch zoom (issue #1861): a `Pinch` claim whose PointerDown target resolves to a
+// zoomable scroll container (`zoomable`) scales its content, keeping the pinch midpoint under the
+// fingers. The scale is `start_zoom * event.scale`, clamped to the container's `minZoom`/`maxZoom`
+// on every move; the offset is clamped to the scaled content range so a zoomed container pans and
+// scrolls normally. At a limit further pinching changes nothing; `PointerCancel` stops the pinch
+// without reverting the scale. A scene `onPinch` handler's `preventDefault` suppresses the default
+// zoom for that event, and `touch-action` without `pinch-zoom` gates both delivery and the default.
+//
 // `touch-action` (stylesheet-v1 section 11): when a drag/swipe starts, the pump intersects the
 // computed mask of the hit node and every ancestor (the spec's effective value). A pan in a
 // direction no node permits scrolls nothing; the gesture and pointer events are unchanged. The
@@ -228,6 +236,23 @@ private:
     static void release_pan(Node& container, const PanSlot& slot, double release_t,
                             const ScrollPhysicsProfile& profile);
 
+    // One built-in pinch-zoom slot per arena pointer (fixed capacity, no allocation). `start_zoom`
+    // is the container scale when the pinch claimed, so `event.scale` (relative to the two-pointer
+    // start distance) resolves to an absolute scale on every move.
+    struct PinchSlot {
+        std::uint32_t pointer_id = 0;
+        std::uint64_t target_id = 0;
+        float start_zoom = 1.0f;
+        // `GestureEvent::scale` at the claim; later scales are divided by it so the distance that
+        // crossed the recognition threshold is consumed by the claim instead of jumping the zoom.
+        float base_scale = 1.0f;
+        bool active = false;
+    };
+    // Applies the current arena event batch's Pinch events to a zoomable scroll container. Runs in
+    // `pump` only, after the scene gesture dispatch so a handler's prevent_default is known.
+    void apply_gesture_pinch(Node& root);
+    void clear_pinch_slots();
+
     void deliver_gestures();
     // Dispatches the scene LongPress event for one arena Began (see the class comment). Resolves
     // the recognizer's stored target id against `gesture_root_`; a removed subtree or an unhosted
@@ -283,6 +308,7 @@ private:
     DragRecognizer drag_recognizer_;
     PinchRotateRecognizer pinch_rotate_recognizer_;
     std::array<PanSlot, GestureArena::kMaxPointers> pan_slots_{};
+    std::array<PinchSlot, GestureArena::kMaxPointers> pinch_slots_{};
 };
 
 } // namespace tessera::ui

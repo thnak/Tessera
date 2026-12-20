@@ -547,6 +547,9 @@ export interface PathProps extends CommonProps {
 export interface ScrollProps extends CommonProps {
   ref?: ElementRef<ScrollElement>;
   axis?: "y" | "x" | "both";
+  zoomable?: boolean;
+  minZoom?: number;
+  maxZoom?: number;
   onScroll?: (e: ScrollEvent) => void;
   onClick?: (e: ClickEvent) => void;
   onDoubleClick?: (e: ClickEvent) => void;

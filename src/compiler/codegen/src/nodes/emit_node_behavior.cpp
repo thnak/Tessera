@@ -202,6 +202,38 @@ void emit_scroll_flags(NodeEmitContext& context) {
                         (axis == "x" || axis == "both" ? "true" : "false") + ");");
     context.writer.line(context.variable + "->set_scrollable_y(" +
                         (axis == "y" || axis == "both" ? "true" : "false") + ");");
+    // Built-in pinch zoom (issue #1861). `zoomable` opts in; the scale limits are literals so the
+    // generated node carries them as constants exactly like the axes. `set_zoom_limits` sanitizes
+    // the pair, so a non-numeric value falls back to the defaults instead of failing the build.
+    bool zoomable = false;
+    const auto zoom_flag = context.node.props.find("zoomable");
+    if (zoom_flag != context.node.props.end() && zoom_flag->second &&
+        zoom_flag->second->kind == ir::ExprKind::Literal) {
+        if (const auto* flag = std::get_if<bool>(&zoom_flag->second->literal)) {
+            zoomable = *flag;
+        }
+    }
+    if (zoomable) {
+        context.writer.line(context.variable + "->set_zoomable(true);");
+        const auto number = [&context](std::string_view name, double fallback) {
+            const auto prop = context.node.props.find(std::string(name));
+            if (prop == context.node.props.end() || !prop->second ||
+                prop->second->kind != ir::ExprKind::Literal) {
+                return fallback;
+            }
+            if (const auto* whole = std::get_if<std::int64_t>(&prop->second->literal)) {
+                return static_cast<double>(*whole);
+            }
+            if (const auto* real = std::get_if<double>(&prop->second->literal)) {
+                return *real;
+            }
+            return fallback;
+        };
+        const double min_zoom = number("minZoom", 1.0);
+        const double max_zoom = number("maxZoom", 4.0);
+        context.writer.line(context.variable + "->set_zoom_limits(" + std::to_string(min_zoom) +
+                            "f, " + std::to_string(max_zoom) + "f);");
+    }
 }
 
 bool emit_paint_payload(NodeEmitContext& context) {

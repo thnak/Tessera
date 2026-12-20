@@ -32,10 +32,18 @@ bool overscrolled(const Node& node) {
     return motion.stretch[0] != 0.0f || motion.stretch[1] != 0.0f;
 }
 
+bool zoomed(const Node& node) {
+    return node.zoom() != 1.0f;
+}
+
 rhi::Mat3 scroll_content_matrix(const Node& node) {
     const rhi::Mat3 offset = rhi::Mat3::translation(-node.scroll_x(), -node.scroll_y());
+    const float zoom = node.zoom();
+    // The scale is about the content origin, inside the offset: content p paints at p * zoom -
+    // scroll. At scale 1 the extra product is skipped so a plain container stays byte-identical.
+    const rhi::Mat3 content = zoom == 1.0f ? offset : offset * rhi::Mat3::scale(zoom, zoom);
     if (!overscrolled(node)) {
-        return offset; // a plain or resting node: no stretch to apply
+        return content; // a plain or resting node: no stretch to apply
     }
     const ScrollMotion motion = node.scroll_motion();
     const bool bounce = node.overscroll_effect() == OverscrollEffect::Bounce;
@@ -58,13 +66,15 @@ rhi::Mat3 scroll_content_matrix(const Node& node) {
         const float pivot = visual > 0.0f ? start + extent : start;
         overscroll = scale_about(vertical, pivot, 1.0f + std::abs(visual) / extent) * overscroll;
     }
-    return overscroll * offset;
+    return overscroll * content;
 }
 
 ContentFrame open_content_frame(const Node& node, const rhi::Mat3& content_world,
                                 const Frame& outer, PaintSink& sink, PaintStats& stats) {
     ContentFrame content{outer, false};
-    if (!overscrolled(node) || !sink.supports_transform()) {
+    // A zoomed subtree needs the frame even without an overscroll: its matrix carries a scale, so
+    // the children's geometry cannot be expressed as plain world rects.
+    if ((!overscrolled(node) && !zoomed(node)) || !sink.supports_transform()) {
         return content;
     }
     Frame opened;

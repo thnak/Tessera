@@ -277,6 +277,36 @@ inline constexpr PropRow kScrollProps[] = {
      {},
      {},
      "scroll axes [Q10]"},
+    // Built-in pinch zoom (issue #1861, scroll-and-gestures-v1 section 5.4). A zoomable container
+    // scrolls on both axes so the pinch focal point can be panned to; the scale is clamped into
+    // [minZoom, maxZoom], and a pinch is only delivered when `touch-action` allows pinch-zoom.
+    {"zoomable",
+     "bool",
+     ValueKind::Literal,
+     false,
+     "false",
+     "props.zoomable",
+     {},
+     {},
+     "pinch-zoom the content; enables panning on both axes"},
+    {"minZoom",
+     "number",
+     ValueKind::Literal,
+     false,
+     "1",
+     "props.minZoom",
+     {},
+     {},
+     "smallest pinch scale; with maxZoom must satisfy 0 < minZoom <= maxZoom"},
+    {"maxZoom",
+     "number",
+     ValueKind::Literal,
+     false,
+     "4",
+     "props.maxZoom",
+     {},
+     {},
+     "largest pinch scale; with minZoom must satisfy 0 < minZoom <= maxZoom"},
 };
 
 inline constexpr PropRow kSpacerProps[] = {

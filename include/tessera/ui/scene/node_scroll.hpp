@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 
 // The geometry half of one scene node's scroll state: the content size, the scrollport insets, the
@@ -21,6 +23,90 @@
 // exist to catch. The clamp therefore takes the two scrollable axes as arguments instead of reading
 // them from state this type would have to carry.
 namespace tessera::ui {
+
+// Built-in pinch zoom state of one `Scroll` container (docs/specs/scroll-and-gestures-v1.md
+// section 5.4, issue #1861). The slot is allocated only for a container that opts in with
+// `zoomable`, so every other node answers from the shared default (scale 1, not zoomable) and pays
+// no cache line. `NodeScroll` keeps the clamped offset; the scale and its limits live here.
+//
+// Allowed scale range. The absolute floor keeps the content transform invertible (hit testing and
+// focal-point maths divide by the scale); the ceiling is a sanity bound, not a usability limit.
+// The defaults are what `zoomable` starts with and what an invalid literal falls back to.
+inline constexpr float kScrollZoomMinScale = 0.1f;
+inline constexpr float kScrollZoomMaxScale = 64.0f;
+inline constexpr float kScrollZoomDefaultMin = 1.0f;
+inline constexpr float kScrollZoomDefaultMax = 4.0f;
+
+class NodeZoom {
+public:
+    [[nodiscard]] bool zoomable() const noexcept {
+        return enabled_;
+    }
+    [[nodiscard]] float zoom() const noexcept {
+        return zoom_;
+    }
+    [[nodiscard]] float min_zoom() const noexcept {
+        return min_zoom_;
+    }
+    [[nodiscard]] float max_zoom() const noexcept {
+        return max_zoom_;
+    }
+
+    // Enables or disables the built-in zoom. Disabling resets the stored scale to 1 because a
+    // non-zoomable container never paints or hit-tests a scaled content transform.
+    bool set_zoomable(bool on) noexcept {
+        const bool changed = enabled_ != on || (!on && zoom_ != 1.0f);
+        enabled_ = on;
+        if (!on) {
+            zoom_ = 1.0f;
+        }
+        return changed;
+    }
+
+    // Stores the allowed range. Non-finite and non-positive inputs fall back to the defaults; the
+    // pair is ordered so `min <= max` always holds, and the current scale is clamped into it.
+    bool set_limits(float min_zoom, float max_zoom) noexcept {
+        const float next_min = sanitize(min_zoom, kScrollZoomDefaultMin);
+        const float next_max = sanitize(max_zoom, kScrollZoomDefaultMax);
+        const float lo = std::min(next_min, next_max);
+        const float hi = std::max(next_min, next_max);
+        if (lo == min_zoom_ && hi == max_zoom_) {
+            return false;
+        }
+        min_zoom_ = lo;
+        max_zoom_ = hi;
+        zoom_ = std::clamp(zoom_, min_zoom_, max_zoom_);
+        return true;
+    }
+
+    // Stores a scale clamped into the current limits. A request on a container that is not zoomable
+    // is ignored, so only the opt-in element ever scales.
+    bool set_zoom(float zoom) noexcept {
+        if (!enabled_) {
+            return false;
+        }
+        const float next = std::clamp(std::isfinite(zoom) ? zoom : zoom_, min_zoom_, max_zoom_);
+        if (next == zoom_) {
+            return false;
+        }
+        zoom_ = next;
+        return true;
+    }
+
+private:
+    static float sanitize(float value, float fallback) noexcept {
+        return std::isfinite(value) && value > 0.0f
+                   ? std::clamp(value, kScrollZoomMinScale, kScrollZoomMaxScale)
+                   : fallback;
+    }
+
+    float zoom_ = 1.0f;
+    float min_zoom_ = kScrollZoomDefaultMin;
+    float max_zoom_ = kScrollZoomDefaultMax;
+    bool enabled_ = false;
+};
+
+static_assert(sizeof(NodeZoom) <= 64, "the zoom slot fits one cache line");
 
 // Counts every accepted scroll-offset change of any node, process-wide. A consumer that only cares
 // whether some scroller moved since its last look (the dormancy walk decides parking from scroll
@@ -80,11 +166,12 @@ public:
                scrollport_bottom_ > 0.0f;
     }
 
-    // Clamps to [0, max(0, content - viewport)] per axis and returns whether the offset changed. An
-    // axis that is not scrollable clamps to 0 and never moves, which is why the caller passes the
-    // two flags explicitly.
+    // Clamps to [0, max(0, content * content_scale - viewport)] per axis and returns whether the
+    // offset changed. An axis that is not scrollable clamps to 0 and never moves, which is why the
+    // caller passes the two flags explicitly. `content_scale` is the built-in pinch-zoom scale
+    // (1 = unscaled); the offset is in painted pixels, so the scaled content sets the range.
     bool set_scroll_offset(float x, float y, float box_width, float box_height, bool scrollable_x,
-                           bool scrollable_y);
+                           bool scrollable_y, float content_scale = 1.0f);
 
     // Smooth programmatic scroll state (scroll-behavior: smooth). `scroll.cpp` owns the policy and
     // the fixed-step advance; the target is a plain offset so retargeting never jumps. Whether a

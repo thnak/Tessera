@@ -197,12 +197,19 @@ rhi::Rect NodeGeometryApi::subtree_paint_bounds() const {
         }
         ++position;
         // A child's local space is positioned at its box origin and then transformed around it; the
-        // parent's scroll offset shifts the whole content. This is the same composition
-        // world_transform() performs, one level down.
+        // parent's scroll offset shifts the whole content and built-in pinch zoom scales it about
+        // the content origin. This is the same composition world_transform() performs, one level
+        // down.
+        const float zoom = self.zoom();
         const rhi::Mat3 to_parent =
-            rhi::Mat3::translation(child->bounds().x - self.scroll_x_offset(),
-                                   child->bounds().y - self.scroll_y_offset()) *
-            child->transform();
+            zoom == 1.0f
+                ? rhi::Mat3::translation(child->bounds().x - self.scroll_x_offset(),
+                                         child->bounds().y - self.scroll_y_offset()) *
+                      child->transform()
+                : rhi::Mat3::translation(-self.scroll_x_offset(), -self.scroll_y_offset()) *
+                      rhi::Mat3::scale(zoom, zoom) *
+                      rhi::Mat3::translation(child->bounds().x, child->bounds().y) *
+                      child->transform();
         rhi::Rect mapped = mapped_aabb(to_parent, child_box);
         if (halo > 0.0f) {
             mapped = rhi::Rect{mapped.x - halo, mapped.y - halo, mapped.width + 2.0f * halo,

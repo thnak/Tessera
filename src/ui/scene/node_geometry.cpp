@@ -221,6 +221,14 @@ rhi::Mat3 NodeGeometryApi::world_transform() const {
         if (parent == nullptr) {
             return rhi::Mat3::translation(dx, dy);
         }
+        const float parent_zoom = parent->scroll_zoom_factor();
+        if (parent_zoom != 1.0f) {
+            // A scaled content space is not a pure translation: compose the rest as matrices
+            // (content point p paints at p * zoom - scroll).
+            return parent->world_transform() *
+                   rhi::Mat3::translation(-parent->scroll_x_offset(), -parent->scroll_y_offset()) *
+                   rhi::Mat3::scale(parent_zoom, parent_zoom) * rhi::Mat3::translation(dx, dy);
+        }
         dx -= parent->scroll_x_offset();
         dy -= parent->scroll_y_offset();
         at = parent;
@@ -241,11 +249,13 @@ rhi::Mat3 NodeGeometryApi::world_transform_composed() const {
                             self.peek<NodePlacement>().transform();
     if (self.parent_ != nullptr) {
         // Children of a scroll container live in content space: the parent's scroll shifts them
-        // by -scroll without changing this node's own bounds or transform.
-        return self.parent_->world_transform() *
-               rhi::Mat3::translation(-self.parent_->scroll_x_offset(),
-                                      -self.parent_->scroll_y_offset()) *
-               local;
+        // by -scroll without changing this node's own bounds or transform, and built-in pinch zoom
+        // scales the content about its origin before that shift.
+        const float zoom = self.parent_->scroll_zoom_factor();
+        const rhi::Mat3 offset = rhi::Mat3::translation(-self.parent_->scroll_x_offset(),
+                                                        -self.parent_->scroll_y_offset());
+        const rhi::Mat3 content = zoom == 1.0f ? offset : offset * rhi::Mat3::scale(zoom, zoom);
+        return self.parent_->world_transform() * content * local;
     }
     return local;
 }
@@ -409,10 +419,14 @@ Node* Node::hit_test_local(float local_x, float local_y) {
         }
     }
 
-    // Children live in content space: the parent's scroll shifts them by -scroll, so a point in
-    // this node's box space is `scroll` further along in content space.
-    const float content_x = local_x + scroll_x_offset();
-    const float content_y = local_y + scroll_y_offset();
+    // Children live in content space: the parent's scroll shifts them by -scroll, and built-in
+    // pinch zoom scales the content about its origin, so a point in this node's box space maps to
+    // content `(local + scroll) / zoom`.
+    const float zoom = scroll_zoom_factor();
+    const float content_x =
+        zoom == 1.0f ? local_x + scroll_x_offset() : (local_x + scroll_x_offset()) / zoom;
+    const float content_y =
+        zoom == 1.0f ? local_y + scroll_y_offset() : (local_y + scroll_y_offset()) / zoom;
 
     // Topmost first: highest z-index, and later siblings over earlier ones at equal z-index.
     Node* hit = nullptr;
