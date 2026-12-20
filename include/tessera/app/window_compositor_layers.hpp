@@ -15,9 +15,12 @@
 
 #include "tessera/hal/compositor_layer.hpp"
 
+#include <memory>
+
 namespace tessera::app {
 
 class WindowHost;
+class CompositorLayerProducer;
 
 class WindowCompositorLayers {
 public:
@@ -31,6 +34,12 @@ public:
     // an unknown id. Borrowed for the layer's lifetime.
     [[nodiscard]] hal::CompositorLayer* find(hal::LayerId id) const noexcept;
     bool mark_dirty(hal::LayerId id) const;
+
+    // Creates the app-facing producer that owns this layer's presentation swapchain, bound to the
+    // host's current RHI device (see compositor_layer_producer.hpp). Null for an unknown id or a
+    // host with no device. The producer is app-owned: it borrows the layer and the device, so
+    // destroy it before either, and rebind it after a device-loss recovery replaces the device.
+    [[nodiscard]] std::unique_ptr<CompositorLayerProducer> producer(hal::LayerId id) const;
 
 private:
     WindowHost* host_ = nullptr;

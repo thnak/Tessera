@@ -42,6 +42,9 @@ function include/tessera/app/bench_report.hpp tessera::app::write_bench_report
 header include/tessera/app/caret_seam.hpp
 class include/tessera/app/caret_seam.hpp tessera::app::CaretSeam
 
+header include/tessera/app/compositor_layer_producer.hpp
+class include/tessera/app/compositor_layer_producer.hpp tessera::app::CompositorLayerProducer
+
 header include/tessera/app/context_menu.hpp
 class include/tessera/app/context_menu.hpp tessera::app::DefaultContextMenu
 class include/tessera/app/context_menu.hpp tessera::hal::Clipboard
@@ -190,6 +193,7 @@ constant include/tessera/app/window_chrome.hpp tessera::app::kChromeUnsupportedC
 constant include/tessera/app/window_chrome.hpp tessera::app::kThemeTokenMissingCode
 
 header include/tessera/app/window_compositor_layers.hpp
+class include/tessera/app/window_compositor_layers.hpp tessera::app::CompositorLayerProducer
 class include/tessera/app/window_compositor_layers.hpp tessera::app::WindowCompositorLayers
 class include/tessera/app/window_compositor_layers.hpp tessera::app::WindowHost
 

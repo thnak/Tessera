@@ -5523,3 +5523,12 @@ tessera_add_test_executable(window_layer_frame_tests TEST window_layer_frame
     SOURCES window_layer_frame_tests.cpp
     INCLUDES ${PROJECT_SOURCE_DIR}/src/app
     LIBS tessera_hal_platform tessera_frame_graph tessera_scale)
+
+# The app-facing OS-layer producer (ADR-146 section 7, landing 5 follow-up, #1854): a producer
+# acquires, renders and presents a layer's target through the null RHI device, then the driver's
+# layer-only frame commits it once. Proves a static producer presents nothing, two layers present in
+# z-order, hide/show commits, and a resize or device loss recreates the target lazily.
+tessera_add_test_executable(compositor_layer_producer_tests TEST compositor_layer_producer
+    SOURCES compositor_layer_producer_tests.cpp
+    INCLUDES ${PROJECT_SOURCE_DIR}/src/app
+    LIBS tessera_hal_platform tessera_rhi_null tessera_frame_graph tessera_scale)

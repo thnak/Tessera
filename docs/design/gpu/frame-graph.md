@@ -392,6 +392,27 @@ the graph rather than inside a pass, and layer presents follow the same rule (`w
 after the UI present succeeds). A `PassKind::Present` graph node for layers becomes possible when
 the executor owns presentation; until then the registry is the single present-order authority.
 
+Producer (app-facing, landed). An app drives a layer through `CompositorLayerProducer`
+(`include/tessera/app/compositor_layer_producer.hpp`), created with
+`WindowHost::compositor_layers().producer(id)`. The producer owns the layer's presentation swapchain
+and nothing else: a layer's `present_handle()` is the same opaque `NativeWindowHandle` a window hands
+the RHI, so the existing swapchain path builds the child surface with no new RHI concept and the
+surface family the device was created for applies unchanged. `acquire()` creates the swapchain
+lazily from the layer extent and `(alpha mode → per-pixel alpha)`, retries the single `OutOfDate`
+that a resize produces, and releases the target on `DeviceLost`/`SurfaceLost`; `present(image)`
+queues the buffer and counts a `Suboptimal` as presented. The app renders into
+`image_target(image)` with its own command list, presents the swapchain image, and then calls
+`mark_dirty(id)`; the driver's layer-only frame (above) performs the `CompositorLayer::present()`
+OS commit, so the producer never runs a frame, never touches the UI target, and never waits on the
+device. Counters (`acquire_count`, `present_count`, `target_creations`, `device_losses`) make the
+flow assertable without a backend. Device-loss recovery drops the target on `device_lost()`; after
+the driver rebuilds the device and the layer recreates its handle, the app calls `rebind_device()`
+and the next `acquire()` recreates the swapchain lazily, exactly as the registry recreates the
+layer. On the deterministic path the same flow runs over `hal::ManualCompositor` (per-layer
+`present_count` from the fake) and the null RHI device (its `NullSwapchain` acquire/present stats),
+which is what `compositor_layer_producer` asserts; `compositor_layer_producer_wayland` exercises the
+real Vulkan child-surface acquire/render/present under headless weston.
+
 Backing status (Wayland, landed). The Wayland backend implements the seam: `Platform::compositor()`
 returns a process-level object that binds `wl_compositor` and `wl_subcompositor` on the shared
 display (plus `wp_viewporter`/`wp_alpha_modifier_v1` when advertised), and each layer gets a child

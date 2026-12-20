@@ -5,6 +5,7 @@
 // registry. A platform without a compositor (X11, Web/Wasm) refuses with an invalid id and one
 // diagnostic; the caller composites the special surface in the UI target instead.
 
+#include "tessera/app/compositor_layer_producer.hpp"
 #include "tessera/app/window_compositor_layers.hpp"
 #include "tessera/hal/platform.hpp"
 #include "window_impl.hpp"
@@ -75,6 +76,20 @@ bool WindowCompositorLayers::mark_dirty(hal::LayerId id) const {
         return false;
     }
     return host_->impl_->layers.registry.mark_dirty(id);
+}
+
+std::unique_ptr<CompositorLayerProducer> WindowCompositorLayers::producer(hal::LayerId id) const {
+    if (host_ == nullptr || host_->impl_ == nullptr) {
+        return nullptr;
+    }
+    // Read the device through the public accessor, never the Impl's cached view: a recovery
+    // replaces the group's device object, and the producer must bind whatever is current now.
+    rendering::rhi::Device* const device = host_->device();
+    hal::CompositorLayer* const layer = host_->impl_->layers.registry.find(id);
+    if (device == nullptr || layer == nullptr) {
+        return nullptr;
+    }
+    return std::make_unique<CompositorLayerProducer>(*device, *layer);
 }
 
 } // namespace tessera::app
