@@ -35,8 +35,7 @@ done < <(find "$root" \( -path "$root/*" -type d -name '.*' \) -prune -o -type f
     \( -name '*.cpp' -o -name '*.hpp' -o -name '*.h' -o -name '*.cc' -o -name '*.cxx' \) \
     ! -path '*/build/*' ! -path '*/tests/golden/*' ! -path '*/packages/*/icons/*' \
     ! -path '*/third_party/stb/*' ! -path '*/third_party/cgltf/*' \
-    ! -path '*/third_party/volk/*' ! -path '*/third_party/vma/*' \
-    ! -path '*/third_party/yoga/*' -print0)
+    ! -path '*/third_party/volk/*' ! -path '*/third_party/vma/*' -print0)
 
 # One clang-format process per batch of files, several batches at once: a sequential loop spawned the
 # formatter once per file and dominated pre-push time. Override with FORMAT_JOBS.

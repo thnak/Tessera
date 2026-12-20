@@ -29,7 +29,7 @@ IncludeCategories:
     Priority: 0
   - Regex: '^<tessera/'
     Priority: 0
-  - Regex: '^<(vulkan|stb_|spdlog|fmt|yoga|ft2build|hb|unicode|spirv|vk_mem_alloc|GL/|SDL)'
+  - Regex: '^<(vulkan|stb_|spdlog|fmt|ft2build|hb|unicode|spirv|vk_mem_alloc|GL/|SDL)'
     Priority: 2
   - Regex: '^<'
     Priority: 1

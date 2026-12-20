@@ -2270,38 +2270,6 @@ tessera_add_test_executable(animation_style_tests TEST animation_style
     SOURCES animation_style_tests.cpp
     LIBS tessera_animation)
 
-tessera_add_test_executable(yoga_node_arena_tests TEST yoga_node_arena
-    SOURCES yoga_node_arena_tests.cpp
-    LIBS tessera_yoga)
-
-# The display:contents count of a Yoga node stays exact when an attached child's display changes in
-# place (third_party/yoga patch 13).
-tessera_add_test_executable(yoga_contents_count_tests TEST yoga_contents_count
-    SOURCES yoga_contents_count_tests.cpp
-    LIBS tessera_yoga)
-
-# A column container whose dirty children are size-stable keeps its last pass and lays out only
-# those children (third_party/yoga patch 14); equivalence against a from-scratch layout.
-tessera_add_test_executable(yoga_clean_children_tests TEST yoga_clean_children
-    SOURCES yoga_clean_children_tests.cpp yoga_clean_children_fuzz.cpp
-    LIBS tessera_yoga)
-
-# Patch 17: the patch-14 keep extended to row direction (no baseline term anywhere under a dirty
-# child); equivalence against a from-scratch layout, as the column suite.
-tessera_add_test_executable(yoga_clean_children_row_tests TEST yoga_clean_children_row
-    SOURCES yoga_clean_children_row_tests.cpp yoga_clean_children_row_fuzz.cpp
-    LIBS tessera_yoga)
-
-# The role types of a Yoga node (third_party/yoga patch 16): size gate and field round trips.
-tessera_add_test_executable(yoga_node_roles_tests TEST yoga_node_roles
-    SOURCES yoga_node_roles_tests.cpp
-    LIBS tessera_yoga)
-
-# The cache-line groups of a Yoga node (third_party/yoga patch 16): sizes, address math, slot reuse.
-tessera_add_test_executable(yoga_node_groups_tests TEST yoga_node_groups
-    SOURCES yoga_node_groups_tests.cpp
-    LIBS tessera_yoga)
-
 tessera_add_test_executable(layout_tests TEST layout
     SOURCES layout_tests.cpp
     LIBS tessera_style_assign tessera_layout)
@@ -3706,8 +3674,8 @@ tessera_add_test_executable(layout_signature_tests TEST layout_signature
     SOURCES layout_signature_tests.cpp
     LIBS tessera_style_assign tessera_layout)
 
-# Yoga's cached "no absolute descendant" must drop on every edit that could add one (third_party
-# patch, docs/design/performance-findings.md 3.4b).
+# The cached "no absolute descendant" fact must drop on every edit that could add one (docs/design/
+# performance-findings.md 3.4b).
 tessera_add_test_executable(layout_absolute_cache_tests TEST layout_absolute_cache
     SOURCES layout_absolute_cache_tests.cpp
     LIBS tessera_style_assign tessera_layout)

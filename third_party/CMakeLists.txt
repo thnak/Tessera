@@ -41,29 +41,6 @@ if (TESSERA_ENABLE_VIEWER3D)
     endif()
 endif()
 
-file(GLOB_RECURSE YOGA_SOURCES CONFIGURE_DEPENDS
-    ${CMAKE_CURRENT_SOURCE_DIR}/yoga/yoga/*.cpp)
-
-add_library(tessera_yoga STATIC ${YOGA_SOURCES})
-
-target_include_directories(tessera_yoga PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/yoga)
-
-target_compile_features(tessera_yoga PUBLIC cxx_std_20)
-
-if (ANDROID)
-    # Yoga's Android logger calls __android_log_vprint.
-    target_link_libraries(tessera_yoga PUBLIC log)
-endif()
-target_compile_definitions(tessera_yoga PRIVATE
-    $<$<CONFIG:Debug>:DEBUG>)
-
-if (MSVC)
-    tessera_vendored_quiet(tessera_yoga)
-else()
-    target_compile_options(tessera_yoga PRIVATE -w)
-endif()
-
 # FreeType backs font loading and glyph metrics in the text stack (ADR-006). The source tree is
 # large, so it is pinned by archive hash and fetched at configure time instead of vendored; the
 # image codecs are not needed inside a UI framework and stay disabled.

@@ -3,7 +3,7 @@
 
 usage: report.py RUN.heap [TOP] [--live]   (--live: rank by live bytes, for a SIGUSR1 snapshot)
 
-Prints the peak live heap, the per-stack peaks grouped by the first tessera:: or yoga frame (peaks are
+Prints the peak live heap, the per-stack peaks grouped by the first tessera:: frame (peaks are
 per stack and need not coincide in time, so the sum can exceed the real peak), and the top stacks.
 Needs addr2line; the executable named in the dump must still exist at the same path.
 """
@@ -48,7 +48,7 @@ def names(fr):
     return out
 def first_tessera(fr):
     for n in names(fr):
-        if 'tessera::' in n or 'facebook::yoga' in n:
+        if 'tessera::' in n:
             return n
     return '(none)'
 agg = collections.defaultdict(lambda: [0, 0, 0, 0])
@@ -56,7 +56,7 @@ for v, fr in stacks:
     key = first_tessera(fr)
     a = agg[key]; a[0] += v[METRIC]; a[1] += v[2]; a[2] += v[3]; a[3] += v[0]
 print('PEAK live total %.1f MB, live at exit %.1f MB' % (peak/1e6, live/1e6))
-print('--- by first tessera::/yoga frame: peak_MB(sum of per-stack peaks) total_alloc_MB allocs live_at_exit_MB')
+print('--- by first tessera:: frame: peak_MB(sum of per-stack peaks) total_alloc_MB allocs live_at_exit_MB')
 for k, a in sorted(agg.items(), key=lambda kv: -kv[1][0])[:topn]:
     print('%8.2f %9.2f %9d %8.2f  %s' % (a[0]/1e6, a[1]/1e6, a[2], a[3]/1e6, k))
 print('--- top stacks by peak')

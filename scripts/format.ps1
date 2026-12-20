@@ -57,7 +57,7 @@ $skipDirs = @('build', 'node_modules')
 $skipPaths = @(
     # Golden files are generated text and must stay byte-identical to the generator output.
     'tests\golden',
-    'third_party\stb', 'third_party\cgltf', 'third_party\volk', 'third_party\vma', 'third_party\yoga'
+    'third_party\stb', 'third_party\cgltf', 'third_party\volk', 'third_party\vma'
 ) | ForEach-Object { Join-Path $root $_ }
 $files = New-Object System.Collections.Generic.List[string]
 $pending = New-Object System.Collections.Generic.Stack[string]
