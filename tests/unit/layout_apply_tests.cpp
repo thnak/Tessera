@@ -53,10 +53,10 @@ int main() {
 
     // The panel's border box is inset by 5 left/right and 10 top/bottom of padding+border, so its
     // used content box is 190x80 (issue #1313: the apply step exposes it for size interpolation).
-    const LayoutResult layout{{LayoutBox{1, {0.0f, 0.0f, 400.0f, 300.0f}},
-                               LayoutBox{2, {10.0f, 20.0f, 200.0f, 100.0f},
-                                         LayoutInsets{5.0f, 10.0f, 5.0f, 10.0f}},
-                               LayoutBox{3, {15.0f, 27.0f, 50.0f, 10.0f}}}};
+    const LayoutResult layout{
+        {LayoutBox{1, {0.0f, 0.0f, 400.0f, 300.0f}},
+         LayoutBox{2, {10.0f, 20.0f, 200.0f, 100.0f}, LayoutInsets{5.0f, 10.0f, 5.0f, 10.0f}},
+         LayoutBox{3, {15.0f, 27.0f, 50.0f, 10.0f}}}};
     const LayoutApplyResult applied = tessera::ui::layout::apply_layout(layout, root);
     if (!expect(applied.applied == 3, "applied count") ||
         !expect(applied.missing == 0, "missing count") ||
@@ -68,8 +68,7 @@ int main() {
     }
     // The used content-box size is the border box inset by padding and border (issue #1313). A
     // box with no insets reports its border box; the panel reports 190x80.
-    if (!expect(near(root.used_content_width(), 400.0f) &&
-                    near(root.used_content_height(), 300.0f),
+    if (!expect(near(root.used_content_width(), 400.0f) && near(root.used_content_height(), 300.0f),
                 "root used content size") ||
         !expect(near(panel_ref.used_content_width(), 190.0f) &&
                     near(panel_ref.used_content_height(), 80.0f),

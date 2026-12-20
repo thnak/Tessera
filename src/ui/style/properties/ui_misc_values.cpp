@@ -113,10 +113,9 @@ bool will_change_valid(std::string_view value) {
 }
 
 constexpr std::array<std::string_view, 13> kProperties = {
-    "outline",          "outline-width", "outline-style", "outline-color",
-    "outline-offset",   "caret-color",   "accent-color",  "scrollbar-width",
-    "scrollbar-color",  "will-change",   "resize",        "touch-action",
-    "interpolate-size"};
+    "outline",     "outline-width", "outline-style",   "outline-color",   "outline-offset",
+    "caret-color", "accent-color",  "scrollbar-width", "scrollbar-color", "will-change",
+    "resize",      "touch-action",  "interpolate-size"};
 constexpr std::array<std::string_view, 4> kMore = {"appearance", "object-fit", "object-position",
                                                    "layout-animation"};
 // Anchor positioning names (issue #1311): parsed and computed only until the positioning pass

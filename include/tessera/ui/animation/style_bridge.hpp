@@ -6,6 +6,7 @@
 #include "tessera/ui/animation/runtime.hpp"
 #include "tessera/ui/animation/scroll_timeline.hpp"
 #include "tessera/ui/animation/transition.hpp"
+#include "tessera/ui/animation/transition_runtime.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/style/computed/sync_memo.hpp"
@@ -105,6 +106,10 @@ private:
     struct TrackedStyle {
         style::ComputedStyle style;
         std::uint64_t generation = 0;
+        // The used box measured when this snapshot was taken, i.e. under `style`. It is the
+        // "before" side of an intrinsic-size interpolation when the next change is diffed
+        // (issue #1313).
+        UsedBoxSize used;
     };
 
     // Returns whether a style snapshot was retained for `node`.

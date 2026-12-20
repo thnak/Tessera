@@ -264,9 +264,10 @@ Reduced motion/accessibility:
   `view-transitions-v1.md`.
 - Exact per-platform overscroll profiles/curve tuning.
 - Pull-to-refresh and custom overscroll effects (library).
-- `animation-composition`, `transition-behavior` and `@starting-style` entry transitions ship; see
+- `animation-composition`, `transition-behavior`, `interpolate-size` and `@starting-style` entry
+  transitions ship; see
   [animation-runtime/ section 17](../design/animation-runtime/interpolation-composition-scroll.md#17-composition-and-transition-behavior-issue-1313)
-  for what is left (discrete `display` exit transitions, `interpolate-size`, `offset-path`).
+  for what is left (discrete `display` exit transitions, `calc-size()` arithmetic, `offset-path`).
   Animation of layout properties is specified for bounded cases in
   [`element-transitions-v1.md`](element-transitions-v1.md) section 3.7.
 - Wide-gamut colour storage: a value outside sRGB is gamut-mapped on parse, so interpolating one is

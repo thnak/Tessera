@@ -73,11 +73,38 @@ and `KeyframeTiming` carry a `Composition`. The runtime composes at sample time 
 **`transition-behavior`** (`normal`, `allow-discrete`; also a word of the `transition` shorthand, where
 the longhand wins). `TransitionSpec::allow_discrete` gates `start_style_transitions`: a change CSS
 calls discrete (a keyword to a non-colour keyword, or `auto`, `content` and the other intrinsic sizing
-keywords against a length) starts no transition under `normal`, so it applies at once, and under
-`allow-discrete` it flips at 50% like every other uninterpolable value. Values the interpolator does
-not handle yet but CSS interpolates (filter lists, multi-value shorthands) are deliberately not
-classified as discrete and keep their 50% flip (issue #1317). A `visibility` sample stays `visible`
-for the whole run when either end is visible. Tests: `transition_behavior`.
+keywords against a length, unless `interpolate-size: allow-keywords` resolves it below) starts no
+transition under `normal`, so it applies at once, and under `allow-discrete` it flips at 50% like
+every other uninterpolable value. Values the interpolator does not handle yet but CSS interpolates
+(filter lists, multi-value shorthands) are deliberately not classified as discrete and keep their
+50% flip (issue #1317). A `visibility` sample stays `visible` for the whole run when either end is
+visible. Tests: `transition_behavior`.
+
+**`interpolate-size`** (`numeric-only` initial, inherited; issue #1313). With `allow-keywords`, an
+intrinsic sizing keyword endpoint of `width`/`height` (`auto`, `content`, `min-content`,
+`max-content`, `fit-content`) resolves to the element's used value and the transition blends it with
+the other px endpoint. The layout apply step stores the used content box on the node
+(`Node::used_content_width/height`, computed from `LayoutBox::content_insets`), so it costs no
+allocation and no second layout pass. Because the host runs layout before the style stage,
+`StyleBridge` reads the after-change used box from the node on the change frame and keeps the
+previous frame's box on its per-node snapshot for the before side; `TransitionEndpoints` carries the
+pair into `start_style_transitions`. The recorded readings:
+
+- The used value is the content box under `box-sizing: content-box` (the default) and the border box
+  under `border-box`, matching what `width`/`height` mean.
+- The keyword resolves once, at transition start. It is not re-resolved as the element's content
+  changes mid-run; the endpoint is the animation's fixed destination.
+- `calc-size()` is resolved only in its identity form `calc-size(<intrinsic-keyword>, size)`, which
+  is the keyword. Any calculation that uses `size` in arithmetic needs used-value-time evaluation
+  this engine does not model, so under `normal` it applies at once (and `allow-discrete` flips it at
+  50%) rather than being approximated.
+- A percentage or font-relative partner stays discrete: adding it to the measured px value would
+  need the same layout context the measurement came from.
+- Only `width` and `height` are measured; `min-*`/`max-*` stay discrete. A `@starting-style` entry
+  has no previous rendered measurement, so an intrinsic keyword in its starting style stays
+  discrete.
+
+Tests: `transition_interpolate_size`, `transition_wiring`, `interpolate_size_golden`.
 
 **`@starting-style`** (issue #1313). Rules inside a `@starting-style` block prepare with
 `PreparedItem::starting_style`; the blob carries the flag (format 5, engine schema 8) and the static
@@ -111,10 +138,9 @@ blend in (`display-p3`, `xyz`, ...) falls back to `oklab`, not sRGB. Tests: `col
 - `display` and `visibility` transitions: `StyleBridge` skips nodes outside the rendered tree, so
   a node that hides stops being tracked before an exit transition could run. Allow-discrete on those
   two needs a retention rule in the scene (keep the node rendered until its transitions settle).
-- `interpolate-size` and `calc-size()`: resolving an intrinsic keyword needs the layout engine's
-  used content-box size, but the scene node exposes only its border-box bounds and `box-sizing`
-  defaults to `content-box`; until a layout-provided used size reaches the transition start,
-  `height: auto` to a length stays discrete.
+- `calc-size()` arithmetic (for example `calc-size(auto, size * 2)`): only the identity form
+  resolves (see `interpolate-size` above); evaluating `size` inside a calculation needs used-value
+  arithmetic the engine does not model.
 - `offset-path`, `offset-distance`, `offset-rotate`: there is no runtime CSS path-data or
   basic-shape parser (the only loader decodes full SVG through Thorvg) and no motion transform in
   the style sync; `MotionPath` samples geometry for the figure host but has no CSS consumer.

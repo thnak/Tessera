@@ -179,8 +179,7 @@ int main() {
           "@supports object-fit");
     check(supported("(will-change: transform)") && supported("(scrollbar-width: none)"),
           "@supports will-change and scrollbar-width");
-    check(supported("(interpolate-size: allow-keywords)") &&
-              !supported("(interpolate-size: auto)"),
+    check(supported("(interpolate-size: allow-keywords)") && !supported("(interpolate-size: auto)"),
           "@supports interpolate-size");
     check(supported("(touch-action: pan-y)") && !supported("(touch-action: pan-zoom)"),
           "@supports touch-action");

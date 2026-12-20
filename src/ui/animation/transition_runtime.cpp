@@ -11,6 +11,8 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <optional>
 #include <utility>
 
 namespace tessera::ui::animation {
@@ -35,12 +37,87 @@ bool is_intrinsic_keyword(std::string_view value) {
            value == "max-content" || value == "fit-content";
 }
 
+// The intrinsic sizing keyword `value` names, or nullopt. Bare keywords and the identity form of
+// `calc-size(<keyword>, size)` resolve; any other `calc-size()` calculation uses `size` in
+// arithmetic this engine cannot evaluate at computed-value time, so it stays uninterpolated.
+std::optional<std::string_view> intrinsic_basis(std::string_view value) {
+    value = tessera::detail::trim(value);
+    if (is_intrinsic_keyword(value)) {
+        return value;
+    }
+    constexpr std::string_view kStart = "calc-size(";
+    if (value.size() <= kStart.size() + 1 || !value.starts_with(kStart) || !value.ends_with(')')) {
+        return std::nullopt;
+    }
+    const std::string_view inner = value.substr(kStart.size(), value.size() - kStart.size() - 1);
+    const std::size_t comma = inner.find(',');
+    if (comma == std::string_view::npos) {
+        return std::nullopt;
+    }
+    const std::string_view basis = tessera::detail::trim(inner.substr(0, comma));
+    const std::string_view calculation = tessera::detail::trim(inner.substr(comma + 1));
+    if (is_intrinsic_keyword(basis) && calculation == "size") {
+        return basis;
+    }
+    return std::nullopt;
+}
+
+bool has_calc_size(std::string_view value) {
+    return tessera::detail::lower(tessera::detail::trim(value)).find("calc-size(") !=
+           std::string::npos;
+}
+
+// A length this interpolation can add to the used px size: a px value or a bare zero. Percentages
+// and font-relative units are left alone (they need the layout context the used size came from, and
+// silently mixing them with px would be wrong), so such a pair stays discrete.
+bool is_px_length(std::string_view value) {
+    value = tessera::detail::trim(value);
+    if (value == "0") {
+        return true;
+    }
+    if (value.size() <= 2 || !value.ends_with("px")) {
+        return false;
+    }
+    const std::string number(value.substr(0, value.size() - 2));
+    char* end = nullptr;
+    const double parsed = std::strtod(number.c_str(), &end);
+    return end == number.c_str() + number.size() && std::isfinite(parsed);
+}
+
+bool is_border_box(const style::ComputedStyle& style) {
+    const style::StyleValue value = style.find(style::PropertyId::BoxSizing);
+    return value != nullptr &&
+           tessera::detail::lower(tessera::detail::trim(*value)) == "border-box";
+}
+
+// `interpolate-size` is inherited; the after-change style carries the effective value.
+bool allows_keywords(const style::ComputedStyle& style) {
+    const style::StyleValue value = style.find(style::PropertyId::InterpolateSize);
+    return value != nullptr &&
+           tessera::detail::lower(tessera::detail::trim(*value)) == "allow-keywords";
+}
+
+// The used value of `width` (horizontal) or `height` (vertical) for one endpoint: the content box
+// under the default `box-sizing: content-box`, the border box under `border-box`.
+double used_length(const UsedBoxSize& size, const style::ComputedStyle& style, bool vertical) {
+    const bool border = is_border_box(style);
+    const float value = vertical ? (border ? size.border_height : size.content_height)
+                                 : (border ? size.border_width : size.content_width);
+    return value > 0.0f ? static_cast<double>(value) : 0.0;
+}
+
+std::string format_length(double value) {
+    return format_value(value) + "px";
+}
+
 // A change CSS calls discrete: the two values cannot be interpolated, so `transition-behavior:
 // normal` gives it no transition. Only the unambiguous shapes count, a keyword to another keyword
 // that is not a colour pair (`display`, `pointer-events`, `cursor`) and an intrinsic sizing keyword
-// to a length (`height: auto` to `100px`, which needs `interpolate-size`, not implemented). A
-// value the interpolator merely does not handle yet (a filter list, a multi-value shorthand) is not
-// listed here and keeps its old 50 percent flip.
+// to a length (`height: auto` to `100px`). The latter becomes interpolable when the after-change
+// style resolves `interpolate-size` to `allow-keywords` and the caller measured both used boxes,
+// which `start_style_transitions` checks before calling this. A value the interpolator merely does
+// not handle yet (a filter list, a multi-value shorthand) is not listed here and keeps its old
+// 50 percent flip.
 bool is_discrete_change(std::string_view from, std::string_view to) {
     if (tessera::detail::lower(from) == "currentcolor" ||
         tessera::detail::lower(to) == "currentcolor") {
@@ -121,8 +198,13 @@ std::vector<AnimationId> start_style_transitions(AnimationRuntime& runtime, std:
                                                  const std::vector<TransitionSpec>& transitions,
                                                  const style::ComputedStyle& before,
                                                  const style::ComputedStyle& after,
-                                                 AnimationCallback on_complete) {
+                                                 AnimationCallback on_complete,
+                                                 TransitionEndpoints endpoints) {
     std::vector<AnimationId> ids;
+    // `interpolate-size: allow-keywords` lets width/height interpolate against an intrinsic sizing
+    // keyword by resolving it to the used box. Only a caller that measured both endpoints (the
+    // style bridge, once per style change) can offer that; otherwise the keyword stays discrete.
+    const bool keywords = endpoints.used_sizes && allows_keywords(after);
     // A property that was at its default before and is set now is in after's delta; one reverted
     // to its default is in before's delta. Iterating the two deltas covers every effective change
     // without building the full derived text view of either style (ADR-085 slice 7e).
@@ -176,10 +258,47 @@ std::vector<AnimationId> start_style_transitions(AnimationRuntime& runtime, std:
         if (from.empty() || to.empty() || from == to) {
             continue;
         }
+        // Intrinsic sizing keyword endpoints (issue #1313). Only `width`/`height` map to the used
+        // box we measure; an intrinsic keyword on both sides resolves each end, and a keyword
+        // against a px length resolves the keyword end. A percentage or font-relative length other
+        // end is left discrete: adding it to a px used value needs the layout context.
+        bool resolved_intrinsic = false;
+        if (keywords && (property == "width" || property == "height")) {
+            const bool vertical = property == "height";
+            const std::optional<std::string_view> from_basis = intrinsic_basis(from);
+            const std::optional<std::string_view> to_basis = intrinsic_basis(to);
+            const bool from_alone = from_basis && is_px_length(to);
+            const bool to_alone = to_basis && is_px_length(from);
+            if (from_basis && to_basis) {
+                from = format_length(used_length(endpoints.before, before, vertical));
+                to = format_length(used_length(endpoints.after, after, vertical));
+                resolved_intrinsic = true;
+            } else if (from_alone) {
+                from = format_length(used_length(endpoints.before, before, vertical));
+                resolved_intrinsic = true;
+            } else if (to_alone) {
+                to = format_length(used_length(endpoints.after, after, vertical));
+                resolved_intrinsic = true;
+            }
+            if (resolved_intrinsic && from == to) {
+                continue;
+            }
+        }
         const TransitionSpec* transition = find_transition(transitions, property);
-        if (transition == nullptr ||
-            (!transition->allow_discrete && is_discrete_change(from, to))) {
+        if (transition == nullptr) {
             continue;
+        }
+        if (!resolved_intrinsic) {
+            // A `calc-size()` whose calculation is not the identity form needs the `size` keyword
+            // evaluated at used-value time, which this engine does not model. It applies at once
+            // under `normal`; `allow-discrete` still flips it at 50%.
+            if (has_calc_size(from) || has_calc_size(to)) {
+                if (!transition->allow_discrete) {
+                    continue;
+                }
+            } else if (!transition->allow_discrete && is_discrete_change(from, to)) {
+                continue;
+            }
         }
         const AnimationId animation_id = start_transition_values(
             runtime, target, *transition, std::string(property), from, to, on_complete);

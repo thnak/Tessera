@@ -47,6 +47,15 @@ bool value_changed(const style::ComputedStyle& before, const style::ComputedStyl
     return lhs != nullptr && *lhs != *rhs;
 }
 
+// The node's used box for intrinsic-size interpolation (issue #1313): the content box the layout
+// apply step stored plus the border box it just wrote. Read after this frame's layout, so it is the
+// after-change used size; the tracked snapshot keeps the previous frame's measurement.
+UsedBoxSize used_box_size(const Node& node) {
+    const rendering::rhi::Rect& bounds = node.bounds();
+    return UsedBoxSize{node.used_content_width(), node.used_content_height(), bounds.width,
+                       bounds.height};
+}
+
 // True when the declaration list actually animates something. A zero duration completes on the same
 // tick, so the new computed value already applies and starting an entry would only leave a settled
 // fill behind; CSS gives a zero-duration transition no run either.
@@ -115,7 +124,8 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
                         result.ids.insert(result.ids.end(), ids.begin(), ids.end());
                     }
                 }
-                previous_.emplace(node.id(), TrackedStyle{current, generation});
+                previous_.emplace(node.id(),
+                                  TrackedStyle{current, generation, used_box_size(node)});
             }
         } else {
             if (transitions) {
@@ -142,16 +152,25 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
                         before.set(spec.property, shown);
                     }
                 }
-                const std::vector<AnimationId> ids = start_style_transitions(
-                    runtime, node.id(), parsed.transitions, before, current, on_complete);
+                // The measured endpoints: the snapshot's used box is the before-change style's
+                // (the previous frame's layout), the node's is the after-change style's.
+                TransitionEndpoints endpoints;
+                endpoints.used_sizes = true;
+                endpoints.before = found->second.used;
+                endpoints.after = used_box_size(node);
+                const std::vector<AnimationId> ids =
+                    start_style_transitions(runtime, node.id(), parsed.transitions, before, current,
+                                            on_complete, endpoints);
                 result.transitions_started += ids.size();
                 result.ids.insert(result.ids.end(), ids.begin(), ids.end());
             }
             if (declares_transition) {
                 // A suppressed presence change has no transition run, but the snapshot must move
-                // to the new computed value: the baseline is not dropped by a suppression.
+                // to the new computed value: the baseline is not dropped by a suppression. The
+                // used box moves with it, so the next change measures from this frame's layout.
                 found->second.style = current;
                 found->second.generation = generation;
+                found->second.used = used_box_size(node);
             } else {
                 // The transition declaration went away; drop the snapshot so the node stops being
                 // tracked until it declares one again.

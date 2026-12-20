@@ -2285,6 +2285,10 @@ tessera_add_test_executable(transition_runtime_tests TEST transition_runtime
     SOURCES transition_runtime_tests.cpp
     LIBS tessera_animation)
 
+tessera_add_test_executable(transition_interpolate_size_tests TEST transition_interpolate_size
+    SOURCES transition_interpolate_size_tests.cpp
+    LIBS tessera_animation)
+
 tessera_add_test_executable(transition_lifecycle_tests TEST transition_lifecycle
     SOURCES transition_lifecycle_tests.cpp
     LIBS tessera_animation)
