@@ -23,6 +23,7 @@ std::vector<CorpusGroup> all_groups() {
     groups.push_back(flex_more_group());
     groups.push_back(block_text_group());
     groups.push_back(grid_group());
+    groups.push_back(grid_lanes_group());
     groups.push_back(table_group());
     groups.push_back(contents_absolute_group());
     groups.push_back(retained_group());

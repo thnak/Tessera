@@ -12,6 +12,7 @@ add_library(tessera_layout_parity STATIC
     corpus_flex.cpp
     corpus_flex_more.cpp
     corpus_grid.cpp
+    corpus_grid_lanes.cpp
     corpus_retained.cpp
     corpus_table.cpp
     edit_script.cpp
@@ -49,7 +50,7 @@ tessera_add_test_executable(layout_context_parity_tests TEST layout_context_pari
     TEST_TAIL
         --snapshots "${PROJECT_SOURCE_DIR}/tests/golden/layout"
         --font "${TESSERA_LAYOUT_PARITY_FONT}"
-        --groups "flex,flex_more,block_text,grid"
+        --groups "flex,flex_more,block_text,grid,grid_lanes"
         # ADR-143 delta D2 (an absolute grid child is out of flow) changes this case; the owner
         # decides the delta, so the parity gate compares the committed oracle without it.
         --skip "absolute_child_D2"

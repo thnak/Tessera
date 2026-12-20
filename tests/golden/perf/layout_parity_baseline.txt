@@ -144,6 +144,14 @@ visits grid.flex_inside_grid_item.cold 11 14 2 27 0
 visits grid.absolute_child_D2.cold 5 0 0 5 0
 visits grid.padding_border_gap.cold 5 4 0 9 0
 visits grid.item_margins_and_stretch.cold 3 0 0 3 0
+visits grid_lanes.equal_heights.cold 4 0 0 4 0
+visits grid_lanes.mixed_heights.cold 5 0 0 5 0
+visits grid_lanes.gaps.cold 4 0 0 4 0
+visits grid_lanes.auto_fill_lanes.cold 6 0 0 6 0
+visits grid_lanes.auto_fit_lanes_collapse.cold 3 0 2 5 0
+visits grid_lanes.grid_lanes_in_grid_track.cold 4 3 0 7 0
+visits grid_lanes.grid_in_grid_lanes_item.cold 5 2 0 7 0
+visits grid_lanes.absolute_child.cold 4 0 0 4 0
 visits table.auto_two_by_two.cold 13 1 9 23 0
 visits table.border_spacing.cold 13 1 9 23 0
 visits table.border_spacing_two_values.cold 13 1 9 23 0

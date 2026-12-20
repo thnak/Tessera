@@ -41,6 +41,7 @@ struct CorpusGroup {
 [[nodiscard]] CorpusGroup flex_more_group();
 [[nodiscard]] CorpusGroup block_text_group();
 [[nodiscard]] CorpusGroup grid_group();
+[[nodiscard]] CorpusGroup grid_lanes_group();
 [[nodiscard]] CorpusGroup table_group();
 [[nodiscard]] CorpusGroup contents_absolute_group();
 [[nodiscard]] CorpusGroup retained_group();
