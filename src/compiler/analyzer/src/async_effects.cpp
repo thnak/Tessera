@@ -8,6 +8,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace tessera::compiler::jsx::async_effect {
 namespace {
@@ -119,7 +120,12 @@ WrapperOutcome rewrite_effect_wrapper(Expr& arrow, DiagnosticSink& sink) {
         return WrapperOutcome::Rejected;
     }
     arrow.is_async = true;
-    arrow.operands = std::move(function->operands);
+    // `function` points into `arrow.operands`: moving straight into `arrow.operands` would destroy
+    // the source vector (and the function node holding it) before the move reads it. Lift the
+    // statements out first, then replace the body. (This aliasing read gave an empty body under
+    // MSVC's vector move assignment, so the rewritten effect was not an inline body.)
+    std::vector<ExprPtr> body = std::move(function->operands);
+    arrow.operands = std::move(body);
     return WrapperOutcome::Rewritten;
 }
 
