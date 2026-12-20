@@ -5,6 +5,7 @@
 #include "context/style_math.hpp"
 #include "context/style_resolve.hpp"
 #include "context_engine_internal.hpp"
+#include "tessera/ui/style/computed/grid_style.hpp"
 #include "tessera/ui/style/computed/layout_digest.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
@@ -207,9 +208,31 @@ LayoutNode* sync_node(SyncScope& scope, const LayoutInput& input, const LayoutVi
         apply_root_page(style, scope.viewport.height);
     }
     const ContextKind kind = kind_of(input, display, style);
-    const bool style_changed = created || node->kind != kind || !(node->style == style);
+    // The grid context reads the parsed templates and placement values directly; point the node at
+    // the input's cached parse for this call, and clear it for nodes that have no grid data.
+    const bool has_grid = kind == ContextKind::Grid ||
+                          input.style.find(style::PropertyId::GridColumn) != nullptr ||
+                          input.style.find(style::PropertyId::GridRow) != nullptr;
+    node->grid = has_grid ? &style::grid_parsed_style(input.style) : nullptr;
+    // The digest covers the text-valued layout declarations the resolved style does not project,
+    // so a grid template or placement change invalidates even when every resolved field compares
+    // equal. It is computed only where it can matter, keeping a clean non-grid update cheap.
+    std::uint64_t digest = node->style_digest;
+    bool digest_ready = false;
+    const auto compute_digest = [&] {
+        if (!digest_ready) {
+            digest = style_digest_for(input, kind, inherited, fill);
+            digest_ready = true;
+        }
+    };
+    bool style_changed = created || node->kind != kind || !(node->style == style);
+    if (!style_changed && has_grid) {
+        compute_digest();
+        style_changed = node->style_digest != digest;
+    }
     if (style_changed) {
-        tree.assign_style(*node, kind, style, style_digest_for(input, kind, inherited, fill));
+        compute_digest();
+        tree.assign_style(*node, kind, style, digest);
     }
     const bool text_changed = sync_text(*node, input, style_changed);
     if (text_changed && !style_changed) {

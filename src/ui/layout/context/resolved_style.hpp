@@ -69,6 +69,13 @@ struct ResolvedStyle {
     Align align_items = Align::Stretch;
     Align align_content = Align::Stretch;
     Align align_self = Align::Auto;
+    // Grid item and track alignment (ADR-143 slice 5). `justify-items`/`justify-self` have no flex
+    // equivalent; `Auto` on `justify_self`/`align_self` inherits the container's `justify_items`/
+    // `align_items`. `grid_justify_content` carries the same values as `Justify` but with grid's
+    // `normal` initial value resolving to `Stretch` rather than `flex-start`.
+    Align justify_items = Align::Stretch;
+    Align justify_self = Align::Auto;
+    Align grid_justify_content = Align::Stretch;
     // The UA stylesheet's internal `-tessera-inline` marker. Yoga maps it to `auto`; a block
     // parent then turns it into `flex-start` (block children do not stretch an inline-ish box).
     bool inline_align_self = false;

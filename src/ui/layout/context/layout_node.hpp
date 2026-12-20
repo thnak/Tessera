@@ -20,6 +20,10 @@
 #include <string>
 #include <vector>
 
+namespace tessera::ui::style {
+struct GridParsedStyle;
+}
+
 namespace tessera::ui::layout::ctx {
 
 // The unrounded result of the last `PerformLayout`. `position` is relative to the parent's border
@@ -55,6 +59,11 @@ struct LayoutNode {
     // child's own count for a static one. Zero means the dispatcher has nothing to resolve.
     std::uint32_t abs_below = 0;
     ContextKind kind = ContextKind::Leaf;
+    // The parsed `grid-template-*`/placement values of this node (the style module's cached derived
+    // record). The retained sync points it at the current `LayoutInput`'s style before layout, so
+    // it is valid only for the duration of that engine call; a node whose context is not invoked
+    // (cache hit) never reads it. Null for non-grid nodes and hand-built test nodes.
+    const style::GridParsedStyle* grid = nullptr;
     // The node's own inputs changed (its cache was cleared, it has not been laid out since).
     bool dirty = true;
     // A descendant is dirty: this node's cached results are stale and are not used until a full

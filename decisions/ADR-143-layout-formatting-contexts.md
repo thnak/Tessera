@@ -5,7 +5,7 @@
 - Area: layout
 - Issues: #1840, #1851, #1853, #1854
 - Supersedes: ADR-005, ADR-096
-- Evidence: Accepted (owner, 2026-12-16); slice 1 parity corpus landed ([layout-parity-corpus.md](../docs/design/layout-parity-corpus.md)); slices 2-4 (the interface, the flex/leaf contexts, and the block context with the parent-fill and contents rules) are implemented and tested against the corpus snapshots ([layout-contexts.md](../docs/design/layout-contexts.md)); slices 5-8 are pending.
+- Evidence: Accepted (owner, 2026-12-16); slice 1 parity corpus landed ([layout-parity-corpus.md](../docs/design/layout-parity-corpus.md)); slices 2-5 (the interface, the flex/leaf contexts, the block context with the parent-fill and contents rules, and the grid context) are implemented and tested against the corpus snapshots ([layout-contexts.md](../docs/design/layout-contexts.md)); slices 6-8 are pending. Delta D2 awaits the owner's decision (the committed corpus records the old rule).
 - Related: [ADR-005](ADR-005-yoga-layout-adapter.md) (Yoga for Flexbox, a small Grid subset; its
   Yoga half is superseded by this ADR once slice 8 lands),
   [ADR-096](ADR-096-yoga-maintained-fork.md) (the Yoga fork and its patches 1 to 17; superseded by

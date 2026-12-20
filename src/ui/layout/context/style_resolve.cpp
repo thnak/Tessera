@@ -236,6 +236,18 @@ ResolvedStyle resolve_style(const ComputedStyle& computed, const LayoutViewport&
                       align_self.is("auto") || out.inline_align_self)
                          ? Align::Auto
                          : align_from(align_self);
+    // Grid alignment (ADR-143 slice 5). `align_from` already gives grid's `normal`/absent initial
+    // value `Stretch`, and start/end/center plus the space-* forms; the one difference from the
+    // flex reading is that grid reads `justify-items`/`justify-self`, which flex does not.
+    out.justify_items = align_from(detail::read_keyword(computed, style::PropertyId::JustifyItems));
+    const detail::KeywordRead justify_self =
+        detail::read_keyword(computed, style::PropertyId::JustifySelf);
+    out.justify_self =
+        ((justify_self.typed.empty() && justify_self.text == nullptr) || justify_self.is("auto"))
+            ? Align::Auto
+            : align_from(justify_self);
+    out.grid_justify_content =
+        align_from(detail::read_keyword(computed, style::PropertyId::JustifyContent));
 
     const detail::KeywordRead position =
         detail::read_keyword(computed, style::PropertyId::Position);
