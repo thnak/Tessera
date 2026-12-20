@@ -98,8 +98,8 @@ void fail_hook(HookState& state, std::string_view code, std::string_view message
                std::string_view suggestion = {});
 
 // ADR-140 section 3.3 (#1798): registers an inline handler arrow's parameter names. A plain
-// parameter is a local; an object-destructured one becomes a `@pN.field` action-local alias.
-// Array destructuring has no action-local spelling, so it reports an error and returns false.
+// parameter is a local; an object-destructured one becomes a `@pN.field` action-local alias, and
+// an array-destructured one is recorded as an ordered pattern read (`indexGet` over `@pN`).
 bool bind_handler_parameters(HookState& state, const jsx::Expr& arrow, ComponentNames& names);
 
 // The callee of a call when it is a bare identifier (`useState`), otherwise empty.

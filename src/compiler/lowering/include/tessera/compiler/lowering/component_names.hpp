@@ -59,6 +59,11 @@ public:
     // }) => ...`) resolves to a dotted action-local id (`@p0.detail`). Like a state alias it
     // shadows declarations and `const` locals of the same name.
     void add_pattern_alias(std::string source_name, std::string ir_id);
+    // ADR-140 section 3.3 (#1798): a handler parameter local bound through an array pattern
+    // (`([a, b]) => ...` or a mixed `([first, { x }]) => ...`). It has no dotted id; lowering
+    // reads it as an `indexGet` chain over the hidden action-local `base`.
+    void add_index_pattern_alias(std::string source_name, std::string base,
+                                 std::vector<PatternAccessStep> path);
 
     // ADR-066 item 2: a `const x = <PureExpr>;` inside a handler body. It is a local like a
     // component-level one, so it is inlined at each use (decision 8) rather than referenced; this
@@ -97,6 +102,8 @@ public:
     }
 
     [[nodiscard]] std::optional<std::string> resolve(std::string_view source_name) const override;
+    [[nodiscard]] std::optional<PatternAccess>
+    pattern_access(std::string_view source_name) const override;
 
     // Decision 8: the initializer of the `const` local `source_name`, for lowering to inline. A
     // dotted chain whose base is a local (`row.title` for `const row = props.row;`) returns the
@@ -145,6 +152,14 @@ private:
     // State-parameter aliases (`s` -> `state::state`), checked before `entries_` (and inside the
     // dotted fallback below) so the parameter shadows a same-spelled component binding.
     std::vector<Entry> state_aliases_;
+    // Array-destructured handler-parameter locals (`[a, b]`), which have no dotted id. Checked
+    // with `state_aliases_` for shadowing; `pattern_access` answers the value.
+    struct IndexPatternAlias {
+        std::string name;
+        std::string base;
+        std::vector<PatternAccessStep> path;
+    };
+    std::vector<IndexPatternAlias> index_pattern_aliases_;
     std::vector<std::string> locals_;    // checked first
     std::vector<TypedName> local_types_; // parallel to locals_; type empty when unknown
     std::string props_param_;            // the non-destructured parameter, or empty

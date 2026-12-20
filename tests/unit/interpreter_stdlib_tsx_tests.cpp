@@ -53,6 +53,63 @@ void collect_texts(const tessera::ui::Node& node, std::vector<std::string>& out)
     }
 }
 
+bool has_index_get(const ir::Expr* expr) {
+    if (expr == nullptr) {
+        return false;
+    }
+    if (expr->kind == ir::ExprKind::Call && expr->id == "indexGet") {
+        return true;
+    }
+    for (const ir::ExprPtr& operand : expr->operands) {
+        if (has_index_get(operand.get())) {
+            return true;
+        }
+    }
+    for (const ir::TemplatePart& part : expr->parts) {
+        if (has_index_get(part.expr.get())) {
+            return true;
+        }
+    }
+    for (const ir::RecordField& field : expr->fields) {
+        if (has_index_get(field.value.get())) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool has_index_get(const ir::Action& action) {
+    if (has_index_get(action.value.get()) || has_index_get(action.guard.get())) {
+        return true;
+    }
+    for (const ir::ExprPtr& argument : action.args) {
+        if (has_index_get(argument.get())) {
+            return true;
+        }
+    }
+    for (const ir::Action& nested : action.then_actions) {
+        if (has_index_get(nested)) {
+            return true;
+        }
+    }
+    for (const ir::Action& nested : action.else_actions) {
+        if (has_index_get(nested)) {
+            return true;
+        }
+    }
+    for (const ir::Action& nested : action.catch_actions) {
+        if (has_index_get(nested)) {
+            return true;
+        }
+    }
+    for (const ir::Action& nested : action.finally_actions) {
+        if (has_index_get(nested)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 struct SceneOutcome {
     std::string error;
     std::vector<std::string> texts;
@@ -287,12 +344,24 @@ void test_destructured_parameters() {
     <View>
       <Button onClick={({ button: b }) => { setN(b); }}>Set</Button>
       <View onPointerDown={({ x, y }) => { setN(x + y); }} />
+      <Button onClick={([first, second]) => { setN(first + second); }}>Pair</Button>
+      <View onPointerDown={([, { x }]) => { setN(x); }} />
       <Text>{n}</Text>
     </View>
   );
 })tsx");
     check(handler.error.empty(),
           "a destructured event handler parameter lowers and validates: " + handler.error);
+    // The array patterns must read through `indexGet`, not silently drop the binding.
+    int index_reads = 0;
+    for (const ir::Component& component : handler.module.components) {
+        for (const ir::Handler& records : component.handlers) {
+            for (const ir::Action& action : records.actions) {
+                index_reads += has_index_get(action) ? 1 : 0;
+            }
+        }
+    }
+    check(index_reads >= 2, "array-destructured handler parameters lower to indexGet chains");
     const SceneOutcome compiled = evaluate_scene(
         R"tsx(export function A() {
   const f = ({ a }) => a;

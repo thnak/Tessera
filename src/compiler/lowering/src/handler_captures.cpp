@@ -100,20 +100,30 @@ HandlerActionsResult lower_handler_actions(const jsx::Expr& arrow,
 
 namespace internal {
 
-bool bind_handler_parameters(HookState& state, const jsx::Expr& arrow, ComponentNames& names) {
+bool bind_handler_parameters([[maybe_unused]] HookState& state, const jsx::Expr& arrow,
+                             ComponentNames& names) {
     for (const jsx::ParamPatternBinding& binding : arrow.param_bindings) {
         if (binding.path.empty()) {
             names.add_local(binding.local);
             continue;
         }
-        std::string id = "@p" + std::to_string(binding.param);
-        for (const jsx::PatternStep& step : binding.path) {
-            if (step.is_index) {
-                fail_hook(state, "TESSERA_IR_UNSUPPORTED",
-                          "an inline handler parameter cannot use array destructuring", arrow.span,
-                          "destructure an object field, or read an index in the body");
-                return false;
+        const std::string base = "@p" + std::to_string(binding.param);
+        const bool indexed =
+            std::any_of(binding.path.begin(), binding.path.end(),
+                        [](const jsx::PatternStep& step) { return step.is_index; });
+        if (indexed) {
+            // ADR-140 section 3.3 (#1798): an array pattern has no dotted id, so each local reads
+            // an `indexGet` chain over the hidden action-local instead.
+            std::vector<PatternAccessStep> path;
+            path.reserve(binding.path.size());
+            for (const jsx::PatternStep& step : binding.path) {
+                path.push_back(PatternAccessStep{step.is_index, step.index, step.field});
             }
+            names.add_index_pattern_alias(binding.local, base, std::move(path));
+            continue;
+        }
+        std::string id = base;
+        for (const jsx::PatternStep& step : binding.path) {
             id += '.';
             id += step.field;
         }

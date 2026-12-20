@@ -194,8 +194,22 @@ void ComponentNames::add_pattern_alias(std::string source_name, std::string ir_i
     state_aliases_.push_back({std::move(source_name), std::move(ir_id)});
 }
 
+void ComponentNames::add_index_pattern_alias(std::string source_name, std::string base,
+                                             std::vector<PatternAccessStep> path) {
+    index_pattern_aliases_.push_back({std::move(source_name), std::move(base), std::move(path)});
+}
+
 void ComponentNames::add_state_alias(std::string source_name, std::string ir_id) {
     state_aliases_.push_back({std::move(source_name), std::move(ir_id)});
+}
+
+std::optional<PatternAccess> ComponentNames::pattern_access(std::string_view source_name) const {
+    for (const IndexPatternAlias& alias : index_pattern_aliases_) {
+        if (alias.name == source_name) {
+            return PatternAccess{alias.base, alias.path};
+        }
+    }
+    return std::nullopt;
 }
 
 void ComponentNames::add_const_local(std::string name, const jsx::Expr* initializer,
@@ -248,6 +262,13 @@ std::optional<std::string> ComponentNames::resolve(std::string_view source_name)
             return alias.id;
         }
     }
+    // An array-destructured handler parameter has no dotted id; `pattern_access` answers it, and
+    // it must still shadow a component declaration of the same spelling.
+    for (const IndexPatternAlias& alias : index_pattern_aliases_) {
+        if (alias.name == source_name) {
+            return std::nullopt;
+        }
+    }
     for (const Entry& entry : entries_) {
         if (entry.name == source_name) {
             return entry.id;
@@ -264,6 +285,11 @@ std::optional<std::string> ComponentNames::resolve(std::string_view source_name)
         for (const Entry& alias : state_aliases_) {
             if (alias.name == base) {
                 return alias.id + std::string(source_name.substr(dot));
+            }
+        }
+        for (const IndexPatternAlias& alias : index_pattern_aliases_) {
+            if (alias.name == base) {
+                return std::nullopt; // an indexed alias has no dotted id; pattern_access answers
             }
         }
         for (const Entry& entry : entries_) {
@@ -331,6 +357,11 @@ std::optional<LocalBinding> ComponentNames::local_binding(std::string_view sourc
                 return std::nullopt;
             }
         }
+        for (const IndexPatternAlias& alias : index_pattern_aliases_) {
+            if (alias.name == alias_base) {
+                return std::nullopt;
+            }
+        }
     }
     // `row.title` for `const row = props.row;`: the base is the local, the rest is the field to
     // append to whatever the initializer lowers to.
@@ -378,6 +409,11 @@ std::optional<std::string> ComponentNames::declared_type(std::string_view source
         }
     }
     for (const Entry& alias : state_aliases_) {
+        if (alias.name == base) {
+            return std::nullopt;
+        }
+    }
+    for (const IndexPatternAlias& alias : index_pattern_aliases_) {
         if (alias.name == base) {
             return std::nullopt;
         }

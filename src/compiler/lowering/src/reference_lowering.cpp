@@ -162,6 +162,25 @@ ir::ExprPtr resolve_name(LoweringState& state, std::string_view name, jsx::Span 
         }
     }
     const NameResolver* resolver = resolver_of(state);
+    // ADR-140 section 3.3 (#1798): an inline handler parameter bound through an array pattern
+    // (`([a, b]) => ...`) has no dotted id; read it as an `indexGet` chain over the hidden
+    // action-local, then append any member chain written after the local.
+    if (resolver != nullptr) {
+        if (const std::optional<PatternAccess> access = resolver->pattern_access(base)) {
+            ir::ExprPtr value = ir::make_ref(access->base);
+            for (const PatternAccessStep& step : access->path) {
+                std::vector<ir::ExprPtr> step_args;
+                step_args.push_back(std::move(value));
+                step_args.push_back(step.index
+                                        ? ir::make_literal(static_cast<std::int64_t>(step.position))
+                                        : ir::make_literal(step.field));
+                value = ir::make_call("indexGet", std::move(step_args));
+            }
+            const std::string_view rest =
+                dot == std::string_view::npos ? std::string_view() : name.substr(dot + 1);
+            return append_field(state, std::move(value), rest, name, span);
+        }
+    }
     if (resolver == nullptr) {
         // A helper or component value stays reachable without a component resolver.
         const std::size_t dot2 = name.find('.');

@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace tessera::compiler::jsx {
 struct Expr;
@@ -38,6 +39,21 @@ struct LocalBinding {
 // The returned id is used verbatim. The IR validator checks it against the component scope
 // (docs/specs/ir-v1.md section 9); lowering does not duplicate that check. A null resolver in
 // ExpressionLoweringContext rejects every reference, which is the default.
+// One step of a destructured handler parameter's path. An index step reads element `position`;
+// a field step reads member `field`. The lowering turns both into `indexGet`, so an array
+// destructuring such as `([a, { b }]) => ...` has no dotted IR spelling.
+struct PatternAccessStep {
+    bool index = false;
+    std::size_t position = 0;
+    std::string field;
+};
+
+struct PatternAccess {
+    // The hidden action-local carrying the parameter value, such as `@p0`.
+    std::string base;
+    std::vector<PatternAccessStep> path;
+};
+
 class NameResolver {
 public:
     virtual ~NameResolver() = default;
@@ -61,6 +77,14 @@ public:
     // lowering), never as expression typing: a caller that gets nullopt must keep its existing
     // behaviour, not guess.
     [[nodiscard]] virtual std::optional<std::string> declared_type(std::string_view) const {
+        return std::nullopt;
+    }
+
+    // ADR-140 section 3.3 (#1798): a handler parameter bound with an array pattern. Its locals
+    // have no dotted IR id, so lowering reads them as an `indexGet` chain over the hidden
+    // action-local. Nullopt for every other name, including an object-only pattern (which keeps
+    // the dotted alias `resolve` returns).
+    [[nodiscard]] virtual std::optional<PatternAccess> pattern_access(std::string_view) const {
         return std::nullopt;
     }
 };
