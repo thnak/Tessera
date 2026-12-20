@@ -204,14 +204,15 @@ SharedElementPlan pair_shared_elements(const SharedElementSnapshot& old_snapshot
 
 void sample_shared_elements_into(const SharedElementPlan& plan, SharedElementSampleOptions options,
                                  SharedElementSample& out) {
-    out.groups.clear();
     out.present = false;
     if (options.low_power || plan.groups.empty()) {
+        out.groups.clear();
         return;
     }
     out.present = true;
     // Resize in place instead of clear()+push_back: a steady transition keeps each sample's name
-    // string capacity, so sampling allocates nothing per composed frame (section 9).
+    // string capacity, so sampling allocates nothing per composed frame (section 9). Clearing here
+    // would destroy the elements - and free every name's heap buffer - which defeats the reuse.
     if (out.groups.size() != plan.groups.size()) {
         out.groups.resize(plan.groups.size());
     }
