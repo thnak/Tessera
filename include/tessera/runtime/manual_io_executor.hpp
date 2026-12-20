@@ -11,6 +11,8 @@
 
 namespace tessera::runtime {
 
+class Clock;
+
 // Deterministic `IoTaskExecutor` for tests: a bounded FIFO of I/O work and a bounded FIFO of
 // completions, both drained by the test with no thread, no sleep and no wall clock.
 //
@@ -39,8 +41,11 @@ public:
         IoLaneStats background;
     };
 
-    // `background_capacity` 0 means the same bound as the interactive lane.
-    explicit ManualIoExecutor(std::size_t capacity = 64, std::size_t background_capacity = 0);
+    // `background_capacity` 0 means the same bound as the interactive lane. `clock` (issue #1859)
+    // times the age `health()` reports; pass a `ManualClock` to make the transitions deterministic,
+    // or null to use the steady clock.
+    explicit ManualIoExecutor(std::size_t capacity = 64, std::size_t background_capacity = 0,
+                              const Clock* clock = nullptr);
 
     ManualIoExecutor(const ManualIoExecutor&) = delete;
     ManualIoExecutor& operator=(const ManualIoExecutor&) = delete;
@@ -49,6 +54,11 @@ public:
 
     [[nodiscard]] std::size_t capacity() const noexcept override;
     [[nodiscard]] std::size_t capacity(IoLane lane) const noexcept override;
+
+    // Pending count, oldest-pending age and congestion per lane (ADR-147 decision 5), computed from
+    // the FIFO and the injected clock.
+    [[nodiscard]] IoHealth health() const override;
+    [[nodiscard]] IoLaneStats lane_stats(IoLane lane) const override;
 
     // Runs one queued I/O body (interactive lane first, then background), then enqueues its
     // completion. False when the work queues are empty. A body that throws is counted as failed:
@@ -90,6 +100,9 @@ private:
 
     std::deque<Pending> work_[2];
     std::deque<std::function<void()>> completions_;
+    // Post time of each queued body, in FIFO order; `health()` subtracts the front from the clock.
+    std::deque<double> posted_at_[2];
+    const Clock* clock_ = nullptr;
     std::size_t capacity_[2] = {64, 64};
     Stats stats_;
 };

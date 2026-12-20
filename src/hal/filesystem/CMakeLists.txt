@@ -17,8 +17,21 @@
 add_library(tessera_hal_filesystem STATIC
     filesystem.cpp)
 
+# OS priority hints for the background I/O lane (issue #1859, ADR-147 decision 3). A small target of
+# its own because both the file-system backend (per-handle FileIoPriorityHintInfo) and the runtime's
+# background workers (thread class) use it, and neither should pull the other in.
+add_library(tessera_hal_io_priority STATIC
+    ${PROJECT_SOURCE_DIR}/src/hal/io_priority/io_priority.cpp)
+
+target_include_directories(tessera_hal_io_priority PUBLIC
+    ${PROJECT_SOURCE_DIR}/include)
+
+target_compile_features(tessera_hal_io_priority PUBLIC cxx_std_23)
+
 target_include_directories(tessera_hal_filesystem PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
+
+target_link_libraries(tessera_hal_filesystem PRIVATE tessera_hal_io_priority)
 
 # The private header that names the three platform primitives (replace/flush/flush-directory). The
 # platform TUs live in src/platform/{windows,linux}, so they need this directory on the include path.

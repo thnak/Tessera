@@ -61,8 +61,11 @@ public:
         // One in-flight step and one worker: a newer step abandons the older one, so a second slot
         // would only hold a job nobody installs.
         if (async_scale) {
-            scale_executor = std::make_unique<runtime::WorkerIoExecutor>(
-                scale_completions, runtime::WorkerIoExecutor::Config{1, 1, 4});
+            runtime::WorkerIoExecutor::Config scale_config{1, 1, 4};
+            // The raster step is deferred work; its worker runs at OS-background priority (#1859).
+            scale_config.use_native_background_priority = true;
+            scale_executor =
+                std::make_unique<runtime::WorkerIoExecutor>(scale_completions, scale_config);
         }
         // Prefetch on reactivation (#1859): the font buffers are a hot asset the OS may have paged
         // out while the window was occluded. The registrations borrow `faces`, which outlive this

@@ -167,6 +167,14 @@ std::size_t WorkerExecutor::pending() const {
 }
 
 void WorkerExecutor::worker_loop(const std::shared_ptr<Core>& core) {
+    // A start hook (the background lane's OS priority hint, issue #1859) is best effort: it runs
+    // once on this thread and an exception is swallowed rather than keeping the worker from work.
+    if (core->config.on_worker_start) {
+        try {
+            core->config.on_worker_start();
+        } catch (...) {
+        }
+    }
     for (;;) {
         Task task;
         const bool exit = [&] {

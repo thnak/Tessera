@@ -23,6 +23,8 @@
 
 #pragma once
 
+#include "tessera/runtime/io_health.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -51,6 +53,8 @@ struct IoLaneStats {
     std::size_t peak_in_flight = 0;
     std::size_t completions_dropped = 0;
     std::size_t capacity = 0;
+    // Times the lane's OS priority hint was refused (issue #1859). Best effort, never fatal.
+    std::size_t priority_hint_failures = 0;
 };
 
 // A blocking unit of work plus the callback that delivers its result back to the UI thread.
@@ -89,6 +93,22 @@ public:
     // `capacity()`, so an implementation that does not split lanes stays a legal executor.
     [[nodiscard]] virtual std::size_t capacity(IoLane) const noexcept {
         return capacity();
+    }
+
+    // Pending count, age of the oldest pending task and the congestion state derived from them
+    // (issue #1859, ADR-147 decision 5). The default reports an empty snapshot, so an executor that
+    // does not track health stays a legal implementation.
+    [[nodiscard]] virtual IoHealth health() const {
+        return {};
+    }
+
+    // One lane's cumulative counters. A continuous writer reads this (and `health()`) to observe
+    // back-pressure: a refused `post()` is counted here, never silently discarded. The default
+    // reports only the lane's bound.
+    [[nodiscard]] virtual IoLaneStats lane_stats(IoLane lane) const {
+        IoLaneStats stats;
+        stats.capacity = capacity(lane);
+        return stats;
     }
 
 protected:

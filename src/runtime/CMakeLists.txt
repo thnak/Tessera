@@ -50,7 +50,7 @@ find_package(Threads REQUIRED)
 
 target_link_libraries(tessera_runtime
     PUBLIC Threads::Threads tessera_hal_window
-    PRIVATE tessera_hal_timer)
+    PRIVATE tessera_hal_timer tessera_hal_io_priority tessera_diagnostics)
 
 # Glass runtime-config keys (issue #244): parsing, defaults and validation.
 if (TESSERA_BUILD_TESTS)
@@ -75,4 +75,12 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/runtime_timer_park_tests.cpp)
     target_link_libraries(runtime_timer_tests PRIVATE tessera_runtime)
     add_test(NAME runtime_timer COMMAND runtime_timer_tests)
+
+    # Issue #1859 / ADR-147 decisions 3 and 5: per-lane pending/oldest-age/congestion under a
+    # ManualClock, back-pressure a continuous writer can observe, completion-drop reporting into
+    # the diagnostics registry, and the injected OS priority-hint seam (no OS call in the test).
+    add_executable(io_health_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/io_health_tests.cpp)
+    target_link_libraries(io_health_tests PRIVATE tessera_runtime tessera_diagnostics)
+    add_test(NAME io_health COMMAND io_health_tests)
 endif()

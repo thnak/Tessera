@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "io_health_tracker.hpp"
+#include "tessera/hal/io_priority.hpp"
+#include "tessera/hal/timer/steady_time.hpp"
+#include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/worker_io_executor.hpp"
 
 #include <algorithm>
@@ -43,6 +47,11 @@ struct WorkerIoExecutorState {
         std::atomic<std::size_t> peak_in_flight{0};
     };
     ::tessera::detail::CacheLine<TotalCounters> total;
+    // Health bookkeeping (ADR-147 decision 5): post times per lane, plus the clock and thresholds
+    // a snapshot needs. Not hot-path: one push/pop per admitted task under the lane's own lock.
+    const Clock* clock = nullptr;
+    IoCongestionThresholds thresholds;
+    IoHealthTracker tracker;
 };
 TESSERA_CACHE_LINE_END
 } // namespace detail
@@ -51,7 +60,11 @@ namespace {
 
 using State = detail::WorkerIoExecutorState;
 
-bool reserve_slot(State& state, std::size_t index) {
+[[nodiscard]] double now_seconds(const State& state) {
+    return state.clock != nullptr ? state.clock->now_seconds() : hal::steady_now_seconds();
+}
+
+bool reserve_slot(State& state, std::size_t index, double now) {
     const std::size_t limit =
         index == 0 ? state.config.max_in_flight : state.config.background_max_in_flight;
     auto& shared = state.lanes[index].shared.in_flight;
@@ -62,13 +75,15 @@ bool reserve_slot(State& state, std::size_t index) {
             state.total.in_flight.fetch_add(1, std::memory_order_relaxed);
             update_peak(state.total.peak_in_flight,
                         state.total.in_flight.load(std::memory_order_relaxed));
+            state.tracker.began(index == 0 ? IoLane::Interactive : IoLane::Background, now);
             return true;
         }
     }
     return false;
 }
 
-void release_slot(State& state, std::size_t index) {
+void release_slot(State& state, std::size_t index, double posted_at) {
+    state.tracker.finished(index == 0 ? IoLane::Interactive : IoLane::Background, posted_at);
     state.lanes[index].shared.in_flight.fetch_sub(1, std::memory_order_acq_rel);
     state.total.in_flight.fetch_sub(1, std::memory_order_relaxed);
 }
@@ -78,25 +93,27 @@ void release_slot(State& state, std::size_t index) {
 struct SlotGuard {
     std::shared_ptr<State> state;
     std::size_t index = 0;
+    double posted_at = 0.0;
     bool active = true;
 
-    SlotGuard(std::shared_ptr<State> in_state, std::size_t in_index)
+    SlotGuard(std::shared_ptr<State> in_state, std::size_t in_index, double in_posted_at)
         : state(std::move(in_state)),
-          index(in_index) {}
+          index(in_index),
+          posted_at(in_posted_at) {}
 
     SlotGuard(const SlotGuard&) = delete;
     SlotGuard& operator=(const SlotGuard&) = delete;
 
     ~SlotGuard() {
         if (active) {
-            release_slot(*state, index);
+            release_slot(*state, index, posted_at);
         }
     }
 
     void release() {
         if (active) {
             active = false;
-            release_slot(*state, index);
+            release_slot(*state, index, posted_at);
         }
     }
 };
@@ -111,9 +128,40 @@ IoLaneStats snapshot_lane(const State& state, std::size_t index) {
     result.completed = lane.worker.completed.load(std::memory_order_relaxed);
     result.failed = lane.worker.failed.load(std::memory_order_relaxed);
     result.completions_dropped = lane.worker.completions_dropped.load(std::memory_order_relaxed);
+    result.priority_hint_failures =
+        lane.worker.priority_hint_failures.load(std::memory_order_relaxed);
     result.in_flight = lane.shared.in_flight.load(std::memory_order_relaxed);
     result.capacity =
         index == 0 ? state.config.max_in_flight : state.config.background_max_in_flight;
+    return result;
+}
+
+std::unique_ptr<hal::IoPriorityHints> make_owned_hints(const WorkerIoExecutor::Config& config) {
+    if (config.background_priority_hints != nullptr || !config.use_native_background_priority) {
+        return nullptr;
+    }
+    return hal::make_native_io_priority_hints();
+}
+
+WorkerExecutor::Config background_executor_config(const WorkerIoExecutor::Config& config,
+                                                  const std::shared_ptr<State>& state,
+                                                  hal::IoPriorityHints* hints) {
+    WorkerExecutor::Config result{config.background_workers, config.background_queue_capacity,
+                                  config.shutdown_deadline_seconds};
+    if (hints != nullptr) {
+        result.on_worker_start = [state, hints] {
+            bool applied = false;
+            try {
+                applied = hints->set_thread_class(hal::IoPriorityClass::Background);
+            } catch (...) {
+                applied = false;
+            }
+            if (!applied) {
+                state->lanes[1].worker.priority_hint_failures.fetch_add(1,
+                                                                        std::memory_order_relaxed);
+            }
+        };
+    }
     return result;
 }
 
@@ -124,6 +172,7 @@ WorkerIoExecutor::WorkerIoExecutor(CompletionQueue& completions)
 
 WorkerIoExecutor::WorkerIoExecutor(CompletionQueue& completions, Config config)
     : config_(normalize_config(config)),
+      owned_hints_(make_owned_hints(config_)),
       state_(std::make_shared<detail::WorkerIoExecutorState>()),
       interactive_workers_(completions,
                            WorkerExecutor::Config{
@@ -131,13 +180,16 @@ WorkerIoExecutor::WorkerIoExecutor(CompletionQueue& completions, Config config)
                                config_.queue_capacity,
                                config_.shutdown_deadline_seconds,
                            }),
-      background_workers_(completions, WorkerExecutor::Config{
-                                           config_.background_workers,
-                                           config_.background_queue_capacity,
-                                           config_.shutdown_deadline_seconds,
-                                       }) {
+      background_workers_(completions,
+                          background_executor_config(config_, state_,
+                                                     config_.background_priority_hints != nullptr
+                                                         ? config_.background_priority_hints
+                                                         : owned_hints_.get())) {
     state_->completions = &completions;
     state_->config = config_;
+    state_->clock = config_.health_clock;
+    state_->thresholds = config_.congestion_thresholds;
+    state_->tracker.configure(config_.max_in_flight, config_.background_max_in_flight);
 }
 
 WorkerIoExecutor::~WorkerIoExecutor() {
@@ -152,6 +204,20 @@ std::size_t WorkerIoExecutor::capacity(IoLane lane) const noexcept {
     return lane == IoLane::Background ? config_.background_max_in_flight : config_.max_in_flight;
 }
 
+IoHealth WorkerIoExecutor::health() const {
+    const double now = now_seconds(*state_);
+    IoHealth result;
+    result.interactive = state_->tracker.snapshot(IoLane::Interactive, config_.max_in_flight, now,
+                                                  config_.congestion_thresholds);
+    result.background = state_->tracker.snapshot(
+        IoLane::Background, config_.background_max_in_flight, now, config_.congestion_thresholds);
+    return result;
+}
+
+IoLaneStats WorkerIoExecutor::lane_stats(IoLane lane) const {
+    return snapshot_lane(*state_, lane == IoLane::Background ? 1 : 0);
+}
+
 bool WorkerIoExecutor::post(IoTask task) {
     const std::size_t index = task.lane == IoLane::Background ? 1 : 0;
     detail::WorkerIoExecutorLaneCounters& lane = state_->lanes[index];
@@ -163,14 +229,15 @@ bool WorkerIoExecutor::post(IoTask task) {
         lane.ui.rejected.fetch_add(1, std::memory_order_relaxed);
         return false;
     }
-    if (!reserve_slot(*state_, index)) {
+    const double now = now_seconds(*state_);
+    if (!reserve_slot(*state_, index, now)) {
         lane.ui.rejected.fetch_add(1, std::memory_order_relaxed);
         return false;
     }
 
     const CompletionPriority priority = index == 0 ? config_.priority : config_.background_priority;
     const std::shared_ptr<detail::WorkerIoExecutorState> state = state_;
-    auto guard = std::make_shared<SlotGuard>(state, index);
+    auto guard = std::make_shared<SlotGuard>(state, index, now);
     auto wrapper = [state, guard = std::move(guard), index, priority, work = std::move(task.work),
                     completion = std::move(task.completion)]() mutable {
         detail::WorkerIoExecutorLaneCounters& worker_lane = state->lanes[index];
@@ -250,6 +317,8 @@ WorkerIoExecutor::Stats WorkerIoExecutor::stats() const {
     result.peak_in_flight = state_->total.peak_in_flight.load(std::memory_order_relaxed);
     result.completions_dropped =
         result.interactive.completions_dropped + result.background.completions_dropped;
+    result.priority_hint_failures =
+        result.interactive.priority_hint_failures + result.background.priority_hint_failures;
     const WorkerExecutor::Stats interactive = interactive_workers_.stats();
     const WorkerExecutor::Stats background = background_workers_.stats();
     result.abandoned_workers = interactive.abandoned_workers + background.abandoned_workers;

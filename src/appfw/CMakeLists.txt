@@ -97,6 +97,8 @@ target_link_libraries(tessera_appfw_core
 # Wayland and Win32 window libraries.
 add_library(tessera_appfw_storage STATIC
     pipeline_cache_store.cpp
+    # Latest-wins coalescing for settings-style writes (issue #1859, ADR-147 decision 5).
+    settings_coalescer.cpp
     storage.cpp
     storage_atomic.cpp
     storage_cache.cpp
@@ -717,6 +719,12 @@ if (TESSERA_BUILD_TESTS)
         TESSERA_STORAGE_SCRATCH_DIR="${PROJECT_BINARY_DIR}/storage-scratch")
     add_test(NAME appfw_storage_inflight_cancel
         COMMAND appfw_storage_inflight_cancel_tests)
+    # Issue #1859 / ADR-147 decision 5: latest-wins coalescing for settings-style writes.
+    add_executable(settings_coalescer_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/settings_coalescer_tests.cpp)
+    target_link_libraries(settings_coalescer_tests PRIVATE
+        tessera_appfw_storage tessera_runtime)
+    add_test(NAME settings_coalescer COMMAND settings_coalescer_tests)
     # ADR-144 pipeline cache persistence behind the shared CacheStore (issue #1860).
     add_executable(appfw_pipeline_cache_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_pipeline_cache_tests.cpp)

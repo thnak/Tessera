@@ -53,6 +53,9 @@ ImageStack::ImageStack(rhi::Device& device, rhi::TextureFormat format,
             executor_config.background_workers = 1;
             executor_config.background_queue_capacity = 8;
             executor_config.background_priority = runtime::CompletionPriority::Visible;
+            // The decode pool's workers run OS-background priority (issue #1859): a decode is
+            // deferred work and must not contend with a user-visible save on the disk.
+            executor_config.use_native_background_priority = true;
             async_executor_ =
                 std::make_unique<runtime::WorkerIoExecutor>(*async_completions, executor_config);
             // Decoded off the UI thread into the same cache; the completion wakes one frame.

@@ -27,6 +27,7 @@
 
 #include "filesystem_internal.hpp"
 #include "tessera/hal/filesystem.hpp"
+#include "tessera/hal/io_priority.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -165,7 +166,13 @@ void cancel_overlapped(void* context) {
     handle = CreateFileW(path.c_str(), GENERIC_READ | GENERIC_WRITE,
                          FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
                          OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-    return handle != INVALID_HANDLE_VALUE;
+    if (handle == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+    // A background worker's handle inherits the very-low I/O hint (issue #1859). Best effort: the
+    // flush is still correct if the hint is refused.
+    (void)tessera::hal::apply_file_io_priority(reinterpret_cast<std::intptr_t>(handle));
+    return true;
 }
 
 } // namespace
@@ -189,6 +196,7 @@ FileReadResult platform_read_file(std::string_view path, std::uint64_t offset,
     if (handle == INVALID_HANDLE_VALUE) {
         return std::unexpected(mapped_error(step, ::GetLastError()));
     }
+    (void)tessera::hal::apply_file_io_priority(reinterpret_cast<std::intptr_t>(handle));
     std::string bytes;
     bytes.resize(max_bytes);
     std::size_t received = 0;
@@ -259,6 +267,7 @@ FileResult platform_write_file(std::string_view path, std::string_view data, Wri
     if (handle == INVALID_HANDLE_VALUE) {
         return std::unexpected(mapped_error(step, ::GetLastError()));
     }
+    (void)tessera::hal::apply_file_io_priority(reinterpret_cast<std::intptr_t>(handle));
     if (mode == WriteMode::NoFollow) {
         FILE_ATTRIBUTE_TAG_INFO tag{};
         if (::GetFileInformationByHandleEx(handle, FileAttributeTagInfo, &tag, sizeof(tag)) != 0 &&
