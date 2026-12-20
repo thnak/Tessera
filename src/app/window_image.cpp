@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/runtime/reactivation_prefetch.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/runtime/worker_io_executor.hpp"
 #include "window_image.hpp"
@@ -59,8 +60,19 @@ ImageStack::ImageStack(rhi::Device& device, rhi::TextureFormat format,
             async_config.max_pending = 4;
             async_ = std::make_unique<ui::paint::AsyncImageDecoder>(
                 *async_executor_, *decoded_, async_config, std::move(async_wake));
+            // Reactivation prefetch (#1859) shares the bounded background lane the decode uses:
+            // the image bundle's static blob is the app's largest embedded asset, and warming it
+            // after an occlusion avoids faulting it in through the first post-resume paints.
+            if (assets_ != nullptr && !assets_->data().empty()) {
+                prefetcher_ = std::make_unique<runtime::ReactivationPrefetcher>(*async_executor_);
+                if (!prefetcher_->add_range(assets_->data())) {
+                    // The bundle is past the prefetcher's byte bound: keep no half registration.
+                    prefetcher_.reset();
+                }
+            }
         }
     } catch (const std::exception&) {
+        prefetcher_.reset();
         async_.reset();
         async_executor_.reset();
         decoded_.reset();
@@ -86,6 +98,12 @@ std::unique_ptr<ImageStack> make_image_stack(rhi::Device& device, rhi::TextureFo
     // Without a loop nothing drains the completion queue, so stay synchronous.
     return std::make_unique<ImageStack>(device, format, assets,
                                         loop != nullptr ? completions : nullptr, std::move(wake));
+}
+
+void ImageStack::prefetch_assets() {
+    if (prefetcher_ != nullptr) {
+        (void)prefetcher_->request();
+    }
 }
 
 ui::paint::ImagePaintConfig ImageStack::config(float device_scale) {

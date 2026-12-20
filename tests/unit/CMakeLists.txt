@@ -3744,6 +3744,13 @@ tessera_add_test_executable(io_executor_tests TEST io_executor
     SOURCES io_executor_tests.cpp
     LIBS tessera_runtime)
 
+# Prefetch on reactivation (#1859, ADR-147 decision 4): bounded single-flight worker prefetch,
+# coalescing, executor/registration bounds, cancellation and the platform page hint, all through
+# ManualIoExecutor with an injected prefetch arm.
+tessera_add_test_executable(reactivation_prefetch_tests TEST reactivation_prefetch
+    SOURCES reactivation_prefetch_tests.cpp
+    LIBS tessera_runtime)
+
 # Each subsystem below keeps its test registration in its own folder so two slices never edit this
 # list at the same time; add_subdirectory stays here so the list remains the single index.
 add_subdirectory(automation)

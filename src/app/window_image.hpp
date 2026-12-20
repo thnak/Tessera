@@ -22,6 +22,7 @@
 
 namespace tessera::runtime {
 class CompletionQueue;
+class ReactivationPrefetcher;
 class RuntimeLoop;
 class WorkerIoExecutor;
 } // namespace tessera::runtime
@@ -58,6 +59,12 @@ public:
     // when the stack is not available, so the sink's draw_image stays the documented no-op.
     [[nodiscard]] ui::paint::ImagePaintConfig config(float device_scale);
 
+    // Prefetch on reactivation (#1859): asks the bounded background worker to warm the embedded
+    // image bundle's static blob. A no-op when the stack has no bundle or no async executor, and
+    // single-flight so repeated resume edges cannot queue a burst. Never wakes a frame. May
+    // allocate on the first post; the device catches a failure at that boundary.
+    void prefetch_assets();
+
 private:
     const ui::assets::AssetBundle* assets_ = nullptr;
     rhi::TextureFormat format_ = rhi::TextureFormat::R8G8B8A8Unorm;
@@ -66,6 +73,9 @@ private:
     std::unique_ptr<rendering::image::ImageTextureCache> textures_;
     // The decode worker pool outlives the decoder that posts to it and dies before `decoded_`.
     std::unique_ptr<runtime::WorkerIoExecutor> async_executor_;
+    // Borrows `async_executor_` and `assets_`; declared after the executor so it cancels and dies
+    // before the pool joins.
+    std::unique_ptr<runtime::ReactivationPrefetcher> prefetcher_;
     // Borrows `decoded_` and `async_executor_`; declared last so it dies first.
     std::unique_ptr<ui::paint::AsyncImageDecoder> async_;
 };

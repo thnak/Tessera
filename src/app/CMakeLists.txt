@@ -240,6 +240,8 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         window_idle_park.cpp
         window_lifecycle.cpp
         window_lifecycle_seam.cpp
+        # Prefetch on reactivation (#1859): the group's asset ranges, warmed from the resume edge.
+        window_prefetch.cpp
         window_host_services.cpp
         window_notices.cpp
         # The offscreen layer pool's counters, once-per-run warning and idle release.

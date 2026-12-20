@@ -3298,6 +3298,12 @@ enum include/tessera/runtime/io_task_executor.hpp tessera::runtime::IoLane
 header include/tessera/runtime/manual_io_executor.hpp
 class include/tessera/runtime/manual_io_executor.hpp tessera::runtime::ManualIoExecutor
 
+header include/tessera/runtime/page_prefetch.hpp
+function include/tessera/runtime/page_prefetch.hpp tessera::runtime::prefetch_pages
+
+header include/tessera/runtime/reactivation_prefetch.hpp
+class include/tessera/runtime/reactivation_prefetch.hpp tessera::runtime::ReactivationPrefetcher
+
 header include/tessera/runtime/runtime_loop.hpp
 class include/tessera/runtime/runtime_loop.hpp tessera::runtime::CompletionQueue
 class include/tessera/runtime/runtime_loop.hpp tessera::runtime::RuntimeLoop
