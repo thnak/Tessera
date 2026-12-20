@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <deque>
 #include <expected>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <span>
@@ -100,6 +101,16 @@ public:
         SandboxLimits limits;
         Clock clock;
         ServiceChannel* channel = nullptr;
+        // ADR-122 decision 4: `onAction(name, payload)` in a generated handler. The instance
+        // reports the call to this sink after the evaluator returns to the host, never from inside
+        // the evaluation, so a host may replace the source in response.
+        std::function<void(std::string_view name, const eval::Value& payload)> host_action;
+        // The first scene node id this build hands out. A host that mounts the tree under a live
+        // node passes a base derived from that node's id so the sandbox ids never collide with the
+        // app's (issue #295's `node_id_base_` rule).
+        std::uint64_t first_node_id = 2;
+        // The depth the build may reach. `SandboxLimits::max_scene_depth` is the ceiling.
+        std::size_t max_scene_depth = 32;
     };
     Instance(std::shared_ptr<const CompiledUnit> unit, std::shared_ptr<const HostStyle> style,
              Options options);
@@ -152,12 +163,21 @@ public:
     // Runs the `onClick` handlers of the nth node named or reading `label` (the scripted click of
     // the parity runner: no hit test). Rebuilds when state changed.
     [[nodiscard]] ClickResult click(std::string_view label, std::size_t nth = 0);
+    // The same for the node with this automation id (a host's scene-input path). Rebuilds when
+    // state changed.
+    [[nodiscard]] ClickResult press(std::uint64_t automation_id);
+
+    // The host's stable mount node (ADR-122 decision 4's `GenUi` component): moves the current
+    // tree's children under `host` and keeps the host as the instance's observable root, so every
+    // later successful build replaces the children there and a failed build leaves them alone. The
+    // host outlives the instance and owns the tree; `host` should start empty.
+    void mount_into(ui::Node& host);
 
     [[nodiscard]] bool built() const noexcept {
-        return root_ != nullptr;
+        return root_ref() != nullptr;
     }
     [[nodiscard]] const ui::Node& root() const {
-        return *root_;
+        return *root_ref();
     }
     [[nodiscard]] ui::automation::UiSnapshot snapshot() const;
     [[nodiscard]] std::string snapshot_json() const;
@@ -194,6 +214,13 @@ public:
     [[nodiscard]] const std::vector<CompiledProps>& compiled_props() const noexcept {
         return compiled_props_;
     }
+    // The scene events the last build installed (automation id + IR event name + handler). A host
+    // that mounts the tree binds the ones its input router delivers; the side table is the mapping
+    // `Node::bind_event` cannot carry.
+    [[nodiscard]] const std::vector<cli::SceneBuildResult::SceneEventHandler>&
+    handlers() const noexcept {
+        return handlers_;
+    }
     // The number of updates that converted their props. A `flush()` with no change does not
     // convert, because it does not rebuild.
     [[nodiscard]] std::size_t compiled_updates() const noexcept {
@@ -211,6 +238,12 @@ private:
         std::vector<std::string> locals;
     };
     enum class Flow { Done, Suspended, Failed };
+    // The root every read uses: the host after `mount_into`, otherwise the owned build.
+    [[nodiscard]] ui::Node* root_ref() const noexcept {
+        return external_root_ != nullptr ? external_root_ : root_.get();
+    }
+    // Moves `from`'s children under `to`, replacing what `to` held.
+    static void transplant(ui::Node& from, ui::Node& to);
     void start_effects();
     void drive(std::size_t task_index);
     [[nodiscard]] Flow run_block(const std::vector<compiler::ir::Action>& actions, std::size_t from,
@@ -236,6 +269,8 @@ private:
     cli::InstanceScopes instances_;
     eval::Evaluator evaluator_;
     std::unique_ptr<ui::Node> root_;
+    // The host's node after `mount_into`; borrowed, outlives the instance.
+    ui::Node* external_root_ = nullptr;
     std::deque<std::string> strings_;
     std::vector<cli::SceneInstanceFrame> frames_;
     std::vector<cli::SceneBuildResult::SceneEventHandler> handlers_;

@@ -5539,3 +5539,11 @@ tessera_add_test_executable(compositor_layer_producer_tests TEST compositor_laye
     SOURCES compositor_layer_producer_tests.cpp
     INCLUDES ${PROJECT_SOURCE_DIR}/src/app
     LIBS tessera_hal_platform tessera_rhi_null tessera_frame_graph tessera_scale)
+
+# The app-facing GenUi component (ADR-122, issue #1566): model-written TSX becomes a live scene
+# subtree under a TestApp. A good source builds a `tessera-ui` subtree, a rejected source keeps the
+# previous tree, the component allow list and every named budget refuse by code, `onAction` reaches
+# the host with its payload through the real input router, and a static GenUi idles at zero presents.
+tessera_add_test_executable(genui_component_tests TEST genui_component
+    SOURCES genui_component_tests.cpp
+    LIBS tessera_genui tessera_testing)

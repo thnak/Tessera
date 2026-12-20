@@ -345,7 +345,7 @@ finish(ProjectState& state, std::string_view module_name, const TypeNameTable* t
                                         nullptr,
                                         &callee_props};
             context.custom_elements = state.custom_elements;
-            configure_module_context(context, *source.module);
+            configure_module_context(context, *source.module, source.host_actions);
             LoweredComponentResult component = lower_component(context);
             if (!component) {
                 if (!state.error && !component.error().empty()) {

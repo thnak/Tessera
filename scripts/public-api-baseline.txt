@@ -1930,6 +1930,13 @@ struct include/tessera/foundation/value/value_fwd.hpp tessera::ui::style::Sample
 struct include/tessera/foundation/value/value_fwd.hpp tessera::ui::style::SampledRawPaintValues
 struct include/tessera/foundation/value/value_fwd.hpp tessera::ui::style::TypedTables
 
+header include/tessera/genui/component.hpp
+class include/tessera/genui/component.hpp tessera::genui::GenUi
+struct include/tessera/genui/component.hpp tessera::genui::Diagnostic
+struct include/tessera/genui/component.hpp tessera::genui::Limits
+enum include/tessera/genui/component.hpp tessera::genui::Profile
+alias include/tessera/genui/component.hpp tessera::genui::Clock
+
 header include/tessera/hal/appearance.hpp
 struct include/tessera/hal/appearance.hpp tessera::hal::AppearancePreference
 struct include/tessera/hal/appearance.hpp tessera::hal::ResolvedColorScheme

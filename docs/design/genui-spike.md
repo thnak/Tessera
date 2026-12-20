@@ -499,6 +499,49 @@ matrix below and the code cannot drift.
   clang-only, gated like the existing `tests/fuzz` target) also remains; the cache key is already
   SHA-256 over the source graph (section 10.1).
 
+### 10.4 The `GenUi` component (issue #1566)
+
+`include/tessera/genui/component.hpp` and `tools/poc/genui_spike/genui_component.cpp` are the
+app-facing component: one sandbox instance, a stable host node the app's scene owns, and the
+scheduler/input plumbing. The library target is `tessera_genui` (an opt-in static library; the
+spike-era `tessera_genui_spike` name is an alias), so an app that never uses `GenUi` pays none of
+the front end's size. `tests/unit/genui_component_tests.cpp` drives it over `TestApp`.
+
+- **API.** `GenUi::Options` takes the trust profile (untrusted by default), the `Limits` budget, the
+  component allow list, the required accessible label, `on_action` and an injected monotonic clock.
+  `set_source` / `set_source_streaming` take the complete source seen so far; `build(parent)` adds
+  the host node; `attach_scheduler` makes a handler's state change rebuild on the app's next frame;
+  `update()` and `press(automation_id)` are the explicit forms. `last_error()` is a named `GENUI_*`
+  diagnostic and the previous tree stays on any failure. An empty source clears the tree.
+- **Host action.** `onAction(name, payload)` lowers to the one synthetic service target
+  `svc::genui.onAction` only for a source the host marked as a sandbox unit
+  (`ModuleSource::host_actions`), independent of the language tier; a compiled unit keeps the
+  unresolved-name error it had. The instance reports the call after the evaluator returns, never
+  from inside it, and `GenUi` delivers it from `update()`, so a host may set a new source in
+  response without re-entering the sandbox.
+- **Limits enforced.** Source bytes before parsing; tokens, nesting and component count in the
+  parser; node and depth ceilings in the scene builder (`GENUI_LIMIT_NODES`, `GENUI_LIMIT_DEPTH`);
+  the stage deadline between parse/analyze/lower/build/layout (`GENUI_LIMIT_TIME`); and updates per
+  rolling second before compiling (`GENUI_LIMIT_UPDATE_RATE`). The profile's ceiling clamps every
+  field, so a host can narrow a budget, never widen it.
+- **Accessibility.** A non-empty label is required (`GENUI_LABEL`). The host node is an accessible
+  `group` with that name, and a polite `aria-live` region is set for the node's lifetime, so a
+  platform that supports live regions announces each accepted update.
+- **Builder budget fix.** The scene builder's evaluator now resets its step budget for each
+  top-level expression. ADR-140 section 5 defines the budget as steps since `reset_steps()`, one
+  expression, but the builder never reset it, so a large but ordinary package component
+  (`HeatmapCalendar`, `WeekStrip`) accumulated a whole tree's steps and tripped the handler budget
+  while evaluating a prop. The node and depth ceilings still bound the tree.
+- **What this slice does not do.** Streaming with keyed reconcile (a complete `set_source`
+  rebuilds; a partial tail that does not parse leaves the last good tree), `GenUiHost`
+  dormancy/caches, and service brokerage. The interpreted-tier superset is not enabled for the
+  sandbox yet: running it surfaces four `tessera-ui` gaps (Form's setter arrow in a function
+  value, MultiSelector's spread list initial, and two large-literal props that need a per-expression
+  budget) plus the intended `Date`/seeded-`Math.random` acceptance. `onAction` is a host flag rather
+  than a tier feature, so staying on the compiled tier is not a second language. `is_list_source`
+  now recognizes the interpreted-tier canonical list calls (`arraySlice`, `arrayFilter`, ...), the
+  first fix toward turning that tier on.
+
 ## 11. Decisions the spike made (for the owner)
 
 - **Where the walk lives.** The sandbox has its own demand-driven import walk instead of extending

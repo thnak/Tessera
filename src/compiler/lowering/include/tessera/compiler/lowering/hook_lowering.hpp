@@ -114,6 +114,10 @@ struct HookLoweringContext {
     // ADR-140 sections 1 and 2 (#1796): the unit's tier, its module-scope type guard helpers and
     // its declared type names (checked-cast targets).
     jsx::Tier tier = jsx::Tier::Compiled;
+    // ADR-122 decision 4: the source is a sandbox unit whose host supplies `onAction(name,
+    // payload)`. Independent of the tier: the sandbox currently runs the compiled subset until the
+    // interpreted tier's `tessera-ui` gaps close (docs/design/genui-spike.md section 10.4).
+    bool host_actions = false;
     std::vector<TypeGuardBinding> type_guards{};
     std::vector<std::string> declared_types{};
     // ADR-140 section 3.1 (#1797): the module-scope helper functions of the interpreted unit.
@@ -122,7 +126,8 @@ struct HookLoweringContext {
 
 // ADR-140 sections 1 and 2 (#1796): fill the tier, declared type names and module-scope type
 // guard helpers of `context` from the module the component was parsed from.
-void configure_module_context(HookLoweringContext& context, const jsx::Module& module);
+void configure_module_context(HookLoweringContext& context, const jsx::Module& module,
+                              bool host_actions = false);
 
 // What an event attribute value resolves to (docs/specs/ir-v1.md sections 2.1 and 6).
 enum class HandlerRefKind : std::uint8_t {

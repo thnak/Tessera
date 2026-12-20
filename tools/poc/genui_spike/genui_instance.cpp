@@ -148,6 +148,15 @@ Instance::Instance(std::shared_ptr<const CompiledUnit> unit, std::shared_ptr<con
     // ADR-140 section 6: the profile is already fixed on the unit; the instance clamps the host's
     // budget to that profile's ceiling, so a run-time caller cannot widen it.
     options_.limits = tighten(options_.limits, policy_for(unit_->profile).limits);
+    // The build ceilings ride with the limits (ADR-122 decision 3): a host that narrows the scene
+    // depth gets the tighter value, and zero keeps the preview's own depth.
+    if (options_.max_scene_depth == 0) {
+        options_.max_scene_depth = cli::kMaxPreviewDepth;
+    }
+    options_.max_scene_depth = std::min(options_.max_scene_depth, options_.limits.max_scene_depth);
+    if (options_.first_node_id < 2) {
+        options_.first_node_id = 2;
+    }
     eval::Evaluator::Budget budget;
     budget.max_value_bytes = options_.limits.max_value_bytes;
     budget.max_steps = options_.limits.max_handler_steps;
@@ -205,11 +214,28 @@ bool Instance::publish(const std::string& id, eval::Value value) {
 std::optional<Diagnostic> Instance::build() {
     const auto started = now_of(options_.clock);
     auto next = std::make_unique<ui::Node>(1);
+    cli::SceneBuildLimits build_limits;
+    build_limits.first_node_id = options_.first_node_id;
+    build_limits.max_nodes = options_.limits.max_scene_nodes;
+    build_limits.max_depth = options_.max_scene_depth;
+    // The handler budget (value bytes, steps, expression depth) bounds handlers, not the render
+    // expressions a build evaluates: a shallow handler budget must not stop a form from rendering
+    // (genui_spike_limits). The build keeps the evaluator's default per-expression budget and is
+    // bounded by the node and depth ceilings above.
     cli::SceneBuildResult built = cli::build_scene(unit_->selected(), *next, scope_, &unit_->module,
-                                                   &instances_, nullptr, nullptr);
+                                                   &instances_, nullptr, nullptr, build_limits);
     const auto built_at = now_of(options_.clock);
     times_.build_ns = built_at - started;
     if (!built.error.empty()) {
+        // The builder's own ceilings are the first to trip when a host narrows them; name the
+        // sandbox's codes rather than leaking the preview's prose.
+        if (built.error.find("more nodes than") != std::string::npos) {
+            return diag("GENUI_LIMIT_NODES", "build", built.error);
+        }
+        if (built.error.find("nests deeper") != std::string::npos ||
+            built.error.find("recursion exceeded") != std::string::npos) {
+            return diag("GENUI_LIMIT_DEPTH", "build", built.error);
+        }
         return diag("GENUI_BUILD", "build", built.error);
     }
     if (built.nodes > options_.limits.max_scene_nodes) {
@@ -243,8 +269,15 @@ std::optional<Diagnostic> Instance::build() {
         return diag("GENUI_LIMIT_TIME", "layout", "the layout exceeded its time limit");
     }
 
-    // Success: the new tree replaces the old one, which borrowed the old strings and frames.
-    root_ = std::move(next);
+    // Success: the new tree replaces the old one, which borrowed the old strings and frames. A
+    // mounted instance keeps the host as its root and swaps the children there, so the host node
+    // the app built under stays stable across rebuilds.
+    if (external_root_ != nullptr) {
+        transplant(*next, *external_root_);
+        root_.reset();
+    } else {
+        root_ = std::move(next);
+    }
     strings_ = std::move(built.strings);
     frames_ = std::move(built.frames);
     handlers_ = std::move(built.handlers);
@@ -281,18 +314,36 @@ std::optional<Diagnostic> Instance::settle(std::size_t max_rounds) {
     return std::nullopt;
 }
 
+void Instance::transplant(ui::Node& from, ui::Node& to) {
+    while (!to.children().empty()) {
+        (void)to.remove_child(*to.children().front());
+    }
+    while (!from.children().empty()) {
+        std::unique_ptr<ui::Node> child = from.remove_child(*from.children().front());
+        to.add_child(std::move(child));
+    }
+}
+
+void Instance::mount_into(ui::Node& host) {
+    if (root_ != nullptr) {
+        transplant(*root_, host);
+        root_.reset();
+    }
+    external_root_ = &host;
+}
+
 std::optional<Diagnostic> Instance::flush() {
-    if (!dirty_ && root_ != nullptr) {
+    if (!dirty_ && root_ref() != nullptr) {
         return std::nullopt;
     }
     return build();
 }
 
 ui::automation::UiSnapshot Instance::snapshot() const {
-    if (root_ == nullptr) {
+    if (root_ref() == nullptr) {
         return {};
     }
-    auto taken = ui::automation::snapshot_scene(*root_);
+    auto taken = ui::automation::snapshot_scene(*root_ref());
     return taken ? std::move(*taken) : ui::automation::UiSnapshot{};
 }
 
@@ -311,6 +362,19 @@ std::size_t Instance::scene_bytes_estimate() const {
 void Instance::on_service_call(void* context, const std::string& target, const std::string& method,
                                const std::vector<eval::Value>& args) {
     auto* self = static_cast<Instance*>(context);
+    // ADR-122 decision 4: `onAction(name, payload)` lowers to this synthetic service target
+    // (src/compiler/lowering handler_control.cpp). It carries no manifest and no grant: it is the
+    // one host callback the sandbox exposes, and the host's lambda owns what it means.
+    if (target == "svc::genui.onAction" && method == "action") {
+        if (self->options_.host_action) {
+            const eval::Value name =
+                !args.empty() ? args.front() : eval::Value::of_string(std::string());
+            const eval::Value payload = args.size() > 1 ? args[1] : eval::Value::null();
+            self->options_.host_action(
+                name.as_string() != nullptr ? *name.as_string() : std::string(), payload);
+        }
+        return;
+    }
     if (self->options_.channel != nullptr) {
         self->options_.channel->on_call(*self, target, method, args);
     }
@@ -394,13 +458,11 @@ void Instance::on_prop_call(void* context, const std::string& target, bool has_p
 }
 
 ClickResult Instance::click(std::string_view label, std::size_t nth) {
-    ClickResult result;
-    if (root_ == nullptr) {
-        return result;
+    if (root_ref() == nullptr) {
+        return {};
     }
     const ui::automation::UiSnapshot taken = snapshot();
     std::size_t seen = 0;
-    std::uint64_t target = 0;
     for (const ui::automation::UiSnapshotNode& node : taken.nodes) {
         if (node.name != label && node.text != label) {
             continue;
@@ -409,11 +471,21 @@ ClickResult Instance::click(std::string_view label, std::size_t nth) {
             return handler.automation_id == node.ui_id && handler.event == "onClick";
         });
         if (handles && seen++ == nth) {
-            target = node.ui_id;
-            break;
+            return press(node.ui_id);
         }
     }
-    if (target == 0) {
+    return {};
+}
+
+ClickResult Instance::press(std::uint64_t target) {
+    ClickResult result;
+    if (root_ref() == nullptr || target == 0) {
+        return result;
+    }
+    const bool handles = std::ranges::any_of(handlers_, [&](const auto& handler) {
+        return handler.automation_id == target && handler.event == "onClick";
+    });
+    if (!handles) {
         return result;
     }
     result.found = true;

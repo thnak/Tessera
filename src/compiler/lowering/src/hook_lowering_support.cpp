@@ -13,8 +13,10 @@
 
 namespace tessera::compiler::lowering {
 
-void configure_module_context(HookLoweringContext& context, const jsx::Module& module) {
+void configure_module_context(HookLoweringContext& context, const jsx::Module& module,
+                              bool host_actions) {
     context.tier = module.tier;
+    context.host_actions = host_actions;
     context.declared_types.clear();
     context.type_guards.clear();
     for (const jsx::ModuleItem& item : module.items) {

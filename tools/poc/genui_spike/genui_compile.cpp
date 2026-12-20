@@ -399,8 +399,10 @@ compile(std::string_view source, const PackageSources& package, const CompileOpt
     std::vector<lowering::ModuleSource> sources;
     sources.reserve(walk.units().size());
     for (const std::unique_ptr<Unit>& u : walk.units()) {
-        sources.push_back(
-            lowering::ModuleSource{u->path, u->parsed.root.get(), &u->analyzed, u->map.get()});
+        // ADR-122 decision 4: every source of the unit may call the sandbox's `onAction`; the flag
+        // is the sandbox's, not the language tier's (docs/design/genui-spike.md section 10.4).
+        sources.push_back(lowering::ModuleSource{u->path, u->parsed.root.get(), &u->analyzed,
+                                                 u->map.get(), true});
     }
     const std::array<lowering::PackageRoot, 1> roots{
         {{PackageSources::kName, PackageSources::kRoot}}};
@@ -414,6 +416,10 @@ compile(std::string_view source, const PackageSources& package, const CompileOpt
         if (!lowered.error().empty()) {
             const jsx::Diagnostic& first = lowered.error().front();
             detail += ": " + std::string(first.code) + ": " + first.message;
+            if (!first.file.empty()) {
+                detail += " (" + first.file + ":" + std::to_string(first.span.start.line) + ":" +
+                          std::to_string(first.span.start.column) + ")";
+            }
         }
         return std::unexpected(diag("GENUI_LOWER", "lower", std::move(detail)));
     }

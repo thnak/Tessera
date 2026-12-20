@@ -12,8 +12,12 @@
 # hot-reload code).
 option(TESSERA_GENUI_HOT_RELOAD "Build the debug-only hot reload path in any configuration" OFF)
 
-add_library(tessera_genui_spike STATIC
+# The app-facing name is `tessera_genui` (issue #1566, ADR-122): the whole sandbox is an opt-in
+# static library, so an app that does not use `GenUi` pays none of the front end's size. The
+# spike-era target name stays an alias for the tests and benchmarks below.
+add_library(tessera_genui STATIC
     genui_cache.cpp
+    genui_component.cpp
     genui_css.cpp
     genui_effects.cpp
     genui_compile.cpp
@@ -26,13 +30,16 @@ add_library(tessera_genui_spike STATIC
     genui_service.cpp
     genui_sources.cpp
     genui_trust.cpp)
-target_include_directories(tessera_genui_spike PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_compile_definitions(tessera_genui_spike PUBLIC
+add_library(tessera_genui_spike ALIAS tessera_genui)
+target_include_directories(tessera_genui PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${PROJECT_SOURCE_DIR}/include)
+target_compile_definitions(tessera_genui PUBLIC
     TESSERA_GENUI_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
     TESSERA_GENUI_PACKAGE_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui"
     TESSERA_GENUI_EXPECTED_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
     $<$<OR:$<CONFIG:Debug>,$<BOOL:${TESSERA_GENUI_HOT_RELOAD}>>:TESSERA_GENUI_HOT_RELOAD>)
-target_link_libraries(tessera_genui_spike PUBLIC
+target_link_libraries(tessera_genui PUBLIC
     tessera_message_format
     tessera_harness
     tessera_scene_preview
@@ -44,13 +51,13 @@ target_link_libraries(tessera_genui_spike PUBLIC
     tessera_ir_eval)
 
 add_executable(genui_spike_bench bench_main.cpp)
-target_link_libraries(genui_spike_bench PRIVATE tessera_genui_spike)
+target_link_libraries(genui_spike_bench PRIVATE tessera_genui)
 
 # ADR-140 section 5 (#1802): the evaluator benchmark and the 120 Hz frame-budget threshold. A
 # measurement executable, never registered with ctest; the counting operator new measures heap
 # allocations per update and per handler.
 add_executable(genui_eval_bench eval_bench.cpp)
-target_link_libraries(genui_eval_bench PRIVATE tessera_genui_spike)
+target_link_libraries(genui_eval_bench PRIVATE tessera_genui)
 target_compile_features(genui_eval_bench PRIVATE cxx_std_23)
 tessera_allow_allocator_override(genui_eval_bench)
 
@@ -60,14 +67,16 @@ tessera_allow_allocator_override(genui_eval_bench)
 add_executable(genui_size_base size/size_base.cpp)
 target_link_libraries(genui_size_base PRIVATE tessera_layout tessera_style_stylesheet tessera_scene tessera_automation_scene)
 add_executable(genui_size_compile size/size_compile.cpp)
-target_link_libraries(genui_size_compile PRIVATE tessera_genui_spike tessera_layout tessera_style_stylesheet tessera_scene
+target_link_libraries(genui_size_compile PRIVATE tessera_genui tessera_layout tessera_style_stylesheet tessera_scene
     tessera_automation_scene)
 add_executable(genui_size_full size/size_full.cpp)
-target_link_libraries(genui_size_full PRIVATE tessera_genui_spike tessera_layout tessera_scene
+target_link_libraries(genui_size_full PRIVATE tessera_genui tessera_layout tessera_scene
     tessera_automation_scene)
 
-foreach (_name IN ITEMS genui_spike genui_spike_corpus genui_spike_limits genui_spike_coverage genui_spike_gaps genui_spike_service genui_spike_effects genui_spike_css genui_spike_registry genui_spike_trust genui_spike_hot_reload)
-    add_executable(${_name}_tests ${PROJECT_SOURCE_DIR}/tests/unit/${_name}_tests.cpp)
-    target_link_libraries(${_name}_tests PRIVATE tessera_genui_spike)
-    add_test(NAME ${_name} COMMAND ${_name}_tests)
-endforeach ()
+if (TESSERA_BUILD_TESTS)
+    foreach (_name IN ITEMS genui_spike genui_spike_corpus genui_spike_limits genui_spike_coverage genui_spike_gaps genui_spike_service genui_spike_effects genui_spike_css genui_spike_registry genui_spike_trust genui_spike_hot_reload)
+        add_executable(${_name}_tests ${PROJECT_SOURCE_DIR}/tests/unit/${_name}_tests.cpp)
+        target_link_libraries(${_name}_tests PRIVATE tessera_genui)
+        add_test(NAME ${_name} COMMAND ${_name}_tests)
+    endforeach ()
+endif ()

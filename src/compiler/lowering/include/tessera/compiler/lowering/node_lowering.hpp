@@ -61,6 +61,10 @@ struct ModuleSource {
     const jsx::Module* module = nullptr;
     const rules::AnalyzedModule* analysis = nullptr;
     const jsx::SourceMap* source_map = nullptr;
+    // ADR-122 decision 4: the source runs in a host that supplies `onAction(name, payload)`, so a
+    // handler may call it. Off for every compiled project; the sandbox sets it on its own sources,
+    // so the builtin is not a compiled-tier language feature.
+    bool host_actions = false;
 };
 
 // One non-fatal finding of the project pass. `file` is the project-relative POSIX path the

@@ -171,6 +171,43 @@ std::optional<ir::Action> lower_call_action(HookState& state, const jsx::Expr& s
         return lower_animated_set(state, statement, callee, names);
     }
     if (callee.kind == jsx::ExprKind::Identifier) {
+        // ADR-122 decision 4: `onAction(name, payload)` is the sandbox's host callback. It is a
+        // statement of a handler and never reaches an arbitrary function: the action names the
+        // sandbox's one synthetic service, and the host decides what the name means. A source the
+        // host did not mark as a sandbox unit keeps the unresolved-name error it had.
+        if (callee.text == "onAction" && state.context.analysis.find(callee.text) == nullptr) {
+            if (!state.context.host_actions) {
+                fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                          "`onAction` is the generative-UI sandbox's host callback (ADR-122); a "
+                          "compiled unit has no sandbox",
+                          statement.span);
+                return std::nullopt;
+            }
+            if (statement.operands.size() < 2 || statement.operands.size() > 3) {
+                fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                          "`onAction` takes a name and an optional payload: "
+                          "`onAction(\"name\", value)`",
+                          statement.span);
+                return std::nullopt;
+            }
+            ir::Action action;
+            action.kind = ir::ActionKind::CallService;
+            action.target = "svc::genui.onAction";
+            action.method = "action";
+            for (std::size_t i = 1; i < statement.operands.size(); ++i) {
+                if (!statement.operands[i]) {
+                    fail_hook(state, "TESSERA_IR_MALFORMED", "an `onAction` argument is missing",
+                              statement.span);
+                    return std::nullopt;
+                }
+                ir::ExprPtr arg = lower_component_expression(state, *statement.operands[i], names);
+                if (!arg) {
+                    return std::nullopt;
+                }
+                action.args.push_back(std::move(arg));
+            }
+            return action;
+        }
         // ADR-104: `setTimeout`, `setInterval`, `clearTimeout` and `clearInterval` in an effect
         // body.
         if (std::optional<ir::Action> timer = lower_timer_call(state, statement, callee, names);

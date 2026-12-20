@@ -583,6 +583,15 @@ if (TESSERA_BUILD_POC OR TESSERA_BUILD_TOOLS)
     add_subdirectory(samples/stream_dashboard)
 endif ()
 
+# ADR-122 generative UI (issue #1566): the sandbox is a separately linked, opt-in static library
+# (`tessera_genui`), so an app that does not use `GenUi` pays none of the front end's size. With
+# tests off there is no `enable_testing()` yet, so the target is registered here; with tests on the
+# block at the end of this file registers it after `enable_testing()` (its `add_test` calls need
+# that order). The two branches are exclusive.
+if (NOT TESSERA_BUILD_TESTS AND TARGET tessera_scene_preview)
+    add_subdirectory(tools/poc/genui_spike)
+endif()
+
 # Memory-layout dump of the per-node objects (docs/design/performance-findings.md, perf reports).
 if (TESSERA_BUILD_TOOLS)
     add_subdirectory(tools/perf)
@@ -662,6 +671,11 @@ endif()
 
 if (TESSERA_BUILD_TESTS)
     enable_testing()
+    # ADR-122 (issue #1566): the generative-UI sandbox library and its ctest executables. After
+    # `enable_testing()` so its `add_test` calls are valid.
+    if (TARGET tessera_scene_preview)
+        add_subdirectory(tools/poc/genui_spike)
+    endif()
     add_subdirectory(tests/unit)
     add_subdirectory(tests/gpu)
     # GPU-free benchmark suites (issue #241). Kept in their own subdirectory so the CPU benchmark
@@ -680,11 +694,12 @@ if (TESSERA_BUILD_TESTS)
     if (UNIX AND NOT APPLE AND NOT ANDROID AND NOT EMSCRIPTEN AND NOT CMAKE_CROSSCOMPILING)
         add_subdirectory(tests/debug)
     endif()
-    # ADR-122 generative-UI spike (issue #1566, docs/design/genui-spike.md): TSX text evaluated in
-    # process. After enable_testing() so its tests register with ctest.
-    if (TARGET tessera_scene_preview)
-        add_subdirectory(tools/poc/genui_spike)
-    endif()
+endif()
+
+# The generative-UI sample (ADR-122, issue #1566): model-written TSX evaluated in process. It is
+# GPU-free and links the opt-in `tessera_genui` library, which either branch above registered.
+if (TARGET tessera_genui AND (TESSERA_BUILD_POC OR TESSERA_BUILD_TOOLS))
+    add_subdirectory(samples/genui)
 endif()
 
 # Fuzz targets (docs/guides/testing.md section 8). Independent of TESSERA_BUILD_TESTS: a fuzz run
