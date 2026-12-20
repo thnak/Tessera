@@ -137,8 +137,8 @@ bool lower_and_generate(const std::string& dir, const char* file, const char* na
         return false;
     }
     generated_source.clear();
-    for (const codegen::GeneratedFile& file : *generated) {
-        generated_source += file.text;
+    for (const codegen::GeneratedFile& generated_file : *generated) {
+        generated_source += generated_file.text;
     }
     return true;
 }
@@ -201,7 +201,7 @@ int main() {
                   "Heading carries the thd level class");
             check(root.children.size() == 1, "Heading wraps the children slot");
         }
-        check(contains(generated, "heading") && contains(generated, "aria-level"),
+        check(contains(generated, "AriaRole::Heading") && contains(generated, "AriaKey::Level"),
               "generated Heading applies the role and aria-level");
     }
 
@@ -229,7 +229,8 @@ int main() {
                   "Divider carries the tdiv orientation class");
             check(root.children.empty(), "Divider has no children");
         }
-        check(contains(generated, "presentation") && contains(generated, "aria-hidden"),
+        check(contains(generated, "AriaRole::Presentation") &&
+                  contains(generated, "AriaKey::Hidden"),
               "generated Divider is hidden presentation");
     }
 
@@ -247,7 +248,7 @@ int main() {
             check(node_literal(root, "className") == "tspc", "Spacer carries the tspc class");
             check(root.children.empty(), "Spacer has no children");
         }
-        check(contains(generated, "tspc") && contains(generated, "presentation"),
+        check(contains(generated, "tspc") && contains(generated, "AriaRole::Presentation"),
               "generated Spacer sets the class and presentation role");
     }
 
