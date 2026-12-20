@@ -23,7 +23,7 @@ header: `tessera/rendering/d3d11/d3d11_device.hpp` (no COM types).
 | 3 | HLSL (SM5) via the SPIR-V cross-compile path, `batched2d`/`glass_blur`/`storage_probe` pipelines, push constants as a dynamic constant buffer, blending (not dual-source), draws, sampled images and targets, storage buffers (raw SRV), conformance suite, parity arm | done; conformance 12/12 and 7 of 8 parity scenes match |
 | 4 | DXGI swapchain (flip model, blt fallback), copy present, resize in place, app window driver (`WindowDeviceOptions::backend = D3D11`, guibench `--d3d11`) | done; `d3d11_swapchain` test and guibench presenting 60 frames on the RTX 4060 |
 | 5a | Mip chains (`GenerateMips`, immutable), 4x MSAA targets, textures and pipelines (resolve at pass end) | done; guibench presents with the AA policy on |
-| 5b | `blit_target` (a draw) and scaled present, dual-source LCD text (`batched2d_lcd` DXBC), timestamps, memory statistics | next |
+| 5b | `blit_target` as a fullscreen draw (`shaders/blit.hlsl`) and scaled present, dual-source LCD text (`batched2d_lcd` DXBC, SRC1 blend), GPU timestamps (disjoint queries), memory statistics with DXGI budgets | done; conformance 12/12 with no skips |
 
 Compute and the draw-3D seam are not planned (ADR-150 item 4). Not applicable on D3D11: a pipeline
 cache blob (no pipeline state objects), so `load_pipeline_cache` keeps its default.
@@ -82,3 +82,17 @@ when `supports_second_sampled_target()` (that set only keeps layouts compatible 
 blend-composite pipeline, which a device without it never creates), and the swapchain resizes in
 place like D3D12. A pipeline layout may declare the storage set even when its program (glass_blur)
 never reads it. This also lets the app run on D3D12, whose pipeline refused the declaration.
+
+## Slice 5b notes
+
+- **Blit.** D3D11 has no stretching copy, so `blit_target` draws a fullscreen triangle that samples the
+  source (`shaders/blit.hlsl`, HLSL straight to DXBC, private to this backend). It replaces all bound
+  state, and the list forgets its pipeline so the caller rebinds, as after any pass.
+- **LCD text.** `batched2d_lcd.frag` has no portable branch (WGSL has no output index), so its
+  image and sampler registers are remapped to t1/s2 after SPIRV-Cross (`cmake/remap_lcd_registers.cmake`).
+  The blend is `SRC1_COLOR` / `INV_SRC1_COLOR`; the alpha channel uses `SRC1_ALPHA` because D3D11
+  forbids colour factors there, and that is the value Vulkan's colour factor reads for alpha anyway.
+  `supports_dual_source_blend()` follows the program being in the table.
+- **Timestamps.** The capability is a one-time probe of a disjoint query; a list that is armed with
+  `begin_gpu_timestamps` owns its three queries.
+- **Memory.** Live and peak bytes per `MemoryCategory`, plus DXGI local and non-local budgets.

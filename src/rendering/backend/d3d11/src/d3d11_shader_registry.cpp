@@ -5,7 +5,11 @@
 #if defined(TESSERA_D3D11_HAS_DXBC)
 namespace {
 #include "batched2d_frag_dxbc.inc"
+#include "batched2d_lcd_frag_dxbc.inc"
+#include "batched2d_lcd_vert_dxbc.inc"
 #include "batched2d_vert_dxbc.inc"
+#include "blit_frag_dxbc.inc"
+#include "blit_vert_dxbc.inc"
 #include "glass_blur_frag_dxbc.inc"
 #include "glass_blur_vert_dxbc.inc"
 #include "storage_probe_frag_dxbc.inc"
@@ -25,6 +29,12 @@ struct Entry {
 const Entry kTable[] = {
     {"batched2d",
      {kBatched2dVert, sizeof(kBatched2dVert), kBatched2dFrag, sizeof(kBatched2dFrag), true, true}},
+    // The backend's own scaled copy (shaders/blit.hlsl); named so a pipeline can ask for it.
+    {"tessera_d3d11_blit",
+     {kBlitVert, sizeof(kBlitVert), kBlitFrag, sizeof(kBlitFrag), true, false}},
+    {"batched2d_lcd",
+     {kBatched2dLcdVert, sizeof(kBatched2dLcdVert), kBatched2dLcdFrag, sizeof(kBatched2dLcdFrag),
+      true, true}},
     {"glass_blur",
      {kGlassBlurVert, sizeof(kGlassBlurVert), kGlassBlurFrag, sizeof(kGlassBlurFrag), true, false}},
     {"storage_probe",

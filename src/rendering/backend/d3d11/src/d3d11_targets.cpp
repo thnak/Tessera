@@ -8,6 +8,12 @@
 
 namespace tessera::rendering::d3d11 {
 
+D3d11RenderTarget::~D3d11RenderTarget() {
+    if (accounted_ != nullptr) {
+        accounted_->account(rhi::MemoryCategory::RenderTarget, -bytes_);
+    }
+}
+
 D3d11RenderTarget::D3d11RenderTarget(D3d11Device& device, const rhi::RenderTargetDesc& desc)
     : extent_(desc.extent),
       format_(desc.format),
@@ -49,6 +55,12 @@ D3d11RenderTarget::D3d11RenderTarget(D3d11Device& device, const rhi::RenderTarge
     check_hr(device.d3d()->CreateShaderResourceView(texture_.Get(), nullptr, &srv_),
              "CreateShaderResourceView");
     sampler_ = make_sampler(device, desc.filter, desc.address);
+    // The resolved image, plus the multisample image of a 4x target (extent x texel x samples).
+    bytes_ = static_cast<std::int64_t>(desc.extent.width) * desc.extent.height *
+             static_cast<std::int64_t>(rhi::texture_format_bytes(desc.format)) *
+             (samples_ > 1 ? static_cast<std::int64_t>(samples_) + 1 : 1);
+    accounted_ = &device;
+    device.account(rhi::MemoryCategory::RenderTarget, bytes_);
     if (samples_ > 1) {
         // A 4x target renders into a multisample image and resolves into `texture_` at the end of
         // the pass; readback and sampling see the resolved image.

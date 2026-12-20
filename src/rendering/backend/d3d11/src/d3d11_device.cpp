@@ -188,8 +188,86 @@ void D3d11Device::drain_debug_messages() {
 }
 
 rhi::RhiCapabilities D3d11Device::capabilities() const {
-    return rhi::RhiCapabilities{rhi::Backend::D3D11, rhi::kRhiVersion,
-                                rhi::GpuTimestampCapability{}};
+    return rhi::RhiCapabilities{rhi::Backend::D3D11, rhi::kRhiVersion, timestamp_capability()};
+}
+
+rhi::GpuTimestampCapability D3d11Device::timestamp_capability() const {
+    if (timestamps_probed_) {
+        return timestamp_capability_;
+    }
+    timestamps_probed_ = true;
+    // One disjoint query with one timestamp inside it reports the counter frequency. A driver that
+    // cannot (or a disjoint result) leaves the capability unusable, the documented CPU fallback.
+    D3D11_QUERY_DESC disjoint_desc{};
+    disjoint_desc.Query = D3D11_QUERY_TIMESTAMP_DISJOINT;
+    D3D11_QUERY_DESC stamp_desc{};
+    stamp_desc.Query = D3D11_QUERY_TIMESTAMP;
+    ComPtr<ID3D11Query> disjoint;
+    ComPtr<ID3D11Query> stamp;
+    if (FAILED(device_->CreateQuery(&disjoint_desc, &disjoint)) ||
+        FAILED(device_->CreateQuery(&stamp_desc, &stamp))) {
+        return timestamp_capability_;
+    }
+    const auto guard = const_cast<D3d11Device*>(this)->lock();
+    context_->Begin(disjoint.Get());
+    context_->End(stamp.Get());
+    context_->End(disjoint.Get());
+    context_->Flush();
+    D3D11_QUERY_DATA_TIMESTAMP_DISJOINT data{};
+    // Bounded poll: a probe must never hang the first caller.
+    for (int attempt = 0; attempt < 200; ++attempt) {
+        if (context_->GetData(disjoint.Get(), &data, sizeof(data), 0) == S_OK) {
+            if (!data.Disjoint && data.Frequency != 0) {
+                timestamp_capability_.queries_supported = true;
+                timestamp_capability_.queue_supported = true;
+                timestamp_capability_.period_ns = 1.0e9 / static_cast<double>(data.Frequency);
+            }
+            break;
+        }
+        Sleep(1);
+    }
+    return timestamp_capability_;
+}
+
+void D3d11Device::account(rhi::MemoryCategory category, std::int64_t delta) {
+    CategoryCounter& counter = categories_[static_cast<std::size_t>(category)];
+    if (delta >= 0) {
+        const std::uint64_t live = counter.live.fetch_add(static_cast<std::uint64_t>(delta)) +
+                                   static_cast<std::uint64_t>(delta);
+        std::uint64_t peak = counter.peak.load();
+        while (live > peak && !counter.peak.compare_exchange_weak(peak, live)) {
+        }
+    } else {
+        counter.live.fetch_sub(static_cast<std::uint64_t>(-delta));
+    }
+}
+
+rhi::DeviceMemoryStats D3d11Device::memory_statistics() const {
+    rhi::DeviceMemoryStats stats;
+    for (std::size_t index = 0; index < rhi::kMemoryCategoryCount; ++index) {
+        stats.categories[index].live_bytes = categories_[index].live.load();
+        stats.categories[index].peak_bytes = categories_[index].peak.load();
+        const auto category = static_cast<rhi::MemoryCategory>(index);
+        const bool buffer = category <= rhi::MemoryCategory::Storage;
+        (buffer ? stats.buffer_bytes : stats.image_bytes) += stats.categories[index].live_bytes;
+    }
+    stats.allocation_bytes = stats.buffer_bytes + stats.image_bytes;
+    ComPtr<IDXGIAdapter3> adapter3;
+    if (adapter_ != nullptr && SUCCEEDED(adapter_.As(&adapter3))) {
+        const DXGI_MEMORY_SEGMENT_GROUP groups[] = {DXGI_MEMORY_SEGMENT_GROUP_LOCAL,
+                                                    DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL};
+        for (const DXGI_MEMORY_SEGMENT_GROUP group : groups) {
+            DXGI_QUERY_VIDEO_MEMORY_INFO info{};
+            if (SUCCEEDED(adapter3->QueryVideoMemoryInfo(0, group, &info))) {
+                rhi::HeapBudget& heap = stats.heaps.heaps[stats.heaps.count++];
+                heap.usage_bytes = info.CurrentUsage;
+                heap.budget_bytes = info.Budget;
+                heap.device_local = group == DXGI_MEMORY_SEGMENT_GROUP_LOCAL;
+            }
+        }
+        stats.heaps.driver_reported = stats.heaps.count > 0;
+    }
+    return stats;
 }
 
 std::unique_ptr<rhi::Buffer> D3d11Device::create_buffer(const rhi::BufferDesc& desc) {
@@ -251,6 +329,28 @@ bool D3d11Device::supports_sample_count(rhi::TextureFormat format, std::uint32_t
     UINT levels = 0;
     return count == 4 && dxgi != DXGI_FORMAT_UNKNOWN &&
            SUCCEEDED(device_->CheckMultisampleQualityLevels(dxgi, count, &levels)) && levels > 0;
+}
+
+D3d11Pipeline& D3d11Device::blit_pipeline() {
+    if (blit_pipeline_ == nullptr) {
+        rhi::PipelineDesc desc;
+        desc.shader_id = "tessera_d3d11_blit";
+        desc.blend = rhi::BlendMode::None;
+        blit_pipeline_ = std::make_unique<D3d11Pipeline>(*this, desc);
+    }
+    return *blit_pipeline_;
+}
+
+ID3D11SamplerState* D3d11Device::blit_sampler(rhi::Filter filter) {
+    ComPtr<ID3D11SamplerState>& sampler = blit_samplers_[filter == rhi::Filter::Linear ? 1 : 0];
+    if (sampler == nullptr) {
+        sampler = make_sampler(*this, filter, rhi::AddressMode::ClampToEdge);
+    }
+    return sampler.Get();
+}
+
+bool D3d11Device::supports_dual_source_blend() const {
+    return find_dxbc_program("batched2d_lcd") != nullptr;
 }
 
 bool D3d11Device::check_lost() const {

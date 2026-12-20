@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "d3d11_shader_registry.hpp"
 #include "d3d11_swapchain.hpp"
 #include "d3d11_targets.hpp"
 
@@ -60,6 +61,10 @@ public:
     }
     [[nodiscard]] std::uint32_t image_count() const override {
         return count_;
+    }
+    // A scaled present is a blit_target draw into the back buffer (shaders/blit.hlsl).
+    [[nodiscard]] bool supports_scaled_present() const override {
+        return find_dxbc_program("tessera_d3d11_blit") != nullptr;
     }
     // CopySubresourceRegion writes the back buffer, so a frame target can be copied into it.
     [[nodiscard]] bool supports_copy_present() const override {

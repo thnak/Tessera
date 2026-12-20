@@ -15,6 +15,8 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <Windows.h>
+#include <array>
+#include <atomic>
 #include <cstdint>
 #include <d3d11_1.h>
 #include <dxgi1_6.h>
@@ -42,6 +44,8 @@ inline void check_hr(HRESULT result, const char* what) {
 // The device the resources share. The immediate context is not thread safe, so every use takes
 // `lock()`; the RHI contract is single-threaded per device, and this guards the destructor paths
 // that can run on another thread.
+class D3d11Pipeline;
+
 class D3d11Device final : public rhi::Device {
 public:
     D3d11Device(ComPtr<ID3D11Device> device, ComPtr<ID3D11DeviceContext> context,
@@ -63,11 +67,9 @@ public:
     void wait_idle() override;
     [[nodiscard]] bool supports_sample_count(rhi::TextureFormat format,
                                              std::uint32_t count) const override;
-    // D3D11 does have dual-source blending; the LCD text program (batched2d_lcd) is not in the DXBC
-    // table yet, so the capability stays off until it is.
-    [[nodiscard]] bool supports_dual_source_blend() const override {
-        return false;
-    }
+    // D3D11 blends per channel with SRC1 factors; the capability follows the LCD text program
+    // (batched2d_lcd) being in the DXBC table, since a pipeline needs both.
+    [[nodiscard]] bool supports_dual_source_blend() const override;
     // GenerateMips covers every color format this RHI exposes (feature level 11_0).
     [[nodiscard]] bool supports_texture_mipmaps(rhi::TextureFormat format) const override {
         return format != rhi::TextureFormat::Depth32Float;
@@ -101,6 +103,17 @@ public:
     [[nodiscard]] bool software() const {
         return software_;
     }
+    // Live-byte accounting by purpose (RHI 1.14); resources call this when they are created and
+    // destroyed. Lock-free: destructors may run on any thread.
+    void account(rhi::MemoryCategory category, std::int64_t delta);
+    [[nodiscard]] rhi::DeviceMemoryStats memory_statistics() const override;
+    // The GPU-timestamp probe: queries are supported and the period is the one the driver reports
+    // for a disjoint query. Probed once, on first use.
+    [[nodiscard]] rhi::GpuTimestampCapability timestamp_capability() const override;
+    // The backend's own scaled-copy program and the clamped sampler for `filter` (blit_target).
+    // Created on first use; throws when the build has no DXBC for the blit.
+    [[nodiscard]] D3d11Pipeline& blit_pipeline();
+    [[nodiscard]] ID3D11SamplerState* blit_sampler(rhi::Filter filter);
     // Prints the debug layer's queued messages to stderr; a no-op without the layer.
     void drain_debug_messages();
 
@@ -109,6 +122,15 @@ private:
     ComPtr<ID3D11DeviceContext> context_;
     ComPtr<IDXGIAdapter1> adapter_;
     ComPtr<ID3D11InfoQueue> info_queue_;
+    struct CategoryCounter {
+        std::atomic<std::uint64_t> live{0};
+        std::atomic<std::uint64_t> peak{0};
+    };
+    std::array<CategoryCounter, rhi::kMemoryCategoryCount> categories_{};
+    mutable rhi::GpuTimestampCapability timestamp_capability_{};
+    mutable bool timestamps_probed_ = false;
+    std::unique_ptr<D3d11Pipeline> blit_pipeline_;
+    ComPtr<ID3D11SamplerState> blit_samplers_[2];
     std::mutex mutex_;
     bool software_ = false;
 };

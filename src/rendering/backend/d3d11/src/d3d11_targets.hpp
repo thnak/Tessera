@@ -12,6 +12,7 @@ namespace tessera::rendering::d3d11 {
 class D3d11RenderTarget final : public rhi::RenderTarget {
 public:
     D3d11RenderTarget(D3d11Device& device, const rhi::RenderTargetDesc& desc);
+    ~D3d11RenderTarget() override;
     // Wraps a swapchain image: presentable, no shader-resource view (a swapchain image is neither
     // sampled nor a copy source).
     D3d11RenderTarget(D3d11Device& device, ComPtr<ID3D11Texture2D> image, rhi::Extent2D extent,
@@ -72,6 +73,8 @@ private:
     rhi::Filter filter_ = rhi::Filter::Linear;
     rhi::AddressMode address_ = rhi::AddressMode::ClampToEdge;
     std::uint32_t samples_ = 1;
+    D3d11Device* accounted_ = nullptr; // null for a swapchain image, which the driver owns
+    std::int64_t bytes_ = 0;
     bool has_content_ = false;
     bool presentable_ = false;
 };

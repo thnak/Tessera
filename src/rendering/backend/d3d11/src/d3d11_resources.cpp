@@ -7,6 +7,28 @@
 
 namespace tessera::rendering::d3d11 {
 
+namespace {
+
+rhi::MemoryCategory category_of(rhi::BufferUsage usage) {
+    switch (usage) {
+    case rhi::BufferUsage::Vertex:
+        return rhi::MemoryCategory::Vertex;
+    case rhi::BufferUsage::Index:
+        return rhi::MemoryCategory::Index;
+    case rhi::BufferUsage::Uniform:
+        return rhi::MemoryCategory::Uniform;
+    case rhi::BufferUsage::Staging:
+        return rhi::MemoryCategory::Staging;
+    case rhi::BufferUsage::Readback:
+        return rhi::MemoryCategory::Readback;
+    case rhi::BufferUsage::Storage:
+        return rhi::MemoryCategory::Storage;
+    }
+    return rhi::MemoryCategory::Other;
+}
+
+} // namespace
+
 DXGI_FORMAT dxgi_format(rhi::TextureFormat format) {
     switch (format) {
     case rhi::TextureFormat::R8G8B8A8Unorm:
@@ -89,6 +111,7 @@ D3d11Buffer::D3d11Buffer(D3d11Device& device, const rhi::BufferDesc& desc)
         shadow_.assign(description.ByteWidth, 0);
     }
     check_hr(device.d3d()->CreateBuffer(&description, nullptr, &buffer_), "CreateBuffer");
+    device_.account(category_of(usage_), static_cast<std::int64_t>(size_));
     if (desc.usage == rhi::BufferUsage::Storage) {
         D3D11_SHADER_RESOURCE_VIEW_DESC view{};
         view.Format = DXGI_FORMAT_R32_TYPELESS;
@@ -98,6 +121,10 @@ D3d11Buffer::D3d11Buffer(D3d11Device& device, const rhi::BufferDesc& desc)
         check_hr(device.d3d()->CreateShaderResourceView(buffer_.Get(), &view, &srv_),
                  "CreateShaderResourceView(storage buffer)");
     }
+}
+
+D3d11Buffer::~D3d11Buffer() {
+    device_.account(category_of(usage_), -static_cast<std::int64_t>(size_));
 }
 
 void D3d11Buffer::write(const void* data, std::size_t size, std::size_t offset) {
@@ -149,12 +176,17 @@ void D3d11Buffer::read(void* data, std::size_t size, std::size_t offset) const {
     device_.context()->Unmap(buffer_.Get(), 0);
 }
 
+D3d11Texture::~D3d11Texture() {
+    device_.account(category_, -bytes_);
+}
+
 D3d11Texture::D3d11Texture(D3d11Device& device, const rhi::TextureDesc& desc)
     : device_(device),
       extent_(desc.extent),
       format_(desc.format),
       samples_(desc.sample_count),
-      levels_(desc.levels) {
+      levels_(desc.levels),
+      category_(desc.category) {
     if (desc.extent.width == 0 || desc.extent.height == 0) {
         throw std::invalid_argument("create_texture: extent must be non-zero");
     }
@@ -205,6 +237,13 @@ D3d11Texture::D3d11Texture(D3d11Device& device, const rhi::TextureDesc& desc)
     check_hr(
         device.d3d()->CreateTexture2D(&description, initial_data ? &initial : nullptr, &texture_),
         "CreateTexture2D");
+    // A full chain is 4/3 of its base level; images are estimates (extent x texel x samples).
+    bytes_ = static_cast<std::int64_t>(desc.extent.width) * desc.extent.height *
+             static_cast<std::int64_t>(rhi::texture_format_bytes(desc.format)) * desc.sample_count;
+    if (desc.levels > 1) {
+        bytes_ += bytes_ / 3;
+    }
+    device_.account(category_, bytes_);
     if (desc.sample_count == 1) {
         check_hr(device.d3d()->CreateShaderResourceView(texture_.Get(), nullptr, &srv_),
                  "CreateShaderResourceView");

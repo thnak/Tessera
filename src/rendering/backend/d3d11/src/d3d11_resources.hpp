@@ -12,6 +12,7 @@ namespace tessera::rendering::d3d11 {
 class D3d11Buffer final : public rhi::Buffer {
 public:
     D3d11Buffer(D3d11Device& device, const rhi::BufferDesc& desc);
+    ~D3d11Buffer() override;
 
     [[nodiscard]] std::size_t size() const override {
         return size_;
@@ -46,6 +47,7 @@ private:
 class D3d11Texture final : public rhi::Texture {
 public:
     D3d11Texture(D3d11Device& device, const rhi::TextureDesc& desc);
+    ~D3d11Texture() override;
 
     [[nodiscard]] rhi::Extent2D extent() const override {
         return extent_;
@@ -82,6 +84,8 @@ private:
     rhi::TextureFormat format_ = rhi::TextureFormat::R8G8B8A8Unorm;
     std::uint32_t samples_ = 1;
     std::uint32_t levels_ = 1;
+    rhi::MemoryCategory category_ = rhi::MemoryCategory::Other;
+    std::int64_t bytes_ = 0;
 };
 
 } // namespace tessera::rendering::d3d11

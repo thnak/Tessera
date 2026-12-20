@@ -108,12 +108,6 @@ void test_draw(rhi::Device& device) {
                device.create_pipeline(unknown);
            }),
            "an unknown shader id is refused");
-    expect(throws<std::runtime_error>([&] {
-               rhi::PipelineDesc dual = batched2d_desc();
-               dual.blend = rhi::BlendMode::DualSource;
-               device.create_pipeline(dual);
-           }),
-           "dual-source blending is refused");
     auto pipeline = device.create_pipeline(batched2d_desc());
     expect(pipeline->declares_storage_buffer(), "the pipeline reports its storage buffer");
 
@@ -168,6 +162,46 @@ void test_draw(rhi::Device& device) {
         expect(throws<std::invalid_argument>([&] { mismatch_list->bind_pipeline(*msaa_pipeline); }),
                "a pipeline of another sample count is refused inside a pass");
         mismatch_list->end_render_pass();
+    }
+
+    // blit_target stretches the source over the destination (nearest keeps hard edges).
+    {
+        rhi::RenderTargetDesc big_desc;
+        big_desc.extent = {64, 64};
+        auto big = device.create_render_target(big_desc);
+        auto blit = device.create_command_list();
+        blit->blit_target(*target, *big, rhi::Filter::Nearest);
+        blit->submit();
+        const std::vector<std::uint8_t> blitted = read_target(device, *big);
+        // The source holds a green square over 8..24 on black; doubled, it covers 16..48.
+        expect(near_pixel(pixel_at(blitted, 64, 32, 32), {0, 255, 0, 255}, 2) &&
+                   near_pixel(pixel_at(blitted, 64, 4, 4), {0, 0, 0, 255}, 2) &&
+                   near_pixel(pixel_at(blitted, 64, 60, 60), {0, 0, 0, 255}, 2),
+               "a blit stretches the source over the whole destination");
+        rhi::RenderTargetDesc no_content_desc;
+        no_content_desc.extent = {8, 8};
+        auto empty = device.create_render_target(no_content_desc);
+        expect(throws<std::invalid_argument>(
+                   [&] { blit->blit_target(*empty, *big, rhi::Filter::Linear); }),
+               "a blit from a target without content is refused");
+    }
+
+    // The LCD program: per-channel coverage through dual-source blending. Full coverage over the
+    // quad paints it solid; outside the quad the clear colour stays.
+    if (device.supports_dual_source_blend()) {
+        rhi::PipelineDesc lcd_desc = batched2d_desc();
+        lcd_desc.shader_id = gpu::kBatched2dLcdShaderId;
+        lcd_desc.blend = rhi::BlendMode::DualSource;
+        auto lcd = device.create_pipeline(lcd_desc);
+        rhi::RenderTargetDesc lcd_target_desc;
+        lcd_target_desc.extent = {32, 32};
+        auto lcd_target = device.create_render_target(lcd_target_desc);
+        draw_quad(device, *lcd_target, *lcd, quad(0, 0, 16, 32, 0xFF0000FFu, 0.0f), *white,
+                  {0, 0, 1, 1});
+        const std::vector<std::uint8_t> lcd_image = read_target(device, *lcd_target);
+        expect(near_pixel(pixel_at(lcd_image, 32, 4, 16), {255, 0, 0, 255}, 3) &&
+                   near_pixel(pixel_at(lcd_image, 32, 28, 16), {0, 0, 255, 255}, 3),
+               "the dual-source LCD pipeline paints a covered quad over the clear colour");
     }
 
     // A target drawn into can be sampled by a later pass.

@@ -122,8 +122,10 @@ void test_device(rhi::Device& device) {
     expect(device.capabilities().backend == rhi::Backend::D3D11, "capabilities backend tag");
     expect(device.status() == rhi::DeviceStatus::Ready, "a fresh device is ready");
     expect(!device.supports_compute() && device.supports_storage_buffers() &&
-               !device.supports_dual_source_blend() && device.supports_texture_mipmaps({}),
-           "compute and dual-source are unsupported; storage buffers and mips are supported");
+               device.supports_texture_mipmaps({}),
+           "compute is unsupported; storage buffers and mips are supported");
+    expect(device.supports_dual_source_blend() == !d3d11::d3d11_shader_ids().empty(),
+           "dual-source blending follows the LCD program being built");
     expect(device.supports_sample_count(rhi::TextureFormat::R8G8B8A8Unorm, 1) &&
                device.supports_sample_count(rhi::TextureFormat::R8G8B8A8Unorm, 4) &&
                !device.supports_sample_count(rhi::TextureFormat::R8G8B8A8Unorm, 2),
@@ -325,6 +327,31 @@ void test_mips_and_multisample(rhi::Device& device) {
            "a 4x clear resolves into the readable image");
 }
 
+void test_memory_statistics(rhi::Device& device) {
+    const auto live = [&](rhi::MemoryCategory category) {
+        return device.memory_statistics().categories[static_cast<std::size_t>(category)].live_bytes;
+    };
+    const std::uint64_t vertex_before = live(rhi::MemoryCategory::Vertex);
+    const std::uint64_t target_before = live(rhi::MemoryCategory::RenderTarget);
+    {
+        auto buffer = device.create_buffer({4096, rhi::BufferUsage::Vertex});
+        rhi::RenderTargetDesc desc;
+        desc.extent = {16, 16};
+        auto target = device.create_render_target(desc);
+        expect(live(rhi::MemoryCategory::Vertex) == vertex_before + 4096,
+               "a vertex buffer is charged to the Vertex category");
+        expect(live(rhi::MemoryCategory::RenderTarget) == target_before + 16 * 16 * 4,
+               "a render target is charged extent x texel");
+    }
+    expect(live(rhi::MemoryCategory::Vertex) == vertex_before &&
+               live(rhi::MemoryCategory::RenderTarget) == target_before,
+           "destroyed resources are released from the accounting");
+    const rhi::DeviceMemoryStats stats = device.memory_statistics();
+    expect(stats.categories[static_cast<std::size_t>(rhi::MemoryCategory::Vertex)].peak_bytes >=
+               vertex_before + 4096,
+           "the peak remembers the high-water mark");
+}
+
 } // namespace
 
 int main() {
@@ -354,6 +381,7 @@ int main() {
         test_completion(*device);
         test_buffer_to_texture(*device);
         test_mips_and_multisample(*device);
+        test_memory_statistics(*device);
     } catch (const std::exception& error) {
         tessera::testing::err() << "d3d11_backend: uncaught exception: " << error.what() << "\n";
         return 1;

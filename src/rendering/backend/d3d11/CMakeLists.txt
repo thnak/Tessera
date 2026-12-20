@@ -65,7 +65,83 @@ function(tessera_embed_dxbc shader_id stage profile symbol out_var)
     set(${out_var} ${output} PARENT_SCOPE)
 endfunction()
 
+# The LCD text program (dual-source blend): the same vertex source with TESSERA_NO_TEXTURE_ARRAY in
+# the portable interface, and the fragment source as authored (it has no portable branch) with its
+# image and sampler registers remapped. Built here, not by the shared cross step, because only the
+# backends that can blend per channel consume it.
+function(tessera_embed_lcd_dxbc out_vertex out_pixel)
+    set(shader_dir ${PROJECT_SOURCE_DIR}/src/rendering/backend/vulkan/shaders)
+    set(glslc ${TESSERA_CROSS_GLSLC})
+    if (NOT glslc)
+        find_program(glslc NAMES glslc HINTS "$ENV{VULKAN_SDK}/Bin" "$ENV{VULKAN_SDK}/bin")
+    endif()
+    foreach (stage vert frag)
+        if (stage STREQUAL "vert")
+            set(source ${shader_dir}/batched2d.vert)
+            set(flags -DTESSERA_SHADER_PORTABLE=1 -DTESSERA_NO_TEXTURE_ARRAY=1)
+            set(profile vs_5_0)
+            set(symbol kBatched2dLcdVert)
+        else()
+            set(source ${shader_dir}/batched2d_lcd.frag)
+            set(flags)
+            set(profile ps_5_0)
+            set(symbol kBatched2dLcdFrag)
+        endif()
+        set(base ${TESSERA_D3D11_GEN_DIR}/batched2d_lcd_${stage})
+        add_custom_command(
+            OUTPUT ${base}_dxbc.inc
+            COMMAND ${glslc} --target-env=vulkan1.3 ${flags} ${source} -o ${base}.spv
+            COMMAND ${TESSERA_SPIRV_CROSS} ${base}.spv --hlsl --shader-model 50 --flip-vert-y
+                    --output ${base}.sm5.hlsl
+            COMMAND ${CMAKE_COMMAND} -DHLSL=${base}.sm5.hlsl -DSTAGE=${stage}
+                    -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/remap_lcd_registers.cmake
+            COMMAND ${TESSERA_D3D11_FXC} -nologo -T ${profile} -E main -Fo ${base}.dxbc
+                    ${base}.sm5.hlsl
+            COMMAND ${CMAKE_COMMAND} -DBIN_SOURCE=${base}.dxbc -DBIN_OUTPUT=${base}_dxbc.inc
+                    -DBIN_SYMBOL=${symbol}
+                    -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_bytes.cmake
+            DEPENDS ${source}
+            COMMENT "batched2d_lcd.${stage} -> DXBC (shader model 5.0)"
+            VERBATIM)
+    endforeach()
+    set(${out_vertex} ${TESSERA_D3D11_GEN_DIR}/batched2d_lcd_vert_dxbc.inc PARENT_SCOPE)
+    set(${out_pixel} ${TESSERA_D3D11_GEN_DIR}/batched2d_lcd_frag_dxbc.inc PARENT_SCOPE)
+endfunction()
+
+# The backend's own blit program (shaders/blit.hlsl): HLSL straight to DXBC, so it needs fxc but not
+# the cross-compile path.
+function(tessera_embed_blit_dxbc out_vertex out_pixel)
+    foreach (stage vert frag)
+        if (stage STREQUAL "vert")
+            set(entry vs_main)
+            set(profile vs_5_0)
+            set(symbol kBlitVert)
+        else()
+            set(entry ps_main)
+            set(profile ps_5_0)
+            set(symbol kBlitFrag)
+        endif()
+        set(base ${TESSERA_D3D11_GEN_DIR}/blit_${stage})
+        add_custom_command(
+            OUTPUT ${base}_dxbc.inc
+            COMMAND ${TESSERA_D3D11_FXC} -nologo -T ${profile} -E ${entry} -Fo ${base}.dxbc
+                    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/blit.hlsl
+            COMMAND ${CMAKE_COMMAND} -DBIN_SOURCE=${base}.dxbc -DBIN_OUTPUT=${base}_dxbc.inc
+                    -DBIN_SYMBOL=${symbol}
+                    -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_bytes.cmake
+            DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/shaders/blit.hlsl
+            COMMENT "fxc blit.${stage} -> DXBC (shader model 5.0)"
+            VERBATIM)
+    endforeach()
+    set(${out_vertex} ${TESSERA_D3D11_GEN_DIR}/blit_vert_dxbc.inc PARENT_SCOPE)
+    set(${out_pixel} ${TESSERA_D3D11_GEN_DIR}/blit_frag_dxbc.inc PARENT_SCOPE)
+endfunction()
+
 if (TESSERA_SHADER_CROSS AND TESSERA_SPIRV_CROSS AND TESSERA_D3D11_FXC)
+    tessera_embed_blit_dxbc(blit_vertex blit_pixel)
+    list(APPEND tessera_d3d11_dxbc_sources ${blit_vertex} ${blit_pixel})
+    tessera_embed_lcd_dxbc(lcd_vertex lcd_pixel)
+    list(APPEND tessera_d3d11_dxbc_sources ${lcd_vertex} ${lcd_pixel})
     tessera_embed_dxbc(batched2d vert vs_5_0 kBatched2dVert out)
     list(APPEND tessera_d3d11_dxbc_sources ${out})
     tessera_embed_dxbc(batched2d frag ps_5_0 kBatched2dFrag out)
@@ -83,6 +159,7 @@ if (TESSERA_SHADER_CROSS AND TESSERA_SPIRV_CROSS AND TESSERA_D3D11_FXC)
 endif()
 
 add_library(tessera_rhi_d3d11 STATIC
+    src/d3d11_blit.cpp
     src/d3d11_command_list.cpp
     src/d3d11_device.cpp
     src/d3d11_pipeline.cpp

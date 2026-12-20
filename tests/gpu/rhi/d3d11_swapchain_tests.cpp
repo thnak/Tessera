@@ -45,9 +45,10 @@ void test_present(rhi::Device& device, HWND window) {
     expect(chain.extent().width == 128 && chain.extent().height == 96 &&
                chain.format() == rhi::TextureFormat::B8G8R8A8Unorm && chain.image_count() >= 1,
            "the swapchain reports what was asked");
-    expect(chain.supports_copy_present() && !chain.supports_scaled_present() &&
+    expect(chain.supports_copy_present() &&
+               chain.supports_scaled_present() == !d3d11::d3d11_shader_ids().empty() &&
                chain.alpha_mode() == rhi::SwapchainAlphaMode::Opaque,
-           "capabilities: copy present yes, scaled present and alpha no");
+           "capabilities: copy present yes, scaled present with the blit program, alpha no");
 
     rhi::RenderTargetDesc pass;
     pass.extent = chain.extent();

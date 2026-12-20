@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: MIT
 
+#include "d3d11_blit.hpp"
 #include "d3d11_pipeline.hpp"
+#include "d3d11_register_map.hpp"
 #include "d3d11_resources.hpp"
 #include "d3d11_targets.hpp"
 #include "tessera/rendering/rhi/resource_state.hpp"
+#include "tessera/rendering/rhi/timestamp.hpp"
 
 #include <cstring>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -15,12 +19,6 @@ namespace {
 
 // The dynamic constant buffer behind push constants (a block is at most 128 bytes).
 constexpr UINT kPushBufferBytes = 128;
-
-// Slots of the portable shader interface (cmake/TesseraShaderCross.cmake): records at t0, the
-// sampled image at t1, its sampler at s2, push constants at b0.
-constexpr UINT kStorageRegister = 0;
-constexpr UINT kTextureRegister = 1;
-constexpr UINT kSamplerRegister = 2;
 
 bool region_fits(const rhi::Scissor& region, rhi::Extent2D extent) {
     if (region.x < 0 || region.y < 0 || region.width == 0 || region.height == 0) {
@@ -227,10 +225,16 @@ public:
         device_.context()->Draw(vertex_count, first_vertex);
     }
 
-    void blit_target(const rhi::RenderTarget&, const rhi::RenderTarget&, rhi::Filter) override {
-        throw std::runtime_error(
-            "blit_target is not implemented on the D3D11 backend: a scaled copy "
-            "is a draw there (supports_scaled_present() is false)");
+    // A scaled copy is a fullscreen draw on D3D11 (d3d11_blit.cpp); it replaces all bound state, so
+    // the caller binds its pipeline again, as after any pass.
+    void blit_target(const rhi::RenderTarget& source, const rhi::RenderTarget& destination,
+                     rhi::Filter filter) override {
+        if (in_pass_) {
+            throw std::logic_error("blit_target: render pass is still active");
+        }
+        blit_render_targets(device_, as_target(source), as_target(destination), filter);
+        pipeline_ = nullptr;
+        bound_srv_ = nullptr;
     }
 
     // Copies the target into `buffer` as tightly packed rows (the Vulkan/D3D12 readback contract).
@@ -355,11 +359,63 @@ public:
         (void)wait(~std::uint64_t{0});
     }
 
+    // Arms a disjoint timestamp pair around this list's work (RHI 1.x timestamp seam). D3D11
+    // queries are per object, so the slot ring the Vulkan backend needs does not exist here: the
+    // list owns its queries and `slot` is only validated.
+    bool begin_gpu_timestamps(std::uint32_t) override {
+        if (!device_.timestamp_capability().usable()) {
+            return false;
+        }
+        D3D11_QUERY_DESC disjoint_desc{};
+        disjoint_desc.Query = D3D11_QUERY_TIMESTAMP_DISJOINT;
+        D3D11_QUERY_DESC stamp_desc{};
+        stamp_desc.Query = D3D11_QUERY_TIMESTAMP;
+        if (FAILED(device_.d3d()->CreateQuery(&disjoint_desc, &disjoint_)) ||
+            FAILED(device_.d3d()->CreateQuery(&stamp_desc, &stamp_begin_)) ||
+            FAILED(device_.d3d()->CreateQuery(&stamp_desc, &stamp_end_))) {
+            disjoint_.Reset();
+            return false;
+        }
+        const auto guard = device_.lock();
+        device_.context()->Begin(disjoint_.Get());
+        device_.context()->End(stamp_begin_.Get());
+        return true;
+    }
+
+    bool gpu_frame_time_ms(double& out_ms) const override {
+        if (disjoint_ == nullptr || !is_complete()) {
+            return false;
+        }
+        const auto guard = device_.lock();
+        ID3D11DeviceContext* context = device_.context();
+        D3D11_QUERY_DATA_TIMESTAMP_DISJOINT disjoint{};
+        UINT64 begin = 0;
+        UINT64 end = 0;
+        constexpr UINT kNoFlush = D3D11_ASYNC_GETDATA_DONOTFLUSH;
+        if (context->GetData(disjoint_.Get(), &disjoint, sizeof(disjoint), kNoFlush) != S_OK ||
+            context->GetData(stamp_begin_.Get(), &begin, sizeof(begin), kNoFlush) != S_OK ||
+            context->GetData(stamp_end_.Get(), &end, sizeof(end), kNoFlush) != S_OK ||
+            disjoint.Disjoint || disjoint.Frequency == 0) {
+            return false;
+        }
+        const std::optional<double> interval =
+            rhi::timestamp_interval_ms(begin, end, 1.0e9 / static_cast<double>(disjoint.Frequency));
+        if (!interval) {
+            return false;
+        }
+        out_ms = *interval;
+        return true;
+    }
+
     void submit_async() override {
         if (in_pass_) {
             throw std::logic_error("submit: render pass still open");
         }
         const auto guard = device_.lock();
+        if (disjoint_ != nullptr) {
+            device_.context()->End(stamp_end_.Get());
+            device_.context()->End(disjoint_.Get());
+        }
         D3D11_QUERY_DESC query_desc{};
         query_desc.Query = D3D11_QUERY_EVENT;
         query_.Reset();
@@ -422,6 +478,9 @@ private:
     ID3D11ShaderResourceView* bound_srv_ = nullptr;
     ComPtr<ID3D11Buffer> push_buffer_;
     ComPtr<ID3D11Query> query_;
+    ComPtr<ID3D11Query> disjoint_;
+    ComPtr<ID3D11Query> stamp_begin_;
+    ComPtr<ID3D11Query> stamp_end_;
     bool in_pass_ = false;
     bool submitted_ = false;
     mutable bool complete_ = false;

@@ -69,6 +69,14 @@ D3D11_RENDER_TARGET_BLEND_DESC blend_target(rhi::BlendMode mode) {
         break;
     }
     case rhi::BlendMode::DualSource:
+        // Per-channel coverage: `src0 * src1 + dst * (1 - src1)`. Vulkan applies the SRC1 colour
+        // factors to the alpha attachment too, where a colour factor reads the alpha component of
+        // src1; D3D11 forbids colour factors in the alpha blend, and SRC1_ALPHA is the same value.
+        target.SrcBlend = D3D11_BLEND_SRC1_COLOR;
+        target.DestBlend = D3D11_BLEND_INV_SRC1_COLOR;
+        target.SrcBlendAlpha = D3D11_BLEND_SRC1_ALPHA;
+        target.DestBlendAlpha = D3D11_BLEND_INV_SRC1_ALPHA;
+        break;
     case rhi::BlendMode::None:
         break;
     }
@@ -103,7 +111,7 @@ D3d11Pipeline::D3d11Pipeline(D3d11Device& device, const rhi::PipelineDesc& desc)
         throw std::runtime_error("create_pipeline: draw 3D is not implemented on this device yet "
                                  "(draw3d_capabilities() is all false)");
     }
-    if (desc.blend == rhi::BlendMode::DualSource) {
+    if (desc.blend == rhi::BlendMode::DualSource && !device.supports_dual_source_blend()) {
         throw std::runtime_error("create_pipeline: dual-source blending is not supported "
                                  "(supports_dual_source_blend() is false)");
     }
