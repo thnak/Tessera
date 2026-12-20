@@ -5,6 +5,7 @@
 #include "tessera/compiler/jsx/source_map.hpp"
 #include "tessera/compiler/jsx/type_ast.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>

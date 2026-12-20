@@ -138,8 +138,8 @@ bool Parser::parse_binding_pattern(std::size_t param, std::vector<PatternStep> p
                     advance(LexMode::Code);
                     if (at_punct("=")) {
                         fail("TESSERA_JSX_SUBSET_LITERAL",
-                             "a default value is not supported in a pattern parameter",
-                             cur_.span, "read the member and give it a default in the body");
+                             "a default value is not supported in a pattern parameter", cur_.span,
+                             "read the member and give it a default in the body");
                         return false;
                     }
                     std::vector<PatternStep> nested = path;

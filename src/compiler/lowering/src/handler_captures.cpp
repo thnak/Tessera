@@ -76,11 +76,9 @@ HandlerActionsResult lower_handler_actions(const jsx::Expr& arrow,
         // An arrow parameter of the same spelling shadows the loop name, so it reads nothing.
         const bool param_shadows =
             std::find(arrow.params.begin(), arrow.params.end(), local) != arrow.params.end();
-        const bool pattern_shadows =
-            std::any_of(arrow.param_bindings.begin(), arrow.param_bindings.end(),
-                        [&](const jsx::ParamPatternBinding& binding) {
-                            return binding.local == local;
-                        });
+        const bool pattern_shadows = std::any_of(
+            arrow.param_bindings.begin(), arrow.param_bindings.end(),
+            [&](const jsx::ParamPatternBinding& binding) { return binding.local == local; });
         if (!param_shadows && !pattern_shadows) {
             state.loop_locals.push_back(local);
         }
@@ -99,5 +97,31 @@ HandlerActionsResult lower_handler_actions(const jsx::Expr& arrow,
     }
     return actions;
 }
+
+namespace internal {
+
+bool bind_handler_parameters(HookState& state, const jsx::Expr& arrow, ComponentNames& names) {
+    for (const jsx::ParamPatternBinding& binding : arrow.param_bindings) {
+        if (binding.path.empty()) {
+            names.add_local(binding.local);
+            continue;
+        }
+        std::string id = "@p" + std::to_string(binding.param);
+        for (const jsx::PatternStep& step : binding.path) {
+            if (step.is_index) {
+                fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                          "an inline handler parameter cannot use array destructuring", arrow.span,
+                          "destructure an object field, or read an index in the body");
+                return false;
+            }
+            id += '.';
+            id += step.field;
+        }
+        names.add_pattern_alias(binding.local, id);
+    }
+    return true;
+}
+
+} // namespace internal
 
 } // namespace tessera::compiler::lowering

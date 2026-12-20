@@ -211,9 +211,8 @@ ir::ExprPtr lower_function_value(LoweringState& state, const jsx::Expr& arrow) {
         std::size_t arity = 0;
         for (const jsx::ParamPatternBinding& binding : arrow.param_bindings) {
             arity = std::max(arity, binding.param + 1);
-            if (binding.local.empty() ||
-                std::find(bound_locals.begin(), bound_locals.end(), binding.local) !=
-                    bound_locals.end()) {
+            if (binding.local.empty() || std::find(bound_locals.begin(), bound_locals.end(),
+                                                   binding.local) != bound_locals.end()) {
                 fail(state, kMalformed, "a function value parameter is empty or duplicated",
                      arrow.span);
                 return nullptr;

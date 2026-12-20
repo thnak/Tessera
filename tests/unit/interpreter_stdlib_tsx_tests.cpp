@@ -271,12 +271,11 @@ void test_destructured_parameters() {
     </View>
   );
 })tsx";
-    expect_scene(source,
-                 {"Ada1,Bob2", "Ada#1", "Bob2", "Cy", "3-4", "2", "3", "Ada0,Bob1", "10", "10|20",
-                  "1"},
-                 "destructured arrow parameters");
-    const SceneOutcome duplicate =
-        evaluate_scene(R"tsx(export function A() {
+    expect_scene(
+        source,
+        {"Ada1,Bob2", "Ada#1", "Bob2", "Cy", "3-4", "2", "3", "Ada0,Bob1", "10", "10|20", "1"},
+        "destructured arrow parameters");
+    const SceneOutcome duplicate = evaluate_scene(R"tsx(export function A() {
   const f = ({ a }, { a }) => a;
   return <Text>{f({ a: 1 }, { a: 2 })}</Text>;
 })tsx");
