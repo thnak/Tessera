@@ -24,11 +24,11 @@ void test_every_gap_has_its_pinned_outcome() {
     }
 }
 
-// A dynamic inline style compiles and runs, but its value never reaches the box: a literal `width:
-// 40` is applied by the scene build and `width: w` (state) is silently ignored, before and after a
-// click. This is the "dynamic inline style values" item of the issue, pinned as the behavior it is
-// today.
-void test_a_dynamic_inline_style_value_is_ignored() {
+// A dynamic inline style value reaches the box (#1799): `width: w` is evaluated from state by the
+// scene build, so it starts at the state's value and moves when a click changes the state. The
+// literal form keeps working, and the two forms are the same observation at the same point in the
+// tree's life.
+void test_a_dynamic_inline_style_value_moves_the_bounds() {
     constexpr std::string_view source = R"tsx(import { useState } from "tessera";
 export function A() {
   const [w, setW] = useState<int>(40);
@@ -54,9 +54,9 @@ export function A() {
         return -1.0f;
     };
     check(width_of("static") == 40.0f, "a literal inline width is applied");
-    check(width_of("Grow") == 320.0f, "a state-driven inline width is ignored (it fills the row)");
+    check(width_of("Grow") == 40.0f, "the state-driven inline width starts at the state's value");
     (void)box.instance->click("Grow");
-    check(width_of("Grow") == 320.0f, "and still ignored after the state changed");
+    check(width_of("Grow") == 60.0f, "and moves when the state changes");
 }
 
 // A loop item inside a handler works (#1196/#1199): the handler runs with the item it was built
@@ -106,7 +106,7 @@ void test_the_preview_session_runs_a_text_change_payload_handler() {
 
 int main() {
     test_every_gap_has_its_pinned_outcome();
-    test_a_dynamic_inline_style_value_is_ignored();
+    test_a_dynamic_inline_style_value_moves_the_bounds();
     test_a_loop_item_reaches_its_handler();
     test_the_preview_session_runs_a_text_change_payload_handler();
     return finish("genui_spike_gaps_tests");

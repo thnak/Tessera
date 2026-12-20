@@ -40,40 +40,47 @@ bool parse_id(std::string_view text, std::uint64_t& out) {
     return error == std::errc{} && end == text.data() + text.size();
 }
 
+// The text a value prints as, for `Text` and for a dynamic inline style. A non-string payload is
+// printed the way the template printer prints it, so a `Text` whose whole body is `{count}`
+// reports "3" on both sides instead of failing.
+bool value_text(const eval::Value& value, std::string_view label, std::string& out,
+                std::string& error) {
+    if (const std::string* text = value.as_string()) {
+        out = *text;
+        return true;
+    }
+    if (value.is_null()) {
+        out.clear();
+        return true;
+    }
+    if (const std::int32_t* whole = value.as_int()) {
+        out = eval::int_text(*whole);
+        return true;
+    }
+    if (const double* number = value.as_float()) {
+        out = eval::float_text(*number);
+        return true;
+    }
+    if (const bool* flag = value.as_bool()) {
+        out = *flag ? "true" : "false";
+        return true;
+    }
+    error = std::string(label) + ": a " + std::string(eval::type_name(value)) +
+            " has no printable form";
+    return false;
+}
+
 // The `Text` an IR node paints. A literal is used as-is; a template is evaluated, which is the
 // point of running the evaluator at all: `Count: {count}` must print the state value, not the
 // source.
 bool evaluate_text(eval::Evaluator& evaluator, const ir::Expr& expr, const eval::Scope& scope,
-                   std::string& out, std::string& error) {
+                   std::string& out, std::string& error, std::string_view label = "text") {
     auto value = evaluator.evaluate(expr, scope);
     if (!value) {
-        error = "text: " + value.error().code + ": " + value.error().message;
+        error = std::string(label) + ": " + value.error().code + ": " + value.error().message;
         return false;
     }
-    if (const std::string* text = value->as_string()) {
-        out = *text;
-        return true;
-    }
-    // A non-string payload is printed the way the template printer prints it, so a `Text` whose
-    // whole body is `{count}` reports "3" on both sides instead of failing.
-    if (value->is_null()) {
-        out.clear();
-        return true;
-    }
-    if (const std::int32_t* whole = value->as_int()) {
-        out = eval::int_text(*whole);
-        return true;
-    }
-    if (const double* number = value->as_float()) {
-        out = eval::float_text(*number);
-        return true;
-    }
-    if (const bool* flag = value->as_bool()) {
-        out = *flag ? "true" : "false";
-        return true;
-    }
-    error = "text: a " + std::string(eval::type_name(*value)) + " has no printable form";
-    return false;
+    return value_text(*value, label, out, error);
 }
 
 ui::PaintData text_paint(std::string text) {
@@ -92,29 +99,6 @@ const std::string* literal_string(const ir::Node& node, std::string_view name) {
         return nullptr;
     }
     return std::get_if<std::string>(&found->second->literal);
-}
-
-// Applies one node's literal `style={{...}}` declarations. A dynamic value is not applied here: an
-// animated or state-driven inline style is the frame pipeline's job (generated `apply_state`), and
-// this slice lays out the component's initial tree. A numeric value is converted to text in the
-// result's owned deque: the node borrows an inline declaration's value, so a temporary would dangle
-// (issue #1560).
-void apply_inline_style(const ir::Node& node, ui::Node& scene, std::deque<std::string>& owned) {
-    for (const auto& [name, value] : node.style) {
-        if (!value || value->kind != ir::ExprKind::Literal) {
-            continue;
-        }
-        const auto& literal = value->literal;
-        if (const auto* text = std::get_if<std::string>(&literal)) {
-            scene.set_inline_style_text(name, *text);
-        } else if (const auto* whole = std::get_if<std::int64_t>(&literal)) {
-            owned.emplace_back(std::to_string(*whole));
-            scene.set_inline_style_text(name, owned.back());
-        } else if (const auto* number = std::get_if<double>(&literal)) {
-            owned.emplace_back(eval::float_text(*number));
-            scene.set_inline_style_text(name, owned.back());
-        }
-    }
 }
 
 } // namespace
@@ -145,6 +129,44 @@ bool Builder::metadata_string(const ir::Node& node, std::string_view name, std::
     }
     out = result_.strings.emplace_back(std::move(text));
     present = true;
+    return true;
+}
+
+bool Builder::apply_inline_style(const ir::Node& node, ui::Node& scene) {
+    for (const auto& [name, value] : node.style) {
+        if (!value) {
+            continue;
+        }
+        const std::string label = "style `" + name + "`";
+        // A literal and a state-driven value take the same path: the evaluator returns the literal
+        // unchanged, and a dynamic value (the spike's `style={{ width: w }}`) is evaluated in the
+        // scope being built. The generated tier applies the dynamic form through `apply_state()`;
+        // this walk rebuilds the whole tree on a state change, so applying it here is the same
+        // observation at the same point in the tree's life. A null value declares nothing, as in
+        // React (`width: maybe`).
+        auto evaluated = evaluator_.evaluate(*value, *scope_);
+        if (!evaluated) {
+            result_.error =
+                label + ": " + evaluated.error().code + ": " + evaluated.error().message;
+            return false;
+        }
+        if (evaluated->is_null()) {
+            continue;
+        }
+        std::string text;
+        if (!value_text(*evaluated, label, text, result_.error)) {
+            return false;
+        }
+        // The node borrows an inline declaration's value, so it must outlive this call (issue
+        // #1560). The build's string deque is what outlives the tree.
+        if (value->kind == ir::ExprKind::Literal) {
+            if (const auto* literal = std::get_if<std::string>(&value->literal)) {
+                scene.set_inline_style_text(name, *literal);
+                continue;
+            }
+        }
+        scene.set_inline_style_text(name, result_.strings.emplace_back(std::move(text)));
+    }
     return true;
 }
 
@@ -385,7 +407,9 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
             (void)scene.set_aria(name, meta);
         }
     }
-    apply_inline_style(node, scene, result_.strings);
+    if (!apply_inline_style(node, scene)) {
+        return false;
+    }
 
     // A control is focusable and tab-reachable in generated code (emit_node_behavior.cpp), so the
     // preview must set it too: it decides the snapshot's `focused` state and how a control

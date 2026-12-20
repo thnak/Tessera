@@ -164,6 +164,12 @@ private:
     bool metadata_string(const ir::Node& node, std::string_view name, std::string_view& out,
                          bool& present);
 
+    // Applies a node's `style={{...}}` declarations. A literal is used as written; a dynamic value
+    // (the spike's `style={{ width: w }}`) is evaluated in the build's scope and printed the same
+    // way a `Text` payload is, so a state-driven length reaches the box at build time. False with
+    // `result_.error` set when the expression cannot be evaluated or printed.
+    bool apply_inline_style(const ir::Node& node, ui::Node& scene);
+
     ui::Node& root_;
     eval::Scope* scope_;
     SceneBuildResult& result_;
