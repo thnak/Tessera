@@ -2,6 +2,7 @@
 
 // Built only by the wasm-webgpu preset (Emscripten); see webgpu_internal.hpp.
 
+#include "webgpu_error_scope.hpp"
 #include "webgpu_internal.hpp"
 
 #include <array>
@@ -305,6 +306,7 @@ public:
             throw std::logic_error("WebGpuCommandList: render pass still open");
         }
         end_compute_pass();
+        const ErrorScopeGuard errors(context_, "submit"); // encoder errors surface at finish
         WGPUCommandBufferDescriptor desc = WGPU_COMMAND_BUFFER_DESCRIPTOR_INIT;
         WGPUCommandBuffer commands = wgpuCommandEncoderFinish(encoder_, &desc);
         wgpuQueueSubmit(context_->queue, 1, &commands);

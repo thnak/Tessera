@@ -8,6 +8,9 @@
 
 #include "tessera/app/idle_policy.hpp"
 #include "tessera/hal/window.hpp"
+#if defined(TESSERA_HAS_D3D11)
+#include "tessera/rendering/d3d11/d3d11_device.hpp"
+#endif
 #if defined(TESSERA_HAS_D3D12)
 #include "tessera/rendering/d3d12/d3d12_device.hpp"
 #endif
@@ -112,6 +115,11 @@ create_device(bool validation = false, rhi::SurfacePlatform surface = rhi::Surfa
         if (backend == rhi::Backend::Null) {
             return tessera::rendering::null::create_null_device(desc);
         }
+#if defined(TESSERA_HAS_D3D11)
+        if (backend == rhi::Backend::D3D11) {
+            return tessera::rendering::d3d11::create_d3d11_device(desc);
+        }
+#endif
 #if defined(TESSERA_HAS_D3D12)
         if (backend == rhi::Backend::D3D12) {
             return tessera::rendering::d3d12::create_d3d12_device(desc);
@@ -127,6 +135,10 @@ inline std::unique_ptr<rhi::Pipeline>
 create_pipeline(rhi::Device& device, rhi::TextureFormat format, std::uint32_t sample_count = 1) {
     auto desc = tessera::rendering::vulkan::batched2d_pipeline_desc(format, sample_count);
     desc.color_format = format;
+    // The second sampled set only keeps this layout compatible with the blend-composite pipeline's
+    // (Vulkan needs fully compatible set layouts across a pass reopen). A device that cannot bind
+    // it never creates that pipeline, and refuses a layout declaring it, so ask only when it can.
+    desc.second_sampled = desc.second_sampled && device.supports_second_sampled_target();
     return device.create_pipeline(desc);
 }
 

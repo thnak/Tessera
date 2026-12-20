@@ -41,6 +41,34 @@ if (TARGET tessera_rhi_d3d12)
     set_tests_properties(d3d12_backend PROPERTIES SKIP_REGULAR_EXPRESSION "d3d12_backend: skipped")
 endif()
 
+# Direct3D 11 backend checks (Windows, TESSERA_BUILD_D3D11=ON; ADR-150): device, buffers and textures
+# on the real adapter. A host without a D3D11 device prints a skip line and exits 0.
+if (TARGET tessera_rhi_d3d11)
+    add_executable(d3d11_backend_tests
+        rhi/d3d11_backend_tests.cpp)
+    target_link_libraries(d3d11_backend_tests PRIVATE tessera_rhi_d3d11)
+    add_executable(d3d11_draw_tests
+        rhi/d3d11_draw_tests.cpp)
+    target_link_libraries(d3d11_draw_tests PRIVATE tessera_rhi_d3d11)
+    add_test(NAME d3d11_draw COMMAND d3d11_draw_tests)
+    set_tests_properties(d3d11_draw PROPERTIES SKIP_REGULAR_EXPRESSION "d3d11_backend: skipped")
+    add_executable(d3d11_swapchain_tests
+        rhi/d3d11_swapchain_tests.cpp)
+    target_link_libraries(d3d11_swapchain_tests PRIVATE tessera_rhi_d3d11)
+    add_test(NAME d3d11_swapchain COMMAND d3d11_swapchain_tests)
+    set_tests_properties(d3d11_swapchain PROPERTIES SKIP_REGULAR_EXPRESSION "d3d11_backend: skipped|d3d11_swapchain: skipped")
+    add_test(NAME d3d11_backend COMMAND d3d11_backend_tests)
+    # The same programs on the WARP software adapter: the old-device path (ADR-150 item 2) runs on
+    # any Windows machine, GPU or not.
+    add_test(NAME d3d11_backend_warp COMMAND d3d11_backend_tests)
+    add_test(NAME d3d11_draw_warp COMMAND d3d11_draw_tests)
+    add_test(NAME d3d11_swapchain_warp COMMAND d3d11_swapchain_tests)
+    set_tests_properties(d3d11_backend_warp d3d11_draw_warp d3d11_swapchain_warp PROPERTIES
+        ENVIRONMENT "TESSERA_D3D11_ADAPTER=warp"
+        SKIP_REGULAR_EXPRESSION "d3d11_backend: skipped|d3d11_swapchain: skipped")
+    set_tests_properties(d3d11_backend PROPERTIES SKIP_REGULAR_EXPRESSION "d3d11_backend: skipped")
+endif()
+
 add_executable(rhi_memory_tests
     rhi/rhi_memory_tests.cpp)
 target_link_libraries(rhi_memory_tests PRIVATE tessera_rhi_null)

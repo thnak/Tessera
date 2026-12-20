@@ -197,7 +197,7 @@ FileReadResult platform_read_file(std::string_view path, std::uint64_t offset,
             ::CloseHandle(handle);
             return std::unexpected(cancelled_error(step));
         }
-        const std::size_t chunk = std::min(kIoChunkBytes, max_bytes - received);
+        const std::size_t chunk = (std::min)(kIoChunkBytes, max_bytes - received);
         std::size_t moved = 0;
         bool cancelled = false;
         DWORD error = 0;
@@ -289,7 +289,7 @@ FileResult platform_write_file(std::string_view path, std::string_view data, Wri
             ::CloseHandle(handle);
             return std::unexpected(cancelled_error(step));
         }
-        const std::size_t chunk = std::min(kIoChunkBytes, data.size() - written);
+        const std::size_t chunk = (std::min)(kIoChunkBytes, data.size() - written);
         std::size_t moved = 0;
         bool cancelled = false;
         DWORD error = 0;

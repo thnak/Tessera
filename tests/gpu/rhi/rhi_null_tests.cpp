@@ -44,9 +44,10 @@ int main() {
     // (depth format/state, indexed draws, `draw3d_capabilities()`, ADR-099); 1.29 added the
     // allocation-failure seam; 1.30 added the persistent pipeline-cache surface; 1.31 added
     // abstract resource-state transitions (ADR-146); 1.32 split the geometry types into
-    // `rhi/geometry.hpp` (header layout only, no ABI change). All are additive.
-    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 32 ||
-        rhi::kRhiVersion != ((1u << 16) | 32u)) {
+    // `rhi/geometry.hpp` (header layout only, no ABI change); 1.33 added `Backend::D3D11`
+    // (ADR-150). All are additive.
+    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 33 ||
+        rhi::kRhiVersion != ((1u << 16) | 33u)) {
         tessera::testing::err() << "unexpected RHI version constants\n";
         return 1;
     }

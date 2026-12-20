@@ -162,6 +162,7 @@ option(TESSERA_BUILD_GALLERY
     "Build the gallery sample, runtime tests and lavapipe goldens" ${_tessera_subproject_default})
 option(TESSERA_BUILD_VULKAN "Build the Vulkan backend and PoC" ON)
 option(TESSERA_BUILD_D3D12 "Build the native Direct3D 12 backend (Windows only; needs TESSERA_SHADER_CROSS)" OFF)
+option(TESSERA_BUILD_D3D11 "Build the native Direct3D 11 old-device backend (Windows only; ADR-150)" OFF)
 option(TESSERA_BUILD_WEBGPU
     "Build the WebGPU device backend against a native webgpu.h (always built under Emscripten)" OFF)
 option(TESSERA_SHADER_CROSS
@@ -595,6 +596,9 @@ endif()
 
 # Native Direct3D 12 backend (Windows, OFF by default): docs/design/gpu/d3d12-backend.md.
 add_subdirectory(src/rendering/backend/d3d12)
+
+# Native Direct3D 11 old-device backend (Windows, OFF by default): ADR-150.
+add_subdirectory(src/rendering/backend/d3d11)
 
 if (TESSERA_BUILD_VULKAN)
     add_subdirectory(src/rendering/backend/vulkan)

@@ -31,7 +31,7 @@ CheckResult device_create(rhi::Device& device) {
     const rhi::Backend backend = device.backend();
     if (backend != rhi::Backend::Null && backend != rhi::Backend::Vulkan &&
         backend != rhi::Backend::WebGpu && backend != rhi::Backend::Metal &&
-        backend != rhi::Backend::D3D12) {
+        backend != rhi::Backend::D3D12 && backend != rhi::Backend::D3D11) {
         return CheckResult::fail("device reports a backend the harness cannot select");
     }
     return CheckResult::pass();

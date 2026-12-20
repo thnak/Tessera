@@ -2,6 +2,7 @@
 
 // Built only by the wasm-webgpu preset (Emscripten); see webgpu_internal.hpp.
 
+#include "webgpu_error_scope.hpp"
 #include "webgpu_internal.hpp"
 
 #include <array>
@@ -17,6 +18,8 @@ WebGpuPipeline::WebGpuPipeline(std::shared_ptr<WebGpuContext> context,
       storage_buffer_(desc.storage_buffer),
       sample_count_(desc.sample_count),
       uniform_size_(push_constant_uniform_size(desc.push_constant_size)) {
+    // A WGSL or layout mistake surfaces here only as an async validation error; capture it.
+    const ErrorScopeGuard errors(context_, "create_pipeline");
     if (!is_supported_sample_count(desc.sample_count)) {
         throw std::invalid_argument("WebGpuPipeline: unsupported sample count");
     }

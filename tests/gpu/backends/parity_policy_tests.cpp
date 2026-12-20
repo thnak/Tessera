@@ -103,14 +103,15 @@ bool test_identical_pair_passes() {
 bool test_edge_rounding_passes_listed_pair() {
     std::vector<std::uint8_t> expected = make_image();
     fill_rect(expected, 8, 8, 8, 8, kForeground);
-    // 28 pixels on the quad's perimeter, each one level off: edge rounding, well inside the 1%
-    // budget of a 64x64 image.
+    // 28 pixels on the quad's perimeter, each two levels off: edge rounding (above the one level
+    // the vulkan pair tolerates anywhere, inside its edge tolerance), well inside the 1% budget of
+    // a 64x64 image.
     std::vector<std::uint8_t> actual = expected;
     for (std::uint32_t y = 8; y < 16; ++y) {
         for (std::uint32_t x = 8; x < 16; ++x) {
             const bool perimeter = x == 8 || x == 15 || y == 8 || y == 15;
             if (perimeter) {
-                shift_pixel(actual, x, y, -1);
+                shift_pixel(actual, x, y, -2);
             }
         }
     }
@@ -126,7 +127,7 @@ bool test_edge_rounding_passes_listed_pair() {
 
     // The same render against an unlisted pair (exact) must fail: every difference is structural.
     const PairComparison exact = compare(actual, expected, "mystery");
-    ok = expect(!exact.passed, "an unlisted pair is exact and fails on a one-level difference") &&
+    ok = expect(!exact.passed, "an unlisted pair is exact and fails on a two-level difference") &&
          ok;
     ok = expect(exact.reason.find("structural difference") != std::string::npos,
                 "the exact failure names the structural class") &&

@@ -317,6 +317,13 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
     # Network images (#1300): the device's lazy `NetImageHost` and the platform transport.
     target_link_libraries(tessera_app_window PRIVATE tessera_appfw_net_image)
 
+    # The Direct3D 11 old-device backend (Windows, TESSERA_BUILD_D3D11, ADR-150): selected per group
+    # with WindowDeviceOptions::backend = rhi::Backend::D3D11.
+    if (TESSERA_BUILD_D3D11)
+        target_link_libraries(tessera_app_window PUBLIC tessera_rhi_d3d11)
+        target_compile_definitions(tessera_app_window PUBLIC TESSERA_HAS_D3D11)
+    endif()
+
     # The Direct3D 12 backend (Windows, TESSERA_BUILD_D3D12): selected per group with
     # WindowDeviceOptions::backend = rhi::Backend::D3D12.
     if (TESSERA_BUILD_D3D12)

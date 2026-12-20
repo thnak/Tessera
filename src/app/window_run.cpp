@@ -368,7 +368,9 @@ void WindowHost::Impl::live_resize_frame_body() {
         swapchain != nullptr && swapchain->supports_oversized_present()
             ? size_now.physical_width <= have.width && size_now.physical_height <= have.height
             : have.width == size_now.physical_width && have.height == size_now.physical_height;
-    const bool resizes_in_place = device != nullptr && device->backend() == rhi::Backend::D3D12;
+    // D3D11 and D3D12 resize the swapchain in place (no queue idle to budget).
+    const bool resizes_in_place = device != nullptr && (device->backend() == rhi::Backend::D3D12 ||
+                                                        device->backend() == rhi::Backend::D3D11);
     if (!extent_matches && !resizes_in_place && !live_budget_.take(now)) {
         live_retry_ = true;
         return;

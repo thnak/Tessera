@@ -26,11 +26,12 @@ enum class Arm : std::uint8_t {
     WebGpu,
     Metal,
     D3D12,
+    D3D11,
 };
 
 [[nodiscard]] std::string_view arm_name(Arm arm) noexcept;
 
-// Every known arm, reference first: {Lavapipe, Vulkan, WebGpu, Metal, D3D12, Null}.
+// Every known arm, reference first: {Lavapipe, Vulkan, WebGpu, Metal, D3D12, D3D11, Null}.
 [[nodiscard]] std::vector<Arm> parity_arms();
 
 struct OpenedArm {

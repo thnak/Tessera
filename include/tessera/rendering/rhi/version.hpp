@@ -162,7 +162,9 @@ inline constexpr std::uint32_t kRhiVersionMajor = 1;
 // `Extent2D`, `Offset2D`, `Rect`, `Color`, `Scissor`, `Viewport` and `Mat3` move to
 // `rhi/geometry.hpp` (`types.hpp` includes it), so layout, paint and chart headers that read only
 // geometry stop depending on the descriptor surface (build-time analysis, header reach).
-inline constexpr std::uint32_t kRhiVersionMinor = 32;
+// 1.33 (2026-12-20): additive `Backend::D3D11`, the reduced-feature Direct3D 11 backend for old
+// Windows devices (ADR-150). Appended so no existing value changes; no interface member changes.
+inline constexpr std::uint32_t kRhiVersionMinor = 33;
 inline constexpr std::uint32_t kRhiVersion = (kRhiVersionMajor << 16) | kRhiVersionMinor;
 
 } // namespace tessera::rendering::rhi

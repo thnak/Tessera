@@ -38,6 +38,12 @@ if (TARGET tessera_rhi_d3d12)
     target_compile_definitions(tessera_gpu_conformance PUBLIC TESSERA_TEST_HAS_D3D12)
 endif()
 
+# Direct3D 11 (ADR-150): Windows with TESSERA_BUILD_D3D11=ON only; skips with a named reason elsewhere.
+if (TARGET tessera_rhi_d3d11)
+    target_link_libraries(tessera_gpu_conformance PUBLIC tessera_rhi_d3d11)
+    target_compile_definitions(tessera_gpu_conformance PUBLIC TESSERA_TEST_HAS_D3D11)
+endif()
+
 add_executable(gpu_conformance
     conformance_runner.cpp)
 target_link_libraries(gpu_conformance PRIVATE tessera_gpu_conformance)
@@ -76,6 +82,18 @@ add_test(NAME gpu_conformance_d3d12
     COMMAND gpu_conformance --backend d3d12
         --summary "${CMAKE_CURRENT_BINARY_DIR}/conformance_d3d12.json")
 set_tests_properties(gpu_conformance_d3d12 PROPERTIES
+    SKIP_REGULAR_EXPRESSION "gpu_conformance: skipped")
+
+add_test(NAME gpu_conformance_d3d11
+    COMMAND gpu_conformance --backend d3d11
+        --summary "${CMAKE_CURRENT_BINARY_DIR}/conformance_d3d11.json")
+set_tests_properties(gpu_conformance_d3d11 PROPERTIES
+    SKIP_REGULAR_EXPRESSION "gpu_conformance: skipped")
+add_test(NAME gpu_conformance_d3d11_warp
+    COMMAND gpu_conformance --backend d3d11
+        --summary "${CMAKE_CURRENT_BINARY_DIR}/conformance_d3d11_warp.json")
+set_tests_properties(gpu_conformance_d3d11_warp PROPERTIES
+    ENVIRONMENT "TESSERA_D3D11_ADAPTER=warp"
     SKIP_REGULAR_EXPRESSION "gpu_conformance: skipped")
 
 # Summary determinism and shape: two null runs must serialize byte-identically.

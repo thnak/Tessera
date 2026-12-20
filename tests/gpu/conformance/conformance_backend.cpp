@@ -12,6 +12,9 @@
 #if defined(TESSERA_TEST_HAS_D3D12)
 #include "tessera/rendering/d3d12/d3d12_device.hpp"
 #endif
+#if defined(TESSERA_TEST_HAS_D3D11)
+#include "tessera/rendering/d3d11/d3d11_device.hpp"
+#endif
 #if defined(TESSERA_TEST_HAS_METAL)
 #include "tessera/rendering/metal/metal_device.hpp"
 #include "tessera/rendering/metal/metal_shader_registry.hpp"
@@ -153,6 +156,35 @@ OpenedBackend open_d3d12() {
     return opened;
 }
 
+OpenedBackend open_d3d11() {
+    OpenedBackend opened;
+    opened.name = "d3d11";
+#if defined(TESSERA_TEST_HAS_D3D11)
+    rhi::DeviceDesc desc;
+    desc.backend = rhi::Backend::D3D11;
+    desc.validation = false;
+    try {
+        opened.device = d3d11::create_d3d11_device(desc);
+    } catch (const std::exception&) {
+        opened.device.reset();
+        opened.unavailable_reason = "no D3D11 device could be created";
+        return opened;
+    }
+    if (opened.device == nullptr || opened.device->backend() != rhi::Backend::D3D11) {
+        opened.device.reset();
+        opened.unavailable_reason = "the D3D11 backend did not return a D3D11 device";
+        return opened;
+    }
+    opened.profile = profile_for(*opened.device);
+    // Without cross-compiled DXBC a pipeline cannot be created; say so instead of failing the
+    // check.
+    opened.profile.pipeline = !d3d11::d3d11_shader_ids().empty();
+#else
+    opened.unavailable_reason = "the D3D11 backend is not part of this build";
+#endif
+    return opened;
+}
+
 } // namespace
 
 std::string_view backend_name(BackendChoice choice) {
@@ -167,6 +199,8 @@ std::string_view backend_name(BackendChoice choice) {
         return "metal";
     case BackendChoice::D3D12:
         return "d3d12";
+    case BackendChoice::D3D11:
+        return "d3d11";
     case BackendChoice::Unknown:
         break;
     }
@@ -188,6 +222,9 @@ BackendChoice parse_backend(std::string_view name) {
     }
     if (name == "d3d12") {
         return BackendChoice::D3D12;
+    }
+    if (name == "d3d11") {
+        return BackendChoice::D3D11;
     }
     return BackendChoice::Unknown;
 }
@@ -230,6 +267,8 @@ OpenedBackend open_backend(BackendChoice choice) {
         return open_metal();
     case BackendChoice::D3D12:
         return open_d3d12();
+    case BackendChoice::D3D11:
+        return open_d3d11();
     case BackendChoice::Unknown:
         break;
     }
@@ -245,7 +284,8 @@ rhi::PipelineDesc pipeline_template(rhi::Backend backend) {
         return vulkan::batched2d_pipeline_desc();
     }
 #endif
-    if (backend == rhi::Backend::Metal || backend == rhi::Backend::D3D12) {
+    if (backend == rhi::Backend::Metal || backend == rhi::Backend::D3D12 ||
+        backend == rhi::Backend::D3D11) {
         // Metal consumes MSL and D3D12 DXIL, so the same program is named by its manifest id rather
         // than by SPIR-V words (ADR-049: one logical program, one stable shader_id). The vertex
         // layout is still required: the MSL declares `[[stage_in]]` attributes by location, and
@@ -290,6 +330,15 @@ bool fill_storage_probe_pipeline(rhi::Backend backend, rhi::PipelineDesc& desc) 
 #if defined(TESSERA_TEST_HAS_D3D12)
     if (backend == rhi::Backend::D3D12) {
         // The same fullscreen triangle and record buffer program, from the DXIL table.
+        desc.shader_id = "storage_probe";
+        desc.vertex_layout = rhi::VertexBufferLayout{};
+        desc.push_constant_size = 0;
+        return true;
+    }
+#endif
+#if defined(TESSERA_TEST_HAS_D3D11)
+    if (backend == rhi::Backend::D3D11) {
+        // The same fullscreen triangle and record buffer program, from the DXBC table.
         desc.shader_id = "storage_probe";
         desc.vertex_layout = rhi::VertexBufferLayout{};
         desc.push_constant_size = 0;

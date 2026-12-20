@@ -12,8 +12,9 @@ namespace tessera::rendering::rhi {
 
 // `Metal` is the native macOS/iOS backend (ADR-053), not MoltenVK: it is a distinct API, so it is a
 // distinct enumerator. A build that does not compile it in never reports it.
-// `D3D12` is the native Direct3D 12 backend (Windows), appended in RHI 1.26.
-enum class Backend : std::uint8_t { Null, Vulkan, WebGpu, Metal, D3D12 };
+// `D3D12` is the native Direct3D 12 backend (Windows), appended in RHI 1.26. `D3D11` is the
+// reduced-feature old-device backend (ADR-150), appended in RHI 1.33.
+enum class Backend : std::uint8_t { Null, Vulkan, WebGpu, Metal, D3D12, D3D11 };
 
 // Color-renderable 8-bit formats. The `*Srgb` variants have the same layout as their UNORM siblings
 // but store sRGB-encoded values: writes are encoded from linear, samples decoded to linear.

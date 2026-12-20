@@ -2,6 +2,7 @@
 
 // Built only by the wasm-webgpu preset (Emscripten); see webgpu_internal.hpp.
 
+#include "webgpu_error_scope.hpp"
 #include "webgpu_internal.hpp"
 
 #include <stdexcept>
@@ -33,6 +34,7 @@ WebGpuBuffer::WebGpuBuffer(std::shared_ptr<WebGpuContext> context, const rhi::Bu
     : context_(std::move(context)),
       size_(desc.size),
       usage_(desc.usage) {
+    const ErrorScopeGuard errors(context_, "create_buffer");
     WGPUBufferDescriptor wgpu_desc = WGPU_BUFFER_DESCRIPTOR_INIT;
     wgpu_desc.usage = buffer_usage_flags(desc.usage);
     // writeBuffer and copies need 4-byte multiples; the RHI-visible size stays as requested.

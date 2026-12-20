@@ -311,9 +311,10 @@ a test entry, gains an optional `pairs` object keyed by `<candidate>_vs_<referen
 max_mismatch 0.0, ssim 1.0, delta_e 0.0. A pair may add an optional `interior_tolerance` (an
 integer, default 0): the per-channel delta tolerated anywhere, edges included, counted as
 `interior_rounding` and never against `max_mismatch`; any larger delta in a flat region is still
-structural. Only `metal_vs_lavapipe` sets it (to 1): Metal's fixed-point blend rounds one level
-from lavapipe's in every blended interior pixel (the same 1541 pixels of `alpha_blend` on the
-hosted Apple GPU and in the WSM guest), where the other backends match exactly. The
+structural. `metal_vs_lavapipe`, `vulkan_vs_lavapipe` and `d3d11_vs_lavapipe` set it (to 1): a real GPU's
+fixed-point blend rounds one level from lavapipe's in every blended interior pixel (the same 1541
+pixels of `alpha_blend` on the hosted Apple GPU, in the WSM guest, and on an NVIDIA GPU through both
+Vulkan and D3D11), where lavapipe-hosted arms match exactly. The
 `metal_vs_lavapipe` pair is the policy the Metal backend (ADR-053) is held to. Schema 2 accepts schema 1 documents and entries unchanged
 (they simply have no `pairs`); a schema 1 document that carries `pairs` is rejected. CMake reads
 the file at configure time (through `scripts/golden_tolerances.py`), turns the pair table into
