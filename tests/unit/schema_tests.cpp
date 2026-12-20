@@ -70,8 +70,8 @@ void test_schema_version_and_counts() {
     // 216 with `mix-blend-mode`; 217 with `animation-timeline` (#1721); 218 with
     // `layout-animation` (#1809); 221 with `background-position`/`-repeat`/`-size` (#1883);
     // 224 with the element-transitions view-transition properties (#1811); 228 with the SVG paint
-    // longhands the registry already carries (#1883 slice 6).
-    check(schema::style_properties().size() == 228, "228 style longhands");
+    // longhands the registry already carries (#1883 slice 6); 229 with `overflow-anchor` (#1861).
+    check(schema::style_properties().size() == 229, "229 style longhands");
     check(schema::role_tokens().size() == 39, "39 role tokens (common-and-events.md 1.1)");
     // 26 since ADR-066 item 1 added `aria-labelledby`, `aria-describedby` and `aria-controls`, the
     // id-reference attributes `useId` exists to fill.

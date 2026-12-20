@@ -256,6 +256,7 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `scroll-behavior` | applied | `scroll_controller` smooth-scroll target; `scroll_properties` |
 | `overscroll-behavior` | applied | `scroll_controller` `allow_chain`; `scroll_properties` |
 | `overscroll-effect` | applied | `scroll_controller` effect request; `scroll_properties` |
+| `overflow-anchor` | applied | layout apply restores the anchor child's visual position when content above the scrollport changes size; `scroll_anchor_tests` |
 
 ## 7. Responsive and writing mode
 
@@ -518,6 +519,7 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `scroll-behavior` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `overscroll-behavior` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `overscroll-effect` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `overflow-anchor` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `container-type` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `container-name` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `content-visibility` | discrete | - | CSS discrete: keyword flips at 50% | - |

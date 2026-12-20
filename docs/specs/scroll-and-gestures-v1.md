@@ -432,11 +432,15 @@ and `onRotate` (payload `GestureEvent`: `phase`, node-local `x`/`y`, `velocityX`
 ## 6. Sticky, anchoring, and focus
 
 - Sticky headers are constrained to their scroll container and resolved after offset changes.
-- Scroll anchoring keeps the visible content stable when content above changes; opt-in per
-  container, disabled during explicit programmatic scroll.
+- Scroll anchoring (CSS Scroll Anchoring 1, `overflow-anchor`; issue #1861) is implemented in the
+  layout apply: the first live child whose bottom is below the scrollport top is the anchor, and
+  after the children's boxes are written the offset moves so that child keeps its visual position,
+  clamped to the new range. `auto` (initial) enables it, `none` on the container or on the anchor
+  child opts out, and the top of the range is never anchored. Deterministic over the committed
+  layout, no clock or allocation; `scroll_anchor_tests`.
 - Focused/selected item is kept visible on layout/content changes when the item still exists
   after the change. Implemented for focus changes: `FocusManager::request_focus` reveals the target
-  in its scrollable ancestors (see section 2.1); content-change anchoring is deferred.
+  in its scrollable ancestors (see section 2.1).
 - Virtualized lists realize the focused item before focus/scroll; see
   [`virtualization-v1.md`](virtualization-v1.md) section 7.
 - Scrollbars are painted overlays; they do not affect layout unless `scrollbar-gutter` is set.
@@ -577,11 +581,13 @@ Gap-closure decisions:
 
 Gesture handler props and their capture forms are decided and implemented (section 5.3, issue
 #1861), nested scroll momentum handoff (`overscroll-behavior` for pan deltas and flings) is
-implemented (section 4, issue #1861), and platform scroll physics profiles with reduced-motion
-tuning are implemented (section 3, `scroll_physics.hpp`, issue #1861 slice 3); the remaining items
-below stay open.
+implemented (section 4, issue #1861), platform scroll physics profiles with reduced-motion tuning
+are implemented (section 3, `scroll_physics.hpp`, issue #1861 slice 3), and scroll anchoring
+(`overflow-anchor`) is implemented for `Scroll` containers (section 6, `scroll_anchor_tests`, issue
+#1861); the remaining items below stay open.
 
 - Scrollbar timing and overlay-vs-gutter are decided once for every platform (hold 800 ms, fade 150 ms, overlay; [`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7.4); the thumb, its hold timer and its style properties are implemented (#1274, #1404, #1405).
 - Pull-to-refresh/custom overscroll effects (library, not core).
-- Scroll anchoring (`overflow-anchor`) heuristics for lists and virtualized lists.
+- Scroll anchoring heuristics tuned for virtualized lists (the base `overflow-anchor` behavior is
+  implemented; a windowed list's realized-row placeholders still use `Dormancy::anchor_woken`).
 - Scroll pinch-zoom (`zoomable`/`minZoom`/`maxZoom`) and pinch/rotate for custom-element content.

@@ -360,7 +360,7 @@ Legend: **V1** = implemented semantics; **Parse** = parsed/preserved, no semanti
 | Area | V1 semantics | Later |
 |---|---|---|
 | Box model | `display` (block/flex/grid/none/list-item), `width/height/min/max`, `margin`, `padding`, `border`, `box-sizing` (default `content-box`, as in CSS), `aspect-ratio`, `overflow`, `field-sizing` (`fixed`, `content`; `content` makes a `TextArea` a measured leaf, see [layout-observation.md](../design/layout-observation.md) section 6.3) | table, multi-column |
-| Scrolling | `overflow`, `scroll-behavior`, `overscroll-behavior`, `overscroll-effect`, `scrollbar-gutter`; `animation-timeline: none | scroll() | scroll(x) | scroll(y)` scrubs an animation against the frame pipeline's root scroller (the shallowest registered scroll container; the `animation` shorthand resets it to `none`); `view() | view(x) | view(y) | view(block) | view(inline)` scrubs against the subject's own cover progress through its nearest scrollport (else the viewport; block=Y/inline=X, writing-mode-free); `scroll-snap-type/align`, `scroll-margin*` and `scroll-padding*` bound to the controller (a drag released slowly or a fling at rest settles on the nearest snap position; a wheel notch or keyboard step settles on the next position in the direction of travel, never the nearest behind it; [`scroll-and-gestures-v1.md`](scroll-and-gestures-v1.md) section 3.2); `scroll-snap-stop: always` caps a directional wheel/key settle at the first such position past the gesture origin; `scroll_into_view` (focus, `scrollIntoView`, automation) expands the revealed rect by `scroll-margin*` and shrinks its window by `scroll-padding*` (percentages against the scrollport extent) | named timelines, `timeline-scope` and `animation-range` (view phases beyond cover); a fling is not steered to a snap position while it flies, and `scroll-snap-stop` does not constrain the drag/fling nearest settle; `allow_chain` is derived from `overscroll-behavior`, there is no `scroll-chain` property |
+| Scrolling | `overflow`, `scroll-behavior`, `overscroll-behavior`, `overscroll-effect`, `overflow-anchor`, `scrollbar-gutter`; `animation-timeline: none | scroll() | scroll(x) | scroll(y)` scrubs an animation against the frame pipeline's root scroller (the shallowest registered scroll container; the `animation` shorthand resets it to `none`); `view() | view(x) | view(y) | view(block) | view(inline)` scrubs against the subject's own cover progress through its nearest scrollport (else the viewport; block=Y/inline=X, writing-mode-free); `scroll-snap-type/align`, `scroll-margin*` and `scroll-padding*` bound to the controller (a drag released slowly or a fling at rest settles on the nearest snap position; a wheel notch or keyboard step settles on the next position in the direction of travel, never the nearest behind it; [`scroll-and-gestures-v1.md`](scroll-and-gestures-v1.md) section 3.2); `scroll-snap-stop: always` caps a directional wheel/key settle at the first such position past the gesture origin; `scroll_into_view` (focus, `scrollIntoView`, automation) expands the revealed rect by `scroll-margin*` and shrinks its window by `scroll-padding*` (percentages against the scrollport extent) | named timelines, `timeline-scope` and `animation-range` (view phases beyond cover); a fling is not steered to a snap position while it flies, and `scroll-snap-stop` does not constrain the drag/fling nearest settle; `allow_chain` is derived from `overscroll-behavior`, there is no `scroll-chain` property |
 | Flex | direction, wrap, grow/shrink/basis, justify/align, gap, order | baseline edge cases |
 | Grid | `display: grid`, `grid-template-columns/rows` (lengths, percentages, `fr`, `auto`, `min-content`/`max-content`, `minmax()`, `repeat(<integer>, ...)`, `repeat(auto-fill/auto-fit, ...)`), item `grid-column`/`grid-row` (line numbers and `span n`), `gap`, `justify-items`/`justify-self`, `align-items`/`align-self`, `justify-content`/`align-content`, `grid-auto-flow` (`row`, `column`, `dense`), `grid-auto-columns`/`grid-auto-rows`, named lines, `grid-template-areas`/`grid-area`, `fit-content()`; full value list in [`grid-v1.md`](grid-v1.md) | subgrid, masonry |
 | Positioning | `static`, `relative`, `absolute`, `fixed`, `sticky`; `anchor-name` and `position-anchor` are validated and computed only | anchor positioning |
@@ -390,10 +390,12 @@ Legend: **V1** = implemented semantics; **Parse** = parsed/preserved, no semanti
   `OverscrollEffect` names of [`animation-v1.md`](animation-v1.md) section 7, and has no `auto`
   keyword: the initial request is `stretch` for touch, pen and trackpad and `none` for a notched wheel (a rule by input kind, [`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7.1; the registry still reads `platform` until the implementation slice); `platform` is an explicit opt-in the HAL profile resolves. `none`, or a
   non-`auto` `overscroll-behavior`, suppresses the effect; the stretch/bounce state is that spec slice.
+- `overflow-anchor: auto | none` (CSS Scroll Anchoring 1, issue #1861) is non-inherited: `auto`
+  restores the visible anchor child's position when content above changes size; `none` opts out.
 - `scrollbar-gutter: auto | stable` is non-inherited and the one scroll property that is layout
   input: `stable` reserves the 8 px overlay scrollbar width on the inline-end edge inside the
   content box, so its children narrow by that width even while no scrollbar is painted.
-- An invalid value of any of the four is one `StyleDiagnosticKind::UnsupportedValue` per
+- An invalid value of any of these is one `StyleDiagnosticKind::UnsupportedValue` per
   declaration and the declaration is dropped, so the computed value stays at its initial; a `var()`
   reference survives parsing and is judged after substitution. `@supports` shares the grammar.
 
@@ -511,9 +513,8 @@ matches):**
 - **Animation**: the fixed-step loop samples transitions/keyframes and writes animated values
   into the computed style before layout/paint. See [`animation-v1.md`](animation-v1.md) and
   [`animation.md`](../design/animation.md).
-- **Scrolling**: `overflow`, `scroll-behavior`, `overscroll-behavior`, `overscroll-effect`, and
-  `scrollbar-gutter` feed the scroll runtime; overscroll stretch/spring-back is visual only and
-  never changes offset/layout. See [`scroll-and-gestures-v1.md`](scroll-and-gestures-v1.md).
+- **Scrolling**: `overflow`, `scroll-behavior`, `overscroll-behavior`, `overscroll-effect`, `overflow-anchor`, and
+  `scrollbar-gutter` feed the runtime; overscroll is visual only and anchoring adjusts the offset after layout. See [`scroll-and-gestures-v1.md`](scroll-and-gestures-v1.md).
 - **Compiler**: build-time CSS is prepared (media-independent) and serialized as a blob, see
   [`compiled-stylesheet-v1.md`](compiled-stylesheet-v1.md); generated
   C++ references compiled rule ids, not a second parser.
@@ -542,9 +543,8 @@ Style is the first dirty domain in the runtime pipeline. See
 - Descendants are invalidated only for subtree-affecting changes (visibility, `display:none`,
   transform/clip, theme scope).
 - The scroll runtime inputs (`scroll-behavior`, `overscroll-behavior`, `overscroll-effect`) are not
-  layout or paint inputs: changing one re-runs neither domain and only changes what the scroll
-  controller does on the next request. `scrollbar-gutter` is layout input, so changing it invalidates
-  layout (it is in the layout signature) and the boxes below the container move.
+  layout or paint inputs, and neither is `overflow-anchor` (read by the layout apply when it
+  re-anchors); `scrollbar-gutter` is layout input, so changing it invalidates layout and moves boxes.
 - Selector indexes and cached computed styles are invalidated by the change class, not by a
   global rebuild.
 - `:hover` chains are recomputed on scene changes, not only on pointer motion.

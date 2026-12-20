@@ -62,6 +62,11 @@ OverscrollBehavior overscroll_behavior_value(const ComputedStyle& style) {
     return OverscrollBehavior::Auto;
 }
 
+OverflowAnchor overflow_anchor_value(const ComputedStyle& style) {
+    return keyword(style, PropertyId::OverflowAnchor) == "none" ? OverflowAnchor::None
+                                                                : OverflowAnchor::Auto;
+}
+
 OverscrollEffect overscroll_effect_value(const ComputedStyle& style) {
     const std::string value = keyword(style, PropertyId::OverscrollEffect);
     if (value == "none") {
@@ -130,6 +135,11 @@ bool apply_scroll_style(Node& node, const ComputedStyle& style) {
     const OverscrollEffect effect = overscroll_effect_value(style);
     if (effect != node.overscroll_effect()) {
         node.set_overscroll_effect(effect);
+        changed = true;
+    }
+    const OverflowAnchor anchor = overflow_anchor_value(style);
+    if (anchor != node.overflow_anchor()) {
+        node.set_overflow_anchor(anchor);
         changed = true;
     }
     const ScrollbarLook look = scrollbar_look_value(style);

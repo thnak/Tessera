@@ -56,6 +56,10 @@ inline OverscrollBehavior NodeScrollApi::overscroll_behavior() const {
 inline OverscrollEffect NodeScrollApi::overscroll_effect() const {
     return node().scroll_style_.overscroll_effect();
 }
+inline OverflowAnchor NodeScrollApi::overflow_anchor() const {
+    return node().peek<NodeScroll>().anchoring_disabled() ? OverflowAnchor::None
+                                                          : OverflowAnchor::Auto;
+}
 inline bool NodeScrollApi::scroll_animation_active() const {
     return node().hints_.scroll_animation_active();
 }

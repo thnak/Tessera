@@ -55,6 +55,11 @@ public:
     [[nodiscard]] OverscrollBehavior overscroll_behavior() const;
     void set_overscroll_effect(OverscrollEffect effect);
     [[nodiscard]] OverscrollEffect overscroll_effect() const;
+    // CSS Scroll Anchoring 1 (`overflow-anchor`, issue #1861). A policy input for the layout apply,
+    // not paint-visible on its own, so a change marks no dirty domain. `Auto` is the default and
+    // stores nothing; only `None` touches the scroll slot.
+    void set_overflow_anchor(OverflowAnchor anchor);
+    [[nodiscard]] OverflowAnchor overflow_anchor() const;
     // Defaults are the programmatic scroll's constants (scroll.hpp); a wheel move passes its own.
     void set_scroll_animation_target(float x, float y, float time_constant = 0.1f,
                                      float budget = 0.0f);

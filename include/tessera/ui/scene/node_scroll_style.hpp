@@ -8,7 +8,9 @@
 
 // The scroll *configuration* of a scene node, packed into one byte: which axes scroll and the three
 // resolved style inputs (`scroll-behavior`, `overscroll-behavior`, `overscroll-effect`;
-// docs/specs/stylesheet-v1.md section 11 and docs/specs/scroll-and-gestures-v1.md section 4). It is
+// docs/specs/stylesheet-v1.md section 11 and docs/specs/scroll-and-gestures-v1.md section 4). The
+// fourth resolved input, `overflow-anchor`, does not fit this full byte and lives as one bool in
+// `NodeScroll`'s padding instead (issue #1861). It is
 // the hot half of the scroll state: every hit-test visit asks `scrollable_x/y`, so it sits on the
 // node's first cache line, while the ten floats of offset and insets (`NodeScroll`) are on demand.
 //
