@@ -122,11 +122,12 @@ void test_device(rhi::Device& device) {
     expect(device.capabilities().backend == rhi::Backend::D3D11, "capabilities backend tag");
     expect(device.status() == rhi::DeviceStatus::Ready, "a fresh device is ready");
     expect(!device.supports_compute() && device.supports_storage_buffers() &&
-               !device.supports_dual_source_blend() && !device.supports_texture_mipmaps({}),
-           "compute, dual-source and mips are unsupported; storage buffers are supported");
+               !device.supports_dual_source_blend() && device.supports_texture_mipmaps({}),
+           "compute and dual-source are unsupported; storage buffers and mips are supported");
     expect(device.supports_sample_count(rhi::TextureFormat::R8G8B8A8Unorm, 1) &&
-               !device.supports_sample_count(rhi::TextureFormat::R8G8B8A8Unorm, 4),
-           "only single-sample is supported in slice 1");
+               device.supports_sample_count(rhi::TextureFormat::R8G8B8A8Unorm, 4) &&
+               !device.supports_sample_count(rhi::TextureFormat::R8G8B8A8Unorm, 2),
+           "1x and 4x are supported, 2x is not");
     expect(device.device_identity().vendor_id != 0 || d3d11::d3d11_is_software(device),
            "a hardware device has a vendor id");
     expect(device.create_swapchain({}).error() == rhi::SwapchainError::NotSupported,
@@ -138,6 +139,7 @@ void pass(rhi::Device& device, rhi::RenderTarget& target, rhi::Color color, rhi:
     rhi::RenderTargetDesc desc;
     desc.extent = target.extent();
     desc.format = target.format();
+    desc.sample_count = target.sample_count();
     desc.clear_color = color;
     desc.load_op = load;
     auto list = device.create_command_list();
@@ -280,6 +282,49 @@ void test_buffer_to_texture(rhi::Device& device) {
            "a pitch that is not 256-aligned is refused");
 }
 
+void test_mips_and_multisample(rhi::Device& device) {
+    // A mip chain is built from the uploaded base level and the texture is immutable afterwards.
+    const std::vector<std::uint8_t> base = gradient(8, 8);
+    rhi::TextureDesc mip;
+    mip.extent = {8, 8};
+    mip.pixels = base.data();
+    mip.levels = 4;
+    auto chain = device.create_texture(mip);
+    expect(chain->levels() == 4 && chain->sample_count() == 1, "a mip chain reports its levels");
+    expect(d3d11::debug_read_texture(device, *chain) == base, "level 0 keeps the uploaded pixels");
+    expect(throws<std::invalid_argument>([&] { chain->write(base.data(), base.size()); }),
+           "a mipmapped texture is immutable");
+    mip.levels = 5;
+    expect(throws<std::invalid_argument>([&] { device.create_texture(mip); }),
+           "more levels than a full chain is refused");
+    mip.levels = 2;
+    mip.pixels = nullptr;
+    expect(throws<std::invalid_argument>([&] { device.create_texture(mip); }),
+           "a mip chain needs its base level");
+
+    // A 4x texture is a render-target style resource: created, never written.
+    rhi::TextureDesc ms;
+    ms.extent = {16, 16};
+    ms.sample_count = 4;
+    auto multisample = device.create_texture(ms);
+    expect(multisample->sample_count() == 4, "a 4x texture reports its sample count");
+    expect(throws<std::invalid_argument>([&] { multisample->write(base.data(), 4); }),
+           "a 4x texture cannot be written");
+    ms.pixels = base.data();
+    expect(throws<std::invalid_argument>([&] { device.create_texture(ms); }),
+           "pixels cannot be uploaded to a 4x texture");
+
+    // A 4x target resolves into the image readback and sampling see.
+    rhi::RenderTargetDesc target_desc;
+    target_desc.extent = {16, 16};
+    target_desc.sample_count = 4;
+    auto target = device.create_render_target(target_desc);
+    expect(target->sample_count() == 4, "a 4x target reports its sample count");
+    pass(device, *target, {0, 1, 0, 1}, rhi::LoadOp::Clear);
+    expect(all_pixels(read_target(device, *target), {0, 255, 0, 255}),
+           "a 4x clear resolves into the readable image");
+}
+
 } // namespace
 
 int main() {
@@ -301,12 +346,18 @@ int main() {
            "a non-D3D11 desc is refused");
     std::cout << "d3d11_backend: adapter is "
               << (d3d11::d3d11_is_software(*device) ? "WARP (software)" : "hardware") << "\n";
-    test_device(*device);
-    test_buffer(*device);
-    test_texture(*device);
-    test_targets(*device);
-    test_completion(*device);
-    test_buffer_to_texture(*device);
+    try {
+        test_device(*device);
+        test_buffer(*device);
+        test_texture(*device);
+        test_targets(*device);
+        test_completion(*device);
+        test_buffer_to_texture(*device);
+        test_mips_and_multisample(*device);
+    } catch (const std::exception& error) {
+        tessera::testing::err() << "d3d11_backend: uncaught exception: " << error.what() << "\n";
+        return 1;
+    }
     if (failures != 0) {
         tessera::testing::err() << "d3d11_backend: " << failures << " failure(s)\n";
         return 1;

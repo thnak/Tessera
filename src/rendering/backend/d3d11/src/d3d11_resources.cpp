@@ -152,7 +152,9 @@ void D3d11Buffer::read(void* data, std::size_t size, std::size_t offset) const {
 D3d11Texture::D3d11Texture(D3d11Device& device, const rhi::TextureDesc& desc)
     : device_(device),
       extent_(desc.extent),
-      format_(desc.format) {
+      format_(desc.format),
+      samples_(desc.sample_count),
+      levels_(desc.levels) {
     if (desc.extent.width == 0 || desc.extent.height == 0) {
         throw std::invalid_argument("create_texture: extent must be non-zero");
     }
@@ -165,39 +167,61 @@ D3d11Texture::D3d11Texture(D3d11Device& device, const rhi::TextureDesc& desc)
     if (desc.format == rhi::TextureFormat::Depth32Float) {
         throw std::invalid_argument("create_texture: Depth32Float is a render target format");
     }
-    if (desc.sample_count != 1) {
-        throw std::runtime_error(
-            "create_texture: multisampled textures arrive with render targets");
+    if (desc.sample_count > 1 && desc.pixels != nullptr) {
+        throw std::invalid_argument("create_texture: pixels cannot be uploaded to a 4x texture");
     }
-    if (desc.levels != 1) {
-        throw std::runtime_error("create_texture: mip chains arrive with the mipmap slice");
+    if (desc.sample_count > 1 && !device.supports_sample_count(desc.format, desc.sample_count)) {
+        throw std::runtime_error("create_texture: this sample count is not supported");
     }
     D3D11_TEXTURE2D_DESC description{};
     description.Width = desc.extent.width;
     description.Height = desc.extent.height;
-    description.MipLevels = 1;
+    description.MipLevels = desc.levels;
     description.ArraySize = 1;
     description.Format = dxgi_format(desc.format);
-    description.SampleDesc.Count = 1;
+    description.SampleDesc.Count = desc.sample_count;
     description.Usage = D3D11_USAGE_DEFAULT;
-    description.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+    if (desc.sample_count > 1) {
+        // A multisampled texture is a render-target style resource: the 2D pipeline never samples
+        // it.
+        description.BindFlags = D3D11_BIND_RENDER_TARGET;
+    } else {
+        description.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+        if (desc.levels > 1) {
+            // GenerateMips needs a render-target-capable shader resource.
+            description.BindFlags |= D3D11_BIND_RENDER_TARGET;
+            description.MiscFlags = D3D11_RESOURCE_MISC_GENERATE_MIPS;
+        }
+    }
 
     const std::size_t bytes = rhi::texture_format_bytes(desc.format);
+    const UINT pitch =
+        static_cast<UINT>(desc.row_pitch != 0 ? desc.row_pitch : desc.extent.width * bytes);
     D3D11_SUBRESOURCE_DATA initial{};
-    if (desc.pixels != nullptr) {
-        initial.pSysMem = desc.pixels;
-        initial.SysMemPitch =
-            static_cast<UINT>(desc.row_pitch != 0 ? desc.row_pitch : desc.extent.width * bytes);
+    initial.pSysMem = desc.pixels;
+    initial.SysMemPitch = pitch;
+    // A mip chain is built from level 0 by GenerateMips, so it is created empty and uploaded.
+    const bool initial_data = desc.pixels != nullptr && desc.levels == 1;
+    check_hr(
+        device.d3d()->CreateTexture2D(&description, initial_data ? &initial : nullptr, &texture_),
+        "CreateTexture2D");
+    if (desc.sample_count == 1) {
+        check_hr(device.d3d()->CreateShaderResourceView(texture_.Get(), nullptr, &srv_),
+                 "CreateShaderResourceView");
+        sampler_ = make_sampler(device, desc.filter, desc.address);
     }
-    check_hr(device.d3d()->CreateTexture2D(&description,
-                                           desc.pixels != nullptr ? &initial : nullptr, &texture_),
-             "CreateTexture2D");
-    check_hr(device.d3d()->CreateShaderResourceView(texture_.Get(), nullptr, &srv_),
-             "CreateShaderResourceView");
-    sampler_ = make_sampler(device, desc.filter, desc.address);
+    if (desc.levels > 1) {
+        const auto guard = device.lock();
+        device.context()->UpdateSubresource(texture_.Get(), 0, nullptr, desc.pixels, pitch, 0);
+        device.context()->GenerateMips(srv_.Get());
+    }
 }
 
 void D3d11Texture::write(const void* data, std::size_t size) {
+    if (samples_ > 1 || levels_ > 1) {
+        throw std::invalid_argument(
+            "Texture::write: only a 1-sample, single-level texture can be written");
+    }
     const std::size_t expected = static_cast<std::size_t>(extent_.width) * extent_.height *
                                  rhi::texture_format_bytes(format_);
     if (data == nullptr || size != expected) {
@@ -211,6 +235,10 @@ void D3d11Texture::write(const void* data, std::size_t size) {
 
 void D3d11Texture::write_region(const rhi::TextureRegion& region, const void* data,
                                 std::size_t row_pitch) {
+    if (samples_ > 1 || levels_ > 1) {
+        throw std::invalid_argument(
+            "Texture::write_region: only a 1-sample, single-level texture can be written");
+    }
     const std::size_t bytes = rhi::texture_format_bytes(format_);
     const std::size_t pitch = rhi::checked_region_pitch(extent_, bytes, region, row_pitch);
     if (region.empty()) {
@@ -241,6 +269,7 @@ std::vector<std::uint8_t> debug_read_texture(rhi::Device& device, const rhi::Tex
     source.resource()->GetDesc(&description);
     description.Usage = D3D11_USAGE_STAGING;
     description.BindFlags = 0;
+    description.MiscFlags = 0;
     description.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
     ComPtr<ID3D11Texture2D> staging;
     check_hr(d3d.d3d()->CreateTexture2D(&description, nullptr, &staging),

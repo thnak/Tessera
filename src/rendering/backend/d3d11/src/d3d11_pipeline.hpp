@@ -12,6 +12,9 @@ class D3d11Pipeline final : public rhi::Pipeline {
 public:
     D3d11Pipeline(D3d11Device& device, const rhi::PipelineDesc& desc);
 
+    [[nodiscard]] std::uint32_t sample_count() const override {
+        return samples_;
+    }
     [[nodiscard]] bool declares_storage_buffer() const override {
         return storage_;
     }
@@ -53,6 +56,7 @@ private:
     ComPtr<ID3D11DepthStencilState> depth_;
     std::uint32_t stride_ = 0;
     std::uint32_t push_size_ = 0;
+    std::uint32_t samples_ = 1;
     bool storage_ = false;
     bool texture_ = false;
 };

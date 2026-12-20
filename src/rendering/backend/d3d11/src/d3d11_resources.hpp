@@ -53,6 +53,12 @@ public:
     [[nodiscard]] rhi::TextureFormat format() const override {
         return format_;
     }
+    [[nodiscard]] std::uint32_t sample_count() const override {
+        return samples_;
+    }
+    [[nodiscard]] std::uint32_t levels() const override {
+        return levels_;
+    }
     void write(const void* data, std::size_t size) override;
     void write_region(const rhi::TextureRegion& region, const void* data,
                       std::size_t row_pitch) override;
@@ -74,6 +80,8 @@ private:
     ComPtr<ID3D11SamplerState> sampler_;
     rhi::Extent2D extent_;
     rhi::TextureFormat format_ = rhi::TextureFormat::R8G8B8A8Unorm;
+    std::uint32_t samples_ = 1;
+    std::uint32_t levels_ = 1;
 };
 
 } // namespace tessera::rendering::d3d11

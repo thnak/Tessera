@@ -88,6 +88,7 @@ public:
             const auto guard = device_.lock();
             ID3D11RenderTargetView* none[] = {nullptr};
             device_.context()->OMSetRenderTargets(1, none, nullptr);
+            pass_target_->resolve(device_.context());
             pass_target_->mark_content();
             pass_target_ = nullptr;
         }
@@ -96,6 +97,10 @@ public:
 
     void bind_pipeline(const rhi::Pipeline& pipeline) override {
         const auto& concrete = static_cast<const D3d11Pipeline&>(pipeline);
+        if (in_pass_ && concrete.sample_count() != pass_target_->sample_count()) {
+            throw std::invalid_argument(
+                "bind_pipeline: pipeline sample count does not match the render target");
+        }
         const auto guard = device_.lock();
         ID3D11DeviceContext* context = device_.context();
         context->IASetInputLayout(concrete.input_layout());
@@ -207,6 +212,10 @@ public:
         }
         if (pipeline_ == nullptr || (pipeline_->stride() != 0 && vertex_buffer_ == nullptr)) {
             throw std::logic_error("draw: a pipeline and its vertex buffer must be bound");
+        }
+        if (pipeline_->sample_count() != pass_target_->sample_count()) {
+            throw std::invalid_argument(
+                "draw: pipeline sample count does not match the render target");
         }
         const auto guard = device_.lock();
         if (pipeline_->stride() != 0) {

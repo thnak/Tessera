@@ -68,6 +68,7 @@ void draw_quad(rhi::Device& device, rhi::RenderTarget& target, rhi::Pipeline& pi
     rhi::RenderTargetDesc pass_desc;
     pass_desc.extent = extent;
     pass_desc.clear_color = clear;
+    pass_desc.sample_count = target.sample_count();
     auto list = device.create_command_list();
     list->begin_render_pass(target, pass_desc);
     list->bind_pipeline(pipeline);
@@ -144,6 +145,31 @@ void test_draw(rhi::Device& device) {
     expect(near_pixel(pixel_at(textured, 32, 16, 16), {0, 255, 0, 255}, 2),
            "a textured quad shows the texture");
 
+    // 4x MSAA: a vertical edge on a pixel boundary resolves to exact colours.
+    {
+        rhi::PipelineDesc msaa_desc = batched2d_desc();
+        msaa_desc.sample_count = 4;
+        auto msaa_pipeline = device.create_pipeline(msaa_desc);
+        rhi::RenderTargetDesc msaa_target_desc;
+        msaa_target_desc.extent = {32, 32};
+        msaa_target_desc.sample_count = 4;
+        auto msaa_target = device.create_render_target(msaa_target_desc);
+        draw_quad(device, *msaa_target, *msaa_pipeline, quad(0, 0, 16, 32, 0xFF0000FFu, 0.0f),
+                  *white, {0, 0, 0, 1});
+        const std::vector<std::uint8_t> msaa_image = read_target(device, *msaa_target);
+        expect(near_pixel(pixel_at(msaa_image, 32, 4, 16), {255, 0, 0, 255}, 2) &&
+                   near_pixel(pixel_at(msaa_image, 32, 28, 16), {0, 0, 0, 255}, 2),
+               "a 4x target resolves the drawn quad");
+        auto mismatch_list = device.create_command_list();
+        rhi::RenderTargetDesc one;
+        one.extent = {32, 32};
+        auto single = device.create_render_target(one);
+        mismatch_list->begin_render_pass(*single, one);
+        expect(throws<std::invalid_argument>([&] { mismatch_list->bind_pipeline(*msaa_pipeline); }),
+               "a pipeline of another sample count is refused inside a pass");
+        mismatch_list->end_render_pass();
+    }
+
     // A target drawn into can be sampled by a later pass.
     rhi::RenderTargetDesc second_desc;
     second_desc.extent = {32, 32};
@@ -184,7 +210,12 @@ int main() {
     if (device == nullptr) {
         return 0;
     }
-    test_draw(*device);
+    try {
+        test_draw(*device);
+    } catch (const std::exception& error) {
+        tessera::testing::err() << "d3d11_draw: uncaught exception: " << error.what() << "\n";
+        return 1;
+    }
     if (failures != 0) {
         tessera::testing::err() << "d3d11_draw: " << failures << " failure(s)\n";
         return 1;

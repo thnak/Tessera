@@ -209,6 +209,16 @@ void D3d11Device::wait_idle() {
     drain_debug_messages();
 }
 
+bool D3d11Device::supports_sample_count(rhi::TextureFormat format, std::uint32_t count) const {
+    if (count == 1) {
+        return true;
+    }
+    const DXGI_FORMAT dxgi = dxgi_format(format);
+    UINT levels = 0;
+    return count == 4 && dxgi != DXGI_FORMAT_UNKNOWN &&
+           SUCCEEDED(device_->CheckMultisampleQualityLevels(dxgi, count, &levels)) && levels > 0;
+}
+
 bool D3d11Device::check_lost() const {
     return FAILED(device_->GetDeviceRemovedReason());
 }

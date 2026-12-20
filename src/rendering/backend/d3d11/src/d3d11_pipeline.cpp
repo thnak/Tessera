@@ -78,12 +78,13 @@ D3D11_RENDER_TARGET_BLEND_DESC blend_target(rhi::BlendMode mode) {
 } // namespace
 
 D3d11Pipeline::D3d11Pipeline(D3d11Device& device, const rhi::PipelineDesc& desc)
-    : push_size_(desc.push_constant_size) {
+    : push_size_(desc.push_constant_size),
+      samples_(desc.sample_count) {
     if (!rhi::is_supported_sample_count(desc.sample_count)) {
         throw std::invalid_argument("create_pipeline: sample count must be 1 or 4");
     }
-    if (desc.sample_count != 1) {
-        throw std::runtime_error("create_pipeline: 4x MSAA is not implemented yet");
+    if (!device.supports_sample_count(desc.color_format, desc.sample_count)) {
+        throw std::runtime_error("create_pipeline: this sample count is not supported");
     }
     if (desc.push_constant_size % 4 != 0 || desc.push_constant_size > kMaxPushConstantBytes) {
         throw std::invalid_argument("create_pipeline: push constants must be a multiple of 4 "

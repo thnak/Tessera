@@ -12,7 +12,8 @@ D3d11RenderTarget::D3d11RenderTarget(D3d11Device& device, const rhi::RenderTarge
     : extent_(desc.extent),
       format_(desc.format),
       filter_(desc.filter),
-      address_(desc.address) {
+      address_(desc.address),
+      samples_(desc.sample_count) {
     if (desc.extent.width == 0 || desc.extent.height == 0) {
         throw std::invalid_argument("create_render_target: extent must be non-zero");
     }
@@ -29,8 +30,8 @@ D3d11RenderTarget::D3d11RenderTarget(D3d11Device& device, const rhi::RenderTarge
     if (desc.format == rhi::TextureFormat::Depth32Float) {
         throw std::invalid_argument("create_render_target: Depth32Float is not a color format");
     }
-    if (desc.sample_count != 1) {
-        throw std::runtime_error("create_render_target: 4x MSAA targets are not implemented yet");
+    if (!device.supports_sample_count(desc.format, desc.sample_count)) {
+        throw std::runtime_error("create_render_target: this sample count is not supported");
     }
     D3D11_TEXTURE2D_DESC description{};
     description.Width = desc.extent.width;
@@ -48,6 +49,22 @@ D3d11RenderTarget::D3d11RenderTarget(D3d11Device& device, const rhi::RenderTarge
     check_hr(device.d3d()->CreateShaderResourceView(texture_.Get(), nullptr, &srv_),
              "CreateShaderResourceView");
     sampler_ = make_sampler(device, desc.filter, desc.address);
+    if (samples_ > 1) {
+        // A 4x target renders into a multisample image and resolves into `texture_` at the end of
+        // the pass; readback and sampling see the resolved image.
+        description.SampleDesc.Count = samples_;
+        description.BindFlags = D3D11_BIND_RENDER_TARGET;
+        check_hr(device.d3d()->CreateTexture2D(&description, nullptr, &msaa_),
+                 "CreateTexture2D(multisample target)");
+        check_hr(device.d3d()->CreateRenderTargetView(msaa_.Get(), nullptr, &msaa_rtv_),
+                 "CreateRenderTargetView(multisample)");
+    }
+}
+
+void D3d11RenderTarget::resolve(ID3D11DeviceContext* context) const {
+    if (msaa_ != nullptr) {
+        context->ResolveSubresource(texture_.Get(), 0, msaa_.Get(), 0, dxgi_format(format_));
+    }
 }
 
 D3d11RenderTarget::D3d11RenderTarget(D3d11Device& device, ComPtr<ID3D11Texture2D> image,

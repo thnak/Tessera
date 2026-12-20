@@ -26,6 +26,9 @@ public:
     [[nodiscard]] bool presentable() const override {
         return presentable_;
     }
+    [[nodiscard]] std::uint32_t sample_count() const override {
+        return samples_;
+    }
     [[nodiscard]] rhi::Filter filter() const override {
         return filter_;
     }
@@ -36,9 +39,13 @@ public:
     [[nodiscard]] ID3D11Texture2D* resource() const {
         return texture_.Get();
     }
+    // The view a pass renders into: the multisample image of a 4x target, else the image itself.
     [[nodiscard]] ID3D11RenderTargetView* rtv() const {
-        return rtv_.Get();
+        return msaa_rtv_ != nullptr ? msaa_rtv_.Get() : rtv_.Get();
     }
+    // Resolves a 4x target's multisample image into the image everything else reads. Locked by the
+    // caller; a no-op for a 1-sample target.
+    void resolve(ID3D11DeviceContext* context) const;
     [[nodiscard]] ID3D11ShaderResourceView* srv() const {
         return srv_.Get();
     }
@@ -56,12 +63,15 @@ public:
 private:
     ComPtr<ID3D11Texture2D> texture_;
     ComPtr<ID3D11RenderTargetView> rtv_;
+    ComPtr<ID3D11Texture2D> msaa_;
+    ComPtr<ID3D11RenderTargetView> msaa_rtv_;
     ComPtr<ID3D11ShaderResourceView> srv_;
     ComPtr<ID3D11SamplerState> sampler_;
     rhi::Extent2D extent_;
     rhi::TextureFormat format_ = rhi::TextureFormat::R8G8B8A8Unorm;
     rhi::Filter filter_ = rhi::Filter::Linear;
     rhi::AddressMode address_ = rhi::AddressMode::ClampToEdge;
+    std::uint32_t samples_ = 1;
     bool has_content_ = false;
     bool presentable_ = false;
 };

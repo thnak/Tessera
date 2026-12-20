@@ -22,9 +22,11 @@ header: `tessera/rendering/d3d11/d3d11_device.hpp` (no COM types).
 | 2 | 1-sample color render targets, command list (clear, copy to buffer, region copy, buffer to texture, completion query) | done |
 | 3 | HLSL (SM5) via the SPIR-V cross-compile path, `batched2d`/`glass_blur`/`storage_probe` pipelines, push constants as a dynamic constant buffer, blending (not dual-source), draws, sampled images and targets, storage buffers (raw SRV), conformance suite, parity arm | done; conformance 12/12 and 7 of 8 parity scenes match |
 | 4 | DXGI swapchain (flip model, blt fallback), copy present, resize in place, app window driver (`WindowDeviceOptions::backend = D3D11`, guibench `--d3d11`) | done; `d3d11_swapchain` test and guibench presenting 60 frames on the RTX 4060 |
-| 5 | Mip chains, 4x MSAA, `blit_target` (a draw) and scaled present, dual-source LCD text (`batched2d_lcd` DXBC), pipeline cache identity | next |
+| 5a | Mip chains (`GenerateMips`, immutable), 4x MSAA targets, textures and pipelines (resolve at pass end) | done; guibench presents with the AA policy on |
+| 5b | `blit_target` (a draw) and scaled present, dual-source LCD text (`batched2d_lcd` DXBC), timestamps, memory statistics | next |
 
-Compute and the draw-3D seam are not planned (ADR-150 item 4).
+Compute and the draw-3D seam are not planned (ADR-150 item 4). Not applicable on D3D11: a pipeline
+cache blob (no pipeline state objects), so `load_pipeline_cache` keeps its default.
 
 ## Slice 1-2 decisions
 

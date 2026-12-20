@@ -61,18 +61,16 @@ public:
     [[nodiscard]] std::expected<std::unique_ptr<rhi::Swapchain>, rhi::SwapchainError>
     create_swapchain(const rhi::SwapchainDesc& desc) override;
     void wait_idle() override;
-    [[nodiscard]] bool supports_sample_count(rhi::TextureFormat,
-                                             std::uint32_t count) const override {
-        return count == 1;
-    }
-    // D3D11 does have dual-source blending, but no pipeline exists yet to use it (slice 2).
+    [[nodiscard]] bool supports_sample_count(rhi::TextureFormat format,
+                                             std::uint32_t count) const override;
+    // D3D11 does have dual-source blending; the LCD text program (batched2d_lcd) is not in the DXBC
+    // table yet, so the capability stays off until it is.
     [[nodiscard]] bool supports_dual_source_blend() const override {
         return false;
     }
-    // Mip chains need the downsample pass of a later slice; reporting false routes the renderer to
-    // its fallback.
-    [[nodiscard]] bool supports_texture_mipmaps(rhi::TextureFormat) const override {
-        return false;
+    // GenerateMips covers every color format this RHI exposes (feature level 11_0).
+    [[nodiscard]] bool supports_texture_mipmaps(rhi::TextureFormat format) const override {
+        return format != rhi::TextureFormat::Depth32Float;
     }
     // A Storage buffer is a raw shader-resource view read by a ByteAddressBuffer (feature level
     // 11_0); the clip-record and gradient paths of batched2d use it.
