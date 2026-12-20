@@ -232,6 +232,214 @@
       ]
     },
     {
+      "name": "viewer3d_unlit",
+      "kind": "element",
+      "stages": [
+        "vertex",
+        "fragment"
+      ],
+      "entry": {
+        "vertex": "main",
+        "fragment": "main"
+      },
+      "sources": {
+        "vulkan": [
+          "viewer3d_unlit.vert",
+          "viewer3d_unlit.frag"
+        ]
+      },
+      "vertexLayout": [
+        {
+          "location": 0,
+          "format": "float3",
+          "semantic": "position"
+        },
+        {
+          "location": 1,
+          "format": "float3",
+          "semantic": "normal"
+        },
+        {
+          "location": 2,
+          "format": "float2",
+          "semantic": "uv"
+        },
+        {
+          "location": 3,
+          "format": "uint",
+          "semantic": "material_index"
+        }
+      ],
+      "bindings": [
+        {
+          "group": 0,
+          "binding": 0,
+          "type": "sampled_texture",
+          "name": "u_textures"
+        },
+        {
+          "group": 1,
+          "binding": 0,
+          "type": "storage_buffer",
+          "name": "materials"
+        }
+      ],
+      "pushConstants": {
+        "size": 128,
+        "fields": [
+          {
+            "name": "view_projection_col0",
+            "type": "float4",
+            "offset": 0
+          },
+          {
+            "name": "view_projection_col1",
+            "type": "float4",
+            "offset": 16
+          },
+          {
+            "name": "view_projection_col2",
+            "type": "float4",
+            "offset": 32
+          },
+          {
+            "name": "view_projection_col3",
+            "type": "float4",
+            "offset": 48
+          },
+          {
+            "name": "world_col0",
+            "type": "float4",
+            "offset": 64
+          },
+          {
+            "name": "world_col1",
+            "type": "float4",
+            "offset": 80
+          },
+          {
+            "name": "world_col2",
+            "type": "float4",
+            "offset": 96
+          },
+          {
+            "name": "world_col3",
+            "type": "float4",
+            "offset": 112
+          }
+        ]
+      },
+      "tests": [
+        {
+          "name": "viewer3d_unlit_smoke"
+        }
+      ]
+    },
+    {
+      "name": "viewer3d_pbr",
+      "kind": "element",
+      "stages": [
+        "vertex",
+        "fragment"
+      ],
+      "entry": {
+        "vertex": "main",
+        "fragment": "main"
+      },
+      "sources": {
+        "vulkan": [
+          "viewer3d_pbr.vert",
+          "viewer3d_pbr.frag"
+        ]
+      },
+      "vertexLayout": [
+        {
+          "location": 0,
+          "format": "float3",
+          "semantic": "position"
+        },
+        {
+          "location": 1,
+          "format": "float3",
+          "semantic": "normal"
+        },
+        {
+          "location": 2,
+          "format": "float2",
+          "semantic": "uv"
+        },
+        {
+          "location": 3,
+          "format": "uint",
+          "semantic": "material_index"
+        }
+      ],
+      "bindings": [
+        {
+          "group": 0,
+          "binding": 0,
+          "type": "sampled_texture",
+          "name": "u_textures"
+        },
+        {
+          "group": 1,
+          "binding": 0,
+          "type": "storage_buffer",
+          "name": "materials"
+        }
+      ],
+      "pushConstants": {
+        "size": 128,
+        "fields": [
+          {
+            "name": "view_projection_col0",
+            "type": "float4",
+            "offset": 0
+          },
+          {
+            "name": "view_projection_col1",
+            "type": "float4",
+            "offset": 16
+          },
+          {
+            "name": "view_projection_col2",
+            "type": "float4",
+            "offset": 32
+          },
+          {
+            "name": "view_projection_col3",
+            "type": "float4",
+            "offset": 48
+          },
+          {
+            "name": "world_col0",
+            "type": "float4",
+            "offset": 64
+          },
+          {
+            "name": "world_col1",
+            "type": "float4",
+            "offset": 80
+          },
+          {
+            "name": "world_col2",
+            "type": "float4",
+            "offset": 96
+          },
+          {
+            "name": "world_col3",
+            "type": "float4",
+            "offset": 112
+          }
+        ]
+      },
+      "tests": [
+        {
+          "name": "viewer3d_pbr_smoke"
+        }
+      ]
+    },
+    {
       "name": "path_raster",
       "kind": "element",
       "stages": ["compute"],

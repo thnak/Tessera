@@ -4,7 +4,7 @@
 - Date: 2026-12-08
 - Area: media
 - Issues: none
-- Evidence: Accepted (slices 0-2 landed): [camera.hpp](../include/tessera/ui/viewer3d/camera.hpp), [gltf_loader.cpp](../src/ui/viewer3d/gltf_loader.cpp) and [viewer3d.md](../docs/design/viewer3d.md) hold the viewer/RHI work; later slices remain.
+- Evidence: Accepted (slices 0-4 landed): [camera.hpp](../include/tessera/ui/viewer3d/camera.hpp), [gltf_loader.cpp](../src/ui/viewer3d/gltf_loader.cpp), the slice-4 renderer ([viewer_renderer.hpp](../include/tessera/ui/viewer3d/viewer_renderer.hpp), [viewer3d_pipeline.cpp](../src/rendering/backend/vulkan/src/viewer3d_pipeline.cpp)) and [viewer3d.md](../docs/design/viewer3d.md) hold the viewer/RHI work; slice 5 (surface/host) and later remain.
 - Related: [ADR-049](ADR-049-backend-extensibility.md) (RHI versioning), [ADR-050](ADR-050/README.md) (native render surfaces), [ADR-028](ADR-028-custom-native-elements.md) (custom native elements), [ADR-009](ADR-009-deterministic-headless-golden-tests.md) (lavapipe goldens), [ADR-087](ADR-087-dormant-subtrees-and-windowing.md), [viewer3d design](../docs/design/viewer3d.md), [dependencies.md](../docs/specs/dependencies.md), [custom-elements-v1.md](../docs/specs/custom-elements-v1.md) section 7
 - History: **Proposed** (owner decision 2026-12-08: a glTF viewer follows the Map component; the RHI extension and the loader pick are proposed here for approval)
 
@@ -80,7 +80,8 @@ Custom-elements-v1 section 7 sketches offscreen 3D composition but nothing imple
 
 ## Follow-up
 
-- Slice 1: vendor cgltf; slice 2: RHI 1.28 (update `scripts/public-api-baseline.txt`). Done; slices 3+ remain.
+- Slice 1: vendor cgltf; slice 2: RHI 1.28 (update `scripts/public-api-baseline.txt`); slices 3 and 4: Vulkan
+  draw 3D and the renderer. Done; slice 5 (surface, host, input, a11y, loss recovery) and later remain.
 - Re-measure the Wasm size budget before slice 7.
 - Decide with the owner whether transparent viewers should be a default (needs the premultiplied composite).
 - Later ADR addenda: animation and skinning, image-based lighting, shadows, mesh and texture compression.

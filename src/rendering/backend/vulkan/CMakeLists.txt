@@ -124,6 +124,13 @@ tessera_add_spv_c(storage_probe.frag TESSERA_STORAGE_PROBE_FRAG_SPV)
 tessera_add_spv_c(draw3d_probe.vert TESSERA_DRAW3D_PROBE_VERT_SPV)
 tessera_add_spv_c(draw3d_probe.frag TESSERA_DRAW3D_PROBE_FRAG_SPV)
 
+# Viewer programs (ADR-099 slice 4): unlit albedo and PBR-lite metallic-roughness with the fixed
+# rig, sharing the one 32B vertex layout; embedded by viewer3d_pipeline_desc().
+tessera_add_spv_c(viewer3d_unlit.vert TESSERA_VIEWER3D_UNLIT_VERT_SPV)
+tessera_add_spv_c(viewer3d_unlit.frag TESSERA_VIEWER3D_UNLIT_FRAG_SPV)
+tessera_add_spv_c(viewer3d_pbr.vert TESSERA_VIEWER3D_PBR_VERT_SPV)
+tessera_add_spv_c(viewer3d_pbr.frag TESSERA_VIEWER3D_PBR_FRAG_SPV)
+
 # GPU path rasterizer (ADR-071, issue #683): one compute source, four passes selected by a define
 # (clear, stroke expansion, bin, fine). Compiled here so the manifest check and glslc validate it in
 # every Vulkan build; embedded by path_raster_pipeline_desc().
@@ -152,6 +159,8 @@ add_custom_target(tessera_batched2d_shaders
             ${TESSERA_SHARED_ELEMENT_GROUP_FRAG_SPV}
             ${TESSERA_STORAGE_PROBE_FRAG_SPV}
             ${TESSERA_DRAW3D_PROBE_VERT_SPV} ${TESSERA_DRAW3D_PROBE_FRAG_SPV}
+            ${TESSERA_VIEWER3D_UNLIT_VERT_SPV} ${TESSERA_VIEWER3D_UNLIT_FRAG_SPV}
+            ${TESSERA_VIEWER3D_PBR_VERT_SPV} ${TESSERA_VIEWER3D_PBR_FRAG_SPV}
             ${TESSERA_PATH_RASTER_SPV})
 
 set(TESSERA_VULKAN_RHI_SOURCES
@@ -189,6 +198,7 @@ set(TESSERA_VULKAN_RHI_SOURCES
     src/shared_element_pipeline.cpp
     src/storage_probe_pipeline.cpp
     src/draw3d_probe_pipeline.cpp
+    src/viewer3d_pipeline.cpp
     src/path_raster_pipeline.cpp
     ${TESSERA_PATH_RASTER_SPV}
     ${TESSERA_BATCHED2D_VERT_SPV}
@@ -200,6 +210,10 @@ set(TESSERA_VULKAN_RHI_SOURCES
     ${TESSERA_GLASS_BLUR_FRAG_SPV}
     ${TESSERA_DRAW3D_PROBE_VERT_SPV}
     ${TESSERA_DRAW3D_PROBE_FRAG_SPV}
+    ${TESSERA_VIEWER3D_UNLIT_VERT_SPV}
+    ${TESSERA_VIEWER3D_UNLIT_FRAG_SPV}
+    ${TESSERA_VIEWER3D_PBR_VERT_SPV}
+    ${TESSERA_VIEWER3D_PBR_FRAG_SPV}
     ${TESSERA_BLEND_COMPOSITE_FRAG_SPV}
     ${TESSERA_VIEW_TRANSITION_FRAG_SPV}
     ${TESSERA_SHARED_ELEMENT_GROUP_FRAG_SPV}
