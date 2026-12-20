@@ -1608,6 +1608,7 @@ struct include/tessera/element/frame_info.hpp tessera::element::FrameInfo
 
 header include/tessera/element/manifest.hpp
 struct include/tessera/element/manifest.hpp tessera::element::ElementManifest
+struct include/tessera/element/manifest.hpp tessera::element::ElementShaderPipeline
 struct include/tessera/element/manifest.hpp tessera::element::EventSchema
 struct include/tessera/element/manifest.hpp tessera::element::PayloadField
 struct include/tessera/element/manifest.hpp tessera::element::PropSchema
@@ -1618,6 +1619,7 @@ enum include/tessera/element/manifest.hpp tessera::element::RenderComposition
 enum include/tessera/element/manifest.hpp tessera::element::RenderMode
 function include/tessera/element/manifest.hpp tessera::element::input_kind_from_name
 function include/tessera/element/manifest.hpp tessera::element::input_kind_name
+function include/tessera/element/manifest.hpp tessera::element::pipeline_desc
 function include/tessera/element/manifest.hpp tessera::element::validate_manifest
 
 header include/tessera/element/property_bag.hpp

@@ -405,9 +405,13 @@ std::expected<void, ui::boundary::Error> validate_manifest(const ElementManifest
         return fail_with(std::string(kSyntax), who + ": `shaders` must name at least one shader");
     }
     for (const std::string& shader : manifest.shaders) {
-        if (!is_identifier(shader)) {
+        // A framework shader id is a bare identifier (`batched2d`); an add-on shader id is
+        // reverse-DNS (`acme.uvgradient`, issue #1137). The compiler resolves the dotted form
+        // against the add-on table; the runtime only re-checks the safe grammar.
+        if (!is_dotted_identifier(shader)) {
             return fail_with(std::string(kSyntax),
-                             who + ": shader name `" + shader + "` must be an identifier");
+                             who + ": shader name `" + shader +
+                                 "` must be an identifier or a reverse-DNS id");
         }
     }
     if (std::ranges::find(manifest.shaders, manifest.pipeline_shader) == manifest.shaders.end()) {

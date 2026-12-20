@@ -58,6 +58,12 @@ struct AddOnResources {
 // Reports `tessera.json:1:1: <code>: <text>`, sets exit code 1 and returns false.
 bool fail_add_on(Outcome& outcome, std::string_view code, const std::string& text);
 
+// The C++ identifier fragment the generated shader header uses for a shader id (`acme.glow` ->
+// `acme_glow`): the `kShaderId_`, `kSpirv_` and `kWgsl_` symbols all share it. The shader header
+// emitter and the element registry writer (which resolves an element's shader reference into
+// those same symbols) must agree, so both call this one function.
+[[nodiscard]] std::string add_on_shader_identifier(std::string_view id);
+
 // Reads, checks and merges the stylesheets, assets, shaders and native paths of every add-on. The
 // first problem is reported once, with exit code 1. `app_asset_manifest` is the application's own
 // `tessera_embed_assets` manifest (`name = path`), or empty to skip the application-name check: an

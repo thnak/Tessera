@@ -401,9 +401,13 @@ read_element_entry(const tessera::harness::JsonValue& node, const std::string& w
     }
     for (const json::JsonValue& shader : *shaders->as_array()) {
         const std::optional<std::string_view> text = shader.as_string();
-        if (!text || !spelling::is_identifier(*text)) {
-            return std::unexpected(fail("TESSERA_ELEMENT_MANIFEST_SYNTAX",
-                                        named + ": a shader name must be an identifier"));
+        // A framework shader id is a bare identifier (`batched2d`); an add-on shader id is
+        // reverse-DNS (`acme.uvgradient`). The driver resolves the dotted form against the add-on
+        // shader table (issue #1137); the grammar here only keeps the text safe to emit.
+        if (!text || !spelling::is_dotted_identifier(*text)) {
+            return std::unexpected(
+                fail("TESSERA_ELEMENT_MANIFEST_SYNTAX",
+                     named + ": a shader name must be an identifier or a reverse-DNS id"));
         }
         entry.shaders.emplace_back(*text);
     }

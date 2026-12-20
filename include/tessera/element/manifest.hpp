@@ -17,8 +17,10 @@
 #pragma once
 
 #include "tessera/element/property_value.hpp"
+#include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/boundary/error.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <optional>
@@ -95,6 +97,25 @@ struct TestCapabilities {
     bool snapshot = false;
 };
 
+// The resolved add-on shader of an element (issue #1137): the generated registry fills these
+// from `<module>_add_on_shaders.hpp`, so an element's pipeline names the add-on's SPIR-V module
+// through the ordinary `rhi::PipelineDesc` path - no runtime shader compilation and no parallel
+// descriptor. Empty `shader_id` and null words mean the element names a framework shader (or the
+// binding was not resolved by the compiler); `pipeline_desc` then leaves the shader fields empty
+// for the element to fill itself.
+struct ElementShaderPipeline {
+    std::string shader_id; // reverse-DNS add-on id (`acme.uvgradient`), from the shader manifest
+    const std::uint32_t* vertex_spirv = nullptr;
+    std::size_t vertex_spirv_bytes = 0;
+    const std::uint32_t* fragment_spirv = nullptr;
+    std::size_t fragment_spirv_bytes = 0;
+    // The referenced shader entry's vertex layout, packed in ascending location order by the
+    // compiler (the manifest declares locations/formats/semantics, not offsets or stride).
+    std::vector<rendering::rhi::VertexAttribute> vertex_attributes;
+    std::uint32_t vertex_stride = 0;
+    std::uint32_t push_constant_size = 0;
+};
+
 struct ElementManifest {
     std::string id;        // dotted identifier (`Gauge`, `acme.Gauge`)
     std::string cpp_class; // kept as data; the registry maps the id, never parses this
@@ -112,6 +133,8 @@ struct ElementManifest {
     std::string pipeline_blend;
     bool pipeline_depth_test = false;
     bool pipeline_depth_write = false;
+    // Resolved add-on shader (issue #1137); default-empty when the pipeline names a framework id.
+    ElementShaderPipeline shader_pipeline;
     RenderComposition composition = RenderComposition::Offscreen;
     RenderMode render_mode = RenderMode::OnDemand;
     std::string color_format = "rgba8_unorm";
@@ -134,5 +157,14 @@ struct ElementManifest {
 // `TESSERA_ELEMENT_MANIFEST_*`, matching the compiler reader's vocabulary.
 [[nodiscard]] std::expected<void, ui::boundary::Error>
 validate_manifest(const ElementManifest& manifest);
+
+// The `rhi::PipelineDesc` of the element's declared pipeline state (issue #1137, spec sections
+// 6-7): the resolved add-on SPIR-V id/words/vertex layout from `shader_pipeline`, plus topology,
+// blend, cull, depth and formats from the manifest. The element creates its pipeline with the
+// ordinary `rhi::Device::create_pipeline` path - the descriptor is the existing convention, not a
+// parallel one. The result borrows `manifest` (the `shader_id` view and the attribute array point
+// into it), so it is only valid while `manifest` is alive. A framework shader reference
+// (`shader_pipeline` empty) yields a descriptor with empty shader fields for the element to fill.
+[[nodiscard]] rendering::rhi::PipelineDesc pipeline_desc(const ElementManifest& manifest);
 
 } // namespace tessera::element

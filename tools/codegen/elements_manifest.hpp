@@ -34,6 +34,31 @@ struct ElementEvent {
     std::vector<std::pair<std::string, std::string>> payload; // field name -> payload type
 };
 
+// One vertex attribute of a resolved add-on shader (docs/specs/shader-manifest-v1.md section 3),
+// packed in ascending location order: offsets follow the declared formats because the manifest
+// records locations/formats/semantics but no explicit offsets or stride. The registry writer emits
+// these into `ElementManifest::shader_pipeline`, the layout the element's pipeline uses.
+struct ResolvedVertexAttribute {
+    std::uint32_t location = 0;
+    std::uint32_t offset = 0;
+    std::string format;
+    std::string semantic;
+};
+
+// An `elements.json` shader reference resolved against an add-on shader table (issue #1137): the
+// driver fills this after validation, and the registry writer emits the add-on symbols it names.
+// Absent when the element's pipeline shader is a framework id (no dot) or when the manifest is
+// only parsed (the unit tests that build entries by hand).
+struct ElementShaderBinding {
+    std::string shader_id;    // reverse-DNS add-on id (`acme.uvgradient`), as written
+    std::string identifier;   // `add_on_shader_identifier(shader_id)` (`acme_uvgradient`)
+    int vertex_source = -1;   // index into the entry's `vulkan_sources`, -1 when absent
+    int fragment_source = -1; // index into the entry's `vulkan_sources`, -1 when absent
+    std::uint32_t push_constant_size = 0;
+    std::uint32_t vertex_stride = 0;
+    std::vector<ResolvedVertexAttribute> vertex_attributes;
+};
+
 struct ElementEntry {
     std::string id;
     std::string cpp_class;
@@ -48,6 +73,8 @@ struct ElementEntry {
     std::string semantics_description;
     std::vector<std::string> shaders;
     std::string pipeline_shader;
+    // Resolved add-on pipeline shader (issue #1137); nullopt when the reference is a framework id.
+    std::optional<ElementShaderBinding> shader_binding;
     std::string pipeline_topology = "triangle_list";
     std::string pipeline_depth_compare;
     std::string pipeline_cull;

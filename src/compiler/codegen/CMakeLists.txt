@@ -3231,6 +3231,15 @@ if (TESSERA_BUILD_TESTS)
             INCLUDES ${PROJECT_SOURCE_DIR}/include
             TEST_TAIL $<TARGET_FILE:tessera_codegen_cli>)
 
+        # Custom-element shader references resolved against the add-on table (issue #1137): the
+        # generated registry names the add-on SPIR-V symbols, and unknown/cross-add-on/no-graphics
+        # references are named diagnostics.
+        tessera_add_test_executable(add_on_element_shader_cli_tests
+            TEST add_on_element_shader_cli
+            SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/add_on_element_shader_cli_tests.cpp
+            INCLUDES ${PROJECT_SOURCE_DIR}/include
+            TEST_TAIL $<TARGET_FILE:tessera_codegen_cli>)
+
         # cmake/TesseraAddOns.cmake: an application configured with an add-on builds its native
         # source, compiles its shader with glslc and embeds its assets (ADR-082 slice 4). Needs
         # glslc; the fixture is a standalone project, so it does not touch this build tree.

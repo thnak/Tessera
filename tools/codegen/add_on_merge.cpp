@@ -8,9 +8,12 @@
 #include "tessera/compiler/services/manifest.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <utility>
+#include <vector>
 
 namespace tessera::compiler::codegen::cli::internal {
 namespace {
@@ -75,6 +78,8 @@ public:
                         parsed.error().message);
         }
         element_owner_.assign(parsed->size(), std::string());
+        out_.element_owner.assign(parsed->size(), std::string());
+        out_.element_path.assign(parsed->size(), "ui/elements.json");
         out_.elements = std::move(*parsed);
         return true;
     }
@@ -159,6 +164,8 @@ private:
                                 provider_text(other));
             }
             element_owner_.push_back(add_on.package);
+            out_.element_owner.push_back(add_on.package);
+            out_.element_path.push_back(path);
             out_.elements.push_back(std::move(element));
         }
         return true;
@@ -170,6 +177,147 @@ private:
     std::vector<std::string> service_owner_;
     std::vector<std::string> element_owner_;
 };
+
+// --- Shader references of element manifests (issue #1137) --------------------------------
+//
+// An element names its pipeline shader in `ui/elements.json`. A bare identifier is a framework
+// shader (`batched2d`, resolved by the RHI's own id constants); a reverse-DNS name (`acme.glow`)
+// is an add-on shader and is resolved here, after the add-on shader tables are merged. The checks
+// are compile-time diagnostics, not link errors: a typo, a cross-add-on reference, or a shader
+// the native lane cannot compile stops the run with a stable code naming the element and shader.
+
+constexpr std::string_view kElementsFile = "ui/elements.json";
+
+bool is_add_on_shader_reference(std::string_view id) {
+    return id.find('.') != std::string_view::npos;
+}
+
+const AddOnShader* find_add_on_shader(const AddOnResources& resources, std::string_view id) {
+    const auto found = std::ranges::find(resources.shaders, id, [](const AddOnShader& shader) {
+        return std::string_view(shader.entry.name);
+    });
+    return found == resources.shaders.end() ? nullptr : &*found;
+}
+
+int source_index_ending_in(const std::vector<std::string>& sources, std::string_view suffix) {
+    for (std::size_t index = 0; index < sources.size(); ++index) {
+        if (sources[index].ends_with(suffix)) {
+            return static_cast<int>(index);
+        }
+    }
+    return -1;
+}
+
+std::uint32_t vertex_format_size(std::string_view format) {
+    if (format == "float") {
+        return 4;
+    }
+    if (format == "float2") {
+        return 8;
+    }
+    if (format == "float3") {
+        return 12;
+    }
+    if (format == "float4") {
+        return 16;
+    }
+    // `ubyte4norm` and `uint` are one 4-byte word. The schema rejects anything else, so the
+    // final fallback is unreachable for a parsed entry.
+    return 4;
+}
+
+bool fail_element_shader(Outcome& outcome, std::string_view path, std::string_view code,
+                         const std::string& text) {
+    report(outcome, true, std::string(path) + ":1:1: " + std::string(code) + ": " + text);
+    outcome.exit_code = 1;
+    return false;
+}
+
+// Validates every shader reference of every element and resolves the pipeline shader into the
+// data the generated registry emits (`ElementEntry::shader_binding`).
+bool resolve_element_shaders(Outcome& outcome, ProjectContributions& out) {
+    for (std::size_t index = 0; index < out.elements.size(); ++index) {
+        ElementEntry& element = out.elements[index];
+        const std::string& path =
+            index < out.element_path.size() ? out.element_path[index] : std::string(kElementsFile);
+        const std::string& owner =
+            index < out.element_owner.size() ? out.element_owner[index] : std::string();
+        for (const std::string& name : element.shaders) {
+            if (!is_add_on_shader_reference(name)) {
+                continue;
+            }
+            const AddOnShader* shader = find_add_on_shader(out.resources, name);
+            if (shader == nullptr) {
+                return fail_element_shader(outcome, path, "TESSERA_ELEMENT_SHADER_UNKNOWN",
+                                           "element `" + element.id + "` names shader `" + name +
+                                               "`, which no add-on contributes");
+            }
+            if (!owner.empty() && shader->package != owner) {
+                return fail_element_shader(
+                    outcome, path, "TESSERA_ELEMENT_SHADER_OWNER",
+                    "element `" + element.id + "` of package `" + owner + "` names shader `" +
+                        name + "` of package `" + shader->package +
+                        "`; an add-on's element may reference only its own shaders");
+            }
+            if (shader->entry.vulkan_sources.empty()) {
+                // The schema requires `sources.vulkan` today, so this is a guard for the
+                // documented Vulkan-only rule rather than a reachable state: a WGSL-only shader
+                // has no SPIR-V for the native lane.
+                return fail_element_shader(
+                    outcome, path, "TESSERA_ELEMENT_SHADER_WGSL_ONLY",
+                    "element `" + element.id + "` names shader `" + name +
+                        "`, which has no Vulkan source; the native lane needs SPIR-V compiled "
+                        "from GLSL");
+            }
+        }
+        if (!is_add_on_shader_reference(element.pipeline_shader)) {
+            continue; // a framework id, or no pipeline shader (the parser requires one)
+        }
+        const AddOnShader* shader = find_add_on_shader(out.resources, element.pipeline_shader);
+        if (shader == nullptr) {
+            continue; // already reported by the loop above
+        }
+        ElementShaderBinding binding;
+        binding.shader_id = shader->entry.name;
+        binding.identifier = add_on_shader_identifier(binding.shader_id);
+        binding.vertex_source = source_index_ending_in(shader->entry.vulkan_sources, ".vert");
+        binding.fragment_source = source_index_ending_in(shader->entry.vulkan_sources, ".frag");
+        // An element pipeline is a graphics pipeline: both stages must exist, whether or not the
+        // manifest's `stages` list mentions them (a compute-only entry has neither).
+        if (binding.vertex_source < 0 || binding.fragment_source < 0) {
+            return fail_element_shader(
+                outcome, path, "TESSERA_ELEMENT_SHADER_STAGE",
+                "element `" + element.id + "` names shader `" + element.pipeline_shader +
+                    "`, which has no " +
+                    (binding.vertex_source < 0 ? std::string("vertex") : std::string("fragment")) +
+                    " source (`.vert`/`.frag`); a custom-element pipeline needs both stages");
+        }
+        if (shader->entry.push_constants) {
+            binding.push_constant_size = shader->entry.push_constants->size;
+        }
+        // Packed in ascending location order: the manifest records locations/formats/semantics
+        // but no offsets or stride (docs/specs/shader-manifest-v1.md section 3), so the compiler
+        // lays the attributes out sequentially. The element's vertex buffer must match.
+        std::vector<const schema::VertexAttribute*> attributes;
+        attributes.reserve(shader->entry.vertex_layout.size());
+        for (const schema::VertexAttribute& attribute : shader->entry.vertex_layout) {
+            attributes.push_back(&attribute);
+        }
+        std::ranges::sort(attributes, [](const schema::VertexAttribute* left,
+                                         const schema::VertexAttribute* right) {
+            return left->location < right->location;
+        });
+        std::uint32_t offset = 0;
+        for (const schema::VertexAttribute* attribute : attributes) {
+            binding.vertex_attributes.push_back(ResolvedVertexAttribute{
+                attribute->location, offset, attribute->format, attribute->semantic});
+            offset += vertex_format_size(attribute->format);
+        }
+        binding.vertex_stride = offset;
+        element.shader_binding = std::move(binding);
+    }
+    return true;
+}
 
 } // namespace
 
@@ -183,9 +331,16 @@ bool load_project_contributions(const ProjectIdentity& identity, Outcome& outcom
     if (!merge.project()) {
         return false;
     }
-    return std::ranges::all_of(add_ons,
-                               [&](const LoadedAddOn& add_on) { return merge.add_on(add_on); }) &&
-           merge_add_on_resources(identity, add_ons, outcome, out.resources, app_asset_manifest);
+    if (!std::ranges::all_of(add_ons,
+                             [&](const LoadedAddOn& add_on) { return merge.add_on(add_on); })) {
+        return false;
+    }
+    if (!merge_add_on_resources(identity, add_ons, outcome, out.resources, app_asset_manifest)) {
+        return false;
+    }
+    // Issue #1137: an element's `pipeline.shader`/`shaders` reference resolves against the merged
+    // add-on shader table now that both are known.
+    return resolve_element_shaders(outcome, out);
 }
 
 } // namespace tessera::compiler::codegen::cli::internal

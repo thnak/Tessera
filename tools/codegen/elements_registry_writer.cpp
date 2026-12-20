@@ -137,7 +137,69 @@ void emit_events(Writer& writer, const ElementEntry& element) {
     }
 }
 
-void emit_manifest(Writer& writer, const ElementEntry& entry) {
+// The `rhi::VertexFormat` of a shader-manifest vertex format (docs/specs/shader-manifest-v1.md
+// section 9); the schema has already rejected anything else.
+std::string vertex_format_enum(std::string_view format) {
+    if (format == "float") {
+        return "tessera::rendering::rhi::VertexFormat::Float";
+    }
+    if (format == "float2") {
+        return "tessera::rendering::rhi::VertexFormat::Float2";
+    }
+    if (format == "float3") {
+        return "tessera::rendering::rhi::VertexFormat::Float3";
+    }
+    if (format == "float4") {
+        return "tessera::rendering::rhi::VertexFormat::Float4";
+    }
+    if (format == "ubyte4norm") {
+        return "tessera::rendering::rhi::VertexFormat::UByte4Norm";
+    }
+    return "tessera::rendering::rhi::VertexFormat::UInt";
+}
+
+// The resolved add-on pipeline (issue #1137): the generated registry names the add-on header's
+// `kShaderId_<id>` and `kSpirv_<id>_<source>` symbols, so the element's draw uses the referenced
+// SPIR-V module through `rhi::PipelineDesc` - the same path every other pipeline uses.
+void emit_shader_pipeline(Writer& writer, const ElementEntry& entry, std::string_view add_on_ns) {
+    if (!entry.shader_binding) {
+        return;
+    }
+    const ElementShaderBinding& binding = *entry.shader_binding;
+    const std::string ns = "::" + std::string(add_on_ns) + "::";
+    const std::string ident = binding.identifier;
+    writer.line("{");
+    writer.indent = "    ";
+    writer.line("tessera::element::ElementShaderPipeline shader;");
+    writer.line("shader.shader_id = " + ns + "kShaderId_" + ident + ";");
+    writer.line("shader.vertex_spirv = " + ns + "kSpirv_" + ident + "_" +
+                std::to_string(binding.vertex_source) + ";");
+    writer.line("shader.vertex_spirv_bytes = sizeof(" + ns + "kSpirv_" + ident + "_" +
+                std::to_string(binding.vertex_source) + ");");
+    writer.line("shader.fragment_spirv = " + ns + "kSpirv_" + ident + "_" +
+                std::to_string(binding.fragment_source) + ";");
+    writer.line("shader.fragment_spirv_bytes = sizeof(" + ns + "kSpirv_" + ident + "_" +
+                std::to_string(binding.fragment_source) + ");");
+    writer.line("shader.push_constant_size = " + std::to_string(binding.push_constant_size) + "U;");
+    writer.line("shader.vertex_stride = " + std::to_string(binding.vertex_stride) + "U;");
+    if (!binding.vertex_attributes.empty()) {
+        writer.line("shader.vertex_attributes = {");
+        writer.indent = "        ";
+        for (const ResolvedVertexAttribute& attribute : binding.vertex_attributes) {
+            writer.line("tessera::rendering::rhi::VertexAttribute{" +
+                        std::to_string(attribute.location) + "U, " +
+                        std::to_string(attribute.offset) + "U, " +
+                        vertex_format_enum(attribute.format) + "},");
+        }
+        writer.indent = "    ";
+        writer.line("};");
+    }
+    writer.line("element.shader_pipeline = std::move(shader);");
+    writer.indent = "    ";
+    writer.line("}");
+}
+
+void emit_manifest(Writer& writer, const ElementEntry& entry, std::string_view add_on_ns) {
     writer.line("{");
     writer.indent = "    ";
     writer.line("tessera::element::ElementManifest element;");
@@ -187,6 +249,7 @@ void emit_manifest(Writer& writer, const ElementEntry& entry) {
     if (entry.pipeline_depth_write) {
         writer.line("element.pipeline_depth_write = true;");
     }
+    emit_shader_pipeline(writer, entry, add_on_ns);
     if (entry.render_composition != "offscreen") {
         writer.line("element.composition = tessera::element::RenderComposition::Inline;");
     }
@@ -260,9 +323,17 @@ std::string write_elements_registry_header(std::string_view module_name,
 std::string write_elements_registry(std::string_view module_name,
                                     const std::vector<ElementEntry>& elements) {
     Writer writer;
+    const std::string add_on_ns = std::string(module_name) + "_add_on";
+    const bool has_add_on_shader = std::ranges::any_of(
+        elements, [](const ElementEntry& element) { return element.shader_binding.has_value(); });
     writer.line("// SPDX-License-Identifier: MIT");
     writer.line("// Generated from `ui/elements.json` by tessera_codegen; do not edit.");
     writer.line("#include " + quote("elements.g.hpp"));
+    if (has_add_on_shader) {
+        // Issue #1137: the resolved pipeline names the add-on shader header's SPIR-V symbols.
+        // Both files are written by the same codegen run, so the quote include finds it.
+        writer.line("#include " + quote(add_on_ns + "_shaders.hpp"));
+    }
     std::unordered_set<std::string> included;
     for (const ElementEntry& element : elements) {
         if (included.insert(element.source).second) {
@@ -302,7 +373,7 @@ std::string write_elements_registry(std::string_view module_name,
     writer.line("    std::vector<tessera::element::ElementManifest> out;");
     writer.line("    out.reserve(" + std::to_string(elements.size()) + ");");
     for (const ElementEntry& element : elements) {
-        emit_manifest(writer, element);
+        emit_manifest(writer, element, add_on_ns);
     }
     writer.line("    return out;");
     writer.line("}");

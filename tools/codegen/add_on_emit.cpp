@@ -44,9 +44,8 @@ void emit_stylesheets(const std::string& name, const AddOnResources& resources,
     }
 }
 
-std::string identifier(std::string id) {
-    std::ranges::replace(id, '.', '_');
-    return id;
+std::string identifier(std::string_view id) {
+    return add_on_shader_identifier(id);
 }
 
 // A C++ string literal for text the schema allows to be free-form (an entry-point name). The
@@ -210,6 +209,12 @@ void emit_shaders(const std::string& name, const AddOnResources& resources,
 }
 
 } // namespace
+
+std::string add_on_shader_identifier(std::string_view id) {
+    std::string out(id);
+    std::ranges::replace(out, '.', '_');
+    return out;
+}
 
 std::vector<GeneratedFile> add_on_files(std::string_view module_name,
                                         const AddOnResources& resources) {

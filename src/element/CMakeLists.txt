@@ -11,6 +11,7 @@ add_library(tessera_element STATIC
     element_host.cpp
     event.cpp
     manifest.cpp
+    pipeline_desc.cpp
     property_bag.cpp
     property_value.cpp
     registry.cpp
@@ -47,6 +48,7 @@ if (TESSERA_BUILD_TESTS)
         element_host.cpp
         event.cpp
         manifest.cpp
+        pipeline_desc.cpp
         property_bag.cpp
         property_value.cpp
         registry.cpp
@@ -68,6 +70,15 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(custom_element_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(custom_element_tests PRIVATE tessera_element tessera_runtime)
     add_test(NAME custom_element COMMAND custom_element_tests)
+
+    # The element manifest's rhi::PipelineDesc mapping (issue #1137): the resolved add-on shader
+    # and the pipeline state strings, without a device.
+    add_executable(custom_element_pipeline_desc_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/custom_element_pipeline_desc_tests.cpp)
+    target_include_directories(custom_element_pipeline_desc_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(custom_element_pipeline_desc_tests PRIVATE tessera_element)
+    add_test(NAME custom_element_pipeline_desc COMMAND custom_element_pipeline_desc_tests)
 
     # Host half (split at the source-size limit): lifecycle order/failure rules, park,
     # snapshots, test commands, event recording. FakeContext determinism + semantics

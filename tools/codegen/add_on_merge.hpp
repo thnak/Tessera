@@ -21,6 +21,12 @@ struct ProjectContributions {
     std::optional<tessera::compiler::services::ServicesManifest> services;
     // `ui/elements.json` followed by each add-on's `contributes.elements`, in `packages` order.
     std::vector<ElementEntry> elements;
+    // Parallel to `elements`: the package that contributed the entry (empty for the application)
+    // and the project-relative manifest it came from. The shader-reference check (issue #1137)
+    // uses the owner to reject an element referencing a shader from another add-on, and the path
+    // to name the offending file in the diagnostic.
+    std::vector<std::string> element_owner;
+    std::vector<std::string> element_path;
     // True when `ui/elements.json` exists (even with an empty `elements` array): the generated
     // `elements.g.hpp`/`.g.cpp` registry and typings are emitted for it (the new-project template
     // writes the file empty, so the CMake rule's outputs always exist).
