@@ -296,6 +296,10 @@ bool WindowHost::Impl::service_recovery(RecoveryPolicy& policy, FrameFailureGuar
     // The window outlives the device, so its input queue and accessibility root seam stayed
     // attached; re-asserting the queue costs nothing and keeps the pump the single owner.
     window->set_input_queue(&pump.queue());
+    // OS-compositor layers lose their presentation targets with the device. Drop the handles now
+    // and let each layer recreate them in its next present, after the rebuilt UI target (ADR-146
+    // section 4, landing 5); no layer waits on the device here.
+    layers.registry.device_lost();
     if (!recreate_presentation()) {
         // The device is healthy but the presentation stack did not come back (a swapchain the
         // surface refuses, a lost font, an out-of-memory creation). One budgeted rebuild on a fresh

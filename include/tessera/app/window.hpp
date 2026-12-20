@@ -65,6 +65,8 @@ class TextInputRuntime;
 
 namespace tessera::app {
 
+class WindowCompositorLayers;
+
 // Window creation and presentation options for WindowHost. `font_path` is required: the 2D sink
 // shapes text through the loaded face (apps bundle the font; tools pass a file path).
 struct WindowOptions {
@@ -330,22 +332,25 @@ public:
     using InputHook = void (*)(void* user, ui::InputRouter&, std::span<const ui::BindingId> fired);
     void set_input_hook(InputHook hook, void* user = nullptr);
 
-    // The frame-boundary hook (#1225): once per driver iteration (`run()` and `pump_once()`) after
-    // input dispatch and before the frame decision, UI thread, must not block; independent of the
-    // input hook (`bind_behaviors` owns that one). Null clears it; clear before `user` dies.
+    // The frame-boundary hook (#1225): once per driver iteration, after input dispatch and before
+    // the frame decision, UI thread, must not block. Null clears it; clear before `user` dies.
     using FrameHook = void (*)(void* user);
     void set_frame_hook(FrameHook hook, void* user = nullptr);
 
     // The per-frame hook (issue #1376): called once at the top of every frame with the runtime
-    // clock, after the pause guard, so a behavior deadline (a Toast timer, the clipboard "Copied"
-    // reset) advances exactly once per frame. Unlike the input-side `FrameHook` it runs even when
-    // no input was dispatched. Null clears it; do so before `user` dies.
+    // clock, after the pause guard, so a behavior deadline advances exactly once per frame. It runs
+    // even without input. Null clears it; do so before `user` dies.
     using FrameTickHook = void (*)(void* user, double now_s);
     void set_frame_tick_hook(FrameTickHook hook, void* user = nullptr);
 
     // Underlay/overlay RHI hooks (ADR-146 landing 4, #1850); see frame_layer_hook.hpp.
     void set_underlay_hook(FrameLayerHook hook = {});
     void set_overlay_hook(FrameLayerHook hook = {});
+
+    // OS-compositor layers for special surfaces (ADR-146 landing 5, #1854); see
+    // window_compositor_layers.hpp. The window owns every layer the handle creates.
+    [[nodiscard]] WindowCompositorLayers compositor_layers() noexcept;
+    friend class WindowCompositorLayers;
     // Behavior wake-deadline query (#1890): earliest absolute instant a behavior needs ticking, or
     // infinity; the driver joins it into idle parks and ticks the frame hook when due.
     using BehaviorDeadlineHook = double (*)(void* user);
@@ -354,19 +359,14 @@ public:
     // Starts a window-wide view transition (docs/specs/view-transitions-v1.md, issue #1810): queues
     // `update` to run at the next tick boundary, captures the previous presented frame into the old
     // image, renders the committed new UI offscreen and composites both through the built-in
-    // effect. The update must commit the new UI; `finished` resolves at a tick boundary after the
-    // last composed frame is presented (or when the transition is skipped). The previous frame
-    // must have been painted into the window's readable frame target (frameTarget `always`, or a
-    // partial frame); otherwise the transition ends with the `capture` skip and the new UI is
-    // drawn directly. Without a usable presentation the returned handle is inert.
+    // effect. The previous frame must have been painted into a readable frame target; otherwise the
+    // transition ends with the `capture` skip. Without a usable presentation the handle is inert.
     ui::animation::ViewTransitionHandle
     start_view_transition(std::function<void()> update,
                           const ui::animation::ViewTransitionSpec& spec = {});
 
-    // The window title (`useDocumentTitle`, dom-substitutes-v1.md section 9). `title()` is what the
-    // host last set, starting at `WindowOptions::title`; `set_title` forwards to the platform
-    // window on the UI thread (a platform with no title keeps the value and shows nothing) and
-    // never blocks.
+    // The window title (`useDocumentTitle`, dom-substitutes-v1.md section 9): the host's value,
+    // forwarded to the platform window on the UI thread; a platform with no title keeps the value.
     [[nodiscard]] std::string title() const;
     void set_title(std::string_view title);
 

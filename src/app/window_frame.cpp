@@ -330,6 +330,11 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
                                          stats.frames, 0);
     const auto present = swapchain->present(*image);
     if (present || present.error() == rhi::SwapchainError::Suboptimal) {
+        // OS-compositor layers share the frame's pacing (ADR-146 section 4, landing 5): they
+        // present after the window's UI target, only on a frame that reached the screen and only
+        // when their content changed. A layer target's presentation is not a recorded command, so
+        // it stays beside the UI present rather than inside a graph pass.
+        (void)layers.registry.present_dirty();
         ++stats.presented;
         if (full_repaint) {
             ++stats.full_repaints;

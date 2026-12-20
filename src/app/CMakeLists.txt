@@ -266,6 +266,9 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         # paint/compose pass bodies and the graph execution seam.
         window_frame_graph.cpp
         window_frame_passes.cpp
+        # OS-compositor layers (ADR-146 section 4, landing 5, #1854): the window's layer registry
+        # and the platform-compositor creation path.
+        window_layers.cpp
         window_recovery.cpp
         # The SVG stack the group paints vector nodes through: document and texture caches plus the
         # GPU path rasterizer (ADR-071), built with the other per-device caches.

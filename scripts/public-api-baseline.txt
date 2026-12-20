@@ -131,6 +131,7 @@ struct include/tessera/app/view_transition_gpu.hpp tessera::ui::animation::ViewT
 alias include/tessera/app/view_transition_gpu.hpp tessera::app::rhi
 
 header include/tessera/app/window.hpp
+class include/tessera/app/window.hpp tessera::app::WindowCompositorLayers
 class include/tessera/app/window.hpp tessera::app::WindowHost
 class include/tessera/app/window.hpp tessera::diagnostics::TraceRecorder
 class include/tessera/app/window.hpp tessera::rendering::rhi::Device
@@ -187,6 +188,10 @@ constant include/tessera/app/window_chrome.hpp tessera::app::kChromeNodeIdBase
 constant include/tessera/app/window_chrome.hpp tessera::app::kChromeThemeValueCode
 constant include/tessera/app/window_chrome.hpp tessera::app::kChromeUnsupportedCode
 constant include/tessera/app/window_chrome.hpp tessera::app::kThemeTokenMissingCode
+
+header include/tessera/app/window_compositor_layers.hpp
+class include/tessera/app/window_compositor_layers.hpp tessera::app::WindowCompositorLayers
+class include/tessera/app/window_compositor_layers.hpp tessera::app::WindowHost
 
 header include/tessera/app/window_device.hpp
 class include/tessera/app/window_device.hpp tessera::app::WindowDevice
@@ -1936,6 +1941,20 @@ enum include/tessera/hal/clipboard.hpp tessera::hal::ClipboardError
 function include/tessera/hal/clipboard.hpp tessera::hal::create_memory_clipboard
 constant include/tessera/hal/clipboard.hpp tessera::hal::kMaxClipboardBytes
 
+header include/tessera/hal/compositor_layer.hpp
+class include/tessera/hal/compositor_layer.hpp tessera::hal::Compositor
+class include/tessera/hal/compositor_layer.hpp tessera::hal::CompositorLayer
+class include/tessera/hal/compositor_layer.hpp tessera::hal::Window
+struct include/tessera/hal/compositor_layer.hpp tessera::hal::CompositorLayerDesc
+struct include/tessera/hal/compositor_layer.hpp tessera::hal::LayerExtent
+struct include/tessera/hal/compositor_layer.hpp tessera::hal::LayerId
+struct include/tessera/hal/compositor_layer.hpp tessera::hal::LayerTransform
+enum include/tessera/hal/compositor_layer.hpp tessera::hal::CompositorError
+enum include/tessera/hal/compositor_layer.hpp tessera::hal::LayerAlphaMode
+enum include/tessera/hal/compositor_layer.hpp tessera::hal::LayerHitTestPolicy
+function include/tessera/hal/compositor_layer.hpp tessera::hal::to_string
+constant include/tessera/hal/compositor_layer.hpp tessera::hal::kLayerZUiTarget
+
 header include/tessera/hal/cursor.hpp
 enum include/tessera/hal/cursor.hpp tessera::hal::CursorShape
 function include/tessera/hal/cursor.hpp tessera::hal::cursor_shape_name
@@ -2034,6 +2053,12 @@ header include/tessera/hal/loop_client.hpp
 class include/tessera/hal/loop_client.hpp tessera::hal::LoopClient
 struct include/tessera/hal/loop_client.hpp tessera::hal::PumpResult
 
+header include/tessera/hal/manual_compositor.hpp
+class include/tessera/hal/manual_compositor.hpp tessera::hal::ManualCompositor
+struct include/tessera/hal/manual_compositor.hpp tessera::hal::LayerCall
+struct include/tessera/hal/manual_compositor.hpp tessera::hal::ManualLayerState
+enum include/tessera/hal/manual_compositor.hpp tessera::hal::LayerCallKind
+
 header include/tessera/hal/manual_platform.hpp
 class include/tessera/hal/manual_platform.hpp tessera::hal::ManualPlatform
 constant include/tessera/hal/manual_platform.hpp tessera::hal::kMaxLoopSources
@@ -2091,6 +2116,7 @@ function include/tessera/hal/os_event.hpp tessera::hal::window_event_type_name
 constant include/tessera/hal/os_event.hpp tessera::hal::kOsEventTypeCount
 
 header include/tessera/hal/platform.hpp
+class include/tessera/hal/platform.hpp tessera::hal::Compositor
 class include/tessera/hal/platform.hpp tessera::hal::Platform
 function include/tessera/hal/platform.hpp tessera::hal::create_platform
 

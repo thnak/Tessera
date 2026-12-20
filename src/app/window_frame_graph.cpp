@@ -401,6 +401,12 @@ bool WindowHost::Impl::poll_layer_hooks() {
             requested = true;
         }
     }
+    // OS-compositor layers use the same rule (ADR-146 section 4, landing 5): only changed content
+    // asks for a frame, and a layer-only change repaints the UI target too because the current
+    // driver has no layer-only frame shape. A settled stack requests nothing.
+    if (layers.registry.wants_frame()) {
+        requested = true;
+    }
     if (requested) {
         host->request_full_repaint();
     }

@@ -5485,3 +5485,10 @@ tessera_add_test_executable(markdown_parser_tests TEST markdown_parser
 tessera_add_test_executable(markdown_binding_tests TEST markdown_binding
     SOURCES markdown_binding_tests.cpp
     LIBS tessera_markdown tessera_scene tessera_paint)
+
+# The window-side OS-layer registry (ADR-146 section 4, landing 5, #1854): layer lifetime, the
+# deterministic present order, the idle rule and lazy device-loss recovery, on the fake compositor.
+tessera_add_test_executable(window_layer_registry_tests TEST window_layer_registry
+    SOURCES window_layer_registry_tests.cpp
+    INCLUDES ${PROJECT_SOURCE_DIR}/src/app
+    LIBS tessera_hal_platform)

@@ -36,6 +36,7 @@
 #include "window_frame_graph.hpp"
 #include "window_impl_constants.hpp"
 #include "window_internal.hpp"
+#include "window_layer_registry.hpp"
 #include "window_notices.hpp"
 #include "window_overlay.hpp"
 #include "window_run_state.hpp"
@@ -314,8 +315,7 @@ struct WindowHost::Impl {
     // --- display-aware anti-aliasing (docs/design/display-aware-rendering.md section 6) ---------
     // Resolves the policy from `metrics` and the renderer inputs and applies it to the text
     // renderer; creation and a metrics change call it. A hinting change releases every atlas page,
-    // so it must run between frames, like set_render_scale(). The sample count is NOT changed here:
-    // a change that would move it takes effect at the next create_presentation.
+    // so it must run between frames; the sample count changes only in create_presentation.
     void apply_aa_policy(const hal::WindowMetrics& metrics);
     // Lands a finished off-thread glyph scale step (issue #993); see window_aa.cpp.
     void tick_text_scale();
@@ -400,6 +400,8 @@ struct WindowHost::Impl {
     detail::ScaledTargets scaled_targets;
     detail::FrameTarget frame_target;     // runtime.frameTarget (ADR-083): see frame_target.hpp
     detail::WindowFrameGraph frame_graph; // ADR-146 landing 3 frame-graph configuration
+    // OS-compositor layers (ADR-146 landing 5, #1854); destroyed before the swapchain and window.
+    detail::WindowLayersState layers;
     // True when the platform window presents a translucent client area (glass-v1.md section 6), so
     // every frame clears to transparent black instead of the app window background.
     bool translucent_presentation = false;
@@ -415,11 +417,9 @@ struct WindowHost::Impl {
     std::unique_ptr<AppHost> host;
     // Last OS reduced-motion value pushed to `host`; a SystemSettingsChanged event re-queries it.
     MotionPreference motion;
-    // The window's one accessibility controller (issue #185/#186). Declared AFTER `window` and
-    // `host` on purpose: members are destroyed in reverse declaration order, so this is destroyed
-    // first - it uninstalls the UIA root and joins the bridge/session while the platform window
-    // (and its native handle) is still valid, and before the AppHost whose style provider its
-    // snapshot source borrows. `~Impl` also stops it explicitly on the same ordering.
+    // The window's one accessibility controller (issue #185/#186). Declared last so it is
+    // destroyed first: it uninstalls the UIA root while the platform window is still valid and
+    // before the AppHost its snapshot source borrows. `~Impl` also stops it explicitly.
     std::unique_ptr<AccessibilityHost> accessibility;
 
     ui::InputPump pump;
