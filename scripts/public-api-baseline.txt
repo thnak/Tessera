@@ -3590,13 +3590,15 @@ header include/tessera/testing/test_app.hpp
 class include/tessera/testing/test_app.hpp tessera::appfw::FakeNet
 class include/tessera/testing/test_app.hpp tessera::appfw::FakeShell
 class include/tessera/testing/test_app.hpp tessera::testing::TestApp
-struct include/tessera/testing/test_app.hpp tessera::testing::AdvanceConfig
-struct include/tessera/testing/test_app.hpp tessera::testing::SettleConfig
-struct include/tessera/testing/test_app.hpp tessera::testing::SettleResult
-enum include/tessera/testing/test_app.hpp tessera::testing::SettleOutcome
 
 header include/tessera/testing/test_app_caps.hpp
 class include/tessera/testing/test_app_caps.hpp tessera::testing::TestAppWithCaps
+
+header include/tessera/testing/test_app_config.hpp
+struct include/tessera/testing/test_app_config.hpp tessera::testing::AdvanceConfig
+struct include/tessera/testing/test_app_config.hpp tessera::testing::SettleConfig
+struct include/tessera/testing/test_app_config.hpp tessera::testing::SettleResult
+enum include/tessera/testing/test_app_config.hpp tessera::testing::SettleOutcome
 
 header include/tessera/time/civil.hpp
 struct include/tessera/time/civil.hpp tessera::time::CivilYmd

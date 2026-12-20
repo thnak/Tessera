@@ -39,6 +39,7 @@
 #include "tessera/testing/behavior_hook.hpp"
 #include "tessera/testing/expect.hpp"
 #include "tessera/testing/fake_window_title.hpp"
+#include "tessera/testing/test_app_config.hpp"
 #include "tessera/ui/automation/scene_snapshot.hpp"
 #include "tessera/ui/behavior/behavior.hpp"
 #include "tessera/ui/behavior/deadline_table.hpp"
@@ -46,6 +47,7 @@
 #include "tessera/ui/input_pump.hpp"
 #include "tessera/ui/scene/behavior_forward.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/node_ids.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
@@ -65,57 +67,6 @@ class FakeShell;
 } // namespace tessera::appfw
 
 namespace tessera::testing {
-
-// How a scripted `advance()` moves time. The frame loop is fixed-step, so a span of simulated time
-// is a whole number of ticks; the two knobs below decide how they are spaced.
-struct AdvanceConfig {
-    // Simulated seconds per tick. 1/60 matches the engine's own event pacing, so a script's timing
-    // is the timing a real app sees.
-    double tick_seconds = 1.0 / 60.0;
-    // Pumps the IO executor (`run_one` + its completion) before each tick. Off for a test that
-    // wants to observe "the work is still in flight"; on for one that wants it to finish.
-    bool pump_io = true;
-};
-
-// What one deterministic step of `settle` / `run_until` covers. The fixed order below is the one
-// the guide's hand-written pump loop copied; putting it in one place is what keeps every test from
-// re-deriving it (and from getting it wrong, where a wrong order shows up as a one-tick lag or a
-// completion that never drains). The field initializers keep it valid with no explicit assignment.
-struct SettleConfig {
-    // Simulated seconds per step. 1/60 matches the engine's own event pacing.
-    double tick_seconds = 1.0 / 60.0;
-    // The I/O budget of one step, both queues of `ManualIoExecutor`.
-    std::size_t io_budget = 16;
-    // The completion-queue drain budget of one step.
-    std::size_t completion_budget = 16;
-    // The upper bound on steps. `settle` returns `BoundReached` at it rather than looping forever,
-    // so a test whose exchange never resolves fails loudly at a named bound instead of hanging.
-    std::size_t max_ticks = 64;
-    // Pumps the IO executor and delivers the attached fakes before each step. Off freezes the
-    // worker half and the fakes - the queued work is the "still in flight" state the test asked to
-    // observe - while the completion queue and the loop keep draining, so a settle ends at the
-    // first step instead of reporting the frozen work as an unsettled exchange.
-    bool pump_io = true;
-};
-
-// Which bound a `settle` hit, and the counts that say what the bound cost.
-enum class SettleOutcome : std::uint8_t {
-    // Nothing was pending (executor, completion queue and timers) on the last step.
-    Settled,
-    // The configured bound was hit first. Never a silent pass: a caller that requires a settled
-    // exchange asserts on the outcome, so a service that never answers is a named failure.
-    BoundReached,
-};
-
-struct SettleResult {
-    SettleOutcome outcome = SettleOutcome::Settled;
-    // Steps run, and the totals each step reported, so a test can bound a claim ("it took one
-    // step") instead of only a pass/fail.
-    std::size_t ticks = 0;
-    std::size_t completions = 0;
-    std::size_t timers_fired = 0;
-    std::size_t io_ran = 0;
-};
 
 // One app under test: the deterministic stack, the scene, and the driving verbs.
 //
@@ -228,6 +179,11 @@ public:
     // fired - so a component using `usePressFeedback` reports `pressed` in a test exactly as in a
     // window. The component must outlive the pumps, as it already must for its scheduler ticket.
     template<typename Component> void mount(Component& component) {
+        // The component builds nodes as `baked uiId + node_id_base_` (issue #295); the app root
+        // already owns its id, so a zero base would give the component a node with the root's id
+        // and the layout input would carry the same id twice (the formatting-context engine
+        // rejects that). A real owner sets the base from the host id; this is the test twin.
+        component.node_id_base_ = root().id() * tessera::ui::kNodeIdBaseStride;
         component.build(root());
         component.mount();
         finish_mount(component);
@@ -239,6 +195,7 @@ public:
     // context must outlive the component.
     template<typename Component>
     void mount(Component& component, const appfw::ServiceContext& context) {
+        component.node_id_base_ = root().id() * tessera::ui::kNodeIdBaseStride;
         component.build(root());
         // The scheduler goes in before the mount, the order a window app uses: a child's update
         // schedules its own children's update only when a scheduler is attached (issue #1249).
