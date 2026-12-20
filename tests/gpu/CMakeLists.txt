@@ -1559,6 +1559,27 @@ if (TESSERA_WAYLAND_FOUND AND TARGET tessera_rhi_vulkan AND TARGET tessera_hal_w
     set_tests_properties(vulkan_swapchain_wayland PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped"
         FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+
+    # The OS-compositor layer producer end to end on Wayland (ADR-146 section 7, #1854): create a
+    # layer on the window's wl_surface, build its swapchain through the producer, acquire, render a
+    # frame into the layer image and present it, then let the layer commit its synchronized
+    # subsurface. Skips where no compositor/Vulkan Wayland surface exists.
+    add_executable(compositor_layer_producer_wayland_tests
+        vulkan/compositor_layer_producer_wayland_tests.cpp)
+    target_include_directories(compositor_layer_producer_wayland_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/include
+        ${TESSERA_WAYLAND_CLIENT_INCLUDE_DIRS})
+    target_link_libraries(compositor_layer_producer_wayland_tests PRIVATE
+        tessera_rhi_vulkan
+        tessera_hal_window
+        tessera_hal_platform
+        ${TESSERA_WAYLAND_CLIENT_LIBRARIES})
+    target_link_directories(compositor_layer_producer_wayland_tests PRIVATE
+        ${TESSERA_WAYLAND_CLIENT_LIBRARY_DIRS})
+    add_test(NAME compositor_layer_producer_wayland
+        COMMAND compositor_layer_producer_wayland_tests)
+    set_tests_properties(compositor_layer_producer_wayland PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped")
 endif()
 
 # App-window driver: windowless capture parity and the hidden-window present smoke. The library is
