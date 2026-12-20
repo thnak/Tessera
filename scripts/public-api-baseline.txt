@@ -3131,6 +3131,14 @@ function include/tessera/rendering/vulkan/storage_probe_pipeline.hpp tessera::re
 header include/tessera/rendering/vulkan/view_transition_pipeline.hpp
 function include/tessera/rendering/vulkan/view_transition_pipeline.hpp tessera::rendering::vulkan::view_transition_pipeline_desc
 
+header include/tessera/rendering/vulkan/viewer3d_pipeline.hpp
+function include/tessera/rendering/vulkan/viewer3d_pipeline.hpp tessera::rendering::vulkan::viewer3d_pbr_pipeline_desc
+function include/tessera/rendering/vulkan/viewer3d_pipeline.hpp tessera::rendering::vulkan::viewer3d_unlit_pipeline_desc
+constant include/tessera/rendering/vulkan/viewer3d_pipeline.hpp tessera::rendering::vulkan::kViewer3dAttribCount
+constant include/tessera/rendering/vulkan/viewer3d_pipeline.hpp tessera::rendering::vulkan::kViewer3dPbrShaderId
+constant include/tessera/rendering/vulkan/viewer3d_pipeline.hpp tessera::rendering::vulkan::kViewer3dPushConstantBytes
+constant include/tessera/rendering/vulkan/viewer3d_pipeline.hpp tessera::rendering::vulkan::kViewer3dUnlitShaderId
+
 header include/tessera/rendering/vulkan/vulkan_device.hpp
 struct include/tessera/rendering/vulkan/vulkan_device.hpp tessera::rendering::vulkan::TextureCreateTimings
 function include/tessera/rendering/vulkan/vulkan_device.hpp tessera::rendering::vulkan::create_vulkan_device
@@ -6846,6 +6854,13 @@ constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kOverscrollRest
 constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kOverscrollStiffness
 constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kPadReleaseSeconds
 
+header include/tessera/ui/scene/scroll_physics.hpp
+struct include/tessera/ui/scene/scroll_physics.hpp tessera::ui::ScrollPhysicsProfile
+enum include/tessera/ui/scene/scroll_physics.hpp tessera::ui::ScrollPlatform
+function include/tessera/ui/scene/scroll_physics.hpp tessera::ui::current_scroll_platform
+function include/tessera/ui/scene/scroll_physics.hpp tessera::ui::resolve_scroll_physics
+function include/tessera/ui/scene/scroll_physics.hpp tessera::ui::scroll_physics_profile
+
 header include/tessera/ui/scene/scroll_registry.hpp
 function include/tessera/ui/scene/scroll_registry.hpp tessera::ui::scroll_registry::collect_under
 function include/tessera/ui/scene/scroll_registry.hpp tessera::ui::scroll_registry::forget
@@ -7828,6 +7843,18 @@ struct include/tessera/ui/viewer3d/model.hpp tessera::ui::viewer3d::Vertex
 enum include/tessera/ui/viewer3d/model.hpp tessera::ui::viewer3d::AlphaMode
 constant include/tessera/ui/viewer3d/model.hpp tessera::ui::viewer3d::kNoMaterial
 constant include/tessera/ui/viewer3d/model.hpp tessera::ui::viewer3d::kNoTexture
+
+header include/tessera/ui/viewer3d/viewer_renderer.hpp
+class include/tessera/ui/viewer3d/viewer_renderer.hpp tessera::ui::viewer3d::ViewerRenderer
+class include/tessera/ui/viewer3d/viewer_renderer.hpp tessera::ui::viewer3d::ViewerUpload
+struct include/tessera/ui/viewer3d/viewer_renderer.hpp tessera::ui::viewer3d::ViewerDrawBatch
+struct include/tessera/ui/viewer3d/viewer_renderer.hpp tessera::ui::viewer3d::ViewerMaterialRecord
+enum include/tessera/ui/viewer3d/viewer_renderer.hpp tessera::ui::viewer3d::ViewerUploadError
+alias include/tessera/ui/viewer3d/viewer_renderer.hpp tessera::ui::viewer3d::rhi
+function include/tessera/ui/viewer3d/viewer_renderer.hpp tessera::ui::viewer3d::to_string
+function include/tessera/ui/viewer3d/viewer_renderer.hpp tessera::ui::viewer3d::viewer_program_desc
+constant include/tessera/ui/viewer3d/viewer_renderer.hpp tessera::ui::viewer3d::kMaxViewerMaterials
+constant include/tessera/ui/viewer3d/viewer_renderer.hpp tessera::ui::viewer3d::kMaxViewerTextures
 
 header include/tessera/ui/virtual/collection_semantics.hpp
 class include/tessera/ui/virtual/collection_semantics.hpp tessera::ui::virtualization::CollectionSemantics
