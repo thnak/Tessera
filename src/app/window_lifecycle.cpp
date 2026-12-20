@@ -269,32 +269,6 @@ void WindowHost::Impl::apply_present_cap(double now_seconds) {
     stats.present_interval_seconds = pacer->interval_seconds();
 }
 
-void WindowHost::Impl::pump_input() {
-    // Display topology at this iteration's tick boundary (docs/specs/os-events-v1.md section 3): a
-    // `DisplayAdded`/`DisplayRemoved`/`DisplayChanged` event from the drain above only marks the
-    // list stale; it is re-read here, once per tick, never inside the platform callback. Both
-    // driver paths call this immediately after their event drain, so the boundary is the same.
-    (void)sync_display_topology();
-    stats.input_events += static_cast<std::uint32_t>(pump.pump(root, *loop).consumed);
-    // Time-driven gesture recognizers (a held long press) advance on the same steady clock the
-    // platform input timestamps use, so a stationary hold fires without further input (#1328).
-    pump.tick(hal::steady_now_seconds());
-    notices.flush();   // `useWindowEvent` handlers run after the input, before the frame hook
-    call_frame_hook(); // #1225: before the dirty check, so its commit is part of this frame
-    if (subtree_dirty(root)) {
-        loop->mark_render_dirty();
-        // Input changes focus, hover, selection and text values: the semantics snapshot is stale
-        // whenever a dispatched event dirtied the scene.
-        if (accessibility != nullptr) {
-            accessibility->mark_dirty();
-        }
-    }
-    // Pointer shape right after dispatch (issue #191): hover was just updated, so the cursor
-    // request and the `:hover` style can never disagree; a static hover makes no platform call.
-    sync_cursor();
-    sync_text_input_rect();
-}
-
 // The app half of the CSS cursor seam (docs/specs/window-chrome-v1.md section 8.5, issue #191): the
 // deepest hovered node's resolved cursor kind is mapped onto the HAL's shape and requested from the
 // platform. `cursor` is inherited, so the node value already carries the ancestor resolution.
@@ -345,6 +319,10 @@ void WindowHost::Impl::update_pause_state() {
     // Resume: the damage/redraw state describes the pre-pause scene, and a paused window may have
     // missed a platform invalidation (a compositor discard, a display or DPI switch). A full-target
     // repaint is the only safe first frame; the request also wakes the on-demand loop.
+    // Re-activation may follow an asset trim; warm them on the group's I/O lanes (#1859).
+    if (group != nullptr) {
+        detail::prefetch_on_resume(*group);
+    }
     host->request_full_repaint();
 }
 
@@ -411,13 +389,13 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
         return false;
     }
 
-    // Caret tick, between the pause guard and the frame decision: an inactive blink is skipped
-    // entirely and a flip marks the frame dirty (single-iteration twin of the call in run()).
+    // Caret tick before the frame decision; an inactive blink is skipped, a flip marks it dirty.
     tick_caret();
     tick_text_scale();
-    // Behavior versions of the same prompt wake (#1890): a deadline due now ticks the behaviors
-    // and marks the loop dirty so the render decision below sees the output change.
+    // Behavior versions of the same prompt wake (#1890): a due deadline ticks and marks it dirty.
     const bool behavior_ticked = service_behavior_deadline(caret_now_seconds());
+    // A hook's wants_frame request paints this iteration; mere registration never does (#1850).
+    const bool layer_requested = poll_layer_hooks();
 
     if (stats.frames == 0 || subtree_dirty(root)) {
         // Startup is a frame cause, exactly like run(): the scene has no dirty flags until the
@@ -427,7 +405,7 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
 
     const bool view_transition_due = view_transition != nullptr && view_transition->due();
     if (tick.device_blocked || tick.device_failed || tick.device_recovered ||
-        (!tick.should_render && !view_transition_due)) {
+        (!tick.should_render && !layer_requested && !view_transition_due)) {
         // Nothing to paint (run() owns recovery); a settled scene gets run()'s idle pool trim.
         trim_idle_offscreen(hal::steady_now_seconds());
         return false;

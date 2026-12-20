@@ -3579,6 +3579,14 @@ tessera_add_test_executable(scroll_pan_tests TEST scroll_pan
     SOURCES scroll_pan_tests.cpp
     LIBS tessera_input_pump)
 
+tessera_add_test_executable(scroll_zoom_tests TEST scroll_zoom
+    SOURCES scroll_zoom_tests.cpp
+    LIBS tessera_input_pump)
+
+tessera_add_test_executable(scroll_zoom_double_tap_tests TEST scroll_zoom_double_tap
+    SOURCES scroll_zoom_double_tap_tests.cpp
+    LIBS tessera_input_pump)
+
 tessera_add_test_executable(touch_action_tests TEST touch_action
     SOURCES touch_action_tests.cpp
     LIBS tessera_input_pump tessera_style_apply tessera_style_properties)
@@ -3742,6 +3750,13 @@ tessera_add_test_executable(metal_shader_registry_tests TEST metal_shader_regist
 
 tessera_add_test_executable(io_executor_tests TEST io_executor
     SOURCES io_executor_tests.cpp
+    LIBS tessera_runtime)
+
+# Prefetch on reactivation (#1859, ADR-147 decision 4): bounded single-flight worker prefetch,
+# coalescing, executor/registration bounds, cancellation and the platform page hint, all through
+# ManualIoExecutor with an injected prefetch arm.
+tessera_add_test_executable(reactivation_prefetch_tests TEST reactivation_prefetch
+    SOURCES reactivation_prefetch_tests.cpp
     LIBS tessera_runtime)
 
 # Each subsystem below keeps its test registration in its own folder so two slices never edit this

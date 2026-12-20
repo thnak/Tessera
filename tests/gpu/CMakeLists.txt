@@ -1758,6 +1758,21 @@ if (TARGET tessera_app_window)
     set_tests_properties(app_window_multi_loop PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped")
 
+    # Issue #1852: an app-owned event loop drives Tessera instead of run(). `run_once`/`pump` is
+    # one bounded iteration, `next_wait_seconds` is the deadline the host loop sleeps for, and
+    # `wake_handle` is the OS handle its wait set adds. The acceptance is asserted on a real
+    # presenting window (a settled host presents nothing, a due timer and a posted completion run
+    # on the next iteration, and the behavior deadline is exact under the injected ManualClock);
+    # a lane with no presentation surface prints `skipped`, turned into a skip below.
+    add_executable(app_window_pump_tests
+        app_window_pump_tests.cpp)
+    target_compile_definitions(app_window_pump_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_pump_tests PRIVATE tessera_app_window)
+    add_test(NAME app_window_pump COMMAND app_window_pump_tests)
+    set_tests_properties(app_window_pump PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped")
+
     # Issue #181: a tray app runs with no visible window and zero presents, and shows a window on
     # activation. The acceptance is asserted on the real GPU because "zero presents" is a claim about
     # the present path: a lane with no presentation surface prints `skipped`, which the property
@@ -1905,6 +1920,21 @@ if (TARGET tessera_app_window)
     add_test(NAME app_window_view_transition COMMAND app_window_view_transition_tests)
     set_tests_properties(app_window_view_transition PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped")
+
+    # The app-facing underlay/overlay hooks on the real window path (ADR-146 landing 4, issue
+    # #1850): a red underlay clear and a white overlay quad around the UI prove the
+    # underlay -> UI -> overlay readback order, a non-requesting hook presents nothing, and
+    # unregistering restores the plain frame byte-for-byte. Skips without a presentation surface or
+    # the validation layer.
+    add_executable(app_window_frame_layers_tests
+        app_window_frame_layers_tests.cpp)
+    target_compile_definitions(app_window_frame_layers_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_frame_layers_tests PRIVATE tessera_app_window)
+    add_test(NAME app_window_frame_layers COMMAND app_window_frame_layers_tests)
+    set_tests_properties(app_window_frame_layers PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped")
+
     # ADR-083 measurement gate on the window path (follow-up 8): GPU and CPU frame time per scene and
     # frameTarget mode. A tool, not a test.
     add_executable(app_window_frame_target_measure
@@ -2145,3 +2175,11 @@ tessera_add_test_executable(frame_graph_execute_tests TEST frame_graph_execute
 tessera_add_test_executable(frame_graph_grouping_tests TEST frame_graph_grouping
     SOURCES frame_graph/frame_graph_grouping_tests.cpp
     LIBS tessera_frame_graph tessera_rhi_null)
+
+# The window frame's underlay/overlay graph passes (ADR-146 landing 4, issue #1850) on the null
+# backend: pass order, declared target states, derived transitions, recording order, and the
+# cleared-hook byte-for-byte return to the plain configuration. Runs everywhere.
+tessera_add_test_executable(app_window_frame_layers_null_tests TEST app_window_frame_layers_null
+    SOURCES app_window_frame_layers_null_tests.cpp
+    INCLUDES ${PROJECT_SOURCE_DIR}/src/app
+    LIBS tessera_frame_layers tessera_frame_graph tessera_rhi_null)

@@ -16,8 +16,8 @@ namespace rhi = tessera::rendering::rhi;
 
 namespace {
 
-constexpr fg::FrameGraphLimits kFrameGraphLimits{kFrameGraphMaxResources,  4, 16, 4, 16,
-                                                 kFrameGraphMaxTransitions};
+constexpr fg::FrameGraphLimits kFrameGraphLimits{
+    kFrameGraphMaxResources, kFrameGraphMaxPasses, 16, 4, 16, kFrameGraphMaxTransitions};
 
 fg::ResourceDesc imported_resource(fg::ResourceKind kind, rhi::Extent2D extent,
                                    rhi::TextureFormat format, std::uint32_t sample_count,
@@ -200,6 +200,20 @@ bool WindowHost::Impl::prepare_frame_graph(std::size_t frame_slot, const rhi::Ex
     if (!paint_resource) {
         return false;
     }
+    // The underlay hooks (ADR-146 landing 4, issue #1850) write the same frame-target resource as
+    // the paint pass, so the compiler's write/write and write/read edges place them strictly before
+    // and after the paint pass. An inactive hook declares no pass, leaving the plain configuration.
+    state.underlay_pass.hook = underlay_hook.active() ? &underlay_hook : nullptr;
+    state.overlay_pass.hook = overlay_hook.active() ? &overlay_hook : nullptr;
+    state.underlay_pass.device = device;
+    state.overlay_pass.device = device;
+    state.underlay_pass.presented = presented;
+    state.overlay_pass.presented = presented;
+    state.underlay_pass.clear_color = state.clear_color;
+    state.overlay_pass.clear_color = state.clear_color;
+    if (!detail::add_frame_layer_pass(builder, state.underlay_pass, "underlay", *paint_resource)) {
+        return false;
+    }
     const fg::ResourceAccess paint_write[]{
         fg::ResourceAccess{*paint_resource, fg::ResourceState::ColorAttachment}};
     fg::PassDesc paint_pass;
@@ -211,6 +225,9 @@ bool WindowHost::Impl::prepare_frame_graph(std::size_t frame_slot, const rhi::Ex
     paint_pass.record = &frame_graph_paint_entry;
     paint_pass.user = &state;
     if (!builder.add_pass(paint_pass)) {
+        return false;
+    }
+    if (!detail::add_frame_layer_pass(builder, state.overlay_pass, "overlay", *paint_resource)) {
         return false;
     }
     if (has_compose) {
@@ -244,9 +261,19 @@ bool WindowHost::Impl::prepare_frame_graph(std::size_t frame_slot, const rhi::Ex
     compile_desc.key.format = state.format;
     compile_desc.key.sample_count =
         state.paint_target != nullptr ? state.paint_target->sample_count() : 1U;
-    compile_desc.key.configuration = (state.offscreen ? 1U : 0U) | (state.msaa ? 2U : 0U) |
-                                     (state.scaled ? 4U : 0U) | (state.composite ? 8U : 0U) |
-                                     (state.view_transition_compose ? 16U : 0U);
+    compile_desc.key.configuration =
+        (state.offscreen ? 1U : 0U) | (state.msaa ? 2U : 0U) | (state.scaled ? 4U : 0U) |
+        (state.composite ? 8U : 0U) | (state.view_transition_compose ? 16U : 0U) |
+        (state.underlay_pass.hook != nullptr ? 32U : 0U) |
+        (state.overlay_pass.hook != nullptr ? 64U : 0U) |
+        (state.underlay_pass.hook != nullptr &&
+                 state.underlay_pass.hook->usage == FrameLayerUsage::TransferWrite
+             ? 128U
+             : 0U) |
+        (state.overlay_pass.hook != nullptr &&
+                 state.overlay_pass.hook->usage == FrameLayerUsage::TransferWrite
+             ? 256U
+             : 0U);
     return graph.compile(compile_desc);
 }
 
@@ -266,6 +293,36 @@ std::optional<CapturedFrame> WindowHost::capture_frame_target() {
     frame.height = target->extent().height;
     frame.rgba = std::move(*pixels);
     return frame;
+}
+
+// --- underlay/overlay hook registration (ADR-146 landing 4, issue #1850) -----------------------
+// The window-side half of the hooks: registration and the per-iteration `wants_frame` poll. The
+// graph pass declaration and its record trampoline live in frame_layer_pass.cpp, shared with the
+// null-backend test without a window.
+
+void WindowHost::set_underlay_hook(FrameLayerHook hook) {
+    impl_->underlay_hook = hook;
+}
+
+void WindowHost::set_overlay_hook(FrameLayerHook hook) {
+    impl_->overlay_hook = hook;
+}
+
+bool WindowHost::Impl::poll_layer_hooks() {
+    // Polled before the frame decision. A request becomes a full repaint because a raw RHI hook
+    // declares no damage regions: repainting a subset could leave its changed pixels stale, and a
+    // full plan is always correct. Mere registration is not a request, so a settled scene with a
+    // non-requesting hook keeps its idle park and presents nothing.
+    bool requested = false;
+    for (const FrameLayerHook* hook : {&underlay_hook, &overlay_hook}) {
+        if (hook->active() && hook->wants_frame != nullptr && hook->wants_frame(hook->user)) {
+            requested = true;
+        }
+    }
+    if (requested) {
+        host->request_full_repaint();
+    }
+    return requested;
 }
 
 } // namespace tessera::app

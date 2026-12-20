@@ -102,4 +102,47 @@ bool check_snapshot(const SnapshotOptions& options, const std::string& file, std
     return check_text_file(options.directory + "/" + file + ".txt", options.update, text, problems);
 }
 
+namespace {
+
+// Removes "\ncase <name> ..." blocks (through the line before the next case) from the committed
+// text, so a group snapshot can be compared as the subset the caller rendered.
+std::string without_cases(std::string text, const std::vector<std::string>& names) {
+    for (const std::string& name : names) {
+        const std::string marker = "\ncase " + name + " ";
+        const std::size_t start = text.find(marker);
+        if (start == std::string::npos) {
+            continue;
+        }
+        std::size_t end = text.find("\ncase ", start + marker.size());
+        if (end == std::string::npos) {
+            end = text.size();
+        }
+        text.erase(start, end - start);
+    }
+    return text;
+}
+
+} // namespace
+
+bool check_snapshot_without_cases(const SnapshotOptions& options, const std::string& file,
+                                  std::string_view text, const std::vector<std::string>& cases,
+                                  std::vector<std::string>& problems) {
+    const std::string path = options.directory + "/" + file + ".txt";
+    std::string committed;
+    if (!read_text_file(path, committed)) {
+        problems.push_back(path +
+                           ": missing; run layout_parity_tests --update and commit the file");
+        return false;
+    }
+    const std::string expected =
+        without_cases(without_carriage_returns(std::move(committed)), cases);
+    const std::string actual(text);
+    if (expected == actual) {
+        return true;
+    }
+    problems.push_back(path +
+                       ": differs from the committed snapshot:" + differences(expected, actual));
+    return false;
+}
+
 } // namespace tessera::layout_parity

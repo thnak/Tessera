@@ -28,6 +28,7 @@
 //   slot 5  `NodeScrollFx`   scrollbar look and the state of a moving scroller
 //   slot 5  `NodeClip`       `clip-path` shape for hit testing (issue #615)
 //   slot 6  `NodePresence`   exiting/out-of-flow/wait-hidden state (ADR-139)
+//   slot 7  `NodeZoom`       built-in pinch-zoom scale and limits (issue #1861)
 //
 // Slots 1-4 exist only after the first write that is not the default; the identity slot's mask
 // says which, and they are stored in that order with no gaps, so a node with only a transform is
@@ -117,6 +118,9 @@ template<> struct NodeParts::SlotIndex<NodeClip> {
 template<> struct NodeParts::SlotIndex<NodePresence> {
     static constexpr unsigned value = 6;
 };
+template<> struct NodeParts::SlotIndex<NodeZoom> {
+    static constexpr unsigned value = 7;
+};
 
 static_assert(sizeof(NodeParts) <= NodeParts::kSlotBytes, "the first slot is the identity line");
 static_assert(sizeof(NodePlacement) <= NodeParts::kSlotBytes &&
@@ -124,7 +128,8 @@ static_assert(sizeof(NodePlacement) <= NodeParts::kSlotBytes &&
                   sizeof(NodeMetadata) <= NodeParts::kSlotBytes &&
                   sizeof(NodeScrollFx) <= NodeParts::kSlotBytes &&
                   sizeof(NodeClip) <= NodeParts::kSlotBytes &&
-                  sizeof(NodePresence) <= NodeParts::kSlotBytes,
+                  sizeof(NodePresence) <= NodeParts::kSlotBytes &&
+                  sizeof(NodeZoom) <= NodeParts::kSlotBytes,
               "every slot fits one cache line");
 
 TESSERA_CACHE_LINE_GROUP(NodePlacement);

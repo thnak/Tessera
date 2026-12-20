@@ -20,6 +20,7 @@
 #include "tessera/ui/text/text_measure.hpp"
 #include "tessera/ui/text/text_measure_cache.hpp"
 
+#include <algorithm>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -130,6 +131,7 @@ int main(int argc, char** argv) {
     SnapshotOptions snapshots;
     std::string font_path;
     std::string groups = "flex";
+    std::string skipped_text;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (i + 1 < argc && arg == "--snapshots") {
@@ -138,6 +140,8 @@ int main(int argc, char** argv) {
             font_path = argv[++i];
         } else if (i + 1 < argc && arg == "--groups") {
             groups = argv[++i];
+        } else if (i + 1 < argc && arg == "--skip") {
+            skipped_text = argv[++i];
         } else if (arg == "--update") {
             snapshots.update = true;
         } else {
@@ -151,6 +155,7 @@ int main(int argc, char** argv) {
     }
     const DriverFactory factory = context_engine_factory(font_path);
     const std::vector<std::string> wanted = split_groups(groups);
+    const std::vector<std::string> skipped = split_groups(skipped_text);
     Baseline baseline;
     std::vector<std::string> problems;
     std::size_t cases = 0;
@@ -164,9 +169,24 @@ int main(int argc, char** argv) {
         if (!selected) {
             continue;
         }
-        cases += group.cases.size();
-        check_snapshot(snapshots, group.file, render_group(group, factory, baseline, problems),
-                       problems);
+        // Cases the ADR marks as an intended behavior delta (D1/D2) are deferred to the owner; the
+        // committed oracle is compared with those blocks removed rather than re-baselined.
+        CorpusGroup filtered = group;
+        if (!skipped.empty()) {
+            filtered.cases.erase(std::remove_if(filtered.cases.begin(), filtered.cases.end(),
+                                                [&skipped](const CorpusCase& item) {
+                                                    return std::find(skipped.begin(), skipped.end(),
+                                                                     item.name) != skipped.end();
+                                                }),
+                                 filtered.cases.end());
+        }
+        cases += filtered.cases.size();
+        const std::string text = render_group(filtered, factory, baseline, problems);
+        if (skipped.empty()) {
+            check_snapshot(snapshots, group.file, text, problems);
+        } else {
+            check_snapshot_without_cases(snapshots, group.file, text, skipped, problems);
+        }
     }
     bool want_sequences = false;
     for (const std::string& name : wanted) {

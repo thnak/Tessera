@@ -215,6 +215,19 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     frame_state.commands = commands.get();
     frame_state.partial = !frame_state.view_transition_compose && frame_state.composite &&
                           candidate && frame_target.content_valid();
+    // The underlay/overlay passes (ADR-146 landing 4, issue #1850) draw into the same target the UI
+    // pass paints into and see the same damage: a partial frame hands them the device-pixel regions
+    // it replays, so a layer clears or redraws only those (an empty span means the whole target).
+    const std::span<const rhi::Scissor> layer_damage =
+        frame_state.partial ? std::span<const rhi::Scissor>{frame_target.device_plan().scissors}
+                            : std::span<const rhi::Scissor>{};
+    for (detail::FrameLayerPassState* layer :
+         {&frame_state.underlay_pass, &frame_state.overlay_pass}) {
+        layer->target = frame_state.paint_target;
+        layer->presented = presented;
+        layer->partial = frame_state.partial;
+        layer->damage = layer_damage;
+    }
     frame_state.record_mark_s = record_mark_s;
     frame_state.record_accum_ms = record_accum_ms;
     frame_state.record_pre = &record_pre;

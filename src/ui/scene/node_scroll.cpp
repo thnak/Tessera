@@ -71,11 +71,12 @@ void NodeScroll::reclamp_insets(float box_width, float box_height) {
 }
 
 bool NodeScroll::set_scroll_offset(float x, float y, float box_width, float box_height,
-                                   bool scrollable_x, bool scrollable_y) {
+                                   bool scrollable_x, bool scrollable_y, float content_scale) {
     const float viewport_x = std::max(0.0f, box_width - scrollport_left_ - scrollport_right_);
     const float viewport_y = std::max(0.0f, box_height - scrollport_top_ - scrollport_bottom_);
-    const float max_x = scrollable_x ? std::max(0.0f, content_width_ - viewport_x) : 0.0f;
-    const float max_y = scrollable_y ? std::max(0.0f, content_height_ - viewport_y) : 0.0f;
+    const float scale = std::isfinite(content_scale) && content_scale > 0.0f ? content_scale : 1.0f;
+    const float max_x = scrollable_x ? std::max(0.0f, content_width_ * scale - viewport_x) : 0.0f;
+    const float max_y = scrollable_y ? std::max(0.0f, content_height_ * scale - viewport_y) : 0.0f;
     const float next_x = std::clamp(std::isfinite(x) ? x : 0.0f, 0.0f, max_x);
     const float next_y = std::clamp(std::isfinite(y) ? y : 0.0f, 0.0f, max_y);
     if (next_x == scroll_x_ && next_y == scroll_y_) {
@@ -172,7 +173,7 @@ bool NodeScrollApi::set_scroll_offset(float x, float y) {
     // to 0 and nothing is stored.
     if (!self.write_slot<NodeScroll>([&](NodeScroll& scroll) {
             return scroll.set_scroll_offset(x, y, self.bounds_.width, self.bounds_.height,
-                                            scrollable_x(), scrollable_y());
+                                            scrollable_x(), scrollable_y(), zoom());
         })) {
         return false;
     }
@@ -207,6 +208,71 @@ void NodeScrollApi::set_overflow_anchor(OverflowAnchor anchor) {
     self.slot<NodeScroll>().set_anchoring_disabled(disabled);
 }
 
+void NodeScrollApi::set_zoomable(bool zoomable) {
+    Node& self = node();
+    if (!self.write_slot<NodeZoom>([&](NodeZoom& zoom) { return zoom.set_zoomable(zoomable); })) {
+        return;
+    }
+    // Zoomed content pans in both directions: the pinch focal point can be anywhere, so a
+    // zoomable container is a two-axis scroll container even when its `axis` prop names one axis.
+    // The axis setters re-clamp the offset themselves.
+    if (zoomable) {
+        set_scrollable_x(true);
+        set_scrollable_y(true);
+    }
+    self.mark_dirty(Dirty::Paint | Dirty::Render);
+    // Disabling resets the scale to 1, which changes the effective content size and offset range.
+    set_scroll_offset(self.peek<NodeScroll>().scroll_x(), self.peek<NodeScroll>().scroll_y());
+}
+
+void NodeScrollApi::set_zoom_limits(float min_zoom, float max_zoom) {
+    Node& self = node();
+    if (!self.write_slot<NodeZoom>(
+            [&](NodeZoom& zoom) { return zoom.set_limits(min_zoom, max_zoom); })) {
+        return;
+    }
+    // The stored scale may have been clamped into the new range; the content size (and therefore
+    // the offset range) changed with it.
+    self.mark_dirty(Dirty::Paint | Dirty::Render);
+    set_scroll_offset(self.peek<NodeScroll>().scroll_x(), self.peek<NodeScroll>().scroll_y());
+}
+
+bool NodeScrollApi::set_zoom(float zoom) {
+    Node& self = node();
+    if (!self.write_slot<NodeZoom>([&](NodeZoom& slot) { return slot.set_zoom(zoom); })) {
+        return false;
+    }
+    self.mark_dirty(Dirty::Paint | Dirty::Render);
+    // Scaling changes the effective content size; keep the stored offset inside its range. A
+    // focal-point zoom overwrites the offset immediately afterwards.
+    set_scroll_offset(self.peek<NodeScroll>().scroll_x(), self.peek<NodeScroll>().scroll_y());
+    return true;
+}
+
+ScrollZoomAnimation NodeScrollApi::scroll_zoom_animation() const {
+    return node().peek<NodeZoom>().animation();
+}
+
+bool NodeScrollApi::set_scroll_zoom_animation(const ScrollZoomAnimation& animation) {
+    Node& self = node();
+    const bool was_active = self.peek<NodeZoom>().animation().active();
+    if (!self.write_slot<NodeZoom>([&](NodeZoom& zoom) { return zoom.set_animation(animation); })) {
+        return false;
+    }
+    // Only the transition to an active animation starts a frame walk: every step rewrites the
+    // struct with a new `elapsed`, and re-raising the epoch there would defeat the parked-scroll
+    // fast path one frame later.
+    if (!was_active && animation.active()) {
+        scroll_registry::note(self);
+        g_scroll_activity_epoch.fetch_add(1, std::memory_order_relaxed);
+    }
+    return true;
+}
+
+void NodeScrollApi::clear_scroll_zoom_animation() {
+    (void)set_scroll_zoom_animation(ScrollZoomAnimation{});
+}
+
 void NodeScrollApi::set_scroll_animation_target(float x, float y, float time_constant,
                                                 float budget) {
     Node& self = node();
@@ -218,8 +284,13 @@ void NodeScrollApi::set_scroll_animation_target(float x, float y, float time_con
 
 rhi::Mat3 NodeScrollApi::content_transform() const {
     const Node& self = node();
+    const rhi::Mat3 content =
+        rhi::Mat3::translation(-self.scroll_x_offset(), -self.scroll_y_offset());
+    const float zoom = self.scroll_zoom_factor();
+    // Content point p paints at `p * zoom - scroll`: the scale is about the container's content
+    // origin, so the scrollport inset and the container's own box are not part of the transform.
     return self.world_transform() *
-           rhi::Mat3::translation(-self.scroll_x_offset(), -self.scroll_y_offset());
+           (zoom == 1.0f ? content : content * rhi::Mat3::scale(zoom, zoom));
 }
 
 void NodeScrollApi::set_scrollbar_state(float alpha, float hold, bool held) {

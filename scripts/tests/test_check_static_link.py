@@ -66,6 +66,19 @@ class StaticLinkGateTests(unittest.TestCase):
         self.assertIn("libpng16.so.16", result.stdout)
         self.assertIn("not in the linux allowlist", result.stdout)
 
+    def test_network_stack_fails_without_the_flag(self) -> None:
+        # The system libcurl closure is only allowed for a binary that links tessera_appfw_net; a
+        # shipped artifact that picks it up by accident must still fail.
+        result = self.check_output("linux", "ldd_network.txt")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("libcurl.so.4", result.stdout)
+        self.assertIn("not in the linux allowlist", result.stdout)
+
+    def test_network_stack_passes_with_allow_network(self) -> None:
+        result = self.check_output("linux", "ldd_network.txt", "--allow-network")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("PASS", result.stdout)
+
     def test_unresolved_dependency_fails(self) -> None:
         result = self.check_output("linux", "ldd_not_found.txt")
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)

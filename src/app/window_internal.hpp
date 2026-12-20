@@ -43,9 +43,19 @@
 #include <utility>
 #include <vector>
 
+namespace tessera::app {
+class WindowDevice;
+} // namespace tessera::app
+
 namespace tessera::app::detail {
 
 namespace rhi = tessera::rendering::rhi;
+
+// Prefetch on reactivation (#1859, ADR-147 decision 4): warms the group's hot embedded asset
+// ranges (the image bundle's static blob and the text stack's font buffers) on its background I/O
+// lanes. Defined in window_prefetch.cpp so the resume path needs neither stack's definition;
+// bounded, single-flight, and it never wakes a frame (ADR-019).
+void prefetch_on_resume(WindowDevice& group) noexcept;
 
 // A snapshot with no pixel to render into (see viewport_has_area).
 [[nodiscard]] inline bool has_zero_area(const hal::WindowMetrics& metrics) noexcept {

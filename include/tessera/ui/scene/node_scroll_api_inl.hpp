@@ -60,6 +60,18 @@ inline OverflowAnchor NodeScrollApi::overflow_anchor() const {
     return node().peek<NodeScroll>().anchoring_disabled() ? OverflowAnchor::None
                                                           : OverflowAnchor::Auto;
 }
+inline bool NodeScrollApi::zoomable() const {
+    return node().peek<NodeZoom>().zoomable();
+}
+inline float NodeScrollApi::zoom() const {
+    return node().scroll_zoom_factor();
+}
+inline float NodeScrollApi::min_zoom() const {
+    return node().peek<NodeZoom>().min_zoom();
+}
+inline float NodeScrollApi::max_zoom() const {
+    return node().peek<NodeZoom>().max_zoom();
+}
 inline bool NodeScrollApi::scroll_animation_active() const {
     return node().hints_.scroll_animation_active();
 }

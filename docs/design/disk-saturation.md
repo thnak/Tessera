@@ -1,6 +1,6 @@
 # Responsiveness under disk saturation
 
-Status: the I/O-lane, bounded-shutdown, cancellable-file-I/O, UI-thread-watchdog and off-thread image-decode slices of [#1859](https://github.com/thnak/Tessera/issues/1859) are implemented; the remaining parts of the decision are listed in section 5. Normative record: [ADR-147](../../decisions/ADR-147-disk-saturation-io-lanes-and-bounded-shutdown.md), which amends [ADR-021](../../decisions/ADR-021-async-runtime.md) ("never block the UI thread"). Related: [`async.md`](async.md), [`storage-module.md`](storage-module.md), [`services/storage.md`](services/storage.md).
+Status: the I/O-lane, bounded-shutdown, cancellable-file-I/O, UI-thread-watchdog, off-thread image-decode and prefetch-on-reactivation slices of [#1859](https://github.com/thnak/Tessera/issues/1859) are implemented; the remaining parts of the decision are listed in section 5. Normative record: [ADR-147](../../decisions/ADR-147-disk-saturation-io-lanes-and-bounded-shutdown.md), which amends [ADR-021](../../decisions/ADR-021-async-runtime.md) ("never block the UI thread"). Related: [`async.md`](async.md), [`storage-module.md`](storage-module.md), [`services/storage.md`](services/storage.md).
 
 ## 1. Problem
 
@@ -95,6 +95,35 @@ sink and the decode cache:
   completion's wake calls `RuntimeLoop::request_frame()`, so a render-on-demand host paints while
   idle. The windowless frame capture and a build without the executor keep the synchronous decode.
 
+## 3.3 Prefetch on reactivation (implemented)
+
+A window that resumes after an occlusion or minimize may find the OS has paged out the embedded
+assets it is built from, so the first post-resume frames pay those faults one at a time. The resume
+edge now warms them on a worker instead:
+
+- `runtime::prefetch_pages` ([`page_prefetch.hpp`](../../include/tessera/runtime/page_prefetch.hpp))
+  is the platform hint: `madvise(MADV_WILLNEED)` on POSIX and `PrefetchVirtualMemory` on Windows.
+  It rounds the range **inward** (only pages fully contained in it), so it never asks the kernel to
+  touch a page outside the caller's mapping; an empty, sub-page, overflowing, unsupported or
+  refused range answers false. It returns without waiting for the pages.
+- `runtime::ReactivationPrefetcher`
+  ([`reactivation_prefetch.hpp`](../../include/tessera/runtime/reactivation_prefetch.hpp)) bounds
+  the caller: at most 16 registered ranges / 128 MiB (a duplicate or over-bound range is refused,
+  not truncated), and at most one job queued or running. A `request()` while one is in flight is
+  coalesced and counted, never queued behind it. The job runs on `IoLane::Background`; the
+  executor's own bound can still refuse the post (`rejected`).
+- Teardown cancels through a `CancellationToken`: a queued job checks it before the first range and
+  a running job checks it between ranges, and a completion that arrives after the prefetcher is
+  destroyed locks a `weak_ptr` and touches nothing. The registered ranges are borrowed, so their
+  owners cancel before releasing them: `TextStack`'s pool joins before its font buffers die, and
+  `ImageStack`'s prefetcher is declared after the pool it posts to.
+- Wiring: `detail::prefetch_on_resume()`
+  ([`window_prefetch.cpp`](../../src/app/window_prefetch.cpp)) asks the image stack to warm the
+  embedded image bundle's static blob and the text stack to warm its font buffers.
+  `WindowHost::Impl` calls it on the pause -> resume edge, next to the full-repaint request. A
+  prefetch changes no pixel, so it deliberately never wakes a frame (ADR-019): a resumed but static
+  scene still presents nothing.
+
 ## 4. Test map
 
 | Test | Proves |
@@ -107,6 +136,7 @@ sink and the decode cache:
 | `ui_thread_watchdog_tests` | `ManualClock` ticks: one stalled tick emits exactly one report with the page-fault delta (770), major delta, stack frames and beat; healthy ticks and a continued slow tick stay silent; a healthy tick closes the episode; `TickScope` closes the heartbeat; a nested `TickScope` neither double-counts nor restarts the sample; a configured 0.25 s threshold splits healthy from stalled; invalid counters still report without claiming a delta; `capture_stack=false` skips capture; an invalid threshold falls back; the warning, `app.ui_thread.*` metrics and `ui_thread_stall` trace marker are emitted |
 | `app_window_watchdog` | the 0.5 s default on both option structs, a device option reaching the group watchdog, and each direct group pump counting exactly one heartbeat |
 | `async_image_decode_tests` | `ManualIoExecutor`: a cache miss is queued and returns `pending` with nothing executed or decoded on the calling thread; a repeated request dedups; the completion stores the decode in the cache without an `acquire()` decode, wakes exactly one frame, and the next request and a synchronous `acquire()` hit it; undecodable bytes fail once and are remembered without a second submit; `max_pending` rejects instead of queueing and the retry succeeds after the slot frees; `cancel()` drops the pending request, a queued body/completion that still run store and wake nothing after the decoder is destroyed, and a cancelled decoder refuses work. The `Batched2DSink` case paints the placeholder on the first paint of a ready network image and draws it on the repaint after the completion |
+| `reactivation_prefetch_tests` | `ManualIoExecutor` with an injected prefetch arm: an empty request posts nothing; a request posts one background job and prefetches nothing inline, then the completion applies the worker's counts; a second request while one is in flight is coalesced; the executor's bound refuses a post without a pending state and a later edge retries; the range-count, byte and duplicate bounds refuse without truncating; a refused range is counted while the rest are warmed; cancellation and destruction with a job still queued advise nothing and a late completion touches no destroyed state; `prefetch_pages` refuses an empty/sub-page range and advises two contained pages where the platform supports it |
 
 No test uses a wall clock for an assertion: the blocked tasks wait on latches/promises, and the deadline outcome is deterministic because the latch is released only after `shutdown()` returns. The production seam tests use bounded `wait_for` guards only against hangs.
 
@@ -116,8 +146,8 @@ No test uses a wall clock for an assertion: the blocked tasks wait on latches/pr
 |---|---|---|
 | Linux io_uring arm for cancellable file I/O; Android/Web notes; manual Windows throttled-disk check | open (POSIX bounded-chunk fallback and Win32 overlapped + `CancelIoEx` landed) | HAL platform TUs |
 | OS priority hints for background I/O (Windows `THREAD_MODE_BACKGROUND_BEGIN` / `IoPriorityHintLow`, Linux `ioprio_set` idle class) | open | background worker creation / handles |
-| Async image decode in paint sinks (placeholder until decode completes) and async font loading in `TextStack` | image decode landed (`AsyncImageDecoder` + `ImageDecodeCache::lookup`/`store` + `ImagePaintConfig::async`, test `async_image_decode_tests`); async font loading open | rendering/text sinks |
-| Prefetch on reactivation and early cache trim on memory pressure | open | platform/runtime |
+| Async image decode in paint sinks (placeholder until decode completes) and async font loading in `TextStack` | image decode landed (`AsyncImageDecoder` + `ImageDecodeCache::lookup`/`store` + `ImagePaintConfig::async`, test `async_image_decode_tests`); async font loading open (a face must be ready for layout, so a placeholder-first swap would reflow content-sized text) | rendering/text sinks |
+| Prefetch on reactivation and early cache trim on memory pressure | prefetch landed (`ReactivationPrefetcher` + `prefetch_pages`, wired on the window resume edge for the image bundle blob and font buffers, test `reactivation_prefetch_tests`); early cache trim on pressure open | platform/runtime |
 | I/O health: age of oldest pending task, congestion state, back-pressure for continuous writers, latest-wins settings coalescing | open | executor health + appfw storage |
 
 The acceptance list in #1859 stays open until the fault-injection, watchdog, no-UI-font-read, no-UI-decode and manual throttled-disk checks pass.

@@ -4641,6 +4641,30 @@
           "note": "scroll axes [Q10]",
           "type": "\"y\" | \"x\" | \"both\"",
           "value": "literal"
+        },
+        {
+          "default": "false",
+          "lowersTo": "props.zoomable",
+          "name": "zoomable",
+          "note": "pinch-zoom the content; enables panning on both axes",
+          "type": "bool",
+          "value": "literal"
+        },
+        {
+          "default": "1",
+          "lowersTo": "props.minZoom",
+          "name": "minZoom",
+          "note": "smallest pinch scale; with maxZoom must satisfy 0 < minZoom <= maxZoom",
+          "type": "number",
+          "value": "literal"
+        },
+        {
+          "default": "4",
+          "lowersTo": "props.maxZoom",
+          "name": "maxZoom",
+          "note": "largest pinch scale; with minZoom must satisfy 0 < minZoom <= maxZoom",
+          "type": "number",
+          "value": "literal"
         }
       ],
       "refType": "Scroll",

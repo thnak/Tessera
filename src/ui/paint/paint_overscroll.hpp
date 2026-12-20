@@ -14,18 +14,22 @@ namespace tessera::ui::paint::detail {
 
 namespace rhi = tessera::rendering::rhi;
 
-// `translate(-scroll)` for a scroll container at rest. While the container is stretched past an
-// edge the content is also scaled about that edge (`stretch`, `platform`) or shifted (`bounce`), so
-// it stretches toward the pointer and the edge itself stays put. The container's own box, its
-// clip and its scrollbar are not part of the content and are never transformed. Hit testing keeps
-// the unstretched geometry: the stretch is at most 12% of the viewport and only lasts while an
-// edge is pulled or springing back.
+// `translate(-scroll)` for a scroll container at rest, times the built-in pinch-zoom scale. While
+// the container is stretched past an edge the content is also scaled about that edge (`stretch`,
+// `platform`) or shifted (`bounce`), so it stretches toward the pointer and the edge itself stays
+// put. The container's own box, its clip and its scrollbar are not part of the content and are
+// never transformed. Hit testing applies the same scroll/zoom mapping (`hit_test_local`).
 [[nodiscard]] rhi::Mat3 scroll_content_matrix(const Node& node);
 
 // True while `node` is a scroll container whose content is stretched or shifted past an edge
 // (`glow` moves nothing). Its subtree then paints from the composed matrix
 // (`PaintScope::interpolated`) instead of the unstretched world bounds.
 [[nodiscard]] bool overscrolled(const Node& node);
+
+// True when the container paints its content at a built-in pinch-zoom scale other than 1. Its
+// subtree composes from `content_world` (the scale is not a translation) and opens a content frame
+// so a sink with matrices scales whatever the children emit, glyphs included.
+[[nodiscard]] bool zoomed(const Node& node);
 
 // The frame the children of `node` paint in. For an overscrolled container on a sink that applies
 // matrices it pushes the content matrix, so the children are laid out unstretched and the sink

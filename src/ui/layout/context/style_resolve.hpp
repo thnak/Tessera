@@ -30,6 +30,16 @@ enum class DisplayKind : std::uint8_t {
 // flex (the old adapter's default).
 [[nodiscard]] DisplayKind resolve_display(const style::ComputedStyle& computed);
 
+// The table part and keywords the table context reads (ADR-143 slice 6), packed for
+// `LayoutNode::table_part`/`table_flags`. Computed by the retained sync, which invalidates a node
+// when either changes.
+struct ResolvedTableFlags {
+    TablePart part = TablePart::None;
+    std::uint8_t flags = 0;
+    [[nodiscard]] bool operator==(const ResolvedTableFlags&) const noexcept = default;
+};
+[[nodiscard]] ResolvedTableFlags resolve_table_flags(const style::ComputedStyle& computed);
+
 // The factors and margin edges a `display: contents` ancestor chain declared for the next real box
 // (docs/design/layout-contexts.md; ADR-136 decision 7). Margin edges are in the old forwarded
 // order: top, right, bottom, left, inline-start, inline-end.

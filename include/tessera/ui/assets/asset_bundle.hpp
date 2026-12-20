@@ -103,6 +103,13 @@ public:
         return data_.size();
     }
 
+    // The contiguous read-only blob every entry slices into. Exposed so a reactivation prefetch
+    // can warm the embedded bytes the app is built from (issue #1859); the span is borrowed and
+    // never copied.
+    [[nodiscard]] std::span<const std::byte> data() const noexcept {
+        return data_;
+    }
+
 private:
     std::span<const AssetEntry> entries_;
     std::span<const std::byte> data_;

@@ -18,7 +18,9 @@ target_compile_features(tessera_input PUBLIC cxx_std_23)
 # dependency.
 add_library(tessera_input_pump STATIC
     input_pump.cpp
-    gesture_pan.cpp)
+    gesture_pan.cpp
+    gesture_pinch.cpp
+    gesture_double_tap_zoom.cpp)
 
 target_include_directories(tessera_input_pump PUBLIC
     ${PROJECT_SOURCE_DIR}/include)

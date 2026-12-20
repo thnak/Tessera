@@ -12,8 +12,13 @@ covered by the `frame_graph_compile`, `frame_graph_order`, `frame_graph_record`,
 `frame_graph_resources`, `frame_graph_execute`, `frame_graph_grouping`, `frame_graph_vulkan`,
 `resource_state_null` and `resource_state_vulkan` tests. Landing 3 (the window-path switch: the
 window frame built as a graph configuration with paint and compose passes, and the hand-written
-paint-target planner deleted) has landed too, with the parity-gate window tests unchanged; feature
-nodes, OS compositor layers and measurements remain in landings 4-6.
+paint-target planner deleted) has landed too, with the parity-gate window tests unchanged. Landing 4
+has started with the app-facing underlay/overlay hooks of #1850
+(`include/tessera/app/frame_layer_hook.hpp`): a hook records its own RHI commands into a graph pass
+before or after the UI pass, with the frame target declared as the pass's resource; the remaining
+feature nodes (#1302 external textures, #1835 tiled pyramid, #1836 compute debayer, Stage 3D,
+`NodePaintHook` offscreen, #1848 `NativeHost`), OS compositor layers and measurements remain in
+landings 4-6.
 Related: [`rhi.md`](rhi.md), [`frames.md`](frames.md),
 [`offscreen-layers.md`](offscreen-layers.md), [`../window-resize.md`](../window-resize.md),
 [`../dirty-rendering.md`](../dirty-rendering.md), ADR-003, ADR-083 (superseded), ADR-142.
@@ -215,6 +220,35 @@ barriers; WebGPU keeps backend-tracked states and uses usage scopes/pass encoder
 encoder boundaries and hazard tracking when enabled; lavapipe validation with synchronization
 validation is the correctness gate.
 
+### 5.1 Underlay and overlay hooks (#1850)
+
+The app-level escape hatch has a first-class place in the graph. `WindowHost::set_underlay_hook`
+and `set_overlay_hook` take a `FrameLayerHook`: a record callback plus an optional `wants_frame`
+query and a borrowed user pointer, all plain function pointers (no `std::function`, no allocation).
+A hook's commands run in a graph pass that writes the frame-target resource the UI pass paints into
+(the persistent frame target, the scaled/MSAA target, or the acquired image on the direct path), so
+the compiler orders it strictly before (`underlay`) or after (`overlay`) the paint pass through the
+write/write edges and derives the target's transitions.
+
+The hook declares how it leaves the target: `FrameLayerUsage::ColorAttachment` for a hook that
+opens its own render pass (the underlay owns the clear on a full frame, and the UI pass then loads
+instead of clearing it away), `TransferWrite` for a transfer-only hook, which the graph transitions
+to `TransferDst` before the pass. The context carries the device, the target, the window-sized
+`presented` region, the clear colour, and on a damage-only frame the target-pixel `damage` regions,
+so a layer redraws only what the frame replays. The hook owns any additional RHI resources it
+creates and must create them once, not per frame.
+
+Damage and idle follow ADR-018 unchanged. Registering a hook does not request a frame:
+`wants_frame` is polled once per driver iteration before the frame decision, and only a true answer
+requests a repaint (a full one, because a raw hook declares no damage regions). An idle static UI
+with a hook registered but not requesting therefore still presents zero frames. Changing a hook
+takes effect on the next painted frame; `AppHost::request_full_repaint()` forces one.
+
+The raw-API escape (a hook handed a native command buffer or API object outside the graph) is
+deliberately not part of this landing: the hook records RHI commands, the graph owns the pass, the
+resource states and the ordering. It is the documented follow-up when an app needs a command the RHI
+cannot express.
+
 ## 6. The four paths and ADR-083 as configurations
 
 The driver keeps the inputs it already has and asks the graph planner for a configuration:
@@ -287,7 +321,13 @@ rules and the `NativeHost` decision (#1848); UI layout never moves into the OS c
   `app_window_recovery`, `app_window_resize`), idle tests unchanged, benchmarks (hybrid and off) not
   slower against an `origin/main` baseline, and symbol search empty for removed old-path symbols.
 - **Feature landings:** each #1850/#1302/#1835/#1836/#1848 feature adds its own graph node tests and
-  keeps the parity gate.
+  keeps the parity gate. The underlay/overlay hooks (#1850) landed with
+  `app_window_frame_layers_null` (null backend: pass order underlay -> paint -> overlay -> compose,
+  the declared `ColorAttachment`/`TransferDst` target states, the derived barriers, the recording
+  order, and the cleared-hook byte-for-byte return to the plain configuration) and
+  `app_window_frame_layers` (lavapipe: a red underlay clear and a white overlay quad around the UI
+  prove the underlay -> UI -> overlay readback order, a non-requesting hook presents nothing, and
+  unregistering plus a full repaint restores the plain frame byte-for-byte, validation-clean).
 - **OS compositor (landing 5):** deterministic layer-seam tests with a fake platform (z-order,
   layer lifecycle, visibility, idle zero presents, device-loss recovery); DirectComposition on
   Windows and Wayland subsurface on Linux; documented X11 fallback.

@@ -186,6 +186,10 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
     // so the changed output can be flushed into a frame; an idle scene with no deadline pays one
     // table read and wakes nothing.
     const bool behavior_ticked = service_behavior_deadline(caret_now_seconds());
+    // Underlay/overlay hooks (ADR-146 landing 4, #1850): a hook that asks for a frame requests a
+    // repaint before this iteration's decision, so it paints now. A hook that does not ask leaves
+    // the settled scene idle: the idle branch below still parks with zero presents.
+    const bool layer_requested = poll_layer_hooks();
 
     if (tick.device_blocked || tick.device_failed) {
         if (!service_device_loss(tick, run_state.recovery, run_state.failures)) {
@@ -205,7 +209,7 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
         run_state.wait_seconds = 0.0;
         return false;
     }
-    if (!tick.should_render) {
+    if (!tick.should_render && !layer_requested) {
         tick_accessibility();
         if (scheduler != nullptr && scheduler->run_idle()) {
             run_state.wait_seconds = 0.0;

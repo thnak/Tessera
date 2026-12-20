@@ -24,6 +24,10 @@ add_library(tessera_runtime STATIC
     frame_scheduler.cpp
     # When to give freed heap pages back to the OS (a policy with a backoff, not a reflex).
     heap_trim.cpp
+    # Prefetch hot asset ranges on a worker when a window is re-activated (#1859, ADR-147): the
+    # platform hint (madvise/PrefetchVirtualMemory) and the bounded single-flight caller.
+    page_prefetch.cpp
+    reactivation_prefetch.cpp
     io_executor.cpp
     # ADR-050 AF7 (issue #179): the I/O executor seam the storage module is handed, plus its
     # deterministic manual driver. Layer 0 owns the seam; layer 1 owns the module that uses it.

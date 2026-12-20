@@ -92,7 +92,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     const rhi::Rect rect = paint_rect(node, painted_frame, interpolated, painted_world);
 
     PaintScope child_scope;
-    child_scope.interpolated = interpolated || detail::overscrolled(node);
+    child_scope.interpolated = interpolated || detail::overscrolled(node) || detail::zoomed(node);
     child_scope.opacity = scope.opacity;
     child_scope.in_layer = scope.in_layer;
     child_scope.owner = &node;

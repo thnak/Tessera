@@ -50,6 +50,33 @@ enum class Overflow : std::uint8_t { Visible, Hidden, Scroll };
 
 enum class BoxSizing : std::uint8_t { ContentBox, BorderBox };
 
+// What a `display` value makes a node inside a table formatting context (ADR-143 slice 6): the
+// table engine's classification, resolved with the style by `resolve_table_flags`. `None` and
+// `Other` are both non-table boxes (the table engine turns them into anonymous cells); `Hidden`
+// nodes are handled by the dispatcher before a table sees them.
+enum class TablePart : std::uint8_t {
+    None,
+    Table, // table, inline-table
+    Caption,
+    ColumnGroup,
+    Column,
+    HeaderGroup,
+    RowGroup,
+    FooterGroup,
+    Row,
+    Cell,
+    Other,
+};
+
+// The table keywords a node carries, packed into `LayoutNode::table_flags` (ADR-143 slice 6).
+// Keeping them one byte leaves the node budget untouched.
+namespace table_flags {
+inline constexpr std::uint8_t kCollapse = 1;
+inline constexpr std::uint8_t kFixedLayout = 2;
+inline constexpr std::uint8_t kCaptionBottom = 4;
+inline constexpr std::uint8_t kCellBaseline = 8;
+} // namespace table_flags
+
 // Four lengths in physical order left, top, right, bottom. Implicit float conversion on `Length`
 // keeps `Edges{3.0f, 3.0f, 3.0f, 3.0f}` valid for point-only borders and tests.
 struct Edges {
@@ -69,6 +96,13 @@ struct ResolvedStyle {
     Align align_items = Align::Stretch;
     Align align_content = Align::Stretch;
     Align align_self = Align::Auto;
+    // Grid item and track alignment (ADR-143 slice 5). `justify-items`/`justify-self` have no flex
+    // equivalent; `Auto` on `justify_self`/`align_self` inherits the container's `justify_items`/
+    // `align_items`. `grid_justify_content` carries the same values as `Justify` but with grid's
+    // `normal` initial value resolving to `Stretch` rather than `flex-start`.
+    Align justify_items = Align::Stretch;
+    Align justify_self = Align::Auto;
+    Align grid_justify_content = Align::Stretch;
     // The UA stylesheet's internal `-tessera-inline` marker. Yoga maps it to `auto`; a block
     // parent then turns it into `flex-start` (block children do not stretch an inline-ish box).
     bool inline_align_self = false;

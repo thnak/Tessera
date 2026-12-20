@@ -6,6 +6,7 @@
 #include "tessera/ui/scene/scroll.hpp"
 #include "tessera/ui/style/layout/touch_action.hpp"
 
+#include <cmath>
 #include <cstdint>
 
 // Internal shared helpers of the InputPump gesture pipeline (issue #1861), split from
@@ -23,6 +24,30 @@ inline style::TouchAction effective_touch_action(Node& root, std::uint64_t targe
         mask = mask & node->touch_action();
     }
     return mask;
+}
+
+// The innermost zoomable ancestor of the press target (the target included). Built-in zoom applies
+// to the container that opted in, which may be above a plain scrollable ancestor; resolving by id
+// on every event means a removed subtree stops the gesture instead of leaving a dangling pointer.
+inline Node* zoom_target_for_id(Node& root, std::uint64_t target_id) {
+    Node* node = find_node_by_id(root, static_cast<NodeId>(target_id));
+    for (; node != nullptr; node = node->parent()) {
+        if (node->zoomable()) {
+            return node;
+        }
+    }
+    return nullptr;
+}
+
+// The gesture point in `node`'s box space (the space the scroll model uses). World transforms
+// already include every ancestor scroll and zoom.
+inline bool local_point(Node& node, float world_x, float world_y, float& local_x, float& local_y) {
+    rhi::Mat3 inverse;
+    if (!node.world_transform().try_inverse(inverse)) {
+        return false;
+    }
+    inverse.transform_point(world_x, world_y, local_x, local_y);
+    return std::isfinite(local_x) && std::isfinite(local_y);
 }
 
 } // namespace tessera::ui::detail

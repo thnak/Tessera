@@ -42,4 +42,10 @@ struct PhysicalEdges {
 void apply_scrollbar_gutter(const style::ComputedStyle& computed, const LayoutViewport& viewport,
                             bool rtl, PhysicalEdges& padding);
 
+// `border-spacing`'s two axis lengths, resolved with the element viewport exactly as the
+// Yoga-backed table engine resolves the typed aggregate. A table has no gap properties, so the
+// resolver stores the result in the style's `row-gap`/`column-gap` slots (ADR-143 slice 6).
+void read_border_spacing(const style::ComputedStyle& computed, const LayoutViewport& viewport,
+                         Length& x, Length& y);
+
 } // namespace tessera::ui::layout::ctx::resolve_detail

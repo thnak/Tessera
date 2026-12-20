@@ -14,6 +14,11 @@ add_library(tessera_layout STATIC
     context/flex_layout.cpp
     context/flex_lines.cpp
     context/flex_position.cpp
+    context/grid_auto_repeat.cpp
+    context/grid_context.cpp
+    context/grid_items.cpp
+    context/grid_placement.cpp
+    context/grid_tracks.cpp
     context/layout_node_pool.cpp
     context/layout_tree.cpp
     context/leaf_context.cpp
@@ -21,6 +26,12 @@ add_library(tessera_layout STATIC
     context/style_fill.cpp
     context/style_resolve.cpp
     context/style_resolve_edges.cpp
+    context/style_resolve_table.cpp
+    context/table_columns.cpp
+    context/table_context.cpp
+    context/table_layout.cpp
+    context/table_model.cpp
+    context/table_position.cpp
     damage_pass.cpp
     damage_tracker.cpp
     grid_auto_repeat.cpp
@@ -216,6 +227,15 @@ if (TESSERA_BUILD_TESTS)
     # boxes against the Yoga snapshot; this asserts the rules directly).
     tessera_add_test_executable(layout_context_block_tests TEST layout_context_block
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/layout_context_block_tests.cpp
+        LIBS tessera_style_assign tessera_layout
+        INCLUDES ${PROJECT_SOURCE_DIR}/src/ui/layout ${PROJECT_SOURCE_DIR}/tests/unit)
+    tessera_add_test_executable(layout_context_grid_tests TEST layout_context_grid
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/layout_context_grid_tests.cpp
+        LIBS tessera_style_assign tessera_layout
+        INCLUDES ${PROJECT_SOURCE_DIR}/src/ui/layout ${PROJECT_SOURCE_DIR}/tests/unit)
+    # Slice 6: the table context through the engine, compared by node id with the corpus geometry.
+    tessera_add_test_executable(layout_context_table_tests TEST layout_context_table
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/layout_context_table_tests.cpp
         LIBS tessera_style_assign tessera_layout
         INCLUDES ${PROJECT_SOURCE_DIR}/src/ui/layout ${PROJECT_SOURCE_DIR}/tests/unit)
 endif()

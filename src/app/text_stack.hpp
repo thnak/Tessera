@@ -8,6 +8,7 @@
 
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/runtime/async.hpp"
+#include "tessera/runtime/reactivation_prefetch.hpp"
 #include "tessera/runtime/worker_io_executor.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/text/font_face.hpp"
@@ -17,6 +18,7 @@
 #include "tessera/ui/text/weighted_shaper.hpp"
 
 #include <memory>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -62,6 +64,19 @@ public:
             scale_executor = std::make_unique<runtime::WorkerIoExecutor>(
                 scale_completions, runtime::WorkerIoExecutor::Config{1, 1, 4});
         }
+        // Prefetch on reactivation (#1859): the font buffers are a hot asset the OS may have paged
+        // out while the window was occluded. The registrations borrow `faces`, which outlive this
+        // prefetcher; the pool below is the one the scale step already owns, so no extra thread.
+        if (scale_executor != nullptr) {
+            auto prefetcher = std::make_unique<runtime::ReactivationPrefetcher>(*scale_executor);
+            for (const ui::text::FontFace& loaded : faces) {
+                const std::span<const std::byte> bytes = std::as_bytes(loaded.data());
+                if (!bytes.empty()) {
+                    (void)prefetcher->add_range(bytes);
+                }
+            }
+            font_prefetcher = std::move(prefetcher);
+        }
         measurer = std::make_shared<ui::text::FontTextMeasurer>(faces);
         paint_metrics = std::make_unique<ui::paint::FontPaintTextMetrics>(faces, kPaintMetricsId);
     }
@@ -86,7 +101,20 @@ public:
         return landed;
     }
 
+    // Prefetch on reactivation (#1859, ADR-147 decision 4): warms the loaded font buffers on the
+    // background lane after an occlusion/minimize. Single-flight and best-effort; it never blocks
+    // and never wakes a frame (the warmed pages change no pixel, ADR-019). May allocate on the
+    // first post; the device catches a failure at that boundary.
+    void prefetch_font_bytes() {
+        if (font_prefetcher != nullptr) {
+            (void)font_prefetcher->request();
+        }
+    }
+
     ~TextStack() {
+        if (font_prefetcher != nullptr) {
+            font_prefetcher->cancel();
+        }
         if (renderer != nullptr) {
             renderer->cancel_render_scale_step();
         }
@@ -107,6 +135,9 @@ public:
     // that posts to it.
     runtime::CompletionQueue scale_completions{16};
     std::unique_ptr<runtime::WorkerIoExecutor> scale_executor;
+    // Borrows `scale_executor` and the font bytes owned by `faces`; declared after the executor
+    // and the faces so its destructor cancels and dies before either is released.
+    std::unique_ptr<runtime::ReactivationPrefetcher> font_prefetcher;
     // The same face as a layout measurer and as paint's wrapping metrics source (issue #314): the
     // stub advance is a fixed 0.5 em per code point and does not track the font, so a content-sized
     // box disagrees with its painted ink by a string-dependent amount. A caller installs both

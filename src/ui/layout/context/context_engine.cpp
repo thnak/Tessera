@@ -8,9 +8,11 @@
 #include "context/context_engine.hpp"
 #include "context/context_engine_internal.hpp"
 #include "context/flex_internal.hpp"
+#include "context/grid_context.hpp"
 #include "context/layout_tree.hpp"
 #include "context/leaf_context.hpp"
 #include "context/style_math.hpp"
+#include "context/table_context.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 #include "tessera/ui/text/text_measure_cache.hpp"
 
@@ -186,9 +188,12 @@ void ContextEngine::reset_tree() {
     tree_ = std::make_unique<LayoutTree>();
     tree_->set_context(ContextKind::Block, &compute_block);
     tree_->set_context(ContextKind::Flex, &flex_detail::compute_flex);
+    tree_->set_context(ContextKind::Grid, &compute_grid);
+    tree_->set_context(ContextKind::Table, &compute_table);
     tree_->set_context(ContextKind::Leaf, &compute_leaf);
     tree_->set_keep_fn(ContextKind::Block, &can_keep_clean_children);
     tree_->set_keep_fn(ContextKind::Flex, &flex_detail::can_keep_clean_children);
+    tree_->set_keep_fn(ContextKind::Grid, &can_keep_grid_children);
     tree_->set_text_cache(cache_);
 }
 
@@ -241,6 +246,9 @@ LayoutResult ContextEngine::layout_subtree(const LayoutInput& root, std::uint64_
 
 void ContextEngine::sync_and_lay_out(LayoutResult& result, const LayoutInput& root_input,
                                      const LayoutViewport& viewport) {
+    // Grid track lengths in viewport units resolve against this; unchanged between passes is a
+    // no-op.
+    tree_->set_viewport(Size{viewport.width, viewport.height});
     LayoutNode* root = nullptr;
     for (int attempt = 0; attempt < 2 && root == nullptr; ++attempt) {
         ++pass_;

@@ -106,6 +106,8 @@ InputPumpStats InputPump::pump(Node& root, runtime::RuntimeLoop& loop) {
             // can suppress the scroll; the callback still sees the post-scroll offsets.
             dispatch_gesture_scene(root);
             apply_gesture_pan(root);
+            apply_gesture_pinch(root);
+            apply_gesture_double_tap(root);
             apply_context_menu_long_press(root);
             deliver_gestures();
         }
@@ -336,6 +338,7 @@ void InputPump::reset() {
     gesture_root_ = nullptr;
     gesture_arena_.reset();
     clear_pan_slots();
+    clear_pinch_slots();
 }
 
 } // namespace tessera::ui

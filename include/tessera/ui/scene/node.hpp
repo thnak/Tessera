@@ -297,6 +297,12 @@ private:
     [[nodiscard]] float scroll_y_offset() const noexcept {
         return scroll_style_.scrollable_y() ? peek<NodeScroll>().scroll_y() : 0.0f;
     }
+    // The built-in pinch-zoom scale. Only a scrollable node can be zoomable (`set_zoomable`
+    // enables both axes), so a non-scrollable node never leaves the first line for the slot and
+    // answers the neutral scale.
+    [[nodiscard]] float scroll_zoom_factor() const noexcept {
+        return scroll_style_.scrollable() ? peek<NodeZoom>().zoom() : 1.0f;
+    }
     // The slot's value, or a shared default when the node never stored one: a read never allocates.
     template<class T> [[nodiscard]] const T& peek() const noexcept {
         return parts_->peek<T>();

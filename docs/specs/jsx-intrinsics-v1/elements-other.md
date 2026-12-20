@@ -90,6 +90,9 @@ IR kind `Scroll`. The only built-in scrollable container
 | Prop | Type | Req | Default | Value | IR | Notes |
 |---|---|---|---|---|---|---|
 | `axis` | `"y"`, `"x"`, `"both"` | no | `"y"` | L | `props.axis` | Scroll axes [Q10] |
+| `zoomable` | `bool` | no | `false` | L | `props.zoomable` | built-in pinch zoom; enables panning on both axes (issue #1861) |
+| `minZoom` | `number` | no | `1` | L | `props.minZoom` | smallest pinch scale; `0 < minZoom <= maxZoom` |
+| `maxZoom` | `number` | no | `4` | L | `props.maxZoom` | largest pinch scale; pairs with `minZoom` |
 
 Children: nodes only; text runs are `TESSERA_JSX_CHILDREN_NOT_ALLOWED` (subset 10.4). Events:
 `onClick` (`ClickEvent`; a press on a row inside the scrollport bubbles here), `onScroll`
@@ -111,9 +114,12 @@ forms also work on any ref whose node is a scroll container.
 
 `scroll-behavior`, `overscroll-behavior`,
 `overscroll-effect` and `scrollbar-gutter` are style properties
-([`stylesheet-v1.md`](../stylesheet-v1.md) section 11), not props. Snap, physics and sticky/anchoring
+([`stylesheet-v1.md`](../stylesheet-v1.md) section 11), not props. Snapping, physics and sticky
 configuration have no JSX form in V1 ("configured through `ScrollSnap`" names an API, not a prop)
-[Q10]. `overflow` on `View` does not create a scroll container; use `Scroll`
+[Q10]. `zoomable`/`minZoom`/`maxZoom` give the container built-in pinch zoom (scroll gesture spec
+section 5.4); a `Pinch` claim scales the content about its midpoint, and the limits are clamped at
+runtime so a `minZoom` above `maxZoom` resolves to that single scale. `overflow` on `View` does not
+create a scroll container; use `Scroll`
 ([`react-compat.md`](react-compat.md) section 4).
 
 ## 3. `VirtualList` and `VirtualGrid`
