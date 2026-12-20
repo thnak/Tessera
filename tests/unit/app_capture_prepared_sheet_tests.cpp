@@ -77,7 +77,7 @@ void prepared_form_resolves_against_the_capture_size() {
     host.end_frame();
     check(host.media_context().viewport_width == 420.0,
           "the prepared capture host's media context is the capture width");
-    check(computed_background(host, *fixture.probe) == "#ff0000",
+    check(computed_background(host, *fixture.probe) == "rgb(255, 0, 0)",
           "the prepared form resolves the narrow rule at a 420px capture");
     check(host.cascade_generation() == 1, "one construction, one cascade generation");
 
@@ -87,7 +87,7 @@ void prepared_form_resolves_against_the_capture_size() {
     (void)host.begin_frame(1.0 / 60.0);
     host.end_frame();
     check(host.cascade_generation() == 2, "crossing the breakpoint re-resolves once");
-    check(computed_background(host, *fixture.probe) == "#00ff00",
+    check(computed_background(host, *fixture.probe) == "rgb(0, 255, 0)",
           "and the wide rule is back after the crossing");
 }
 
@@ -102,7 +102,7 @@ void compiled_form_keeps_its_frozen_answer() {
     tessera::app::AppHost host(fixture.root, compile_stylesheet(kCss), fixture.loop, config);
     (void)host.begin_frame(0.0);
     host.end_frame();
-    check(computed_background(host, *fixture.probe) == "#00ff00",
+    check(computed_background(host, *fixture.probe) == "rgb(0, 255, 0)",
           "a compiled sheet keeps its frozen wide answer at a narrow capture");
 
     host.resize(1000.0f, 200.0f, 1.0f);

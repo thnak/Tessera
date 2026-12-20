@@ -274,7 +274,8 @@ int test_user_select() {
     plain_ratio_view.set_tag("div");
     plain_ratio_view.parent = &ratio_view;
     const ComputedStyle plain_ratio_style = sheet.compute(plain_ratio_view, &ratio_style);
-    if (!expect(value_is(ratio_style, "aspect-ratio", "2 / 1"), "aspect-ratio parses") ||
+    if (!expect(value_is(ratio_style, "aspect-ratio", "2"),
+                "aspect-ratio parses to its ratio number") ||
         !expect(value_is(plain_ratio_style, "aspect-ratio", "auto"),
                 "aspect-ratio does not inherit")) {
         return 12;

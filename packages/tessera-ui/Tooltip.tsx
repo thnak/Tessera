@@ -66,7 +66,9 @@ export function Tooltip({ text, delay = "normal", side = "top", children }: Tool
           setFocused(false);
         }}
       >
-        <View ref={hint} role="tooltip" id={hintId} className={`ttip ttip-${delay}`}><Text>{text}</Text></View>
+        <View ref={hint} role="tooltip" id={hintId} className={`ttip ttip-${delay}`}>
+          <Text>{text}</Text>
+        </View>
       </Overlay>
     </View>
   );

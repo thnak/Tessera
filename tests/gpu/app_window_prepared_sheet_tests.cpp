@@ -182,7 +182,7 @@ void window_reresolves_on_a_breakpoint_crossing() {
     }
     tessera::app::AppHost& app_host = host.host();
     const std::uint64_t created = app_host.cascade_generation();
-    expect(computed_background(app_host, *scene.probe) == "#00ff00",
+    expect(computed_background(app_host, *scene.probe) == "rgb(0, 255, 0)",
            "the wide window resolves the base rule");
 
     // A resize inside the wide side re-lays out without re-resolving.
@@ -190,7 +190,7 @@ void window_reresolves_on_a_breakpoint_crossing() {
     expect(pump_until_presented(host), "the in-breakpoint resize presents");
     expect(app_host.cascade_generation() == created,
            "an in-breakpoint resize does not rebuild the cascade");
-    expect(computed_background(app_host, *scene.probe) == "#00ff00",
+    expect(computed_background(app_host, *scene.probe) == "rgb(0, 255, 0)",
            "and the base rule still applies");
 
     // Crossing to the narrow side re-resolves exactly once and paints the narrow answer.
@@ -198,7 +198,7 @@ void window_reresolves_on_a_breakpoint_crossing() {
     expect(pump_until_presented(host), "the crossing resize presents");
     expect(app_host.cascade_generation() == created + 1,
            "crossing the breakpoint re-resolves the cascade once");
-    expect(computed_background(app_host, *scene.probe) == "#ff0000",
+    expect(computed_background(app_host, *scene.probe) == "rgb(255, 0, 0)",
            "the narrow rule applies after the resize");
     expect(app_host.media_context().viewport_width == 420.0,
            "the host media context is the new window");
@@ -207,7 +207,8 @@ void window_reresolves_on_a_breakpoint_crossing() {
     host.apply_metrics(resized(1000, 400));
     expect(pump_until_presented(host), "the crossing back presents");
     expect(app_host.cascade_generation() == created + 2, "crossing back re-resolves once more");
-    expect(computed_background(app_host, *scene.probe) == "#00ff00", "the wide rule is back");
+    expect(computed_background(app_host, *scene.probe) == "rgb(0, 255, 0)",
+           "the wide rule is back");
 }
 
 } // namespace

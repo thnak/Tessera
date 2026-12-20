@@ -281,6 +281,11 @@ ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cas
         apply_keyword(style, declaration.property, declaration.value, parent, declaration.typed,
                       tables.get());
     }
+    // The tables go on before the engine signals below: they read the typed `color`, `accent-color`
+    // and `direction` through the style's own tables, which a style without them cannot resolve.
+    if (tables != nullptr && !style.typed_delta().empty()) {
+        style.attach_typed_tables(tables);
+    }
     // `inherits: false` is a per-registration override of the custom-property default. The child
     // adopted the parent's block above; a property this element did not declare (not in the
     // cascade, which already includes inline-origin declarations) must not see the parent's value.
@@ -332,9 +337,6 @@ ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cas
         } else if (held != nullptr) {
             style.erase(kAccentSignal);
         }
-    }
-    if (tables != nullptr && !style.typed_delta().empty()) {
-        style.attach_typed_tables(tables);
     }
     // var() is resolved at computed-value time (stylesheet-v1 section 9), after inheritance and
     // the cascade so custom properties from both are visible to every dependent declaration.

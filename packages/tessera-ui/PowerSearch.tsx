@@ -166,9 +166,13 @@ export function PowerSearch({
               disabled={disabled}
               onEdit={(position: int) => {
                 setEditIndex(position - 1);
-                setEditField(controlled ? value[position - 1].field : ownTokens[position - 1].field);
+                setEditField(
+                  controlled ? value[position - 1].field : ownTokens[position - 1].field
+                );
                 setEditOp(controlled ? value[position - 1].op : ownTokens[position - 1].op);
-                setEditValue(controlled ? value[position - 1].value : ownTokens[position - 1].value);
+                setEditValue(
+                  controlled ? value[position - 1].value : ownTokens[position - 1].value
+                );
               }}
               onRemove={(position: int) => {
                 onChange(tokens.length - 1);
@@ -299,9 +303,13 @@ export function PowerSearch({
               disabled={disabled}
               onEdit={(position: int) => {
                 setEditIndex(position - 1);
-                setEditField(controlled ? value[position - 1].field : ownTokens[position - 1].field);
+                setEditField(
+                  controlled ? value[position - 1].field : ownTokens[position - 1].field
+                );
                 setEditOp(controlled ? value[position - 1].op : ownTokens[position - 1].op);
-                setEditValue(controlled ? value[position - 1].value : ownTokens[position - 1].value);
+                setEditValue(
+                  controlled ? value[position - 1].value : ownTokens[position - 1].value
+                );
               }}
               onRemove={(position: int) => {
                 onChange(tokens.length - 1);

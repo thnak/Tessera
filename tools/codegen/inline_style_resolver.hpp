@@ -233,6 +233,14 @@ private:
             const std::optional<style::ComputedValue> parsed =
                 style::parse_typed_value(id, longhand.value, tables);
             if (!parsed) {
+                // `view-transition-name` is a free `<custom-ident>` the typed tables keep as raw
+                // text (ADR-139): the typed setter takes the literal and stores it as written.
+                if (id == style::PropertyId::ViewTransitionName &&
+                    !inline_style_detail::contains_deferred_call(lowered)) {
+                    entries.push_back(TypedInlineStyle{std::string(style::property_enum_name(id)),
+                                                       longhand.value, true});
+                    continue;
+                }
                 if (inline_style_detail::contains_deferred_call(lowered) ||
                     inline_style_detail::has_relative_unit(longhand.value) || open_ended ||
                     longhand.value.find('"') != std::string::npos ||

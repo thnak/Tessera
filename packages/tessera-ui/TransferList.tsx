@@ -83,9 +83,7 @@ export function TransferList({
   onApply,
   onCancel,
 }: TransferListProps) {
-  const [chosen, setChosen] = useState<string[]>(
-    new Set(controlled ? value : defaultValue)
-  );
+  const [chosen, setChosen] = useState<string[]>(new Set(controlled ? value : defaultValue));
   const [ownApplied, setOwnApplied] = useState<string[]>(new Set(defaultValue));
   const [query, setQuery] = useState<string>("");
   const applied = controlled ? value : ownApplied;
@@ -144,9 +142,18 @@ export function TransferList({
             className="xfl-bulk"
             onClick={() => {
               if (!disabled) {
-                setChosen(new Set(items.filter((v) =>
-                  chosen.includes(v) || !(length(disabledItems.filter((d) =>
-                    d >= 1 && d <= length(items) && items[d - 1] === v)) > 0))));
+                setChosen(
+                  new Set(
+                    items.filter((v) =>
+                      chosen.includes(v) ||
+                        !(
+                          length(
+                            disabledItems.filter((d) =>
+                              d >= 1 && d <= length(items) && items[d - 1] === v)
+                          ) > 0
+                        ))
+                  )
+                );
                 onChange(0);
               }
             }}
@@ -162,9 +169,13 @@ export function TransferList({
             className="xfl-bulk"
             onClick={() => {
               if (!disabled) {
-                setChosen(chosen.filter((v) =>
-                  length(disabledItems.filter((d) =>
-                    d >= 1 && d <= length(items) && items[d - 1] === v)) > 0));
+                setChosen(
+                  chosen.filter((v) =>
+                    length(
+                      disabledItems.filter((d) =>
+                        d >= 1 && d <= length(items) && items[d - 1] === v)
+                    ) > 0)
+                );
                 onChange(0);
               }
             }}
@@ -191,14 +202,38 @@ export function TransferList({
                 actionIcon={removeIcon}
                 moveUpIcon={moveUpIcon}
                 moveDownIcon={moveDownIcon}
-                disabled={disabled || length(disabledItems.filter((d) => d >= 1 && d <= length(items) && items[d - 1] === item)) > 0}
+                disabled={disabled ||
+                  length(
+                    disabledItems.filter((d) =>
+                      d >= 1 && d <= length(items) && items[d - 1] === item)
+                  ) > 0}
                 hidden={!item.toLowerCase().includes(query.toLowerCase())}
                 reorderable={query === ""}
-                first={i === 0 || length(disabledItems.filter((d) => d >= 1 && d <= length(items) && items[d - 1] === chosen[i - 1])) > 0}
-                last={i + 1 === chosen.length || length(disabledItems.filter((d) => d >= 1 && d <= length(items) && items[d - 1] === chosen[i + 1])) > 0}
+                first={i === 0 ||
+                  length(
+                    disabledItems.filter((d) =>
+                      d >= 1 && d <= length(items) && items[d - 1] === chosen[i - 1])
+                  ) > 0}
+                last={i + 1 === chosen.length ||
+                  length(
+                    disabledItems.filter((d) =>
+                      d >= 1 && d <= length(items) && items[d - 1] === chosen[i + 1])
+                  ) > 0}
                 onMoveUp={() => {
-                  if (!(disabled || length(disabledItems.filter((d) => d >= 1 && d <= length(items) && items[d - 1] === item)) > 0 ||
-                        i === 0 || length(disabledItems.filter((d) => d >= 1 && d <= length(items) && items[d - 1] === chosen[i - 1])) > 0)) {
+                  if (
+                    !(
+                      disabled ||
+                        length(
+                          disabledItems.filter((d) =>
+                            d >= 1 && d <= length(items) && items[d - 1] === item)
+                        ) > 0 ||
+                        i === 0 ||
+                        length(
+                          disabledItems.filter((d) =>
+                            d >= 1 && d <= length(items) && items[d - 1] === chosen[i - 1])
+                        ) > 0
+                    )
+                  ) {
                     setChosen([
                       ...chosen.slice(0, i - 1),
                       item,
@@ -209,14 +244,34 @@ export function TransferList({
                   }
                 }}
                 onMoveDown={() => {
-                  if (!(disabled || length(disabledItems.filter((d) => d >= 1 && d <= length(items) && items[d - 1] === item)) > 0 ||
-                        i + 1 === chosen.length || length(disabledItems.filter((d) => d >= 1 && d <= length(items) && items[d - 1] === chosen[i + 1])) > 0)) {
+                  if (
+                    !(
+                      disabled ||
+                        length(
+                          disabledItems.filter((d) =>
+                            d >= 1 && d <= length(items) && items[d - 1] === item)
+                        ) > 0 ||
+                        i + 1 === chosen.length ||
+                        length(
+                          disabledItems.filter((d) =>
+                            d >= 1 && d <= length(items) && items[d - 1] === chosen[i + 1])
+                        ) > 0
+                    )
+                  ) {
                     setChosen([...chosen.slice(0, i), chosen[i + 1], item, ...chosen.slice(i + 2)]);
                     onChange(i + 2);
                   }
                 }}
                 onMove={() => {
-                  if (!(disabled || length(disabledItems.filter((d) => d >= 1 && d <= length(items) && items[d - 1] === item)) > 0)) {
+                  if (
+                    !(
+                      disabled ||
+                        length(
+                          disabledItems.filter((d) =>
+                            d >= 1 && d <= length(items) && items[d - 1] === item)
+                        ) > 0
+                    )
+                  ) {
                     setChosen(chosen.filter((v) => v !== item));
                     onChange(i + 1);
                   }
