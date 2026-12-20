@@ -630,6 +630,10 @@ if (TESSERA_BUILD_VULKAN)
             # The underlay/overlay hook sample (ADR-146 landing 4, issue #1850): a window app, so it
             # needs the presentation surface path like click-demo.
             add_subdirectory(samples/frame_layers)
+            # The fixed-step external-loop sample (issue #1852): the app owns the loop, waits on
+            # the platform wake and input fd, and calls run_once() per frame. A window app, so it
+            # shares the presentation surface gate.
+            add_subdirectory(samples/game_loop)
             if (TESSERA_BUILD_GALLERY)
                 add_subdirectory(samples/gallery)
             endif()
