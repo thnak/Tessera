@@ -22,6 +22,7 @@
 // anything.
 
 #include "tessera/app/window.hpp"
+#include "tessera/app/window_device.hpp"
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/appfw/timer_host.hpp"
 #include "tessera/hal/platform.hpp"
@@ -105,6 +106,97 @@ void frame_tick(void* user, double) {
     BehaviorDeadline& deadline = *static_cast<BehaviorDeadline*>(user);
     ++deadline.ticks;
     deadline.at_seconds = std::numeric_limits<double>::infinity();
+}
+
+// The group form (#1852): a multi-window or tray app drives `WindowDevice::run_once`, not one
+// host. The same acceptance applies - a due timer fires, a settled group presents nothing, and the
+// group exposes the platform's wake handle - plus the rule that an iteration is never a second
+// driver beside a blocking run.
+int group_loop_checks() {
+    tessera::app::WindowDeviceOptions device;
+    device.font_path = TESSERA_TEST_FONT;
+    tessera::app::WindowDevice group(device);
+    if (!group.available()) {
+        return 0; // the caller skips on no device/surface
+    }
+    const tessera::hal::WakeHandle exposed = group.wake_handle();
+    const tessera::hal::WakeHandle platform_handle = group.platform()->wake_handle();
+    if (!expect(exposed.fd == platform_handle.fd && exposed.os_event == platform_handle.os_event,
+                "the group wake_handle() is the platform's handle")) {
+        return 20;
+    }
+    tessera::appfw::TimerSlot slot;
+    int fired = 0;
+    if (!expect(group.timer_host().arm_timeout(slot, 0.0, [&fired] { ++fired; }),
+                "a zero-delay group timer arms") ||
+        !expect(group.next_wait_seconds() == 0.0, "a due group timer asks for a poll")) {
+        return 21;
+    }
+    (void)group.run_once(0.0);
+    if (!expect(fired == 1, "the due timer fired through group run_once")) {
+        return 22;
+    }
+    group.timer_host().disarm(slot);
+
+    WindowOptions options;
+    options.title = "Tessera group loop";
+    options.width = 320;
+    options.height = 200;
+    options.visible = true;
+    options.font_path = TESSERA_TEST_FONT;
+    auto group_root = make_root();
+    WindowHost member(*group_root, compile_stylesheet("Text { font-size: 16px; }"), options, group);
+    if (!member.available()) {
+        return 0; // the caller skips on no surface
+    }
+    // The startup frame may need more than one iteration (the first marks the scene dirty after
+    // its tick), exactly as `run()`'s first iterations do.
+    bool presented = false;
+    for (int attempt = 0; attempt < 200 && !presented; ++attempt) {
+        presented = group.run_once(0.0);
+    }
+    if (!expect(presented, "the group loop presents the startup frame")) {
+        return 23;
+    }
+    for (int iteration = 0; iteration < 4; ++iteration) {
+        (void)group.run_once(0.0);
+    }
+    const std::uint32_t before = member.stats().presented;
+    for (int iteration = 0; iteration < 8; ++iteration) {
+        if (!expect(!group.run_once(0.0), "a settled group iteration presents nothing")) {
+            return 24;
+        }
+    }
+    if (!expect(member.stats().presented == before,
+                "eight settled group iterations presented no frame")) {
+        return 25;
+    }
+
+    // An iteration is refused while a blocking run owns the platform. A window-less group is used
+    // so the run is bounded by a timer's `request_stop()` rather than by a frame that may not be
+    // due; the callback runs on the group thread during the run, so no thread is needed.
+    tessera::app::WindowDevice bare(device);
+    int calls = 0;
+    int denied = 0;
+    tessera::appfw::TimerSlot inside;
+    if (!expect(bare.timer_host().arm_timeout(inside, 0.0,
+                                              [&] {
+                                                  ++calls;
+                                                  denied += bare.run_once(0.0) ? 0 : 1;
+                                                  bare.request_stop();
+                                              }),
+                "the in-run timer arms")) {
+        return 26;
+    }
+    const tessera::app::WindowDevice::RunStats inside_stats = bare.run_windows(0);
+    bare.timer_host().disarm(inside);
+    if (!expect(calls >= 1, "the in-run timer fired during run_windows") ||
+        !expect(denied == calls, "run_once is refused while a blocking run owns the platform") ||
+        !expect(inside_stats.stopped, "the timer's request_stop ended the run") ||
+        !expect(!bare.run_once(0.0), "run_once is available again after the run")) {
+        return 27;
+    }
+    return 0;
 }
 
 } // namespace
@@ -216,6 +308,11 @@ int main() {
     (void)host.run_once(0.0);
     if (!expect(ran == 1, "the posted completion ran through run_once")) {
         return 12;
+    }
+
+    const int group_result = group_loop_checks();
+    if (group_result != 0) {
+        return group_result;
     }
 
     tessera::testing::out() << "app_window_pump: ok (presented=" << host.stats().presented

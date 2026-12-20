@@ -178,4 +178,36 @@ double WindowDevice::next_wait_seconds() {
     return wait < kMaxIdleWaitSeconds ? wait : kMaxIdleWaitSeconds;
 }
 
+bool WindowDevice::run_once(double timeout_seconds) {
+    if (loop_ == nullptr || platform_ == nullptr) {
+        return false;
+    }
+    // A blocking run owns the platform client and the one loop tick: a nested iteration would
+    // consume the group's render request and drive the same platform twice. Same rule as
+    // `WindowHost::run_once()`, at group scope.
+    if (run_mode_ != RunMode::None) {
+        return false;
+    }
+    // Never sleep past the next deadline the group would have had to act on; the platform owns the
+    // OS wait itself. `next_wait_seconds()` is a pure query, so reading it costs no tick.
+    double budget = pump_budget(timeout_seconds);
+    const double deadline = next_wait_seconds();
+    if (deadline < budget) {
+        budget = deadline > 0.0 ? deadline : 0.0;
+    }
+    // No client is installed outside a run, so this pump only drains the OS into the windows'
+    // queues and runs the platform's registered sources. The one app iteration follows below,
+    // exactly as it does for the single-window form.
+    (void)platform_->pump(budget);
+    return pump_windows_once() > 0;
+}
+
+bool WindowDevice::pump() {
+    return run_once(0.0);
+}
+
+hal::WakeHandle WindowDevice::wake_handle() const {
+    return platform_ != nullptr ? platform_->wake_handle() : hal::WakeHandle{};
+}
+
 } // namespace tessera::app

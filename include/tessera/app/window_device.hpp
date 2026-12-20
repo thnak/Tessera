@@ -3,24 +3,13 @@
 // `WindowDevice`: the one GPU device, cache set and runtime loop an app's windows share (issue
 // #228, ADR-050 answer 3); ownership table and reasoning in docs/design/multi-window.md.
 //
-// **Why this type exists.** Before it, `WindowHost` created its own `rhi::Device`, `RuntimeLoop`,
-// `FramePacer` and a full copy of every per-device cache. Two windows meant two devices, two glyph
-// atlases, two pipeline sets and two recovery controllers, and `run()` was a blocking loop per
-// window, so a second window could not exist at all.
-//
-// **The rule that decides what lives here.** If an object is created against the *device* or the
-// *swapchain format*, it is shared and lives here. If it is created against a *surface* or a
-// *scene*, it is per window and stays in `WindowHost`. That is why the renderer, the text stack,
-// the pipelines and the white texture are here while the swapchain, the `AppHost`, the input pump
-// and the accessibility host are not.
-//
-// **The one number this changes.** `Batched2DRenderer` keeps a `frame_index_` that it increments on
-// every `begin()` and uses to index its vertex ring and glass target pool. With one renderer
-// serving N windows, one tick can call `begin()` N times, so the ring must hold `frames_in_flight *
-// window_count` frames. `renderer_frames_in_flight()` is that number, and it is the only place the
-// refactor changes a value rather than moving an object.
-//
-// **Threading.** Everything here runs on the UI thread, exactly like the driver it serves. Nothing
+// **Why this type exists.** Before it, each `WindowHost` built its own device, loop, pacer and
+// per-device caches: two windows meant two devices, two glyph atlases and two pipeline sets, and
+// `run()` blocked per window. **What lives here**: an object created against the *device* or the
+// *swapchain format* is shared (renderer, text stack, pipelines); one created against a *surface*
+// or *scene* stays in `WindowHost` (swapchain, `AppHost`, input pump, accessibility). **The one
+// number this changes**: the renderer's frame ring holds `frames_in_flight * window_count` frames
+// (`renderer_frames_in_flight()`). **Threading.** Everything here runs on the UI thread; nothing
 // waits, sleeps, joins or detaches (ADR-021).
 
 #pragma once
@@ -28,6 +17,7 @@
 #include "tessera/app/activity_guard.hpp"
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/appfw/timer_host.hpp"
+#include "tessera/hal/event_source.hpp"
 #include "tessera/hal/loop_client.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
@@ -376,6 +366,16 @@ public:
     // Not `const`: `FramePacer::ready()` is the query that resolves the deadline, and it is the
     // same call `run()` makes. It neither presents nor advances the pacer.
     [[nodiscard]] double next_wait_seconds();
+
+    // --- host-driven group loop (issue #1852) --------------------------------------------------
+    // One iteration for an app-owned loop: pump the platform for at most `timeout_seconds`, never
+    // past `next_wait_seconds()`, then one `pump_windows_once()`. The group form of
+    // `WindowHost::run_once()`; refused while a blocking run owns the platform.
+    bool run_once(double timeout_seconds = 0.0);
+    bool pump(); // run_once(0.0): the wake handle fired, do your work
+    // The platform's fd/OS handle for the app loop's wait set; copy it (valid while the group
+    // lives). Headless/manual platforms have none (`{-1, nullptr}`); join their wake instead.
+    [[nodiscard]] hal::WakeHandle wake_handle() const;
 
     // `LoopClient` seam (ADR-142): the platform drives this device as the one app client.
     bool tick() override;
