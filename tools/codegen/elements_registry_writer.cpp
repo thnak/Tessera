@@ -180,6 +180,15 @@ void emit_shader_pipeline(Writer& writer, const ElementEntry& entry, std::string
                 std::to_string(binding.fragment_source) + ";");
     writer.line("shader.fragment_spirv_bytes = sizeof(" + ns + "kSpirv_" + ident + "_" +
                 std::to_string(binding.fragment_source) + ");");
+    if (binding.has_webgpu) {
+        // The WebGPU lane resolves the same reference to the add-on header's embedded WGSL module
+        // and the manifest's entry points (the `kWgslModules` shape, issue #1137). The element
+        // registers it with `webgpu::ShaderRegistry` under `shader_id`, so `pipeline_desc` needs no
+        // backend-specific branch: the WebGPU pipeline looks the id up (ADR-049).
+        writer.line("shader.webgpu.source = " + ns + "kWgsl_" + ident + ";");
+        writer.line("shader.webgpu.vertex_entry = " + quote(binding.vertex_entry) + ";");
+        writer.line("shader.webgpu.fragment_entry = " + quote(binding.fragment_entry) + ";");
+    }
     writer.line("shader.push_constant_size = " + std::to_string(binding.push_constant_size) + "U;");
     writer.line("shader.vertex_stride = " + std::to_string(binding.vertex_stride) + "U;");
     if (!binding.vertex_attributes.empty()) {

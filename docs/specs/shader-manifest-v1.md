@@ -298,6 +298,16 @@ lane adds the artifact-level checks; it is not what proves parity.
   `element::pipeline_desc` turns it into an `rhi::PipelineDesc` (`shader_id` + SPIR-V words). An
   add-on's element may reference only its own shaders. Unknown ids, cross-add-on references and
   entries without vertex/fragment SPIR-V are `TESSERA_ELEMENT_SHADER_*` build diagnostics.
+- The WebGPU lane resolves the same reference to the entry's embedded WGSL module and the manifest's
+  entry points (the generated `kWgslModules` shape, section 3.2): the generated registry fills
+  `ElementManifest::shader_pipeline.webgpu`, the Wasm host registers that program with
+  `webgpu::ShaderRegistry` under the same `shader_id` (or calls the generated
+  `register_wgsl_shaders`, which adds the whole add-on table), and `element::pipeline_desc` keeps
+  one descriptor shape for both lanes (the WebGPU backend ignores the SPIR-V fields and looks the
+  id up, ADR-049). No runtime shader compilation and no second table are involved. An element that
+  supports WebGPU (its `platforms` omits `webgpu` or lists no platforms) may reference only shaders
+  with `sources.webgpu`; a WGSL-less reference is `TESSERA_ELEMENT_SHADER_WGSL_MISSING`. Only an
+  element that excludes `webgpu` may be Vulkan-only.
 - `vertexLayout` records locations/formats/semantics but no offsets or stride, so the compiler
   packs the attributes in ascending location order and the stride is the sum of their sizes; the
   element's vertex buffer must match that packed layout.

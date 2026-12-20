@@ -64,6 +64,12 @@ bool fail_add_on(Outcome& outcome, std::string_view code, const std::string& tex
 // those same symbols) must agree, so both call this one function.
 [[nodiscard]] std::string add_on_shader_identifier(std::string_view id);
 
+// The entry-point name a shader manifest declares for `stage` (`main` when its `entry` map omits
+// the stage, the schema default). The shader-header emitter's `kWgslModules` table and the element
+// registry writer's resolved WGSL program must agree, so both call this one function.
+[[nodiscard]] std::string_view add_on_stage_entry(const tessera::schema::ShaderEntry& entry,
+                                                  tessera::schema::ShaderStage stage);
+
 // Reads, checks and merges the stylesheets, assets, shaders and native paths of every add-on. The
 // first problem is reported once, with exit code 1. `app_asset_manifest` is the application's own
 // `tessera_embed_assets` manifest (`name = path`), or empty to skip the application-name check: an

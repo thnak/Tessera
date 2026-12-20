@@ -97,6 +97,22 @@ struct TestCapabilities {
     bool snapshot = false;
 };
 
+// One add-on shader's embedded WGSL program (issue #1137, the `kWgslModules` shape of
+// `docs/specs/shader-manifest-v1.md` section 7): the module text and the manifest's entry points.
+// The WebGPU lane registers this program under the pipeline's `shader_id` with
+// `webgpu::ShaderRegistry`, exactly as the generated `register_wgsl_shaders` does for the add-on
+// table; `pipeline_desc` then resolves it through the backend's ordinary `shader_id` lookup. Empty
+// `source` means the element is Vulkan-only (its `platforms` excludes `webgpu`).
+struct ElementWgslProgram {
+    std::string_view source;
+    std::string_view vertex_entry = "main";
+    std::string_view fragment_entry = "main";
+
+    [[nodiscard]] bool empty() const noexcept {
+        return source.empty();
+    }
+};
+
 // The resolved add-on shader of an element (issue #1137): the generated registry fills these
 // from `<module>_add_on_shaders.hpp`, so an element's pipeline names the add-on's SPIR-V module
 // through the ordinary `rhi::PipelineDesc` path - no runtime shader compilation and no parallel
@@ -114,6 +130,8 @@ struct ElementShaderPipeline {
     std::vector<rendering::rhi::VertexAttribute> vertex_attributes;
     std::uint32_t vertex_stride = 0;
     std::uint32_t push_constant_size = 0;
+    // The WebGPU twin of the same reference (empty for a Vulkan-only element).
+    ElementWgslProgram webgpu;
 };
 
 struct ElementManifest {

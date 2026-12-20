@@ -1609,6 +1609,7 @@ struct include/tessera/element/frame_info.hpp tessera::element::FrameInfo
 header include/tessera/element/manifest.hpp
 struct include/tessera/element/manifest.hpp tessera::element::ElementManifest
 struct include/tessera/element/manifest.hpp tessera::element::ElementShaderPipeline
+struct include/tessera/element/manifest.hpp tessera::element::ElementWgslProgram
 struct include/tessera/element/manifest.hpp tessera::element::EventSchema
 struct include/tessera/element/manifest.hpp tessera::element::PayloadField
 struct include/tessera/element/manifest.hpp tessera::element::PropSchema

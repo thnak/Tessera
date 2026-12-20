@@ -10,6 +10,17 @@
 #include <string>
 
 namespace tessera::compiler::codegen::cli::internal {
+
+std::string_view add_on_stage_entry(const tessera::schema::ShaderEntry& entry,
+                                    tessera::schema::ShaderStage stage) {
+    for (const tessera::schema::StageEntry& point : entry.entries) {
+        if (point.stage == stage) {
+            return point.entry;
+        }
+    }
+    return {};
+}
+
 namespace {
 
 namespace ir = tessera::compiler::ir;
@@ -100,16 +111,6 @@ std::string raw_literal(std::string_view text) {
     return escaped;
 }
 
-std::string_view stage_entry(const tessera::schema::ShaderEntry& entry,
-                             tessera::schema::ShaderStage stage) {
-    for (const tessera::schema::StageEntry& point : entry.entries) {
-        if (point.stage == stage) {
-            return point.entry;
-        }
-    }
-    return {};
-}
-
 std::string joined_wgsl(const AddOnShader& shader) {
     std::string text;
     for (const AddOnWgslSource& source : shader.wgsl) {
@@ -182,9 +183,10 @@ void emit_shaders(const std::string& name, const AddOnResources& resources,
                 raw_literal(joined_wgsl(shader)) + ";\n\n";
         wgsl_modules +=
             "    {kShaderId_" + ident + ", kWgsl_" + ident + ", " +
-            quoted(stage_entry(shader.entry, tessera::schema::ShaderStage::Vertex)) + ", " +
-            quoted(stage_entry(shader.entry, tessera::schema::ShaderStage::Fragment)) + ", " +
-            quoted(stage_entry(shader.entry, tessera::schema::ShaderStage::Compute)) + "},\n";
+            quoted(add_on_stage_entry(shader.entry, tessera::schema::ShaderStage::Vertex)) + ", " +
+            quoted(add_on_stage_entry(shader.entry, tessera::schema::ShaderStage::Fragment)) +
+            ", " + quoted(add_on_stage_entry(shader.entry, tessera::schema::ShaderStage::Compute)) +
+            "},\n";
         ++wgsl_count;
     }
     text += "inline constexpr std::array<WgslModule, " + std::to_string(wgsl_count) +

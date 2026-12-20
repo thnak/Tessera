@@ -103,6 +103,7 @@ is not an add-on and is skipped; a package without a manifest is never read.
 | `TESSERA_ELEMENT_SHADER_OWNER` | An add-on's element references a shader contributed by a different add-on (the application's own elements may reference any add-on shader) |
 | `TESSERA_ELEMENT_SHADER_STAGE` | The referenced add-on shader has no vertex or no fragment SPIR-V source; a custom-element pipeline needs both |
 | `TESSERA_ELEMENT_SHADER_WGSL_ONLY` | The referenced add-on shader has no Vulkan source (`sources.vulkan` is required by the shader schema, so this is a guard on the native-lane rule rather than a currently reachable manifest) |
+| `TESSERA_ELEMENT_SHADER_WGSL_MISSING` | An element that supports WebGPU (no `platforms`, or the list includes `webgpu`) references a shader with no `sources.webgpu`; the WebGPU lane has no module to register. Mark a Vulkan-only element with `platforms` to allow it |
 
 `TESSERA_PACKAGE_VERSION` stays the code of package-manifest-v1 (a `packages[].version` requirement
 that is malformed or unmet).
@@ -180,7 +181,7 @@ declaration visible. The application accepts a capability by listing the same id
 | `requires` ranges compared with the compiler and Extension API versions; `kExtensionApiVersion*` header; the `extension` marker in the public-API gate | Landed (slice 5) |
 | Merge services and elements into the registries; id collisions; the reserved `tessera.*` namespace; `services.d.ts` and `elements.d.ts` across packages (`add_on_merge.*`, `elements_manifest.*`) | Landed (slice 3) |
 | Stylesheets, assets, shaders; native sources; the generated headers and `cmake/TesseraAddOns.cmake` (`add_on_resources.cpp`, `add_on_shaders.cpp`, `add_on_emit.cpp`) | Landed (slice 4); WGSL `sources.webgpu` is embedded and registered with `webgpu::ShaderRegistry` (follow-up #1137) |
-| Custom-element pipelines naming an add-on shader id | Landed (issue #1137): the reference is validated against the merged table (`TESSERA_ELEMENT_SHADER_*` codes) and resolved into `ElementManifest::shader_pipeline` (`kShaderId_`/`kSpirv_` symbols); `element::pipeline_desc` builds the `rhi::PipelineDesc`. Lavapipe golden `tests/gpu/vulkan/custom_element_shader_golden_tests.cpp` |
+| Custom-element pipelines naming an add-on shader id | Landed (issue #1137): the reference is validated against the merged table (`TESSERA_ELEMENT_SHADER_*` codes) and resolved into `ElementManifest::shader_pipeline` (`kShaderId_`/`kSpirv_` symbols); `element::pipeline_desc` builds the `rhi::PipelineDesc`. Lavapipe golden `tests/gpu/vulkan/custom_element_shader_golden_tests.cpp`. The same reference resolves for WebGPU into the embedded `kWgsl_` module + entry points and the `webgpu::ShaderRegistry` table; a WebGPU-capable element with a WGSL-less shader is `TESSERA_ELEMENT_SHADER_WGSL_MISSING` |
 | `capabilities` against the permissions vocabulary and `tessera.json` `permissions` (`add_on_capabilities.*`) | Landed (slice 6); see Capabilities below |
 | Conformance fixture: one add-on carrying an element, a service and a stylesheet, dual-lane build, link-graph check, automation test, a11y notes (`tests/fixtures/add_ons/conformance/`, ctest `add_on_conformance`) | Landed (slice 7); see [extension-api-v1](extension-api-v1.md) section 4 |
 
@@ -201,8 +202,12 @@ shader header with the real CLI and run its `register_wgsl_shaders` against a
 registration are checked on the native lane. `tests/unit/add_on_element_shader_cli_tests.cpp`
 (ctest `add_on_element_shader_cli`) runs the real CLI over a fixture whose element references an
 add-on shader: the generated `elements.g.cpp` names the header's `kShaderId_`/`kSpirv_` symbols and
-packed layout, and the unknown, cross-add-on and no-graphics-source references each stop the run
-with their `TESSERA_ELEMENT_SHADER_*` code. `tests/fixtures/add_ons/shader/` and
+packed layout, and the unknown, cross-add-on, no-graphics-source and WGSL-less (for a WebGPU-capable
+element) references each stop the run with their `TESSERA_ELEMENT_SHADER_*` code; a Vulkan-only
+element naming a WGSL-less shader still resolves. `tests/unit/add_on_element_wgsl/` (ctest
+`add_on_element_wgsl`) generates the same fixture's registry and shader header and resolves the
+element's `shader_id` through `webgpu::ShaderRegistry` to the embedded WGSL module and its entry
+points. `tests/fixtures/add_ons/shader/` and
 `tests/gpu/vulkan/custom_element_shader_golden_tests.cpp` (ctest `custom_element_shader_golden`,
 lavapipe) compile the fixture GLSL with `glslc`, resolve the reference through the real CLI, drive
 the element through `ElementSceneHost::render_tick`, and pin the offscreen pixels in

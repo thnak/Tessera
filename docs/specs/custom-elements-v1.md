@@ -121,7 +121,7 @@ Fields:
 | `focusable` | no | Keyboard/focus participation; default `false` |
 | `semantics` | no | Static accessibility defaults |
 | `shaders` | yes | Manifest shader names; a reverse-DNS id names an add-on shader resolved at compile time (shader-manifest-v1 section 7) |
-| `pipeline` | yes | Pipeline state; shader must be in `shaders`; the compiler resolves it into the element's `rhi::PipelineDesc` |
+| `pipeline` | yes | Pipeline state; shader must be in `shaders`; the compiler resolves it into the element's `rhi::PipelineDesc` (the same reference also resolves to the add-on's embedded WGSL module for WebGPU; shader-manifest-v1 section 7) |
 | `render` | yes | Composition/format/depth/samples/size cap |
 | `test` | no | Unit/headless/golden/snapshot capabilities |
 | `platforms` | no | Supported platforms; default all; exclude `webgpu` for Vulkan-only |
@@ -287,7 +287,7 @@ Custom elements may use:
 Rules:
 
 - No raw backend API, no `vkCmd*`, no `wgpu*`, no OS window/surface handles.
-- No runtime shader compilation; shaders are manifest entries built offline. An add-on reference is resolved into `ElementManifest::shader_pipeline` (id + SPIR-V words + packed layout) and `element::pipeline_desc` builds the `rhi::PipelineDesc`.
+- No runtime shader compilation; shaders are manifest entries built offline. An add-on reference is resolved into `ElementManifest::shader_pipeline` (id + SPIR-V words + packed layout, plus the embedded WGSL module and entry points for WebGPU) and `element::pipeline_desc` builds the one `rhi::PipelineDesc` both lanes use: Vulkan consumes the SPIR-V words, WebGPU resolves the id through `webgpu::ShaderRegistry` after the Wasm host registers the resolved program (or the add-on-wide generated table). An element that supports WebGPU must reference a shader with `sources.webgpu` (`TESSERA_ELEMENT_SHADER_WGSL_MISSING` otherwise).
 - No pipeline creation in `on_render` steady state; create/reuse in `on_attach`/on-demand with
   the cache.
 - No blocking waits/maps/readbacks in `on_render`; uploads are scheduled, not synchronous.

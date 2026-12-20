@@ -5,8 +5,10 @@
       "name": "acme.uvgradient",
       "kind": "element",
       "stages": ["vertex", "fragment"],
+      "entry": { "vertex": "vs_main", "fragment": "fs_main" },
       "sources": {
-        "vulkan": ["uvquad.vert", "uvquad.frag"]
+        "vulkan": ["uvquad.vert", "uvquad.frag"],
+        "webgpu": ["uvquad.wgsl"]
       },
       "vertexLayout": [
         { "location": 0, "format": "float2", "semantic": "position" },

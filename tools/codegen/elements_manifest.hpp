@@ -54,6 +54,12 @@ struct ElementShaderBinding {
     std::string identifier;   // `add_on_shader_identifier(shader_id)` (`acme_uvgradient`)
     int vertex_source = -1;   // index into the entry's `vulkan_sources`, -1 when absent
     int fragment_source = -1; // index into the entry's `vulkan_sources`, -1 when absent
+    // The entry's `sources.webgpu` module and its manifest entry points (the `kWgslModules`
+    // shape), emitted for the WebGPU lane. `has_webgpu` is false for a Vulkan-only element, whose
+    // `platforms` excludes `webgpu`; the generated registry then leaves the WGSL fields empty.
+    bool has_webgpu = false;
+    std::string vertex_entry;
+    std::string fragment_entry;
     std::uint32_t push_constant_size = 0;
     std::uint32_t vertex_stride = 0;
     std::vector<ResolvedVertexAttribute> vertex_attributes;

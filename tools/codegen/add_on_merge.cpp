@@ -192,6 +192,15 @@ bool is_add_on_shader_reference(std::string_view id) {
     return id.find('.') != std::string_view::npos;
 }
 
+// An element that names no `platforms` supports every lane (custom-elements-v1 section 3); naming
+// `webgpu` explicitly does too. Only a listed set that omits it is Vulkan-only, and only then may
+// a referenced shader omit `sources.webgpu` (shader-manifest-v1 section 3's note).
+bool element_supports_webgpu(const ElementEntry& element) {
+    return element.platforms.empty() ||
+           std::ranges::any_of(element.platforms,
+                               [](const std::string& platform) { return platform == "webgpu"; });
+}
+
 const AddOnShader* find_add_on_shader(const AddOnResources& resources, std::string_view id) {
     const auto found = std::ranges::find(resources.shaders, id, [](const AddOnShader& shader) {
         return std::string_view(shader.entry.name);
@@ -269,6 +278,17 @@ bool resolve_element_shaders(Outcome& outcome, ProjectContributions& out) {
                         "`, which has no Vulkan source; the native lane needs SPIR-V compiled "
                         "from GLSL");
             }
+            if (element_supports_webgpu(element) && shader->entry.webgpu_sources.empty()) {
+                // The WebGPU lane resolves the same reference against its WGSL table; a shader
+                // without `sources.webgpu` cannot be registered there (issue #1137). An element
+                // that excludes `webgpu` (a Vulkan-only element) is allowed to name one.
+                return fail_element_shader(
+                    outcome, path, "TESSERA_ELEMENT_SHADER_WGSL_MISSING",
+                    "element `" + element.id + "` names shader `" + name +
+                        "`, which has no `sources.webgpu`; the WebGPU lane needs an embedded WGSL "
+                        "module (mark the element Vulkan-only with `platforms` if that is "
+                        "intended)");
+            }
         }
         if (!is_add_on_shader_reference(element.pipeline_shader)) {
             continue; // a framework id, or no pipeline shader (the parser requires one)
@@ -294,6 +314,16 @@ bool resolve_element_shaders(Outcome& outcome, ProjectContributions& out) {
         }
         if (shader->entry.push_constants) {
             binding.push_constant_size = shader->entry.push_constants->size;
+        }
+        if (element_supports_webgpu(element)) {
+            // Resolved for the WebGPU lane as well (issue #1137): the generated registry names the
+            // shader header's `kWgsl_<id>` module and the manifest's entry points, so the element
+            // registers the program with `webgpu::ShaderRegistry` under the same `shader_id`.
+            binding.has_webgpu = !shader->wgsl.empty();
+            binding.vertex_entry = std::string(
+                add_on_stage_entry(shader->entry, tessera::schema::ShaderStage::Vertex));
+            binding.fragment_entry = std::string(
+                add_on_stage_entry(shader->entry, tessera::schema::ShaderStage::Fragment));
         }
         // Packed in ascending location order: the manifest records locations/formats/semantics
         // but no offsets or stride (docs/specs/shader-manifest-v1.md section 3), so the compiler
