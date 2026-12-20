@@ -6,6 +6,7 @@
 # which this target also needs, so no edge points back from the HAL to this library.
 add_library(tessera_hal_platform STATIC
     manual_platform.cpp
+    manual_compositor.cpp
     headless_factory.cpp
     factory.cpp
     stub_platform.cpp)
@@ -76,5 +77,10 @@ if (TESSERA_BUILD_TESTS)
     # and the `ManualPlatform` park that joins it. No wall clock and no OS primitive.
     tessera_add_test_executable(manual_wake_tests TEST manual_wake
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/manual_wake_tests.cpp
+        LIBS tessera_hal_platform tessera_runtime)
+    # The OS-compositor layer seam (ADR-146 section 4, landing 5, #1854) on the fake platform:
+    # z-order, lifecycle, visibility/opacity/transform, hit-test policy, idle and device loss.
+    tessera_add_test_executable(compositor_layer_tests TEST compositor_layer
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/compositor_layer_tests.cpp
         LIBS tessera_hal_platform tessera_runtime)
 endif ()

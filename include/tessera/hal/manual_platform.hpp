@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include "tessera/hal/manual_compositor.hpp"
 #include "tessera/hal/manual_wake.hpp"
 #include "tessera/hal/platform.hpp"
 #include "tessera/hal/platform_desc.hpp"
@@ -73,6 +74,15 @@ public:
     void set_displays(std::span<const DisplayInfo> displays) noexcept;
     void set_appearance(const AppearancePreference& appearance) noexcept;
 
+    // The deterministic OS-compositor fake (ADR-146 section 4, landing 5): records every layer call
+    // and produces the seam's canonical z-order. Never null.
+    [[nodiscard]] Compositor* compositor() noexcept override {
+        return &compositor_;
+    }
+    [[nodiscard]] ManualCompositor& manual_compositor() noexcept {
+        return compositor_;
+    }
+
     // Queues one system event and wakes the loop. Any thread. An unstamped event (sequence 0) is
     // stamped; a stale or non-system event is refused and counted. Returns true when queued.
     bool inject_system_event(SystemEvent event) noexcept override;
@@ -110,6 +120,7 @@ private:
     std::atomic<bool> stop_{false};
     WindowFactory window_factory_;
     MemoryClipboard clipboard_;
+    ManualCompositor compositor_;
     std::array<Source, kMaxLoopSources> sources_{};
     SourceId next_source_id_ = 1;
     std::array<DisplayInfo, kMaxDisplays> displays_{};

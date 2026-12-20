@@ -24,6 +24,8 @@
 
 namespace tessera::hal {
 
+class Compositor;
+
 // Created, driven and destroyed on the UI thread. `wake()` and `stop()` are the only calls that
 // are legal from another thread.
 class Platform {
@@ -59,6 +61,15 @@ public:
     // --- displays and appearance ---
     [[nodiscard]] virtual std::size_t displays(std::span<DisplayInfo> out) const = 0;
     [[nodiscard]] virtual AppearancePreference appearance() const noexcept = 0;
+
+    // The process's OS-compositor object for special-surface layers (ADR-146 section 4, landing
+    // 5), or null when the platform cannot express OS layers (X11, Web/Wasm) or has not built one.
+    // The layer seam lives in `tessera/hal/compositor_layer.hpp`; a window owns the layers it
+    // creates through it. Null is the documented "compose special surfaces in the UI target"
+    // fallback, not an error.
+    [[nodiscard]] virtual Compositor* compositor() noexcept {
+        return nullptr;
+    }
 
     // --- system events: drained at the tick boundary in the os-events-v1 section 3 order ---
     virtual std::size_t poll_system_events(std::span<SystemEvent> out) = 0;
