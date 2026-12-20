@@ -336,17 +336,49 @@ bool z_order() {
 
     RecordingSink sink;
     run_paint("abcd", value, sink);
-    // Selection fill, glyph run, preedit run, preedit underline, caret (in this order).
-    if (!expect(sink.events.size() == 5, "five decoration ops expected")) {
+    // Selection fill, glyph runs of the composed line, preedit underline, caret (in this order).
+    const std::size_t count = sink.events.size();
+    if (!expect(count >= 4, "selection, glyphs, underline and caret expected")) {
         return false;
     }
+    std::string painted;
+    for (const PaintEvent& event : sink.events) {
+        if (event.kind == EventKind::Text) {
+            painted += event.text;
+        }
+    }
     return expect(sink.events[0].kind == EventKind::Fill, "selection fill first") &&
-           expect(sink.events[1].kind == EventKind::Text && sink.events[1].text == "abcd",
-                  "committed glyph run second") &&
-           expect(sink.events[2].kind == EventKind::Text && sink.events[2].text == "X",
-                  "preedit run above the glyphs") &&
-           expect(sink.events[3].kind == EventKind::Fill, "preedit underline above selection") &&
-           expect(sink.events[4].kind == EventKind::Fill, "caret last / on top");
+           expect(painted == "abXcd", "the preedit is laid out inline in the glyph runs") &&
+           expect(sink.events[count - 2].kind == EventKind::Fill,
+                  "preedit underline above glyphs") &&
+           expect(sink.events[count - 1].kind == EventKind::Fill, "caret last / on top");
+}
+
+bool inline_preedit_shifts_suffix() {
+    TextDecoration value = decoration();
+    value.caret_visible = true;
+    value.blink_phase = 1.0f;
+    value.caret_byte_offset = 2;
+    value.composition_active = true;
+    value.preedit_begin = 2;
+    value.preedit_end = 2;
+    value.preedit_text = "X";
+
+    RecordingSink sink;
+    run_paint("abcd", value, sink);
+    if (!expect(sink.count(EventKind::Text) == 1 && sink.events[0].text == "abXcd",
+                "one run holding the suffix after the preedit") ||
+        !expect(sink.count(EventKind::Fill) == 2, "underline and caret")) {
+        return false;
+    }
+    const PaintEvent& underline = sink.events[1];
+    const PaintEvent& caret = sink.events[2];
+    return expect(std::abs(underline.rect.x - std::round(advance_of("ab"))) < 0.5f,
+                  "underline starts at the insertion point") &&
+           expect(std::abs(underline.rect.width - std::round(advance_of("X"))) < 0.5f,
+                  "underline spans only the preedit") &&
+           expect(std::abs(caret.rect.x - std::round(advance_of("abX"))) < 1.5f,
+                  "caret sits after the preedit, ahead of the shifted suffix");
 }
 
 bool damage_replay_clips_preedit() {
@@ -421,6 +453,9 @@ bool determinism() {
 int main() {
     if (!descriptor_lifecycle()) {
         return 1;
+    }
+    if (!inline_preedit_shifts_suffix()) {
+        return 20;
     }
     if (!underline_range_only()) {
         return 2;
