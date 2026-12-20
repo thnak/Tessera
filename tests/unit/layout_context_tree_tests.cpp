@@ -153,10 +153,11 @@ void invalidation() {
     check(!b->dirty && b->cache.has_final() && r->cache.has_final(),
           "ancestors keep their caches (the size-stable rule may reuse them)");
 
-    // The climb stops at the first ancestor already marked.
+    // The climb does not stop at an already marked ancestor: that ancestor may hold
+    // measurements stored after the edit that marked it first, so it is marked and cleared too.
     r->child_dirty = false;
     tree.invalidate(*c);
-    check(!r->child_dirty, "stops at an already marked ancestor");
+    check(r->child_dirty, "an already marked ancestor is marked and cleared again");
 
     // A digest that did not change does not invalidate; one that did, does.
     for (LayoutNode* n : {r, a, b, c}) {

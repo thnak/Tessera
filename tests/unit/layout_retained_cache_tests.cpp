@@ -1,31 +1,29 @@
 // SPDX-License-Identifier: MIT
 //
-// What a keyed list reorder costs Yoga (the "sort 3000 rows" probe of docs/design/perf-native-gpu).
-// The retained tree is laid out, the rows are reordered, and it is laid out again: the Yoga visit
-// and dirty counters (perf_counters.hpp) say how many rows were laid out again and how many were
-// answered from Yoga's per-node cache, instead of inferring it from a profile.
+// What a keyed list reorder costs the formatting-context store (the "sort 3000 rows" probe of
+// docs/design/perf-native-gpu). The list is laid out, the rows are reordered, and it is laid out
+// again: the per-context counters (perf_counters.hpp) say how many nodes were laid out again and
+// how many were answered from the per-node cache, instead of inferring it from a profile. This is
+// the slice-7 successor of the Yoga visit-counter probe.
 
-#include "layout_retained.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
-#include "tessera/ui/layout/yoga_counters.hpp"
 #include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/text/text_measure.hpp"
-#include "tessera/ui/text/text_measure_cache.hpp"
 
 #include <algorithm>
 #include <cstdint>
-#include <memory>
+#include <initializer_list>
 #include <string>
 #include <utility>
 #include <vector>
 
 namespace {
 
+using tessera::ui::layout::LayoutEngine;
 using tessera::ui::layout::LayoutInput;
 using tessera::ui::layout::LayoutResult;
 using tessera::ui::layout::LayoutViewport;
-using tessera::ui::layout::detail::RetainedTree;
 using tessera::ui::style::ComputedStyle;
 namespace perf = tessera::ui::perf;
 
@@ -80,12 +78,10 @@ std::uint64_t count(const perf::CounterSnapshot& moved, perf::Counter counter) {
 
 void print(const char* label, const perf::CounterSnapshot& moved) {
     tessera::testing::out() << "retained cache: " << label
-                            << " laid=" << count(moved, perf::Counter::LayoutYogaLaid)
-                            << " measured=" << count(moved, perf::Counter::LayoutYogaMeasured)
-                            << " cached_layout="
-                            << count(moved, perf::Counter::LayoutYogaCachedLayout)
-                            << " cached_measure="
-                            << count(moved, perf::Counter::LayoutYogaCachedMeasure)
+                            << " computed=" << count(moved, perf::Counter::LayoutComputed)
+                            << " measured=" << count(moved, perf::Counter::LayoutMeasured)
+                            << " cache_hit=" << count(moved, perf::Counter::LayoutCacheHit)
+                            << " dispatched=" << count(moved, perf::Counter::LayoutDispatched)
                             << " dirtied=" << count(moved, perf::Counter::LayoutNodesDirtied)
                             << "\n";
 }
@@ -100,18 +96,16 @@ struct Probe {
 // reversed back with the last 20 rows' text edited.
 Probe run(std::uint64_t rows, const char* label) {
     const LayoutViewport viewport{600.0f, 800.0f};
-    const auto measurer = std::make_shared<tessera::ui::text::StubTextMeasurer>();
-    tessera::ui::text::TextMeasureCache cache(measurer, 8192);
     std::vector<std::uint64_t> order;
     for (std::uint64_t key = 0; key < rows; ++key) {
         order.push_back(key);
     }
-    RetainedTree tree;
+    LayoutEngine engine;
     LayoutResult result;
-    tree.layout_into(result, list(order, rows), viewport, cache);
+    (void)engine.layout(list(order, rows), viewport);
     const auto measure_pass = [&](const char* step, const LayoutInput& input) {
         const perf::CounterSnapshot before = perf::snapshot();
-        tree.layout_into(result, input, viewport, cache);
+        engine.layout_update(result, input, viewport);
         const perf::CounterSnapshot moved = perf::delta(before, perf::snapshot());
         print((std::string(label) + " " + step).c_str(), moved);
         return moved;
@@ -121,14 +115,14 @@ Probe run(std::uint64_t rows, const char* label) {
     std::reverse(order.begin(), order.end());
     probe.reordered = measure_pass("reversed", list(order, rows));
     std::reverse(order.begin(), order.end());
-    probe.edited = measure_pass("reversed back, 20 rows edited", list(order, rows - 20));
+    (void)measure_pass("reversed back", list(order, rows));
+    probe.edited = measure_pass("20 rows edited", list(order, rows - 20));
     return probe;
 }
 
 } // namespace
 
 int main() {
-    tessera::ui::layout::enable_yoga_event_counters();
     const Probe small = run(300, "300 rows:");
     const Probe large = run(1200, "1200 rows:");
     using perf::Counter;
@@ -140,22 +134,20 @@ int main() {
     ok &= expect(count(large.reordered, Counter::LayoutNodesDirtied) == 1,
                  "a reorder dirties only the container",
                  count(large.reordered, Counter::LayoutNodesDirtied));
-    // Rows laid out again must not grow with the row count: Yoga answers the moved rows from their
-    // layout cache (a reorder changes no row's size).
-    ok &= expect(count(large.reordered, Counter::LayoutYogaLaid) <=
-                     count(small.reordered, Counter::LayoutYogaLaid) + 4,
-                 "rows laid out after a reorder do not scale with the row count",
-                 count(large.reordered, Counter::LayoutYogaLaid));
-    ok &= expect(count(large.reordered, Counter::LayoutYogaCachedLayout) >= 1200 - 10,
-                 "every moved row is a cache hit",
-                 count(large.reordered, Counter::LayoutYogaCachedLayout));
-    // Editing 20 rows dirties their 60 text cells (Yoga propagates to the rows and the container,
-    // which the counter does not count again), not the list.
+    // Rows laid out again must not grow with the row count: the dispatcher answers the moved rows
+    // from their per-node cache (a reorder changes no row's size).
+    ok &= expect(count(large.reordered, Counter::LayoutComputed) <=
+                     count(small.reordered, Counter::LayoutComputed) + 4,
+                 "rows computed after a reorder do not scale with the row count",
+                 count(large.reordered, Counter::LayoutComputed));
+    ok &= expect(count(large.reordered, Counter::LayoutCacheHit) >= 1200 - 10,
+                 "every moved row is a cache hit", count(large.reordered, Counter::LayoutCacheHit));
+    // Editing 20 rows dirties their 60 text cells, not the list.
     ok &= expect(count(large.edited, Counter::LayoutNodesDirtied) == 60,
                  "edits dirty the edited cells", count(large.edited, Counter::LayoutNodesDirtied));
-    ok &= expect(count(large.edited, Counter::LayoutYogaLaid) <=
-                     count(small.edited, Counter::LayoutYogaLaid) + 4,
+    ok &= expect(count(large.edited, Counter::LayoutComputed) <=
+                     count(small.edited, Counter::LayoutComputed) + 4,
                  "an edit's layout work does not scale with the row count",
-                 count(large.edited, Counter::LayoutYogaLaid));
+                 count(large.edited, Counter::LayoutComputed));
     return ok ? 0 : 1;
 }

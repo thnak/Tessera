@@ -10,7 +10,6 @@
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/layout/yoga_counters.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll.hpp"
@@ -116,12 +115,12 @@ struct Run {
 };
 
 std::size_t first_layout_peak(Scene& scene, const char* css, Run*& out) {
-    const auto before = tessera::ui::layout::yoga_arena_stats();
-    tessera::ui::layout::reset_yoga_arena_peak();
     out = new Run(scene, css);
     out->frames(3);
-    const auto after = tessera::ui::layout::yoga_arena_stats();
-    return after.peak_live_nodes - before.live_nodes;
+    // The formatting-context store's ledger (ADR-143 section 5 item 6): the most layout nodes the
+    // host's engine ever held. A parked row has no live children, so its subtree costs the shell
+    // only; the peak is the shells plus the rows near the viewport.
+    return out->host->layout_engine().node_stats().peak_live_nodes;
 }
 
 std::size_t parked_rows(const Scene& scene) {

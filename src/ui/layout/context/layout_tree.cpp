@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "context/layout_tree.hpp"
+#include "tessera/ui/perf_counters.hpp"
 
 #include <algorithm>
 #include <utility>
@@ -48,6 +49,10 @@ void LayoutTree::adjust_above(const LayoutNode& node, std::int64_t delta) noexce
 }
 
 void LayoutTree::invalidate_impl(LayoutNode& node, bool style_change) noexcept {
+    if (!node.dirty) {
+        // Perf counter (ADR-143 section 13): a node the sync turned from clean to dirty.
+        perf::bump(perf::Counter::LayoutNodesDirtied);
+    }
     node.cache.clear();
     node.dirty = true;
     node.zeroed = false;
@@ -55,8 +60,12 @@ void LayoutTree::invalidate_impl(LayoutNode& node, bool style_change) noexcept {
         node.style_changed = true;
         node.saw_inexact_call = false;
     }
-    for (LayoutNode* parent = node.parent; parent != nullptr && !parent->child_dirty;
-         parent = parent->parent) {
+    // Every ancestor is marked and loses its measurements: a measurement stored before this edit
+    // can no longer be trusted, while the final layout slot stays for the size-stable keep to
+    // compare against. The climb does not stop at an already-marked ancestor, because that
+    // ancestor may hold measurements from after the edit that marked it first.
+    for (LayoutNode* parent = node.parent; parent != nullptr; parent = parent->parent) {
+        parent->cache.clear_measures();
         parent->child_dirty = true;
     }
 }
@@ -68,6 +77,9 @@ void LayoutTree::invalidate(LayoutNode& node) noexcept {
 void LayoutTree::invalidate_all() noexcept {
     for (const auto& entry : nodes_) {
         LayoutNode& node = *entry.second;
+        if (!node.dirty) {
+            perf::bump(perf::Counter::LayoutNodesDirtied);
+        }
         node.cache.clear();
         node.dirty = true;
         node.child_dirty = true;
@@ -127,6 +139,20 @@ void LayoutTree::set_style(LayoutNode& node, ContextKind kind, const ResolvedSty
         return;
     }
     assign_style(node, kind, style, digest);
+}
+
+void LayoutTree::detach(LayoutNode& node) noexcept {
+    LayoutNode* const parent = node.parent;
+    if (parent == nullptr) {
+        return;
+    }
+    const auto it = std::find(parent->children.begin(), parent->children.end(), &node);
+    if (it != parent->children.end()) {
+        parent->children.erase(it);
+    }
+    adjust_above(node, -static_cast<std::int64_t>(contribution(node)));
+    node.parent = nullptr;
+    invalidate_impl(*parent, false);
 }
 
 void LayoutTree::destroy_recursive(LayoutNode& node) noexcept {

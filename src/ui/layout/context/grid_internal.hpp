@@ -113,6 +113,11 @@ public:
         return content_height_;
     }
 
+    // Distributes a block size larger than the content (a `min-height` bound the caller applies
+    // after the first run) over the rows and re-places the items, the second Yoga layout pass a
+    // min-height container used to get. `mirror_width` is the one `run` used for RTL mirroring.
+    void stretch_rows(float inner_height, float mirror_width);
+
 private:
     void read_tracks();
     void read_areas();

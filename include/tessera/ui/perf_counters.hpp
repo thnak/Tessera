@@ -21,16 +21,14 @@ namespace tessera::ui::perf {
 //   ScopedSync            the style sync ran only over the restyled subtrees
 //   LayoutInputForceAll   the layout input was rebuilt for the whole tree (no reuse)
 //   LayoutInputNodes      nodes the layout input pass visited (rebuilt, not kept from last frame)
-//   LayoutYogaLaid        Yoga laid a node out (a layout visit that was not served from its cache)
-//   LayoutYogaMeasured    Yoga measured a node (a sizing visit that missed its measurement cache)
-//   LayoutYogaCachedLayout   a layout visit answered from the node's cached layout
-//   LayoutYogaCachedMeasure  a sizing visit answered from the node's measurement cache
-//                         (these four need `layout::enable_yoga_event_counters()`; they stay 0
-//                         otherwise, so a build that does not ask pays nothing per node)
-//   LayoutNodesDirtied    nodes the retained-tree sync turned from clean to dirty (a restyle, a
-//   text
-//                         or grid-input change, or a child list that was edited); Yoga propagates
-//                         the flag to the owners, which are not counted again
+//   LayoutComputed       a formatting context ran `PerformLayout` for a node (a cache miss)
+//   LayoutMeasured       a formatting context ran `ComputeSize` for a node (a measure miss)
+//   LayoutCacheHit       the dispatcher answered a node from its per-node layout/measure cache
+//   LayoutDispatched     calls into the formatting-context dispatcher in the pass
+//                         (ADR-143 slice 7: the four replace `LayoutYogaLaid`,
+//                         `LayoutYogaMeasured`, `LayoutYogaCachedLayout` and
+//                         `LayoutYogaCachedMeasure`)
+//   LayoutNodesDirtied    nodes whose layout inputs changed and whose result was invalidated
 //   A11yBuild             an accessibility tree build
 //   A11yModalVisits       nodes visited looking for the modal dialog (a full-tree walk per build)
 //   PaintCacheInvalidate  the paint cache was dropped for a style generation
@@ -75,10 +73,10 @@ enum class Counter : std::uint8_t {
     ScopedSync,
     LayoutInputForceAll,
     LayoutInputNodes,
-    LayoutYogaLaid,
-    LayoutYogaMeasured,
-    LayoutYogaCachedLayout,
-    LayoutYogaCachedMeasure,
+    LayoutComputed,
+    LayoutMeasured,
+    LayoutCacheHit,
+    LayoutDispatched,
     LayoutNodesDirtied,
     A11yBuild,
     A11yModalVisits,
@@ -127,10 +125,10 @@ inline constexpr std::array<std::string_view, kCounterCount> kCounterNames = {
     "scoped_sync",
     "layout_input_force_all",
     "layout_input_nodes",
-    "layout_yoga_laid",
-    "layout_yoga_measured",
-    "layout_yoga_cached_layout",
-    "layout_yoga_cached_measure",
+    "layout_computed",
+    "layout_measured",
+    "layout_cache_hit",
+    "layout_dispatched",
     "layout_nodes_dirtied",
     "a11y_build",
     "a11y_modal_visits",

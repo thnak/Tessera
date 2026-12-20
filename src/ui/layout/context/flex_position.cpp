@@ -161,7 +161,7 @@ void align_cross_axis(LayoutTree& tree, LayoutNode& node, const LayoutArgs& args
                 !flex_start_margin_auto(child->style, cross_axis, direction) &&
                 !flex_end_margin_auto(child->style, cross_axis, direction)) {
                 const Dimension cross_dim = dimension_of(cross_axis);
-                if (!has_definite_length(child->style, cross_dim, available_inner_cross_dim)) {
+                if (!item_length_is_definite(*child, cross_dim, available_inner_cross_dim)) {
                     float child_main_size = calc_dim(*child, main_axis);
                     const float ratio = child->style.aspect_ratio;
                     float child_cross_size =
@@ -254,7 +254,7 @@ void align_multiline_content(LayoutTree& tree, LayoutNode& node, const LayoutArg
     const float unclamped_cross_dim =
         sizing_mode_cross_dim == SizingMode::StretchFit
             ? available_inner_cross_dim + padding_and_border_cross
-        : has_definite_length(node.style, cross_dim, cross_axis_owner_size)
+        : item_length_is_definite(node, cross_dim, cross_axis_owner_size)
             ? resolved_dimension(node.style, cross_dim, cross_axis_owner_size, owner_width)
             : total_line_cross_dim + padding_and_border_cross;
     const float inner_cross_dim =
@@ -347,7 +347,7 @@ void align_multiline_content(LayoutTree& tree, LayoutNode& node, const LayoutArg
                 edge_position(child, flex_start_edge(cross_axis)) =
                     current_lead +
                     flex_start_margin(child.style, cross_axis, available_inner_width);
-                if (!has_definite_length(child.style, cross_dim, available_inner_cross_dim)) {
+                if (!item_length_is_definite(child, cross_dim, available_inner_cross_dim)) {
                     float child_width = 0.0f;
                     float child_height = 0.0f;
                     if (is_main_row) {

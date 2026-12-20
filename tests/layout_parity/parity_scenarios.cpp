@@ -2,7 +2,6 @@
 
 #include "parity_builders.hpp"
 #include "parity_scenarios.hpp"
-#include "tessera/ui/layout/yoga_counters.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -76,12 +75,12 @@ void run_one(const DriverFactory& factory, const std::string& prefix, bool wrapp
         baseline.record(prefix + "." + step, probe.take());
     };
 
-    const ui::layout::YogaArenaStats before = ui::layout::yoga_arena_stats();
-    ui::layout::reset_yoga_arena_peak();
     pass("first");
-    const ui::layout::YogaArenaStats after = ui::layout::yoga_arena_stats();
-    baseline.record_ledger(prefix + ".live_nodes", after.live_nodes - before.live_nodes);
-    baseline.record_ledger(prefix + ".peak_live_nodes", after.peak_live_nodes - before.live_nodes);
+    // The store's ledger replaces the Yoga arena's (ADR-143 section 5 item 6): one node per input
+    // node, and the peak the first layout reached.
+    const ui::layout::LayoutNodeStats stats = driver->stats();
+    baseline.record_ledger(prefix + ".live_nodes", stats.live_nodes);
+    baseline.record_ledger(prefix + ".peak_live_nodes", stats.peak_live_nodes);
 
     pass("steady");
     for (const std::size_t index : {7U, 1500U, 2992U}) {
@@ -106,10 +105,14 @@ void run_one(const DriverFactory& factory, const std::string& prefix, bool wrapp
 
 void run_list_scenarios(const DriverFactory& factory, Baseline& baseline,
                         std::vector<std::string>& problems) {
-    ui::layout::enable_yoga_event_counters();
     run_one(factory, "list3000", false, baseline, problems);
     run_one(factory, "list3000_contents", true, baseline, problems);
-    baseline.record_ledger("yoga_node_bytes", ui::layout::yoga_arena_stats().node_bytes);
+    // One formatting-context node record (the style, cache, layout and tree links together); the
+    // budget is ADR-143 section 5 item 6 (Yoga node 448 + retained core 64 + aux 320).
+    auto driver = factory.make(Measurer::Stub);
+    if (driver) {
+        baseline.record_ledger("layout_node_bytes", driver->stats().node_bytes);
+    }
 }
 
 } // namespace tessera::layout_parity

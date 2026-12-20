@@ -11,6 +11,7 @@
 #include "context/context_types.hpp"
 #include "context/node_layout_cache.hpp"
 #include "context/resolved_style.hpp"
+#include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/text/size_runs.hpp"
 #include "tessera/ui/text/text_feature_runs.hpp"
 #include "tessera/ui/text/text_measure.hpp"
@@ -27,16 +28,12 @@ struct GridParsedStyle;
 namespace tessera::ui::layout::ctx {
 
 // The unrounded result of the last `PerformLayout`. `position` is relative to the parent's border
-// box. `first_box` and `box_count` are what the box walk needs (relative offsets, see
-// layout_retained.hpp); the dispatcher does not touch them.
+// box; the box walk computes its own indexes, so no box offsets are kept here.
 struct NodeLayout {
-    static constexpr std::uint32_t kNoBox = UINT32_MAX;
     Point position;
     Size size;
     Size content_size;
     std::optional<float> first_baseline;
-    std::uint32_t first_box = kNoBox;
-    std::uint32_t box_count = 0;
     // Padding plus border in points, the content insets of the published box.
     float inset_left = 0.0f;
     float inset_top = 0.0f;
@@ -47,6 +44,11 @@ struct NodeLayout {
 struct LayoutNode {
     std::uint64_t id = 0;
     std::uint64_t style_digest = 0;
+    // The caller's `LayoutInput::subtree_signature` mixed with the parent fill and the forwarded
+    // `display: contents` values: equal means the host vouches that nothing under this node (in
+    // any field layout reads) changed, so the sync skips the whole subtree (the retained tree's
+    // signature skip). The style digest plus the tree shape and text are inside the signature.
+    std::uint64_t subtree_digest = 0;
     LayoutNode* parent = nullptr;
     // Every child in layout order, in-flow and absolute alike; contexts reach the in-flow ones
     // through `LayoutTree::in_flow_children`.
@@ -118,7 +120,27 @@ struct LayoutNode {
     std::uint16_t col_span = 1;
     std::uint16_t row_span = 1;
     TablePart table_part = TablePart::None;
+    // The table keywords (low nibble, see `table_flags`) and the text-fit fact of the last box
+    // walk (issue #490) in bits 4-5: 0 = not computed, 1 + `TextFit` = computed. The fact is
+    // reused until the node is laid out again, so a steady frame does not re-measure every text
+    // leaf (the walk's largest per-node cost). It packs into bits slice 6 left free, keeping the
+    // node budget.
     std::uint8_t table_flags = 0;
+
+    [[nodiscard]] bool text_fit_valid() const noexcept {
+        return ((table_flags >> 4) & 0x3U) != 0;
+    }
+    [[nodiscard]] TextFit text_fit() const noexcept {
+        const std::uint8_t state = (table_flags >> 4) & 0x3U;
+        return state == 0 ? TextFit::Unknown : static_cast<TextFit>(state - 1);
+    }
+    void set_text_fit(TextFit fit) noexcept {
+        table_flags = static_cast<std::uint8_t>((table_flags & 0xCFU) |
+                                                ((static_cast<std::uint8_t>(fit) + 1U) << 4));
+    }
+    void invalidate_text_fit() noexcept {
+        table_flags = static_cast<std::uint8_t>(table_flags & 0xCFU);
+    }
 
     [[nodiscard]] bool is_out_of_flow() const noexcept {
         return style.position == Position::Absolute || style.position == Position::Fixed;

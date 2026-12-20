@@ -121,7 +121,7 @@ float distribute_free_space_second_pass(LayoutTree& tree, LayoutNode& node, Flex
             child_cross_mode = SizingMode::StretchFit;
             child_cross_size += margin_cross;
         } else if (is_defined(available_inner_cross_dim) &&
-                   !has_definite_length(child->style, cross_dim, available_inner_cross_dim) &&
+                   !item_length_is_definite(*child, cross_dim, available_inner_cross_dim) &&
                    sizing_mode_cross_dim == SizingMode::StretchFit &&
                    !(is_node_flex_wrap && main_axis_overflows) &&
                    resolve_child_alignment(node, *child) == Align::Stretch &&
@@ -129,7 +129,7 @@ float distribute_free_space_second_pass(LayoutTree& tree, LayoutNode& node, Flex
                    !flex_end_margin_auto(child->style, cross_axis, direction)) {
             child_cross_size = available_inner_cross_dim;
             child_cross_mode = SizingMode::StretchFit;
-        } else if (!has_definite_length(child->style, cross_dim, available_inner_cross_dim)) {
+        } else if (!item_length_is_definite(*child, cross_dim, available_inner_cross_dim)) {
             child_cross_size = available_inner_cross_dim;
             child_cross_mode =
                 is_undefined(child_cross_size) ? SizingMode::MaxContent : SizingMode::FitContent;
@@ -151,7 +151,7 @@ float distribute_free_space_second_pass(LayoutTree& tree, LayoutNode& node, Flex
                                     available_inner_width, child_cross_mode, child_cross_size);
 
         const bool requires_stretch_layout =
-            !has_definite_length(child->style, cross_dim, available_inner_cross_dim) &&
+            !item_length_is_definite(*child, cross_dim, available_inner_cross_dim) &&
             resolve_child_alignment(node, *child) == Align::Stretch &&
             !flex_start_margin_auto(child->style, cross_axis, direction) &&
             !flex_end_margin_auto(child->style, cross_axis, direction);

@@ -42,7 +42,7 @@
 #endif
 #define private public
 #define protected public
-#include "layout_retained.hpp"
+#include "context/layout_node.hpp"
 #include "tessera/ui/accessibility/a11y_tree.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
@@ -189,18 +189,14 @@ int main() {
     FIELD(ui::layout::LayoutBox, content_insets);
     FIELD(ui::layout::LayoutBox, text_fit);
     TYPE(ui::layout::LayoutReadModel::Entry);
-    TYPE(ui::layout::detail::RetainedNode);
-    FIELD(ui::layout::detail::RetainedNode, node);
-    FIELD(ui::layout::detail::RetainedNode, id);
-    FIELD(ui::layout::detail::RetainedNode, children);
-    FIELD(ui::layout::detail::RetainedNode, parent);
-    FIELD(ui::layout::detail::RetainedNode, first_box);
-    FIELD(ui::layout::detail::RetainedNode, aux);
-    TYPE(ui::layout::detail::RetainedWalk);
-    TYPE(ui::layout::detail::RetainedBox);
-    TYPE(ui::layout::detail::RetainedText);
-    TYPE(ui::layout::detail::RetainedStyle);
-    TYPE(ui::layout::detail::RetainedLists);
+    TYPE(ui::layout::ctx::LayoutNode);
+    FIELD(ui::layout::ctx::LayoutNode, id);
+    FIELD(ui::layout::ctx::LayoutNode, parent);
+    FIELD(ui::layout::ctx::LayoutNode, children);
+    FIELD(ui::layout::ctx::LayoutNode, style);
+    FIELD(ui::layout::ctx::LayoutNode, cache);
+    FIELD(ui::layout::ctx::LayoutNode, layout);
+    FIELD(ui::layout::ctx::LayoutNode, kind);
 
     std::puts("\n## paint and accessibility");
     TYPE(ui::PaintData);

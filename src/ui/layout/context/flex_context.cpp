@@ -242,9 +242,8 @@ float compute_flex_basis_for_child(LayoutTree& tree, LayoutNode& node, LayoutNod
 
     const float resolved_basis =
         resolve_flex_basis(child.style, main_axis, main_axis_owner_size, owner_width);
-    const bool row_dim_defined = has_definite_length(child.style, Dimension::Width, owner_width);
-    const bool column_dim_defined =
-        has_definite_length(child.style, Dimension::Height, owner_height);
+    const bool row_dim_defined = item_length_is_definite(child, Dimension::Width, owner_width);
+    const bool column_dim_defined = item_length_is_definite(child, Dimension::Height, owner_height);
 
     if (is_defined(resolved_basis) && is_defined(main_axis_size)) {
         const float padding_border =

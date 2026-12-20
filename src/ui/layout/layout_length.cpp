@@ -213,19 +213,4 @@ bool has_auto_width(const ComputedStyle& style) {
     return is_auto_or_absent(style, style::PropertyId::Width);
 }
 
-void apply_size_containment(YGNodeRef node, const ComputedStyle& style) {
-    if (detail::is_property_keyword(style, style::PropertyId::BoxSizing, "border-box")) {
-        return; // `border-box` would fold the padding into the zero and collapse the box
-    }
-    const bool contain_inline = contains_inline_size(style);
-    const bool contain_block =
-        detail::is_property_keyword(style, style::PropertyId::ContainerType, "size");
-    if (contain_inline && has_auto_width(style)) {
-        YGNodeStyleSetWidth(node, 0.0f);
-    }
-    if (contain_block && is_auto_or_absent(style, style::PropertyId::Height)) {
-        YGNodeStyleSetHeight(node, 0.0f);
-    }
-}
-
 } // namespace tessera::ui::layout

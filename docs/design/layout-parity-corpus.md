@@ -101,28 +101,40 @@ needs no snapshot.
 [`layout_parity_baseline.txt`](../../tests/golden/perf/layout_parity_baseline.txt) holds integer
 counters only; no wall clock is asserted anywhere in the corpus.
 
-- `visits <name> laid measured cached_layout cached_measure dirtied`: the layout-engine counters
-  (`LayoutYogaLaid`, `...Measured`, `...CachedLayout`, `...CachedMeasure`, `LayoutNodesDirtied`; see
-  [`perf_counters.hpp`](../../include/tessera/ui/perf_counters.hpp)) moved by one call. Names are
-  `<group>.<case>.cold` (a from-scratch layout of frame 0), `<group>.<case>.update<n>` (the `n`th
-  `layout_update`), `sequence.<family>.<seed>` (the sum over a whole edit sequence) and the
-  list scenarios below.
-- `ledger <name> <value>`: `yoga_node_bytes` (the size of one Yoga node, 448) and, for each list
-  scenario, the live and peak live Yoga nodes the retained tree holds after the first layout.
+- `visits <name> computed measured cache_hit dispatched dirtied`: the layout-engine counters
+  (`LayoutComputed`, `LayoutMeasured`, `LayoutCacheHit`, `LayoutDispatched`, `LayoutNodesDirtied`;
+  see [`perf_counters.hpp`](../../include/tessera/ui/perf_counters.hpp)) moved by one call. Slice 7
+  renamed the columns from `laid measured cached_layout cached_measure dirtied` in the same PR that
+  renamed the counters: `laid -> computed`, `measured -> measured`,
+  `cached_layout -> cache_hit`, `cached_measure -> dispatched` (the dispatcher is called once per
+  visited node; the old measure-cache hit answered a call before the dispatcher, so the number
+  moves). The baseline file is regenerated with those meanings; the before values are in the
+  table's history and the ADR history. Names are `<group>.<case>.cold` (a from-scratch layout of
+  frame 0), `<group>.<case>.update<n>` (the `n`th `layout_update`),
+  `sequence.<family>.<seed>` (the sum over a whole edit sequence) and the list scenarios below.
+- `ledger <name> <value>`: `layout_node_bytes` (the size of one layout node, 832: the ADR-143
+  section 5 item 6 budget of 448+64+320 for the node and its links) and, for each list scenario, the
+  live and peak live layout nodes the retained tree holds after the first layout. Slice 7 replaced
+  `yoga_node_bytes` (448) with this and re-recorded the live counts from the context tree.
 - The **list scenarios** are the 3,000-row list of ADR-123/125 (rows of three text cells), plain and
   with every row inside a `display: contents` host. Passes: `first`, `steady` (a clean frame),
   `edit3_text`, `resize3`, `insert2`, `remove2` and `reverse`. They are the numbers behind "no pass
   over untouched children of a 3,000-row list for 3 changed rows" and "a clean frame runs nothing"
-  (ADR-143 section 6.1): for example `steady` is 0 laid and 0 measured, and `edit3_text` is 12 and 12
-  for 12,000 nodes.
+  (ADR-143 section 6.1): for example `steady` is 0 computed and 0 measured, and `edit3_text` is 12
+  and 12 for 12,000 nodes.
 
-**Comparison rule.** A run fails when `laid` or `measured` is larger than the recorded value, when a
-ledger value is larger, when an entry is missing, or when a recorded entry is no longer produced. The
-cache-hit and dirtied columns are recorded but informational. "At most" is deliberate: it makes the
-file a regression detector that cannot flake on a platform that does less work; an engine that does
-less is welcome and regenerates the file in the PR that improves it. Slice 7 maps the four columns to
-the per-context counters (`LayoutComputed`, `LayoutMeasured`, `LayoutCacheHit`, `LayoutDispatched`) in
-the same PR that renames them, with before and after values side by side.
+**Comparison rule.** A run fails when `computed` or `measured` is larger than the recorded value,
+when a ledger value is larger, when an entry is missing, or when a recorded entry is no longer
+produced. The cache-hit and dirtied columns are recorded but informational. "At most" is deliberate:
+it makes the file a regression detector that cannot flake on a platform that does less work; an
+engine that does less is welcome and regenerates the file in the PR that improves it. Slice 7
+renamed the four columns to the per-context counters (`LayoutComputed`, `LayoutMeasured`,
+`LayoutCacheHit`, `LayoutDispatched`) and regenerated the file in the same PR, because the meaning
+of the measure column moved with the engine: the old engine's `measured` counted Yoga measure
+callbacks on nodes it laid out inside a grid or table engine, and the new `measured` counts every
+`ComputeSize` dispatch, so a sequence's total moves even when the total work does not. The
+regenerated numbers and the old ones are in the PR description; a per-case raise in `computed` is a
+regression and was not accepted.
 
 **Not recorded here.** The wall-clock medians of `cpu_benchmark` (#241) on the two build machines, the
 `tests/golden/memory` ledgers, the cache-line probe of `node_ledger_probe` and the GPU/lavapipe
@@ -170,10 +182,13 @@ The harness talks to a `Driver` (`parity_driver.hpp`): `layout`, `update` and `s
 - Slices 3 to 6 add a factory for the new contexts and run the same groups: the flex, block, grid and
   table snapshots must be equal, the differential test compares against a Yoga-direct factory, and
   the harness's retained-versus-scratch check and edit scripts apply unchanged.
-- Slice 7 swaps the engine behind `LayoutEngine`; the unchanged snapshots and baselines are the parity
-  gate's items 1, 3, 4 and 6 for layout. Slice 8 removes the Yoga counters; `parity_baseline.cpp` is
-  the one file that then changes.
-- A snapshot or a baseline in a later slice's diff is a stop for the owner, exactly as a golden is
+- Slice 7 swaps the engine behind `LayoutEngine`; the snapshots are unchanged and the parity gate's
+  items 1, 3, 4 and 6 for layout read them. The one case the swap cannot reproduce
+  (`contents_in_block_and_grid`, a grid's `display: contents` host) stays in the snapshot untouched
+  and is the owner's call. The visit columns are renamed and re-recorded in the same PR because
+  their meaning moved with the engine (section 5); the ledger name changed from `yoga_node_bytes`
+  to `layout_node_bytes`.
+- A snapshot in a later slice's diff is a stop for the owner, exactly as a golden is
   ([ADR-143 section 5](../../decisions/ADR-143-layout-formatting-contexts.md#5-the-parity-gate), item 1).
 
 The support code is a library (`tessera_layout_parity`) so each later test executable links it rather

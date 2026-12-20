@@ -30,6 +30,9 @@ struct Driver {
     std::function<ui::layout::LayoutResult(const ui::layout::LayoutInput&, std::uint64_t,
                                            const ui::layout::LayoutViewport&)>
         subtree;
+    // The engine's node ledger (ADR-143 section 5 item 6): live and peak live nodes and one
+    // node's bytes. Null when the driver has no store to read.
+    std::function<ui::layout::LayoutNodeStats()> stats;
 };
 
 // Makes a Driver over a fresh engine (empty caches) for the given measurer.
@@ -38,7 +41,7 @@ struct DriverFactory {
     std::function<std::expected<Driver, std::string>(Measurer)> make;
 };
 
-// The current engine through `LayoutEngine`. `font_path` is the face the `Font` measurer loads.
+// The engine through `LayoutEngine`. `font_path` is the face the `Font` measurer loads.
 [[nodiscard]] DriverFactory current_engine_factory(std::string font_path);
 
 } // namespace tessera::layout_parity

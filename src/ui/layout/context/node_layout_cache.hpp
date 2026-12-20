@@ -39,6 +39,11 @@ public:
     // final slot only; `ComputeSize` looks at the final slot, then the measure slots.
     [[nodiscard]] const ContextOutput* lookup(const ContextKey& key, RunMode mode) const noexcept;
 
+    // The measure slots only (never the final layout slot): a child-dirty node's descendant edit
+    // may have moved its size, so the final entry is not trusted, but a measurement stored after
+    // the edit (the invalidate that marked the node cleared every ancestor's measure slots) is.
+    [[nodiscard]] const ContextOutput* lookup_measure_only(const ContextKey& key) const noexcept;
+
     // Yoga's measure-func cache rule (`canUseCachedMeasurement`) applied to the stored measure
     // slots: a result measured under a looser or equal constraint is valid for `input`, even
     // though its key differs. Only the leaf context uses it, because a leaf's output is a pure
@@ -55,6 +60,9 @@ public:
 
     // Forgets every entry. The overflow block, if allocated, is kept for reuse (`shrink` frees it).
     void clear() noexcept;
+    // Forgets the measure entries but keeps the final layout (the size-stable keep reads it). A
+    // descendant edit calls this on every ancestor, so a later measurement cannot be stale.
+    void clear_measures() noexcept;
     void shrink() noexcept;
 
     [[nodiscard]] bool has_final() const noexcept {

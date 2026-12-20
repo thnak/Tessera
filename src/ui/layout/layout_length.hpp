@@ -1,13 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
-// Reading a computed CSS length: the piece of style application that `layout_style.cpp` needs but
-// that does not belong to it. `layout_style.cpp` applies every property Yoga understands; this is
-// the one parser all of them share.
-//
-// **Why it is its own unit.** `layout_style.cpp` is at its source-size budget - issue #700 needed
-// four lines and could not have them - and this block is self-contained: one small struct, one
-// accessor and one parser. Moving it lets the next style slice add behaviour instead of splitting
-// the file under pressure.
+// Reading a computed CSS length: the typed parser every layout consumer shares. The Yoga-facing
+// `apply_size_containment` half was deleted with the Yoga adapter (ADR-143 slice 7); the
+// formatting contexts apply the same rules through `contains_inline_size`/`has_auto_width`.
 
 #pragma once
 
@@ -20,8 +15,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-
-#include <yoga/Yoga.h>
 
 namespace tessera::ui::layout {
 
@@ -44,17 +37,9 @@ namespace tessera::ui::layout {
 // style compares the count before and after to learn whether that style depends on the viewport.
 [[nodiscard]] std::uint64_t viewport_unit_reads() noexcept;
 
-// CSS size containment (issue #700): a query container whose `container-type` contains an axis
-// sizes that axis from itself, not from its descendants, which keeps a self-referencing
-// `@container` rule from changing the size that selected it. Content contributes zero - on the
-// default `content-box` that is `width: 0`, so padding and border survive. Only an `auto` axis is
-// touched: this removes a dependency on content, it never overrides an authored length.
-void apply_size_containment(YGNodeRef node, const style::ComputedStyle& style);
-
 // Whether `style` is a query container that contains its inline axis, and whether its width is
-// `auto`: a box that is stretched by its parent (a block child, a grid item) takes the width of its
-// area instead of the zero `apply_size_containment` wrote, which only stands for a shrink-to-fit
-// box.
+// `auto`. A box that is stretched by its parent (a block child, a grid item) takes its area's
+// width instead of the containment zero, which only stands for a shrink-to-fit box.
 [[nodiscard]] bool contains_inline_size(const style::ComputedStyle& style);
 [[nodiscard]] bool has_auto_width(const style::ComputedStyle& style);
 

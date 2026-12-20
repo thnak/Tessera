@@ -24,7 +24,7 @@
 // Usage: node_ledger_probe
 // Exit codes: 0 measured, 1 a budgeted record grew or a group is over a line.
 
-#include "layout_retained.hpp"
+#include "context/layout_node.hpp"
 #include "tessera/detail/cache_line.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/paint/paint_cache_signature.hpp"
@@ -42,13 +42,11 @@
 #include <cstdio>
 #include <vector>
 
-#include <yoga/node/Node.h>
-
 namespace {
 
 namespace ui = tessera::ui;
 namespace style = tessera::ui::style;
-namespace detail = tessera::ui::layout::detail;
+namespace ctx = tessera::ui::layout::ctx;
 
 bool g_within_budget = true;
 
@@ -118,8 +116,9 @@ void node_total() {
     const std::size_t style_tree =
         sizeof(style::StyleNode) + sizeof(style::ComputedStyle) + 1 + kSlotTablePerSlot;
     const std::size_t read_model = sizeof(ui::layout::LayoutBox) + sizeof(std::uint32_t);
-    const std::size_t realized_only = facebook::yoga::detail::kNodeBytes +
-                                      sizeof(detail::RetainedNode) + sizeof(detail::RetainedAux);
+    // ADR-143 section 5 item 6: the formatting-context node carries the style, cache, layout and
+    // tree links (its children vector's storage is heap, as the old Yoga/retained aux were).
+    const std::size_t realized_only = sizeof(ctx::LayoutNode);
     row("node_scene_fixed", scene);
     row("node_style_tree_fixed", style_tree);
     row("node_read_model_fixed", read_model);
@@ -144,19 +143,6 @@ int main() {
     GROUP(ui::NodeMetadata);
     GROUP(ui::PaintData);
     GROUP(ui::PaintDataTextBlock);
-    GROUP(detail::RetainedNode);
-    GROUP(detail::RetainedWalk);
-    GROUP(detail::RetainedBox);
-    GROUP(detail::RetainedText);
-    GROUP(detail::RetainedStyle);
-    GROUP(detail::RetainedLists);
-    GROUP(facebook::yoga::NodeHotGroup);
-    GROUP(facebook::yoga::NodeFlexGroup);
-    GROUP(facebook::yoga::NodeEdgesGroup);
-    GROUP(facebook::yoga::NodeRareGroup);
-    GROUP(facebook::yoga::NodeBoxGroup);
-    GROUP(facebook::yoga::NodeCacheGroup);
-    GROUP(facebook::yoga::NodeConfigGroup);
     GROUP(style::StyleNode);
     GROUP(style::StyleLinks);
     GROUP(style::ComputedStyle);
@@ -165,17 +151,13 @@ int main() {
     // Budgets that are tighter than the line (history in the design note): lower, never raise.
     budgeted("node", sizeof(ui::Node), 64);
     budgeted("paint_data", sizeof(ui::PaintData), 56);
-    budgeted("retained_node", sizeof(detail::RetainedNode), 64);
     budgeted("style_node", sizeof(style::StyleNode), 64);
-    // The Yoga node is the hot group at the node address and six more at fixed distances (patch
-    // 16).
-    budgeted("yoga_node", sizeof(facebook::yoga::Node), 64);
-    budgeted("yoga_node_total", facebook::yoga::detail::kNodeBytes, 448);
-    row("retained_slot", sizeof(detail::RetainedNode) + sizeof(detail::RetainedAux));
+    // The replacement for the Yoga node and the retained node plus its aux block (ADR-143 section
+    // 5 item 6): one record holding the style, per-node cache, layout and tree links.
+    budgeted("layout_node_total", sizeof(ctx::LayoutNode), kRealizedCeiling);
     row("scene_style_memo_bytes", sizeof(style::ComputedStyle) + 1);
 
     // Still over a line, each with the ceiling it has now (section 4 of the note).
-    over_line("retained_aux", sizeof(detail::RetainedAux), 320);
     over_line("paint_data_rare_block", sizeof(ui::PaintDataRareBlock), 144);
     over_line("paint_image_style", sizeof(ui::PaintImageStyle), 72);
     over_line("text_decoration", sizeof(ui::TextDecoration), 128);

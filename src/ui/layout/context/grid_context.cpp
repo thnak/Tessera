@@ -195,6 +195,14 @@ void GridLayout::run(const ContentBox& content) {
     }
 }
 
+void GridLayout::stretch_rows(float inner_height, float mirror_width) {
+    size_axis(rows_, inner_height, true, false, align_content_);
+    content_height_ = rows_.total;
+    if (mode_ == RunMode::PerformLayout) {
+        position_items(mirror_width);
+    }
+}
+
 void GridLayout::position_items(float mirror_width) {
     const float origin_x = node_.layout.inset_left;
     const float origin_y = node_.layout.inset_top;
@@ -387,6 +395,18 @@ ContextOutput compute_grid(LayoutTree& tree, LayoutNode& node, const ContextInpu
         }
         height = bound_axis(node.style, FlexDirection::Column, measured + padding_border_column,
                             owner_height, owner_width);
+    }
+
+    // A `min-height` (the page rule's, or an authored one) bounds the border box after the
+    // content-sized run; the rows then have to absorb the extra block size, as the second Yoga
+    // layout pass did when a measure returned less than the bounded height.
+    if (input.mode == RunMode::PerformLayout &&
+        height_mode != flex_detail::SizingMode::StretchFit) {
+        const float inner = std::max(0.0f, height - padding_border_column);
+        if (inner > layout.content_height() + 0.001f) {
+            layout.stretch_rows(inner,
+                                content.width_definite ? content.width : layout.content_width());
+        }
     }
 
     ContextOutput out;

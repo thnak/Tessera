@@ -4,7 +4,6 @@
 
 #include "tessera/runtime/heap_trim.hpp"
 #include "tessera/ui/input.hpp"
-#include "tessera/ui/layout/yoga_counters.hpp"
 #include "tessera/ui/perf_counters.hpp"
 
 #include <algorithm>
@@ -190,14 +189,15 @@ void run_bench(tessera::app::WindowHost& host, tessera::ui::Node& root, Dashboar
         // The live heap, which unlike the resident set does not hide in the allocator's free
         // memory.
         const auto heap = tessera::runtime::heap_sample();
-        const auto arena = tessera::ui::layout::yoga_arena_stats();
+        const auto layout_stats = host.layout_engine().node_stats();
         std::cout << "bench-memory rows=" << service.rows() << " nodes=" << nodes
                   << " resident_mib=" << static_cast<double>(kib) / 1024.0 << " heap_in_use_mib="
                   << (heap ? static_cast<double>(heap->in_use) / (1024.0 * 1024.0) : 0.0)
                   << " bytes_per_node=" << (nodes > 0 ? kib * 1024 / nodes : 0)
-                  << " yoga_live=" << arena.live_nodes << " yoga_chunks=" << arena.chunks
-                  << " yoga_huge=" << arena.huge_chunks << " live_nodes=" << count_live_nodes(root)
-                  << " yoga_peak=" << arena.peak_live_nodes
+                  << " layout_live=" << layout_stats.live_nodes
+                  << " layout_peak=" << layout_stats.peak_live_nodes
+                  << " layout_node_bytes=" << layout_stats.node_bytes
+                  << " live_nodes=" << count_live_nodes(root)
                   << " rss_peak_mib=" << static_cast<double>(peak_resident_kib()) / 1024.0
                   << std::endl;
 #if defined(__linux__)
@@ -232,8 +232,6 @@ void run_bench(tessera::app::WindowHost& host, tessera::ui::Node& root, Dashboar
         std::vector<double> act_cpu;
         std::vector<double> engine_cpu;
         tessera::ui::perf::CounterSnapshot counters_before{};
-        // The Yoga cache hit/miss counters of the bench-counters line (off elsewhere).
-        tessera::ui::layout::enable_yoga_event_counters();
         double first_ms = 0.0; // the warm-up iteration: the first time a page is shown
         for (int i = 0; i <= count; ++i) {
             const auto begin = Clock::now();
@@ -291,11 +289,11 @@ void run_bench(tessera::app::WindowHost& host, tessera::ui::Node& root, Dashboar
             std::cout << "\n";
             // The memory the scenario left behind: the layout tree's arena after parked rows were
             // compacted, and the resident set and heap next to the at-rest line above.
-            const auto arena_after = tessera::ui::layout::yoga_arena_stats();
+            const auto layout_after = host.layout_engine().node_stats();
             const auto heap_after = tessera::runtime::heap_sample();
-            std::cout << "bench-arena " << scenario.name << " yoga_live=" << arena_after.live_nodes
-                      << " yoga_chunks=" << arena_after.chunks
-                      << " yoga_huge=" << arena_after.huge_chunks
+            std::cout << "bench-arena " << scenario.name
+                      << " layout_live=" << layout_after.live_nodes
+                      << " layout_peak=" << layout_after.peak_live_nodes
                       << " resident_mib=" << static_cast<double>(resident_kib()) / 1024.0
                       << " heap_in_use_mib="
                       << (heap_after ? static_cast<double>(heap_after->in_use) / (1024.0 * 1024.0)

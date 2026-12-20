@@ -6,6 +6,7 @@ add_library(tessera_layout STATIC
     container_query_tracker.cpp
     context/block_context.cpp
     context/context_engine.cpp
+    context/context_engine_boxes.cpp
     context/context_engine_sync.cpp
     context/context_types.cpp
     context/dispatcher.cpp
@@ -34,38 +35,16 @@ add_library(tessera_layout STATIC
     context/table_position.cpp
     damage_pass.cpp
     damage_tracker.cpp
-    grid_auto_repeat.cpp
-    grid_layout.cpp
-    grid_lines.cpp
-    grid_placement.cpp
-    grid_tracks.cpp
-    grid_measure.cpp
     layout_engine.cpp
     layout_observer.cpp
     layout_observer_settle.cpp
     layout_read_model.cpp
     layout_settle.cpp
-    layout_block_fill.cpp
-    layout_cold.cpp
-    layout_font_size.cpp
-    layout_measure.cpp
-    layout_retained.cpp
-    layout_retained_pool.cpp
-    layout_retained_reconcile.cpp
-    layout_retained_measure.cpp
-    layout_retained_collect.cpp
-    layout_retained_compact.cpp
-    layout_retained_style.cpp
     layout_length.cpp
-    layout_style.cpp
     layout_tokens.cpp
-    layout_yoga_counters.cpp
     layout_scheduler.cpp
     layout_signature.cpp
     pixel_snap.cpp
-    table_columns.cpp
-    table_layout.cpp
-    table_model.cpp
     table_span.cpp)
 
 target_include_directories(tessera_layout PUBLIC
@@ -81,8 +60,7 @@ target_link_libraries(tessera_layout PUBLIC
     tessera_scene
     tessera_style_computed
     tessera_style_query
-    tessera_text
-    tessera_yoga)
+    tessera_text)
 
 target_compile_features(tessera_layout PUBLIC cxx_std_23)
 
@@ -159,9 +137,8 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(layout_intrinsic_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME layout_intrinsic COMMAND layout_intrinsic_tests)
 
-    # The retained tree's acceptance gate (issue #735, slice D): a randomized edit sequence whose
-    # every frame must equal the from-scratch path box for box. It includes the module's internal
-    # headers, so it is registered here rather than in the shared tests/unit registry.
+    # The store's acceptance gate (ADR-143 slice 7): a randomized edit sequence whose every frame
+    # must equal the from-scratch path box for box.
     add_executable(layout_retained_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/layout_retained_tests.cpp)
     target_include_directories(layout_retained_tests PRIVATE
@@ -169,8 +146,7 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(layout_retained_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME layout_retained COMMAND layout_retained_tests)
 
-    # The bulk child-list rebuild of the retained tree (layout_retained_reconcile.cpp), against the
-    # from-scratch layout.
+    # The store's bulk child-list path, against the from-scratch layout.
     add_executable(layout_retained_bulk_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/layout_retained_bulk_tests.cpp)
     target_include_directories(layout_retained_bulk_tests PRIVATE
@@ -178,7 +154,7 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(layout_retained_bulk_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME layout_retained_bulk COMMAND layout_retained_bulk_tests)
 
-    # What a keyed-list reorder costs Yoga: the visit and dirty counters of the retained tree.
+    # What a keyed-list reorder costs the formatting contexts: the per-context counters.
     add_executable(layout_retained_cache_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/layout_retained_cache_tests.cpp)
     target_include_directories(layout_retained_cache_tests PRIVATE
@@ -186,8 +162,8 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(layout_retained_cache_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME layout_retained_cache COMMAND layout_retained_cache_tests)
 
-    # The Yoga node arena after rows were parked: leaves are re-created in the lowest chunks so the
-    # higher ones empty out (layout_retained_compact.cpp), with the boxes unchanged.
+    # The pool after rows were parked: the survivors are re-based into the lowest chunks, with the
+    # boxes unchanged.
     add_executable(layout_retained_compact_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/layout_retained_compact_tests.cpp)
     target_include_directories(layout_retained_compact_tests PRIVATE
@@ -195,17 +171,8 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(layout_retained_compact_tests PRIVATE tessera_style_assign tessera_layout)
     add_test(NAME layout_retained_compact COMMAND layout_retained_compact_tests)
 
-    # The retained node's cache-line groups: layout facts, round trip through each group, slot reuse
-    # resetting every group, and a randomized differential against the from-scratch oracle.
-    add_executable(retained_groups_tests
-        ${PROJECT_SOURCE_DIR}/tests/unit/retained_groups_tests.cpp)
-    target_include_directories(retained_groups_tests PRIVATE
-        ${PROJECT_SOURCE_DIR}/src/ui/layout)
-    target_link_libraries(retained_groups_tests PRIVATE tessera_style_assign tessera_layout)
-    add_test(NAME retained_groups COMMAND retained_groups_tests)
-
-    # Siblings sharing a computed style copy one application's result; the retained boxes must still
-    # equal the from-scratch ones across viewport changes (docs/design/performance-findings.md 3.4e).
+    # Siblings sharing a computed style must still equal the from-scratch boxes across viewport
+    # changes where a `vw` length re-resolves.
     add_executable(layout_style_template_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/layout_style_template_tests.cpp)
     target_include_directories(layout_style_template_tests PRIVATE

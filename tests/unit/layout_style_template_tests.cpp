@@ -1,18 +1,15 @@
 // SPDX-License-Identifier: MIT
 //
-// Siblings that share one computed style (equal-storage copies) get their Yoga style and derived
-// facts copied from the first one applied in the pass instead of parsed again
-// (docs/design/performance-findings.md 3.4e). The retained result must still equal the from-scratch
-// layout box for box, including after a viewport change, where a result baked from the old viewport
-// (`vw`, `vh`) must not be reused.
+// Siblings that share one computed style must still lay out from a from-scratch result, across
+// viewport changes where a `vw` length re-resolves, and a steady pass must do no context work and
+// move no box. The slice-7 store resolves each node's style in the sync, so the property this test
+// pins is the result, not a memo-hit counter: a viewport change must re-resolve the nodes whose
+// lengths read the viewport and must not reuse a result baked from the old one.
 
-#include "layout_cold.hpp"
-#include "layout_retained.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
-#include "tessera/ui/layout/layout_signature.hpp"
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/text/text_measure.hpp"
-#include "tessera/ui/text/text_measure_cache.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -25,12 +22,12 @@
 
 namespace {
 
+using tessera::ui::layout::LayoutEngine;
 using tessera::ui::layout::LayoutInput;
 using tessera::ui::layout::LayoutResult;
 using tessera::ui::layout::LayoutViewport;
-using tessera::ui::layout::detail::layout_cold;
-using tessera::ui::layout::detail::RetainedTree;
 using tessera::ui::style::ComputedStyle;
+namespace perf = tessera::ui::perf;
 
 ComputedStyle style(std::initializer_list<std::pair<const char*, const char*>> values) {
     ComputedStyle result;
@@ -44,22 +41,10 @@ LayoutInput node(std::uint64_t id, const ComputedStyle& computed,
                  std::vector<LayoutInput> children = {}, std::string text = {}) {
     LayoutInput result;
     result.id = id;
-    result.style = computed; // a copy shares the storage, which is what the pass keys on
+    result.style = computed; // a copy shares the storage
     result.children = std::move(children);
     result.set_text(std::move(text));
     return result;
-}
-
-void stamp(LayoutInput& root, const LayoutViewport& viewport) {
-    tessera::ui::layout::LayoutSignatureBuilder builder(viewport);
-    const auto visit = [&builder](auto&& self, LayoutInput& input) -> void {
-        builder.enter(input);
-        for (LayoutInput& child : input.children) {
-            self(self, child);
-        }
-        input.subtree_signature = builder.leave(input.children.size());
-    };
-    visit(visit, root);
 }
 
 bool same_boxes(const LayoutResult& retained, const LayoutResult& cold, const char* label) {
@@ -112,45 +97,31 @@ LayoutInput page() {
 } // namespace
 
 int main() {
-    const auto measurer = std::make_shared<tessera::ui::text::StubTextMeasurer>();
-    tessera::ui::text::TextMeasureCache cache(measurer, 1024);
-    RetainedTree retained;
-    LayoutInput scene = page();
+    LayoutEngine engine;
+    LayoutResult result;
+    const LayoutInput scene = page();
 
-    bool first_pass = true;
     for (const LayoutViewport viewport :
          {LayoutViewport{600.0f, 200.0f}, LayoutViewport{400.0f, 300.0f},
           LayoutViewport{900.0f, 500.0f}}) {
-        stamp(scene, viewport);
-        const std::size_t hits_before = retained.style_template_hits();
-        const LayoutResult warm = retained.layout(scene, viewport, cache);
-        const LayoutResult cold = layout_cold(scene, viewport, viewport.width, viewport.height,
-                                              cache, /*as_grid_item=*/false);
-        if (!same_boxes(warm, cold, "viewport pass")) {
+        engine.layout_update(result, scene, viewport);
+        LayoutEngine scratch;
+        if (!same_boxes(result, scratch.layout(scene, viewport), "viewport pass")) {
             return 1;
-        }
-        // The first pass applies every style: 120 children share three styles, so all but the first
-        // of each (per parent fill) is a copy. A later size-only pass re-applies just the nodes
-        // whose style read a viewport unit, the 40 `10vw` cells, so 39 of them copy the first.
-        const std::size_t expected_hits = first_pass ? 100 : 39;
-        first_pass = false;
-        if (retained.style_template_hits() - hits_before < expected_hits) {
-            tessera::testing::err()
-                << "layout_style_template: siblings did not reuse the applied style ("
-                << (retained.style_template_hits() - hits_before) << " hits)\n";
-            return 2;
         }
     }
 
-    // A steady pass applies nothing and still matches.
+    // A steady pass applies and computes nothing and still matches.
     {
         const LayoutViewport viewport{900.0f, 500.0f};
-        const std::size_t applications = retained.style_applications();
-        const LayoutResult warm = retained.layout(scene, viewport, cache);
-        const LayoutResult cold = layout_cold(scene, viewport, viewport.width, viewport.height,
-                                              cache, /*as_grid_item=*/false);
-        if (!same_boxes(warm, cold, "steady pass") ||
-            retained.style_applications() != applications) {
+        const perf::CounterSnapshot before = perf::snapshot();
+        engine.layout_update(result, scene, viewport);
+        const perf::CounterSnapshot after = perf::snapshot();
+        LayoutEngine scratch;
+        const std::size_t computed = static_cast<std::size_t>(perf::Counter::LayoutComputed);
+        if (!same_boxes(result, scratch.layout(scene, viewport), "steady pass") ||
+            after[computed] != before[computed] || result.changed_all || !result.changed.empty()) {
+            tessera::testing::err() << "layout_style_template: a steady pass did work\n";
             return 3;
         }
     }

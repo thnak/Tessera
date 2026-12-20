@@ -5,6 +5,7 @@
 #include "context/style_math.hpp"
 #include "context/style_resolve.hpp"
 #include "context_engine_internal.hpp"
+#include "layout_style.hpp"
 #include "tessera/ui/style/computed/grid_style.hpp"
 #include "tessera/ui/style/computed/layout_digest.hpp"
 #include "tessera/ui/text/text_measure.hpp"
@@ -31,7 +32,7 @@ LayoutViewport element_viewport(const LayoutViewport& base, const LayoutInput& i
     return out;
 }
 
-ContextKind kind_of(const LayoutInput& input, DisplayKind display, const ResolvedStyle& style) {
+ContextKind kind_of(const LayoutInput& input, DisplayKind display) {
     switch (display) {
     case DisplayKind::Hidden:
         return ContextKind::Hidden;
@@ -45,7 +46,11 @@ ContextKind kind_of(const LayoutInput& input, DisplayKind display, const Resolve
     case DisplayKind::Flex:
         break;
     }
-    if ((!input.text().empty() || style.sizes_to_content) && input.children.empty()) {
+    // The resolved style's `sizes_to_content` is exactly `field-sizing: content`, read here
+    // without resolving the whole style (the sync's clean-path gate).
+    const bool sizes_to_content =
+        detail::is_property_keyword(input.style, style::PropertyId::FieldSizing, "content");
+    if ((!input.text().empty() || sizes_to_content) && input.children.empty()) {
         return ContextKind::Leaf;
     }
     return display == DisplayKind::Block ? ContextKind::Block : ContextKind::Flex;
@@ -60,15 +65,7 @@ std::uint64_t float_bits(float value) noexcept {
     return std::bit_cast<std::uint32_t>(value);
 }
 
-std::uint64_t style_digest_for(const LayoutInput& input, ContextKind kind,
-                               const ContentsForwarding& inherited, ParentFill fill) noexcept {
-    std::uint64_t digest = style::layout_digest(input.style);
-    const ContainerUnits units = input.container_units();
-    digest = mix(digest, (units.valid ? 1ULL : 0ULL) + (units.height_valid ? 2ULL : 0ULL));
-    digest = mix(digest, float_bits(units.width));
-    digest = mix(digest, float_bits(units.height));
-    digest = mix(digest, static_cast<std::uint64_t>(kind));
-    digest = mix(digest, static_cast<std::uint64_t>(fill));
+std::uint64_t mix_inherited(std::uint64_t digest, const ContentsForwarding& inherited) noexcept {
     for (const ContentsForwarding::MarginEdge& edge : inherited.margin) {
         digest = mix(digest, static_cast<std::uint64_t>(edge.kind));
         digest = mix(digest, float_bits(edge.value));
@@ -77,6 +74,36 @@ std::uint64_t style_digest_for(const LayoutInput& input, ContextKind kind,
     digest = mix(digest, float_bits(inherited.grow));
     digest = mix(digest, inherited.has_shrink ? 1ULL : 0ULL);
     digest = mix(digest, float_bits(inherited.shrink));
+    return digest;
+}
+
+// The value compared across passes for the signature skip: the host's subtree signature (which
+// covers the subtree's computed styles, shape, text and the viewport) plus the inputs that come
+// from the parent rather than the subtree (the fill rule and the forwarded contents values).
+std::uint64_t subtree_digest_for(const LayoutInput& input, const ContentsForwarding& inherited,
+                                 ParentFill fill) noexcept {
+    std::uint64_t digest = mix(input.subtree_signature, static_cast<std::uint64_t>(fill));
+    digest = mix_inherited(digest, inherited);
+    return digest == 0 ? 1 : digest;
+}
+
+std::uint64_t style_digest_for(const LayoutInput& input, ContextKind kind,
+                               const ContentsForwarding& inherited, ParentFill fill,
+                               const LayoutViewport& viewport) noexcept {
+    std::uint64_t digest = style::layout_digest(input.style);
+    const ContainerUnits units = input.container_units();
+    digest = mix(digest, (units.valid ? 1ULL : 0ULL) + (units.height_valid ? 2ULL : 0ULL));
+    digest = mix(digest, float_bits(units.width));
+    digest = mix(digest, float_bits(units.height));
+    digest = mix(digest, static_cast<std::uint64_t>(kind));
+    digest = mix(digest, static_cast<std::uint64_t>(fill));
+    digest = mix_inherited(digest, inherited);
+    // Viewport units and the page rule resolve against the viewport, which the computed style's
+    // digest cannot see, so the viewport is part of this digest too.
+    digest = mix(digest, float_bits(viewport.width));
+    digest = mix(digest, float_bits(viewport.height));
+    digest = mix(digest, float_bits(viewport.font_size));
+    digest = mix(digest, float_bits(viewport.dpi_scale));
     return digest == 0 ? 1 : digest;
 }
 
@@ -199,15 +226,18 @@ LayoutNode* sync_node(SyncScope& scope, const LayoutInput& input, const LayoutVi
     }
     node->sync_pass = scope.pass;
 
-    const LayoutViewport element = element_viewport(base, input);
-    ResolvedStyle style = resolve_style(input.style, element, inherited);
-    const DisplayKind display = resolve_display(input.style);
-    apply_parent_fill(style, fill);
-    const bool page = scope.viewport.width >= 0.0f && scope.viewport.height >= 0.0f;
-    if (is_root && page) {
-        apply_root_page(style, scope.viewport.height);
+    // The retained-tree signature skip: the caller vouches (via the layout-input signature) that
+    // nothing under this input differs in any field layout reads from what this subtree was last
+    // synced from, so the whole walk below would find nothing to do.
+    const std::uint64_t subtree_digest = subtree_digest_for(input, inherited, fill);
+    if (scope.may_skip && input.subtree_signature != 0 && node->subtree_digest == subtree_digest) {
+        return node;
     }
-    const ContextKind kind = kind_of(input, display, style);
+    node->subtree_digest = subtree_digest;
+
+    const LayoutViewport element = element_viewport(base, input);
+    const DisplayKind display = resolve_display(input.style);
+    const ContextKind kind = kind_of(input, display);
     // The grid context reads the parsed templates and placement values directly; point the node at
     // the input's cached parse for this call, and clear it for nodes that have no grid data.
     const bool has_grid = kind == ContextKind::Grid ||
@@ -223,30 +253,31 @@ LayoutNode* sync_node(SyncScope& scope, const LayoutInput& input, const LayoutVi
     const std::uint16_t col_span = span16(input.col_span());
     const std::uint16_t row_span = span16(input.row_span());
     const ResolvedTableFlags table = resolve_table_flags(input.style);
+    // The high nibble of `table_flags` is the box walk's text-fit state; only the keyword bits
+    // are the table model's.
     const bool table_changed = node->col_span != col_span || node->row_span != row_span ||
-                               node->table_part != table.part || node->table_flags != table.flags;
+                               node->table_part != table.part ||
+                               (node->table_flags & 0x0FU) != table.flags;
     node->col_span = col_span;
     node->row_span = row_span;
     node->table_part = table.part;
-    node->table_flags = table.flags;
-    // The digest covers the text-valued layout declarations the resolved style does not project,
-    // so a grid template or placement change invalidates even when every resolved field compares
-    // equal. It is computed only where it can matter, keeping a clean non-grid update cheap.
-    std::uint64_t digest = node->style_digest;
-    bool digest_ready = false;
-    const auto compute_digest = [&] {
-        if (!digest_ready) {
-            digest = style_digest_for(input, kind, inherited, fill);
-            digest_ready = true;
-        }
-    };
-    bool style_changed = created || node->kind != kind || !(node->style == style);
-    if (!style_changed && has_grid) {
-        compute_digest();
-        style_changed = node->style_digest != digest;
-    }
+    // Keep the packed text-fit bits (4-5) the box walk owns.
+    node->table_flags =
+        static_cast<std::uint8_t>((table.flags & 0x0FU) | (node->table_flags & 0xF0U));
+    // The digest covers every declaration the resolved style projects (the computed style's layout
+    // digest, cached on the style), the container context, the parent fill, the forwarded contents
+    // values and the viewport. An equal digest means the resolved style would be identical, so a
+    // clean node skips `resolve_style` entirely - the gate that keeps a one-text frame O(n) cheap
+    // reads rather than O(n) style resolutions.
+    const std::uint64_t digest = style_digest_for(input, kind, inherited, fill, base);
+    const bool style_changed = created || node->kind != kind || node->style_digest != digest;
     if (style_changed) {
-        compute_digest();
+        ResolvedStyle style = resolve_style(input.style, element, inherited);
+        apply_parent_fill(style, fill);
+        const bool page = scope.viewport.width >= 0.0f && scope.viewport.height >= 0.0f;
+        if (is_root && page) {
+            apply_root_page(style, scope.viewport.height);
+        }
         tree.assign_style(*node, kind, style, digest);
     }
     const bool text_changed = sync_text(*node, input, style_changed);
@@ -261,12 +292,14 @@ LayoutNode* sync_node(SyncScope& scope, const LayoutInput& input, const LayoutVi
     // The rule this node imposes on its children: a block parent fills and never shrinks them
     // (`layout_block_fill.cpp`); a stretching column flex container undoes size containment.
     const ParentFill child_fill = parent_fill_of(display, node->style);
-    // A child arriving from another parent is a move: the sync falls back to a from-scratch tree.
+    // A child arriving from another parent is a move (a `display: contents` host disappearing, a
+    // row leaving a wrapper). Detach it; the reconcile below adopts it. If the old parent still
+    // lists it, the same-pass duplicate check fails the sync and the caller rebuilds, so a node
+    // can never end up under two parents.
     for (const LayoutInput& child_input : input.children) {
-        if (const LayoutNode* const existing = tree.find(child_input.id);
-            existing != nullptr && existing->parent != nullptr && existing->parent != node) {
-            scope.failed = true;
-            return nullptr;
+        LayoutNode* const existing = tree.find(child_input.id);
+        if (existing != nullptr && existing->parent != nullptr && existing->parent != node) {
+            tree.detach(*existing);
         }
     }
     std::vector<LayoutNode*> desired;

@@ -1,0 +1,313 @@
+// SPDX-License-Identifier: MIT
+//
+// Box emission for `ContextEngine`: the pre-order walk that turns the retained `LayoutTree` into
+// the caller's `LayoutResult`, with the table's own order and wrapper box (table-layout.md section
+// 5), the text-fit fact, and the incremental diff that lists the boxes a consumer must rewrite.
+// Split from `context_engine.cpp` to keep each file to one responsibility.
+
+#include "context/context_engine_boxes.hpp"
+#include "context/context_engine_internal.hpp"
+#include "context/table_context.hpp"
+#include "tessera/ui/text/text_measure.hpp"
+#include "tessera/ui/text/text_measure_cache.hpp"
+
+#include <algorithm>
+#include <cstdint>
+#include <utility>
+#include <vector>
+
+namespace tessera::ui::layout::ctx {
+
+namespace {
+
+float paint_padding_px(const style::ComputedStyle& style, const char* name) {
+    const style::PropertyId id = style::property_id(name);
+    if (id == style::PropertyId::Count) {
+        return 0.0f;
+    }
+    const auto typed = style.effective_typed(id);
+    if (!typed) {
+        return 0.0f;
+    }
+    if (typed->tag == style::ValueTag::Length && typed->unit == style::Unit::Px) {
+        return typed->as_float() >= 0.0f ? typed->as_float() : 0.0f;
+    }
+    if (typed->tag == style::ValueTag::Number) {
+        return typed->as_float() >= 0.0f ? typed->as_float() : 0.0f;
+    }
+    return 0.0f;
+}
+
+TextFit measure_text_fit(const LayoutNode& node, const LayoutInput& input, const rhi::Rect& bounds,
+                         text::TextMeasureCache& cache) {
+    if (node.text.empty() || node.kind == ContextKind::Hidden) {
+        return TextFit::Unknown;
+    }
+    const float pad_left = paint_padding_px(input.style, "padding-left");
+    const float pad_top = paint_padding_px(input.style, "padding-top");
+    const float pad_right = paint_padding_px(input.style, "padding-right");
+    const float pad_bottom = paint_padding_px(input.style, "padding-bottom");
+    const float content_width = std::max(0.0f, bounds.width - pad_left - pad_right);
+    const float content_height = std::max(0.0f, bounds.height - pad_top - pad_bottom);
+    if (content_width <= 0.0f || content_height <= 0.0f) {
+        return TextFit::Unknown;
+    }
+    const text::TextStyle& text_style = node.text_style;
+    text::TextConstraints constraints;
+    constraints.max_width = content_width;
+    constraints.wrap = node.text_wrap && text::white_space_wraps(text_style.white_space);
+    const text::TextMetrics metrics = cache.measure(node.text, text_style, constraints);
+    if (metrics.width > content_width || metrics.height > content_height) {
+        return TextFit::Overflows;
+    }
+    if (text_style.line_height > 0.0f) {
+        text::TextStyle natural = text_style;
+        natural.line_height = 0.0f;
+        const text::TextMetrics natural_metrics = cache.measure(node.text, natural, constraints);
+        const float natural_line =
+            natural_metrics.line_count > 0
+                ? natural_metrics.height / static_cast<float>(natural_metrics.line_count)
+                : 0.0f;
+        constexpr float kLineHeightDeficit = 0.5f;
+        if (text_style.line_height < natural_line - kLineHeightDeficit) {
+            return TextFit::Unknown;
+        }
+    }
+    return TextFit::Fits;
+}
+
+// Emits `node`'s box and then its descendants' in the order a consumer applies them (CSS `order`
+// within each parent, ties keeping source order), and records each box's subtree box count
+// (`subtree[i]`, box `i` included) parallel to `out`. The caller pre-clears both lists, so a
+// steady frame reuses their storage.
+//
+// A table is the one exception to pre-order: `table-layout.md` section 5 orders its boxes
+// captions, groups, rows, cells, hidden, the order the Yoga table engine emitted, and the table
+// node's box is the bordered table between the captions (`shrink_to_table_box`).
+float caption_height(const LayoutNode& node, bool bottom) noexcept {
+    const bool is_bottom = (node.table_flags & table_flags::kCaptionBottom) != 0;
+    return is_bottom == bottom ? node.layout.size.height : 0.0f;
+}
+
+// The origin of `node`'s parent, relative to `table`'s wrapper origin, summing the positions of
+// the chain of table-part ancestors (a cell inside a row, a row inside a group). The node's own
+// position is added by the caller (the recursive walk adds it, as it does for every child).
+Point offset_from_table(const LayoutNode& node, const LayoutNode& table) noexcept {
+    Point offset;
+    for (const LayoutNode* walk = node.parent; walk != nullptr && walk != &table;
+         walk = walk->parent) {
+        offset.x += walk->layout.position.x;
+        offset.y += walk->layout.position.y;
+    }
+    return offset;
+}
+
+void gather_inputs(const LayoutInput& input,
+                   std::vector<std::pair<std::uint64_t, const LayoutInput*>>& out) {
+    out.emplace_back(input.id, &input);
+    for (const LayoutInput& child : input.children) {
+        gather_inputs(child, out);
+    }
+}
+
+// Appends one box for `node` (no descendants), for a structural table part.
+void emit_own_box(LayoutNode& node, const LayoutInput& input, float x, float y,
+                  text::TextMeasureCache& cache, bool recompute_fits, std::vector<LayoutBox>& out,
+                  std::vector<std::uint32_t>& subtree) {
+    LayoutBox box{input.id, rhi::Rect{x, y, node.layout.size.width, node.layout.size.height},
+                  LayoutInsets{node.layout.inset_left, node.layout.inset_top,
+                               node.layout.inset_right, node.layout.inset_bottom}};
+    if (node.text_fit_valid() && !recompute_fits) {
+        box.text_fit = node.text_fit();
+    } else {
+        box.text_fit = measure_text_fit(node, input, box.bounds, cache);
+        node.set_text_fit(box.text_fit);
+    }
+    out.push_back(box);
+    subtree.push_back(1);
+}
+
+// The table's own emission order, recorded on the table node by the table context
+// (`node.items`): captions, groups, rows, cells, structural columns, hidden subtrees. A group,
+// row or column emits its own box; a caption, cell or hidden subtree carries its descendants.
+void collect_table_children(LayoutNode& table, const LayoutInput& input, float x, float y,
+                            text::TextMeasureCache& cache, bool recompute_fits,
+                            std::vector<LayoutBox>& out, std::vector<std::uint32_t>& subtree) {
+    std::vector<std::pair<std::uint64_t, const LayoutInput*>> inputs;
+    gather_inputs(input, inputs);
+    std::sort(inputs.begin(), inputs.end(),
+              [](const auto& a, const auto& b) { return a.first < b.first; });
+    const auto find_input = [&inputs](std::uint64_t id) -> const LayoutInput* {
+        const auto it =
+            std::lower_bound(inputs.begin(), inputs.end(), id,
+                             [](const std::pair<std::uint64_t, const LayoutInput*>& entry,
+                                std::uint64_t value) { return entry.first < value; });
+        return it != inputs.end() && it->first == id ? it->second : nullptr;
+    };
+    const auto own_only = [](TablePart part) {
+        switch (part) {
+        case TablePart::RowGroup:
+        case TablePart::HeaderGroup:
+        case TablePart::FooterGroup:
+        case TablePart::Row:
+        case TablePart::ColumnGroup:
+        case TablePart::Column:
+            return true;
+        default:
+            return false;
+        }
+    };
+    for (LayoutNode* const part : table.items) {
+        const LayoutInput* const part_input = find_input(part->id);
+        if (part_input == nullptr) {
+            continue;
+        }
+        const Point offset = offset_from_table(*part, table);
+        if (own_only(part->table_part)) {
+            emit_own_box(*part, *part_input, x + offset.x + part->layout.position.x,
+                         y + offset.y + part->layout.position.y, cache, recompute_fits, out,
+                         subtree);
+        } else {
+            collect_boxes(*part, *part_input, x + offset.x, y + offset.y, cache, recompute_fits,
+                          out, subtree);
+        }
+    }
+}
+
+} // namespace
+
+void collect_boxes(LayoutNode& node, const LayoutInput& input, float parent_x, float parent_y,
+                   text::TextMeasureCache& cache, bool recompute_fits, std::vector<LayoutBox>& out,
+                   std::vector<std::uint32_t>& subtree) {
+    float x = parent_x + node.layout.position.x;
+    float y = parent_y + node.layout.position.y;
+    float width = node.layout.size.width;
+    float height = node.layout.size.height;
+    if (node.kind == ContextKind::Table) {
+        float top = 0.0f;
+        float bottom = 0.0f;
+        for (const LayoutNode* const child : node.children) {
+            if (child->table_part == TablePart::Caption) {
+                top += caption_height(*child, false);
+                bottom += caption_height(*child, true);
+            }
+        }
+        // The node's box is the bordered table between its captions (table-layout.md section 5).
+        y += top;
+        height = std::max(0.0f, height - top - bottom);
+    }
+    LayoutBox box{input.id, rhi::Rect{x, y, width, height},
+                  LayoutInsets{node.layout.inset_left, node.layout.inset_top,
+                               node.layout.inset_right, node.layout.inset_bottom}};
+    if (node.text_fit_valid() && !recompute_fits) {
+        box.text_fit = node.text_fit();
+    } else {
+        box.text_fit = measure_text_fit(node, input, box.bounds, cache);
+        node.set_text_fit(box.text_fit);
+    }
+    const std::size_t index = out.size();
+    out.push_back(box);
+    subtree.push_back(1);
+    if (node.kind == ContextKind::Table) {
+        collect_table_children(node, input, parent_x + node.layout.position.x,
+                               parent_y + node.layout.position.y, cache, recompute_fits, out,
+                               subtree);
+        subtree[index] = static_cast<std::uint32_t>(out.size() - index);
+        return;
+    }
+    if (node.children.size() == input.children.size()) {
+        // The common case: no child declares `order`, so source order already is paint order and
+        // the per-container scratch vector the sorted path needs is not allocated.
+        bool ordered = false;
+        for (const LayoutNode* const child : node.children) {
+            if (child->style.order != 0) {
+                ordered = true;
+                break;
+            }
+        }
+        if (!ordered) {
+            for (std::size_t i = 0; i < node.children.size(); ++i) {
+                collect_boxes(*node.children[i], input.children[i], x, y, cache, recompute_fits,
+                              out, subtree);
+            }
+        } else {
+            std::vector<std::size_t> order(node.children.size());
+            for (std::size_t i = 0; i < order.size(); ++i) {
+                order[i] = i;
+            }
+            for (std::size_t i = 1; i < order.size(); ++i) {
+                const std::size_t key = order[i];
+                const int key_order = node.children[key]->style.order;
+                std::size_t j = i;
+                while (j > 0 && node.children[order[j - 1]]->style.order > key_order) {
+                    order[j] = order[j - 1];
+                    --j;
+                }
+                order[j] = key;
+            }
+            for (const std::size_t child_index : order) {
+                collect_boxes(*node.children[child_index], input.children[child_index], x, y, cache,
+                              recompute_fits, out, subtree);
+            }
+        }
+    }
+    subtree[index] = static_cast<std::uint32_t>(out.size() - index);
+}
+
+namespace {
+
+bool same_box(const LayoutBox& a, const LayoutBox& b) noexcept {
+    return a.id == b.id && a.bounds.x == b.bounds.x && a.bounds.y == b.bounds.y &&
+           a.bounds.width == b.bounds.width && a.bounds.height == b.bounds.height &&
+           a.content_insets == b.content_insets && a.text_fit == b.text_fit;
+}
+
+// Lists the fresh boxes that differ from the previous result when the box list changed shape (a
+// node inserted, removed or reordered): boxes are matched by id, so an insertion does not make
+// every box after it look changed. A fresh id is a box the scene has never been written, which the
+// apply must write. `order` is scratch: the old list sorted by id, reused between passes.
+void diff_boxes_by_id(const std::vector<LayoutBox>& old_boxes, const std::vector<LayoutBox>& fresh,
+                      std::vector<std::uint32_t>& changed,
+                      std::vector<std::pair<std::uint64_t, std::uint32_t>>& order) {
+    order.clear();
+    order.reserve(old_boxes.size());
+    for (std::size_t i = 0; i < old_boxes.size(); ++i) {
+        order.emplace_back(old_boxes[i].id, static_cast<std::uint32_t>(i));
+    }
+    std::sort(order.begin(), order.end(),
+              [](const auto& a, const auto& b) { return a.first < b.first; });
+    changed.clear();
+    for (std::size_t i = 0; i < fresh.size(); ++i) {
+        const auto found =
+            std::lower_bound(order.begin(), order.end(), fresh[i].id,
+                             [](const auto& entry, std::uint64_t id) { return entry.first < id; });
+        if (found == order.end() || found->first != fresh[i].id ||
+            !same_box(old_boxes[found->second], fresh[i])) {
+            changed.push_back(static_cast<std::uint32_t>(i));
+        }
+    }
+}
+
+} // namespace
+
+void diff_boxes(const std::vector<LayoutBox>& old_boxes, const std::vector<LayoutBox>& fresh,
+                std::vector<std::uint32_t>& changed,
+                std::vector<std::pair<std::uint64_t, std::uint32_t>>& order) {
+    changed.clear();
+    bool same_order = old_boxes.size() == fresh.size();
+    for (std::size_t i = 0; same_order && i < fresh.size(); ++i) {
+        same_order = old_boxes[i].id == fresh[i].id;
+    }
+    if (same_order) {
+        // A value change only: the positional compare is allocation-free and one pass.
+        for (std::size_t i = 0; i < fresh.size(); ++i) {
+            if (!same_box(old_boxes[i], fresh[i])) {
+                changed.push_back(static_cast<std::uint32_t>(i));
+            }
+        }
+        return;
+    }
+    diff_boxes_by_id(old_boxes, fresh, changed, order);
+}
+
+} // namespace tessera::ui::layout::ctx

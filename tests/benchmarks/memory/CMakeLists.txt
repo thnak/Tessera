@@ -183,8 +183,7 @@ add_executable(node_ledger_probe
     node_ledger_probe.cpp)
 
 target_include_directories(node_ledger_probe PRIVATE
-    ${PROJECT_SOURCE_DIR}/src/ui/layout
-    ${PROJECT_SOURCE_DIR}/third_party/yoga)
+    ${PROJECT_SOURCE_DIR}/src/ui/layout)
 
 target_link_libraries(node_ledger_probe PRIVATE
     tessera_layout

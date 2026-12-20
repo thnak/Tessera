@@ -102,7 +102,9 @@ void dirty_integration() {
     (void)compute_child_layout(s.tree, *s.root, perform_fit());
     check(calls().stack == 1, "a clean frame after that is a hit");
 
-    // A child-dirty node is never answered from its cache, and keeps no measure result.
+    // A child-dirty node is not answered from its final layout slot, but a measurement stored
+    // after the invalidate is exact (the invalidate cleared every ancestor's measurement), so the
+    // second identical measure in the pass is a cache hit.
     s.tree.invalidate(*s.a);
     ContextInput measure = perform_fit();
     measure.mode = RunMode::ComputeSize;
@@ -110,7 +112,8 @@ void dirty_integration() {
     const int stack_before = calls().stack;
     (void)compute_child_layout(s.tree, *s.root, measure);
     (void)compute_child_layout(s.tree, *s.root, measure);
-    check(calls().stack == stack_before + 2, "a child-dirty node is measured again, not cached");
+    check(calls().stack == stack_before + 1,
+          "a child-dirty node's repeated measure in one pass is cached");
     check(s.root->child_dirty, "a measure does not clear the mark");
     (void)compute_child_layout(s.tree, *s.root, perform_fit());
     check(!s.root->child_dirty, "a layout does");

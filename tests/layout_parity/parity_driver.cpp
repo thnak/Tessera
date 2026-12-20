@@ -34,7 +34,7 @@ make_measurer(Measurer kind, const std::string& font_path) {
 
 DriverFactory current_engine_factory(std::string font_path) {
     DriverFactory factory;
-    factory.name = "current engine (Yoga adapter) through LayoutEngine";
+    factory.name = "formatting-context engine through LayoutEngine";
     factory.make = [font_path =
                         std::move(font_path)](Measurer kind) -> std::expected<Driver, std::string> {
         auto measurer = make_measurer(kind, font_path);
@@ -54,6 +54,7 @@ DriverFactory current_engine_factory(std::string font_path) {
                                   const LayoutViewport& viewport) {
             return engine->layout_subtree(root, id, viewport);
         };
+        driver.stats = [engine] { return engine->node_stats(); };
         return driver;
     };
     return factory;

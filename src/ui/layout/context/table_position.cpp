@@ -219,6 +219,54 @@ void TableLayout::position() {
         (void)compute_child_layout(tree_, *hidden, input);
         zero_at_content_origin(*hidden);
     }
+
+    // The box walk's order (ADR-143 slice 7, table-layout.md section 5): the order the Yoga table
+    // engine emitted, captions, groups, rows, cells, then structural columns and hidden subtrees.
+    // Recorded on the table node's scratch list so `collect_boxes` need not guess it.
+    node_.items.clear();
+    for (const Caption& caption : captions_) {
+        if (!caption.bottom && caption.node != nullptr) {
+            node_.items.push_back(caption.node);
+        }
+    }
+    for (const Caption& caption : captions_) {
+        if (caption.bottom && caption.node != nullptr) {
+            node_.items.push_back(caption.node);
+        }
+    }
+    for (const Group& group : groups_) {
+        if (group.node != nullptr) {
+            node_.items.push_back(group.node);
+        }
+    }
+    for (const Row& row : rows_) {
+        if (row.node != nullptr) {
+            node_.items.push_back(row.node);
+        }
+    }
+    for (const Cell& cell : cells_) {
+        if (cell.node != nullptr) {
+            node_.items.push_back(cell.node);
+        }
+    }
+    for (const Structural& structural : structural_) {
+        if (structural.node == nullptr) {
+            continue;
+        }
+        node_.items.push_back(structural.node);
+        if (structural.group) {
+            // A column group's own box is followed by its columns' (and any non-column child's
+            // zero) boxes, as `emit_structural` places them.
+            for (LayoutNode* const child : structural.node->children) {
+                node_.items.push_back(child);
+            }
+        }
+    }
+    for (LayoutNode* const hidden : hidden_) {
+        if (hidden != nullptr) {
+            node_.items.push_back(hidden);
+        }
+    }
 }
 
 } // namespace tessera::ui::layout::ctx::table_detail

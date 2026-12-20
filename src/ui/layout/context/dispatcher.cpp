@@ -10,6 +10,8 @@ namespace tessera::ui::layout::ctx {
 namespace {
 
 using style_math::is_defined;
+using style_math::kUndefined;
+using style_math::margin_for_axis;
 
 // A hidden node and everything below it is a zero box at the parent's origin. Descendants also
 // lose their cached results (and are marked dirty), because their layout fields are overwritten:
@@ -24,6 +26,7 @@ void zero_subtree(LayoutNode& node, bool is_root) noexcept {
     node.layout.inset_top = 0.0f;
     node.layout.inset_right = 0.0f;
     node.layout.inset_bottom = 0.0f;
+    node.set_text_fit(TextFit::Unknown);
     if (!is_root) {
         node.cache.clear();
         node.dirty = true;
@@ -60,6 +63,7 @@ void clean_contents_hosts(LayoutNode& node) noexcept {
         child->saw_inexact_call = false;
         child->zeroed = false;
         child->layout = NodeLayout{};
+        child->invalidate_text_fit();
         clean_contents_hosts(*child);
     }
 }
@@ -233,9 +237,35 @@ ContextOutput compute_child_layout(LayoutTree& tree, LayoutNode& node, const Con
             ++counters.cache_hit[kind];
             return *hit;
         }
+        // Yoga counts a compatible measure-cache hit as a cached visit, not a measured one:
+        // `compute_leaf` would answer this call from a looser stored measurement (the rule is in
+        // docs/design/layout-contexts.md section 12). Apply it here so the counters and the work
+        // agree, and a leaf needs no second lookup.
+        if (input.mode == RunMode::ComputeSize && node.kind == ContextKind::Leaf) {
+            const float owner_width = input.parent_size.width.value_or(kUndefined);
+            const float margin_row = margin_for_axis(node.style, FlexDirection::Row, owner_width);
+            const float margin_column =
+                margin_for_axis(node.style, FlexDirection::Column, owner_width);
+            if (const ContextOutput* const hit =
+                    node.cache.lookup_compatible_measure(input, margin_row, margin_column)) {
+                ++counters.cache_hit[kind];
+                return *hit;
+            }
+        }
     } else {
         if (const ContextOutput* const kept = try_keep_clean_children(tree, node, input, key)) {
             return *kept;
+        }
+        // A child-dirty node is not answered from its final layout slot (a descendant edit may
+        // have moved it), but its measure slots are exact: the invalidate that marked it cleared
+        // every ancestor's measurements, so any entry stored since describes the current tree.
+        // This keeps a parent that measures a dirty child under several constraints at one miss
+        // each, as Yoga's in-pass measurement cache did.
+        if (input.mode == RunMode::ComputeSize) {
+            if (const ContextOutput* const hit = node.cache.lookup_measure_only(key)) {
+                ++counters.cache_hit[kind];
+                return *hit;
+            }
         }
     }
 
@@ -247,6 +277,8 @@ ContextOutput compute_child_layout(LayoutTree& tree, LayoutNode& node, const Con
         node.layout.size = output.size;
         node.layout.content_size = output.content_size;
         node.layout.first_baseline = output.first_baseline;
+        // The box (and so its text-fit fact) is new: the next walk recomputes it.
+        node.invalidate_text_fit();
         if (node.abs_below > 0 && (node.is_positioned() || node.parent == nullptr)) {
             resolve_absolute_children(tree, node);
         }
@@ -264,11 +296,9 @@ ContextOutput compute_child_layout(LayoutTree& tree, LayoutNode& node, const Con
         node.cache.store(key, input.mode, output);
     } else {
         ++counters.measured[kind];
-        // A child-dirty node's measure results are not kept: the mark is only cleared by a full
-        // layout, and an entry stored now could be read after a later descendant edit.
-        if (!node.child_dirty) {
-            node.cache.store(key, input.mode, output);
-        }
+        // A child-dirty node's measure result is kept too: the next descendant edit clears it
+        // (`LayoutTree::invalidate_impl`), so it cannot outlive the tree state it measured.
+        node.cache.store(key, input.mode, output);
     }
     return output;
 }

@@ -1,13 +1,16 @@
 # Layout contexts: the formatting-context layer
 
-Status: slice 6 of [ADR-143](../../decisions/ADR-143-layout-formatting-contexts.md) (issue
+Status: slice 7 of [ADR-143](../../decisions/ADR-143-layout-formatting-contexts.md) (issue
 [#1851](https://github.com/thnak/Tessera/issues/1851)). The flex, leaf, block, grid and table
-contexts now run against the committed `flex`, `flex_more`, `block_text`, `grid` and `table` parity
-snapshots (158 cases, 29 of them grid and 24 table) through `ContextEngine`; nothing in
-`LayoutEngine` calls the layer yet. The Yoga-backed engine described in [`layout.md`](layout.md)
-stays the only production path until slice 7 swaps it. The ADR is the normative source for the
-decisions; this note records the interface as it is in code, the rules the code settled, and what
-each later slice plugs in.
+contexts run against the committed `flex`, `flex_more`, `block_text`, `grid` and `table` parity
+snapshots through `ContextEngine`, and `LayoutEngine::layout`, `layout_update` and `layout_subtree`
+now call the layer; the Yoga-backed engine and its adapters are deleted, and Yoga remains only as a
+test oracle until slice 8. One committed corpus case cannot be reproduced byte for byte
+(`contents_in_block_and_grid`, the grid half of a `display: contents` host): the snapshot records
+the old Yoga box (the host takes a grid cell, its children get zero boxes) while the layer flattens
+the host per ADR-136; the snapshot is untouched and the delta is an owner decision (section 12).
+The ADR is the normative source for the decisions; this note records the interface as it is in
+code, the rules the code settled, and what each later slice plugs in.
 
 Code: `src/ui/layout/context/`. Tests: `tests/unit/layout_context_*_tests.cpp` (registered in
 `src/ui/layout/CMakeLists.txt`) and `tests/layout_parity/layout_context*_tests.cpp`.
@@ -452,7 +455,7 @@ the fixture font or the stub measurer).
 | 4 (done) | `BlockContext` (today's column-flex-with-block-fill), the parent-fill rules in the sync (`style_fill.cpp`), `display: contents` flattened by a non-flex parent, the block keep rule, and the leaf measure-cache compatibility the text corpus pins; `Hidden` was already handled by the dispatcher |
 | 5 (done) | `GridContext` (section 8.2): item sizes through `compute_child_layout`, the grid keep rule, and the absolute rule D2 (out of flow, skipped by the item list). `GridItemLayouter` stays for the Yoga-backed engine until the swap deletes that path |
 | 6 (done) | `TableContext` (section 8.3): `table_*.cpp` ported onto the dispatcher, cells and captions through `compute_child_layout` with the old fill rule, the structure/`colspan`/`rowspan`/border arithmetic kept, and `anonymous_table` still a pre-pass. `TableEngine` and `GridItemLayouter` stay for the Yoga-backed engine until the swap |
-| 7 swap | `LayoutEngine` runs the dispatcher on the tree root; style sharing across siblings; `layout_subtree` as a scoped run; counters and pool policy; `apply_layout` reads `NodeLayout`; the table wrapper box's emission rule |
+| 7 (done) | `LayoutEngine` runs the dispatcher on the tree root; the Yoga adapters (`layout_cold`, `layout_measure`, the retained tree, the Yoga grid and table engines) are deleted and `layout_subtree` is a scoped run; counters and pool policy; `apply_layout` reads `NodeLayout`; the table wrapper box's emission rule (section 12); the incremental result splices boxes across an insert, a remove or a reorder |
 
 ## 12. Yoga errata we keep
 
@@ -486,17 +489,49 @@ requires the owner to approve the delta; `layout_context_grid` asserts the new b
 
 Slice 6 keeps no table errata either: the fill rule (an available axis is the exact border box and
 an authored point size on the other axis is border-box), the collapsed-border overlap arithmetic
-and the row baseline distribution all reproduce the recorded boxes. The only differences are the
-box-emission order and the caption wrapper box, both of which the swap, not the context, owns
-(section 8.3).
+and the row baseline distribution all reproduce the recorded boxes. The box-emission order and the
+caption wrapper box are slice 7's; the swap keeps them as
+[`table-layout.md`](table-layout.md) section 5 mandates: the table node's `LayoutBox` is shrunk by
+the caption heights (top captions move the box down, both caption heights come out of it) and the
+box walk is the old order (a table's captions, groups, rows, cells and structural columns, in that
+order). The `table` snapshot therefore passes in emission order with the table node's own box
+included, and no snapshot changed.
+
+Slice 7 keeps one corpus delta it cannot absorb: `contents_in_block_and_grid` nests a
+`display: contents` host inside a grid whose children are two empty boxes. The committed snapshot
+records Yoga's box for that host (the host takes the 200x60 cell, the two children get zero boxes);
+the grid context flattens the host into the item list as section 8.2 and ADR-136 require, so the
+host is zero and the children are the two 200x60 cells. The block half of the same case already
+flattened in Yoga, so this is a one-case delta and is not one of the ADR's D1-D3. Editing the
+snapshot is a stop under the parity gate (item 1); the swap leaves it alone and asks the owner
+whether to add a delta (a D4) and re-record the case, or to keep Yoga's grid behaviour.
+
+The `born_parked` test now fails on `main` independently of this slice: `overflow-anchor` (#1861)
+and `Dormancy::anchor_woken` both compensate the same wake, so a row woken above the viewport is
+scrolled past twice. The old engine shows the same numbers (`#1851` reproduces it on an
+`origin/main` build), so the swap neither introduces nor masks it.
 
 ## 13. Counters
 
 `ContextCounters` is a plain struct of per-kind arrays (`computed`, `measured`, `cache_hit`) and
 `dispatched`, owned by the tree and always on. A clean frame is `dispatched == 1` with one hit and
-no computed or measured. Slice 7 publishes them as the perf counters that replace `LayoutYoga*`, and
-renames the benchmark budget file; no slice before it adds a public counter or edits
-`perf_counters.hpp`.
+no computed or measured. Slice 7 flushes them once per pass into the renamed perf counters (before
+-> after):
+
+| Before | After | Counts |
+|---|---|---|
+| `LayoutYogaLaid` | `LayoutComputed` | a context call in `PerformLayout` mode (the node was laid out) |
+| `LayoutYogaMeasured` | `LayoutMeasured` | a context call in `ComputeSize` mode (the node was measured) |
+| `LayoutYogaCachedLayout` | `LayoutCacheHit` | a dispatcher answer taken from the node's cache instead of a context call |
+| `LayoutYogaCachedMeasure` | `LayoutDispatched` | a `compute_child_layout` call (one per node visited, cache hit or not) |
+
+The four `LayoutYoga*` counters, `include/tessera/ui/layout/yoga_counters.hpp` and the network of
+Yoga event callbacks are gone; no slice before this adds a public counter or edits
+`perf_counters.hpp`. The parity baseline columns are renamed in the same change:
+`visits <name> computed measured cache_hit dispatched dirtied` and `ledger <name> layout_node_bytes
+832` (the node plus its links stays inside the 448+64+320 budget of ADR-143 section 5, item 6).
+The Yoga arena ledger had 448 bytes per node; the new ledger records `sizeof(ctx::LayoutNode)`
+(832), which is the budget's ceiling, not a regression against it.
 
 ## 14. Tests
 

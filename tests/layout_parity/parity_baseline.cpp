@@ -15,8 +15,8 @@ namespace perf = tessera::ui::perf;
 namespace {
 
 constexpr perf::Counter kCounters[] = {
-    perf::Counter::LayoutYogaLaid,         perf::Counter::LayoutYogaMeasured,
-    perf::Counter::LayoutYogaCachedLayout, perf::Counter::LayoutYogaCachedMeasure,
+    perf::Counter::LayoutComputed,     perf::Counter::LayoutMeasured,
+    perf::Counter::LayoutCacheHit,     perf::Counter::LayoutDispatched,
     perf::Counter::LayoutNodesDirtied,
 };
 
@@ -25,16 +25,16 @@ constexpr const char* kHeader =
     "#\n"
     "# Layout parity baselines (ADR-143 section 5, docs/design/layout-parity-corpus.md): the work "
     "the\n"
-    "# current Yoga-backed engine does for each corpus case and list scenario. Integer counters "
+    "# formatting-context engine does for each corpus case and list scenario. Integer counters "
     "only;\n"
-    "# no wall clock. The harness fails when a run does MORE laid or measured work than recorded "
-    "(the\n"
-    "# cache-hit and dirtied columns are informational) or a ledger value is larger; doing less is "
-    "fine\n"
+    "# no wall clock. The harness fails when a run does MORE computed or measured work than "
+    "recorded\n"
+    "# (the cache-hit and dirtied columns are informational) or a ledger value is larger; doing "
+    "less is fine\n"
     "# and is a reason to regenerate with `layout_parity_tests --update` in the PR that improves "
     "it.\n"
     "#\n"
-    "# visits: <name> <laid> <measured> <cached_layout> <cached_measure> <dirtied>\n"
+    "# visits: <name> <computed> <measured> <cache_hit> <dispatched> <dirtied>\n"
     "# ledger: <name> <value>\n"
     "\n";
 

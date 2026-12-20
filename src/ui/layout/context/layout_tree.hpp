@@ -121,6 +121,10 @@ public:
     // must be parentless (a node never changes parent in place).
     void splice_children(LayoutNode& parent, std::size_t at, std::size_t remove_count,
                          std::span<LayoutNode* const> insert);
+    // Removes `node` from its parent's child list without destroying it, so the sync can adopt it
+    // under a new parent (a `display: contents` host disappearing, a row leaving a wrapper). The
+    // caller must attach it again in the same pass.
+    void detach(LayoutNode& node) noexcept;
     // Detaches `node` from its parent (if any) and destroys it with its subtree.
     void destroy_subtree(LayoutNode& node);
     // Makes `parent`'s child list equal `desired` while keeping the surviving nodes' identity.

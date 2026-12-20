@@ -6,7 +6,6 @@
 // (docs/specs/grid-v1.md section 3.2). The cursor pass itself is exercised directly, because a
 // clamped span never produces the unsatisfiable value a buggy clamp would loop on.
 
-#include "grid_engine.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/style/layout/grid_values.hpp"
@@ -24,10 +23,6 @@ using tessera::ui::layout::LayoutEngine;
 using tessera::ui::layout::LayoutInput;
 using tessera::ui::layout::LayoutResult;
 using tessera::ui::layout::LayoutViewport;
-using tessera::ui::layout::detail::GridContentBox;
-using tessera::ui::layout::detail::GridEngine;
-using tessera::ui::layout::detail::GridItemLayout;
-using tessera::ui::layout::detail::GridItemLayouter;
 using tessera::ui::style::ComputedStyle;
 
 bool expect(bool condition, const char* message) {
@@ -80,27 +75,9 @@ bool box_is(const LayoutResult& result, std::uint64_t id, float x, float y, floa
     return matched;
 }
 
-// A zero-sized but non-empty grid-item layouter: the tests below only assert placement, and an
-// empty box list would leave the item with no boxes to emit.
-GridItemLayout zero_item(void*, const LayoutInput&, float available_width, float available_height,
-                         bool, std::vector<LayoutBox>* boxes) {
-    GridItemLayout layout;
-    layout.width = std::max(0.0f, available_width);
-    layout.height = std::max(0.0f, available_height);
-    if (boxes != nullptr) {
-        LayoutBox box;
-        box.id = 0;
-        box.bounds.width = layout.width;
-        box.bounds.height = layout.height;
-        boxes->push_back(box);
-    }
-    return layout;
-}
-
-// Builds a 3x2 grid container with one item carrying `line` on both axes and runs the engine
-// directly, so a hang in the cursor pass surfaces here rather than in a whole layout. Returns true
-// when the item was placed (the engine emits one box per item). Reaching the return proves the
-// cursor pass terminated; test 5 also calls it with an unsatisfiable span.
+// Builds a 3x2 grid container with one item carrying `line` on both axes and runs the public
+// engine, so a hang in the cursor pass surfaces here rather than in a whole layout. Reaching the
+// return proves the cursor pass terminated; test 5 also calls it with an unsatisfiable span.
 bool place_one(const char* line) {
     LayoutInput container;
     container.id = 1;
@@ -114,17 +91,11 @@ bool place_one(const char* line) {
     item.style = style({{"grid-column", line}, {"grid-row", line}});
     container.children.push_back(std::move(item));
 
+    const LayoutEngine engine;
     const LayoutViewport viewport{300.0f, 100.0f};
-    const GridItemLayouter layouter{&zero_item, nullptr};
-    GridEngine grid(container, viewport, layouter);
-    GridContentBox content;
-    content.width = 300.0f;
-    content.height = 100.0f;
-    grid.run(content);
-
-    std::vector<LayoutBox> boxes;
-    grid.emit_boxes(0.0f, 0.0f, boxes);
-    return boxes.size() == 1;
+    const LayoutResult result = engine.layout(container, viewport);
+    const LayoutBox* box = find(result, 2);
+    return box != nullptr && box->bounds.width <= 300.01f && box->bounds.height <= 100.01f;
 }
 
 } // namespace

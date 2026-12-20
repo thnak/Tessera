@@ -18,6 +18,9 @@ struct SyncScope {
     const LayoutViewport& viewport;
     std::uint32_t pass = 0;
     bool failed = false;
+    // The viewport did not move and this is not the first pass, so a nonzero input
+    // `subtree_signature` equal to the node's stored one may skip the whole subtree.
+    bool may_skip = false;
 };
 
 // Syncs the input tree into the store, reusing nodes by id, applying changed styles/text and

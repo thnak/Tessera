@@ -144,6 +144,19 @@ NodeLayoutCache::lookup_compatible_measure(const ContextInput& input, float marg
     return nullptr;
 }
 
+const ContextOutput* NodeLayoutCache::lookup_measure_only(const ContextKey& key) const noexcept {
+    for (std::size_t i = 0; i < kMeasureSlots; ++i) {
+        const Slot* slot = measure_slot(i);
+        if (slot == nullptr) {
+            break;
+        }
+        if (slot->used && slot->key == key) {
+            return &slot->output;
+        }
+    }
+    return nullptr;
+}
+
 void NodeLayoutCache::store(const ContextKey& key, RunMode mode, const ContextOutput& output) {
     if (mode == RunMode::PerformLayout) {
         final_.key = key;
@@ -181,6 +194,18 @@ void NodeLayoutCache::store(const ContextKey& key, RunMode mode, const ContextOu
     target->key = key;
     target->output = output;
     target->used = true;
+}
+
+void NodeLayoutCache::clear_measures() noexcept {
+    for (Slot& slot : inline_) {
+        slot.used = false;
+    }
+    if (overflow_) {
+        for (Slot& slot : *overflow_) {
+            slot.used = false;
+        }
+    }
+    cursor_ = 0;
 }
 
 void NodeLayoutCache::clear() noexcept {

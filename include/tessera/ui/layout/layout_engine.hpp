@@ -285,6 +285,15 @@ struct LayoutResult {
     std::uint64_t token = 0;
 };
 
+// The layout store's footprint, the ledger ADR-143 section 5 item 6 reports instead of the Yoga
+// arena: live nodes, the most that were ever live in this engine, and the bytes of one node
+// record (which carries the style, cache, layout and tree links together).
+struct LayoutNodeStats {
+    std::size_t live_nodes = 0;
+    std::size_t peak_live_nodes = 0;
+    std::size_t node_bytes = 0;
+};
+
 class LayoutEngine {
 public:
     // `text_cache_capacity` bounds the text measurement cache. It must comfortably exceed the
@@ -320,6 +329,10 @@ public:
                                               const LayoutViewport& viewport) const;
 
     [[nodiscard]] std::shared_ptr<text::TextMeasureCache> text_cache() const;
+
+    // The layout store's current footprint (see `LayoutNodeStats`). Diagnostics only: the values
+    // are not inputs to layout, and a test or a probe reads them between passes.
+    [[nodiscard]] LayoutNodeStats node_stats() const;
 
 private:
     struct Impl;

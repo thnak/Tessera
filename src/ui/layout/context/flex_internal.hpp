@@ -15,6 +15,19 @@
 
 namespace tessera::ui::layout::ctx::flex_detail {
 
+// Whether an item's axis is definite for sizing. A table's authored point `height` is the table
+// box's, not the wrapper's: the captions sit outside it (CSS 17.4, table-layout.md section 5), so
+// the flex sizing must treat that height as auto and let the table context measure the wrapper -
+// the old adapter left the Yoga height unset for exactly this case.
+[[nodiscard]] inline bool item_length_is_definite(const LayoutNode& node, style_math::Dimension dim,
+                                                  float reference) noexcept {
+    if (dim == style_math::Dimension::Height && node.kind == ContextKind::Table &&
+        (node.style.height.is_points() || node.style.height.is_percent())) {
+        return false;
+    }
+    return style_math::has_definite_length(node.style, dim, reference);
+}
+
 // The ADR sketch's available-space model maps onto Yoga's three sizing modes: an exact size
 // (`StretchFit`), an at-most constraint (`FitContent`), or unbounded (`MaxContent`).
 enum class SizingMode : std::uint8_t { StretchFit, MaxContent, FitContent };

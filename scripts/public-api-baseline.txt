@@ -5890,6 +5890,7 @@ struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutBo
 struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutInput
 struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutInputExtras
 struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutInsets
+struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutNodeStats
 struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutResult
 struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutViewport
 enum include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::TextFit
@@ -5941,12 +5942,6 @@ function include/tessera/ui/layout/pixel_snap.hpp tessera::ui::layout::snap_scal
 header include/tessera/ui/layout/table_span.hpp
 class include/tessera/ui/layout/table_span.hpp tessera::ui::Node
 function include/tessera/ui/layout/table_span.hpp tessera::ui::layout::apply_table_spans
-
-header include/tessera/ui/layout/yoga_counters.hpp
-struct include/tessera/ui/layout/yoga_counters.hpp tessera::ui::layout::YogaArenaStats
-function include/tessera/ui/layout/yoga_counters.hpp tessera::ui::layout::enable_yoga_event_counters
-function include/tessera/ui/layout/yoga_counters.hpp tessera::ui::layout::reset_yoga_arena_peak
-function include/tessera/ui/layout/yoga_counters.hpp tessera::ui::layout::yoga_arena_stats
 
 header include/tessera/ui/map/map_raster.hpp
 struct include/tessera/ui/map/map_raster.hpp tessera::ui::map::MapImage

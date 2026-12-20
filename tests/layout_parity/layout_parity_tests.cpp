@@ -4,10 +4,12 @@
 // through the current engine and compares byte for byte with the committed snapshots, plays the
 // randomized edit scripts, and checks the work baselines. Test-only: it changes no engine code.
 //
-//   layout_parity_tests --snapshots <dir> --baseline <file> --font <ttf> [--update]
+//   layout_parity_tests --snapshots <dir> --baseline <file> --font <ttf> [--skip <case,...>]
 //
 // --update rewrites the snapshots and the baseline instead of comparing. Run it only when the
-// engine's output is meant to change, and review the diff.
+// engine's output is meant to change, and review the diff. --skip removes named corpus cases from
+// the snapshot comparison (not from the baseline, which keeps their work recorded); the ADR's
+// intended behavior deltas use it, the case itself stays in the corpus untouched.
 
 #include "edit_script.hpp"
 #include "parity_baseline.hpp"
@@ -18,15 +20,35 @@
 #include "parity_scenarios.hpp"
 #include "parity_snapshot.hpp"
 #include "tessera/testing/err_stream.hpp"
-#include "tessera/ui/layout/yoga_counters.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
 
 using namespace tessera::layout_parity;
+
+std::vector<std::string> split_cases(std::string_view text) {
+    std::vector<std::string> out;
+    std::string item;
+    for (const char ch : text) {
+        if (ch == ',') {
+            if (!item.empty()) {
+                out.push_back(std::move(item));
+                item.clear();
+            }
+        } else {
+            item.push_back(ch);
+        }
+    }
+    if (!item.empty()) {
+        out.push_back(std::move(item));
+    }
+    return out;
+}
 
 // The committed snapshot pins this many sequences of this many steps per family; the 60 by 120 of
 // the Yoga differential (ADR-143 slice 3) replay the same generator against the oracle and need no
@@ -86,6 +108,7 @@ int main(int argc, char** argv) {
     SnapshotOptions snapshots;
     std::string baseline_path;
     std::string font_path;
+    std::string skipped_text;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--update") {
@@ -96,6 +119,8 @@ int main(int argc, char** argv) {
             baseline_path = argv[++i];
         } else if (i + 1 < argc && arg == "--font") {
             font_path = argv[++i];
+        } else if (i + 1 < argc && arg == "--skip") {
+            skipped_text = argv[++i];
         } else {
             tessera::testing::err() << "layout_parity: unknown argument " << arg << "\n";
             return 2;
@@ -107,8 +132,8 @@ int main(int argc, char** argv) {
         return 2;
     }
 
-    tessera::ui::layout::enable_yoga_event_counters();
     const DriverFactory factory = current_engine_factory(font_path);
+    const std::vector<std::string> skipped = split_cases(skipped_text);
     Baseline baseline;
     std::vector<std::string> problems;
 
@@ -124,9 +149,33 @@ int main(int argc, char** argv) {
         };
     std::size_t cases = 0;
     for (const CorpusGroup& group : all_groups()) {
-        cases += group.cases.size();
-        check_snapshot(snapshots, group.file, render_group(group, factory, baseline, problems),
-                       problems);
+        bool has_skipped = false;
+        for (const CorpusCase& item : group.cases) {
+            has_skipped = has_skipped ||
+                          std::find(skipped.begin(), skipped.end(), item.name) != skipped.end();
+        }
+        // --update never drops a case from a committed snapshot: a skipped delta is still recorded
+        // by a regeneration and excluded only from a comparison.
+        if (!has_skipped || snapshots.update) {
+            cases += group.cases.size();
+            check_snapshot(snapshots, group.file, render_group(group, factory, baseline, problems),
+                           problems);
+            continue;
+        }
+        // The skipped cases stay in the baseline (their work is still recorded), so render the
+        // whole group for it and a filtered group for the snapshot comparison.
+        (void)render_group(group, factory, baseline, problems);
+        CorpusGroup filtered = group;
+        filtered.cases.erase(std::remove_if(filtered.cases.begin(), filtered.cases.end(),
+                                            [&skipped](const CorpusCase& item) {
+                                                return std::find(skipped.begin(), skipped.end(),
+                                                                 item.name) != skipped.end();
+                                            }),
+                             filtered.cases.end());
+        cases += filtered.cases.size();
+        Baseline ignored;
+        const std::string text = render_group(filtered, factory, ignored, problems);
+        check_snapshot_without_cases(snapshots, group.file, text, skipped, problems);
     }
 
     lap("corpus");

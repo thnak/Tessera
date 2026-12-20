@@ -6,6 +6,7 @@
 
 #include "context/block_context.hpp"
 #include "context/context_engine.hpp"
+#include "context/context_engine_boxes.hpp"
 #include "context/context_engine_internal.hpp"
 #include "context/flex_internal.hpp"
 #include "context/grid_context.hpp"
@@ -13,6 +14,7 @@
 #include "context/leaf_context.hpp"
 #include "context/style_math.hpp"
 #include "context/table_context.hpp"
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 #include "tessera/ui/text/text_measure_cache.hpp"
 
@@ -88,91 +90,27 @@ float root_auto_margin_offset(const ResolvedStyle& style, float viewport_width, 
     return 0.0f;
 }
 
-float paint_padding_px(const style::ComputedStyle& style, const char* name) {
-    const style::PropertyId id = style::property_id(name);
-    if (id == style::PropertyId::Count) {
-        return 0.0f;
+// Publishes one pass's per-context work as the process-wide layout counters (ADR-143 section 13,
+// the rename of the four `LayoutYoga*` counters) and resets them, so the fields stay a pass's work
+// instead of a lifetime total a long-running app could wrap.
+void flush_pass_counters(LayoutTree& tree) {
+    const ContextCounters pass = tree.counters();
+    const std::uint32_t computed = pass.total(pass.computed);
+    const std::uint32_t measured = pass.total(pass.measured);
+    const std::uint32_t hits = pass.total(pass.cache_hit);
+    if (computed != 0) {
+        perf::bump(perf::Counter::LayoutComputed, computed);
     }
-    const auto typed = style.effective_typed(id);
-    if (!typed) {
-        return 0.0f;
+    if (measured != 0) {
+        perf::bump(perf::Counter::LayoutMeasured, measured);
     }
-    if (typed->tag == style::ValueTag::Length && typed->unit == style::Unit::Px) {
-        return typed->as_float() >= 0.0f ? typed->as_float() : 0.0f;
+    if (hits != 0) {
+        perf::bump(perf::Counter::LayoutCacheHit, hits);
     }
-    if (typed->tag == style::ValueTag::Number) {
-        return typed->as_float() >= 0.0f ? typed->as_float() : 0.0f;
+    if (pass.dispatched != 0) {
+        perf::bump(perf::Counter::LayoutDispatched, pass.dispatched);
     }
-    return 0.0f;
-}
-
-TextFit measure_text_fit(const LayoutNode& node, const LayoutInput& input, const rhi::Rect& bounds,
-                         text::TextMeasureCache& cache) {
-    if (node.text.empty() || node.kind == ContextKind::Hidden) {
-        return TextFit::Unknown;
-    }
-    const float pad_left = paint_padding_px(input.style, "padding-left");
-    const float pad_top = paint_padding_px(input.style, "padding-top");
-    const float pad_right = paint_padding_px(input.style, "padding-right");
-    const float pad_bottom = paint_padding_px(input.style, "padding-bottom");
-    const float content_width = std::max(0.0f, bounds.width - pad_left - pad_right);
-    const float content_height = std::max(0.0f, bounds.height - pad_top - pad_bottom);
-    if (content_width <= 0.0f || content_height <= 0.0f) {
-        return TextFit::Unknown;
-    }
-    const text::TextStyle& text_style = node.text_style;
-    text::TextConstraints constraints;
-    constraints.max_width = content_width;
-    constraints.wrap = node.text_wrap && text::white_space_wraps(text_style.white_space);
-    const text::TextMetrics metrics = cache.measure(node.text, text_style, constraints);
-    if (metrics.width > content_width || metrics.height > content_height) {
-        return TextFit::Overflows;
-    }
-    if (text_style.line_height > 0.0f) {
-        text::TextStyle natural = text_style;
-        natural.line_height = 0.0f;
-        const text::TextMetrics natural_metrics = cache.measure(node.text, natural, constraints);
-        const float natural_line =
-            natural_metrics.line_count > 0
-                ? natural_metrics.height / static_cast<float>(natural_metrics.line_count)
-                : 0.0f;
-        constexpr float kLineHeightDeficit = 0.5f;
-        if (text_style.line_height < natural_line - kLineHeightDeficit) {
-            return TextFit::Unknown;
-        }
-    }
-    return TextFit::Fits;
-}
-
-void collect_boxes(const LayoutNode& node, const LayoutInput& input, float parent_x, float parent_y,
-                   text::TextMeasureCache& cache, LayoutResult& result) {
-    const float x = parent_x + node.layout.position.x;
-    const float y = parent_y + node.layout.position.y;
-    LayoutBox box{input.id, rhi::Rect{x, y, node.layout.size.width, node.layout.size.height},
-                  LayoutInsets{node.layout.inset_left, node.layout.inset_top,
-                               node.layout.inset_right, node.layout.inset_bottom}};
-    box.text_fit = measure_text_fit(node, input, box.bounds, cache);
-    result.boxes.push_back(box);
-    if (node.children.size() != input.children.size()) {
-        return;
-    }
-    std::vector<std::size_t> order(node.children.size());
-    for (std::size_t i = 0; i < order.size(); ++i) {
-        order[i] = i;
-    }
-    for (std::size_t i = 1; i < order.size(); ++i) {
-        const std::size_t key = order[i];
-        const int key_order = node.children[key]->style.order;
-        std::size_t j = i;
-        while (j > 0 && node.children[order[j - 1]]->style.order > key_order) {
-            order[j] = order[j - 1];
-            --j;
-        }
-        order[j] = key;
-    }
-    for (const std::size_t index : order) {
-        collect_boxes(*node.children[index], input.children[index], x, y, cache, result);
-    }
+    tree.counters().reset();
 }
 
 } // namespace
@@ -186,6 +124,7 @@ ContextEngine::~ContextEngine() = default;
 
 void ContextEngine::reset_tree() {
     tree_ = std::make_unique<LayoutTree>();
+    primed_ = false;
     tree_->set_context(ContextKind::Block, &compute_block);
     tree_->set_context(ContextKind::Flex, &flex_detail::compute_flex);
     tree_->set_context(ContextKind::Grid, &compute_grid);
@@ -195,6 +134,8 @@ void ContextEngine::reset_tree() {
     tree_->set_keep_fn(ContextKind::Flex, &flex_detail::can_keep_clean_children);
     tree_->set_keep_fn(ContextKind::Grid, &can_keep_grid_children);
     tree_->set_text_cache(cache_);
+    // The previous result (if any) was built on a different store: it is no base for a patch.
+    last_token_ = 0;
 }
 
 ContextCounters& ContextEngine::counters() noexcept {
@@ -203,6 +144,10 @@ ContextCounters& ContextEngine::counters() noexcept {
 
 const ContextCounters& ContextEngine::counters() const noexcept {
     return tree_->counters();
+}
+
+LayoutStoreStats ContextEngine::stats() const {
+    return LayoutStoreStats{tree_->node_count(), peak_nodes_, sizeof(LayoutNode)};
 }
 
 LayoutResult ContextEngine::layout(const LayoutInput& root, const LayoutViewport& viewport) {
@@ -249,18 +194,34 @@ void ContextEngine::sync_and_lay_out(LayoutResult& result, const LayoutInput& ro
     // Grid track lengths in viewport units resolve against this; unchanged between passes is a
     // no-op.
     tree_->set_viewport(Size{viewport.width, viewport.height});
+    // A different root id is a different tree: reusing the store would leave the old root and its
+    // subtree behind as orphans (the old Yoga tree rebuilt in this case too).
+    if (tree_->root() != nullptr && tree_->root()->id != root_input.id) {
+        reset_tree();
+    }
+    const bool same_viewport = primed_ && last_viewport_.width == viewport.width &&
+                               last_viewport_.height == viewport.height &&
+                               last_viewport_.dpi_scale == viewport.dpi_scale &&
+                               last_viewport_.font_size == viewport.font_size;
+    primed_ = true;
+    last_viewport_ = viewport;
     LayoutNode* root = nullptr;
     for (int attempt = 0; attempt < 2 && root == nullptr; ++attempt) {
         ++pass_;
-        SyncScope scope{*tree_, root_input, viewport, pass_, false};
+        SyncScope scope{*tree_, root_input, viewport, pass_, false, same_viewport};
         root = sync_input(scope);
         if (scope.failed) {
             root = nullptr;
             reset_tree();
         }
     }
-    result = LayoutResult{};
     if (root == nullptr) {
+        result.boxes.clear();
+        result.changed.clear();
+        result.subtree_boxes.clear();
+        result.changed_all = true;
+        last_token_ = 0;
+        flush_pass_counters(*tree_);
         return;
     }
     tree_->set_root(root);
@@ -279,9 +240,46 @@ void ContextEngine::sync_and_lay_out(LayoutResult& result, const LayoutInput& ro
     const float origin_x =
         page ? root_auto_margin_offset(root->style, viewport.width, root->layout.size.width) : 0.0f;
 
-    result.boxes.reserve(16);
-    collect_boxes(*root, root_input, origin_x, 0.0f, *cache_, result);
-    result.changed_all = true;
+    boxes_scratch_.clear();
+    subtree_scratch_.clear();
+    const std::uint64_t generation = cache_->generation();
+    const bool recompute_fits = generation != fit_generation_;
+    collect_boxes(*root, root_input, origin_x, 0.0f, *cache_, recompute_fits, boxes_scratch_,
+                  subtree_scratch_);
+    fit_generation_ = generation;
+
+    const std::size_t live = tree_->node_count();
+    if (live > peak_nodes_) {
+        peak_nodes_ = live;
+    }
+
+    // The incremental contract (LayoutResult): patch the caller's result only when it is the one
+    // this engine wrote last. Boxes are matched by position when the list kept its order; a
+    // structural change (a node inserted, removed or reordered) falls back to matching by id, so
+    // the surviving boxes keep their slots and only the boxes that moved (or are new) are listed.
+    const bool base = result.token != 0 && result.token == last_token_;
+    if (base) {
+        diff_boxes(result.boxes, boxes_scratch_, result.changed, old_order_scratch_);
+        result.changed_all = false;
+    } else {
+        result.changed.clear();
+        // A result this engine did not write (or one it rebuilt) gets a fresh token: the caller
+        // compares the token it applied against this one to know whether the incremental base is
+        // still the result it holds. A patched result keeps its token, because it is the same
+        // result, box for box, with only the listed boxes rewritten.
+        result.changed_all = true;
+        result.token = next_token_++;
+    }
+    result.boxes.swap(boxes_scratch_);
+    result.subtree_boxes.swap(subtree_scratch_);
+    last_token_ = result.token;
+
+    // The pool policy (ADR-143 section 6.1): once per pass, pack the surviving nodes into the
+    // lowest chunks and hand back the excess. Both are cheap when the pool is dense.
+    tree_->compact();
+    tree_->trim();
+
+    flush_pass_counters(*tree_);
 }
 
 LayoutResult layout_with_contexts(const LayoutInput& root, const LayoutViewport& viewport,

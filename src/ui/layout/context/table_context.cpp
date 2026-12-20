@@ -90,13 +90,29 @@ ContextOutput compute_table(LayoutTree& tree, LayoutNode& node, const ContextInp
         content.max_width = std::max(0.0f, inner_width);
     }
     if (height_mode == flex_detail::SizingMode::StretchFit) {
-        // Yoga resolved the authored size (or the parent stretched the item); an authored
-        // percentage height is the table box's, so the captions come on top of it.
+        // The parent hands over the size it measured. For an authored percentage height that is
+        // the wrapper (the table box plus captions), so the table box is the percentage of the
+        // containing block, resolved here, and the captions come on top of it. Any other exact
+        // size is the wrapper's content.
         content.height_definite = true;
-        content.height = inner_height;
-        content.height_excludes_captions = node.style.height.is_percent();
+        if (node.style.height.is_percent() && is_defined(owner_height)) {
+            const float border_box = style_math::resolved_dimension(
+                node.style, style_math::Dimension::Height, owner_height, owner_width);
+            content.height = std::max(0.0f, border_box - padding_border_column);
+            content.height_excludes_captions = true;
+        } else {
+            content.height = inner_height;
+            content.height_excludes_captions = false;
+        }
     } else {
-        const float declared = declared_content_height(node.style, content.containing_width);
+        float declared = declared_content_height(node.style, content.containing_width);
+        if (declared < 0.0f && node.style.height.is_percent() && is_defined(owner_height)) {
+            // A percentage height is the table box's (content box), resolved against the
+            // containing block; the captions come on top of it.
+            const float border_box = style_math::resolved_dimension(
+                node.style, style_math::Dimension::Height, owner_height, owner_width);
+            declared = std::max(0.0f, border_box - padding_border_column);
+        }
         if (declared >= 0.0f) {
             content.height_definite = true;
             content.height = declared;
@@ -135,6 +151,20 @@ ContextOutput compute_table(LayoutTree& tree, LayoutNode& node, const ContextInp
         height =
             style_math::bound_axis(node.style, FlexDirection::Column,
                                    measured + padding_border_column, owner_height, owner_width);
+    }
+
+    // A `min-height` (the page rule's, or an authored one) bounds the wrapper after the
+    // content-sized run; the rows then absorb the extra block size, as the second Yoga layout pass
+    // did when a measure returned less than the bounded height.
+    if (input.mode == RunMode::PerformLayout &&
+        height_mode != flex_detail::SizingMode::StretchFit) {
+        const float inner = std::max(0.0f, height - padding_border_column);
+        if (inner > layout.content_height() + 0.001f) {
+            content.height_definite = true;
+            content.height = inner;
+            content.height_excludes_captions = false;
+            layout.run(content);
+        }
     }
 
     ContextOutput out;
