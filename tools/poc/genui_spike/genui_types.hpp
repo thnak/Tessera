@@ -13,6 +13,12 @@
 // rules: it answers the spike's questions (docs/design/genui-spike.md) and is not a shipped API.
 namespace tessera::genui_spike {
 
+// The trust profile a unit runs under (ADR-140 section 6). The profile is fixed when the host
+// loads the unit and never widens at run time. This slice keeps the difference to run-time CSS:
+// an untrusted unit's sheet is attached at an isolation boundary (ADR-141 section 3) and may not
+// contain `@import` or an external URL, while a trusted unit's sheet is scoped only.
+enum class TrustProfile : std::uint8_t { Untrusted = 0, Trusted = 1 };
+
 // The limits the sandbox applies to source it did not write (ADR-122 decision 3). Every default is
 // the spike's proposal, not a measured ceiling: the numbers in docs/design/genui-spike.md say what
 // a limit costs.
@@ -35,6 +41,14 @@ struct SandboxLimits {
     // Starts of async effects per instance; a loop that keeps changing its own dependency stops
     // here.
     std::size_t max_effect_runs = 64;
+    // The unit import graph (ADR-140 section 3.4): every source the entry unit reaches through a
+    // host-resolved import, counted and measured before the graph is lowered. The entry is counted
+    // too. Package sources are bounded by their own staging, so they are not counted here.
+    std::size_t max_unit_files = 16;
+    std::size_t max_unit_graph_bytes = 256 * 1024;
+    // A unit's stylesheet text. Checked before the stylesheet engine sees it; the untrusted
+    // profile also refuses `@import` and an external `url()` (ADR-140 section 6).
+    std::size_t max_stylesheet_bytes = 64 * 1024;
     // Wall time of one compile or one build, checked between stages by the injected clock (the
     // evaluator cannot be interrupted inside a stage, so this bounds the stages, not one stage).
     // Zero disables it, which is what every deterministic test uses.

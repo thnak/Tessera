@@ -39,7 +39,8 @@ A prototype under `tools/poc/genui_spike/`, about 2,500 lines of C++ (sources, h
 | `genui_service.*` | `ServiceBroker`: the `callService` sink, grant and per-frame call budget, a call log, and the frame-boundary publisher of observables |
 | `genui_effects.cpp` | the async effect runner: starts a `useAsyncEffect` whose dependencies changed, awaits a service call through the channel, binds the result to a local, `try`/`catch`/`finally`, `await sleep` as a step boundary resumed by `advance`, cancellation on a changed dependency |
 | (analyzer) | the explicit-network policy: a `fetch` nothing consumes is the analyzer's `TESSERA_JSX_ASYNC_UNCONSUMED` (ADR-124 decision 13), which the sandbox reports as `GENUI_NETWORK_UNCONSUMED` |
-| `genui_cache.*` | `CompileCache` (content hash to shared IR, bounded by bytes, LRU), `StateCache` (per instance, keyed by source hash), and `Host::wake`/`sleep` |
+| `genui_cache.*` | `CompileCache` (SHA-256 of the source, stylesheet and importable graph to shared IR, bounded by bytes, LRU), `StateCache` (per instance, keyed by the same hash), and `Host::wake`/`sleep` |
+| `genui_css.*` | the unit stylesheet: the untrusted profile's `@import`/external-URL refusal, then `prepare_stylesheet` in the existing engine (`GENUI_CSS_IMPORT_DENIED`, `GENUI_CSS_URL_DENIED`) |
 | `genui_fixtures.*`, `genui_gaps.hpp` | the three measured sources, the generated usage of every tessera-ui component, the gap table |
 | `bench_main.cpp` | the measurements of this note (never run by ctest) |
 | `size/` | three link fixtures for the size question |
@@ -331,6 +332,7 @@ section 5 made it on by default with steps, value bytes and depth: `ir_eval_budg
 |---|---|---|
 | `src/compiler/eval/*` | `Evaluator::Budget`, `set_budget`, `reset_steps`, `store()` and `charge_step()` (`evaluator_budget.cpp`); `run_for_each` charges a step per iteration | the budget is now on by default with steps, value bytes and depth (ADR-140 section 5, #1802); `Budget::unlimited()` restores the old unbounded evaluation |
 | `tools/codegen/scene_build.cpp` | a state initializer is evaluated in the component's scope (props included) instead of an empty one. This brings the evaluator in line with the spec: [`component-model-v1.md`](../specs/component-model-v1.md) section 4 already says a state initializer that reads a prop starts at the caller's value (#1055), as generated C++ does; no spec change | a build that failed with `TESSERA_IR_EVAL_UNKNOWN_REF` for `prop::x` now succeeds; a root component has no props, so nothing else changes |
+| `tools/codegen/scene_build_walk.cpp` | a non-literal `style={{...}}` value is evaluated in the build's scope and applied, instead of being skipped. The generated tier already applies it through `apply_state()`; the preview rebuilds the tree on a state change, so the same value reaches the box (#1799) | a preview whose inline style reads state now shows the state's value; a literal style is unchanged |
 | `src/compiler/lowering/src/hook_lowering.cpp` | `useState(p)` without `<T>` takes the declared type of prop `p`. [`jsx-subset-v1.md`](../specs/jsx-subset-v1.md) section 7 already lets `<T>` be omitted when the initial value is a prop with a declared type, but the lowering only inferred from literals and rejected it (`useState` needs a type argument). Found by the test that was asked for | a source that was rejected now lowers; no accepted source changes |
 
 ## 10. Evaluator gaps (question 7)
@@ -341,7 +343,7 @@ Each is a minimal source in `genui_gaps.hpp` and pinned by `genui_spike_gaps_tes
 |---|---|---|
 | payload callback, scalar | `<Checkbox onChange={(v: bool) => setA(v)} />` | works in the spike's `Instance` (the evaluator reports the payload; the preview session reports it as unrun) |
 | payload callback, record (inputs) | `<TextInput value={t} onChange={(e: TextChangeEvent) => setT(e.value)} />` | builds; typing is delivered by `PreviewSession` (tested), but the sandbox `Instance` has no text path: **work to wire it** |
-| dynamic inline style | `<View style={{ width: w, height: 20 }} />` with `w` state | compiles and runs, but **the value is ignored** (a literal `width: 40` applies, `width: w` fills the row), pinned by bounds |
+| dynamic inline style | `<View style={{ width: w, height: 20 }} />` with `w` state | **works** (#1799): the value is evaluated in the build's scope, so the box starts at the state's width and moves on a click, pinned by bounds (`genui_spike_gaps_tests`) |
 | `CustomElement` | `<native-chart kind="bar" />` | `TESSERA_JSX_SUBSET_HTML_TAG`: a native element needs `ui/elements.json` staged, which the sandbox has no way to grant |
 | virtual collection | `<VirtualList itemSize={24}>{rows.map(...)}</VirtualList>` | lowers, then `TESSERA_SCENE_UNSUPPORTED` in the scene build |
 | nested list template | a `.map` inside a `.map` | lowers, then `TESSERA_SCENE_UNSUPPORTED` ("deferred") |
@@ -351,11 +353,48 @@ Each is a minimal source in `genui_gaps.hpp` and pinned by `genui_spike_gaps_tes
 | loop item in a handler | `{names.map((n) => <View onClick={() => setSel(n)} />)}` | works (#1196, #1199) |
 
 Priority for a model-facing sandbox: (1) object literals (list-of-record state and indexing landed with
-#1610), (2) dynamic inline style, (3) `join` and `Math`, (4) nested list templates, (5) text input
-events, (6) virtual collections. `CustomElement` is a host capability, not an evaluator gap.
+#1610), (2) `join` and `Math`, (3) nested list templates, (4) text input
+events, (5) virtual collections. `CustomElement` is a host capability, not an evaluator gap;
+dynamic inline style landed with #1799.
 Object literals, `join`, `Math.*`, `JSON`, `Object` and the rest of the broad standard library are
 implemented in the interpreted tier by #1798; closing these rows in this spike is switching its
 compile path from compiled to interpreted, which is still pending.
+
+### 10.1 Run-time CSS and unit imports (#1799)
+
+ADR-140 section 3.4 / ADR-141 section 4, implemented on the spike's host path
+(`genui_spike_css_tests`):
+
+- **A unit's stylesheet is text the host passes in `CompileOptions::stylesheet`.** `compile()`
+  prepares it with the existing stylesheet engine (`prepare_stylesheet`, the same `Preparer` the
+  compiled tier runs; no second CSS engine) and stores the immutable `PreparedStyleSheet` in
+  `CompiledUnit`. `Instance` resolves it once per viewport and attaches it to the tree root through
+  `SceneStyleTree::attach_sheet`, so its rules apply to that subtree only: a sibling outside the
+  attachment does not match the unit's own `View` rule (pinned by the leak test). The untrusted
+  profile attaches at a boundary (ADR-141 section 3), so global rules stop at the unit except the
+  inherited and theme values that cross it.
+- **The untrusted profile refuses `@import` and an external `url()` as named diagnostics** before
+  the engine sees the text: `GENUI_CSS_IMPORT_DENIED`, `GENUI_CSS_URL_DENIED`. A relative `url()`
+  stays inside the host's own content and is accepted. A diagnostic the `Preparer` itself raises
+  for an `@import` (when the token scan somehow misses it) is converted to the same code. The spike
+  has no CSS import resolver, so an `@import` is refused under the trusted profile too; host-resolved
+  CSS imports are a later slice.
+- **A unit may import another unit the host staged** (`UnitSources`, a closed set the host owns;
+  relative specifiers only). `Policy::allow_units` turns the capability on and `CompileOptions::units`
+  supplies the origin. The graph is walked before lowering: a revisit of a unit still on the walk's
+  stack is `GENUI_IMPORT_CYCLE` (the message names the chain), a path outside the staged set is
+  `GENUI_IMPORT_UNRESOLVED`, and the graph's file and byte totals are `GENUI_LIMIT_GRAPH_FILES` /
+  `GENUI_LIMIT_GRAPH_BYTES` (the entry counts). Nothing is lowered or evaluated until the graph
+  passes.
+- **The compile cache is keyed by SHA-256 of the graph** (the in-tree `automation::sha256`): entry
+  source, stylesheet text, and every staged unit source in sorted path order, plus the policy and
+  profile versions. The whole staged set is hashed rather than the reachable subset, because the
+  key must be computable before parsing; an edit to any staged unit therefore invalidates, which is
+  conservative and safe. This replaces the spike's FNV-1a key (decision below).
+
+Not in this slice: a per-unit CSS attachment for imported units (their CSS is not applied; only the
+entry unit carries a stylesheet here), and the switch of the spike's compile path to the interpreted
+tier.
 
 ## 11. Decisions the spike made (for the owner)
 
@@ -365,8 +404,9 @@ compile path from compiled to interpreted, which is still pending.
   `GenUi` node is a node in the app's live tree and uses the app's input router.
 - **A state initializer sees its props** (section 9): no spec change, the evaluator now matches the component model. The test that pins "a prop-typed initializer without `<T>` types correctly" found the lowering did not implement the spec rule, so that is fixed too. The same test found the opposite difference: the spec says `<T>` is required for a number literal, but the lowering infers `int` or `float` from the spelling and always has (`initial_literal_type`), and the corpus relies on it. The test pins the code as it is; the spec sentence is the one to correct, an owner call; corrected in `jsx-subset-v1.md` by ADR-124 (integer spelling is `int`, decimal spelling is `float`).
 - **Network is explicit** (section 8): an unconsumed `fetch` is a sandbox diagnostic. The front end itself still drops an unreferenced local with a call; putting the same rule in the analyzer would be a front-end change with golden updates, left as a follow-up.
-- **Cache key.** FNV-1a 64 plus the length is enough to measure; use a cryptographic hash before any text
-  from a model is a key.
+- **Cache key.** FNV-1a 64 plus the length was enough for the spike's first measurements; #1799
+  replaced it with SHA-256 over the unit's source, stylesheet and staged import graph, because the
+  text is attacker-chosen (ADR-122 decision 9's "use a cryptographic hash" rule).
 - **No ADR is added**; ADR-122 on its branch owns the decisions. Findings that change it: package
   resolution is embedded sources through a `PackageRoot` (decision 7 settled); the front end must be
   opt-in linked (decision 10); the evaluator needs a budget (decision 3).
@@ -377,7 +417,7 @@ compile path from compiled to interpreted, which is still pending.
 cmake -S . -B build-rel -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build-rel --target genui_spike_bench genui_eval_bench genui_spike_tests \
   genui_spike_service_tests genui_spike_limits_tests genui_spike_gaps_tests \
-  genui_spike_coverage_tests genui_spike_effects_tests
+  genui_spike_coverage_tests genui_spike_effects_tests genui_spike_css_tests
 ctest --test-dir build-rel -R genui_spike
 taskset -c 3 build-rel/tools/poc/genui_spike/genui_spike_bench bench 200   # per-stage medians
 taskset -c 3 build-rel/tools/poc/genui_spike/genui_spike_bench cache 200   # wake versus recompile

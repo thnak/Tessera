@@ -2,31 +2,46 @@
 
 #include "genui_cache.hpp"
 
+#include <string>
 #include <utility>
 
 namespace tessera::genui_spike {
 namespace {
 
-std::uint64_t fnv(std::uint64_t hash, std::string_view bytes) {
-    for (const char c : bytes) {
-        hash ^= static_cast<unsigned char>(c);
-        hash *= 1099511628211ULL;
-    }
-    return hash;
+namespace automation = tessera::ui::automation;
+
+// Length-prefixed, so `"ab" + "c"` and `"a" + "bc"` cannot hash alike.
+void append_field(std::string& out, std::string_view bytes) {
+    out += std::to_string(bytes.size());
+    out.push_back(':');
+    out.append(bytes);
 }
 
 } // namespace
 
+CacheKey make_key(std::string_view source, std::string_view stylesheet, const UnitSources* units,
+                  const Versions& versions) {
+    std::string canonical;
+    canonical.reserve(source.size() + stylesheet.size() + 128);
+    append_field(canonical, versions.subset);
+    append_field(canonical, versions.package);
+    append_field(canonical, versions.grant);
+    append_field(canonical, source);
+    append_field(canonical, stylesheet);
+    // The host's resolvable origin set. Sorted paths make the order independent of staging order.
+    const std::vector<std::string> paths =
+        units != nullptr ? units->paths() : std::vector<std::string>{};
+    append_field(canonical, std::to_string(paths.size()));
+    for (const std::string& path : paths) {
+        append_field(canonical, path);
+        const std::string* text = units->find(path);
+        append_field(canonical, text != nullptr ? std::string_view(*text) : std::string_view());
+    }
+    return CacheKey{automation::sha256(canonical), source.size()};
+}
+
 CacheKey make_key(std::string_view source, const Versions& versions) {
-    std::uint64_t hash = 14695981039346656037ULL;
-    hash = fnv(hash, versions.subset);
-    hash = fnv(hash, std::string_view("\0", 1));
-    hash = fnv(hash, versions.package);
-    hash = fnv(hash, std::string_view("\0", 1));
-    hash = fnv(hash, versions.grant);
-    hash = fnv(hash, std::string_view("\0", 1));
-    hash = fnv(hash, source);
-    return CacheKey{hash, source.size()};
+    return make_key(source, {}, nullptr, versions);
 }
 
 std::shared_ptr<const CompiledUnit> CompileCache::find(const CacheKey& key) {
@@ -114,11 +129,18 @@ std::size_t estimate_unit_bytes(const CompiledUnit& unit) {
 CacheKey Host::key_for(std::string_view source, const CompileOptions& options) {
     Versions versions;
     versions.grant = options.policy.allow_package ? "package" : "no-package";
+    versions.grant += options.policy.allow_units ? ",units" : ",no-units";
+    versions.grant += options.profile == TrustProfile::Untrusted ? ",untrusted" : ",trusted";
     for (const std::string& name : options.policy.components) {
         versions.grant += "," + name;
     }
     versions.grant += options.component.empty() ? "" : "#" + options.component;
-    return make_key(source, versions);
+    // The graph and stylesheet caps are part of the key: a unit that compiled under a loose cap
+    // must not be served from the cache when the host reloads it under a strict one.
+    versions.grant += ",graph=" + std::to_string(options.limits.max_unit_files) + "/" +
+                      std::to_string(options.limits.max_unit_graph_bytes) + "/" +
+                      std::to_string(options.limits.max_stylesheet_bytes);
+    return make_key(source, options.stylesheet, options.units, versions);
 }
 
 std::unique_ptr<Instance> Host::wake(const std::string& instance_id, std::string_view source,

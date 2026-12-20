@@ -5,7 +5,7 @@
 - Area: styling
 - Issues: #1803
 - Amends: ADR-048
-- Evidence: Accepted (owner, 2026-12-15); sections 1-4 are not implemented yet; section 5 is the remaining ADR-085 V1 work and the design is in [css-isolation.md](../docs/design/css-isolation.md).
+- Evidence: Accepted (owner, 2026-12-15); sections 1-3 landed as #1804/#1805/#1806, section 4's unit loading and caching as #1799 ([genui-spike.md](../docs/design/genui-spike.md#101-run-time-css-and-unit-imports-1799)); section 5 is the remaining ADR-085 V1 work.
 - Related: [ADR-016](ADR-016-stylesheet-engine.md) (stylesheet engine),
   [ADR-048](ADR-048-precompiled-embedded-stylesheets.md) (precompiled blobs, ordered combination;
   amended by sections 1 and 2), [ADR-085](ADR-085-typed-style-values.md) (typed values; its

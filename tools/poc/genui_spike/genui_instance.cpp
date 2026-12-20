@@ -38,12 +38,15 @@ struct SettleRound {
     ui::layout::LayoutEngine* engine = nullptr;
     const cli::SceneMetrics* metrics = nullptr;
     ui::layout::LayoutSettle* settle = nullptr;
+    // The unit's attached sheet, re-attached on every settle pass (ADR-140 section 3.4).
+    std::shared_ptr<const ui::style::CompiledStyleSheet> attached;
+    bool boundary = false;
 };
 
 void relayout_round(void* context) {
     auto* round = static_cast<SettleRound*>(context);
     (void)cli::layout_scene(*round->root, *round->sheet, *round->engine, *round->metrics, nullptr,
-                            round->settle);
+                            round->settle, round->attached, round->boundary);
 }
 
 std::size_t scope_bytes(const eval::Scope& scope) {
@@ -149,6 +152,22 @@ Instance::Instance(std::shared_ptr<const CompiledUnit> unit, std::shared_ptr<con
     evaluator_.set_record_types(&unit_->module.types);
     evaluator_.set_service_call_sink(&Instance::on_service_call, this);
     evaluator_.set_prop_payload_sink(&Instance::on_prop_payload, this);
+    // A comments-only sheet has no items: attaching it would still create a boundary and hide the
+    // host's global rules for nothing, so it is treated as "the unit carried no CSS".
+    if (unit_->stylesheet && !unit_->stylesheet->items.empty()) {
+        // The unit's sheet is prepared once at load; resolve it here against the instance's
+        // viewport and environment, the two inputs a resolve pass reads (ADR-048 decision 2).
+        const ui::style::MediaContext media =
+            cli::preview_media_context(style_->width(), style_->height(), 1.0f);
+        cli::SceneMetrics metrics;
+        metrics.width = style_->width();
+        metrics.height = style_->height();
+        auto sheet = std::make_shared<ui::style::CompiledStyleSheet>(
+            *unit_->stylesheet, ui::style::Origin::Author, ui::style::PropertyRegistry{}, media);
+        sheet->set_environment(
+            std::make_shared<const ui::style::StyleEnvironment>(cli::preview_environment(metrics)));
+        unit_sheet_ = std::move(sheet);
+    }
 }
 
 void Instance::on_prop_payload(void* context, const std::string&, const eval::Value& payload) {
@@ -204,10 +223,12 @@ std::optional<Diagnostic> Instance::build() {
     metrics.width = style_->width();
     metrics.height = style_->height();
     ui::layout::LayoutSettle settle;
-    SettleRound round{next.get(), &style_->sheet(), &engine, &metrics, &settle};
+    const bool boundary = unit_->profile == TrustProfile::Untrusted;
+    SettleRound round{next.get(), &style_->sheet(), &engine, &metrics,
+                      &settle,    unit_sheet_,      boundary};
     settle.set_relayout(&relayout_round, &round);
-    const cli::SceneLayoutResult laid_out =
-        cli::layout_scene(*next, style_->sheet(), engine, metrics, nullptr, &settle);
+    const cli::SceneLayoutResult laid_out = cli::layout_scene(
+        *next, style_->sheet(), engine, metrics, nullptr, &settle, unit_sheet_, boundary);
     if (!laid_out.error.empty()) {
         return diag("GENUI_LAYOUT", "layout", laid_out.error);
     }

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 #include "genui_compile.hpp"
+#include "genui_css.hpp"
+#include "genui_policy.hpp"
 #include "tessera/compiler/ids/assign_identity.hpp"
 #include "tessera/compiler/jsx/hook_expansion.hpp"
 #include "tessera/compiler/jsx/parser.hpp"
@@ -12,6 +14,7 @@
 #include <map>
 #include <optional>
 #include <span>
+#include <unordered_set>
 #include <utility>
 #include <variant>
 
@@ -98,7 +101,8 @@ private:
         }
     }
 
-    // The imports a model may write: the built-in modules and the allowed package components.
+    // The imports a model may write: the built-in modules, the allowed package components, and
+    // (ADR-140 section 3.4) the other units the host staged for this origin.
     bool admit_import(const jsx::ModuleItem& item) {
         if (item.side_effect || !item.css_module_binding.empty()) {
             fail(diag("GENUI_IMPORT_DENIED", "policy",
@@ -106,9 +110,12 @@ private:
             return false;
         }
         if (is_relative(item.source)) {
-            fail(diag("GENUI_IMPORT_DENIED", "policy",
-                      "relative import `" + item.source + "` is not allowed"));
-            return false;
+            if (!options_.policy.allow_units || options_.units == nullptr) {
+                fail(diag("GENUI_IMPORT_DENIED", "policy",
+                          "relative import `" + item.source + "` is not allowed"));
+                return false;
+            }
+            return true;
         }
         const Policy& policy = options_.policy;
         if (std::ranges::find(policy.modules, item.source) != policy.modules.end()) {
@@ -133,10 +140,62 @@ private:
         return false;
     }
 
+    // Removes `path` from the recursion stack on every exit, including a failed parse, so a later
+    // import of the same unit reports its own problem instead of a phantom cycle.
+    struct ActiveGuard {
+        std::unordered_set<std::string>& active;
+        std::vector<std::string>& stack;
+        std::string path;
+        ~ActiveGuard() {
+            active.erase(path);
+            stack.pop_back();
+        }
+    };
+
+    std::string cycle_detail(const std::string& path) const {
+        std::string chain;
+        for (const std::string& entry : stack_) {
+            if (!chain.empty()) {
+                chain += " -> ";
+            }
+            chain += entry;
+        }
+        chain += " -> " + path;
+        return chain;
+    }
+
     Unit* visit(const std::string& path, std::string_view text, bool is_package) {
+        // ADR-140 section 3.4: the import graph is checked before lowering. A unit that is still
+        // being visited is a cycle, which is a diagnostic rather than a repeated or dropped unit.
+        if (active_.contains(path)) {
+            fail(diag("GENUI_IMPORT_CYCLE", "policy",
+                      "the unit import graph contains a cycle: " + cycle_detail(path)));
+            return nullptr;
+        }
         if (const auto known = by_path_.find(path); known != by_path_.end()) {
             return known->second;
         }
+        if (!is_package) {
+            // The graph bound applies to the host-resolved units only. Package sources are staged
+            // by the host under their own budget and are parsed as package files.
+            const SandboxLimits& sandbox = options_.limits;
+            if (sandbox.max_unit_files != 0 && ++unit_files_ > sandbox.max_unit_files) {
+                fail(diag("GENUI_LIMIT_GRAPH_FILES", "limits",
+                          std::to_string(unit_files_) + " unit sources exceed the " +
+                              std::to_string(sandbox.max_unit_files) + " file limit"));
+                return nullptr;
+            }
+            unit_bytes_ += text.size();
+            if (sandbox.max_unit_graph_bytes != 0 && unit_bytes_ > sandbox.max_unit_graph_bytes) {
+                fail(diag("GENUI_LIMIT_GRAPH_BYTES", "limits",
+                          std::to_string(unit_bytes_) + " unit source bytes exceed the " +
+                              std::to_string(sandbox.max_unit_graph_bytes) + " byte limit"));
+                return nullptr;
+            }
+        }
+        active_.insert(path);
+        stack_.push_back(path);
+        ActiveGuard guard{active_, stack_, path};
         auto unit = std::make_unique<Unit>();
         unit->path = path;
         unit->package = is_package;
@@ -209,6 +268,23 @@ private:
             std::string key;
             if (is_relative(edge.source)) {
                 key = lowering::join_project_path(directory_of(path), edge.source);
+                const std::string unit_path = key + ".tsx";
+                if (!is_package) {
+                    // ADR-140 section 3.4: another unit of the same origin, from the set the host
+                    // staged. A path outside that set is a diagnostic before lowering.
+                    const std::string* text_of =
+                        options_.units != nullptr ? options_.units->find(unit_path) : nullptr;
+                    if (text_of == nullptr) {
+                        fail(diag("GENUI_IMPORT_UNRESOLVED", "policy",
+                                  "unit import `" + edge.source + "` (`" + unit_path +
+                                      "`) is not one of the sources the host staged"));
+                        return nullptr;
+                    }
+                    if (visit(unit_path, *text_of, false) == nullptr) {
+                        return nullptr;
+                    }
+                    continue;
+                }
             } else if (is_package_specifier(edge.source) &&
                        edge.source.size() > PackageSources::kName.size()) {
                 key = std::string(PackageSources::kRoot) + "/" +
@@ -234,90 +310,16 @@ private:
     jsx::Limits limits_;
     std::map<std::string, Unit*> by_path_;
     std::vector<std::unique_ptr<Unit>> units_;
+    // ADR-140 section 3.4: the recursion stack that turns a revisit into a cycle diagnostic, and
+    // the graph's own file and byte counters, checked before lowering.
+    std::unordered_set<std::string> active_;
+    std::vector<std::string> stack_;
+    std::size_t unit_files_ = 0;
+    std::size_t unit_bytes_ = 0;
     std::optional<Diagnostic> error_;
 };
 
-std::size_t count_node(const ir::Node& node) {
-    std::size_t total = 1;
-    for (const ir::Node& child : node.children) {
-        total += count_node(child);
-    }
-    if (node.fallback) {
-        total += count_node(*node.fallback);
-    }
-    if (node.item_template) {
-        total += count_node(*node.item_template);
-    }
-    return total;
-}
-
-bool is_external_url(std::string_view text) {
-    return text.find("://") != std::string_view::npos || text.starts_with("//") ||
-           text.starts_with("javascript:");
-}
-
-// The first external URL an attribute of this subtree carries (ADR-122 decision 3: no external URL
-// attribute unless the host grants it). Only attributes are read: a Text may show a URL as text.
-std::optional<std::string> external_url_in(const ir::Node& node) {
-    for (const auto& [name, expr] : node.props) {
-        if (expr && expr->kind == ir::ExprKind::Literal) {
-            if (const auto* text = std::get_if<std::string>(&expr->literal);
-                text != nullptr && is_external_url(*text)) {
-                return name + "=" + *text;
-            }
-        }
-    }
-    for (const ir::ImageSourceGroup& group : node.image_sources) {
-        for (const ir::ImageSourceFile& file : group.candidates) {
-            if (is_external_url(file.src)) {
-                return "src=" + file.src;
-            }
-        }
-    }
-    for (const ir::Node& child : node.children) {
-        if (auto found = external_url_in(child)) {
-            return found;
-        }
-    }
-    for (const ir::Node* extra : {node.fallback.get(), node.item_template.get()}) {
-        if (extra != nullptr) {
-            if (auto found = external_url_in(*extra)) {
-                return found;
-            }
-        }
-    }
-    return std::nullopt;
-}
-
 } // namespace
-
-void PackageSources::add(std::string path, std::string text) {
-    bytes_ += text.size();
-    files_[std::move(path)] = std::move(text);
-}
-
-const std::string* PackageSources::find(std::string_view path) const {
-    const auto found = files_.find(std::string(path));
-    return found == files_.end() ? nullptr : &found->second;
-}
-
-std::vector<std::string> PackageSources::paths() const {
-    std::vector<std::string> out;
-    out.reserve(files_.size());
-    for (const auto& entry : files_) {
-        out.push_back(entry.first);
-    }
-    std::ranges::sort(out);
-    return out;
-}
-
-std::size_t count_ir_nodes(const ir::IrModule& module) {
-    std::size_t total = 0;
-    for (const ir::Component& component : module.components) {
-        total += count_node(component.root);
-    }
-    return total;
-}
 
 std::expected<std::shared_ptr<const CompiledUnit>, Diagnostic>
 compile(std::string_view source, const PackageSources& package, const CompileOptions& options) {
@@ -329,6 +331,15 @@ compile(std::string_view source, const PackageSources& package, const CompileOpt
     }
     auto unit = std::make_shared<CompiledUnit>();
     unit->source_bytes = source.size();
+    unit->profile = options.profile;
+    if (!options.stylesheet.empty()) {
+        auto prepared =
+            prepare_unit_stylesheet(options.stylesheet, options.limits, options.profile);
+        if (!prepared) {
+            return std::unexpected(std::move(prepared.error()));
+        }
+        unit->stylesheet = std::move(*prepared);
+    }
     StageTimes& times = unit->times;
     const std::uint64_t started = now_of(options.clock);
     const auto over_time = [&](std::string_view stage) -> std::optional<Diagnostic> {

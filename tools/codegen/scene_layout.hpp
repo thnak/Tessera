@@ -100,10 +100,16 @@ struct SceneLayoutResult {
 // style pass. The caller then runs `settle->run()` to deliver the observations. A null `settle`
 // keeps the pre-#693 behavior exactly (no read model, no container source), which is what the
 // stateless snapshot driver wants.
+// `attached` (ADR-140 section 3.4, ADR-141 section 2) is a unit's own stylesheet: it applies only
+// to `root` and its descendants, never to a sibling of `root`. `attached_is_boundary` also stops
+// global rules from reaching in (ADR-141 section 3), which is the untrusted profile's shape. Null
+// keeps every existing caller's cascade unchanged.
 [[nodiscard]] SceneLayoutResult
 layout_scene(ui::Node& root, const ui::style::CompiledStyleSheet& sheet,
              ui::layout::LayoutEngine& engine, const SceneMetrics& metrics,
              std::shared_ptr<const text::TextMeasurer> measurer = nullptr,
-             ui::layout::LayoutSettle* settle = nullptr);
+             ui::layout::LayoutSettle* settle = nullptr,
+             std::shared_ptr<const ui::style::CompiledStyleSheet> attached = nullptr,
+             bool attached_is_boundary = false);
 
 } // namespace tessera::compiler::codegen::cli

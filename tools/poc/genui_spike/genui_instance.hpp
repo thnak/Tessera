@@ -174,6 +174,12 @@ public:
     [[nodiscard]] const std::shared_ptr<const CompiledUnit>& unit() const noexcept {
         return unit_;
     }
+    // The unit's own stylesheet, resolved for this instance's viewport (ADR-140 section 3.4);
+    // null when the unit carried no CSS. Attached at the tree root by every layout pass.
+    [[nodiscard]] const std::shared_ptr<const ui::style::CompiledStyleSheet>&
+    unit_stylesheet() const noexcept {
+        return unit_sheet_;
+    }
 
 private:
     struct CallContext;
@@ -203,6 +209,9 @@ private:
 
     std::shared_ptr<const CompiledUnit> unit_;
     std::shared_ptr<const HostStyle> style_;
+    // Prepared once per unit, resolved once per instance (ADR-141 section 4: the same engine and
+    // its caches, shared by every instance of the unit).
+    std::shared_ptr<const ui::style::CompiledStyleSheet> unit_sheet_;
     Options options_;
     eval::Scope scope_;
     cli::InstanceScopes instances_;

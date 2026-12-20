@@ -121,13 +121,24 @@ ui::style::StyleEnvironment preview_environment(const SceneMetrics& metrics) {
 SceneLayoutResult layout_scene(ui::Node& root, const ui::style::CompiledStyleSheet& sheet,
                                ui::layout::LayoutEngine& engine, const SceneMetrics& metrics,
                                std::shared_ptr<const text::TextMeasurer> measurer,
-                               ui::layout::LayoutSettle* settle) {
+                               ui::layout::LayoutSettle* settle,
+                               std::shared_ptr<const ui::style::CompiledStyleSheet> attached,
+                               bool attached_is_boundary) {
     SceneLayoutResult result;
     result.metrics = simulated_metrics(metrics);
     // The window rectangle is applied to the layout input rather than to the node's inline style:
     // an inline declaration borrows its text from the caller, and a layout pass must not leave the
     // tree pointing at storage that dies with the call.
     ui::style::SceneStyleTree tree(root);
+    // ADR-140 section 3.4 / ADR-141 sections 2-3: a unit's sheet is attached at the unit's root,
+    // so it styles `root` and its descendants and nothing else. `restyle = false` only records the
+    // attachment; the pass below is the first style generation and computes it.
+    if (attached) {
+        tree.attach_sheet(root, std::move(attached),
+                          attached_is_boundary ? ui::style::AttachmentKind::Boundary
+                                               : ui::style::AttachmentKind::Scoped,
+                          false);
+    }
     // The settle loop's container source is installed on the tree BEFORE the style pass, so a
     // `@container` rule resolves against the layout published by the previous pass (issue #693).
     // The first pass of a session therefore resolves every container rule as unapplied, which is

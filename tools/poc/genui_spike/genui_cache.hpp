@@ -4,6 +4,7 @@
 
 #include "genui_compile.hpp"
 #include "genui_instance.hpp"
+#include "tessera/ui/automation/sha256.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -17,15 +18,19 @@
 
 namespace tessera::genui_spike {
 
-// A content key (ADR-122 decision 9): the hash of the source text and of the versions the lowered
-// IR depends on. 64-bit FNV-1a is enough for a spike and for a cache that also compares the length;
-// a shipped cache would use a cryptographic hash because the text is attacker-chosen.
+// A content key (ADR-122 decision 9, ADR-141 section 4): the hash of the unit's source text, its
+// stylesheet, the unit sources the host can resolve imports through, and the versions the lowered
+// IR depends on. SHA-256 (the in-tree implementation automation ids already use) because the text
+// is attacker-chosen: a collision would serve one unit's compiled IR to another.
 struct CacheKey {
-    std::uint64_t hash = 0;
+    ui::automation::Sha256Digest hash;
     std::size_t length = 0;
     [[nodiscard]] bool operator==(const CacheKey&) const = default;
     [[nodiscard]] bool operator<(const CacheKey& other) const noexcept {
-        return hash != other.hash ? hash < other.hash : length < other.length;
+        if (!(hash == other.hash)) {
+            return hash.bytes < other.hash.bytes;
+        }
+        return length < other.length;
     }
 };
 
@@ -35,7 +40,13 @@ struct Versions {
     std::string grant; // a hash or version of the granted manifest and policy
 };
 
+// The single-source form (an empty stylesheet and no importable units). The overload covers the
+// whole graph: the entry source, the stylesheet text, and every unit source the host can resolve
+// an import through, in sorted path order. Hashing the whole staged set is conservative (an edit
+// to an unused unit also invalidates) and is what lets the key be computed before parsing.
 [[nodiscard]] CacheKey make_key(std::string_view source, const Versions& versions);
+[[nodiscard]] CacheKey make_key(std::string_view source, std::string_view stylesheet,
+                                const UnitSources* units, const Versions& versions);
 
 // An immutable-IR cache bounded by bytes, least recently used out first.
 class CompileCache {
