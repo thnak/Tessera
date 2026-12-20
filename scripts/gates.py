@@ -30,6 +30,7 @@ Gate order:
  13. version-policy  a breaking RHI/IR/tessera.json change moves its version (issue #194)
  14. memory-budget   hot-type sizes and allocation counts match the recorded budget (issue #13)
  14b. hook-cost     every hook has a declared cost row in the hook cost ledger (issue #1559)
+ 14c. hook-link     the engine link-audit probes and hook engine objects are wired (issue #1559)
  15. preview-budget   the preview download/latency budget file is well-formed (numbers: Pages lane)
  16. release-manifest  channels, ledger and the projected update manifests (issue #193)
  16b. chart-api-coverage  the chart API coverage matrix is valid (runs before release-manifest)
@@ -195,6 +196,12 @@ BASE_GATES: List[Gate] = [
         "check_hook_cost.py",
         ("--coverage",),
         "every hook the front end accepts has a row in tests/golden/perf/hook_cost.json (issue #1559)",
+    ),
+    Gate(
+        "hook-link",
+        "check_hook_link.py",
+        ("--coverage",),
+        "the link-audit probes, behavior engine sources and archives the audit forbids are wired (issue #1559)",
     ),
     Gate(
         "preview-budget",

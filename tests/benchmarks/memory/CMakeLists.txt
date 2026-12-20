@@ -270,6 +270,31 @@ if (TARGET tessera_codegen_cli AND NOT CMAKE_CROSSCOMPILING)
     target_link_libraries(hook_link_press_probe PRIVATE tessera_scene tessera_behavior)
     target_compile_features(hook_link_press_probe PRIVATE cxx_std_23)
 
+    # App level (issue #1559 step 2): the same no-hook component inside a real `AppHost`, linked
+    # against the archives a window app links, including the behavior engine and the app framework's
+    # net/query module. Static archives only yield a referenced object, so this binary proves no
+    # static registrar or registry reference drags in an engine object for a hook no component uses.
+    add_executable(hook_link_app_probe hook_link_probe_app.cpp ${_hook_link_headers})
+    target_include_directories(hook_link_app_probe PRIVATE ${_hook_link_dir})
+    target_link_libraries(hook_link_app_probe PRIVATE
+        tessera_app
+        tessera_scene
+        tessera_style_stylesheet
+        tessera_behavior
+        tessera_animation
+        tessera_appfw_core
+        tessera_appfw_net)
+    target_compile_features(hook_link_app_probe PRIVATE cxx_std_23)
+    if (UNIX AND NOT APPLE AND CMAKE_NM)
+        # The map names the archive members the link actually extracted, so a violation reports the
+        # object file. GNU ld, gold, lld and mold all accept the GNU `-Map=` spelling. The press
+        # probe's map is the positive control: the audit must see exactly press_feedback there.
+        set(_hook_link_map ${CMAKE_CURRENT_BINARY_DIR}/hook_link_app.map)
+        target_link_options(hook_link_app_probe PRIVATE "LINKER:-Map=${_hook_link_map}")
+        set(_hook_link_press_map ${CMAKE_CURRENT_BINARY_DIR}/hook_link_press.map)
+        target_link_options(hook_link_press_probe PRIVATE "LINKER:-Map=${_hook_link_press_map}")
+    endif()
+
     if (Python3_EXECUTABLE AND UNIX AND NOT APPLE AND CMAKE_NM)
         add_test(
             NAME hook_link
@@ -277,7 +302,9 @@ if (TARGET tessera_codegen_cli AND NOT CMAKE_CROSSCOMPILING)
                 "${PROJECT_SOURCE_DIR}/scripts/check_hook_link.py"
                 --check
                 --build-dir "${PROJECT_BINARY_DIR}"
-                --nm "${CMAKE_NM}")
+                --nm "${CMAKE_NM}"
+                --map "${CMAKE_CURRENT_BINARY_DIR}/hook_link_app.map"
+                --press-map "${CMAKE_CURRENT_BINARY_DIR}/hook_link_press.map")
         set_tests_properties(hook_link PROPERTIES LABELS uninstrumented_baseline)
     endif()
 endif()
