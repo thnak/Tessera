@@ -329,17 +329,16 @@ re-creates the pipeline.
 **The GPU frame-time signal.** `AppHost::observe_frame_time_sample(cpu_ms, gpu_ms)` keeps a single
 observation path: `observe_frame_time_ms()` is the CPU-only entry point and delegates with no GPU
 value, so every existing caller and test is unchanged. The interval is recorded in the frame's own
-command buffer (`TOP_OF_PIPE` at the first command, `ALL_COMMANDS` just before it ends). The
-Vulkan device owns one bounded ring of timestamp pairs (`kGpuTimestampSlots = 8`) allocated once
-with the device; a submission uses `slot % 8`, and `WindowHost` reuses a frame slot only after the
-previous submission on it reported completion through the existing non-blocking
-`CommandList::is_complete()` poll. The pair is therefore read only for a completed submission,
-with `vkGetQueryPoolResults` and no `WAIT_BIT` — a host query, never a fence wait or
-`vkDeviceWaitIdle` (ADR-021). A value is unreadable until its submission completes, so the sample
-lags at most two frames; `CommandList::gpu_frame_time_ms()` converts it with the device's
-`timestampPeriod` and rejects a zero, a 64-bit wrap and an absurd (> 10 s) delta. The selection
-rule is pure and tested with a fake capability (`tessera/runtime/frame_time_source.hpp`): a
-present and plausible GPU interval wins, anything else keeps the CPU time.
+command buffer (`TOP_OF_PIPE` at first command, `ALL_COMMANDS` before it ends). The Vulkan device
+owns one bounded ring of pairs (`kGpuTimestampSlots = 8`); a submission uses `slot % 8`, and
+`WindowHost` reuses a slot only after its previous submission reported completion through the
+non-blocking `CommandList::is_complete()`. The pair is thus read only for a completed submission
+(`vkGetQueryPoolResults`, no `WAIT_BIT`) — a host query, never a wait (ADR-021). A value is
+unreadable until completion, so the sample lags at most two frames; `gpu_frame_time_ms()` converts
+it with `timestampPeriod` and rejects a zero, wrap and absurd (> 10 s) delta. The selection rule is
+pure and tested with a fake capability (`tessera/runtime/frame_time_source.hpp`): a plausible GPU
+interval wins, anything else keeps the CPU time; per-pass pairs from the same ring are in
+[`gpu/frame-graph.md`](gpu/frame-graph.md) section 4.1.
 
 `FrameDiagnostics` records the source of every observation — `frame_time_source()`,
 `gpu_frame_time_samples()`, `cpu_frame_time_samples()` — and `WindowFrameStats` reports

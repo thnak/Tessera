@@ -197,6 +197,40 @@ Metrics are lock-free counters/gauges; snapshots are cheap and non-blocking.
 - Normative: [`lighthouse-audit-v1.md`](../specs/lighthouse-audit-v1.md); harness:
   [`headless-automation-v1.md`](../specs/headless-automation-v1.md).
 
+### 5.2 Frame-graph counters
+
+The frame graph above the RHI ([ADR-146](../../decisions/ADR-146-frame-graph-and-os-compositor.md),
+[`gpu/frame-graph.md`](gpu/frame-graph.md) section 4.1) publishes what a plan chose and did through
+`rendering::frame_graph::FrameGraphDiagnostics`. Registration happens once per window; each record
+is a relaxed add. Nothing is recorded until a plan is selected or a frame is recorded, so a driver
+that never paints reports zeros.
+
+| Name | Kind | Meaning |
+|---|---|---|
+| `gpu.frame_graph.passes_executed` | counter | live passes recorded, per frame |
+| `gpu.frame_graph.passes_culled` | counter | passes the compiler culled, per plan selection |
+| `gpu.frame_graph.transitions` | counter | abstract resource transitions derived (pass batches + terminal), per frame |
+| `gpu.frame_graph.transition_batches` | counter | non-empty transition batches commanded, per frame |
+| `gpu.frame_graph.transients_created` | counter | transient resources a newly compiled plan created |
+| `gpu.frame_graph.transients_reused` | counter | transient resources a cached plan served again |
+| `gpu.frame_graph.transients_aliased` | counter | planned transients sharing an aliasing group |
+| `gpu.frame_graph.plan_cache_hits` | counter | frames whose plan came from the cache |
+| `gpu.frame_graph.plan_cache_misses` | counter | frames that recompiled |
+| `gpu.frame_graph.pass_cpu_ns` | counter | cumulative CPU time recording passes, nanoseconds |
+| `gpu.frame_graph.gpu_pass_samples` | counter | per-pass GPU timestamp intervals read |
+| `gpu.frame_graph.gpu_pass_unavailable` | counter | per-pass samples the device could not produce |
+| `gpu.frame_graph.configuration` | gauge | last chosen configuration bits |
+| `gpu.frame_graph.underlay_hook` | gauge | 1 when an underlay hook is registered |
+| `gpu.frame_graph.overlay_hook` | gauge | 1 when an overlay hook is registered |
+
+Per-pass CPU timings are also written to the graph's caller-owned timing array and, with
+`TESSERA_ENABLE_TRACING`, one `Instant` marker per pass on the CPU track. Per-pass GPU intervals use
+the RHI 1.34 timestamp seam and appear as GPU-track `Complete` events when the submission has
+completed; the read never waits, and an unusable pair counts `gpu_pass_unavailable` while the CPU
+number stays. The window driver copies the last completed submission into
+`WindowFrameStats::frame_graph_pass_timings` (CPU always, GPU when readable) and the counters above
+into the matching `frame_graph_*` fields.
+
 ## 6. Debug overlay
 
 - Toggleable dev overlay (`F1`/config), non-blocking, rendered through the normal 2D renderer.

@@ -18,7 +18,9 @@ has started with the app-facing underlay/overlay hooks of #1850
 before or after the UI pass, with the frame target declared as the pass's resource; the remaining
 feature nodes (#1302 external textures, #1835 tiled pyramid, #1836 compute debayer, Stage 3D,
 `NodePaintHook` offscreen, #1848 `NativeHost`), OS compositor layers and measurements remain in
-landings 4-6.
+landings 4-6. The diagnostics half of landing 6 has landed: the graph counters, per-pass CPU timings,
+per-pass trace markers and the RHI 1.34 per-pass GPU timestamp seam (section 4.1), with the window
+driver publishing them through the diagnostics registry.
 Related: [`rhi.md`](rhi.md), [`frames.md`](frames.md),
 [`offscreen-layers.md`](offscreen-layers.md), [`../window-resize.md`](../window-resize.md),
 [`../dirty-rendering.md`](../dirty-rendering.md), ADR-003, ADR-083 (superseded), ADR-142.
@@ -184,6 +186,55 @@ Rules:
    per-pass transition lists, transient allocation descriptors (pool slot or alias offset), queue
    edges and timing/trace hooks. It is plain data plus pointer-sized record callbacks.
 
+### 4.1 Diagnostics, per-pass timings and traces
+
+Landing 6 (issue #1854) exposes what a plan chose and did through the existing diagnostics registry
+([`diagnostics.md`](../diagnostics.md) section 5.1). `frame_graph::FrameGraphDiagnostics`
+(`frame_graph_diagnostics.hpp`) registers fifteen stable metrics once, then accumulates one relaxed
+add per counter, so a frame path allocates and blocks nothing:
+
+| Metric | Kind | Meaning |
+|---|---|---|
+| `gpu.frame_graph.passes_executed` | counter | live passes recorded, per frame |
+| `gpu.frame_graph.passes_culled` | counter | passes the compiler culled, counted per plan selection |
+| `gpu.frame_graph.transitions` | counter | abstract transitions derived (pass batches + terminal), per frame |
+| `gpu.frame_graph.transition_batches` | counter | non-empty transition batches commanded, per frame |
+| `gpu.frame_graph.transients_created` | counter | transients a newly compiled plan created |
+| `gpu.frame_graph.transients_reused` | counter | transients a cached plan served again |
+| `gpu.frame_graph.transients_aliased` | counter | planned transients that share an aliasing group |
+| `gpu.frame_graph.plan_cache_hits` | counter | frames whose plan came from the cache |
+| `gpu.frame_graph.plan_cache_misses` | counter | frames that recompiled |
+| `gpu.frame_graph.pass_cpu_ns` | counter | cumulative CPU time recording passes (nanoseconds) |
+| `gpu.frame_graph.gpu_pass_samples` | counter | per-pass GPU intervals read |
+| `gpu.frame_graph.gpu_pass_unavailable` | counter | per-pass samples the device could not produce |
+| `gpu.frame_graph.configuration` | gauge | last chosen configuration bits |
+| `gpu.frame_graph.underlay_hook` | gauge | 1 when an underlay hook is registered |
+| `gpu.frame_graph.overlay_hook` | gauge | 1 when an overlay hook is registered |
+
+Nothing is recorded until a plan is selected or a frame is recorded, so a driver that never paints
+keeps the zero accounting. The plan cache is keyed by the `CompileKey`, which carries both the
+presented extent and the pass target's extent (`target_extent`): a render-scale change declares
+different target resources and must miss. A hit re-binds each compiled pass's `user` pointer from
+the freshly built graph (`CompiledFrameGraph::rebind_pass_users`); the shape is cached, a previous
+frame's context is never reused.
+
+`record_frame_graph()` takes an optional `FrameGraphRecordDiagnostics`. When present it writes one
+`FrameGraphPassTiming` per live pass (name, CPU milliseconds) into caller-owned storage, emits one
+`Instant` trace marker per pass on the CPU track in compiled pass order (TESSERA_ENABLE_TRACING; the
+no-op recorder costs a branch), and fills the execution counters. Callbacks receive the existing
+`FrameGraphPassContext`; timing brackets the callback only, so pass-own commands are included and
+transition/group bookkeeping is not.
+
+Per-pass GPU timestamps are the additive RHI 1.34 seam: a command list arms
+`begin_gpu_pass_timestamps(slot, pass_count)` before the first command, the executor writes each
+self-managed pass's begin/end pair, and the completed intervals are read with `gpu_pass_time_ms`
+after `is_complete()` returns true. The read uses the same bounded device ring and never waits
+(no `VK_QUERY_RESULT_WAIT_BIT`, no fence); a device without usable timestamps, a pass the executor
+brackets in a managed render pass, or an unusable pair keeps the CPU number and counts one
+unavailable sample. The window driver arms the ring next to the existing frame pair, publishes each
+readable interval as a GPU-track `Complete` event named for its pass, and copies the last completed
+frame's timings into `WindowFrameStats::frame_graph_pass_timings`.
+
 ## 5. Execution and the additive RHI seam
 
 Execution walks the compiled plan and records RHI commands into one `CommandList` (or one per
@@ -192,7 +243,9 @@ a `FrameGraphResourceBinding` span indexed by ResourceId (validated against each
 kind, extent, format, sample count or byte size) and a caller-owned transition scratch span, emits
 each pass's compiled transition batch through `CommandList::transition_resources()` before the pass
 (in one call per batch, outside render passes) and the terminal batch after the last pass, and opens
-one render pass around each `RenderPassGroup`. Callbacks of executor-managed Graphics passes record
+one render pass around each `RenderPassGroup`. Its optional fifth argument is the
+`FrameGraphRecordDiagnostics` of section 4.1 (trace markers, per-pass CPU timings, execution
+counters). Callbacks of executor-managed Graphics passes record
 draws inside that open pass; non-Graphics/custom callbacks own their RHI pass/commands. Refusals
 (bad/missing binding, invalid transition, short scratch, invalid plan) return false before recording
 any command. Passes that are the batched 2D renderer will call its existing
@@ -314,6 +367,12 @@ rules and the `NativeHost` decision (#1848); UI layout never moves into the OS c
   render-pass grouping, transient lifetime intervals and aliasing (only disjoint lifetimes, pooled
   reuse bounded), compile-plan cache hit/rebuild and no steady-state allocation (allocation probe),
   deterministic null command log for pass order/transitions/copies/presents.
+- **Diagnostics (landing 6, `frame_graph_diagnostics`):** a known null-backend graph asserts the
+  executed/culled pass, transition, batch and transient counters, the plan-cache hit/miss pair, the
+  per-pass CPU timing array in compiled order, the `Instant` trace marker order (with tracing on),
+  the unavailable-sample accounting for a device without timestamps, and the zero accounting of a
+  diagnostics object no graph used. `frame_graph_diagnostics_vulkan` arms the frame and per-pass
+  timestamp rings on lavapipe, submits, and reads nonzero intervals without waiting.
 - **Backend conformance:** Vulkan/lavapipe synchronization-validation clean for the compiled plan
   transitions; D3D12 barriers on the native lane; WebGPU mapping tests for usage scopes.
 - **Parity (landing 3):** byte-identical goldens under `tests/golden/`, ported window tests with
