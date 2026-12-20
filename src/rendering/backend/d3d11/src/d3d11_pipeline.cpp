@@ -119,10 +119,8 @@ D3d11Pipeline::D3d11Pipeline(D3d11Device& device, const rhi::PipelineDesc& desc)
                                  "' (D3D11 consumes DXBC by shader id; configure with "
                                  "TESSERA_SHADER_CROSS=ON)");
     }
-    if (desc.storage_buffer && !program->storage) {
-        throw std::invalid_argument("create_pipeline: shader '" + std::string(desc.shader_id) +
-                                    "' has no storage buffer");
-    }
+    // A layout may declare the storage set even when this program never reads it (glass_blur does
+    // not): the declaration only keeps layouts compatible, and D3D11 has no layout to mismatch.
     storage_ = desc.storage_buffer;
     texture_ = program->texture;
     stride_ = has_attributes ? desc.vertex_layout.stride : 0;

@@ -21,8 +21,8 @@ header: `tessera/rendering/d3d11/d3d11_device.hpp` (no COM types).
 | 1 | Device, adapter selection, buffers (CPU-visible staging), 2D textures (`write`, `write_region`, initial pixels), device status and identity | done; `d3d11_backend` test on hardware |
 | 2 | 1-sample color render targets, command list (clear, copy to buffer, region copy, buffer to texture, completion query) | done |
 | 3 | HLSL (SM5) via the SPIR-V cross-compile path, `batched2d`/`glass_blur`/`storage_probe` pipelines, push constants as a dynamic constant buffer, blending (not dual-source), draws, sampled images and targets, storage buffers (raw SRV), conformance suite, parity arm | done; conformance 12/12 and 7 of 8 parity scenes match |
-| 4 | Swapchain (flip model where available), resize, damage present, `blit_target` as a draw | next |
-| 5 | Mip chains, 4x MSAA, storage buffers via SRV; pipeline cache identity | planned |
+| 4 | DXGI swapchain (flip model, blt fallback), copy present, resize in place, app window driver (`WindowDeviceOptions::backend = D3D11`, guibench `--d3d11`) | done; `d3d11_swapchain` test and guibench presenting 60 frames on the RTX 4060 |
+| 5 | Mip chains, 4x MSAA, `blit_target` (a draw) and scaled present, dual-source LCD text (`batched2d_lcd` DXBC), pipeline cache identity | next |
 
 Compute and the draw-3D seam are not planned (ADR-150 item 4).
 
@@ -67,3 +67,14 @@ The `d3d11` arm joins `gpu_backend_parity` with the `d3d11_vs_lavapipe` pair (th
 On the RTX 4060 against the committed lavapipe references, seven of eight scenes match; `alpha_blend`
 differs by the same 1541 pixels as native Vulkan on that GPU, so it is a hardware-vs-lavapipe
 difference, not a D3D11 one.
+
+## App window driver
+
+`TESSERA_BUILD_D3D11=ON` links the backend into `tessera_app_window` and defines
+`TESSERA_HAS_D3D11`; a group selects it with `WindowDeviceOptions::backend = rhi::Backend::D3D11`
+(guibench: `--d3d11`; its `--capture` path is an offscreen Vulkan render and ignores the flag). Two
+app-side fixes came with it: the window's batched2d pipeline asks for the second sampled set only
+when `supports_second_sampled_target()` (that set only keeps layouts compatible with the
+blend-composite pipeline, which a device without it never creates), and the swapchain resizes in
+place like D3D12. A pipeline layout may declare the storage set even when its program (glass_blur)
+never reads it. This also lets the app run on D3D12, whose pipeline refused the declaration.

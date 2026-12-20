@@ -20,6 +20,13 @@ file(MAKE_DIRECTORY ${TESSERA_D3D11_GEN_DIR})
 set(tessera_d3d11_dxbc_sources)
 set(tessera_d3d11_dxbc_targets)
 
+# This directory is added before tools/shaders/cross, which is where TesseraShaderCross.cmake finds
+# spirv-cross; find it here too (the same cache entry, so a later find is a no-op).
+if (TESSERA_SHADER_CROSS)
+    find_program(TESSERA_SPIRV_CROSS NAMES spirv-cross
+        HINTS "$ENV{VULKAN_SDK}/Bin" "$ENV{VULKAN_SDK}/bin")
+endif()
+
 if (TESSERA_SHADER_CROSS AND TESSERA_SPIRV_CROSS)
     # fxc compiles HLSL to DXBC; it ships with the Windows SDK. Override with -DTESSERA_D3D11_FXC=.
     if (NOT TESSERA_D3D11_FXC)
