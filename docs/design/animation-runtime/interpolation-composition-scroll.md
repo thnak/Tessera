@@ -93,29 +93,34 @@ never applies to the after-change style and is never memoised. Rules nested unde
 `@supports`, `@layer`, `@scope` and `@container` keep the flag. Tests: `starting_style`,
 `static_stylesheet`, `stylesheet_blob`.
 
+**Colour interpolation outside sRGB** (issue #1313). `color_interpolation_space` (`color.hpp`) reads
+the authored syntax of the two keyframe colours, as CSS Color 4 section 12 does: legacy colours
+(hex, named, `rgb()`/`hsl()`/`hwb()`, `transparent`) blend in sRGB, two colours sharing a modern
+space blend in that space (`oklab`, `oklch`, `lab`, `lch`, `srgb-linear`, `hwb`, and a
+`color-mix(in <space>)` result's own space), and any other pair blends in `oklab`. Both the typed
+sample and the text fallback call `interpolate_color_in_space`, which shares the premultiplied,
+shorter-hue-arc mixer that `color-mix()` uses; `may_be_color` now recognises
+`lab`/`lch`/`oklab`/`oklch`/`hwb`/`color`, so an `oklch()` keyframe reaches the colour path instead
+of flipping discretely. A transition still interpolates in sRGB: its endpoints come from
+`ComputedStyle::value_text`, which canonicalizes to `rgb(...)` text, so the authored space is
+already gone (a follow-up needs a space-retaining computed colour). A colour space the engine cannot
+blend in (`display-p3`, `xyz`, ...) falls back to `oklab`, not sRGB. Tests: `color_interpolation`.
+
 **Not implemented, and why**
 
 - `display` and `visibility` transitions: `StyleBridge` skips nodes outside the rendered tree, so
   a node that hides stops being tracked before an exit transition could run. Allow-discrete on those
   two needs a retention rule in the scene (keep the node rendered until its transitions settle).
-- `interpolate-size` and `calc-size()`: needs the resolved intrinsic size from layout at transition
-  start. Until then `height: auto` to a length is discrete.
-- `offset-path`, `offset-distance`, `offset-rotate`: a motion-path model (path sampling and a
-  transform contribution) with no paint consumer yet.
-- Colour interpolation outside sRGB (issue #1313). `color_interpolation_space` (`color.hpp`) reads
-  the authored syntax of the two keyframe colours, as CSS Color 4 section 12 does: legacy colours
-  (hex, named, `rgb()`/`hsl()`/`hwb()`, `transparent`) blend in sRGB, two colours sharing a modern
-  space blend in that space (`oklab`, `oklch`, `lab`, `lch`, `srgb-linear`, `hwb`, and a
-  `color-mix(in <space>)` result's own space), and any other pair blends in `oklab`. Both the
-  typed sample and the text fallback call `interpolate_color_in_space`, which shares the
-  premultiplied, shorter-hue-arc mixer that
-  `color-mix()` uses. `may_be_color` now recognises `lab`/`lch`/`oklab`/`oklch`/`hwb`/`color`, so an
-  `oklch()` keyframe reaches the colour path instead of flipping discretely. A transition still
-  interpolates in sRGB: its endpoints come from `ComputedStyle::value_text`, which canonicalizes to
-  `rgb(...)` text, so the authored space is already gone (a follow-up needs a space-retaining
-  computed colour). A colour space the engine cannot blend in (`display-p3`, `xyz`, ...) falls back
-  to `oklab`, not sRGB. Tests: `color_interpolation`.
-- Animating custom properties (#1307) and `will-change` (parse-only decision, #967, #1014).
+- `interpolate-size` and `calc-size()`: resolving an intrinsic keyword needs the layout engine's
+  used content-box size, but the scene node exposes only its border-box bounds and `box-sizing`
+  defaults to `content-box`; until a layout-provided used size reaches the transition start,
+  `height: auto` to a length stays discrete.
+- `offset-path`, `offset-distance`, `offset-rotate`: there is no runtime CSS path-data or
+  basic-shape parser (the only loader decodes full SVG through Thorvg) and no motion transform in
+  the style sync; `MotionPath` samples geometry for the figure host but has no CSS consumer.
+
+Animating registered custom properties (#1307) and `will-change` (parse-only) ship; see
+[`stylesheet-property-status-v1.md`](../../specs/stylesheet-property-status-v1.md).
 
 ## 18. Scroll-driven entries (issue #1721, slices 1-3)
 
