@@ -163,6 +163,23 @@ void test_refusals() {
     check(!lower(*capital).has_value(), "the rewrite is for the lowercase tag only (rule 4)");
 }
 
+void test_prop_named_like_an_intrinsic() {
+    // A destructured prop called `label` is a local binding, and local bindings are how a dynamic
+    // component tag resolves. It must not shadow the intrinsic `<label>`: a lowercase JSX tag is
+    // always an intrinsic, so `<label>` stays a label and `{label}` is the prop's text.
+    const auto fixture =
+        parse(component("", "<View><label htmlFor={id}>{label}</label><input id={id}/></View>",
+                        "{ id, label }: { id: string; label: string }"));
+    const auto result = lower(*fixture);
+    check(result.has_value(),
+          "a prop named `label` does not turn <label> into a dynamic component: " +
+              describe_errors(*fixture, result));
+    if (result && !result->component.root.children.empty()) {
+        check_eq(std::string(node_kind(result->component.root.children[0])), "Text",
+                 "the intrinsic label lowers as a label");
+    }
+}
+
 } // namespace
 
 int main() {
@@ -173,5 +190,6 @@ int main() {
     test_span_link_and_label();
     test_dynamic_href();
     test_refusals();
+    test_prop_named_like_an_intrinsic();
     return finish("lowering_links_labels");
 }

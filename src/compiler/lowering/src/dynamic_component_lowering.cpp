@@ -18,6 +18,17 @@ constexpr std::string_view kFunctionValue = "TESSERA_JSX_SUBSET_FUNCTION_VALUE";
 
 std::optional<ElementInfo> resolve_dynamic_element(NodeState& state, const jsx::JsxNode& element,
                                                    bool& dynamic) {
+    dynamic = false;
+    // JSX's own convention separates the two cases: a lowercase tag is an intrinsic element, never
+    // a value, so a local binding named `label` (a prop, say) must not turn `<label>` into a
+    // dynamic component. A component reference is component-shaped: an uppercase initial or a
+    // dotted path (issue #542, `label htmlFor`).
+    const bool component_shaped =
+        !element.tag.empty() && ((element.tag[0] >= 'A' && element.tag[0] <= 'Z') ||
+                                 element.tag.find('.') != std::string::npos);
+    if (!component_shaped) {
+        return std::nullopt;
+    }
     dynamic = state.names.local_binding(element.tag).has_value() ||
               state.names.resolve(element.tag).has_value();
     if (!dynamic) {
