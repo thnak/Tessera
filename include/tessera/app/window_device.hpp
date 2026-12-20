@@ -107,9 +107,8 @@ struct WindowDeviceOptions {
     // The presentation family the device builds surfaces for. `Auto` keeps the environment-based
     // resolution, which is what a caller with no window yet wants.
     rhi::SurfacePlatform surface = rhi::SurfacePlatform::Auto;
-    // The font the shared text stack loads. Empty means "the window's own `font_path`", which is
-    // what a one-window group passes; a multi-window group names it once here so every window
-    // measures and paints with the same face.
+    // The shared text stack's font. Empty means the window's own `font_path`: a one-window group
+    // passes it per window; a multi-window group names it once so every window shares the face.
     std::string font_path;
     // More faces of the same family (a bold file): picked per run by CSS `font-weight` from the
     // weight each file declares. Same "empty means the window's own" rule as `font_path`.
