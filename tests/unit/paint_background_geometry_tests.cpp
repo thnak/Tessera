@@ -44,6 +44,7 @@ using tessera::ui::paint::paint_scene;
 using tessera::ui::paint::PaintContext;
 using tessera::ui::paint::PaintSink;
 using tessera::ui::paint::PaintStats;
+using tessera::ui::paint::RadialGradientDraw;
 using tessera::ui::paint::RoundedClip;
 using tessera::ui::paint::StyleProvider;
 using tessera::ui::style::compile_stylesheet;
@@ -100,6 +101,10 @@ public:
                       number(draw.stops[draw.stop_count - 1].color.a * 100.0f));
         first_stop = draw.stops[0].offset;
         last_stop = draw.stops[draw.stop_count - 1].offset;
+    }
+    void fill_radial_gradient(const RadialGradientDraw& draw) override {
+        log.push_back("rgrad(" + number(draw.rect.x) + "," + number(draw.rect.y) + "," +
+                      number(draw.rect.width) + "," + number(draw.rect.height) + ")");
     }
     void push_clip(const RoundedClip& clip) override {
         log.push_back("clip(" + number(clip.rect.x) + "," + number(clip.rect.y) + "," +
@@ -334,6 +339,43 @@ bool compiled_aggregate_geometry_paints() {
            expect(near(painted.last_stop, 1.0f), "and its px stop resolves against the tile");
 }
 
+bool compiled_grille_lattice_paints() {
+    // The instrument-mock grille (issue #1885, #1883): a radial dot lattice placed `5px 5px` and
+    // sized `7px 7px` over a full-box gradient. `background-position`/`-size` exist and reach
+    // paint, so the lattice is a real layer, not the named gap it was when the sample dropped it.
+    const CompiledStyleSheet sheet = compile_stylesheet(
+        ".g { background: radial-gradient(circle, #ffffff 1px, transparent 2px) 5px 5px / 7px 7px, "
+        "linear-gradient(90deg, #000000, #ffffff); }");
+    StyleNode node;
+    node.set_tag("view");
+    node.set_class_text("g");
+    ComputedStyle style = sheet.compute(node, nullptr);
+    const Painted painted = paint_style({0, 0, 21, 21}, std::move(style));
+
+    int radial = 0;
+    int linear = 0;
+    int clips = 0;
+    bool tiles_are_seven = true;
+    for (const auto& entry : painted.log) {
+        if (entry.starts_with("rgrad(")) {
+            ++radial;
+            tiles_are_seven = tiles_are_seven && entry.ends_with(",7,7)");
+        } else if (entry.starts_with("grad(")) {
+            ++linear;
+        } else if (entry.starts_with("clip(")) {
+            ++clips;
+        }
+    }
+    bool ok = expect(linear == 1, "the full-box gradient layer still paints") &&
+              expect(radial == 16, "the 7px lattice tiles the 21px box four by four") &&
+              expect(tiles_are_seven, "every lattice tile is 7x7") &&
+              expect(clips == 1, "a lattice that reaches past the box is cut with one clip") &&
+              expect(!painted.log.empty() && painted.log.front() == "grad(0,0,21,21)a100-100" &&
+                         painted.log[1] == "clip(0,0,21,21)",
+                     "the gradient paints first, then the positioned lattice");
+    return ok;
+}
+
 std::array<int, 3> rgb(const CpuCanvas& canvas, std::uint32_t x, std::uint32_t y) {
     const std::size_t at = (static_cast<std::size_t>(y) * canvas.width() + x) * 4;
     return {canvas.pixels()[at], canvas.pixels()[at + 1], canvas.pixels()[at + 2]};
@@ -442,6 +484,7 @@ int main() {
     ok = too_many_tiles_draw_the_first_ones() && ok;
     ok = interpolation_overlay_geometry_reaches_paint() && ok;
     ok = compiled_aggregate_geometry_paints() && ok;
+    ok = compiled_grille_lattice_paints() && ok;
     ok = cpu_meter_pixel_ramp() && ok;
     ok = cpu_grid_boundaries_repeat() && ok;
     ok = cpu_rounded_clip_cuts_the_tile() && ok;

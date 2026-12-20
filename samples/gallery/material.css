@@ -184,14 +184,15 @@
   bottom: 13px;
 }
 
-/* Perforated grille: a dot lattice over a soft gradient. The lattice is a background layer with a
-   position and size (`5px 5px / 7px 7px`), which the engine does not parse yet, so only the gradient
-   paints and the lattice is a named gap. */
+/* Perforated grille: a dot lattice over a soft gradient. The lattice is one background layer with a
+   position and size (`5px 5px / 7px 7px`), which `background-position`/`-size` support since #1883
+   and the paint pass tiles per layer; the gradient is the layer beneath it. */
 .m-grille {
   opacity: var(--mat-decor-opacity);
-  background: linear-gradient(90deg, var(--mat-grille-a), var(--mat-grille-b));
+  background:
+    radial-gradient(circle, var(--mat-grille-dot) 1.1px, transparent 1.6px) 5px 5px / 7px 7px,
+    linear-gradient(90deg, var(--mat-grille-a), var(--mat-grille-b));
   box-shadow: inset -2px 0px 4px rgba(20, 25, 40, 0.14), inset 0px 1px 0px var(--mat-lip);
-  /* tessera-gap: background-position-size (#1883; the radial dot lattice is dropped) */
   pointer-events: none;
 }
 
