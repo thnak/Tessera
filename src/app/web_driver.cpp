@@ -103,6 +103,8 @@ struct WebAppDriver::Impl {
             ++stats.events;
             (void)pump.queue().push(event);
         }
+        // The double-tap zoom default follows the host's reduced-motion preference (issue #1861).
+        pump.set_reduced_motion(host->reduced_motion());
         pump.pump(root, loop);
         // Time-driven gesture recognizers (a held long press, #1328) advance on the same clock
         // the web input translation stamps events with, so a stationary hold fires there too.

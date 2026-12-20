@@ -8,6 +8,7 @@
 // nested one.
 
 #include "tessera/hal/platform.hpp"
+#include "tessera/ui/scene/node.hpp"
 #include "window_impl.hpp"
 
 #include <cmath>
@@ -23,6 +24,40 @@ namespace {
 }
 
 } // namespace
+
+// One tick of input: display topology at the boundary, then the pump, the time-driven recognizers
+// and the frame hook. Lives here with the rest of the pump seam rather than in the lifecycle state
+// machine (window_lifecycle.cpp is at its size budget).
+void WindowHost::Impl::pump_input() {
+    // Display topology at this iteration's tick boundary (docs/specs/os-events-v1.md section 3): a
+    // `DisplayAdded`/`DisplayRemoved`/`DisplayChanged` event from the drain above only marks the
+    // list stale; it is re-read here, once per tick, never inside the platform callback. Both
+    // driver paths call this immediately after their event drain, so the boundary is the same.
+    (void)sync_display_topology();
+    // The double-tap zoom default applies its target immediately under reduced motion; the host
+    // owns the preference, so refresh it at the same tick boundary as the input.
+    if (host != nullptr) {
+        pump.set_reduced_motion(host->reduced_motion());
+    }
+    stats.input_events += static_cast<std::uint32_t>(pump.pump(root, *loop).consumed);
+    // Time-driven gesture recognizers (a held long press) advance on the same steady clock the
+    // platform input timestamps use, so a stationary hold fires without further input (#1328).
+    pump.tick(hal::steady_now_seconds());
+    notices.flush();   // `useWindowEvent` handlers run after the input, before the frame hook
+    call_frame_hook(); // #1225: before the dirty check, so its commit is part of this frame
+    if (root.subtree_dirty() != ui::Dirty::Clean || root.dirty() != ui::Dirty::Clean) {
+        loop->mark_render_dirty();
+        // Input changes focus, hover, selection and text values: the semantics snapshot is stale
+        // whenever a dispatched event dirtied the scene.
+        if (accessibility != nullptr) {
+            accessibility->mark_dirty();
+        }
+    }
+    // Pointer shape right after dispatch (issue #191): hover was just updated, so the cursor
+    // request and the `:hover` style can never disagree; a static hover makes no platform call.
+    sync_cursor();
+    sync_text_input_rect();
+}
 
 // The group's join covers the pacer deadline, the runtime timer, behavior deadlines and held
 // activity; the caret flip is per window, so a host-driven window joins it here as well. `run_tick`

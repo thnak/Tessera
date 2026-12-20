@@ -363,13 +363,8 @@ pointer events):
   when the same events plus target ids are fed to a bare arena
   (`tests/unit/gesture_pipeline_tests.cpp`).
 
-Not implemented in this slice: scene gesture handlers/capture handoff, gesture-driven suppression
-of pointer events, target re-resolution on hover or move, per-pointer recognizer instances for two
-simultaneous single-pointer gestures (the built-in single-pointer recognizers track the first active
-pointer; a host may install its own recognizers through `gesture_arena()`), tap-slop in device
-pixels (DPI scaling), platform velocity/tilt/orientation, wheel and edge-swipe recognizers, OS/system
-edge gestures, gesture-driven accessibility alternatives, and built-in frame-loop wiring (the
-application calls `tick` with the sampled loop time).
+Still open: target re-resolution on hover/move, per-pointer recognizers (`gesture_arena()`),
+device-pixel slop, velocity/tilt/orientation, wheel/edge-swipe, OS edge gestures, accessibility.
 
 ### 5.2 Gesture pan to scroll (implemented)
 
@@ -386,8 +381,9 @@ is the first slice where a gesture changes scene state.
   increment since the previous event. Content follows the pointer: a downward drag decreases
   `scroll_y`, a rightward drag decreases `scroll_x`. The displacement used to cross the drag
   threshold is consumed by the claim and not applied (no jump on claim).
-- Clamp and edges: `scroll_by` clamps every move. At a clamped edge the drag keeps its claim and the
-  excess delta is discarded; there is no nested chaining and no fling/momentum yet.
+- Clamp and edges: `scroll_by` clamps every move. At an edge the drag keeps its claim and the
+  remainder chains to the next scroll ancestor per section 4 (`contain`/`none` drop it); a release
+  starts a fling, and an edge hands the remaining velocity onward.
 - End/cancel: `Ended` applies the remaining tail delta (the pointer can move between the last move
   event and the release) and releases the pointer slot; `Canceled` (pointer cancel or window
   blur/focus) stops immediately and drops the remaining delta. `InputPump::reset()` clears pan slots
@@ -395,7 +391,7 @@ is the first slice where a gesture changes scene state.
 - Priority: wheel routing is unchanged (a wheel over a scrollable node scrolls the innermost
   ancestor; `prevent_default` still suppresses it). Wheel and pan are independent input paths. For
   both, nested containers resolve to the innermost scrollable ancestor of the event/down target and
-  there is no chaining in v1. Gesture pan needs `enable_gestures()`; pointer dispatch and focus are
+  chain outward per section 4. Gesture pan needs `enable_gestures()`; pointer dispatch and focus are
   unchanged whether or not the pan scrolls.
 - Determinism: the handoff reads only the arena's event stream and scene state (no wall clock, no
   allocation; at most `GestureArena::kMaxPointers` pan slots), so the same event script produces the
@@ -429,15 +425,20 @@ and `onRotate` (payload `GestureEvent`: `phase`, node-local `x`/`y`, `velocityX`
   logs (`tests/unit/gesture_scene_tests.cpp`; compiler side `tests/unit/lowering_gesture_events_tests.cpp`
   and `tests/unit/codegen_gesture_props_tests.cpp`).
 
-### 5.4 Scroll pinch zoom (implemented, issue #1861)
+### 5.4 Scroll pinch and double-tap zoom (implemented, issue #1861)
 
-`Scroll` accepts `zoomable`, `minZoom` (default 1) and `maxZoom` (default 4). A zoomable container
-scrolls and zooms both axes; offsets and clamps use the scaled extent. A `Pinch` claim sets
-`start_zoom * event.scale`, clamped to the limits, and anchors the midpoint:
-`offset = (focus + offset) / zoom * next_zoom - focus`, then clamps. The threshold movement is
-consumed by the claim; at a limit nothing changes and `Canceled` keeps the reached scale.
-A scene `onPinch` handler's `preventDefault` and `touch-action` without `pinch-zoom` suppress the
-default; custom-element pinch/rotate stays open. Determinism: `tests/unit/scroll_zoom_tests.cpp`.
+`Scroll` accepts `zoomable`, `minZoom` (default 1) and `maxZoom` (default 4); a zoomable container
+scrolls and zooms both axes with offsets clamped to the scaled extent. `Pinch` scales by
+`start_zoom * event.scale` and anchors the midpoint (`offset = (focus + offset) / zoom * next - focus`,
+then clamps); the claim consumes the threshold movement, a limit changes nothing, and `Canceled`
+keeps the reached scale. A touch/pen double tap toggles the neutral scale and the 2x step (both
+clamped; v1 has no step prop) with the same anchoring, as a fixed 220 ms ease-out animation stepped
+by the frame loop's `dt`; the start stores the content point under the tap, so the last step equals
+one `scroll_zoom_about` and repeated clamping cannot drift it. Reduced motion applies it immediately.
+The zoom cancels a fling on the ancestor chain and a pending smooth move, and is a no-op when not
+zoomable or already at the target. A scene `onPinch`/`onDoubleTap` `preventDefault` and
+`touch-action` without `pinch-zoom` suppress the default; a mouse double-click stays selection/edit
+behavior, and custom-element pinch/rotate stays open. Determinism: `tests/unit/scroll_zoom_tests.cpp`.
 
 ## 6. Sticky, anchoring, and focus
 
@@ -589,8 +590,8 @@ Gap-closure decisions:
 
 ## 10. Deferred/open questions
 
-Gesture props, momentum handoff, physics profiles, anchoring and Scroll pinch zoom (sections 5.3,
-5.4, 4, 3 and 6, issue #1861) are implemented; the items below stay open.
+Gesture props, momentum handoff, physics profiles, anchoring and Scroll pinch/double-tap zoom
+(sections 5.3, 5.4, 4, 3 and 6, issue #1861) are implemented; the items below stay open.
 
 - Scrollbar timing and overlay-vs-gutter are decided once for every platform (hold 800 ms, fade 150 ms, overlay; [`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7.4); the thumb, its hold timer and its style properties are implemented (#1274, #1404, #1405).
 - Pull-to-refresh/custom overscroll effects (library, not core).

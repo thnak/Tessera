@@ -107,6 +107,7 @@ InputPumpStats InputPump::pump(Node& root, runtime::RuntimeLoop& loop) {
             dispatch_gesture_scene(root);
             apply_gesture_pan(root);
             apply_gesture_pinch(root);
+            apply_gesture_double_tap(root);
             apply_context_menu_long_press(root);
             deliver_gestures();
         }

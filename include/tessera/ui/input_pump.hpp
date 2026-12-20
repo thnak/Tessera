@@ -83,6 +83,15 @@ struct InputPumpStats {
 // without reverting the scale. A scene `onPinch` handler's `preventDefault` suppresses the default
 // zoom for that event, and `touch-action` without `pinch-zoom` gates both delivery and the default.
 //
+// Built-in double-tap zoom (issue #1861): a touch/pen `DoubleTap` claim whose target resolves to a
+// zoomable scroll container toggles between the neutral scale and the double-tap step, keeping the
+// tap point under the finger. The transition is a deterministic fixed-time animation stepped from
+// the frame loop; under reduced motion it applies immediately. A double tap cancels a fling on the
+// target's ancestor chain (and a pending smooth move on the target) so the zoom never fights
+// momentum, and it is a no-op when the container is not zoomable or the clamped target is already
+// the current scale. A scene `onDoubleTap` handler's `preventDefault` and `touch-action` without
+// `pinch-zoom` suppress the default, like pinch.
+//
 // `touch-action` (stylesheet-v1 section 11): when a drag/swipe starts, the pump intersects the
 // computed mask of the hit node and every ancestor (the spec's effective value). A pan in a
 // direction no node permits scrolls nothing; the gesture and pointer events are unchanged. The
@@ -144,6 +153,16 @@ public:
     }
     [[nodiscard]] const ScrollPhysicsProfile& scroll_physics() const {
         return scroll_physics_;
+    }
+
+    // The reduced-motion preference the double-tap zoom default reads (issue #1861): true applies
+    // the zoom immediately instead of animating. The window driver refreshes it each pump from the
+    // host's media state; a bare pump/test sets it directly.
+    void set_reduced_motion(bool reduced) {
+        reduced_motion_ = reduced;
+    }
+    [[nodiscard]] bool reduced_motion() const {
+        return reduced_motion_;
     }
 
     // A hook that sees every event before the router does (overlay dismissal, issue #302). It
@@ -253,6 +272,11 @@ private:
     void apply_gesture_pinch(Node& root);
     void clear_pinch_slots();
 
+    // Applies the current arena event batch's DoubleTap events to the innermost zoomable scroll
+    // container under the tap (see the class comment). The animation itself lives on the scene
+    // node, so this only starts it; `pump` runs it after the pinch default.
+    void apply_gesture_double_tap(Node& root);
+
     void deliver_gestures();
     // Dispatches the scene LongPress event for one arena Began (see the class comment). Resolves
     // the recognizer's stored target id against `gesture_root_`; a removed subtree or an unhosted
@@ -302,6 +326,8 @@ private:
     // gesture dispatch set prevent_default, suppressing the scroll-pan default for it.
     std::array<bool, GestureArena::kMaxEvents> gesture_blocked_{};
     ScrollPhysicsProfile scroll_physics_ = kDefaultScrollPhysics;
+    // Reduced motion applies the double-tap zoom immediately (issue #1861).
+    bool reduced_motion_ = false;
     LongPressRecognizer long_press_recognizer_;
     TapRecognizer tap_recognizer_;
     SwipeRecognizer swipe_recognizer_;

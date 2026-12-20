@@ -249,6 +249,30 @@ bool NodeScrollApi::set_zoom(float zoom) {
     return true;
 }
 
+ScrollZoomAnimation NodeScrollApi::scroll_zoom_animation() const {
+    return node().peek<NodeZoom>().animation();
+}
+
+bool NodeScrollApi::set_scroll_zoom_animation(const ScrollZoomAnimation& animation) {
+    Node& self = node();
+    const bool was_active = self.peek<NodeZoom>().animation().active();
+    if (!self.write_slot<NodeZoom>([&](NodeZoom& zoom) { return zoom.set_animation(animation); })) {
+        return false;
+    }
+    // Only the transition to an active animation starts a frame walk: every step rewrites the
+    // struct with a new `elapsed`, and re-raising the epoch there would defeat the parked-scroll
+    // fast path one frame later.
+    if (!was_active && animation.active()) {
+        scroll_registry::note(self);
+        g_scroll_activity_epoch.fetch_add(1, std::memory_order_relaxed);
+    }
+    return true;
+}
+
+void NodeScrollApi::clear_scroll_zoom_animation() {
+    (void)set_scroll_zoom_animation(ScrollZoomAnimation{});
+}
+
 void NodeScrollApi::set_scroll_animation_target(float x, float y, float time_constant,
                                                 float budget) {
     Node& self = node();

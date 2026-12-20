@@ -76,6 +76,12 @@ public:
     [[nodiscard]] float zoom() const;
     // Stores a clamped scale; no-op (false) on a container that is not zoomable.
     bool set_zoom(float zoom);
+    // The built-in double-tap zoom animation (scroll_zoom.hpp owns the policy). Storing an active
+    // animation joins the scroll registry and raises the activity epoch, so the frame loop starts
+    // stepping it; a store that leaves the default allocates no zoom slot.
+    [[nodiscard]] ScrollZoomAnimation scroll_zoom_animation() const;
+    bool set_scroll_zoom_animation(const ScrollZoomAnimation& animation);
+    void clear_scroll_zoom_animation();
     // Defaults are the programmatic scroll's constants (scroll.hpp); a wheel move passes its own.
     void set_scroll_animation_target(float x, float y, float time_constant = 0.1f,
                                      float budget = 0.0f);

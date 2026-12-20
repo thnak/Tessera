@@ -15,33 +15,6 @@
 #include <cstddef>
 
 namespace tessera::ui {
-namespace {
-
-// The innermost zoomable ancestor of the press target (the target included). Zoom applies to the
-// container that opted in, which may be above a plain scrollable ancestor; resolving by id on every
-// event means a removed subtree stops the pinch instead of leaving a dangling pointer.
-Node* zoom_target_for_id(Node& root, std::uint64_t target_id) {
-    Node* node = find_node_by_id(root, static_cast<NodeId>(target_id));
-    for (; node != nullptr; node = node->parent()) {
-        if (node->zoomable()) {
-            return node;
-        }
-    }
-    return nullptr;
-}
-
-// The gesture point in `node`'s box space (the space the scroll model uses). World transforms
-// already include every ancestor scroll and zoom.
-bool local_point(Node& node, float world_x, float world_y, float& local_x, float& local_y) {
-    rhi::Mat3 inverse;
-    if (!node.world_transform().try_inverse(inverse)) {
-        return false;
-    }
-    inverse.transform_point(world_x, world_y, local_x, local_y);
-    return std::isfinite(local_x) && std::isfinite(local_y);
-}
-
-} // namespace
 
 void InputPump::clear_pinch_slots() {
     for (PinchSlot& slot : pinch_slots_) {
@@ -85,7 +58,7 @@ void InputPump::apply_gesture_pinch(Node& root) {
             slot->target_id = event.target_id;
             slot->base_scale =
                 std::isfinite(event.scale) && event.scale > 0.0f ? event.scale : 1.0f;
-            Node* const container = zoom_target_for_id(root, event.target_id);
+            Node* const container = detail::zoom_target_for_id(root, event.target_id);
             slot->start_zoom = container != nullptr ? container->zoom() : 1.0f;
             slot->active = container != nullptr && allowed && !blocked;
             break;
@@ -98,7 +71,7 @@ void InputPump::apply_gesture_pinch(Node& root) {
                 slot->active = false;
                 break;
             }
-            Node* const container = zoom_target_for_id(root, slot->target_id);
+            Node* const container = detail::zoom_target_for_id(root, slot->target_id);
             if (container == nullptr) {
                 slot->active = false; // the pressed subtree was removed
                 break;
@@ -108,7 +81,7 @@ void InputPump::apply_gesture_pinch(Node& root) {
             }
             float focus_x = 0.0f;
             float focus_y = 0.0f;
-            if (!local_point(*container, event.x, event.y, focus_x, focus_y)) {
+            if (!detail::local_point(*container, event.x, event.y, focus_x, focus_y)) {
                 break;
             }
             const float target = slot->start_zoom * (event.scale / slot->base_scale);

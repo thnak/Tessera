@@ -14,6 +14,7 @@
 #include "tessera/ui/scene/scroll.hpp"
 #include "tessera/ui/scene/scroll_motion.hpp"
 #include "tessera/ui/scene/scroll_registry.hpp"
+#include "tessera/ui/scene/scroll_zoom.hpp"
 #include "tessera/ui/scene/scrollbar.hpp"
 
 #include <algorithm>
@@ -70,7 +71,8 @@ void AppHost::Impl::step_scroll(double dt) {
     ui::scroll_registry::collect_under(root, scroll_nodes);
     const std::size_t moving =
         ui::advance_scroll_animations(scroll_nodes, step, reduced_motion) +
-        ui::advance_scroll_motions(scroll_nodes, step, reduced_motion, &scroll_physics);
+        ui::advance_scroll_motions(scroll_nodes, step, reduced_motion, &scroll_physics) +
+        ui::advance_scroll_zoom_animations(scroll_nodes, step, reduced_motion);
     const ui::ScrollbarActivity bars =
         ui::advance_scrollbars_activity(scroll_nodes, step, reduced_motion);
     scroll_active = moving > 0 || bars.active() > 0;

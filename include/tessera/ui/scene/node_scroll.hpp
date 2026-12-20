@@ -24,10 +24,34 @@
 // them from state this type would have to carry.
 namespace tessera::ui {
 
+// One in-flight double-tap zoom animation (docs/specs/scroll-and-gestures-v1.md section 5.4,
+// issue #1861). The content point under the tap is stored when the animation starts, so every step
+// derives its offset from that same point instead of re-anchoring from the previous frame: a
+// sequence of zoom levels produces exactly the offsets a single `scroll_zoom_about` would at the
+// end, with no drift from repeated clamping at an edge. `duration` 0 (or `elapsed >= duration`)
+// means nothing is animating.
+struct ScrollZoomAnimation {
+    float from_zoom = 1.0f;
+    float to_zoom = 1.0f;
+    float focus_x = 0.0f;
+    float focus_y = 0.0f;
+    float content_x = 0.0f;
+    float content_y = 0.0f;
+    float elapsed = 0.0f;
+    float duration = 0.0f;
+
+    [[nodiscard]] bool active() const noexcept {
+        return duration > 0.0f && elapsed < duration;
+    }
+    [[nodiscard]] friend bool operator==(const ScrollZoomAnimation&,
+                                         const ScrollZoomAnimation&) = default;
+};
+
 // Built-in pinch zoom state of one `Scroll` container (docs/specs/scroll-and-gestures-v1.md
 // section 5.4, issue #1861). The slot is allocated only for a container that opts in with
 // `zoomable`, so every other node answers from the shared default (scale 1, not zoomable) and pays
-// no cache line. `NodeScroll` keeps the clamped offset; the scale and its limits live here.
+// no cache line. `NodeScroll` keeps the clamped offset; the scale, its limits and the double-tap
+// animation live here.
 //
 // Allowed scale range. The absolute floor keeps the content transform invertible (hit testing and
 // focal-point maths divide by the scale); the ceiling is a sanity bound, not a usability limit.
@@ -52,13 +76,37 @@ public:
         return max_zoom_;
     }
 
+    // The double-tap animation in flight, or an inactive default. A store that would leave the
+    // default answers false without allocating the slot.
+    [[nodiscard]] const ScrollZoomAnimation& animation() const noexcept {
+        return animation_;
+    }
+    bool set_animation(const ScrollZoomAnimation& animation) noexcept {
+        // This is a public store (NodeScrollApi), so a non-finite value falls back to the inactive
+        // default instead of poisoning every subsequent step.
+        const bool finite =
+            std::isfinite(animation.from_zoom) && std::isfinite(animation.to_zoom) &&
+            std::isfinite(animation.focus_x) && std::isfinite(animation.focus_y) &&
+            std::isfinite(animation.content_x) && std::isfinite(animation.content_y) &&
+            std::isfinite(animation.elapsed) && std::isfinite(animation.duration);
+        const ScrollZoomAnimation next = finite ? animation : ScrollZoomAnimation{};
+        if (next == animation_) {
+            return false;
+        }
+        animation_ = next;
+        return true;
+    }
+
     // Enables or disables the built-in zoom. Disabling resets the stored scale to 1 because a
-    // non-zoomable container never paints or hit-tests a scaled content transform.
+    // non-zoomable container never paints or hit-tests a scaled content transform, and drops any
+    // double-tap animation so a re-enable starts from rest.
     bool set_zoomable(bool on) noexcept {
-        const bool changed = enabled_ != on || (!on && zoom_ != 1.0f);
+        const bool changed =
+            enabled_ != on || (!on && zoom_ != 1.0f) || (!on && animation_.active());
         enabled_ = on;
         if (!on) {
             zoom_ = 1.0f;
+            animation_ = ScrollZoomAnimation{};
         }
         return changed;
     }
@@ -103,6 +151,7 @@ private:
     float zoom_ = 1.0f;
     float min_zoom_ = kScrollZoomDefaultMin;
     float max_zoom_ = kScrollZoomDefaultMax;
+    ScrollZoomAnimation animation_;
     bool enabled_ = false;
 };
 
