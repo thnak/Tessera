@@ -29,6 +29,11 @@ template<typename F> void visit_expr(const Expr& expr, const F& visit) {
     if (expr.spread_base) {
         visit_expr(*expr.spread_base, visit);
     }
+    for (const ExprPtr& part : expr.spread_parts) {
+        if (part) {
+            visit_expr(*part, visit);
+        }
+    }
     for (const ExprPtr& key : expr.computed_keys) {
         if (key) {
             visit_expr(*key, visit);

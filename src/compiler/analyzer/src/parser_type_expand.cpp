@@ -173,6 +173,9 @@ private:
             walk_expr(property.value.get());
         }
         walk_expr(expr->spread_base.get());
+        for (ExprPtr& part : expr->spread_parts) {
+            walk_expr(part.get());
+        }
         for (ExprPtr& key : expr->computed_keys) {
             walk_expr(key.get());
         }

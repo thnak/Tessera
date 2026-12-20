@@ -69,6 +69,11 @@ void check_expr(const Expr& expr, const std::unordered_set<std::string>& declare
     if (expr.spread_base) {
         check_expr(*expr.spread_base, declared, mode, sink, found_cast);
     }
+    for (const jsx::ExprPtr& part : expr.spread_parts) {
+        if (part) {
+            check_expr(*part, declared, mode, sink, found_cast);
+        }
+    }
     for (const jsx::ExprPtr& key : expr.computed_keys) {
         if (key) {
             check_expr(*key, declared, mode, sink, found_cast);

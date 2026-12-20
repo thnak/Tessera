@@ -51,6 +51,12 @@ ExprPtr clone_expr(const Expr& expr) {
     // dropping them rewrites the value silently, so a spread base the clone loses becomes a plain
     // literal and a computed key becomes a literal key.
     copy->spread_base = expr.spread_base ? clone_expr(*expr.spread_base) : nullptr;
+    copy->spread_base_position = expr.spread_base_position;
+    copy->spread_parts.reserve(expr.spread_parts.size());
+    for (const ExprPtr& part : expr.spread_parts) {
+        copy->spread_parts.push_back(part ? clone_expr(*part) : nullptr);
+    }
+    copy->spread_positions = expr.spread_positions;
     copy->computed_keys.reserve(expr.computed_keys.size());
     for (const ExprPtr& key : expr.computed_keys) {
         copy->computed_keys.push_back(key ? clone_expr(*key) : nullptr);

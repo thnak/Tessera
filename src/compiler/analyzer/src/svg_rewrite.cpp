@@ -79,6 +79,11 @@ public:
         if (value.spread_base) {
             expr(*value.spread_base);
         }
+        for (ExprPtr& part : value.spread_parts) {
+            if (part) {
+                expr(*part);
+            }
+        }
         for (ExprPtr& key : value.computed_keys) {
             if (key) {
                 expr(*key);

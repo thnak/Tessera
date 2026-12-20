@@ -28,6 +28,11 @@ template<typename Visitor> void walk_expr(Expr& expr, Visitor& visit) {
     if (expr.spread_base) {
         walk_expr(*expr.spread_base, visit);
     }
+    for (ExprPtr& part : expr.spread_parts) {
+        if (part) {
+            walk_expr(*part, visit);
+        }
+    }
     if (expr.jsx) {
         walk_jsx(*expr.jsx, visit);
     }

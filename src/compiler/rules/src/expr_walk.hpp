@@ -49,6 +49,11 @@ template<typename F> void for_each_child(const jsx::Expr& expr, F& visit) {
     if (expr.spread_base) {
         visit(*expr.spread_base);
     }
+    for (const auto& part : expr.spread_parts) {
+        if (part) {
+            visit(*part);
+        }
+    }
     if (expr.jsx) {
         for_each_jsx_expr(*expr.jsx, visit);
     }

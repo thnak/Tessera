@@ -63,6 +63,11 @@ template<typename F> void each_child_expr(const Expr& expr, F&& fn) {
     if (expr.spread_base) {
         fn(*expr.spread_base);
     }
+    for (const auto& part : expr.spread_parts) {
+        if (part) {
+            fn(*part);
+        }
+    }
     if (expr.jsx) {
         const auto each_jsx = [&](const auto& self, const jsx::JsxNode& node) -> void {
             for (const jsx::JsxAttribute& attribute : node.attributes) {

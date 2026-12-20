@@ -271,6 +271,29 @@ void test_object_literals_and_json() {
                  "object literals, JSON and destructuring");
 }
 
+void test_multiple_object_spreads() {
+    constexpr std::string_view source = R"tsx(export function A() {
+  const base = { a: 1, b: 2 };
+  const extra = { b: 9, c: 3, d: 4 };
+  const merged = { ...base, x: 0, ...extra, a: 7 };
+  const fromNull = { ...null, k: 1 };
+  const json = JSON.parse("{\"m\":1,\"n\":2}");
+  const mixed = { ...json, ...extra };
+  return (
+    <View>
+      <Text>{JSON.stringify(merged)}</Text>
+      <Text>{JSON.stringify(fromNull)}</Text>
+      <Text>{JSON.stringify(mixed)}</Text>
+      <Text>{Object.keys(merged).join("|")}</Text>
+    </View>
+  );
+})tsx";
+    expect_scene(source,
+                 {"{\"a\":7,\"b\":9,\"x\":0,\"c\":3,\"d\":4}", "{\"k\":1}",
+                  "{\"m\":1,\"n\":2,\"b\":9,\"c\":3,\"d\":4}", "a|b|x|c|d"},
+                 "multiple and interior object spreads");
+}
+
 void test_date_and_intl() {
     constexpr std::string_view source = R"tsx(export function A() {
   const epoch = new Date(0);
@@ -382,6 +405,18 @@ void test_compiled_tier_keeps_its_rejections() {
         jsx::Tier::Compiled);
     check(date.error.starts_with("TESSERA_JSX_SUBSET_CLASS"),
           "compiled tier still rejects `new Date` with the class code");
+    const SceneOutcome interior = evaluate_scene(
+        R"tsx(export function A() { const b = { a: 1 }; const c = { x: 1, ...b };
+          return <Text>{"x"}</Text>; })tsx",
+        jsx::Tier::Compiled);
+    check(interior.error.starts_with("TESSERA_JSX_SUBSET_LITERAL"),
+          "compiled tier still rejects an interior object spread");
+    const SceneOutcome repeated = evaluate_scene(
+        R"tsx(export function A() { const a = { a: 1 }; const b = { b: 2 };
+          const c = { ...a, ...b }; return <Text>{"x"}</Text>; })tsx",
+        jsx::Tier::Compiled);
+    check(repeated.error.starts_with("TESSERA_JSX_SUBSET_LITERAL"),
+          "compiled tier still rejects repeated object spreads");
 }
 
 } // namespace
@@ -390,6 +425,7 @@ int main() {
     test_array_and_string_methods();
     test_math_and_callbacks();
     test_object_literals_and_json();
+    test_multiple_object_spreads();
     test_date_and_intl();
     test_template_literals();
     test_destructured_parameters();

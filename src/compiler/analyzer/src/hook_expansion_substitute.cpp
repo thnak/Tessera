@@ -49,6 +49,9 @@ void substitute_children(Expr& expr, const Substitutions& subs,
     // in a written member. Computed keys are children for the same reason: a key naming a hook
     // parameter renames and re-checks with the rest of the literal.
     substitute(expr.spread_base, subs, whole_value_uses);
+    for (ExprPtr& part : expr.spread_parts) {
+        substitute(part, subs, whole_value_uses);
+    }
     for (ExprPtr& key : expr.computed_keys) {
         substitute(key, subs, whole_value_uses);
     }
@@ -120,6 +123,11 @@ void rename_children(Expr& expr, const std::map<std::string, std::string>& names
     // behind would keep a use-site name the rename was meant to replace.
     if (expr.spread_base) {
         rename(*expr.spread_base, names);
+    }
+    for (ExprPtr& part : expr.spread_parts) {
+        if (part) {
+            rename(*part, names);
+        }
     }
     for (ExprPtr& key : expr.computed_keys) {
         if (key) {
@@ -196,6 +204,11 @@ void collect_from(const Expr& expr, std::vector<const Expr*>& out) {
     }
     if (expr.spread_base) {
         collect_from(*expr.spread_base, out);
+    }
+    for (const ExprPtr& part : expr.spread_parts) {
+        if (part) {
+            collect_from(*part, out);
+        }
     }
     for (const ExprPtr& key : expr.computed_keys) {
         if (key) {

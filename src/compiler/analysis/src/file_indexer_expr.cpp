@@ -69,6 +69,9 @@ void FileIndexer::walk(const jsx::Expr* expr) {
     }
     case ExprKind::Object:
         walk(expr->spread_base.get());
+        for (const auto& part : expr->spread_parts) {
+            walk(part.get());
+        }
         for (const auto& property : expr->properties) {
             walk(property.value.get());
         }

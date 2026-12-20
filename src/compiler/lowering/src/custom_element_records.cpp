@@ -90,6 +90,11 @@ void walk_expr(const jsx::Expr& expr, std::span<const CustomElementSpec> specs,
     if (expr.spread_base) {
         walk_expr(*expr.spread_base, specs, used, uses_element_event);
     }
+    for (const jsx::ExprPtr& part : expr.spread_parts) {
+        if (part) {
+            walk_expr(*part, specs, used, uses_element_event);
+        }
+    }
     for (const jsx::ExprPtr& key : expr.computed_keys) {
         if (key) {
             walk_expr(*key, specs, used, uses_element_event);

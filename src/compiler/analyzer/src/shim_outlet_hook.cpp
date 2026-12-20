@@ -38,6 +38,11 @@ void replace_in_expr(Expr& expr, const std::string& name) {
     if (expr.spread_base) {
         replace_in_expr(*expr.spread_base, name);
     }
+    for (ExprPtr& part : expr.spread_parts) {
+        if (part) {
+            replace_in_expr(*part, name);
+        }
+    }
     if (expr.jsx) {
         replace_in_jsx(*expr.jsx, name);
     }

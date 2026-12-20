@@ -47,7 +47,15 @@ bool survey(const Expr& expr, std::size_t& nodes, std::set<std::string>& arrow_p
             return false;
         }
     }
-    return expr.spread_base == nullptr || survey(*expr.spread_base, nodes, arrow_params);
+    if (expr.spread_base && !survey(*expr.spread_base, nodes, arrow_params)) {
+        return false;
+    }
+    for (const ExprPtr& part : expr.spread_parts) {
+        if (part && !survey(*part, nodes, arrow_params)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 // Replaces every read of `name` under `slot` with a copy of `initializer`. The copy keeps the span
@@ -76,6 +84,9 @@ void inline_local(ExprPtr& slot, const std::string& name, const Expr& initialize
         inline_local(property.value, name, initializer);
     }
     inline_local(slot->spread_base, name, initializer);
+    for (ExprPtr& part : slot->spread_parts) {
+        inline_local(part, name, initializer);
+    }
     for (ExprPtr& key : slot->computed_keys) {
         inline_local(key, name, initializer);
     }
@@ -96,6 +107,11 @@ std::uint32_t refresh_height(Expr& expr) {
     }
     if (expr.spread_base) {
         tallest = std::max(tallest, refresh_height(*expr.spread_base));
+    }
+    for (ExprPtr& part : expr.spread_parts) {
+        if (part) {
+            tallest = std::max(tallest, refresh_height(*part));
+        }
     }
     for (ExprPtr& key : expr.computed_keys) {
         if (key) {

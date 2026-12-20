@@ -91,21 +91,32 @@ ExprPtr Parser::parse_object() {
     std::vector<ExprPtr> computed_keys;
     bool any_computed = false;
     ExprPtr spread_base;
+    std::size_t spread_base_position = 0;
+    std::vector<ExprPtr> spread_parts;
+    std::vector<std::size_t> spread_positions;
     while (!fatal_ && !at_punct("}")) {
         // ADR-066 item 3: `{ ...record, field: value }` updates a record value with known fields
-        // (ADR-051). The base must be the first entry and appear once, so the written members are
-        // unambiguous; anything else keeps the old rejection.
+        // (ADR-051). In the compiled tier the base must be the first entry and appear once, so
+        // the written members are unambiguous. The interpreted tier (ADR-140 section 3.3, #1798)
+        // accepts any number of spreads at any position; each is merged at its source position.
         if (at_punct("...")) {
-            if (spread_base || !properties.empty()) {
+            if (tier_ != Tier::Interpreted && (spread_base || !properties.empty())) {
                 fail("TESSERA_JSX_SUBSET_LITERAL",
                      "a record spread must be the first entry of the object literal", cur_.span,
                      "write `{ ...state, field: value }`");
                 return nullptr;
             }
             advance(LexMode::Code);
-            spread_base = parse_expr();
-            if (!spread_base) {
+            ExprPtr part = parse_expr();
+            if (!part) {
                 return nullptr;
+            }
+            if (!spread_base) {
+                spread_base = std::move(part);
+                spread_base_position = properties.size();
+            } else {
+                spread_parts.push_back(std::move(part));
+                spread_positions.push_back(properties.size());
             }
             if (!at_punct(",") && !at_punct("}")) {
                 fail_unexpected("`,` or `}`");
@@ -171,6 +182,9 @@ ExprPtr Parser::parse_object() {
     ExprPtr expr = make_expr(ExprKind::Object, begin);
     expr->properties = std::move(properties);
     expr->spread_base = std::move(spread_base);
+    expr->spread_base_position = spread_base_position;
+    expr->spread_parts = std::move(spread_parts);
+    expr->spread_positions = std::move(spread_positions);
     if (any_computed) {
         expr->computed_keys = std::move(computed_keys);
     }

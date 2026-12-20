@@ -208,6 +208,14 @@ void dump_expr(std::string& out, const Expr& expr) {
             dump_expr(out, *expr.spread_base);
             out.push_back(')');
         }
+        // ADR-140 section 3.3 (#1798): later spreads of an interpreted-tier object literal.
+        for (const ExprPtr& part : expr.spread_parts) {
+            if (part) {
+                out += " (spread ";
+                dump_expr(out, *part);
+                out.push_back(')');
+            }
+        }
         for (const auto& property : expr.properties) {
             out += " (";
             if (property.key_is_string) {

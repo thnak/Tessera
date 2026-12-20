@@ -46,6 +46,11 @@ void rename(Expr& expr, const Renames& renames) {
     if (expr.spread_base) {
         rename(*expr.spread_base, renames);
     }
+    for (ExprPtr& part : expr.spread_parts) {
+        if (part) {
+            rename(*part, renames);
+        }
+    }
     if (expr.jsx) {
         rename(*expr.jsx, renames);
     }

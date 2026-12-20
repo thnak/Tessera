@@ -216,6 +216,21 @@ bool Parser::finish_node(Expr& expr) {
     for (const auto& property : expr.properties) {
         tallest = std::max(tallest, property.value->height);
     }
+    // ADR-140 section 3.3 (#1798): spreads and computed keys are children too, so a chain of them
+    // must count toward the depth bound like any other operand.
+    if (expr.spread_base) {
+        tallest = std::max(tallest, expr.spread_base->height);
+    }
+    for (const auto& part : expr.spread_parts) {
+        if (part) {
+            tallest = std::max(tallest, part->height);
+        }
+    }
+    for (const auto& key : expr.computed_keys) {
+        if (key) {
+            tallest = std::max(tallest, key->height);
+        }
+    }
     if (expr.jsx) {
         tallest = std::max(tallest, expr.jsx->height);
     }

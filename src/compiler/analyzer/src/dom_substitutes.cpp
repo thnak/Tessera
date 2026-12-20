@@ -218,6 +218,11 @@ private:
         if (e.spread_base) {
             expr(*e.spread_base);
         }
+        for (const ExprPtr& part : e.spread_parts) {
+            if (part) {
+                expr(*part);
+            }
+        }
         if (e.jsx) {
             jsx(*e.jsx);
         }

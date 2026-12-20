@@ -57,6 +57,14 @@ bool is_map_object(const jsx::Expr& object) {
 }
 
 ir::ExprPtr lower_map_object(LoweringState& state, const jsx::Expr& object) {
+    // A map literal carries one leading spread base (or none); an interior or repeated spread has
+    // no map form (ADR-140 section 3.3, #1798), so report it rather than dropping the later
+    // sources.
+    if (object.spread_base && (object.spread_base_position != 0 || !object.spread_parts.empty())) {
+        fail(state, "TESSERA_IR_UNSUPPORTED", "a map literal takes exactly one leading spread",
+             object.span);
+        return nullptr;
+    }
     ir::ExprPtr chain;
     if (object.spread_base) {
         chain = lower_expr(state, *object.spread_base);

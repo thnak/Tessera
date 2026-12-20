@@ -238,6 +238,15 @@ ir::ExprPtr lower_record_update(RecordLoweringState& state, const jsx::Expr& obj
     if (!object.spread_base) {
         return nullptr;
     }
+    // A record update carries one base reference; an interior or repeated spread has no record
+    // form (ADR-140 section 3.3, #1798), so report it instead of dropping the later sources.
+    if (object.spread_base_position != 0 || !object.spread_parts.empty()) {
+        fail_record(state, kRecordValue,
+                    "a record update of type `" + record.name +
+                        "` takes exactly one leading spread",
+                    object.span);
+        return nullptr;
+    }
     const jsx::Expr& base = *object.spread_base;
     // The base is a reference chain (`state`, `props.form`), which is what the IR carries. Anything
     // else would need a temporary, which the record form does not have.

@@ -155,6 +155,16 @@ struct Expr {
     // ADR-066 item 3: `{ ...record, field: value }`. The spread base is the record the written
     // members update; `properties` holds the written members. Null for an ordinary object literal.
     ExprPtr spread_base;
+    // ADR-140 section 3.3 (#1798): an interpreted-tier object literal may spread more than once,
+    // and a spread may stand anywhere among the properties. `spread_base` is still the first
+    // spread (so every compiled-tier "has a spread" check keeps seeing one); `spread_base_position`
+    // is the number of written properties before it. `spread_parts` holds the later spreads and
+    // `spread_positions` their (parallel) property positions; a position equal to
+    // `properties.size()` means after the last property. The compiled tier parses none of this:
+    // its one spread must stay the first entry.
+    std::size_t spread_base_position = 0;
+    std::vector<ExprPtr> spread_parts;
+    std::vector<std::size_t> spread_positions;
     // ADR-111 item 4: `[expr]: value` keys of an object literal. Empty when no key is computed;
     // otherwise parallel to `properties`, a null entry meaning a literal key. A separate list keeps
     // `ObjectProperty` a three-field aggregate that other passes build by value.

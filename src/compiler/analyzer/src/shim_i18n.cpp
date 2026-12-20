@@ -267,6 +267,11 @@ private:
         if (expr.spread_base) {
             rewrite_expr(*expr.spread_base, in_arrow);
         }
+        for (ExprPtr& part : expr.spread_parts) {
+            if (part) {
+                rewrite_expr(*part, in_arrow);
+            }
+        }
         if (expr.jsx) {
             rewrite_jsx(*expr.jsx);
         }
