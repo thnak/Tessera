@@ -435,7 +435,12 @@ lose the surface.
   order, and the cleared-hook byte-for-byte return to the plain configuration) and
   `app_window_frame_layers` (lavapipe: a red underlay clear and a white overlay quad around the UI
   prove the underlay -> UI -> overlay readback order, a non-requesting hook presents nothing, and
-  unregistering plus a full repaint restores the plain frame byte-for-byte, validation-clean).
+  unregistering plus a full repaint restores the plain frame byte-for-byte, validation-clean). The
+  hands-on sample is [`samples/frame_layers`](../../../samples/frame_layers/README.md): an animated
+  underlay clear with a moving band under an opaque card and a translucent panel, plus an overlay
+  marker, and its `frame_layers_golden` pins the composited lavapipe frame at
+  `tests/golden/gpu/frame_layers.png` and asserts the underlay shows through the translucent panel
+  but not under the opaque card. The real-GPU Direct3D 12 acceptance is the Windows lane's.
 - **OS compositor (landing 5):** deterministic layer-seam tests with a fake platform (z-order,
   layer lifecycle, visibility, idle zero presents, device-loss recovery) — `compositor_layer` pins
   the seam and the fake, `window_layer_registry` pins the window's lifetime/present/idle/recovery

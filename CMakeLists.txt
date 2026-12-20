@@ -627,6 +627,9 @@ if (TESSERA_BUILD_VULKAN)
         # Vulkan surface path, so it is gated like the PoCs.
         if (NOT CMAKE_CROSSCOMPILING)
             add_subdirectory(samples/click-demo)
+            # The underlay/overlay hook sample (ADR-146 landing 4, issue #1850): a window app, so it
+            # needs the presentation surface path like click-demo.
+            add_subdirectory(samples/frame_layers)
             if (TESSERA_BUILD_GALLERY)
                 add_subdirectory(samples/gallery)
             endif()

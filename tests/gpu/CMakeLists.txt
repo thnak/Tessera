@@ -1990,6 +1990,27 @@ if (TARGET tessera_app_window)
     set_tests_properties(app_window_frame_layers PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped")
 
+    # The frame-layers sample's lavapipe golden (ADR-146 landing 4, issue #1850): the animated
+    # underlay, the opaque/translucent UI and the overlay marker composited in order. The sample
+    # renders it through a hidden WindowHost and compares with tests/golden/gpu/frame_layers.png
+    # under the repository's 1 LSB + 0.1% budget. Registered only when the sample is built (it is
+    # gated by TESSERA_BUILD_POC + Vulkan); a host without a presentation surface or lavapipe prints
+    # a skip line and exits 0.
+    if (TARGET frame_layers)
+        add_test(NAME frame_layers_golden COMMAND frame_layers --golden)
+        set_tests_properties(frame_layers_golden PROPERTIES
+            SKIP_REGULAR_EXPRESSION "skipped")
+        if (UNIX)
+            find_file(TESSERA_FRAME_LAYERS_LAVAPIPE_ICD
+                NAMES lvp_icd.x86_64.json lvp_icd.json
+                PATHS /usr/share/vulkan/icd.d /etc/vulkan/icd.d)
+            if (TESSERA_FRAME_LAYERS_LAVAPIPE_ICD)
+                set_tests_properties(frame_layers_golden PROPERTIES
+                    ENVIRONMENT "VK_ICD_FILENAMES=${TESSERA_FRAME_LAYERS_LAVAPIPE_ICD}")
+            endif()
+        endif()
+    endif()
+
     # ADR-083 measurement gate on the window path (follow-up 8): GPU and CPU frame time per scene and
     # frameTarget mode. A tool, not a test.
     add_executable(app_window_frame_target_measure
