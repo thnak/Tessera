@@ -449,4 +449,12 @@ std::expected<void, FrameGraphError> CompiledFrameGraph::compile(const FrameGrap
     return {};
 }
 
+void CompiledFrameGraph::rebind_pass_users(const FrameGraph& graph) noexcept {
+    for (CompiledPass& pass : passes_) {
+        if (pass.source.index < graph.pass_count()) {
+            pass.user = graph.pass(pass.source).user;
+        }
+    }
+}
+
 } // namespace tessera::rendering::frame_graph

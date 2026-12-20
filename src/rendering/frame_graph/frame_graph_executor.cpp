@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/diagnostics/trace.hpp"
 #include "tessera/rendering/frame_graph/frame_graph_executor.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <stdexcept>
 
@@ -86,7 +88,8 @@ bool fill_transition(rhi::ResourceStateTransition& out, const FrameGraphResource
 
 bool record_frame_graph(const CompiledFrameGraph& plan, rhi::CommandList& commands,
                         std::span<const FrameGraphResourceBinding> bindings,
-                        std::span<rhi::ResourceStateTransition> scratch) {
+                        std::span<rhi::ResourceStateTransition> scratch,
+                        const FrameGraphRecordDiagnostics* diagnostics) {
     if (!plan.valid() || bindings.size() < plan.resource_count()) {
         return false;
     }
@@ -125,6 +128,11 @@ bool record_frame_graph(const CompiledFrameGraph& plan, rhi::CommandList& comman
         return false;
     }
 
+    FrameGraphExecutionStats* stats = diagnostics != nullptr ? diagnostics->stats : nullptr;
+    if (stats != nullptr) {
+        *stats = FrameGraphExecutionStats{};
+        stats->executed_passes = static_cast<std::uint32_t>(plan.passes().size());
+    }
     for (std::size_t index = 0; index < plan.passes().size(); ++index) {
         const CompiledPass& pass = plan.passes()[index];
         const std::span<const ResourceTransition> transitions = plan.transitions(pass);
@@ -134,6 +142,10 @@ bool record_frame_graph(const CompiledFrameGraph& plan, rhi::CommandList& comman
                                       transitions[i]);
             }
             commands.transition_resources({scratch.data(), transitions.size()});
+            if (stats != nullptr) {
+                ++stats->transition_batches;
+                stats->transitions += static_cast<std::uint32_t>(transitions.size());
+            }
         }
         FrameGraphPassContext context{};
         context.commands = &commands;
@@ -155,7 +167,31 @@ bool record_frame_graph(const CompiledFrameGraph& plan, rhi::CommandList& comman
                 commands.begin_render_pass(*bindings[group.attachment.index].target, render_desc);
             }
         }
+        if (diagnostics != nullptr) {
+            if (diagnostics->trace != nullptr) {
+                // One marker per pass, emitted before its commands, so the trace order is the
+                // compiled pass order. An inactive or absent recorder costs one inline branch.
+                diagnostics->trace->instant(pass.name, tessera::diagnostics::TraceCategory::Rhi,
+                                            diagnostics->frame);
+            }
+            commands.write_gpu_pass_timestamp(static_cast<std::uint32_t>(index), true);
+        }
+        FrameGraphPassTiming* timing = nullptr;
+        if (diagnostics != nullptr && index < diagnostics->pass_timings.size()) {
+            timing = &diagnostics->pass_timings[index];
+            timing->name = pass.name;
+        }
+        const auto pass_start = timing != nullptr ? std::chrono::steady_clock::now()
+                                                  : std::chrono::steady_clock::time_point{};
         pass.record(pass.user, context);
+        if (timing != nullptr) {
+            const std::chrono::duration<double, std::milli> elapsed =
+                std::chrono::steady_clock::now() - pass_start;
+            timing->cpu_ms = elapsed.count();
+        }
+        if (diagnostics != nullptr) {
+            commands.write_gpu_pass_timestamp(static_cast<std::uint32_t>(index), false);
+        }
         if (grouped && context.render_pass_last) {
             commands.end_render_pass();
         }
@@ -166,6 +202,10 @@ bool record_frame_graph(const CompiledFrameGraph& plan, rhi::CommandList& comman
             (void)fill_transition(scratch[i], bindings[terminal[i].resource.index], terminal[i]);
         }
         commands.transition_resources({scratch.data(), terminal.size()});
+        if (stats != nullptr) {
+            ++stats->transition_batches;
+            stats->transitions += static_cast<std::uint32_t>(terminal.size());
+        }
     }
     return true;
 }

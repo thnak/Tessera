@@ -164,7 +164,12 @@ inline constexpr std::uint32_t kRhiVersionMajor = 1;
 // geometry stop depending on the descriptor surface (build-time analysis, header reach).
 // 1.33 (2026-12-20): additive `Backend::D3D11`, the reduced-feature Direct3D 11 backend for old
 // Windows devices (ADR-150). Appended so no existing value changes; no interface member changes.
-inline constexpr std::uint32_t kRhiVersionMinor = 33;
+// 1.34 (2026-12-20): additive per-pass GPU timestamp pairs (ADR-146 landing 6, issue #1854):
+// `CommandList::begin_gpu_pass_timestamps`, `write_gpu_pass_timestamp` and `gpu_pass_time_ms`, all
+// defaulted to false/no-op on the base interface. A backend that does not implement them keeps
+// its CPU timings and reports an unavailable sample; Vulkan implements the seam for lavapipe and
+// hardware, the null backend records nothing. No existing declaration changes.
+inline constexpr std::uint32_t kRhiVersionMinor = 34;
 inline constexpr std::uint32_t kRhiVersion = (kRhiVersionMajor << 16) | kRhiVersionMinor;
 
 } // namespace tessera::rendering::rhi

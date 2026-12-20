@@ -36,7 +36,7 @@ fg::ResourceDesc imported_resource(fg::ResourceKind kind, rhi::Extent2D extent,
 
 WindowFrameGraph::WindowFrameGraph()
     : graph_(kFrameGraphLimits),
-      plan_(kFrameGraphLimits) {
+      cache_(kFrameGraphLimits) {
     // record_frame_graph() requires the scratch span to already hold the frame's transitions (it
     // sizes one batch by the compiled plan and never grows it), so the buffer is sized, not just
     // reserved: an empty vector would reject every frame whose plan has a transition.
@@ -48,19 +48,97 @@ void WindowFrameGraph::begin() {
 }
 
 bool WindowFrameGraph::compile(const fg::CompileDesc& desc) {
-    return plan_.compile(graph_, desc).has_value();
+    const auto compiled = cache_.get(graph_, desc);
+    if (!compiled || !(*compiled)->valid()) {
+        return false;
+    }
+    // The configuration bits the planner set carry the hook presence (bits 32/64), so the
+    // counters do not need a second source of truth.
+    const bool underlay = (desc.key.configuration & 32U) != 0;
+    const bool overlay = (desc.key.configuration & 64U) != 0;
+    diagnostics_.record_plan(cache_.last_hit(), **compiled, desc.key.configuration, underlay,
+                             overlay);
+    return true;
 }
 
-bool WindowFrameGraph::record(rhi::CommandList& commands, const FrameGraphFrameState& state) {
+bool WindowFrameGraph::record(rhi::CommandList& commands, FrameGraphFrameState& state,
+                              tessera::diagnostics::TraceRecorder* trace, std::uint64_t frame) {
+    const std::size_t slot = state.slot < kFramesInFlight ? state.slot : 0;
     bindings_.fill(fg::FrameGraphResourceBinding{});
     bindings_[0].target = state.paint_target;
-    if (plan_.resource_count() > 1) {
+    const fg::CompiledFrameGraph& plan = cache_.plan();
+    if (plan.resource_count() > 1) {
         bindings_[1].target = state.image_target;
     }
-    return fg::record_frame_graph(
-        plan_, commands,
-        std::span<const fg::FrameGraphResourceBinding>{bindings_.data(), plan_.resource_count()},
-        scratch_);
+    const std::size_t live_passes = plan.passes().size();
+    const std::size_t pass_count =
+        live_passes < kFrameGraphMaxPasses ? live_passes : kFrameGraphMaxPasses;
+    for (std::size_t i = 0; i < pass_count; ++i) {
+        pass_timings_[slot][i] = fg::FrameGraphPassTiming{};
+    }
+    pass_timing_count_[slot] = static_cast<std::uint32_t>(pass_count);
+    pass_frame_[slot] = frame;
+
+    fg::FrameGraphExecutionStats stats{};
+    fg::FrameGraphRecordDiagnostics diagnostics;
+    diagnostics.trace = trace;
+    diagnostics.frame = frame;
+    diagnostics.pass_timings = {pass_timings_[slot].data(), pass_count};
+    diagnostics.stats = &stats;
+    const bool recorded = fg::record_frame_graph(
+        plan, commands,
+        std::span<const fg::FrameGraphResourceBinding>{bindings_.data(), plan.resource_count()},
+        scratch_, &diagnostics);
+    if (recorded) {
+        diagnostics_.record_execution(stats);
+        diagnostics_.record_pass_timings(diagnostics.pass_timings);
+    }
+    return recorded;
+}
+
+void WindowFrameGraph::arm_pass_timestamps(rhi::CommandList& commands, std::size_t slot) {
+    if (slot >= kFramesInFlight) {
+        return;
+    }
+    const std::size_t live_passes = cache_.plan().passes().size();
+    const auto count = static_cast<std::uint32_t>(
+        live_passes < kFrameGraphMaxPasses ? live_passes : kFrameGraphMaxPasses);
+    pass_timestamps_armed_[slot] = commands.begin_gpu_pass_timestamps(slot, count);
+}
+
+void WindowFrameGraph::read_completed_pass_timings(std::size_t slot, rhi::CommandList& commands,
+                                                   tessera::diagnostics::TraceRecorder* trace) {
+    if (slot >= kFramesInFlight) {
+        return;
+    }
+    completed_ = CompletedPassTimings{};
+    const std::uint32_t count = pass_timing_count_[slot];
+    completed_.count = count;
+    const bool armed = pass_timestamps_armed_[slot];
+    std::uint32_t samples = 0;
+    std::uint32_t unavailable = 0;
+    for (std::uint32_t i = 0; i < count; ++i) {
+        fg::FrameGraphPassTiming& timing = pass_timings_[slot][i];
+        double gpu_ms = 0.0;
+        if (armed && commands.gpu_pass_time_ms(i, gpu_ms)) {
+            timing.gpu_ms = gpu_ms;
+            timing.gpu_available = true;
+            ++samples;
+            if (trace != nullptr && trace->active()) {
+                trace->complete(timing.name, tessera::diagnostics::TraceCategory::Gpu,
+                                static_cast<std::uint64_t>(gpu_ms * 1000.0 + 0.5),
+                                tessera::diagnostics::TraceTrack::Gpu, pass_frame_[slot], 0);
+            }
+        } else {
+            ++unavailable;
+        }
+        completed_.timings[i] = timing;
+    }
+    completed_.gpu_samples = samples;
+    completed_.gpu_unavailable = unavailable;
+    diagnostics_.record_gpu_samples(samples, unavailable);
+    pass_timestamps_armed_[slot] = false;
+    pass_timing_count_[slot] = 0;
 }
 
 } // namespace tessera::app::detail
@@ -258,6 +336,10 @@ bool WindowHost::Impl::prepare_frame_graph(std::size_t frame_slot, const rhi::Ex
     }
     fg::CompileDesc compile_desc;
     compile_desc.key.extent = presented;
+    // A render-scale, glass or MSAA target changes the declared paint resource's extent without
+    // changing the presented extent, so the plan cache must see it.
+    compile_desc.key.target_extent =
+        state.paint_target != nullptr ? state.paint_target->extent() : presented;
     compile_desc.key.format = state.format;
     compile_desc.key.sample_count =
         state.paint_target != nullptr ? state.paint_target->sample_count() : 1U;

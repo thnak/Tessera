@@ -320,22 +320,25 @@ public:
     // timeout polls.
     [[nodiscard]] virtual bool wait(std::uint64_t timeout_ms) = 0;
 
-    // --- GPU frame-time signal (optional; docs/design/performance.md section 6.1) --------------
-    // Arms this submission to record a GPU timestamp pair into the device's bounded ring at
-    // `slot`. Must be called before the first command is recorded. Returns false when the device
-    // reports no usable timestamps (Device::timestamp_capability()), so the caller keeps the CPU
-    // frame-time signal; the default implementation is that fallback. The caller owns slot reuse:
-    // it may reuse `slot` only after the previous submission that used it has completed (poll
-    // is_complete()), which is what keeps the ring read non-blocking.
+    // --- GPU timestamps (optional; docs/design/performance.md section 6.1) ---------------------
+    // Arm before the first command; false means no usable timestamps, so the CPU sample stays. The
+    // caller may reuse `slot` only after the previous submission on it completed (is_complete()).
     virtual bool begin_gpu_timestamps(std::uint32_t /*slot*/) {
         return false;
     }
 
-    // The submitted frame's GPU interval in milliseconds. Only valid after is_complete() returned
-    // true for this list; it reads an already-completed timestamp query and never waits. False
-    // when no timestamps were recorded or the values are unusable (zero/absurd delta), in which
-    // case the caller falls back to the CPU sample.
+    // Completed frame interval (ms), read after is_complete(); false when absent/unusable.
     virtual bool gpu_frame_time_ms(double& /*out_ms*/) const {
+        return false;
+    }
+    // Per-pass pairs (RHI 1.34, ADR-146 landing 6, #1854); false means CPU timings stay.
+    virtual bool begin_gpu_pass_timestamps(std::uint32_t /*slot*/, std::uint32_t /*pass_count*/) {
+        return false;
+    }
+    // Writes pass begin/end at the recording position; a no-op unless armed. Never waits.
+    virtual void write_gpu_pass_timestamp(std::uint32_t /*pass*/, bool /*begin*/) {}
+    // Completed pass interval (ms), read after is_complete(); false when absent/unusable.
+    virtual bool gpu_pass_time_ms(std::uint32_t /*pass*/, double& /*out_ms*/) const {
         return false;
     }
 };

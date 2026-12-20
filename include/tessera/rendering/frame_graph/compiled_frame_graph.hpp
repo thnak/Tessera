@@ -98,6 +98,10 @@ public:
     [[nodiscard]] std::uint32_t edge_count() const noexcept {
         return edge_count_;
     }
+    // Re-binds each live pass's `user` pointer from `graph` (pass `source` ids are stable). A plan
+    // cache hit reuses the cached shape across frames; the per-frame pass contexts are not part of
+    // the CompileKey, so the caller must refresh them before recording.
+    void rebind_pass_users(const FrameGraph& graph) noexcept;
 
 private:
     [[nodiscard]] std::expected<void, FrameGraphError> add_edge(int from, int to);

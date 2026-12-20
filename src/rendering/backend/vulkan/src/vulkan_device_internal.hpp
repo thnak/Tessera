@@ -78,8 +78,17 @@ public:
     }
     // Bounded ring of timestamp pairs, allocated once with the device. A pair is reused only after
     // the submission that recorded it completed (the caller owns that slot contract), so a reset
-    // never races GPU work still reading the pair.
+    // never races GPU work still reading the pair. Frame pairs occupy the first
+    // `kGpuTimestampSlots` entries; per-pass pairs follow, `kGpuTimestampPasses` per slot (ADR-146
+    // landing 6).
     static constexpr std::uint32_t kGpuTimestampSlots = 8;
+    static constexpr std::uint32_t kGpuTimestampPasses = 8;
+    static constexpr std::uint32_t kGpuTimestampQueryPairs =
+        kGpuTimestampSlots * (1 + kGpuTimestampPasses);
+    [[nodiscard]] static constexpr std::uint32_t
+    gpu_pass_timestamp_pair(std::uint32_t slot, std::uint32_t pass) noexcept {
+        return kGpuTimestampSlots + slot * kGpuTimestampPasses + pass;
+    }
     [[nodiscard]] VkQueryPool timestamp_query_pool() const {
         return timestamp_query_pool_;
     }

@@ -61,7 +61,7 @@ bool VulkanDevice::supports_sample_count(rhi::TextureFormat format,
 
 bool VulkanDevice::read_timestamp_pair(std::uint32_t pair, double& out_ms) const {
     if (device_ == VK_NULL_HANDLE || timestamp_query_pool_ == VK_NULL_HANDLE ||
-        !timestamp_capability_.usable() || pair >= kGpuTimestampSlots) {
+        !timestamp_capability_.usable() || pair >= kGpuTimestampQueryPairs) {
         return false;
     }
     std::array<std::uint64_t, 2> values{};

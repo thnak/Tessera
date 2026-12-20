@@ -33,7 +33,9 @@ void VulkanDevice::probe_timestamp_capability(const VkPhysicalDeviceProperties& 
         VkQueryPoolCreateInfo pool_info{};
         pool_info.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
         pool_info.queryType = VK_QUERY_TYPE_TIMESTAMP;
-        pool_info.queryCount = 2 * kGpuTimestampSlots;
+        // One frame pair per slot plus `kGpuTimestampPasses` per-pass pairs per slot
+        // (ADR-146 landing 6). The pool is allocated once with the device.
+        pool_info.queryCount = 2 * kGpuTimestampQueryPairs;
         VkQueryPool pool = VK_NULL_HANDLE;
         if (vkCreateQueryPool(device_, &pool_info, nullptr, &pool) == VK_SUCCESS) {
             timestamp_query_pool_ = pool;

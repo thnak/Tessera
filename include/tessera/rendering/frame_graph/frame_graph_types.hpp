@@ -213,6 +213,10 @@ struct PassView {
 // caller owns the identity: a new graph shape or device/swapchain generation changes it.
 struct CompileKey {
     rhi::Extent2D extent{};
+    // Extent of the pass target when it differs from `extent` (offscreen, adaptive-scale or MSAA
+    // configurations). Zero means "same as extent". Both are compared: a render-scale change
+    // alters the declared target resources, so it must invalidate a cached plan.
+    rhi::Extent2D target_extent{};
     rhi::TextureFormat format = rhi::TextureFormat::R8G8B8A8Unorm;
     std::uint32_t sample_count = 1;
     std::uint32_t capabilities = 0;  // kCapability* bits
@@ -222,9 +226,11 @@ struct CompileKey {
 
     constexpr bool operator==(const CompileKey& other) const noexcept {
         return extent.width == other.extent.width && extent.height == other.extent.height &&
-               format == other.format && sample_count == other.sample_count &&
-               capabilities == other.capabilities && configuration == other.configuration &&
-               damage_class == other.damage_class && generation == other.generation;
+               target_extent.width == other.target_extent.width &&
+               target_extent.height == other.target_extent.height && format == other.format &&
+               sample_count == other.sample_count && capabilities == other.capabilities &&
+               configuration == other.configuration && damage_class == other.damage_class &&
+               generation == other.generation;
     }
 };
 

@@ -68,6 +68,24 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
                     diagnostics::TraceTrack::Gpu, stats.frames + 1, 0);
             }
         }
+        // Per-pass GPU intervals are readable now for the same reason: the slot completed, so this
+        // is a host query of finished timestamp pairs, never a wait (ADR-021).
+        frame_graph.read_completed_pass_timings(slot, *in_flight[slot], options.trace);
+        const auto& completed = frame_graph.completed_pass_timings();
+        stats.frame_graph_pass_timing_count = completed.count < kWindowFrameMaxPassTimings
+                                                  ? completed.count
+                                                  : kWindowFrameMaxPassTimings;
+        for (std::uint32_t i = 0; i < stats.frame_graph_pass_timing_count; ++i) {
+            const auto& source = completed.timings[i];
+            WindowFramePassTiming& target = stats.frame_graph_pass_timings[i];
+            target.name = source.name;
+            target.cpu_ms = source.cpu_ms;
+            target.gpu_ms = source.gpu_ms;
+            target.gpu_available = source.gpu_available;
+        }
+        stats.frame_graph_gpu_pass_samples = frame_graph.diagnostics().counters().gpu_pass_samples;
+        stats.frame_graph_gpu_pass_unavailable =
+            frame_graph.diagnostics().counters().gpu_pass_unavailable;
         in_flight[slot].reset();
         frame_target.frame_completed(slot); // its retention probe, if any, is readable now
     }
@@ -205,6 +223,10 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     // says timestamps are unusable, or the backend does not implement them) costs nothing and the
     // frame keeps the CPU signal.
     (void)commands->begin_gpu_timestamps(static_cast<std::uint32_t>(slot));
+    // Same slot contract for the per-pass ring: armed before the first command and read only once
+    // this submission completed. An unsupported device returns false and the frame reports its
+    // passes as unavailable samples while keeping the CPU timings.
+    frame_graph.arm_pass_timestamps(*commands, slot);
     // Retirement of transition images follows submitted frames: one rotation per command list.
     if (view_transition != nullptr && view_transition->glass != nullptr) {
         view_transition->rotate();
@@ -232,8 +254,26 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     frame_state.record_accum_ms = record_accum_ms;
     frame_state.record_pre = &record_pre;
     frame_state.record_post = &record_post;
-    if (!frame_graph.record(*commands, frame_state)) {
+    if (!frame_graph.record(*commands, frame_state, options.trace, stats.frames + 1)) {
         return FrameResult::Skipped;
+    }
+    // The graph's last-frame sample is what this submission selected and recorded (the plan cache
+    // hit/miss ran in prepare_frame_graph); the counters are cumulative.
+    {
+        const auto& graph_frame = frame_graph.diagnostics().last_frame();
+        const auto& graph_counters = frame_graph.diagnostics().counters();
+        stats.frame_graph_configuration = graph_frame.configuration;
+        stats.frame_graph_passes = graph_frame.passes;
+        stats.frame_graph_culled = graph_frame.culled;
+        stats.frame_graph_transitions = graph_frame.transitions;
+        stats.frame_graph_transition_batches = graph_frame.transition_batches;
+        stats.frame_graph_transients_created = graph_frame.transients_created;
+        stats.frame_graph_transients_reused = graph_frame.transients_reused;
+        stats.frame_graph_transients_aliased = graph_frame.transients_aliased;
+        stats.frame_graph_cache_hits = graph_counters.plan_cache_hits;
+        stats.frame_graph_cache_misses = graph_counters.plan_cache_misses;
+        stats.underlay_hook = graph_frame.underlay_hook;
+        stats.overlay_hook = graph_frame.overlay_hook;
     }
     record_mark_s = frame_state.record_mark_s;
     record_accum_ms = frame_state.record_accum_ms;

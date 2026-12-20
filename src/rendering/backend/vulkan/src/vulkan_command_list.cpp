@@ -459,41 +459,4 @@ void VulkanCommandList::blit_target(const rhi::RenderTarget& source,
                                               : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
 }
 
-bool VulkanCommandList::begin_gpu_timestamps(std::uint32_t slot) {
-    // Must be armed before the first command: the begin timestamp has to precede the frame's work
-    // to measure it, and a query reset cannot be recorded inside a render pass.
-    if (!usable() || recording_ || submitted_) {
-        return false;
-    }
-    if (owner_.timestamp_query_pool() == VK_NULL_HANDLE ||
-        !owner_.timestamp_capability().usable()) {
-        return false;
-    }
-    timestamp_pair_ = slot % VulkanDevice::kGpuTimestampSlots;
-    timestamp_begin_pending_ = true;
-    return true;
-}
-
-void VulkanCommandList::record_timestamp_begin() {
-    if (!timestamp_begin_pending_) {
-        return;
-    }
-    timestamp_begin_pending_ = false;
-    const VkQueryPool pool = owner_.timestamp_query_pool();
-    if (timestamp_pair_ == kNoTimestampPair || pool == VK_NULL_HANDLE) {
-        return;
-    }
-    vkCmdResetQueryPool(buffer_, pool, timestamp_pair_ * 2, 2);
-    vkCmdWriteTimestamp(buffer_, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, pool, timestamp_pair_ * 2);
-}
-
-bool VulkanCommandList::gpu_frame_time_ms(double& out_ms) const {
-    // The caller has already observed is_complete(); without WAIT_BIT this is a plain host query
-    // of a query pair the GPU finished writing (a zero timeout, never a wait).
-    if (!timestamp_recorded_ || !usable()) {
-        return false;
-    }
-    return owner_.read_timestamp_pair(timestamp_pair_, out_ms);
-}
-
 } // namespace tessera::rendering::vulkan

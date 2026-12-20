@@ -11,11 +11,13 @@
 
 #include "frame_layer_pass.hpp"
 #include "tessera/diagnostics/trace.hpp"
-#include "tessera/rendering/frame_graph/compiled_frame_graph.hpp"
 #include "tessera/rendering/frame_graph/frame_graph.hpp"
+#include "tessera/rendering/frame_graph/frame_graph_diagnostics.hpp"
 #include "tessera/rendering/frame_graph/frame_graph_executor.hpp"
+#include "tessera/rendering/frame_graph/frame_graph_plan_cache.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/ui/scale/render_target_extent.hpp"
+#include "window_impl_constants.hpp"
 
 #include <array>
 #include <cstddef>
@@ -76,6 +78,12 @@ public:
     WindowFrameGraph(const WindowFrameGraph&) = delete;
     WindowFrameGraph& operator=(const WindowFrameGraph&) = delete;
 
+    // Registers the stable graph counters in the borrowable registry (null is fine). Called once,
+    // when the window driver is constructed.
+    void init_diagnostics(tessera::diagnostics::MetricsRegistry* metrics) noexcept {
+        diagnostics_.bind(metrics);
+    }
+
     // Builder/plan for one frame; reset keeps capacity and allocates nothing.
     void begin();
     [[nodiscard]] tessera::rendering::frame_graph::FrameGraph& builder() {
@@ -83,19 +91,55 @@ public:
     }
     [[nodiscard]] bool compile(const tessera::rendering::frame_graph::CompileDesc& desc);
     [[nodiscard]] const tessera::rendering::frame_graph::CompiledFrameGraph& plan() const {
-        return plan_;
+        return cache_.plan();
     }
     // Binds `state.paint_target` (resource 0) and, when present, `state.image_target` (resource 1)
     // and records the compiled plan. Returns false when the plan or a binding is invalid; the
     // executor refuses before recording any command.
-    [[nodiscard]] bool record(rhi::CommandList& commands, const FrameGraphFrameState& state);
+    [[nodiscard]] bool record(rhi::CommandList& commands, FrameGraphFrameState& state,
+                              tessera::diagnostics::TraceRecorder* trace, std::uint64_t frame);
+    // Arms the per-pass timestamp ring before the first command of `commands`; a device without
+    // the capability returns false and the frame counts its passes as unavailable samples.
+    void arm_pass_timestamps(rhi::CommandList& commands, std::size_t slot);
+    // Reads the completed slot's per-pass GPU intervals without waiting (call only after
+    // is_complete()), publishes the trace Complete events and records the sample counters.
+    void read_completed_pass_timings(std::size_t slot, rhi::CommandList& commands,
+                                     tessera::diagnostics::TraceRecorder* trace);
+
+    [[nodiscard]] const tessera::rendering::frame_graph::FrameGraphDiagnostics&
+    diagnostics() const noexcept {
+        return diagnostics_;
+    }
+    // The pass timings of the last completed submission (CPU always; GPU where readable). Bounded
+    // fixed storage, no allocation.
+    struct CompletedPassTimings {
+        std::array<tessera::rendering::frame_graph::FrameGraphPassTiming, kFrameGraphMaxPasses>
+            timings{};
+        std::uint32_t count = 0;
+        std::uint32_t gpu_samples = 0;
+        std::uint32_t gpu_unavailable = 0;
+    };
+    [[nodiscard]] const CompletedPassTimings& completed_pass_timings() const noexcept {
+        return completed_;
+    }
 
 private:
     tessera::rendering::frame_graph::FrameGraph graph_;
-    tessera::rendering::frame_graph::CompiledFrameGraph plan_;
+    tessera::rendering::frame_graph::FrameGraphPlanCache cache_;
+    tessera::rendering::frame_graph::FrameGraphDiagnostics diagnostics_;
     std::array<tessera::rendering::frame_graph::FrameGraphResourceBinding, kFrameGraphMaxResources>
         bindings_{};
     std::vector<rhi::ResourceStateTransition> scratch_;
+    // Per frame slot: the pass timings of the submission in that slot and its record-time frame
+    // number (the GPU trace events land when the slot's completion is observed).
+    std::array<
+        std::array<tessera::rendering::frame_graph::FrameGraphPassTiming, kFrameGraphMaxPasses>,
+        kFramesInFlight>
+        pass_timings_{};
+    std::array<std::uint32_t, kFramesInFlight> pass_timing_count_{};
+    std::array<bool, kFramesInFlight> pass_timestamps_armed_{};
+    std::array<std::uint64_t, kFramesInFlight> pass_frame_{};
+    CompletedPassTimings completed_{};
 };
 
 } // namespace tessera::app::detail

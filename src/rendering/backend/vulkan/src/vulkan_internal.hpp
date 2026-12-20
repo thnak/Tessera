@@ -367,6 +367,13 @@ public:
     // previous submission is still in flight.
     bool begin_gpu_timestamps(std::uint32_t slot) override;
     [[nodiscard]] bool gpu_frame_time_ms(double& out_ms) const override;
+    // Per-pass GPU timestamp pairs (RHI 1.34, ADR-146 landing 6): armed before recording, written
+    // around each self-managed pass, read after is_complete(). A pass the executor brackets in a
+    // managed render pass cannot be timestamped inside the pass, so its pair stays unwritten and
+    // reads as unavailable rather than waiting.
+    bool begin_gpu_pass_timestamps(std::uint32_t slot, std::uint32_t pass_count) override;
+    void write_gpu_pass_timestamp(std::uint32_t pass, bool begin) override;
+    [[nodiscard]] bool gpu_pass_time_ms(std::uint32_t pass, double& out_ms) const override;
 
 private:
     [[nodiscard]] bool usable() const;
@@ -419,6 +426,12 @@ private:
     std::uint32_t timestamp_pair_ = kNoTimestampPair;
     bool timestamp_begin_pending_ = false;
     bool timestamp_recorded_ = false;
+    // Per-pass ring (RHI 1.34): the slot and pair count armed for this list, the pending range
+    // reset, and whether any end timestamp was written.
+    std::uint32_t pass_timestamp_slot_ = kNoTimestampPair;
+    std::uint32_t pass_timestamp_count_ = 0;
+    bool pass_timestamp_reset_pending_ = false;
+    bool pass_timestamps_recorded_ = false;
     // Cached completion so a finished list stops querying the fence.
     mutable bool complete_ = false;
 };

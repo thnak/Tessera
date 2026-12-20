@@ -210,8 +210,10 @@ constant include/tessera/app/window_device.hpp tessera::app::kFramesInFlightPerW
 constant include/tessera/app/window_device.hpp tessera::app::kMaxWindowsPerDevice
 
 header include/tessera/app/window_frame_stats.hpp
+struct include/tessera/app/window_frame_stats.hpp tessera::app::WindowFramePassTiming
 struct include/tessera/app/window_frame_stats.hpp tessera::app::WindowFrameStats
 enum include/tessera/app/window_frame_stats.hpp tessera::app::WindowDeviceState
+constant include/tessera/app/window_frame_stats.hpp tessera::app::kWindowFrameMaxPassTimings
 
 header include/tessera/app/window_notice.hpp
 enum include/tessera/app/window_notice.hpp tessera::app::WindowNotice
@@ -2503,8 +2505,18 @@ struct include/tessera/rendering/frame_graph/compiled_frame_graph.hpp tessera::r
 header include/tessera/rendering/frame_graph/frame_graph.hpp
 class include/tessera/rendering/frame_graph/frame_graph.hpp tessera::rendering::frame_graph::FrameGraph
 
+header include/tessera/rendering/frame_graph/frame_graph_diagnostics.hpp
+class include/tessera/rendering/frame_graph/frame_graph_diagnostics.hpp tessera::diagnostics::MetricsRegistry
+class include/tessera/rendering/frame_graph/frame_graph_diagnostics.hpp tessera::rendering::frame_graph::FrameGraphDiagnostics
+struct include/tessera/rendering/frame_graph/frame_graph_diagnostics.hpp tessera::rendering::frame_graph::FrameGraphCounters
+struct include/tessera/rendering/frame_graph/frame_graph_diagnostics.hpp tessera::rendering::frame_graph::FrameGraphFrameSample
+
 header include/tessera/rendering/frame_graph/frame_graph_executor.hpp
+class include/tessera/rendering/frame_graph/frame_graph_executor.hpp tessera::diagnostics::TraceRecorder
+struct include/tessera/rendering/frame_graph/frame_graph_executor.hpp tessera::rendering::frame_graph::FrameGraphExecutionStats
 struct include/tessera/rendering/frame_graph/frame_graph_executor.hpp tessera::rendering::frame_graph::FrameGraphPassContext
+struct include/tessera/rendering/frame_graph/frame_graph_executor.hpp tessera::rendering::frame_graph::FrameGraphPassTiming
+struct include/tessera/rendering/frame_graph/frame_graph_executor.hpp tessera::rendering::frame_graph::FrameGraphRecordDiagnostics
 struct include/tessera/rendering/frame_graph/frame_graph_executor.hpp tessera::rendering::frame_graph::FrameGraphResourceBinding
 function include/tessera/rendering/frame_graph/frame_graph_executor.hpp tessera::rendering::frame_graph::record_frame_graph
 

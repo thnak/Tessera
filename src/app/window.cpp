@@ -76,6 +76,9 @@ WindowHost::Impl::Impl(
     // device leaves every view null, which is the "no usable device" path the rest of the driver
     // already handles.
     init_offscreen_diagnostics();
+    // Graph counters publish through the same borrowed registry (ADR-146 landing 6, #1854). A null
+    // registry keeps the internal counters without publishing.
+    frame_graph.init_diagnostics(options.metrics);
     device = group->device_or_null();
     loop = group->available() ? &group->loop() : nullptr;
     pacer = group->available() ? &group->pacer() : nullptr;

@@ -9,9 +9,24 @@
 #include "tessera/runtime/diagnostics.hpp"
 #include "tessera/ui/scale/aa_policy.hpp"
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
+#include <string_view>
 
 namespace tessera::app {
+
+// One pass of the last completed frame graph submission (ADR-146 landing 6, issue #1854). `name`
+// borrows the compiled pass name and outlives the copy. CPU time is always recorded; GPU time is
+// present only when the device produced a usable per-pass timestamp pair.
+struct WindowFramePassTiming {
+    std::string_view name;
+    double cpu_ms = 0.0;
+    double gpu_ms = 0.0;
+    bool gpu_available = false;
+};
+
+inline constexpr std::size_t kWindowFrameMaxPassTimings = 6;
 
 // Device health when run() returned. A caller distinguishes a clean exit (Ready, or Unavailable for
 // a host that never had a presentation surface) from a run that stopped because a lost device could
@@ -119,6 +134,27 @@ struct WindowFrameStats {
     // for measurement tools that want the per-frame series rather than the adaptive signal.
     double last_gpu_frame_time_ms = 0.0;
     std::uint32_t gpu_frame_time_fallbacks = 0;
+    // Frame graph (ADR-146 landing 6, issue #1854): the selected configuration bits, live vs
+    // culled passes, derived transitions and transient reuse of the last frame; cumulative plan
+    // cache and per-pass timestamp counters; hook presence; and the last completed submission's
+    // per-pass CPU/GPU timings. All zero until the graph records: a driver that never paints keeps
+    // the zero accounting.
+    std::uint32_t frame_graph_configuration = 0;
+    std::uint32_t frame_graph_passes = 0;
+    std::uint32_t frame_graph_culled = 0;
+    std::uint32_t frame_graph_transitions = 0;
+    std::uint32_t frame_graph_transition_batches = 0;
+    std::uint32_t frame_graph_transients_created = 0;
+    std::uint32_t frame_graph_transients_reused = 0;
+    std::uint32_t frame_graph_transients_aliased = 0;
+    std::uint64_t frame_graph_cache_hits = 0;
+    std::uint64_t frame_graph_cache_misses = 0;
+    bool underlay_hook = false;
+    bool overlay_hook = false;
+    std::uint64_t frame_graph_gpu_pass_samples = 0;
+    std::uint64_t frame_graph_gpu_pass_unavailable = 0;
+    std::array<WindowFramePassTiming, kWindowFrameMaxPassTimings> frame_graph_pass_timings{};
+    std::uint32_t frame_graph_pass_timing_count = 0;
     // The resolved OS backdrop of the window and whether it presents a translucent client area
     // (docs/specs/glass-v1.md section 6). They are read from the platform's WindowMetrics when the
     // run starts, and the opaque fallback reports the first two as `NoMaterial`/false.
