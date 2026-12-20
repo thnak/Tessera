@@ -39,9 +39,14 @@ def run(command: Sequence[str], cwd: Optional[Path] = None,
         print("error: cannot run {}: {}".format(printable, error), file=sys.stderr)
         raise SystemExit(2)
     if result.returncode != 0 and not allow_fail:
-        tail = "\n".join((result.stdout + result.stderr).splitlines()[-50:])
-        print("error: command failed (exit {}): {}\n{}".format(
-            result.returncode, printable, tail), file=sys.stderr)
+        # The two streams interleave badly in a concatenation: a build tool prints its progress on
+        # stdout and the compiler's error on stderr, so a plain tail of stdout+stderr keeps the
+        # progress and drops the error. Tail each stream separately.
+        out_tail = "\n".join((result.stdout or "").splitlines()[-80:])
+        err_tail = "\n".join((result.stderr or "").splitlines()[-80:])
+        print("error: command failed (exit {}): {}\n--- stdout (tail) ---\n{}\n"
+              "--- stderr (tail) ---\n{}".format(
+                  result.returncode, printable, out_tail, err_tail), file=sys.stderr)
         raise SystemExit(1)
     return result
 
