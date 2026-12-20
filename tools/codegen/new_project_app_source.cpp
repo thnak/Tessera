@@ -82,6 +82,19 @@ std::string main_source(const Options& options, bool library) {
     text += "#include \"" + options.ns + "_vector_assets.hpp\"\n";
     text += "#define TESSERA_APP_VECTOR_ASSETS 1\n";
     text += "#endif\n";
+    // Add-on resources (ADR-082): the codegen rule writes these headers only when a package of
+    // tessera.json contributes that kind, and `tessera_apply_add_ons` puts both directories on the
+    // include path. The conditionals are the generated-app half of the composition the add-on
+    // manifest spec asks the application to do in one place (add-on-manifest-v1.md "Stylesheets,
+    // assets, shaders and native sources").
+    text += "#if __has_include(\"" + options.ns + "_add_on_stylesheets.hpp\")\n";
+    text += "#include \"" + options.ns + "_add_on_stylesheets.hpp\"\n";
+    text += "#define TESSERA_APP_ADD_ON_STYLESHEETS 1\n";
+    text += "#endif\n";
+    text += "#if __has_include(\"" + options.ns + "_add_on_assets.hpp\")\n";
+    text += "#include \"" + options.ns + "_add_on_assets.hpp\"\n";
+    text += "#define TESSERA_APP_ADD_ON_ASSETS 1\n";
+    text += "#endif\n";
     text += "\n";
     text += "#include \"tessera/app/behavior_host.hpp\"\n";
     text += "#include \"tessera/app/window.hpp\"\n";
@@ -90,19 +103,25 @@ std::string main_source(const Options& options, bool library) {
     text += "#include \"tessera/element/registry.hpp\"\n";
     text += "#include \"tessera/element/scene/element_scene_host.hpp\"\n";
     text += "#include \"tessera/harness/image_compare.hpp\"\n";
+    text += "#include \"tessera/ui/assets/asset_bundle.hpp\"\n";
+    text += "#include \"tessera/ui/assets/asset_bundle_compose.hpp\"\n";
     text += "#include \"tessera/ui/scene/node.hpp\"\n";
     text += "#include \"tessera/ui/scene/update_scheduler.hpp\"\n";
     text += "#include \"tessera/ui/style/stylesheet/compiled_stylesheet.hpp\"\n";
+    text += "#include \"tessera/ui/style/stylesheet/prepared_stylesheet.hpp\"\n";
+    text += "#include \"tessera/ui/style/stylesheet/stylesheet_blob.hpp\"\n";
     if (library) {
         text += "#include \"tessera/ui/style/theme/theme_asset.hpp\"\n";
     }
     text += "\n";
+    text += "#include <cstddef>\n";
     text += "#include <cstdint>\n";
     text += "#include <cstdlib>\n";
     text += "#include <fstream>\n";
     text += "#include <iostream>\n";
     text += "#include <iterator>\n";
     text += "#include <string>\n";
+    text += "#include <utility>\n";
     text += "#include <vector>\n";
     text += "\n";
     text += "namespace {\n";
@@ -141,6 +160,46 @@ std::string main_source(const Options& options, bool library) {
     text += "        }\n";
     text += "    }\n";
     text += "    return kFontCandidates[0];\n";
+    text += "}\n";
+    text += "\n";
+    text += "// The application's own sheet plus every add-on sheet, in one cascade. Add-on sheets "
+            "join\n";
+    text += "// before the application's, so an equal cascade key is won by the application\n";
+    text += "// (add-on-manifest-v1.md \"Stylesheets, assets, shaders and native sources\"). "
+            "Without an\n";
+    text += "// add-on the conditional include is absent and this is the plain compile it always "
+            "was.\n";
+    text += "tessera::ui::style::CompiledStyleSheet make_stylesheet(const std::string& css) {\n";
+    text += "#ifdef TESSERA_APP_ADD_ON_STYLESHEETS\n";
+    text += "    std::vector<tessera::ui::style::PreparedStyleSheet> prepared;\n";
+    text += "    prepared.reserve(" + options.ns + "_add_on::kEmbeddedStylesheets.size() + 1);\n";
+    text += "    std::vector<std::string> paths;\n";
+    text += "    paths.reserve(" + options.ns + "_add_on::kEmbeddedStylesheets.size() + 1);\n";
+    text += "    for (const tessera::ui::style::EmbeddedStylesheet& embedded :\n";
+    text += "         " + options.ns + "_add_on::kEmbeddedStylesheets) {\n";
+    text += "        auto loaded = tessera::ui::style::load_stylesheet_blob(embedded.bytes);\n";
+    text += "        if (!loaded) {\n";
+    text += "            std::cerr << \"" + options.app_name +
+            ": cannot load the add-on stylesheet \"\n";
+    text += "                      << embedded.path << \": \" << loaded.error().message << "
+            "\"\\n\";\n";
+    text += "            std::exit(1);\n";
+    text += "        }\n";
+    text += "        prepared.push_back(std::move(*loaded));\n";
+    text += "        paths.emplace_back(embedded.path);\n";
+    text += "    }\n";
+    text += "    prepared.push_back(tessera::ui::style::prepare_stylesheet(css));\n";
+    text += "    paths.emplace_back(\"ui/app.css\");\n";
+    text += "    std::vector<tessera::ui::style::StylesheetSource> sources;\n";
+    text += "    sources.reserve(prepared.size());\n";
+    text += "    for (std::size_t index = 0; index < prepared.size(); ++index) {\n";
+    text += "        sources.push_back(\n";
+    text += "            tessera::ui::style::StylesheetSource{paths[index], &prepared[index]});\n";
+    text += "    }\n";
+    text += "    return tessera::ui::style::CompiledStyleSheet(sources);\n";
+    text += "#else\n";
+    text += "    return tessera::ui::style::compile_stylesheet(css);\n";
+    text += "#endif\n";
     text += "}\n";
     text += "\n";
     if (library) {
@@ -263,29 +322,36 @@ std::string main_source(const Options& options, bool library) {
     text += "    options.width = 900;\n";
     text += "    options.height = 620;\n";
     text += "    options.font_path = font;\n";
+    // The app's own generated bundle and every add-on's embedded set resolve through one
+    // composition; a name in both is a build error (TESSERA_PACKAGE_COLLISION), so the order only
+    // decides which copy a lookup would see. The application's bundle goes first.
+    text += "    std::vector<tessera::ui::assets::AssetBundle> asset_bundles;\n";
     text += "#ifdef TESSERA_APP_VECTOR_ASSETS\n";
     text += "    // The SVG each `Path` node embeds; the window rasterizes it (large ones on the "
             "GPU).\n";
-    text += "    const tessera::ui::assets::AssetBundle vector_bundle = " + options.ns +
-            "::gen::vector_assets::bundle();\n";
-    text += "    options.vector_assets = &vector_bundle;\n";
+    text += "    asset_bundles.push_back(" + options.ns + "::gen::vector_assets::bundle());\n";
     text += "#endif\n";
+    text += "#ifdef TESSERA_APP_ADD_ON_ASSETS\n";
+    text += "    // The assets the add-ons of tessera.json contribute (ADR-082).\n";
+    text += "    asset_bundles.push_back(" + options.ns + "_add_on_assets::bundle());\n";
+    text += "#endif\n";
+    text +=
+        "    const tessera::ui::assets::ComposedAssetBundle asset_composition(asset_bundles);\n";
+    text += "    options.vector_bundles = &asset_composition;\n";
     text += "\n";
     text += "    if (!capture.empty()) {\n";
     text += "        tessera::app::CaptureOptions shot;\n";
     text += "        shot.width = options.width;\n";
     text += "        shot.height = options.height;\n";
     text += "        shot.font_path = font;\n";
-    text += "#ifdef TESSERA_APP_VECTOR_ASSETS\n";
-    text += "        shot.vector_assets = options.vector_assets;\n";
-    text += "#endif\n";
+    text += "        shot.vector_bundles = options.vector_bundles;\n";
     text += "        shot.scheduler = &scheduler;\n";
     if (library) {
         text += "        shot.configure_host = [](tessera::app::AppHost& host) { "
                 "configure_theme(host); };\n";
     }
     text += "        const auto frame = tessera::app::capture_frame(\n";
-    text += "            root, tessera::ui::style::compile_stylesheet(css), shot);\n";
+    text += "            root, make_stylesheet(css), shot);\n";
     text += "        if (!frame) {\n";
     text += "            std::cout << \"" + options.app_name +
             ": skipped (Vulkan device unavailable)\\n\";\n";
@@ -311,8 +377,7 @@ std::string main_source(const Options& options, bool library) {
     text += "        return 0;\n";
     text += "    }\n";
     text += "\n";
-    text +=
-        "    tessera::app::WindowHost host(root, tessera::ui::style::compile_stylesheet(css),\n";
+    text += "    tessera::app::WindowHost host(root, make_stylesheet(css),\n";
     text += "                                  options, &scheduler);\n";
     text += "    if (!host.available()) {\n";
     text += "        std::cout << \"" + options.app_name +

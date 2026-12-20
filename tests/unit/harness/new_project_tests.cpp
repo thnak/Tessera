@@ -171,10 +171,22 @@ void check_entry_point(const fs::path& project, std::string_view ns) {
               contains(cmake, "ui/elements.json") && contains(cmake, "tessera_element_scene"),
           "CMakeLists.txt: elements.g files compile, depend on ui/elements.json and link the "
           "element scene bridge");
-    check(contains(text, "options.vector_assets = &vector_bundle;"),
-          "main.cpp: the window gets the bundle");
-    check(contains(text, "shot.vector_assets = options.vector_assets;"),
-          "main.cpp: the capture gets the same bundle");
+    check(contains(text, "options.vector_bundles = &asset_composition;"),
+          "main.cpp: the window gets the composed asset bundle");
+    check(contains(text, "shot.vector_bundles = options.vector_bundles;"),
+          "main.cpp: the capture gets the same composed bundle");
+    // ADR-082: a project whose packages carry add-on resources gets the composition without the
+    // user editing main.cpp. The headers are conditional so a project with no add-on still builds.
+    check(contains(text, "#if __has_include(\"" + std::string(ns) + "_add_on_stylesheets.hpp\")") &&
+              contains(text, std::string(ns) + "_add_on::kEmbeddedStylesheets"),
+          "main.cpp: the add-on stylesheet table joins the cascade when its header exists");
+    check(contains(text, "#if __has_include(\"" + std::string(ns) + "_add_on_assets.hpp\")") &&
+              contains(text, std::string(ns) + "_add_on_assets::bundle()"),
+          "main.cpp: the add-on asset bundle composes when its header exists");
+    check(contains(text, "tessera::ui::assets::ComposedAssetBundle"),
+          "main.cpp: add-on and application assets share one composition");
+    check(contains(text, "make_stylesheet(css)"),
+          "main.cpp: the capture and the window share the composed stylesheet");
 }
 
 void check_manifest(const fs::path& project, std::string_view app_name, std::string_view ns,
