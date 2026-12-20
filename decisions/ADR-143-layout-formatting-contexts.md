@@ -23,7 +23,7 @@
   [#1840](https://github.com/thnak/Tessera/issues/1840). Order of the structural refactors:
   [AGENTS.md, Implementation priority](../AGENTS.md#implementation-priority) item 3 (platform layer
   #1853, frame graph #1854, then this one).
-- History: Accepted (owner, 2026-12-16: the five decisions in section 2 are the owner's, recorded on [#1851](https://github.com/thnak/Tessera/issues/1851); the owner also confirmed the integration branch reading of section 9 item 5 and that Yoga removal is its own PR right after the swap, and chose the `display: grid-lanes` spelling. Slices 2 to 6 are implemented and tested. Slice 7 is implemented on `issue-1851-engine-swap`: `LayoutEngine` runs the dispatcher, the Yoga adapters are deleted, the counters are renamed as section 13 describes, and the table box walk keeps the wrapper box and the rows-before-cells order that [`table-layout.md`](../docs/design/table-layout.md) section 5 mandates. One corpus case, `contents_in_block_and_grid`, cannot reproduce its committed snapshot: the grid half gives a `display: contents` host Yoga's 200x60 cell with zero children, while the layer flattens the host per ADR-136 and section 8.2 of the layout-contexts note. The snapshot is untouched and the case is a stop for the owner (a fourth intended delta, or keep Yoga's grid behaviour). `born_parked` fails on `origin/main` too, from the `overflow-anchor`/`anchor_woken` double compensation of #1861, not from the swap.)
+- History: Accepted (owner, 2026-12-16: the five decisions in section 2 are the owner's, recorded on [#1851](https://github.com/thnak/Tessera/issues/1851); the owner also confirmed the integration branch reading of section 9 item 5 and that Yoga removal is its own PR right after the swap, and chose the `display: grid-lanes` spelling. Slices 2 to 6 are implemented and tested. Slice 7 is implemented on `issue-1851-engine-swap`: `LayoutEngine` runs the dispatcher, the Yoga adapters are deleted, the counters are renamed as section 13 describes, and the table box walk keeps the wrapper box and the rows-before-cells order that [`table-layout.md`](../docs/design/table-layout.md) section 5 mandates. The owner accepted one further intended delta (D4): `contents_in_block_and_grid` recorded Yoga's grid half of a `display: contents` host (the host took the 200x60 cell, its children zero boxes); the layer flattens the host per ADR-136 and section 8.2 of the layout-contexts note, and that one case's snapshot was re-recorded to the new boxes (host 0x0, the two children the 200x60 cells). No other corpus case changed. `born_parked` fails on `origin/main` too, from the `overflow-anchor`/`anchor_woken` double compensation of #1861, not from the swap.)
 
 ## 1. Context
 
@@ -417,7 +417,7 @@ listed in the design note (a "Yoga errata we keep" table); it is not silently fi
 
 ### 6.3 Intended behavior deltas
 
-Exactly three behaviors change; everything else is parity. Each has its own test, and none may
+Exactly four behaviors change; everything else is parity. Each has its own test, and none may
 change an existing golden.
 
 | | Change | Where recorded |
@@ -425,6 +425,7 @@ change an existing golden.
 | D1 | A grid or table inside a content-sized track of another grid contributes its real intrinsic size (min/max-content through the dispatcher), not "its own content size as a measured leaf". The limitation text in `grid-v1.md` section 6 is deleted. | test in slice 5 |
 | D2 | An absolutely positioned child of a grid (or table, or grid lanes) container is out of flow and positioned against its containing block; it no longer occupies a grid cell. `grid-v1.md` section 7 is updated. | test in slice 5; corpus case marked D2 |
 | D3 | Grid lanes exists. | slice 9 |
+| D4 | A `display: contents` host inside a grid is flattened: the host has no box and its children are the grid items. The old engine gave the host a grid cell and zero-sized its children. Owner-decided 2026-12-20 (issue #1851); `contents_in_block_and_grid` re-recorded, no other case changed. | corpus `contents_in_block_and_grid`; `layout_context_grid` |
 
 If the corpus or a golden depends on the old D1 or D2 behavior, the slice stops and the owner is
 asked; it is not decided by the implementing agent (section 9, item 2).

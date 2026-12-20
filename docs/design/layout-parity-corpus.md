@@ -182,10 +182,10 @@ The harness talks to a `Driver` (`parity_driver.hpp`): `layout`, `update` and `s
 - Slices 3 to 6 add a factory for the new contexts and run the same groups: the flex, block, grid and
   table snapshots must be equal, the differential test compares against a Yoga-direct factory, and
   the harness's retained-versus-scratch check and edit scripts apply unchanged.
-- Slice 7 swaps the engine behind `LayoutEngine`; the snapshots are unchanged and the parity gate's
-  items 1, 3, 4 and 6 for layout read them. The one case the swap cannot reproduce
-  (`contents_in_block_and_grid`, a grid's `display: contents` host) stays in the snapshot untouched
-  and is the owner's call. The visit columns are renamed and re-recorded in the same PR because
+- Slice 7 swaps the engine behind `LayoutEngine`; the parity gate's items 1, 3, 4 and 6 for layout
+  read the snapshots. The owner accepted one re-recorded case (D4): `contents_in_block_and_grid`
+  now carries the flattened grid `display: contents` result (host 0x0, the two children the grid
+  items); no other case changed and `absolute_child_D2` stays excluded as before. The visit columns are renamed and re-recorded in the same PR because
   their meaning moved with the engine (section 5); the ledger name changed from `yoga_node_bytes`
   to `layout_node_bytes`.
 - A snapshot in a later slice's diff is a stop for the owner, exactly as a golden is

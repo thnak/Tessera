@@ -5,10 +5,10 @@ Status: slice 7 of [ADR-143](../../decisions/ADR-143-layout-formatting-contexts.
 contexts run against the committed `flex`, `flex_more`, `block_text`, `grid` and `table` parity
 snapshots through `ContextEngine`, and `LayoutEngine::layout`, `layout_update` and `layout_subtree`
 now call the layer; the Yoga-backed engine and its adapters are deleted, and Yoga remains only as a
-test oracle until slice 8. One committed corpus case cannot be reproduced byte for byte
-(`contents_in_block_and_grid`, the grid half of a `display: contents` host): the snapshot records
-the old Yoga box (the host takes a grid cell, its children get zero boxes) while the layer flattens
-the host per ADR-136; the snapshot is untouched and the delta is an owner decision (section 12).
+test oracle until slice 8. One committed corpus case was re-recorded as owner-decided delta D4
+(`contents_in_block_and_grid`, the grid half of a `display: contents` host): the old snapshot
+recorded Yoga's box (the host takes a grid cell, its children get zero boxes) and the layer flattens
+the host per ADR-136, so that one case now carries the flattened boxes (section 12).
 The ADR is the normative source for the decisions; this note records the interface as it is in
 code, the rules the code settled, and what each later slice plugs in.
 
@@ -497,14 +497,13 @@ box walk is the old order (a table's captions, groups, rows, cells and structura
 order). The `table` snapshot therefore passes in emission order with the table node's own box
 included, and no snapshot changed.
 
-Slice 7 keeps one corpus delta it cannot absorb: `contents_in_block_and_grid` nests a
-`display: contents` host inside a grid whose children are two empty boxes. The committed snapshot
-records Yoga's box for that host (the host takes the 200x60 cell, the two children get zero boxes);
+Slice 7 records one corpus delta as the owner's D4: `contents_in_block_and_grid` nests a
+`display: contents` host inside a grid whose children are two empty boxes. The old snapshot
+recorded Yoga's box for that host (the host took the 200x60 cell, the two children got zero boxes);
 the grid context flattens the host into the item list as section 8.2 and ADR-136 require, so the
 host is zero and the children are the two 200x60 cells. The block half of the same case already
-flattened in Yoga, so this is a one-case delta and is not one of the ADR's D1-D3. Editing the
-snapshot is a stop under the parity gate (item 1); the swap leaves it alone and asks the owner
-whether to add a delta (a D4) and re-record the case, or to keep Yoga's grid behaviour.
+flattened in Yoga, so only that one case was re-recorded; every other corpus case is byte-equal and
+the D2 case stays excluded as before.
 
 The `born_parked` test now fails on `main` independently of this slice: `overflow-anchor` (#1861)
 and `Dormancy::anchor_woken` both compensate the same wake, so a row woken above the viewport is

@@ -44,9 +44,9 @@ case contents_in_block_and_grid viewport=400x300 measurer=stub
   2 0 0 0 0 ins=0,0,0,0 fit=U
   3 0 0 400 20 ins=0,0,0,0 fit=U
   4 0 20 400 60 ins=0,0,0,0 fit=U
-  5 0 20 200 60 ins=0,0,0,0 fit=U
-  6 0 20 200 0 ins=0,0,0,0 fit=U
-  7 0 20 200 0 ins=0,0,0,0 fit=U
+  5 0 20 0 0 ins=0,0,0,0 fit=U
+  6 0 20 200 60 ins=0,0,0,0 fit=U
+  7 200 20 200 60 ins=0,0,0,0 fit=U
 
 case contents_empty_and_hidden_siblings viewport=400x100 measurer=stub
   1 0 0 400 100 ins=0,0,0,0 fit=U
