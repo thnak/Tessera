@@ -72,4 +72,9 @@ if (TESSERA_BUILD_TESTS)
     tessera_add_test_executable(platform_services_tests TEST platform_services
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/platform_services_tests.cpp
         LIBS tessera_hal_platform tessera_runtime)
+    # The deterministic wake handle (issue #1852): copy/move, wake-before-wait, wake-during-block
+    # and the `ManualPlatform` park that joins it. No wall clock and no OS primitive.
+    tessera_add_test_executable(manual_wake_tests TEST manual_wake
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/manual_wake_tests.cpp
+        LIBS tessera_hal_platform tessera_runtime)
 endif ()

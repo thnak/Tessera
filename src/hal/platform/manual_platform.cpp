@@ -33,14 +33,12 @@ class ManualPlatform::Events final : public detail::SystemEventQueue {};
 ManualPlatform::ManualPlatform(runtime::ManualClock& clock, PlatformDesc desc)
     : clock_(&clock),
       desc_(desc),
-      wake_(create_manual_wake_source()),
       events_(std::make_unique<Events>()) {}
 
 ManualPlatform::ManualPlatform(PlatformDesc desc)
     : owned_clock_(std::make_unique<runtime::ManualClock>()),
       clock_(owned_clock_.get()),
       desc_(desc),
-      wake_(create_manual_wake_source()),
       events_(std::make_unique<Events>()) {}
 
 ManualPlatform::~ManualPlatform() = default;
@@ -60,14 +58,14 @@ void ManualPlatform::set_client(LoopClient* client) {
 void ManualPlatform::park(double wait_seconds) {
     // Anything already pending (a wake, a signalled source, an injected event) ends the wait before
     // it starts, so a signal that raced the park is never lost.
-    if (wake_->wait_until(0.0)) {
+    if (wake_.wait_until(0.0)) {
         return;
     }
     if (std::isfinite(wait_seconds)) {
         clock_->advance(wait_seconds);
         return;
     }
-    while (!wake_->wait_until(hal::steady_now_seconds() + kBlockSliceSeconds)) {
+    while (!wake_.wait_until(hal::steady_now_seconds() + kBlockSliceSeconds)) {
     }
 }
 
@@ -90,7 +88,7 @@ PumpResult ManualPlatform::pump(double timeout_seconds) {
     if (wait > 0.0) {
         park(wait);
     }
-    wake_->drain();
+    wake_.drain();
 
     PumpResult result;
     result.events_dispatched = run_ready_sources();
@@ -126,15 +124,15 @@ void ManualPlatform::run() {
 
 void ManualPlatform::stop() noexcept {
     stop_.store(true, std::memory_order_release);
-    wake_->wake();
+    wake_.signal();
 }
 
 void ManualPlatform::wake() noexcept {
-    wake_->wake();
+    wake_.signal();
 }
 
 WakeHandle ManualPlatform::wake_handle() const noexcept {
-    return WakeHandle{wake_->file_descriptor(), wake_->os_event()};
+    return wake_.handle();
 }
 
 SourceId ManualPlatform::add_source(const EventSourceDesc& desc) {
@@ -170,7 +168,7 @@ void ManualPlatform::signal_source(SourceId id) noexcept {
     for (Source& source : sources_) {
         if (id != kInvalidSourceId && source.id == id) {
             source.signalled.store(true);
-            wake_->wake();
+            wake_.signal();
             return;
         }
     }
@@ -199,7 +197,7 @@ bool ManualPlatform::inject_system_event(SystemEvent event) noexcept {
     if (!events_->inject(event)) {
         return false;
     }
-    wake_->wake();
+    wake_.signal();
     return true;
 }
 

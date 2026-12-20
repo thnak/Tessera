@@ -11,9 +11,9 @@
 
 #pragma once
 
+#include "tessera/hal/manual_wake.hpp"
 #include "tessera/hal/platform.hpp"
 #include "tessera/hal/platform_desc.hpp"
-#include "tessera/hal/wake_source.hpp"
 #include "tessera/runtime/clock.hpp"
 
 #include <array>
@@ -57,6 +57,12 @@ public:
     void stop() noexcept override;
     void wake() noexcept override;
     [[nodiscard]] WakeHandle wake_handle() const noexcept override;
+    // The deterministic wake this platform parks on (issue #1852): signal a copy from any thread
+    // (a test, a headless integration's producer) to end a `pump()`/park without wall time. It has
+    // no OS handle; the loop joins it through `pump()` or `wait_until()`.
+    [[nodiscard]] ManualWakeHandle manual_wake() const noexcept {
+        return wake_;
+    }
     SourceId add_source(const EventSourceDesc& desc) override;
     void remove_source(SourceId id) noexcept override;
     // Marks a source readable and wakes the loop; the next pump runs its callback once. Any thread.
@@ -99,7 +105,8 @@ private:
     runtime::ManualClock* clock_;
     PlatformDesc desc_;
     LoopClient* client_ = nullptr;
-    std::unique_ptr<WakeSource> wake_;
+    // Copyable shared wake (issue #1852): `manual_wake()` hands a copy to a producer.
+    ManualWakeHandle wake_;
     std::atomic<bool> stop_{false};
     WindowFactory window_factory_;
     MemoryClipboard clipboard_;

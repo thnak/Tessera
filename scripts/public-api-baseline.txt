@@ -2040,6 +2040,9 @@ constant include/tessera/hal/manual_platform.hpp tessera::hal::kMaxLoopSources
 constant include/tessera/hal/manual_platform.hpp tessera::hal::kMaxSystemEvents
 constant include/tessera/hal/manual_platform.hpp tessera::hal::kMaxTicksPerPump
 
+header include/tessera/hal/manual_wake.hpp
+class include/tessera/hal/manual_wake.hpp tessera::hal::ManualWakeHandle
+
 header include/tessera/hal/memory_pressure.hpp
 struct include/tessera/hal/memory_pressure.hpp tessera::hal::LinuxPsiMemorySample
 struct include/tessera/hal/memory_pressure.hpp tessera::hal::LinuxPsiThresholds
