@@ -214,6 +214,21 @@ LayoutNode* sync_node(SyncScope& scope, const LayoutInput& input, const LayoutVi
                           input.style.find(style::PropertyId::GridColumn) != nullptr ||
                           input.style.find(style::PropertyId::GridRow) != nullptr;
     node->grid = has_grid ? &style::grid_parsed_style(input.style) : nullptr;
+    // `colspan`/`rowspan` are input fields, not style, and the table part/keywords live in a
+    // packed record rather than a resolved field: an edit to either must invalidate the node even
+    // when every resolved style field compares equal.
+    const auto span16 = [](std::uint32_t value) {
+        return static_cast<std::uint16_t>(std::min(value, 0xFFFFU));
+    };
+    const std::uint16_t col_span = span16(input.col_span());
+    const std::uint16_t row_span = span16(input.row_span());
+    const ResolvedTableFlags table = resolve_table_flags(input.style);
+    const bool table_changed = node->col_span != col_span || node->row_span != row_span ||
+                               node->table_part != table.part || node->table_flags != table.flags;
+    node->col_span = col_span;
+    node->row_span = row_span;
+    node->table_part = table.part;
+    node->table_flags = table.flags;
     // The digest covers the text-valued layout declarations the resolved style does not project,
     // so a grid template or placement change invalidates even when every resolved field compares
     // equal. It is computed only where it can matter, keeping a clean non-grid update cheap.
@@ -235,7 +250,7 @@ LayoutNode* sync_node(SyncScope& scope, const LayoutInput& input, const LayoutVi
         tree.assign_style(*node, kind, style, digest);
     }
     const bool text_changed = sync_text(*node, input, style_changed);
-    if (text_changed && !style_changed) {
+    if ((text_changed || table_changed) && !style_changed) {
         tree.invalidate(*node);
     }
 

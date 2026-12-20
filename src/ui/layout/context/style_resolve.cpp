@@ -427,6 +427,13 @@ ResolvedStyle resolve_style(const ComputedStyle& computed, const LayoutViewport&
 
     out.row_gap = limit_length(typed_length(computed, "row-gap", element_viewport));
     out.column_gap = limit_length(typed_length(computed, "column-gap", element_viewport));
+    // A table has no gap properties: its `border-spacing` is the spacing between the table's cell
+    // borders. The two slots carry it so the table context reads a value without another layout
+    // style field (the node budget is a hard ADR-143 limit).
+    if (display == DisplayKind::Table) {
+        resolve_detail::read_border_spacing(computed, element_viewport, out.column_gap,
+                                            out.row_gap);
+    }
     out.order = order_value_of(computed);
     out.sizes_to_content =
         detail::is_property_keyword(computed, style::PropertyId::FieldSizing, "content");

@@ -111,6 +111,15 @@ struct LayoutNode {
     bool text_features_set = false;
     bool text_wrap = false;
 
+    // --- table parts (ADR-143 slice 6) ----------------------------------------------------------
+    // Packed at the end of the record, into space the alignment already left: the table context's
+    // part and keyword flags, and a cell's authored spans. Every other node leaves them at their
+    // defaults, so the node-size budget of ADR-143 section 5 item 6 is unchanged.
+    std::uint16_t col_span = 1;
+    std::uint16_t row_span = 1;
+    TablePart table_part = TablePart::None;
+    std::uint8_t table_flags = 0;
+
     [[nodiscard]] bool is_out_of_flow() const noexcept {
         return style.position == Position::Absolute || style.position == Position::Fixed;
     }
