@@ -69,6 +69,9 @@ struct ResolvedStyle {
     Align align_items = Align::Stretch;
     Align align_content = Align::Stretch;
     Align align_self = Align::Auto;
+    // The UA stylesheet's internal `-tessera-inline` marker. Yoga maps it to `auto`; a block
+    // parent then turns it into `flex-start` (block children do not stretch an inline-ish box).
+    bool inline_align_self = false;
     Overflow overflow = Overflow::Visible;
     BoxSizing box_sizing = BoxSizing::ContentBox;
 

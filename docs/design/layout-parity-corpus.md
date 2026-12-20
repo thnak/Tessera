@@ -11,7 +11,7 @@ are in [`node-footprint.md`](node-footprint.md).
 
 | Piece | Where | What it is |
 |---|---|---|
-| Corpus | `tests/layout_parity/corpus_*.cpp` | 183 deterministic cases as data (a `LayoutInput` tree, a viewport, a measurer) in seven groups |
+| Corpus | `tests/layout_parity/corpus_*.cpp` | 185 deterministic cases as data (a `LayoutInput` tree, a viewport, a measurer) in seven groups |
 | Snapshots | `tests/golden/layout/` | the boxes of every case, as text, produced by the current engine |
 | Edit scripts | `tests/layout_parity/edit_script.*` | the randomized sequences of `yoga_clean_children_fuzz` and `..._row_fuzz` as engine-neutral data |
 | Baselines | [`tests/golden/perf/layout_parity_baseline.txt`](../../tests/golden/perf/layout_parity_baseline.txt) | integer work counters per case and per list scenario, and the node ledger |
@@ -32,7 +32,7 @@ where they are explicit so a node keeps its id across frames.
 |---|---|---|
 | `flex` | 35 | row and column, grow and shrink, basis, wrap and the six `align-content` values, `wrap-reverse`, `order`, `gap`, `justify-content`, `align-items`/`align-self`, reversed directions |
 | `flex_more` | 33 | min/max, percent sizes and padding/margin, aspect ratio, auto margins, padding and border in both box models, baseline alignment (stub and face), nesting, `direction: rtl`, relative offsets, `display: none`, root sizing, scroll containers |
-| `block_text` | 35 | block fill (the rules of `layout_block_fill.cpp`, no margin collapsing), text leaves measured by the stub **and** the FreeType face (`_stub`/`_font` pairs): wrapping, line height, `nowrap`, spacing, transform, Unicode, the text-fit fact |
+| `block_text` | 37 | block fill (the rules of `layout_block_fill.cpp`, no margin collapsing), `display: contents` flattened by a block parent, text leaves measured by the stub **and** the FreeType face (`_stub`/`_font` pairs): wrapping, line height, `nowrap`, spacing, transform, Unicode, the text-fit fact |
 | `grid` | 30 | fixed, `fr`, `minmax`, `repeat`, auto-fill/fit, spans, named lines, areas, dense flow, implicit tracks, alignment, content tracks (auto, min/max-content, text), nested grids, grid in flex and flex in grid, an absolute child |
 | `table` | 24 | auto and fixed layout, spacing, collapsed borders, `colspan`/`rowspan`, row groups and their reordering, captions, columns, anonymous boxes, alignment, nested tables, tables in flex |
 | `contents_absolute` | 20 | `display: contents` hosts (nested, with wrap, with absolute children, in block and grid), absolute and fixed positioning, hidden subtrees, `layout_subtree` |

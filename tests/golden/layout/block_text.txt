@@ -51,6 +51,23 @@ case block_inline_text_children viewport=400x300 measurer=stub
   3 0 19.203125 400 28.796875 ins=0,0,0,0 fit=F
   4 0 48 400 8 ins=0,0,0,0 fit=U
 
+case block_contents_flattens viewport=400x300 measurer=stub
+  1 0 0 400 300 ins=0,0,0,0 fit=U
+  2 0 0 0 0 ins=0,0,0,0 fit=U
+  3 0 0 400 20 ins=0,0,0,0 fit=U
+  4 0 20 50 30 ins=0,0,0,0 fit=U
+  5 0 50 400 10 ins=0,0,0,0 fit=U
+
+case block_nested_contents_and_flex viewport=400x300 measurer=stub
+  1 0 0 400 300 ins=0,0,0,0 fit=U
+  2 0 0 0 0 ins=0,0,0,0 fit=U
+  3 0 0 0 0 ins=0,0,0,0 fit=U
+  4 0 0 400 15 ins=0,0,0,0 fit=U
+  5 0 15 400 25 ins=0,0,0,0 fit=U
+  6 0 40 400 40 ins=0,0,0,0 fit=U
+  7 0 40 400 40 ins=0,0,0,0 fit=U
+  8 0 80 400 10 ins=0,0,0,0 fit=U
+
 case text_single_line_stub viewport=400x100 measurer=stub
   1 0 0 400 100 ins=0,0,0,0 fit=U
   2 0 0 104 19.203125 ins=0,0,0,0 fit=F

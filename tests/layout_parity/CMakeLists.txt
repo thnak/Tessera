@@ -46,6 +46,6 @@ tessera_add_test_executable(layout_context_parity_tests TEST layout_context_pari
     TEST_TAIL
         --snapshots "${PROJECT_SOURCE_DIR}/tests/golden/layout"
         --font "${TESSERA_LAYOUT_PARITY_FONT}"
-        --groups "flex,flex_more"
+        --groups "flex,flex_more,block_text"
 )
 target_include_directories(layout_context_parity_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/ui/layout)

@@ -2,7 +2,85 @@
 
 #include "context/node_layout_cache.hpp"
 
+#include <cmath>
+
 namespace tessera::ui::layout::ctx {
+
+namespace {
+
+// Yoga's `inexactEquals` (numeric/Comparison.h): measurements are floats from different operation
+// orders, so the cache treats values within 0.0001 as equal.
+bool inexact_equals(float a, float b) noexcept {
+    return std::abs(a - b) < 0.0001f;
+}
+
+enum class MeasureMode : std::uint8_t { StretchFit, FitContent, MaxContent };
+
+// One axis of a measurement as Yoga's cache compares it: the mode, the raw available space the
+// call carried (margins included), and the border-box available size (margins removed).
+struct AxisSpec {
+    MeasureMode mode = MeasureMode::MaxContent;
+    float raw = 0.0f;
+    float border = 0.0f;
+};
+
+AxisSpec axis_from_key(const ContextKey& key, bool width, float margin) noexcept {
+    AxisSpec spec;
+    if (width ? key.has_known_width : key.has_known_height) {
+        spec.mode = MeasureMode::StretchFit;
+        spec.border = width ? key.known_width : key.known_height;
+        spec.raw = spec.border + margin;
+        return spec;
+    }
+    const AvailableSpace::Kind kind = width ? key.width_kind : key.height_kind;
+    if (kind == AvailableSpace::Kind::Definite) {
+        spec.mode = MeasureMode::FitContent;
+        spec.raw = width ? key.avail_width : key.avail_height;
+        spec.border = spec.raw - margin;
+        return spec;
+    }
+    return spec;
+}
+
+AxisSpec axis_from_input(const ContextInput& input, bool width, float margin) noexcept {
+    AxisSpec spec;
+    const std::optional<float>& known = width ? input.known.width : input.known.height;
+    if (known.has_value()) {
+        spec.mode = MeasureMode::StretchFit;
+        spec.border = *known;
+        spec.raw = spec.border + margin;
+        return spec;
+    }
+    const AvailableSpace& available = width ? input.avail.width : input.avail.height;
+    if (available.kind == AvailableSpace::Kind::Definite) {
+        spec.mode = MeasureMode::FitContent;
+        spec.raw = available.value;
+        spec.border = spec.raw - margin;
+        return spec;
+    }
+    return spec;
+}
+
+// The four Yoga predicates of `canUseCachedMeasurement`, one axis. `last_size` is the measured
+// border-box dimension the cached result held for that axis.
+bool axis_is_compatible(const AxisSpec& current, const AxisSpec& last, float last_size) noexcept {
+    if (current.mode == last.mode && inexact_equals(current.raw, last.raw)) {
+        return true; // hasSameWidthSpec / hasSameHeightSpec
+    }
+    if (current.mode == MeasureMode::StretchFit && inexact_equals(current.border, last_size)) {
+        return true; // sizeIsExactAndMatchesOldMeasuredSize
+    }
+    if (current.mode == MeasureMode::FitContent && last.mode == MeasureMode::MaxContent &&
+        (current.border >= last_size || inexact_equals(current.border, last_size))) {
+        return true; // oldSizeIsMaxContentAndStillFits
+    }
+    // newSizeIsStricterAndStillValid
+    return last.mode == MeasureMode::FitContent && current.mode == MeasureMode::FitContent &&
+           last.border > current.border &&
+           (last_size <= current.border || inexact_equals(current.border, last_size));
+}
+
+} // namespace
 
 NodeLayoutCache::Slot* NodeLayoutCache::measure_slot(std::size_t index) noexcept {
     if (index < kInlineMeasureSlots) {
@@ -31,6 +109,35 @@ const ContextOutput* NodeLayoutCache::lookup(const ContextKey& key, RunMode mode
             break;
         }
         if (slot->used && slot->key == key) {
+            return &slot->output;
+        }
+    }
+    return nullptr;
+}
+
+const ContextOutput*
+NodeLayoutCache::lookup_compatible_measure(const ContextInput& input, float margin_row,
+                                           float margin_column) const noexcept {
+    const AxisSpec current_width = axis_from_input(input, /*width=*/true, margin_row);
+    const AxisSpec current_height = axis_from_input(input, /*width=*/false, margin_column);
+    const auto compatible = [&](const Slot& slot) {
+        return slot.used &&
+               axis_is_compatible(current_width, axis_from_key(slot.key, true, margin_row),
+                                  slot.output.size.width) &&
+               axis_is_compatible(current_height, axis_from_key(slot.key, false, margin_column),
+                                  slot.output.size.height);
+    };
+    // Yoga tries the layout cache before the measure cache; a leaf's layout is its size, so the
+    // same rule applies.
+    if (compatible(final_)) {
+        return &final_.output;
+    }
+    for (std::size_t i = 0; i < kMeasureSlots; ++i) {
+        const Slot* slot = measure_slot(i);
+        if (slot == nullptr) {
+            break;
+        }
+        if (compatible(*slot)) {
             return &slot->output;
         }
     }

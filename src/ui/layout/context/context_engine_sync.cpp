@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "context/context_engine.hpp"
+#include "context/style_fill.hpp"
 #include "context/style_math.hpp"
 #include "context/style_resolve.hpp"
 #include "context_engine_internal.hpp"
@@ -29,8 +30,7 @@ LayoutViewport element_viewport(const LayoutViewport& base, const LayoutInput& i
     return out;
 }
 
-ContextKind kind_of(const LayoutInput& input, const ResolvedStyle& style) {
-    const DisplayKind display = resolve_display(input.style);
+ContextKind kind_of(const LayoutInput& input, DisplayKind display, const ResolvedStyle& style) {
     switch (display) {
     case DisplayKind::Hidden:
         return ContextKind::Hidden;
@@ -60,13 +60,14 @@ std::uint64_t float_bits(float value) noexcept {
 }
 
 std::uint64_t style_digest_for(const LayoutInput& input, ContextKind kind,
-                               const ContentsForwarding& inherited) noexcept {
+                               const ContentsForwarding& inherited, ParentFill fill) noexcept {
     std::uint64_t digest = style::layout_digest(input.style);
     const ContainerUnits units = input.container_units();
     digest = mix(digest, (units.valid ? 1ULL : 0ULL) + (units.height_valid ? 2ULL : 0ULL));
     digest = mix(digest, float_bits(units.width));
     digest = mix(digest, float_bits(units.height));
     digest = mix(digest, static_cast<std::uint64_t>(kind));
+    digest = mix(digest, static_cast<std::uint64_t>(fill));
     for (const ContentsForwarding::MarginEdge& edge : inherited.margin) {
         digest = mix(digest, static_cast<std::uint64_t>(edge.kind));
         digest = mix(digest, float_bits(edge.value));
@@ -175,7 +176,7 @@ bool sync_text(LayoutNode& node, const LayoutInput& input, bool refresh_style) {
 }
 
 LayoutNode* sync_node(SyncScope& scope, const LayoutInput& input, const LayoutViewport& base,
-                      const ContentsForwarding& inherited, bool is_root) {
+                      const ContentsForwarding& inherited, ParentFill fill, bool is_root) {
     if (scope.failed) {
         return nullptr;
     }
@@ -199,14 +200,16 @@ LayoutNode* sync_node(SyncScope& scope, const LayoutInput& input, const LayoutVi
 
     const LayoutViewport element = element_viewport(base, input);
     ResolvedStyle style = resolve_style(input.style, element, inherited);
+    const DisplayKind display = resolve_display(input.style);
+    apply_parent_fill(style, fill);
     const bool page = scope.viewport.width >= 0.0f && scope.viewport.height >= 0.0f;
     if (is_root && page) {
         apply_root_page(style, scope.viewport.height);
     }
-    const ContextKind kind = kind_of(input, style);
+    const ContextKind kind = kind_of(input, display, style);
     const bool style_changed = created || node->kind != kind || !(node->style == style);
     if (style_changed) {
-        tree.assign_style(*node, kind, style, style_digest_for(input, kind, inherited));
+        tree.assign_style(*node, kind, style, style_digest_for(input, kind, inherited, fill));
     }
     const bool text_changed = sync_text(*node, input, style_changed);
     if (text_changed && !style_changed) {
@@ -217,6 +220,9 @@ LayoutNode* sync_node(SyncScope& scope, const LayoutInput& input, const LayoutVi
     if (node->style.contents) {
         child_inherited = forward_contents(input.style, element, inherited);
     }
+    // The rule this node imposes on its children: a block parent fills and never shrinks them
+    // (`layout_block_fill.cpp`); a stretching column flex container undoes size containment.
+    const ParentFill child_fill = parent_fill_of(display, node->style);
     // A child arriving from another parent is a move: the sync falls back to a from-scratch tree.
     for (const LayoutInput& child_input : input.children) {
         if (const LayoutNode* const existing = tree.find(child_input.id);
@@ -229,7 +235,7 @@ LayoutNode* sync_node(SyncScope& scope, const LayoutInput& input, const LayoutVi
     desired.reserve(input.children.size());
     for (const LayoutInput& child_input : input.children) {
         LayoutNode* const child =
-            sync_node(scope, child_input, base, child_inherited, /*is_root=*/false);
+            sync_node(scope, child_input, base, child_inherited, child_fill, /*is_root=*/false);
         if (scope.failed || child == nullptr) {
             return nullptr;
         }
@@ -247,7 +253,8 @@ LayoutNode* sync_node(SyncScope& scope, const LayoutInput& input, const LayoutVi
 } // namespace
 
 LayoutNode* sync_input(SyncScope& scope) {
-    return sync_node(scope, scope.root_input, scope.viewport, ContentsForwarding{}, true);
+    return sync_node(scope, scope.root_input, scope.viewport, ContentsForwarding{},
+                     ParentFill::None, true);
 }
 
 } // namespace tessera::ui::layout::ctx

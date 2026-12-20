@@ -168,6 +168,65 @@ void clearing() {
           "moves with its entries");
 }
 
+void compatible_measure() {
+    // Yoga's measure-cache rule, used by the leaf context: a result measured under a looser or
+    // equal constraint answers a tighter one (ADR-143 slice 4).
+    NodeLayoutCache cache;
+    ContextInput measure;
+    measure.avail.width = AvailableSpace::definite(400.0f);
+    measure.avail.height = AvailableSpace::definite(300.0f);
+    cache.store(make_key(measure), RunMode::ComputeSize, output_of(148.05f, 21.8f));
+
+    // An exact width equal to the stored result answers, as does the same height spec.
+    ContextInput exact = measure;
+    exact.known.width = 148.05f;
+    const ContextOutput* hit = cache.lookup_compatible_measure(exact, 0.0f, 0.0f);
+    check(hit != nullptr && hit->size == Size{148.05f, 21.8f},
+          "an exactly-sized width reuses the looser measurement");
+    // A stored full layout is a leaf's size too, so it answers the same way.
+    NodeLayoutCache final_cache;
+    final_cache.store(make_key(measure), RunMode::PerformLayout, output_of(148.05f, 21.8f));
+    check(final_cache.lookup_compatible_measure(exact, 0.0f, 0.0f) != nullptr,
+          "a full layout answers a tighter leaf measurement");
+    // A different exact width does not.
+    ContextInput wider = measure;
+    wider.known.width = 200.0f;
+    check(cache.lookup_compatible_measure(wider, 0.0f, 0.0f) == nullptr,
+          "a different exact width misses");
+    // A matrix of available space also differs.
+    ContextInput other_height = measure;
+    other_height.avail.height = AvailableSpace::definite(301.0f);
+    other_height.known.width = 148.05f;
+    check(cache.lookup_compatible_measure(other_height, 0.0f, 0.0f) == nullptr,
+          "a different height spec misses");
+
+    // A max-content measurement answers a fit-content constraint that still fits.
+    NodeLayoutCache max_content_cache;
+    ContextInput max_content;
+    max_content_cache.store(make_key(max_content), RunMode::ComputeSize, output_of(100.0f, 10.0f));
+    ContextInput fit = max_content;
+    fit.avail.width = AvailableSpace::definite(120.0f);
+    check(max_content_cache.lookup_compatible_measure(fit, 0.0f, 0.0f) != nullptr,
+          "max content answers a wider fit content");
+    fit.avail.width = AvailableSpace::definite(90.0f);
+    check(max_content_cache.lookup_compatible_measure(fit, 0.0f, 0.0f) == nullptr,
+          "but not a narrower one");
+
+    // A stricter fit-content constraint reuses the result if it still fits.
+    NodeLayoutCache fit_cache;
+    ContextInput wide = max_content;
+    wide.avail.width = AvailableSpace::definite(120.0f);
+    fit_cache.store(make_key(wide), RunMode::ComputeSize, output_of(115.7f, 10.0f));
+    ContextInput narrow = max_content;
+    narrow.avail.width = AvailableSpace::definite(115.7f);
+    check(fit_cache.lookup_compatible_measure(narrow, 0.0f, 0.0f) != nullptr,
+          "a stricter fit content reuses a result that still fits");
+    ContextInput looser = max_content;
+    looser.avail.width = AvailableSpace::definite(130.0f);
+    check(fit_cache.lookup_compatible_measure(looser, 0.0f, 0.0f) == nullptr,
+          "a looser fit content does not reuse it");
+}
+
 } // namespace
 
 int main() {
@@ -176,6 +235,7 @@ int main() {
     layout_answers_measure();
     slots_and_overflow();
     clearing();
+    compatible_measure();
     if (failures() == 0) {
         tessera::testing::out() << "layout_context_cache: ok\n";
     }

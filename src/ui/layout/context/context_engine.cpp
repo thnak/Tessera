@@ -4,6 +4,7 @@
 // reproduces the root-page adjustments and box collection of the Yoga-backed engine (layout_cold /
 // layout_retained) so the contexts can be checked against the committed parity snapshots.
 
+#include "context/block_context.hpp"
 #include "context/context_engine.hpp"
 #include "context/context_engine_internal.hpp"
 #include "context/flex_internal.hpp"
@@ -183,8 +184,10 @@ ContextEngine::~ContextEngine() = default;
 
 void ContextEngine::reset_tree() {
     tree_ = std::make_unique<LayoutTree>();
+    tree_->set_context(ContextKind::Block, &compute_block);
     tree_->set_context(ContextKind::Flex, &flex_detail::compute_flex);
     tree_->set_context(ContextKind::Leaf, &compute_leaf);
+    tree_->set_keep_fn(ContextKind::Block, &can_keep_clean_children);
     tree_->set_keep_fn(ContextKind::Flex, &flex_detail::can_keep_clean_children);
     tree_->set_text_cache(cache_);
 }

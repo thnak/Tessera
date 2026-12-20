@@ -120,8 +120,8 @@ bool collect_dirty_children(LayoutNode& owner, LayoutNode& parent, std::vector<L
             continue;
         }
         if (dirty.size() + hosts.size() >= kMaxDirtyChildren || child->style_changed ||
-            child->kind != ContextKind::Flex || !child->has_last_layout ||
-            child->saw_inexact_call) {
+            (child->kind != ContextKind::Flex && child->kind != ContextKind::Block) ||
+            !child->has_last_layout || child->saw_inexact_call) {
             return false;
         }
         const ContextInput& last = child->last_layout_input;

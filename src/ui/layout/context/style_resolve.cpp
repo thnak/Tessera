@@ -231,10 +231,11 @@ ResolvedStyle resolve_style(const ComputedStyle& computed, const LayoutViewport&
     out.align_content = align_from(detail::read_keyword(computed, style::PropertyId::AlignContent));
     const detail::KeywordRead align_self =
         detail::read_keyword(computed, style::PropertyId::AlignSelf);
-    out.align_self =
-        ((align_self.typed.empty() && align_self.text == nullptr) || align_self.is("auto"))
-            ? Align::Auto
-            : align_from(align_self);
+    out.inline_align_self = align_self.is(detail::kInlineAlignSelf);
+    out.align_self = ((align_self.typed.empty() && align_self.text == nullptr) ||
+                      align_self.is("auto") || out.inline_align_self)
+                         ? Align::Auto
+                         : align_from(align_self);
 
     const detail::KeywordRead position =
         detail::read_keyword(computed, style::PropertyId::Position);

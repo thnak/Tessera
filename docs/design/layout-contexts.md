@@ -1,12 +1,12 @@
 # Layout contexts: the formatting-context layer
 
-Status: slice 3 of [ADR-143](../../decisions/ADR-143-layout-formatting-contexts.md) (issue
-[#1851](https://github.com/thnak/Tessera/issues/1851)). The flex and leaf contexts now run against
-the committed `flex` and `flex_more` parity snapshots (68 cases) through `ContextEngine`; nothing in
-`LayoutEngine` calls the layer yet. The Yoga-backed engine described in [`layout.md`](layout.md)
-stays the only production path until slice 7 swaps it. The ADR is the normative source for the
-decisions; this note records the interface as it is in code, the rules the code settled, and what
-each later slice plugs in.
+Status: slice 4 of [ADR-143](../../decisions/ADR-143-layout-formatting-contexts.md) (issue
+[#1851](https://github.com/thnak/Tessera/issues/1851)). The flex, leaf and block contexts now run
+against the committed `flex`, `flex_more` and `block_text` parity snapshots (105 cases) through
+`ContextEngine`; nothing in `LayoutEngine` calls the layer yet. The Yoga-backed engine described in
+[`layout.md`](layout.md) stays the only production path until slice 7 swaps it. The ADR is the
+normative source for the decisions; this note records the interface as it is in code, the rules the
+code settled, and what each later slice plugs in.
 
 Code: `src/ui/layout/context/`. Tests: `tests/unit/layout_context_*_tests.cpp` (registered in
 `src/ui/layout/CMakeLists.txt`) and `tests/layout_parity/layout_context_parity_tests.cpp`.
@@ -34,6 +34,8 @@ Code: `src/ui/layout/context/`. Tests: `tests/unit/layout_context_*_tests.cpp` (
 | `flex_lines.cpp` | line construction and cross-size resolution |
 | `flex_position.cpp` | the tracing/position pass that emits each item's box |
 | `leaf_context.hpp/.cpp` | text and measured leaves through `TextMeasureCache` |
+| `block_context.hpp/.cpp` | `compute_block` (the column-flex core; see section 8.1) and its keep rule |
+| `style_fill.hpp/.cpp` | `ParentFill`: the block-fill and flex-column containment rules the old adapter wrote onto a child's Yoga node |
 | `context_engine.hpp/.cpp` | `ContextEngine`: public `LayoutInput`/`LayoutResult` bridge, root page rules, box collection |
 | `context_engine_internal.hpp` + `context_engine_sync.cpp` | retained `LayoutInput` -> `LayoutTree` sync (`reconcile_children`, digest-based style application) |
 
@@ -64,9 +66,9 @@ pointer per `ContextKind` (`set_context`), the dispatcher indexes it with the no
 and calls it: no virtual call, no RTTI, no allocation per call, no state in the context. The
 abstract `LayoutContext` class of the ADR sketch is the contract those functions implement; making
 it a class would add a vtable load per node for nothing, which section 3.1 of the ADR rules out.
-A kind without a registered function answers a zero output. Slice 3 registers `Flex` and `Leaf`;
-`Block`, `Grid`, `Table` and `Hidden` wait for slices 4 to 6 (a hidden node is handled by the
-dispatcher before any context runs). `ContextEngine::reset_tree` is the one place that registers
+A kind without a registered function answers a zero output. Slices 3 and 4 register `Flex`, `Leaf`
+and `Block`; `Grid`, `Table` and `GridLanes` wait for slices 5, 6 and 9 (a hidden node is handled by
+the dispatcher before any context runs). `ContextEngine::reset_tree` is the one place that registers
 them, so the swap in slice 7 reuses it.
 
 ### 2.2 The keep table
@@ -74,8 +76,8 @@ them, so the swap in slice 7 reuses it.
 Alongside the context table the tree holds one `KeepFn` per kind: `bool (*)(const LayoutNode&)`.
 It answers "may this child-dirty node keep its last layout and only re-lay out its dirty
 descendants" (the size-stable keep, ADR-143 sections 3.4 and 6.1). Null means never keep. The flex
-context supplies `flex_detail::can_keep_clean_children`; slice 4 adds the block rule in the same
-place.
+context supplies `flex_detail::can_keep_clean_children`; slice 4 registers the same rule for
+`Block`, and the dispatcher's dirty-child walk accepts `Flex` and `Block` children.
 
 ## 3. The dispatcher
 
@@ -119,6 +121,13 @@ Rules, all covered by `layout_context_cache_tests.cpp`:
 
 - A `PerformLayout` entry answers a `ComputeSize` query with the same key. A `ComputeSize` entry
   never answers a `PerformLayout` query.
+- The **leaf** context is the one exception, and it does not go through `lookup`: a leaf's output is
+  purely its measured size, so `lookup_compatible_measure` applies Yoga's measure-func rule
+  (`canUseCachedMeasurement`) to the final layout slot and the measure slots. An equal or looser
+  stored measurement answers a tighter query (an exact width equal to the stored result, a
+  max-content result that still fits a fit-content constraint, or a stricter fit-content still
+  containing the result). Slice 4 added it because the committed corpus pins the effect
+  (section 12); containers keep the strict rule, since a measure pass placed no children.
 - The key is the two known dimensions and the available space of both axes. It is normalized:
   an axis with a known dimension ignores its available space; a non-definite available space holds
   no value. A known zero is a known dimension, not an unknown one.
@@ -209,6 +218,14 @@ boxes byte for byte:
   inline-end padding.
 - Size containment (issue #700) zeroes an auto axis of a content-box query container; aspect ratio
   applies only while one axis is auto; `field-sizing: content` marks a measured leaf.
+- Parent fill (`style_fill.cpp`, slice 4): after a node's style is resolved, the rule its parent
+  imposes is applied to it. A `display: block` parent makes a child with `width: auto` and an auto
+  side margin fill the container with the rest going to the auto margins (`width: 100%` plus the
+  cap and box-sizing adjustment of `apply_block_auto_margin_fill`), sets the child's `flex-shrink`
+  to 0 so a short container overflows rather than squeezes it, undoes size containment's zero
+  width, and turns the internal `-tessera-inline` align-self marker into `flex-start`. A stretching
+  column flex container undoes the containment zero only (`issue #1028`). The rules are classified
+  from the parent's own display kind and resolved style, matching `parent_fill_of`.
 - `display: contents` forwarding (ADR-136, `layout_block_fill.cpp`): `forward_contents` carries the
   effective flex factors and the six margin edges of a contents chain to the first real box, and
   `resolve_style` fills only what the node does not declare itself.
@@ -262,6 +279,26 @@ undefined side, content-box padding+border, the LTR margin sum) follows the vend
 - `can_keep_clean_children` answers the keep question for a child-dirty flex node: a clean flex
   container whose dirty child's recomputed size is unchanged reuses its cached line layout.
 
+### 8.1 The block context
+
+`compute_block` represents today's `display: block`, which the old adapter made a column flex
+container, so it delegates to `flex_detail::compute_flex`: the style is already resolved with
+`flex-direction: column`, and everything that makes block differ from a plain column flex lives in
+the parent-fill rules (`style_fill.cpp`, section 6) exactly where the old adapter wrote it onto the
+child's Yoga node. The delegation has an explicit entry so a native block algorithm can replace it
+without touching the dispatch table.
+
+- Block children stack vertically, fill the inline axis (stretch, plus the auto-margin `width: 100%`
+  rule), and keep the container's `align-items`/`justify-content` values, as the old adapter did.
+- `flex-shrink: 0` on every block child: a fixed-height block container overflows instead of
+  squeezing its children (`block_child_does_not_shrink`, corpus `block_*`).
+- Margins do not collapse; the corpus `block_margins_do_not_collapse` pins that (the old engine had
+  no collapsing step and this slice keeps it).
+- `display: contents` hosts are looked through by the flex core's `collect_layout_items`, so a
+  non-flex (block) parent flattens them too: the host has a zero box and its children join the
+  block stack in place, nested hosts included (`block_contents_flattens` and
+  `block_nested_contents_and_flex` in the corpus).
+
 ## 9. The leaf context
 
 `compute_leaf` reproduces `measureNodeWithMeasureFunc`: a text leaf or a `field-sizing: content`
@@ -270,7 +307,10 @@ with the same three modes as Yoga's measure callback, chosen from `known`/`avail
 `StretchFit` (both axes known: no measurement), `FitContent` (a definite available axis) and
 `MaxContent`. It applies box-sizing, padding/border and the min/max bounds with `style_math`, so a
 text box is byte-identical to the old engine's. The `LayoutNode` leaf payload (`text`, `text_style`,
-runs, wrap, indent) is filled by the retained sync.
+runs, wrap, indent) is filled by the retained sync. Before measuring, `lookup_compatible_measure`
+applies Yoga's measure-func cache rule (section 4): a looser or equal earlier measurement answers
+this call, which is what keeps a text box byte-identical where measuring again at exactly the width
+the previous measurement returned would wrap one line further.
 
 ## 10. The engine and its sync
 
@@ -297,22 +337,31 @@ the fixture font or the stub measurer).
 | Slice | Plugs into the layer |
 |---|---|
 | 3 (done) | `FlexContext`, `LeafContext`, `ResolvedStyle` + `resolve_style`, `ContextEngine` and the retained sync; the keep table and the size-stable keep; the static position of absolute flex children; `order` and `display: contents` flattening |
-| 4 block and hidden | a `BlockContext` (today's column-flex-with-block-fill, still `Block` kind without a registered function), `display: contents` looked through `in_flow_children` for non-flex parents, the text-fit fact at the engine level |
+| 4 (done) | `BlockContext` (today's column-flex-with-block-fill), the parent-fill rules in the sync (`style_fill.cpp`), `display: contents` flattened by a non-flex parent, the block keep rule, and the leaf measure-cache compatibility the text corpus pins; `Hidden` was already handled by the dispatcher |
 | 5 grid | item sizes through `compute_child_layout`; the absolute rule D2; deleting `GridItemLayouter` |
 | 6 table | cells through the dispatcher |
 | 7 swap | `LayoutEngine` runs the dispatcher on the tree root; style sharing across siblings; `layout_subtree` as a scoped run; counters and pool policy; `apply_layout` reads `NodeLayout` |
 
 ## 12. Yoga errata we keep
 
-The flex and leaf contexts reproduce the old engine's boxes byte for byte, so every Yoga behavior
-the corpus pins is kept rather than "corrected". Slice 3 records no case where the snapshot differs
-from CSS in a way worth calling out; the arithmetic Yoga quirk that is visible in the code is that
-`margin_for_axis` sums physical left+right (or top+bottom) without a direction flip, which the next
-slice must preserve unless a corpus case proves otherwise.
+The contexts reproduce the old engine's boxes byte for byte, so every Yoga behavior the corpus pins
+is kept rather than "corrected". Slice 3 recorded no case where the snapshot differs from CSS in a
+way worth calling out; the arithmetic Yoga quirk visible in the code is that `margin_for_axis` sums
+physical left+right (or top+bottom) without a direction flip, which the later slices preserve
+unless a corpus case proves otherwise. Slice 4 added one errata: Yoga's measure cache can answer a
+call at an exact width with a measurement made at a looser width, and the committed font corpus
+records the result. Measuring the same text again at exactly the width a previous measurement
+returned can wrap one line further (the wrap's fit test and its width update associate the gap and
+the unit differently, `(current + gap) + width` vs `current + (gap + width)`, a one-ulp difference
+at the boundary). The leaf context therefore reproduces Yoga's `canUseCachedMeasurement` rule
+(section 4); the wrap arithmetic itself is left unchanged, because changing it would deviate from
+the recorded snapshots (`text_letter_and_word_spacing_font` and `text_max_width_wraps_font` pull in
+opposite directions at the boundary).
 
 | Behavior | Yoga result kept | Corpus case |
 |---|---|---|
-| (none recorded in slice 3) | | |
+| A measure at an exact width equal to the last measured width reuses that measurement, so "spaced word gaps" at `word-spacing: 6px` stays one line | one line | `text_letter_and_word_spacing_font` |
+| The text-fit fact re-measures at the box width and can report an overflow the layout's own wrap did not produce | `fit=O` on a box whose lines fit it by the layout measurement | `text_max_width_wraps_font` |
 
 ## 13. Counters
 
@@ -326,13 +375,14 @@ renames the benchmark budget file; no slice before it adds a public counter or e
 
 | Test | Covers |
 |---|---|
-| `layout_context_cache` | key equality and normalization; layout answers measure; inline and overflow slots; eviction; clear and shrink |
+| `layout_context_cache` | key equality and normalization; layout answers measure; inline and overflow slots; eviction; clear and shrink; the leaf measure-cache compatibility rule |
 | `layout_context_dispatch` | counters, hits, layout-answers-measure through the dispatcher, dirty integration, viewport change, hidden, absolute against doubles (insets, padding box, static and positioned wrappers) |
 | `layout_context_tree` | create/find, splice/reconcile, in-flow iteration, `abs_below` maintenance, invalidation climb and its stop rule, digest handling |
 | `layout_context_pool` | slot reuse and chunk order, trim, compaction with links, the node size budget |
-| `layout_context_parity` | the committed `flex` and `flex_more` snapshots (68 cases) through `ContextEngine`, byte for byte, plus the from-scratch/incremental equality the driver checks |
+| `layout_context_block` | block children stacking and filling, auto-margin centring, no shrink on the block axis, `display: contents` flattening in a block parent, through `ContextEngine` |
+| `layout_context_parity` | the committed `flex`, `flex_more` and `block_text` snapshots (105 cases) through `ContextEngine`, byte for byte, plus the from-scratch/incremental equality the driver checks |
 
 The unit-test contexts are doubles (`tests/unit/layout_context_fakes.hpp`: a leaf and a block that
-stacks in-flow children, both counting calls); they prove the layer, not any CSS behavior. The
-parity test is what proves the flex and leaf arithmetic, against snapshots recorded from the
-Yoga-backed engine.
+stacks in-flow children, both counting calls); they prove the layer, not any CSS behavior.
+`layout_context_block` is the one unit suite with real styles; the parity test is what proves the
+flex, leaf and block arithmetic, against snapshots recorded from the Yoga-backed engine.

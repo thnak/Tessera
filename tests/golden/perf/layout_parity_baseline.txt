@@ -86,6 +86,8 @@ visits block_text.block_root_grows_with_content.cold 2 1 0 0 0
 visits block_text.block_in_flex_row.cold 6 7 0 0 0
 visits block_text.block_with_flex_child.cold 5 5 0 0 0
 visits block_text.block_inline_text_children.cold 4 3 0 2 0
+visits block_text.block_contents_flattens.cold 4 2 0 0 0
+visits block_text.block_nested_contents_and_flex.cold 6 6 0 0 0
 visits block_text.text_single_line_stub.cold 2 1 0 0 0
 visits block_text.text_single_line_font.cold 2 1 0 0 0
 visits block_text.text_font_sizes_stub.cold 4 3 0 0 0

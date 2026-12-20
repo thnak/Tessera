@@ -4,6 +4,7 @@ add_library(tessera_layout STATIC
     anonymous_table.cpp
     apply_layout.cpp
     container_query_tracker.cpp
+    context/block_context.cpp
     context/context_engine.cpp
     context/context_engine_sync.cpp
     context/context_types.cpp
@@ -17,6 +18,7 @@ add_library(tessera_layout STATIC
     context/layout_tree.cpp
     context/leaf_context.cpp
     context/node_layout_cache.cpp
+    context/style_fill.cpp
     context/style_resolve.cpp
     context/style_resolve_edges.cpp
     damage_pass.cpp
@@ -209,4 +211,11 @@ if (TESSERA_BUILD_TESTS)
             LIBS tessera_layout
             INCLUDES ${PROJECT_SOURCE_DIR}/src/ui/layout ${PROJECT_SOURCE_DIR}/tests/unit)
     endforeach ()
+
+    # Slice 4: the block context through the engine, with real styles (the corpus also pins the
+    # boxes against the Yoga snapshot; this asserts the rules directly).
+    tessera_add_test_executable(layout_context_block_tests TEST layout_context_block
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/layout_context_block_tests.cpp
+        LIBS tessera_style_assign tessera_layout
+        INCLUDES ${PROJECT_SOURCE_DIR}/src/ui/layout ${PROJECT_SOURCE_DIR}/tests/unit)
 endif()

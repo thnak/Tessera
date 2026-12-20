@@ -39,6 +39,16 @@ public:
     // final slot only; `ComputeSize` looks at the final slot, then the measure slots.
     [[nodiscard]] const ContextOutput* lookup(const ContextKey& key, RunMode mode) const noexcept;
 
+    // Yoga's measure-func cache rule (`canUseCachedMeasurement`) applied to the stored measure
+    // slots: a result measured under a looser or equal constraint is valid for `input`, even
+    // though its key differs. Only the leaf context uses it, because a leaf's output is a pure
+    // function of the measurement constraints; a container's is not (its children were never
+    // placed). `margin_row`/`margin_column` are the node's resolved margins: Yoga compares the
+    // border-box available size (available space minus margin) with the last result.
+    [[nodiscard]] const ContextOutput*
+    lookup_compatible_measure(const ContextInput& input, float margin_row,
+                              float margin_column) const noexcept;
+
     // Records a result. `PerformLayout` replaces the final slot; `ComputeSize` fills a measure
     // slot (the one with the same key, else a free one, else the oldest).
     void store(const ContextKey& key, RunMode mode, const ContextOutput& output);
