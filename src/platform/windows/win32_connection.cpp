@@ -64,12 +64,14 @@ LRESULT CALLBACK Win32Connection::window_proc(HWND window, UINT message, WPARAM 
     if (peer == nullptr) {
         return DefWindowProcW(window, message, wparam, lparam);
     }
-    // The app's raw filter sees the message before Tessera (issue #1849); a consumed message is
-    // answered with 0 and never reaches the window's handler.
-    if (peer->win32_raw_filter(window, message, wparam, lparam)) {
-        return 0;
-    }
     return win32_guarded_message(window, message, wparam, lparam, [&] {
+        // The app's raw filter sees the message before Tessera (issue #1849); a consumed message is
+        // answered with 0 and never reaches the window's handler. It stays inside the guard so a
+        // filter that misbehaves degrades to the default behaviour instead of unwinding through
+        // user32.
+        if (peer->win32_raw_filter(window, message, wparam, lparam)) {
+            return static_cast<LRESULT>(0);
+        }
         return peer->win32_handle_message(window, message, wparam, lparam);
     });
 }
