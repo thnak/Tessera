@@ -16,6 +16,7 @@ add_library(tessera_jsx_frontend STATIC
     src/parser_jsx_attributes.cpp
     src/parser_primary.cpp
     src/parser_arrow.cpp
+    src/parser_arrow_patterns.cpp
     src/parser_async.cpp
     src/parser_try.cpp
     src/parser_literals.cpp

@@ -79,6 +79,24 @@ struct ParamBinding {
     std::string local; // the name it is bound to
 };
 
+// ADR-140 section 3.3 (#1798): one step of an interpreted-tier destructuring path from a
+// parameter value to a bound local. A path is a sequence of field reads (`{ user: { name } }`) or
+// zero-based indexes (`[[a, b]]`), applied left to right with `indexGet`.
+struct PatternStep {
+    bool is_index = false;
+    std::string field;
+    std::size_t index = 0;
+};
+
+// One local bound by a destructured arrow parameter. `param` is the parameter position, `path`
+// the steps from that parameter's value to the local, and `local` the name in the arrow body.
+// Plain parameters have an empty path and bind `local` directly to the parameter.
+struct ParamPatternBinding {
+    std::size_t param = 0;
+    std::vector<PatternStep> path;
+    std::string local;
+};
+
 struct ObjectProperty {
     std::string key; // decoded
     bool key_is_string = false;
@@ -110,6 +128,11 @@ struct Expr {
     std::vector<std::string> template_strings;
     std::vector<ObjectProperty> properties;
     std::vector<std::string> params;
+    // ADR-140 section 3.3 (#1798): flattened parameter bindings of an interpreted-tier arrow,
+    // including plain parameters (empty path) and object/array destructuring paths. Empty for a
+    // compiled-tier arrow and for legacy single-pattern shim forms, which keep `param_pattern` /
+    // `array_pattern` below.
+    std::vector<ParamPatternBinding> param_bindings;
     // `({ key, key: local }) =>`: the one destructured parameter, which then reads "{}" in
     // `params`. Only the NavLink shim consumes it.
     std::vector<ParamBinding> param_pattern;

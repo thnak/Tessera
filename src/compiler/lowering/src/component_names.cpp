@@ -190,6 +190,10 @@ void ComponentNames::add_local(std::string name, std::string type) {
     locals_.push_back(std::move(name));
 }
 
+void ComponentNames::add_pattern_alias(std::string source_name, std::string ir_id) {
+    state_aliases_.push_back({std::move(source_name), std::move(ir_id)});
+}
+
 void ComponentNames::add_state_alias(std::string source_name, std::string ir_id) {
     state_aliases_.push_back({std::move(source_name), std::move(ir_id)});
 }
@@ -370,6 +374,11 @@ std::optional<std::string> ComponentNames::declared_type(std::string_view source
     }
     for (const std::string& local : locals_) {
         if (local == base) {
+            return std::nullopt;
+        }
+    }
+    for (const Entry& alias : state_aliases_) {
+        if (alias.name == base) {
             return std::nullopt;
         }
     }

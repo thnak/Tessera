@@ -44,7 +44,15 @@ bool lower_event_arrow(NodeState& state, std::string_view jsx_name, std::string_
                       span);
             return false;
         }
-        params.push_back(ir::Param{arrow.params[0], std::string(payload)});
+        bool destructured = false;
+        for (const jsx::ParamPatternBinding& binding : arrow.param_bindings) {
+            if (binding.param == 0 && !binding.path.empty()) {
+                destructured = true;
+                break;
+            }
+        }
+        params.push_back(
+            ir::Param{destructured ? std::string("@p0") : arrow.params[0], std::string(payload)});
     }
     std::vector<std::string> captures;
     HandlerActionsResult actions =

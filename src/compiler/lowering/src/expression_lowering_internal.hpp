@@ -26,6 +26,14 @@ struct LoweringState {
     // item. `resolve_name` consults this before the resolver, so the name resolves to itself (an
     // action local, as a handler parameter does) and cannot leak past the scope it was pushed for.
     std::vector<std::string> scope;
+    // ADR-140 section 3.3 (#1798): locals bound by a destructured function parameter, each read
+    // as a chain of `indexGet` calls over the hidden lambda parameter that carries the value.
+    struct PatternReference {
+        std::string name;
+        std::string param;
+        std::vector<jsx::PatternStep> path;
+    };
+    std::vector<PatternReference> patterns;
     // ADR-140 section 3.1 (#1797): the name resolver active inside a function value body (the
     // component resolver extended with the body's block consts, or a helper-only resolver).
     const NameResolver* active_names = nullptr;

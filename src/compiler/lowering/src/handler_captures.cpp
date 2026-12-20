@@ -74,7 +74,14 @@ HandlerActionsResult lower_handler_actions(const jsx::Expr& arrow,
     internal::HookState state{context, std::nullopt};
     for (const std::string& local : loop_locals) {
         // An arrow parameter of the same spelling shadows the loop name, so it reads nothing.
-        if (std::find(arrow.params.begin(), arrow.params.end(), local) == arrow.params.end()) {
+        const bool param_shadows =
+            std::find(arrow.params.begin(), arrow.params.end(), local) != arrow.params.end();
+        const bool pattern_shadows =
+            std::any_of(arrow.param_bindings.begin(), arrow.param_bindings.end(),
+                        [&](const jsx::ParamPatternBinding& binding) {
+                            return binding.local == local;
+                        });
+        if (!param_shadows && !pattern_shadows) {
             state.loop_locals.push_back(local);
         }
     }

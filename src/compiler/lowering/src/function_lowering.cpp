@@ -202,20 +202,72 @@ ir::ExprPtr lower_function_value(LoweringState& state, const jsx::Expr& arrow) {
         return nullptr;
     }
     std::vector<std::string> params;
-    params.reserve(arrow.params.size());
-    for (const std::string& param : arrow.params) {
-        if (param.empty() || std::find(params.begin(), params.end(), param) != params.end()) {
-            fail(state, kMalformed, "a function value parameter is empty or duplicated",
-                 arrow.span);
-            return nullptr;
+    bool structured = !arrow.param_bindings.empty();
+    std::vector<std::string> bound_locals;
+    if (structured) {
+        // ADR-140 section 3.3 (#1798): a destructured parameter gets a hidden lambda parameter
+        // (`@pN`, which source cannot spell) carrying the value, and each bound local resolves to
+        // a chain of `indexGet` calls over it. Plain parameters are represented by empty paths.
+        std::size_t arity = 0;
+        for (const jsx::ParamPatternBinding& binding : arrow.param_bindings) {
+            arity = std::max(arity, binding.param + 1);
+            if (binding.local.empty() ||
+                std::find(bound_locals.begin(), bound_locals.end(), binding.local) !=
+                    bound_locals.end()) {
+                fail(state, kMalformed, "a function value parameter is empty or duplicated",
+                     arrow.span);
+                return nullptr;
+            }
+            bound_locals.push_back(binding.local);
         }
-        params.push_back(param);
+        params.resize(arity);
+        for (std::size_t i = 0; i < arity; ++i) {
+            const jsx::ParamPatternBinding* plain = nullptr;
+            for (const jsx::ParamPatternBinding& binding : arrow.param_bindings) {
+                if (binding.param == i && binding.path.empty()) {
+                    plain = &binding;
+                    break;
+                }
+            }
+            if (plain != nullptr) {
+                params[i] = plain->local;
+            } else {
+                std::string hidden = "@p" + std::to_string(i);
+                while (std::find(bound_locals.begin(), bound_locals.end(), hidden) !=
+                       bound_locals.end()) {
+                    hidden += "_";
+                }
+                params[i] = std::move(hidden);
+            }
+        }
+    } else {
+        params.reserve(arrow.params.size());
+        for (const std::string& param : arrow.params) {
+            if (param.empty() || std::find(params.begin(), params.end(), param) != params.end()) {
+                fail(state, kMalformed, "a function value parameter is empty or duplicated",
+                     arrow.span);
+                return nullptr;
+            }
+            params.push_back(param);
+        }
     }
     const NameResolver* outer = resolver_of(state);
     const std::string owner = arrow.text;
     const std::size_t scope_mark = state.scope.size();
-    for (const std::string& param : params) {
-        state.scope.push_back(param);
+    const std::size_t pattern_mark = state.patterns.size();
+    if (structured) {
+        for (const jsx::ParamPatternBinding& binding : arrow.param_bindings) {
+            if (binding.path.empty()) {
+                state.scope.push_back(binding.local);
+            } else {
+                state.patterns.push_back(LoweringState::PatternReference{
+                    binding.local, params[binding.param], binding.path});
+            }
+        }
+    } else {
+        for (const std::string& param : params) {
+            state.scope.push_back(param);
+        }
     }
     const bool named = !owner.empty();
     if (named) {
@@ -225,8 +277,8 @@ ir::ExprPtr lower_function_value(LoweringState& state, const jsx::Expr& arrow) {
     {
         NamesScopeGuard names_scope(state);
         if (NodeState* node_state = names_scope.state(); node_state != nullptr) {
-            for (const std::string& param : params) {
-                node_state->names.add_local(param);
+            for (const std::string& local : structured ? bound_locals : params) {
+                node_state->names.add_local(local);
             }
             if (named) {
                 node_state->names.add_local(owner);
@@ -238,6 +290,7 @@ ir::ExprPtr lower_function_value(LoweringState& state, const jsx::Expr& arrow) {
         state.function_stack.pop_back();
     }
     state.scope.resize(scope_mark);
+    state.patterns.resize(pattern_mark);
     if (!body) {
         return nullptr;
     }

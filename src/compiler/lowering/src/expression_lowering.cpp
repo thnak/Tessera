@@ -416,7 +416,7 @@ namespace tessera::compiler::lowering {
 
 ExpressionLoweringResult lower_expression(const jsx::Expr& expr,
                                           const ExpressionLoweringContext& context) {
-    internal::LoweringState state{context, std::nullopt, {}, {}, nullptr, {}, nullptr};
+    internal::LoweringState state{context, std::nullopt, {}, {}, {}, nullptr, {}, nullptr};
     state.node_state = static_cast<internal::NodeState*>(context.node_state);
     ir::ExprPtr lowered = internal::lower_expr(state, expr);
     if (!lowered && !state.error) {

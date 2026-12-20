@@ -56,6 +56,7 @@ ExprPtr Parser::parse_arrow(std::uint32_t begin, ArrowSignature signature) {
     }
     ExprPtr expr = make_expr(ExprKind::Arrow, begin);
     expr->params = std::move(signature.params);
+    expr->param_bindings = std::move(signature.bindings);
     expr->param_pattern = std::move(signature.pattern);
     expr->array_pattern = std::move(signature.array_pattern);
     expr->param_types = std::move(signature.types);
@@ -76,46 +77,53 @@ ExprPtr Parser::parse_parenthesized_or_arrow() {
     const bool allow_pattern = std::exchange(allow_param_pattern_, false);
     const bool allow_array = std::exchange(allow_array_param_, false);
     bool params_ok = true;
-    if (allow_array && at_punct("[")) {
-        if (parse_array_pattern(signature.array_pattern)) {
-            signature.params = signature.array_pattern;
-            for (std::size_t i = 0; i < signature.params.size(); ++i) {
-                signature.types.emplace_back(nullptr);
+    if (tier_ == Tier::Interpreted) {
+        // ADR-140 section 3.3 (#1798): the interpreted tier parses object/array parameter
+        // destructuring in any position, with plain parameters around it. The compiled tier
+        // keeps the two legacy shapes its shims consume.
+        params_ok = parse_interpreted_arrow_params(signature);
+    } else {
+        if (allow_array && at_punct("[")) {
+            if (parse_array_pattern(signature.array_pattern)) {
+                signature.params = signature.array_pattern;
+                for (std::size_t i = 0; i < signature.params.size(); ++i) {
+                    signature.types.emplace_back(nullptr);
+                }
+            } else {
+                params_ok = false;
             }
-        } else {
-            params_ok = false;
         }
-    }
-    if (allow_pattern && at_punct("{")) {
-        if (parse_param_pattern(signature.pattern)) {
-            signature.params.emplace_back("{}");
-            signature.types.emplace_back(nullptr);
-        } else {
-            params_ok = false;
+        if (allow_pattern && at_punct("{")) {
+            if (parse_param_pattern(signature.pattern)) {
+                signature.params.emplace_back("{}");
+                signature.types.emplace_back(nullptr);
+            } else {
+                params_ok = false;
+            }
         }
-    }
-    while (params_ok && signature.pattern.empty() && signature.array_pattern.empty() &&
-           !at_punct(")")) {
-        if (!at_name()) {
-            params_ok = false;
-            break;
-        }
-        signature.params.emplace_back(cur_.text);
-        advance(LexMode::Code);
-        TypePtr type;
-        if (at_punct(":")) { // typed parameter of a native handler (spec 9.3)
-            advance(LexMode::Code);
-            type = parse_type_expr();
-            if (!type) {
+        while (params_ok && signature.pattern.empty() && signature.array_pattern.empty() &&
+               !at_punct(")")) {
+            if (!at_name()) {
                 params_ok = false;
                 break;
             }
+            signature.params.emplace_back(cur_.text);
+            advance(LexMode::Code);
+            TypePtr type;
+            if (at_punct(":")) { // typed parameter of a native handler (spec 9.3)
+                advance(LexMode::Code);
+                type = parse_type_expr();
+                if (!type) {
+                    params_ok = false;
+                    break;
+                }
+            }
+            signature.types.push_back(std::move(type));
+            if (!at_punct(",")) {
+                break;
+            }
+            advance(LexMode::Code);
         }
-        signature.types.push_back(std::move(type));
-        if (!at_punct(",")) {
-            break;
-        }
-        advance(LexMode::Code);
     }
     if (params_ok && at_punct(")")) {
         advance(LexMode::Code);
@@ -158,26 +166,32 @@ bool Parser::parse_function_signature(ArrowSignature& signature, std::string& na
     if (!expect_punct("(", LexMode::Code)) {
         return false;
     }
-    while (!fatal_ && !at_punct(")")) {
-        if (!at_name()) {
-            fail_unexpected("a parameter name");
+    if (tier_ == Tier::Interpreted) {
+        if (!parse_interpreted_arrow_params(signature)) {
             return false;
         }
-        signature.params.emplace_back(cur_.text);
-        advance(LexMode::Code);
-        TypePtr type;
-        if (at_punct(":")) {
-            advance(LexMode::Code);
-            type = parse_type_expr();
-            if (!type) {
+    } else {
+        while (!fatal_ && !at_punct(")")) {
+            if (!at_name()) {
+                fail_unexpected("a parameter name");
                 return false;
             }
+            signature.params.emplace_back(cur_.text);
+            advance(LexMode::Code);
+            TypePtr type;
+            if (at_punct(":")) {
+                advance(LexMode::Code);
+                type = parse_type_expr();
+                if (!type) {
+                    return false;
+                }
+            }
+            signature.types.push_back(std::move(type));
+            if (!at_punct(",")) {
+                break;
+            }
+            advance(LexMode::Code);
         }
-        signature.types.push_back(std::move(type));
-        if (!at_punct(",")) {
-            break;
-        }
-        advance(LexMode::Code);
     }
     if (!expect_punct(")", LexMode::Code)) {
         return false;
@@ -214,6 +228,7 @@ ExprPtr Parser::parse_function_value(std::uint32_t begin, bool require_name) {
     }
     ExprPtr expr = make_expr(ExprKind::Arrow, begin);
     expr->params = std::move(signature.params);
+    expr->param_bindings = std::move(signature.bindings);
     expr->param_types = std::move(signature.types);
     expr->return_type = std::move(signature.return_type);
     expr->operands = std::move(body);

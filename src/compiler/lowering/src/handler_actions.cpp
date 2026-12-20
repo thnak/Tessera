@@ -213,8 +213,30 @@ std::vector<ir::Action> lower_statements(HookState& state, const jsx::Expr& arro
     for (const std::string& local : state.loop_locals) {
         names.add_local(local);
     }
-    for (const std::string& param : arrow.params) {
-        names.add_local(param);
+    if (arrow.param_bindings.empty()) {
+        for (const std::string& param : arrow.params) {
+            names.add_local(param);
+        }
+    } else {
+        for (const jsx::ParamPatternBinding& binding : arrow.param_bindings) {
+            if (binding.path.empty()) {
+                names.add_local(binding.local);
+                continue;
+            }
+            std::string id = "@p" + std::to_string(binding.param);
+            for (const jsx::PatternStep& step : binding.path) {
+                if (step.is_index) {
+                    fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                              "an inline handler parameter cannot use array destructuring",
+                              arrow.span,
+                              "destructure an object field, or read an index in the body");
+                    return actions;
+                }
+                id += '.';
+                id += step.field;
+            }
+            names.add_pattern_alias(binding.local, id);
+        }
     }
     // ADR-124: an `async` handler arrow may `await`, like an async effect body; a step arrow of a
     // chain is not async, so the flag is off while its body is lowered.

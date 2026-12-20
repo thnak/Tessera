@@ -139,6 +139,23 @@ ir::ExprPtr resolve_name(LoweringState& state, std::string_view name, jsx::Span 
     // declaration of the same spelling.
     const std::size_t dot = name.find('.');
     const std::string_view base = dot == std::string_view::npos ? name : name.substr(0, dot);
+    for (auto binding = state.patterns.rbegin(); binding != state.patterns.rend(); ++binding) {
+        if (binding->name != base) {
+            continue;
+        }
+        ir::ExprPtr value = ir::make_ref(binding->param);
+        for (const jsx::PatternStep& step : binding->path) {
+            std::vector<ir::ExprPtr> step_args;
+            step_args.push_back(std::move(value));
+            step_args.push_back(step.is_index
+                                    ? ir::make_literal(static_cast<std::int64_t>(step.index))
+                                    : ir::make_literal(step.field));
+            value = ir::make_call("indexGet", std::move(step_args));
+        }
+        const std::string_view rest =
+            dot == std::string_view::npos ? std::string_view() : name.substr(dot + 1);
+        return append_field(state, std::move(value), rest, name, span);
+    }
     for (const std::string& bound : state.scope) {
         if (bound == base) {
             return ir::make_ref(std::string(name));
