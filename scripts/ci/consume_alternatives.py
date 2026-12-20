@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -41,12 +42,20 @@ def run(command: Sequence[str], cwd: Optional[Path] = None,
     if result.returncode != 0 and not allow_fail:
         # The two streams interleave badly in a concatenation: a build tool prints its progress on
         # stdout and the compiler's error on stderr, so a plain tail of stdout+stderr keeps the
-        # progress and drops the error. Tail each stream separately.
-        out_tail = "\n".join((result.stdout or "").splitlines()[-80:])
-        err_tail = "\n".join((result.stderr or "").splitlines()[-80:])
-        print("error: command failed (exit {}): {}\n--- stdout (tail) ---\n{}\n"
-              "--- stderr (tail) ---\n{}".format(
-                  result.returncode, printable, out_tail, err_tail), file=sys.stderr)
+        # progress and drops the error. Tail each stream separately, and also surface every
+        # diagnostic line from the whole output: with a parallel build the failing job's message
+        # can sit far above the tail while unrelated jobs finish after it.
+        out_lines = (result.stdout or "").splitlines()
+        err_lines = (result.stderr or "").splitlines()
+        pattern = re.compile(
+            r"error:|error\s+[A-Z]+\d+|fatal error|undefined reference|No rule to make|"
+            r"Error [0-9]+|Killed|FAILED|CMake Error", re.IGNORECASE)
+        diagnostics = [line for line in out_lines + err_lines if pattern.search(line)]
+        print("error: command failed (exit {}): {}\n--- diagnostics ({} line(s)) ---\n{}\n"
+              "--- stdout (tail) ---\n{}\n--- stderr (tail) ---\n{}".format(
+                  result.returncode, printable, len(diagnostics),
+                  "\n".join(diagnostics[-40:]), "\n".join(out_lines[-40:]),
+                  "\n".join(err_lines[-40:])), file=sys.stderr)
         raise SystemExit(1)
     return result
 
