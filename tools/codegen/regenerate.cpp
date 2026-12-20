@@ -173,7 +173,7 @@ Outcome run_impl(const Options& options) {
     // resolve `T` against and is rejected.
     internal::ProjectContributions contributions;
     if (!internal::load_project_contributions(*identity, outcome, contributions,
-                                               options.asset_manifest)) {
+                                              options.asset_manifest)) {
         return outcome;
     }
     const services::ServicesManifest* const services_ptr =
