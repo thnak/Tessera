@@ -7,12 +7,24 @@ and copies `packages/tessera-ui/Button.tsx` next to them the way `CMakeLists.txt
 `InstrumentPage` (`--page instrument`, #1885) ports the Controls screen of
 `tools/reference/instrument-mock` on top of the material layer: `instrument-material.theme.json` is a
 separate theme asset with the same ids and core tokens as `instrument.theme.json` plus the mock's
-proposed `--mat-*` recipes (so Instrument core keeps its flat look, #1152), and the sheet pair
-`material.css` (the raised/plate/recess/well/engrave/inverse recipes) and `instrument.css` (the page,
-panel, key and matrix styles, scoped to `.ip-page`) paint it. The first slice covers the page header,
-panel 01 (Button) and panel 05 (Type); the remaining panels and the material gaps are tracked in
-#1885. Its goldens are `instrument_light`, `instrument_dark` and `instrument_high_contrast`, and the
-Chrome twin is `tools/parity/instrument.html` (`python -B scripts/ci/parity_gate.py --page instrument`).
+proposed `--mat-*` recipes (so Instrument core keeps its flat look, #1152), and the sheets
+`material.css` (the raised/plate/recess/well/engrave/inverse recipes), `instrument.css` (the page,
+panel, key, matrix and type styles) and `instrument-controls.css` (the fields, selection controls,
+instrument parts and token grid; both sheets scoped to `.ip-page`) paint it. Four modules assemble
+the page: `InstrumentPage.tsx` (header, panel 01 Button, panel 05 Type), `InstrumentInputPanels.tsx`
+(02 Text input, 03 Selection), `InstrumentPartsPanel.tsx` (04 Instrument parts) and
+`InstrumentTokenPanel.tsx` (06 Colour tokens), the last two in the mock's two-up columns. The
+controls are the library components restyled page-locally; the forced-state matrix and the dark key
+use the existing `variant` fallback (an unknown variant passes through as `tbtn-<variant>`), not a
+library API. Two captured frames settle the Select and Range first layout (the golden and parity
+flags pass `--frames 2`), and the page is 1280x2800. Its goldens are `instrument_light`,
+`instrument_dark` and `instrument_high_contrast`, and the Chrome twin is
+`tools/parity/instrument.html` (`python -B scripts/ci/parity_gate.py --page instrument`, 0.18 %
+structure). Known gaps, recorded on #1885: no Knob component (the mock's Dial/Macro knob is omitted
+rather than approximated); `TextField` has no `forceFocus`/`mono` and `Select` no visible label or
+inline listbox, so the page fakes those states with its own wrappers; the library `Meter` is one
+horizontal bar, not the mock's two-column L/R LEDs; the screw slot is a pseudo-element the engine
+does not materialise.
 
 On the web (issue #1023) the same pages are the `gallery_web` target of the `wasm-webgpu` preset: `web_main.cpp` runs
 them on the web app driver, and the page, theme and density come from the URL query

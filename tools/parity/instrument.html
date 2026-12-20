@@ -1,18 +1,20 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: MIT -->
 <!--
-  The browser twin of samples/gallery/InstrumentPage.tsx (#1885). The structure is the same,
-  element for element (View -> div, Text -> span, the library Badge -> a host div around the div it
-  renders), and the stylesheets are the very files the engine loads: packages/tessera-ui/button.css,
-  packages/tessera-ui/badge.css, samples/gallery/material.css and samples/gallery/instrument.css.
-  scripts/ci/chrome_parity.mjs adds the material theme tokens (instrument-material.theme.json),
-  not the core asset, and the font pack; nothing else is styled here except the reset below.
+  The browser twin of samples/gallery/InstrumentPage.tsx and its three panel modules (#1885). The
+  structure is the same, element for element (View -> div, Text -> span, TextInput -> input, a library
+  component -> the node it renders; its host is `display: contents`, represented by `.host` above but
+  omitted for the controls whose root is written directly), and the stylesheets are the very files
+  the engine loads: packages/tessera-ui/{icon,button,badge,textfield,select,checkbox,switch,radio,
+  range,progress,segmented}.css, samples/gallery/material.css, instrument.css and
+  instrument-controls.css. scripts/ci/chrome_parity.mjs adds the material theme tokens
+  (instrument-material.theme.json), not the core asset, and the font pack; nothing else is styled
+  here except the reset below.
 
   The reset is the engine's own box model written as CSS, because the engine does not apply the
   browser defaults: every View is a flex container laid out by the engine (column, stretch, no
   shrink; the box model stays the CSS default, content-box, which is what the engine implements).
-  The instrument page sets flex-direction: row explicitly where the mock relied on the browser
-  default, so both sides use the same rules.
+  A component host has no box (ADR-136), so `.host` is `display: contents`.
 -->
 <html lang="en">
 <head>
@@ -29,14 +31,25 @@
     font: inherit; color: inherit; background: transparent; border: 0; outline: 0;
   }
   span { flex-shrink: 0; position: relative; margin: 0; min-width: 0; font: inherit; color: inherit; }
+  .host { display: contents; }
   #root { width: 100%; height: 100%; }
   /* the engine measures text with a stub (line height 1.2): pin the page to it so boxes compare */
   body { line-height: 1.2; }
 </style>
+<link rel="stylesheet" href="../../packages/tessera-ui/icon.css">
 <link rel="stylesheet" href="../../packages/tessera-ui/button.css">
 <link rel="stylesheet" href="../../packages/tessera-ui/badge.css">
+<link rel="stylesheet" href="../../packages/tessera-ui/textfield.css">
+<link rel="stylesheet" href="../../packages/tessera-ui/select.css">
+<link rel="stylesheet" href="../../packages/tessera-ui/checkbox.css">
+<link rel="stylesheet" href="../../packages/tessera-ui/switch.css">
+<link rel="stylesheet" href="../../packages/tessera-ui/radio.css">
+<link rel="stylesheet" href="../../packages/tessera-ui/range.css">
+<link rel="stylesheet" href="../../packages/tessera-ui/progress.css">
+<link rel="stylesheet" href="../../packages/tessera-ui/segmented.css">
 <link rel="stylesheet" href="../../samples/gallery/material.css">
 <link rel="stylesheet" href="../../samples/gallery/instrument.css">
+<link rel="stylesheet" href="../../samples/gallery/instrument-controls.css">
 </head>
 <body>
 <div id="root">
@@ -175,24 +188,238 @@
     </div>
   </div>
 
+  <div class="columns">
+    <div class="tpanel m-plate">
+      <div class="tpanel-header">
+        <span class="tpanel-index m-index">02</span>
+        <span class="tpanel-title m-display">Text input</span>
+        <div class="tpanel-rule m-engrave"></div>
+      </div>
+      <div class="tpanel-body">
+        <div class="ttf ttf-valid ttf-enabled ttf-editable">
+          <span part="field-label" class="ttf-label">Default</span>
+          <input class="ttf-input" aria-label="Default" value="" placeholder="Placeholder">
+        </div>
+        <div class="ip-focus">
+          <div class="ttf ttf-valid ttf-enabled ttf-editable">
+            <span part="field-label" class="ttf-label">Focused</span>
+            <input class="ttf-input" aria-label="Focused" value="Bench 3">
+          </div>
+        </div>
+        <div class="ip-mono">
+          <div class="ttf ttf-invalid ttf-enabled ttf-editable">
+            <span part="field-label" class="ttf-label">Invalid</span>
+            <input class="ttf-input" aria-label="Invalid" value="10.0.4">
+            <span part="field-status" class="ttf-error">Use host:port.</span>
+          </div>
+        </div>
+        <div class="ttf ttf-valid ttf-disabled ttf-editable">
+          <span part="field-label" class="ttf-label">Disabled</span>
+          <input class="ttf-input" aria-label="Disabled" value="read only" disabled aria-disabled="true">
+        </div>
+        <div class="ip-field">
+          <span class="ttf-label">Select</span>
+          <div class="tsel tsel-closed tsel-enabled">
+            <div class="tsel-trigger" role="button" tabindex="0" aria-label="Select" aria-expanded="false" aria-haspopup="listbox" aria-disabled="false">
+              <div class="tsel-value" aria-live="polite"><span class="tsel-text" style="display: flex">48 kHz</span></div>
+              <span class="tsel-chevron" aria-hidden="true">v</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tpanel m-plate">
+      <div class="tpanel-header">
+        <span class="tpanel-index m-index">03</span>
+        <span class="tpanel-title m-display">Selection</span>
+        <div class="tpanel-rule m-engrave"></div>
+      </div>
+      <div class="tpanel-body">
+          <div class="tchk tchk-on tchk-enabled" role="checkbox" tabindex="0" aria-label="Checked" aria-checked="true" aria-disabled="false"><div class="tchk-box"><div class="tchk-mark"><div class="ticon ticon-md ticon-fixed"><div class="ticon-box"><svg class="ticon-glyph" viewBox="0 0 24 24"><path class="ticon-path" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12l5 5l10 -10"/></svg></div></div></div></div><div class="tchk-label"><span>Checked</span></div></div>
+          <div class="tchk tchk-off tchk-enabled" role="checkbox" tabindex="0" aria-label="Unchecked" aria-checked="false" aria-disabled="false"><div class="tchk-box"></div><div class="tchk-label"><span>Unchecked</span></div></div>
+          <div class="tchk tchk-on tchk-disabled" role="checkbox" tabindex="0" aria-label="Disabled checked" aria-checked="true" aria-disabled="true"><div class="tchk-box"><div class="tchk-mark"><div class="ticon ticon-md ticon-fixed"><div class="ticon-box"><svg class="ticon-glyph" viewBox="0 0 24 24"><path class="ticon-path" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12l5 5l10 -10"/></svg></div></div></div></div><div class="tchk-label"><span>Disabled checked</span></div></div>
+          <div class="tsw tsw-on tsw-enabled" role="switch" tabindex="0" aria-label="Switch" aria-checked="true" aria-disabled="false"><div class="tsw-track"><div class="tsw-thumb"></div></div><div class="tsw-label"><span>Switch</span></div></div>
+          <div class="tsw tsw-on tsw-disabled" role="switch" tabindex="0" aria-label="Switch disabled" aria-checked="true" aria-disabled="true"><div class="tsw-track"><div class="tsw-thumb"></div></div><div class="tsw-label"><span>Switch disabled</span></div></div>
+        <div class="ip-field">
+          <span class="ttf-label">Radio group</span>
+          <div class="trg" role="radiogroup" aria-label="Radio group">
+              <div class="trad trad-on trad-enabled" role="radio" tabindex="0" aria-label="One" aria-checked="true" aria-disabled="false"><div class="trad-dot"><div class="trad-mark"></div></div><div class="trad-label"><span>One</span></div></div>
+              <div class="trad trad-off trad-enabled" role="radio" tabindex="0" aria-label="Two" aria-checked="false" aria-disabled="false"><div class="trad-dot"></div><div class="trad-label"><span>Two</span></div></div>
+              <div class="trad trad-off trad-disabled" role="radio" tabindex="0" aria-label="Off" aria-checked="false" aria-disabled="true"><div class="trad-dot"></div><div class="trad-label"><span>Off</span></div></div>
+          </div>
+        </div>
+        <div class="ip-slider">
+          <div class="ip-slider-head">
+            <span class="ttf-label">Slider</span>
+            <span class="ip-slider-value m-well m-glow mono">40%</span>
+          </div>
+            <div class="trng tsl-enabled" role="slider" tabindex="0" aria-label="Slider" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100" aria-disabled="false"><div class="trng-track"><div class="trng-fill" style="flex-grow: 40"></div><div class="trng-thumb"></div><div class="trng-rest" style="flex-grow: 60"></div></div></div>
+        </div>
+        <div class="ip-slider">
+          <div class="ip-slider-head">
+            <span class="ttf-label">Slider disabled</span>
+            <span class="ip-slider-value m-well m-glow mono">70%</span>
+          </div>
+            <div class="trng tsl-disabled" role="slider" tabindex="0" aria-label="Slider disabled" aria-valuenow="70" aria-valuemin="0" aria-valuemax="100" aria-disabled="true"><div class="trng-track"><div class="trng-fill" style="flex-grow: 70"></div><div class="trng-thumb"></div><div class="trng-rest" style="flex-grow: 30"></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="tpanel m-plate">
     <div class="tpanel-header">
-      <span class="tpanel-index m-index">05</span>
-      <span class="tpanel-title m-display">Type</span>
+      <span class="tpanel-index m-index">04</span>
+      <span class="tpanel-title m-display">Instrument parts</span>
       <div class="tpanel-rule m-engrave"></div>
+      <span class="tpanel-meta m-micro">knob · segmented · meter · well</span>
     </div>
     <div class="tpanel-body">
-      <span class="type-display m-display">Display 26/32 Plex Sans 600 (synthesized)</span>
-      <span class="type-title">Title 18/24 IBM Plex Sans</span>
-      <span>Body 14/20 IBM Plex Sans, the quick brown fox</span>
-      <span class="m-micro">Micro label 11/16 mono uppercase</span>
-      <span class="mono">Mono 0123456789 48.20 MB/s</span>
-      <div class="row">
-        <div class="host"><div class="tbdg tbdg-neutral"><span>neutral</span></div></div>
-        <div class="host"><div class="tbdg tbdg-accent"><span>accent</span></div></div>
-        <div class="host"><div class="tbdg tbdg-success"><span>success</span></div></div>
-        <div class="host"><div class="tbdg tbdg-warning"><span>warning</span></div></div>
-        <div class="host"><div class="tbdg tbdg-danger"><span>danger</span></div></div>
+      <div class="parts-row">
+        <div class="parts-stack">
+          <span class="m-micro">Segmented</span>
+          <div class="tseg" role="radiogroup" aria-label="Mode">
+          <div class="tseg-seg tseg-off" role="radio" tabindex="0" aria-label="Log" aria-checked="false" aria-disabled="false"><span class="tseg-label">Log</span></div>
+          <div class="tseg-seg tseg-on" role="radio" tabindex="0" aria-label="Lin" aria-checked="true" aria-disabled="false"><span class="tseg-label">Lin</span></div>
+          <div class="tseg-seg tseg-off" role="radio" tabindex="0" aria-label="dB" aria-checked="false" aria-disabled="false"><span class="tseg-label">dB</span></div>
+          </div>
+          <div class="parts-lcd m-well m-chamfer">
+            <span class="mono m-glow">48.20 MB/s</span>
+            <span class="m-micro">LCD well</span>
+          </div>
+        </div>
+        <div class="parts-meter">
+          <div class="tmtr-box" role="meter" aria-label="Level" aria-valuenow="90" aria-valuemin="0" aria-valuemax="100">
+            <div class="tmtr tmtr-warn">
+              <div class="tmtr-track"><div class="tmtr-fill" style="flex-grow: 90"></div><div class="tmtr-rest" style="flex-grow: 10"></div></div>
+            </div>
+          </div>
+          <div class="parts-meter-labels m-micro"><span>L</span><span>R</span></div>
+        </div>
+        <div class="parts-band m-inverse">
+          <div class="tseg" role="radiogroup" aria-label="Inverse mode">
+          <div class="tseg-seg tseg-off" role="radio" tabindex="0" aria-label="Log" aria-checked="false" aria-disabled="false"><span class="tseg-label">Log</span></div>
+          <div class="tseg-seg tseg-on" role="radio" tabindex="0" aria-label="Lin" aria-checked="true" aria-disabled="false"><span class="tseg-label">Lin</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="columns">
+    <div class="tpanel m-plate">
+      <div class="tpanel-header">
+        <span class="tpanel-index m-index">05</span>
+        <span class="tpanel-title m-display">Type</span>
+        <div class="tpanel-rule m-engrave"></div>
+      </div>
+      <div class="tpanel-body">
+        <span class="type-display m-display">Display 26/32 Plex Sans 600 (synthesized)</span>
+        <span class="type-title">Title 18/24 IBM Plex Sans</span>
+        <span>Body 14/20 IBM Plex Sans, the quick brown fox</span>
+        <span class="m-micro">Micro label 11/16 mono uppercase</span>
+        <span class="mono">Mono 0123456789 48.20 MB/s</span>
+        <div class="row">
+          <div class="host"><div class="tbdg tbdg-neutral"><span>neutral</span></div></div>
+          <div class="host"><div class="tbdg tbdg-accent"><span>accent</span></div></div>
+          <div class="host"><div class="tbdg tbdg-success"><span>success</span></div></div>
+          <div class="host"><div class="tbdg tbdg-warning"><span>warning</span></div></div>
+          <div class="host"><div class="tbdg tbdg-danger"><span>danger</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tpanel m-plate">
+      <div class="tpanel-header">
+        <span class="tpanel-index m-index">06</span>
+        <span class="tpanel-title m-display">Colour tokens</span>
+        <div class="tpanel-rule m-engrave"></div>
+        <span class="tpanel-meta m-micro">48 theme + 31 material</span>
+      </div>
+      <div class="tpanel-body">
+        <div class="swatches">
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--surface)"></div><span class="swatch-name mono">--surface</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--surface-raised)"></div><span class="swatch-name mono">--surface-raised</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--surface-sunken)"></div><span class="swatch-name mono">--surface-sunken</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--on-surface)"></div><span class="swatch-name mono">--on-surface</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--on-surface-muted)"></div><span class="swatch-name mono">--on-surface-muted</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--border)"></div><span class="swatch-name mono">--border</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--border-strong)"></div><span class="swatch-name mono">--border-strong</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--accent)"></div><span class="swatch-name mono">--accent</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--on-accent)"></div><span class="swatch-name mono">--on-accent</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--danger)"></div><span class="swatch-name mono">--danger</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--on-danger)"></div><span class="swatch-name mono">--on-danger</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--success)"></div><span class="swatch-name mono">--success</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--on-success)"></div><span class="swatch-name mono">--on-success</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--warning)"></div><span class="swatch-name mono">--warning</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--on-warning)"></div><span class="swatch-name mono">--on-warning</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--focus-ring)"></div><span class="swatch-name mono">--focus-ring</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--accent-hover)"></div><span class="swatch-name mono">--accent-hover</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--accent-pressed)"></div><span class="swatch-name mono">--accent-pressed</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--danger-hover)"></div><span class="swatch-name mono">--danger-hover</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--danger-pressed)"></div><span class="swatch-name mono">--danger-pressed</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--success-hover)"></div><span class="swatch-name mono">--success-hover</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--success-pressed)"></div><span class="swatch-name mono">--success-pressed</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--warning-hover)"></div><span class="swatch-name mono">--warning-hover</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--warning-pressed)"></div><span class="swatch-name mono">--warning-pressed</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--surface-hover)"></div><span class="swatch-name mono">--surface-hover</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--surface-pressed)"></div><span class="swatch-name mono">--surface-pressed</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--surface-selected)"></div><span class="swatch-name mono">--surface-selected</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--accent-subtle)"></div><span class="swatch-name mono">--accent-subtle</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--on-accent-subtle)"></div><span class="swatch-name mono">--on-accent-subtle</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--danger-subtle)"></div><span class="swatch-name mono">--danger-subtle</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--on-danger-subtle)"></div><span class="swatch-name mono">--on-danger-subtle</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--success-subtle)"></div><span class="swatch-name mono">--success-subtle</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--on-success-subtle)"></div><span class="swatch-name mono">--on-success-subtle</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--warning-subtle)"></div><span class="swatch-name mono">--warning-subtle</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--on-warning-subtle)"></div><span class="swatch-name mono">--on-warning-subtle</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--data-1)"></div><span class="swatch-name mono">--data-1</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--data-2)"></div><span class="swatch-name mono">--data-2</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--data-3)"></div><span class="swatch-name mono">--data-3</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--data-4)"></div><span class="swatch-name mono">--data-4</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--data-5)"></div><span class="swatch-name mono">--data-5</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--data-6)"></div><span class="swatch-name mono">--data-6</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--data-7)"></div><span class="swatch-name mono">--data-7</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--data-8)"></div><span class="swatch-name mono">--data-8</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--window-background)"></div><span class="swatch-name mono">--window-background</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--window-foreground)"></div><span class="swatch-name mono">--window-foreground</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--shadow-raised-color)"></div><span class="swatch-name mono">--shadow-raised-color</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--backdrop-color)"></div><span class="swatch-name mono">--backdrop-color</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--shadow-floating-color)"></div><span class="swatch-name mono">--shadow-floating-color</span></div>
+        </div>
+        <div class="swatches">
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-chassis-a)"></div><span class="swatch-name mono">--mat-chassis-a</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-chassis-b)"></div><span class="swatch-name mono">--mat-chassis-b</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-level-0)"></div><span class="swatch-name mono">--mat-level-0</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-level-1)"></div><span class="swatch-name mono">--mat-level-1</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-level-2)"></div><span class="swatch-name mono">--mat-level-2</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-level-3)"></div><span class="swatch-name mono">--mat-level-3</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-level-4)"></div><span class="swatch-name mono">--mat-level-4</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-raised-a)"></div><span class="swatch-name mono">--mat-raised-a</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-raised-b)"></div><span class="swatch-name mono">--mat-raised-b</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-recess-a)"></div><span class="swatch-name mono">--mat-recess-a</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-recess-b)"></div><span class="swatch-name mono">--mat-recess-b</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-well-a)"></div><span class="swatch-name mono">--mat-well-a</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-well-b)"></div><span class="swatch-name mono">--mat-well-b</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-on-well)"></div><span class="swatch-name mono">--mat-on-well</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-on-well-muted)"></div><span class="swatch-name mono">--mat-on-well-muted</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-engrave)"></div><span class="swatch-name mono">--mat-engrave</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-inverse-a)"></div><span class="swatch-name mono">--mat-inverse-a</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-inverse-b)"></div><span class="swatch-name mono">--mat-inverse-b</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-on-inverse)"></div><span class="swatch-name mono">--mat-on-inverse</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-on-inverse-muted)"></div><span class="swatch-name mono">--mat-on-inverse-muted</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-signal)"></div><span class="swatch-name mono">--mat-signal</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-signal-warn)"></div><span class="swatch-name mono">--mat-signal-warn</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-led-ok)"></div><span class="swatch-name mono">--mat-led-ok</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-led-off)"></div><span class="swatch-name mono">--mat-led-off</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-accent-a)"></div><span class="swatch-name mono">--mat-accent-a</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-accent-b)"></div><span class="swatch-name mono">--mat-accent-b</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-danger-a)"></div><span class="swatch-name mono">--mat-danger-a</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-danger-b)"></div><span class="swatch-name mono">--mat-danger-b</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-focus-ring)"></div><span class="swatch-name mono">--mat-focus-ring</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-focus-gap)"></div><span class="swatch-name mono">--mat-focus-gap</span></div>
+          <div class="swatch"><div class="swatch-chip" style="background-color: var(--mat-focus-ring-inverse)"></div><span class="swatch-name mono">--mat-focus-ring-inverse</span></div>
+        </div>
       </div>
     </div>
   </div>

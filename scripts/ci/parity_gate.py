@@ -76,8 +76,9 @@ PAGES = {
     # Plain CSS; the Icon gallery page's golden size is 480x280 (#530, #986), the default here.
     "icons": {"module_css": False, "width": 480, "height": 280},
     # The Instrument material page (#1885): plain CSS over the separate material theme asset; the
-    # golden size is 1280x900.
-    "instrument": {"module_css": False, "width": 1280, "height": 900},
+    # golden size is 1280x2800. Two frames: the Select and Range components settle their first
+    # layout on mount, and a one-frame capture paints before the panel height includes them.
+    "instrument": {"module_css": False, "width": 1280, "height": 2800, "frames": 2},
 }
 
 
@@ -188,6 +189,7 @@ def main() -> int:
             str(width),
             "--height",
             str(height),
+            *(["--frames", str(page["frames"])] if "frames" in page else []),
         ],
         cwd=repo,
     )

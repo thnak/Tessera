@@ -1,0 +1,463 @@
+/* SPDX-License-Identifier: MIT */
+
+/* Panels 02-04 and 06 of the Instrument Controls page (#1885): the library controls restyled
+   with the material recipes from material.css, scoped under `.ip-page` so the library layer keeps
+   its flat Instrument look on every other gallery page. Page-local wrappers (`ip-field`, `ip-focus`,
+   `ip-mono`, `ip-slider`, `parts-*`, `swatch*`) stand in for props the library does not have; the
+   gaps they work around are recorded on the tracker. The rendered DOM is mirrored by
+   tools/parity/instrument.html. */
+
+/* ---------------------------------------------------------------------------------------------
+   Panels 02-04 and 06 (#1885): the library controls restyled with the material recipes under
+   `.ip-page`, so the library layer keeps its flat look on every other page. The parts are the
+   library's own (ttf/tsel/tchk/tsw/trad/trng/tseg/tmtr); the page adds only the mock's wrappers
+   (`ip-field`, `ip-focus`, `ip-mono`, `ip-slider`, `parts-*`, `swatch*`).
+   --------------------------------------------------------------------------------------------- */
+
+/* The mock's two-up sections (02/03, 05/06). A panel that arrives through a component host is a
+   flex item because the host is `display: contents` (ADR-136), so the selector is a descendant. */
+.ip-page .columns {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.ip-page .columns .tpanel {
+  flex: 1 1 320px;
+}
+
+/* Fields: a micro label over the recessed slot of the mock, separated by tone and the strong bottom
+   edge instead of a box outline. */
+.ip-page .ttf,
+.ip-page .ip-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 0;
+  font-family: var(--font-sans);
+}
+
+.ip-page .ttf-label {
+  margin-bottom: 0;
+  min-height: var(--line-height-label);
+  font-family: var(--mat-font-micro);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  letter-spacing: var(--mat-micro-tracking);
+  text-transform: uppercase;
+  color: var(--on-surface-muted);
+}
+
+.ip-page .ttf-input {
+  height: 36px;
+  min-height: 36px;
+  padding: 0px var(--control-padding-x);
+  border: var(--mat-edge-width) solid var(--mat-edge);
+  border-bottom: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-md) var(--radius-md);
+  background: linear-gradient(180deg, var(--mat-level-3), var(--mat-level-0) 70%);
+  box-shadow: var(--mat-field-shadow);
+  color: var(--on-surface);
+}
+
+.ip-page .ttf-input:hover {
+  border-bottom-color: var(--on-surface);
+}
+
+/* The mock's `mono` and `forceFocus` props have no library form; the page wraps the field. */
+.ip-page .ip-mono .ttf-input {
+  font-family: var(--mat-font-micro);
+  font-variant-numeric: tabular-nums;
+}
+
+.ip-page .ip-focus .ttf-input {
+  outline: 2px solid var(--mat-focus-ring);
+  outline-offset: 2px;
+}
+
+.ip-page .ttf-invalid .ttf-input {
+  border-color: var(--danger);
+}
+
+.ip-page .ttf-error {
+  color: var(--danger);
+}
+
+.ip-page .ttf-disabled {
+  opacity: 1;
+}
+
+.ip-page .ttf-disabled .ttf-input {
+  background: var(--mat-level-3);
+  box-shadow: none;
+  border-bottom-color: var(--mat-level-4);
+  color: var(--on-surface-muted);
+}
+
+.ip-page .tsel {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+}
+
+.ip-page .tsel-trigger {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  min-height: 36px;
+  padding: 0px var(--control-padding-x);
+  border: var(--mat-edge-width) solid var(--mat-edge);
+  border-bottom: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-md) var(--radius-md);
+  background: linear-gradient(180deg, var(--mat-level-3), var(--mat-level-0) 70%);
+  box-shadow: var(--mat-field-shadow);
+  color: var(--on-surface);
+}
+
+.ip-page .tsel-chevron {
+  color: var(--on-surface-muted);
+}
+
+/* Selection: sockets, switches, radios and the fader. */
+.ip-page .tchk,
+.ip-page .tsw,
+.ip-page .trad {
+  min-height: 24px;
+  font-family: var(--font-sans);
+  color: var(--on-surface);
+}
+
+.ip-page .tchk-box {
+  width: 18px;
+  height: 18px;
+  border: var(--mat-edge-width) solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, var(--mat-recess-a), var(--mat-recess-b));
+  box-shadow: var(--mat-recess-shadow);
+}
+
+.ip-page .tchk-on .tchk-box,
+.ip-page .tchk-mixed .tchk-box {
+  border-color: var(--mat-accent-b);
+  background: linear-gradient(180deg, var(--mat-accent-a), var(--mat-accent-b));
+  box-shadow: var(--mat-raised-shadow);
+  color: var(--on-accent);
+}
+
+.ip-page .tchk-label {
+  margin-inline-start: 10px;
+}
+
+.ip-page .tchk-disabled {
+  opacity: 1;
+  color: var(--on-surface-muted);
+}
+
+.ip-page .tchk-disabled .tchk-box,
+.ip-page .tchk-on.tchk-disabled .tchk-box {
+  border-color: var(--mat-level-4);
+  background: var(--mat-level-3);
+  box-shadow: none;
+  color: var(--on-surface-muted);
+}
+
+.ip-page .tsw {
+  justify-content: space-between;
+}
+
+.ip-page .tsw-label {
+  order: -1;
+  flex-grow: 1;
+  margin-inline-start: 0;
+}
+
+.ip-page .tsw-track {
+  width: 44px;
+  min-width: 44px;
+  height: 24px;
+  padding: 3px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, var(--mat-recess-a), var(--mat-recess-b));
+  box-shadow: var(--mat-recess-shadow);
+}
+
+.ip-page .tsw-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, var(--mat-raised-a), var(--mat-raised-b));
+  box-shadow: var(--mat-raised-shadow);
+}
+
+.ip-page .tsw-on .tsw-track {
+  background: linear-gradient(180deg, var(--mat-accent-b), var(--mat-accent-a));
+}
+
+.ip-page .tsw-on .tsw-thumb {
+  background: var(--mat-raised-a);
+}
+
+.ip-page .tsw-disabled {
+  opacity: 1;
+  color: var(--on-surface-muted);
+}
+
+.ip-page .tsw-disabled .tsw-track {
+  background: var(--mat-level-4);
+  box-shadow: none;
+}
+
+.ip-page .trg {
+  flex-direction: row;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+}
+
+.ip-page .trg > * {
+  margin-bottom: 0;
+}
+
+.ip-page .trad-dot {
+  width: 18px;
+  height: 18px;
+  border: var(--mat-edge-width) solid var(--border-strong);
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--mat-recess-a), var(--mat-recess-b));
+  box-shadow: var(--mat-recess-shadow);
+}
+
+.ip-page .trad-mark {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--accent);
+  box-shadow: 0px 0px 6px var(--mat-signal-glow);
+}
+
+.ip-page .trad-disabled {
+  opacity: 1;
+  color: var(--on-surface-muted);
+}
+
+.ip-page .ip-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ip-page .ip-slider-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ip-page .ip-slider-value {
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.ip-page .trng {
+  width: 100%;
+  min-height: 36px;
+  margin-bottom: 0;
+  padding: 0px 8px;
+}
+
+.ip-page .trng-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--mat-recess-a), var(--mat-recess-b));
+  box-shadow: var(--mat-recess-shadow);
+}
+
+.ip-page .trng-fill {
+  height: 6px;
+  border-radius: 3px;
+  background-color: var(--mat-signal);
+  box-shadow: 0px 0px 6px var(--mat-signal-glow);
+}
+
+.ip-page .trng-rest {
+  height: 6px;
+  background-color: transparent;
+}
+
+.ip-page .trng-thumb {
+  width: 14px;
+  height: 24px;
+  border: var(--mat-edge-width) solid var(--mat-edge);
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, var(--mat-raised-a), var(--mat-raised-b));
+  box-shadow: var(--mat-raised-shadow);
+}
+
+.ip-page .trng.tsl-disabled {
+  opacity: 1;
+  color: var(--on-surface-muted);
+}
+
+.ip-page .trng.tsl-disabled .trng-fill {
+  background-color: var(--on-surface-muted);
+  box-shadow: none;
+}
+
+.ip-page .trng.tsl-disabled .trng-thumb {
+  background: var(--mat-level-3);
+  box-shadow: none;
+}
+
+/* Instrument parts: segmented tray, LCD well, level bar and the inverse band. */
+.ip-page .parts-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.ip-page .parts-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.ip-page .parts-lcd {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 14px;
+  border-radius: var(--mat-radius-key);
+}
+
+.ip-page .parts-meter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  width: 120px;
+}
+
+.ip-page .tmtr-box {
+  width: 100%;
+}
+
+.ip-page .tmtr-track {
+  height: 10px;
+  margin-bottom: 0;
+  border-radius: 5px;
+  background: var(--mat-arc-track);
+  box-shadow: inset 0px 1px 3px rgba(20, 25, 40, 0.25);
+}
+
+.ip-page .tmtr-fill {
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--mat-signal), var(--mat-signal-warn));
+  box-shadow: 0px 0px 6px var(--mat-signal-glow);
+}
+
+.ip-page .tmtr-rest {
+  height: 10px;
+}
+
+.ip-page .parts-meter-labels {
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+}
+
+.ip-page .parts-band {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  padding: var(--space-4) var(--space-6);
+  border-radius: var(--mat-radius-plate);
+}
+
+.ip-page .parts-band .tseg {
+  border-color: var(--mat-inverse-line);
+  background: transparent;
+  box-shadow: none;
+}
+
+.ip-page .parts-band .tseg-seg {
+  color: var(--mat-on-inverse-muted);
+}
+
+.ip-page .parts-band .tseg-on {
+  background: linear-gradient(180deg, var(--mat-dark-key-a), var(--mat-dark-key-b));
+  color: var(--mat-on-inverse);
+}
+
+.ip-page .tseg {
+  border: var(--mat-edge-width) solid var(--mat-edge);
+  border-radius: var(--radius-lg);
+  padding: 3px;
+  gap: 3px;
+  background: linear-gradient(180deg, var(--mat-recess-a), var(--mat-recess-b));
+  box-shadow: var(--mat-recess-shadow);
+}
+
+.ip-page .tseg-seg {
+  min-width: 52px;
+  min-height: 26px;
+  border: var(--mat-edge-width) solid transparent;
+  border-radius: 5px;
+  font-family: var(--mat-font-micro);
+  font-size: var(--font-size-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--on-surface-muted);
+}
+
+.ip-page .tseg-on {
+  border-color: var(--mat-edge);
+  background: linear-gradient(180deg, var(--mat-raised-a), var(--mat-raised-b));
+  box-shadow: var(--mat-raised-shadow);
+  color: var(--on-surface);
+}
+
+/* Colour tokens: a chip and its name per token. */
+.ip-page .swatches {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ip-page .swatch {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.ip-page .swatch-chip {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.ip-page .swatch-name {
+  font-size: var(--font-size-label);
+  color: var(--on-surface);
+  /* No overflow clip: the engine's measured text width runs short of the painted run (the same
+     shortfall the tpanel meta shows), so an ellipsis would cut every long token name even though the
+     grid cell has room. The mock wants the name on one line; it has the room. */
+  white-space: nowrap;
+}
