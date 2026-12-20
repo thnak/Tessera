@@ -42,6 +42,22 @@ void pump_messages(tessera::hal::Platform& platform) {
     (void)platform.pump(0.0);
 }
 
+// The raw per-window filter (issue #1849): records what it saw and consumes WM_CLOSE.
+struct RawFilterRecord {
+    int seen = 0;
+    bool saw_close = false;
+};
+
+bool consume_close(void* user, const tessera::hal::RawOsEvent& raw) {
+    auto* record = static_cast<RawFilterRecord*>(user);
+    ++record->seen;
+    if (raw.system == tessera::hal::WindowSystem::Win32 && raw.type == WM_CLOSE) {
+        record->saw_close = true;
+        return true;
+    }
+    return false;
+}
+
 HWND find_window(std::string_view title) {
     return FindWindowA(nullptr, std::string(title).c_str());
 }
@@ -392,6 +408,28 @@ int main() {
     window->show();
     pump_messages(*platform);
     (void)window->poll_events(events);
+
+    // The raw filter (issue #1849) sees the WndProc message first and may consume it: a consumed
+    // WM_CLOSE never reaches Tessera, while the same message after clearing the filter still does.
+    {
+        RawFilterRecord filter;
+        if (!expect(window->supports_raw_event_filter(),
+                    "the Win32 backend supports the raw filter")) {
+            return 26;
+        }
+        window->set_raw_event_filter(&consume_close, &filter);
+        if (!expect(PostMessageW(hwnd, WM_CLOSE, 0, 0) != FALSE, "WM_CLOSE is posted")) {
+            return 27;
+        }
+        pump_messages(*platform);
+        if (!expect(filter.seen > 0 && filter.saw_close,
+                    "the raw filter saw the WM_CLOSE") ||
+            !expect(window->poll_events(events) == 0,
+                    "a consumed WM_CLOSE never reaches Tessera")) {
+            return 28;
+        }
+        window->set_raw_event_filter(nullptr);
+    }
 
     window->close();
     pump_messages(*platform);

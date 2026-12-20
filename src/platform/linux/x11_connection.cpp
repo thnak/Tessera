@@ -76,12 +76,17 @@ void X11Connection::pump_events() {
     while (XPending(display_) > 0) {
         XEvent event{};
         XNextEvent(display_, &event);
-        if (process_observer_ != nullptr) {
-            process_observer_->x11_process_event(event);
-        }
         // A GenericEvent (XI2) has no XAnyEvent window field in Xlib's union, so it is
         // broadcast and the XI2 pump filters it by the device event's target window.
         X11Peer* target = event.type == GenericEvent ? nullptr : peer_for(event.xany.window);
+        // The application's raw filter sees the event first (issue #1849); a consumed event never
+        // reaches the process observer or a window peer.
+        if (raw_filter_consumes(event, target)) {
+            continue;
+        }
+        if (process_observer_ != nullptr) {
+            process_observer_->x11_process_event(event);
+        }
         bool filtered = false;
         if (target != nullptr) {
             filtered = target->x11_filter_event(event);
@@ -118,6 +123,20 @@ void X11Connection::pump_events() {
             target->x11_handle_event(event, auto_repeat, filtered);
         }
     }
+}
+
+bool X11Connection::raw_filter_consumes(XEvent& event, X11Peer* target) const {
+    if (target != nullptr) {
+        return target->x11_raw_filter(event);
+    }
+    // A root/display notification is broadcast to every live peer, so any peer's filter may
+    // consume it; one consume suppresses the whole broadcast.
+    for (std::size_t index = 0; index < peer_count_; ++index) {
+        if (peers_[index] != nullptr && peers_[index]->x11_raw_filter(event)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool X11Connection::has_pending_events() const {

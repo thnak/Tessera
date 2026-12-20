@@ -20,6 +20,12 @@ class X11Peer {
 public:
     virtual ~X11Peer() = default;
     [[nodiscard]] virtual ::Window x11_window_id() const noexcept = 0;
+    // The application's raw event filter (issue #1849), called before Tessera handles the event.
+    // True when the app consumed it and Tessera must not see it. The default has no filter.
+    virtual bool x11_raw_filter(XEvent& event) {
+        (void)event;
+        return false;
+    }
     // XFilterEvent for an event directed at this window (input-method protocol messages).
     virtual bool x11_filter_event(XEvent& event) = 0;
     virtual void x11_handle_event(XEvent& event, bool auto_repeat, bool filtered) = 0;
@@ -76,6 +82,9 @@ public:
 
 private:
     [[nodiscard]] X11Peer* peer_for(::Window window) const noexcept;
+    // Offers `event` to the raw filter that owns it: the routed peer for a window event, or every
+    // live peer for a root/display notification (one consume suppresses the whole broadcast).
+    [[nodiscard]] bool raw_filter_consumes(XEvent& event, X11Peer* target) const;
 
     Display* display_ = nullptr;
     ::Window root_ = 0;

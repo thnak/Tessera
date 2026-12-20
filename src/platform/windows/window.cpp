@@ -75,6 +75,27 @@ public:
     LRESULT win32_handle_message(HWND window, UINT message, WPARAM wparam, LPARAM lparam) override {
         return handle_message(window, message, wparam, lparam);
     }
+    // The raw filter (issue #1849) sees the WndProc message before Tessera. The MSG handed over
+    // carries hwnd/message/wParam/lParam; time and pt are not available inside WndProc.
+    bool win32_raw_filter(HWND window, UINT message, WPARAM wparam, LPARAM lparam) override {
+        if (raw_filter_ == nullptr) {
+            return false;
+        }
+        MSG native{};
+        native.hwnd = window;
+        native.message = message;
+        native.wParam = wparam;
+        native.lParam = lparam;
+        const RawOsEvent raw{WindowSystem::Win32, static_cast<std::uint32_t>(message), &native};
+        return raw_filter_(raw_filter_user_, raw);
+    }
+    void set_raw_event_filter(RawEventFilter filter, void* user = nullptr) override {
+        raw_filter_ = filter;
+        raw_filter_user_ = user;
+    }
+    [[nodiscard]] bool supports_raw_event_filter() const noexcept override {
+        return true;
+    }
     [[nodiscard]] bool win32_has_pending_events() const override {
         // The wait predicate: normalized events, an undelivered close and translated input all
         // end the platform wait instead of sleeping.
@@ -136,6 +157,9 @@ private:
     bool peer_registered_ = false;
     HWND hwnd_ = nullptr;
     DWORD owner_thread_ = GetCurrentThreadId();
+    // The app's raw event filter (issue #1849); null when none is installed.
+    RawEventFilter raw_filter_ = nullptr;
+    void* raw_filter_user_ = nullptr;
     EventQueue events_;
     Win32InputTranslator input_;
     detail::Win32TextInput text_input_;

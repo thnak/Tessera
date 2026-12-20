@@ -229,6 +229,25 @@ struct WindowEvent {
     MemoryPressureLevel level = MemoryPressureLevel::Advisory;
 };
 
+// One native OS event, offered to an application's raw filter before Tessera handles it
+// (issue #1849). This is deliberately opaque: `event` points at the platform's own object and is
+// valid only during the callback. Non-portable by design; `system` says which cast is safe:
+//   Win32    -> `const MSG*`        (type is `MSG::message`)
+//   X11      -> `const XEvent*`     (type is `XEvent::type`)
+// A backend with no raw event object (`supports_raw_event_filter()` false) never calls a filter.
+struct RawOsEvent {
+    WindowSystem system = WindowSystem::NoWindow;
+    // The platform's event kind: Win32 `MSG::message`, X11 `XEvent::type`; 0 when unknown.
+    std::uint32_t type = 0;
+    // Win32 `const MSG*`, X11 `const XEvent*`; null when the backend has no object to hand over.
+    const void* event = nullptr;
+};
+
+// The raw filter (issue #1849). `user` is whatever the installer passed. It runs on the window's
+// thread before Tessera's own handling; returning true consumes the event, so Tessera never sees
+// it. It must never block, and it must not call back into the window it is filtering.
+using RawEventFilter = bool (*)(void* user, const RawOsEvent& event);
+
 // Answers one WM_GETOBJECT (or the platform equivalent) for the window. The callback runs on
 // the window's thread inside message dispatch and must never block or call UIA. Returning
 // false means "no root ready yet", and the platform falls back to its default handling.
@@ -428,6 +447,21 @@ public:
     // Requests graceful shutdown. Implementations emit WindowEventType::Close; calling twice is
     // harmless.
     virtual void close() = 0;
+
+    // Installs (or clears, with a null `filter`) the raw OS event filter (issue #1849). The filter
+    // sees the native event before Tessera's own handling and may consume it; it runs on the
+    // window's thread. Only meaningful when `supports_raw_event_filter()` is true; on a backend
+    // without a raw seam the call is inert (the default) and typed events are the portable route.
+    virtual void set_raw_event_filter(RawEventFilter filter, void* user = nullptr) {
+        (void)filter;
+        (void)user;
+    }
+    // True when `set_raw_event_filter` can intercept native events on this backend. Win32 and X11
+    // return true; Wayland's libwayland dispatch has no public per-event intercept, so it reports
+    // false (docs/guides/os-message-hooks.md explains the alternatives).
+    [[nodiscard]] virtual bool supports_raw_event_filter() const noexcept {
+        return false;
+    }
 
     // Renderer/swapchain glue only. Win32 sets window (HWND); X11 sets display (Display*) and
     // window (Window id); Wayland sets display (wl_display*) and window (wl_surface*). See

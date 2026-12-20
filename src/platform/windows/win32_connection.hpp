@@ -33,6 +33,15 @@ public:
     virtual ~Win32Peer() = default;
     virtual LRESULT win32_handle_message(HWND window, UINT message, WPARAM wparam,
                                          LPARAM lparam) = 0;
+    // The application's raw filter (issue #1849), called before Tessera handles `message`.
+    // True when the app consumed it, in which case the window's own handler is skipped.
+    virtual bool win32_raw_filter(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
+        (void)window;
+        (void)message;
+        (void)wparam;
+        (void)lparam;
+        return false;
+    }
     [[nodiscard]] virtual bool win32_has_pending_events() const = 0;
     virtual void win32_request_close() = 0;
 };

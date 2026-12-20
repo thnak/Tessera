@@ -74,6 +74,21 @@ public:
     [[nodiscard]] ::Window x11_window_id() const noexcept override {
         return window_;
     }
+    // The raw filter (issue #1849) sees the whole XEvent before Tessera routes or translates it.
+    bool x11_raw_filter(XEvent& event) override {
+        if (raw_filter_ == nullptr) {
+            return false;
+        }
+        const RawOsEvent raw{WindowSystem::Xlib, static_cast<std::uint32_t>(event.type), &event};
+        return raw_filter_(raw_filter_user_, raw);
+    }
+    void set_raw_event_filter(RawEventFilter filter, void* user = nullptr) override {
+        raw_filter_ = filter;
+        raw_filter_user_ = user;
+    }
+    [[nodiscard]] bool supports_raw_event_filter() const noexcept override {
+        return true;
+    }
     bool x11_filter_event(XEvent& event) override {
         return input_method_ != nullptr && XFilterEvent(&event, None) != 0;
     }
@@ -143,6 +158,9 @@ private:
     Atom wm_protocols_ = 0;
     Atom wm_delete_window_ = 0;
     std::thread::id owner_thread_ = std::this_thread::get_id();
+    // The app's raw event filter (issue #1849); null when none is installed.
+    RawEventFilter raw_filter_ = nullptr;
+    void* raw_filter_user_ = nullptr;
     EventQueue events_;
     // The process platform's one Linux appearance source (ADR-142 landing 3); this window only
     // tracks the generation it last observed and raises `ThemeChanged` at its poll boundary.
