@@ -82,11 +82,11 @@ std::unique_ptr<GpuPathRasterizer::Impl::Flight> GpuPathRasterizer::Impl::pack_a
                     if (!uniform && p >= job.dash_phase.size()) {
                         break;
                     }
-                    std::uint32_t* record = &dashes[p * kGpuDashWords];
-                    if (record[0] != 0) {
+                    std::uint32_t* dash_record = &dashes[p * kGpuDashWords];
+                    if (dash_record[0] != 0) {
                         const float phase = uniform ? job.dash_phase.front() : job.dash_phase[p];
-                        record[1] =
-                            std::bit_cast<std::uint32_t>(std::bit_cast<float>(record[1]) + phase);
+                        dash_record[1] = std::bit_cast<std::uint32_t>(
+                            std::bit_cast<float>(dash_record[1]) + phase);
                     }
                 }
                 put(kDashes, dashes, base.dashes);
