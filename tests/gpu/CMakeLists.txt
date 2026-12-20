@@ -1701,6 +1701,28 @@ if (TARGET tessera_app_window)
         endif()
     endif()
 
+    # Interpolate-size lavapipe golden (issue #1313): a height transition to `auto` on a
+    # `layout-animation: size` node resolves the keyword to the measured content height and grows
+    # over five 50 ms ticks. Lavapipe lane only.
+    add_executable(interpolate_size_golden_tests
+        interpolate_size_golden_tests.cpp)
+    target_compile_definitions(interpolate_size_golden_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf"
+        TESSERA_INTERPOLATE_SIZE_GOLDEN_PATH="${PROJECT_SOURCE_DIR}/tests/golden/gpu/interpolate_size.png")
+    target_link_libraries(interpolate_size_golden_tests PRIVATE
+        tessera_app_window tessera_golden tessera_stb)
+    if (UNIX)
+        find_file(TESSERA_INTERPOLATE_SIZE_LAVAPIPE_ICD
+            NAMES lvp_icd.x86_64.json lvp_icd.json
+            PATHS /usr/share/vulkan/icd.d /etc/vulkan/icd.d)
+        if (TESSERA_INTERPOLATE_SIZE_LAVAPIPE_ICD)
+            add_test(NAME interpolate_size_golden COMMAND interpolate_size_golden_tests)
+            set_tests_properties(interpolate_size_golden PROPERTIES
+                ENVIRONMENT "VK_ICD_FILENAMES=${TESSERA_INTERPOLATE_SIZE_LAVAPIPE_ICD}"
+                SKIP_REGULAR_EXPRESSION "skipped")
+        endif()
+    endif()
+
     # Weight-selected faces (issue #973): a 700 label paints with the extra bold face.
     add_executable(app_window_font_weight_tests
         app_window_font_weight_tests.cpp)
