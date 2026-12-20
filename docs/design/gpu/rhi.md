@@ -574,8 +574,8 @@ The null backend implements the same object/command API with no GPU. It records:
   test can assert a sequence - the composite seam's attachment -> copy -> sample -> composite - and
   not only counts
 - the pipeline cache blob (RHI 1.30): a null device accepts only a well-formed blob for its current
-  `DeviceIdentity`, records accepted loads, and serializes the blob back so corrupt/mismatch drops
-  and round trips are testable without a GPU (`NullDeviceControl::set_device_identity`)
+  `DeviceIdentity`, counts accepted/rejected loads and non-empty serializations, and serializes it
+  back; drops and round trips are testable without a GPU (`NullDeviceControl`)
 
 Null is the default unit/structural test path. It must reject invalid command order the same way
 a validating backend would, so tests catch contract errors without a GPU.

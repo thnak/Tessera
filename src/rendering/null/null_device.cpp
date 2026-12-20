@@ -43,6 +43,7 @@ public:
     bool load_pipeline_cache(std::span<const std::uint8_t> data) override {
         rhi_detail::PipelineCacheBlobView view;
         if (!rhi_detail::decode_pipeline_cache_blob(data, identity_, view)) {
+            ++pipeline_cache_rejections_;
             return false;
         }
         pipeline_cache_payload_.assign(view.payload.begin(), view.payload.end());
@@ -53,6 +54,7 @@ public:
         if (pipeline_cache_payload_.empty()) {
             return {};
         }
+        ++pipeline_cache_serializations_;
         return rhi_detail::encode_pipeline_cache_blob(identity_, pipeline_cache_payload_);
     }
 
@@ -75,6 +77,12 @@ public:
     }
     [[nodiscard]] std::size_t pipeline_cache_loads() const override {
         return pipeline_cache_loads_;
+    }
+    [[nodiscard]] std::size_t pipeline_cache_rejections() const override {
+        return pipeline_cache_rejections_;
+    }
+    [[nodiscard]] std::size_t pipeline_cache_serializations() const override {
+        return pipeline_cache_serializations_;
     }
 
     // Null parity: declares 4x support for every format it accepts so MSAA code paths are testable
@@ -260,6 +268,10 @@ private:
     rhi::DeviceIdentity identity_;
     std::vector<std::uint8_t> pipeline_cache_payload_;
     std::size_t pipeline_cache_loads_ = 0;
+    std::size_t pipeline_cache_rejections_ = 0;
+    // `pipeline_cache_data()` is const and still records what it handed out, so a test can assert
+    // the serialization count without a second accessor on the device itself.
+    mutable std::size_t pipeline_cache_serializations_ = 0;
 };
 
 } // namespace

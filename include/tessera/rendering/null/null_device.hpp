@@ -325,10 +325,15 @@ public:
     // A count of 2 exhausts a cache's evict-and-retry-once (first failure plus retry failure).
     virtual void set_texture_creation_failures(std::uint32_t count) = 0;
 
-    // ADR-144 pipeline cache tests: replaces the device/driver identity this device reports and
-    // accepts blobs for, and reports how many `load_pipeline_cache()` calls were accepted.
+    // ADR-145 pipeline cache tests: replaces the device/driver identity this device reports and
+    // accepts blobs for, and reports the deterministic counters the null backend records. An
+    // accepted load also counts as a create-from-blob, so a round trip is one load; every blob the
+    // envelope/identity check refuses (empty, corrupt, truncated, another device/driver/RHI) is a
+    // rejection; every non-empty `pipeline_cache_data()` is a serialization.
     virtual void set_device_identity(const rhi::DeviceIdentity& identity) = 0;
     [[nodiscard]] virtual std::size_t pipeline_cache_loads() const = 0;
+    [[nodiscard]] virtual std::size_t pipeline_cache_rejections() const = 0;
+    [[nodiscard]] virtual std::size_t pipeline_cache_serializations() const = 0;
 };
 
 [[nodiscard]] NullDeviceControl* null_device_control(rhi::Device& device) noexcept;

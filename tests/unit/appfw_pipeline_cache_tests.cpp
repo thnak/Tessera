@@ -132,13 +132,21 @@ int main() {
     expect(store.stats().privacy_refused == 0 && store.kind_stats(kPipelineCacheKind).entries == 1,
            "the pipeline kind holds one entry");
 
-    // Second launch: a fresh device with the same identity loads the blob.
+    // Second launch: a fresh device with the same identity loads the blob. The read is queued, not
+    // run inline, so the caller (startup) gets the device back and can render cold while it lands.
     auto second = null::create_null_device({});
     bool loaded = false;
-    expect(pipeline_cache_load(store, *second, context, {}, [&](bool ok) { loaded = ok; }),
+    int completions = 0;
+    expect(pipeline_cache_load(store, *second, context, {},
+                               [&](bool ok) {
+                                   loaded = ok;
+                                   ++completions;
+                               }),
            "loading is scheduled");
+    expect(completions == 0 && !loaded && executor.pending_work() > 0,
+           "the read does not complete inline; startup never waits on the cache");
     run();
-    expect(loaded, "the stored blob loaded into the second device");
+    expect(completions == 1 && loaded, "the stored blob loaded into the second device");
     expect(null::null_device_control(*second) != nullptr &&
                null::null_device_control(*second)->pipeline_cache_loads() == 1,
            "the device accepted one cache load");

@@ -49,18 +49,28 @@ int main() {
 
     // Fresh null device: no pipeline created, so no cache blob.
     expect(first->pipeline_cache_data().empty(), "no cache data before any pipeline");
+    expect(first_control->pipeline_cache_serializations() == 0,
+           "an empty cache is not counted as a serialization");
     expect(!first->load_pipeline_cache({}), "an empty blob is refused");
+    expect(first_control->pipeline_cache_rejections() == 1,
+           "the null backend records the rejected empty blob");
 
     // Creating a pipeline produces a blob; a matching device accepts it and serializes it back.
     auto pipeline = first->create_pipeline(PipelineDesc{});
     expect(pipeline != nullptr, "null pipeline created");
     const std::vector<std::uint8_t> blob = first->pipeline_cache_data();
     expect(!blob.empty(), "cache data is non-empty after pipeline creation");
+    expect(first_control->pipeline_cache_serializations() == 1,
+           "the null backend records the returned blob");
+    expect(first_control->pipeline_cache_loads() == 0,
+           "a first device that created its own cache accepted no blob");
 
     expect(second->load_pipeline_cache(blob), "a matching identity accepts the blob");
     expect(second_control->pipeline_cache_loads() == 1,
-           "the null backend records the accepted load");
+           "the null backend records the accepted load (create-from-blob)");
     expect(second->pipeline_cache_data() == blob, "serialized blob round-trips");
+    expect(second_control->pipeline_cache_serializations() == 1,
+           "the loaded device records the returned blob");
 
     // A single flipped byte is corrupt (checksum mismatch) and dropped.
     std::vector<std::uint8_t> corrupt = blob;
@@ -89,7 +99,9 @@ int main() {
     second_control->set_device_identity(other_rhi);
     expect(!second->load_pipeline_cache(blob), "a blob from another RHI version is dropped");
     expect(second_control->pipeline_cache_loads() == 1,
-           "all rejected blobs left the count unchanged");
+           "all rejected blobs left the accepted count unchanged");
+    expect(second_control->pipeline_cache_rejections() == 5,
+           "the null backend counted the corrupt, truncated and three mismatched drops");
 
     if (failures != 0) {
         tessera::testing::err() << "pipeline_cache: " << failures << " failure(s)\n";
