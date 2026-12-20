@@ -1,6 +1,12 @@
 # Responsiveness under disk saturation
 
-Status: the I/O-lane, bounded-shutdown, cancellable-file-I/O, UI-thread-watchdog, off-thread image-decode, prefetch-on-reactivation, OS-priority-hint, I/O-health/back-pressure and host health-publication slices of [#1859](https://github.com/thnak/Tessera/issues/1859) are implemented; the remaining parts of the decision are listed in section 5. Normative record: [ADR-147](../../decisions/ADR-147-disk-saturation-io-lanes-and-bounded-shutdown.md), which amends [ADR-021](../../decisions/ADR-021-async-runtime.md) ("never block the UI thread"). Related: [`async.md`](async.md), [`storage-module.md`](storage-module.md), [`services/storage.md`](services/storage.md).
+Status: the I/O-lane, bounded-shutdown, cancellable-file-I/O (including the Linux io_uring arm),
+UI-thread-watchdog, off-thread image-decode, prefetch-on-reactivation, OS-priority-hint,
+I/O-health/back-pressure and host health-publication slices of [#1859](https://github.com/thnak/Tessera/issues/1859)
+are implemented; the remaining parts of the decision are listed in section 5. Normative record:
+[ADR-147](../../decisions/ADR-147-disk-saturation-io-lanes-and-bounded-shutdown.md), which amends
+[ADR-021](../../decisions/ADR-021-async-runtime.md) ("never block the UI thread"). Related:
+[`async.md`](async.md), [`storage-module.md`](storage-module.md), [`services/storage.md`](services/storage.md).
 
 ## 1. Problem
 
@@ -40,7 +46,19 @@ Callers: `CacheStore` (including the pipeline cache store that shares it) posts 
 
 `hal::FileCancellation` ([`filesystem.hpp`](../../include/tessera/hal/filesystem.hpp)) is the HAL-local cancellation view: `cancelled()` plus an optional single `set_cancel_callback(context, callback)` / `clear_cancel_callback()` pair, so the leaf file-system library needs no `runtime` dependency. `FileSystem` adds cancellable overloads for `read`, `write`, `write_no_follow`, `append`, `write_at`, `read_at`, `flush` and `flush_directory`; the base implementations check `cancelled()` before and after the non-cancellable call (existing fakes keep working), and `FileErrorCode::Cancelled` reports an interrupted operation.
 
-- **POSIX** ([`filesystem_posix.cpp`](../../src/platform/linux/filesystem_posix.cpp)): `platform_read_file` / `platform_write_file` use `pread`/`pwrite`/`write` in 1 MiB bounded chunks and check `cancelled()` before the open, before each chunk and after the last chunk. Append uses `O_APPEND`; `NoFollow` keeps `O_NOFOLLOW` and reports `AccessDenied`; `Patch` requires existing bytes. This is the bounded-chunk token fallback of ADR-147 decision 2; the io_uring arm is not implemented yet.
+- **POSIX** ([`filesystem_posix.cpp`](../../src/platform/linux/filesystem_posix.cpp),
+  [`io_uring_file.cpp`](../../src/platform/linux/io_uring_file.cpp)): on Linux the transfer runs
+  through a raw-syscall io_uring ring (no liburing dependency). One bounded chunk is one
+  `IORING_OP_READ`/`WRITE`; the cancellation callback submits `IORING_OP_ASYNC_CANCEL` for the
+  submitted SQE's `user_data` under the ring's submission lock, which wakes the worker waiting in
+  `io_uring_enter(GETEVENTS)` and posts `-ECANCELED`. Cancellation therefore interrupts the running
+  call, not only the next chunk, and a deadline is the same callback. A lazy, cached runtime probe
+  (ring setup + close) keeps a kernel or seccomp policy without io_uring on the 1 MiB bounded-chunk
+  `pread`/`pwrite`/`write` fallback, which is counted
+  (`detail::io_uring_stats().fallbacks`) and never fatal. Append uses `O_APPEND` with a sequential
+  write, `NoFollow` keeps `O_NOFOLLOW` and reports `AccessDenied`, and `Patch` requires existing
+  bytes. Android and Emscripten do not compile the io_uring arm (`TESSERA_HAS_IO_URING` is Linux
+  only) and keep the fallback, so the arm is not applicable there.
 - **Windows** ([`filesystem_win32.cpp`](../../src/platform/windows/filesystem_win32.cpp)): the same operations open with `FILE_FLAG_OVERLAPPED`; each chunk is an overlapped `ReadFile`/`WriteFile`. A pending chunk arms the cancellation callback, whose `CancelIoEx(handle, &overlapped)` wakes it; `ERROR_OPERATION_ABORTED` or a requested cancel returns `Cancelled`, and the callback is cleared (waiting for any running callback) before the chunk's event and `OVERLAPPED` leave scope. `NoFollow` keeps `FILE_FLAG_OPEN_REPARSE_POINT` plus the reparse-tag check. `flush` / `FlushFileBuffers` are not overlapped and still return `Cancelled` if cancellation fires around them.
 - **Storage wiring**: [`storage_cancel.hpp`](../../src/appfw/storage_cancel.hpp) bridges `runtime::CancellationToken` to `hal::FileCancellation` (`on_cancel` registration with RAII unregister). `Storage`, `CacheStore`, streaming `append`/`write_at`/`read_at` and plain-file `read_file` pass the adapter into each running FS call; `FileErrorCode::Cancelled` maps to `StorageErrorCode::Cancelled` with step `cancelled`, a failed/cancelled atomic write removes its temp file, and a deadline is an ordinary `CancellationSource::cancel_after(clock, timers, seconds)` on the same token. `read`/`write` cancellation is observable while the call is inside the file system, not only at the next step boundary.
 - **FakeFileSystem fault injection** ([`filesystem_fake.hpp`](../../include/tessera/appfw/filesystem_fake.hpp)): `set_block_until_cancelled(FailStep)` makes the named cancellable operation block on a condition variable until its cancellation callback fires, then return `Cancelled` without changing files; `wait_until_blocked(timeout)` is the test's deterministic handshake before cancelling.
@@ -194,6 +212,7 @@ edge now warms them on a worker instead:
 | `worker_io_executor_tests` | manual per-lane bounds/stats and interactive-first drain; production background saturation rejects only background and an interactive job runs on its own worker while background is blocked; stuck background worker abandoned at the shared deadline drops its queued task and late completion, releases its slot, and rejects new work |
 | `appfw_storage_tests` | storage/cache round trips and cancellation still work through `ManualIoExecutor` with `CacheStore` on the background lane; the suite also covers the manual executor capacity bound and a throwing body |
 | `appfw_storage_inflight_cancel_tests` | native chunk fallback: pre-cancelled read is refused before open, a write cancelled between chunks reports `Cancelled` and leaves a bounded partial temp, a read cancelled between chunks reports `Cancelled`, a live token reads the full payload; production workers: the blocking fake holds a `Storage::load` read and a `Storage::save` temp write until cancelled, the completion is `Cancelled` with the target unchanged and no temp file, and a `ManualClock` `cancel_after` deadline fires `Timeout` cancellation into the blocked read; a background read blocked inside the fake does not reject or starve an interactive save on the same executor |
+| `hal_filesystem_io_uring_tests` | Linux io_uring arm: a forced probe-off run proves every read/write/append/patch increments the counted fallback and keeps its semantics; on a host with io_uring the same native operations run through the ring (2 MiB round-trip, append, patch, `NoFollow` symlink refusal); a FIFO read blocked in the kernel is cancelled in flight, a 2 MiB FIFO write's blocked second chunk is cancelled in flight (the arm count proves the SQE was submitted), and a `ManualClock` `cancel_after` deadline drives the same callback into a blocked read; each io_uring case skips when the runtime probe says the host cannot use it |
 | `io_health_tests` | `ManualIoExecutor` + `ManualClock`: a lane moves Normal -> Elevated (1 s) -> Saturated (5 s) by age, is Saturated by count at its bound, and returns to Normal when it drains; the injected priority-hint fake sees one call per background worker and none on the interactive pool, and a refused hint is counted; a full `CompletionQueue` drops a completion, increments `io.background.completions_dropped` through `IoHealthMetrics`, and a continuous writer is refused at the bound with `io.background.rejected` and the Saturated gauge published |
 | `settings_coalescer_tests` | three saves with one write in flight collapse to two storage writes and the latest value is stored; every completion runs once; a refused submit completes as `Busy`, an already-cancelled token as `Cancelled`, both counted |
 | `runtime_loop` | its I/O-health case drives `ManualIoExecutor` + `ManualClock` behind a counting `IoTaskExecutor`: `tick()` publishes the hand-driven pending/oldest/congestion/background values exactly once per tick, a clock advance moves `oldest_ms`, detaching freezes publication, reattaching catches up, and the tick allocates nothing |
@@ -210,7 +229,8 @@ No test uses a wall clock for an assertion: the blocked tasks wait on latches/pr
 
 | Item | Status | Where it lands |
 |---|---|---|
-| Linux io_uring arm for cancellable file I/O; Android/Web notes; manual Windows throttled-disk check | open (POSIX bounded-chunk fallback and Win32 overlapped + `CancelIoEx` landed) | HAL platform TUs |
+| Linux io_uring arm for cancellable file I/O; Android/Web notes | landed (`io_uring_file.cpp` ring + `IORING_OP_ASYNC_CANCEL` in-flight cancellation + lazy probe and counted chunk fallback, test `hal_filesystem_io_uring_tests`); Android and Emscripten keep the fallback by construction, so the arm is not applicable there | HAL platform TUs |
+| Manual Windows throttled-disk check | open (Win32 overlapped + `CancelIoEx` landed with `appfw_storage_inflight_cancel_tests`) | HAL platform TUs |
 | Async image decode in paint sinks (placeholder until decode completes) and async font loading in `TextStack` | image decode landed (`AsyncImageDecoder` + `ImageDecodeCache::lookup`/`store` + `ImagePaintConfig::async`, test `async_image_decode_tests`); async font loading open (a face must be ready for layout, so a placeholder-first swap would reflow content-sized text) | rendering/text sinks |
 | Prefetch on reactivation and early cache trim on memory pressure | prefetch landed (`ReactivationPrefetcher` + `prefetch_pages`, wired on the window resume edge for the image bundle blob and font buffers, test `reactivation_prefetch_tests`); early cache trim on pressure open | platform/runtime |
 | Host wiring of `IoHealthMetrics::publish()` (and an executor's `Stats`) into the app's per-tick diagnostics | landed (`RuntimeLoop::set_io_health`, attached to the window device's image decode/prefetch pool, test `runtime_loop`) | app host |

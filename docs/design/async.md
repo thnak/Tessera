@@ -246,9 +246,11 @@ The normative record is [ADR-147](../../decisions/ADR-147-disk-saturation-io-lan
 - **Cancellable file I/O.** `hal::FileSystem`'s cancellable overloads take a `hal::FileCancellation`
   (`cancelled()` plus an optional cancel callback); `storage` supplies the adapter over
   `runtime::CancellationToken`, so cancelling (or a `cancel_after` deadline) interrupts a running
-  read/write: POSIX checks between 1 MiB bounded chunks, Windows uses overlapped I/O and
-  `CancelIoEx`. The blocking `FakeFileSystem` proves in-flight cancellation and the storage error
-  mapping; see [`disk-saturation.md`](disk-saturation.md) section 2.1.
+  read/write. On Linux a probed io_uring ring executes the transfer and a cancel callback submits
+  `IORING_OP_ASYNC_CANCEL` for the submitted SQE, so the call is interrupted in flight; a kernel or
+  seccomp policy without io_uring falls back to the counted 1 MiB bounded-chunk loop. Windows uses
+  overlapped I/O and `CancelIoEx`. The blocking `FakeFileSystem` proves in-flight cancellation and
+  the storage error mapping; see [`disk-saturation.md`](disk-saturation.md) section 2.1.
 - **Priority hints.** The background pool applies an OS background class once per worker through
   `hal::IoPriorityHints` (Linux `ioprio_set` idle class, Windows `THREAD_MODE_BACKGROUND_BEGIN`), and
   the Windows file backend gives handles opened on such a thread the very-low `FileIoPriorityHintInfo`
@@ -265,8 +267,10 @@ The normative record is [ADR-147](../../decisions/ADR-147-disk-saturation-io-lan
   outcome counted. The app host publishes the executor's health once per tick through
   `RuntimeLoop::set_io_health`, so the `io.<lane>.*` series reaches the registry with no second
   timer.
-- **Remaining.** The Linux io_uring arm, async font loading and early cache trim on pressure follow
-  in later slices; see [`disk-saturation.md`](disk-saturation.md) section 5.
+- **Remaining.** Async font loading and early cache trim on pressure follow in later slices; the
+  manual Windows throttled-disk check is still open. Android and Emscripten keep the bounded-chunk
+  fallback, so the io_uring arm is not applicable there. See
+  [`disk-saturation.md`](disk-saturation.md) section 5.
 
 ## 4. What is async, what is not
 
