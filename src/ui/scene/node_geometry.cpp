@@ -26,6 +26,12 @@ bool same_rect(const rhi::Rect& lhs, const rhi::Rect& rhs) {
 
 } // namespace
 
+void NodeGeometryApi::set_used_content_size(float width, float height) {
+    NodeIdentity& identity = node().parts_->identity();
+    identity.used_content_width = width;
+    identity.used_content_height = height;
+}
+
 void NodeGeometryApi::set_text_fits_box(bool fits) {
     Node& self = node();
     if (self.hints_.text_fits_box() == fits) {

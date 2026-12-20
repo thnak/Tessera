@@ -154,6 +154,12 @@ void apply_node(Node& node, BoxIndex& boxes, float parent_x, float parent_y,
     }
     node.set_bounds(rhi::Rect{box->bounds.x - parent_x, box->bounds.y - parent_y, box->bounds.width,
                               box->bounds.height});
+    // The used content-box size (issue #1313): the border box just written, inset by the padding
+    // and border layout applied. Transitions to/from intrinsic sizing keywords resolve against it;
+    // a negative result from rounding clamps to 0.
+    node.set_used_content_size(
+        std::max(0.0f, box->bounds.width - box->content_insets.left - box->content_insets.right),
+        std::max(0.0f, box->bounds.height - box->content_insets.top - box->content_insets.bottom));
     // The text-fit fact is rewritten on every pass, `Unknown` included, so a node whose box no
     // longer proves a fit stops being cullable in the same frame (issue #490).
     node.set_text_fits_box(box->text_fit == TextFit::Fits);

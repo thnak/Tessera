@@ -105,6 +105,15 @@ public:
     void set_text_fits_box(bool fits);
     [[nodiscard]] bool text_fits_box() const;
 
+    // The used content-box size from the last committed layout (issue #1313): the border box inset
+    // by the padding and border layout actually applied. `apply_layout` rewrites it with every box
+    // it writes, so it is 0 until a layout reached the node. Transitions to or from an intrinsic
+    // sizing keyword resolve against it; like `text_fits_box`, it is a layout fact and marks no
+    // dirty domain.
+    void set_used_content_size(float width, float height);
+    [[nodiscard]] float used_content_width() const;
+    [[nodiscard]] float used_content_height() const;
+
     [[nodiscard]] rhi::Mat3 world_transform() const;
     // `world_transform` for a node that has a transform of its own (the general product).
     [[nodiscard]] rhi::Mat3 world_transform_composed() const;
