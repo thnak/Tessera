@@ -11,7 +11,9 @@
 // This header names no OS type: a layer's presentation target is an opaque `NativeWindowHandle`
 // that the RHI's existing swapchain path consumes, exactly as it consumes a window's. A platform
 // that cannot express an OS layer (X11, Web/Wasm) reports `Unsupported` and the special surface
-// composites inside the UI target instead (the documented fallback).
+// composites inside the UI target instead (the documented fallback). Wayland implements it today:
+// `Platform::compositor()` binds the process-level `wl_compositor`/`wl_subcompositor` and each
+// layer is a synchronized child `wl_surface`; DirectComposition is the next backing.
 
 #pragma once
 
