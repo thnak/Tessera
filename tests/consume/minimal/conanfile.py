@@ -26,7 +26,7 @@ class ConsumeMinimalConan(ConanFile):
         # Tessera ships its own package config (find_package(Tessera) + tessera_add_app()); the
         # packaged TesseraConfig.cmake is found through the package folder.
         tc.cache_variables["CMAKE_PREFIX_PATH"] = self.dependencies["tessera"].package_folder
-        tc.cache_variables["CMAKE_BUILD_TYPE"] = self.settings.build_type
+        tc.cache_variables["CMAKE_BUILD_TYPE"] = str(self.settings.build_type)
         tc.generate()
 
     def build(self):
