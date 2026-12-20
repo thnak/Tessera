@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// The table formatting context (ADR-143 slice 6): a port of the yoga-backed table engine
+// The table formatting context (ADR-143 slice 6): a port of the old-engine table engine
 // (`src/ui/layout/table_*.cpp`, docs/design/table-layout.md) onto `LayoutTree`/`LayoutNode`. The
 // structure (groups, rows, cells, columns and captions), column and row sizing, `border-spacing`,
 // `border-collapse` and positioning are the same arithmetic; what changes is that every cell and
@@ -23,7 +23,7 @@
 namespace tessera::ui::layout::ctx::table_detail {
 
 inline constexpr float kInfinity = std::numeric_limits<float>::infinity();
-// The table model's cap on a span (the Yoga engine's `kMaxSpan`).
+// The table model's cap on a span (the old engine's `kMaxSpan`).
 inline constexpr int kMaxSpan = 1000;
 
 // The container's content box. A dimension that is not definite is sized to the table's content.
@@ -34,7 +34,8 @@ struct ContentBox {
     bool height_definite = true;
     // The definite height is the table box's, so the captions come on top of it (CSS 17.4).
     bool height_excludes_captions = false;
-    // The fit-content probe's limit when the width is not definite (Yoga's `AtMost` mode).
+    // The fit-content probe's limit when the width is not definite (the old engine's `AtMost`
+    // mode).
     float max_width = kInfinity;
     // The containing block's content width, for percentage padding; negative when unknown.
     float containing_width = -1.0f;
@@ -161,7 +162,7 @@ private:
     [[nodiscard]] float row_chrome() const;
     [[nodiscard]] float row_span_gap(int first, int span) const;
 
-    // Cells, captions and intrinsic widths through the dispatcher. `fill` is the yoga layouter's
+    // Cells, captions and intrinsic widths through the dispatcher. `fill` is the old layouter's
     // fill flag: the available dimensions are exact border-box sizes, and an authored size on the
     // other axis is read as border-box too (the old engine set `box-sizing: border-box`).
     [[nodiscard]] ContextOutput layout_item(LayoutNode& item, float available_width,

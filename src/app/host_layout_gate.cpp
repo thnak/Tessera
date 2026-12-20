@@ -357,7 +357,7 @@ void AppHost::Impl::run_layout_pass(ui::paint::StyleProvider& styles, bool incre
     const ui::layout::LayoutInput& input = layout_input;
     // The scheduler reuses the cached result when the layout input signature (tree shape,
     // layout-affecting longhands, text, viewport) is unchanged, so a style-only change that
-    // cannot move boxes skips Yoga and only re-syncs the scene style.
+    // cannot move boxes skips layout and only re-syncs the scene style.
     // The scheduler owns the result; reading it in place saves copying every box each frame.
     const ui::layout::LayoutResult& laid_out =
         layout_scheduler.update(input, viewport, true, signature.value());
@@ -429,7 +429,7 @@ bool AppHost::Impl::layout_unchanged(bool incremental) {
     // A `cq*` length's input is the container's published size, which is not in any computed-style
     // digest. The settle loop marks descendants Style-dirty on a container resize without changing
     // their style, so accepting here would leave them at the old pixel length. Rebuild the input
-    // instead: the signature (which does cover the units) still decides whether Yoga runs.
+    // instead: the signature (which does cover the units) still decides whether layout runs.
     if (sheet.has_container_units()) {
         return decline(LayoutGate::ContainerUnits);
     }
@@ -472,7 +472,7 @@ bool AppHost::Impl::verify_layout(std::string& why) {
     for (std::size_t i = 0; i < expected.boxes.size(); ++i) {
         const ui::layout::LayoutBox& want = expected.boxes[i];
         const ui::layout::LayoutBox& got = actual.boxes[i];
-        // Yoga's flex arithmetic is not associative: an incremental pass and a fresh one can differ
+        // The flex arithmetic is not associative: an incremental pass and a fresh one can differ
         // in the last float bits of a size. A hundredth of a pixel is far below anything painted.
         const auto near = [](float a, float b) { return std::fabs(a - b) <= 0.01F; };
         if (want.id != got.id || !near(want.bounds.x, got.bounds.x) ||

@@ -40,7 +40,7 @@ void spread(std::vector<float*>& values, float amount) {
 ContextOutput TableLayout::layout_item(LayoutNode& item, float available_width,
                                        float available_height, bool fill) {
     ContextInput input;
-    // The yoga table engine laid every cell and caption out fully even while the table itself was
+    // The old table engine laid every cell and caption out fully even while the table itself was
     // only being measured (layout_cold with a box list), and the row baselines need those boxes.
     input.mode = RunMode::PerformLayout;
     const float reference_width = available_width >= 0.0f ? available_width : kUndefined;

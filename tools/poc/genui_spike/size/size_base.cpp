@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 // The size baseline of docs/design/genui-spike.md: an app that already links the UI runtime a host
-// of generated UI has (scene graph, stylesheet engine, Yoga layout, the snapshot walk) and nothing
+// of generated UI has (scene graph, stylesheet engine, layout, the snapshot walk) and nothing
 // of the TSX front end. It is a measurement fixture, never run in CI.
 
 #include "tessera/ui/automation/scene_snapshot.hpp"

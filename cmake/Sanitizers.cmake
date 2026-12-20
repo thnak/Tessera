@@ -3,7 +3,7 @@
 # Sanitizer lanes (issue #702, docs/specs/memory-model-v1.md section 10).
 #
 # Included from the root CMakeLists.txt before any target is defined, so the flags apply uniformly
-# to Tessera and to the third-party targets (FreeType, ThorVG, Yoga, ...) that a sanitizer lane must
+# to Tessera and to the third-party targets (FreeType, ThorVG, ...) that a sanitizer lane must
 # also instrument. With TESSERA_SANITIZERS=OFF - the default - this module adds nothing at all, so
 # the default build is exactly what it was before the option existed.
 #

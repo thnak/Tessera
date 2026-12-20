@@ -56,7 +56,8 @@ struct OptionalSize {
 };
 
 // One axis of available space. `Definite` carries the number; the other two are the CSS
-// min-content and max-content constraints (they replace Yoga's Exactly / AtMost / Undefined).
+// min-content and max-content constraints (they replace the old engine's Exactly / AtMost /
+// Undefined).
 struct AvailableSpace {
     enum class Kind : std::uint8_t { Definite, MinContent, MaxContent };
     Kind kind = Kind::MaxContent;

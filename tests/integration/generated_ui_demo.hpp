@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // Fixtures for the headless generated-UI integration demo (task-56): the deterministic demo style
-// sheet, the W3C route recorder, the generated component fixture (build + Yoga layout), a local
+// sheet, the W3C route recorder, the generated component fixture (build + layout), a local
 // CPU paint sink, and PNG golden helpers. Kept in a header so both the demo flow and its assertions
 // stay small, and because the shared PoC CPU sink is owned by the assets lane and still changing.
 
@@ -210,7 +210,7 @@ private:
     std::vector<Rect> stack_;
 };
 
-// Generated component + scene root + the Yoga layout result. The root is the only hand-authored
+// Generated component + scene root + the layout result. The root is the only hand-authored
 // node (the Recorder used for the route log); every visual node comes from `demo::Demo`.
 struct Fixture {
     Fixture() {

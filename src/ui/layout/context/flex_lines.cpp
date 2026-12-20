@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
-// Flex line collection and free-space distribution (ADR-143 slice 3): a native port of Yoga's
-// `calculateFlexLine`, `resolveFlexibleLength`, `distributeFreeSpaceFirstPass` and
-// `distributeFreeSpaceSecondPass`. Operation order and single-precision arithmetic match Yoga so
-// the corpus snapshots stay byte-identical (ADR-143 section 6.2).
+// Flex line collection and free-space distribution (ADR-143 slice 3): a native port of the old
+// engine's `calculateFlexLine`, `resolveFlexibleLength`, `distributeFreeSpaceFirstPass` and
+// `distributeFreeSpaceSecondPass`. Operation order and single-precision arithmetic match the old
+// engine so the corpus snapshots stay byte-identical (ADR-143 section 6.2).
 
 #include "context/flex_internal.hpp"
 

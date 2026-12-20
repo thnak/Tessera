@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
 //
 // The acceptance gate for the retained formatting-context store (ADR-143 slice 7, the successor of
-// the Yoga retained-tree gate of issue #735): a randomized edit sequence over one tree, where every
-// frame's `layout_update` result must equal a from-scratch `layout` box for box. The store is only
-// worth having if it produces the same boxes; this test is what proves it.
+// the old engine's retained-tree gate of issue #735): a randomized edit sequence over one tree,
+// where every frame's `layout_update` result must equal a from-scratch `layout` box for box. The
+// store is only worth having if it produces the same boxes; this test is what proves it.
 //
 // The edit sequence covers every way a frame can change the tree: a size change, a CSS `order`
 // change, `display: none`/`display: block` flips, text changes, a child added and removed, a grid
 // container whose tracks change, and a nested flex subtree. The generator is a fixed-seed LCG, so a
 // failure is reproducible from the printed frame number. The store's work counters replace the old
-// Yoga visit counters: a steady frame runs no context and lists no changed box.
+// old engine visit counters: a steady frame runs no context and lists no changed box.
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
@@ -269,7 +269,7 @@ int main() {
     }
 
     // A steady frame must run no context: the per-node cache answers the root and the box walk
-    // finds nothing changed. This is the property the old Yoga visit counter asserted.
+    // finds nothing changed. This is the property the old engine's visit counter asserted.
     const perf::CounterSnapshot before = perf::snapshot();
     engine.layout_update(result, scene.root, viewport);
     const perf::CounterSnapshot after = perf::snapshot();

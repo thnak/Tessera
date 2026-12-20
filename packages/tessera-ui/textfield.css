@@ -16,7 +16,7 @@
   color: var(--on-surface);
 }
 
-/* Nothing in the field shrinks. Yoga has no CSS automatic minimum size, so in a column shorter than
+/* Nothing in the field shrinks. The engine has no CSS automatic minimum size, so in a column shorter than
    its content the label, the input and the field itself would be squeezed to nothing and the input
    drawn over the label; with no shrink the content overflows instead, as in a browser. */
 .ttf-label,

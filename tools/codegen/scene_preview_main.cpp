@@ -34,8 +34,8 @@
 //
 // It is a separate executable rather than a verb on `tessera_codegen` on purpose: that CLI is the
 // target the Wasm-compiler lane builds (docs/design/compiler-wasm.md section 2), and linking the
-// engine (Yoga, the text stack, the stylesheet engine) into it would drag the whole UI into the P0
-// Wasm artifact. The driver is shared instead of the binary.
+// engine (the layout engine, the text stack, the stylesheet engine) into it would drag the whole UI
+// into the P0 Wasm artifact. The driver is shared instead of the binary.
 
 #include "diagnose.hpp"
 #include "project_load.hpp"

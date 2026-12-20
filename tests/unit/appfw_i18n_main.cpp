@@ -7,7 +7,7 @@
 //   * appfw_i18n_catalog_tests.cpp  - stable ids, the fallback chain, missing keys, validation
 //   * appfw_i18n_service_tests.cpp  - the change signal, the epoch, the per-window override
 //   * appfw_i18n_relayout_tests.cpp - the dirty mask a locale change produces, per case
-//   * appfw_i18n_layout_tests.cpp   - the measured box through the real Yoga layout engine
+//   * appfw_i18n_layout_tests.cpp   - the measured box through the real layout engine
 //   * appfw_i18n_format_tests.cpp   - ICU MessageFormat subset, plural rules, catalog wiring
 //   * appfw_i18n_scope_tests.cpp    - per-subtree locale scope, direction, dirty invalidation
 //   * appfw_i18n_scope_format_tests.cpp - scoped number/date/message formatting

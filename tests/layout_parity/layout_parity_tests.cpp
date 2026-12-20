@@ -51,7 +51,7 @@ std::vector<std::string> split_cases(std::string_view text) {
 }
 
 // The committed snapshot pins this many sequences of this many steps per family; the 60 by 120 of
-// the Yoga differential (ADR-143 slice 3) replay the same generator against the oracle and need no
+// the old-engine differential (ADR-143 slice 3) replayed the same generator and needed no
 // snapshot. Kept small so the test stays quick under sanitizers.
 constexpr unsigned kSequencesPerFamily = 30;
 constexpr std::size_t kStepsPerSequence = 60;

@@ -13,15 +13,15 @@ namespace {
 using namespace tessera::ui::layout::ctx;
 using namespace tessera::ui::layout::ctx::fakes;
 
-// What the retained node (64) and its aux block (320), plus the Yoga node (448), cost per node
-// today (ADR-143 section 5 item 6); the layout node must stay under the sum.
+// What the retained node (64) and its aux block (320), plus the old engine node (448), cost per
+// node today (ADR-143 section 5 item 6); the layout node must stay under the sum.
 constexpr std::size_t kTodayBytesPerNode = 448 + 64 + 320;
 
 void node_budget() {
     tessera::testing::out() << "layout_context_pool: sizeof(LayoutNode) = " << sizeof(LayoutNode)
                             << ", sizeof(NodeLayoutCache) = " << sizeof(NodeLayoutCache) << "\n";
     check(sizeof(LayoutNode) <= kTodayBytesPerNode,
-          "a layout node is under today's Yoga plus retained node");
+          "a layout node is under the old engine node plus retained node");
     check(sizeof(NodeLayoutCache) <= 192, "the cache is three slots and a pointer");
 }
 

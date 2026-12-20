@@ -76,8 +76,8 @@ void run_one(const DriverFactory& factory, const std::string& prefix, bool wrapp
     };
 
     pass("first");
-    // The store's ledger replaces the Yoga arena's (ADR-143 section 5 item 6): one node per input
-    // node, and the peak the first layout reached.
+    // The store's ledger replaces the old engine arena's (ADR-143 section 5 item 6): one node per
+    // input node, and the peak the first layout reached.
     const ui::layout::LayoutNodeStats stats = driver->stats();
     baseline.record_ledger(prefix + ".live_nodes", stats.live_nodes);
     baseline.record_ledger(prefix + ".peak_live_nodes", stats.peak_live_nodes);
@@ -108,7 +108,7 @@ void run_list_scenarios(const DriverFactory& factory, Baseline& baseline,
     run_one(factory, "list3000", false, baseline, problems);
     run_one(factory, "list3000_contents", true, baseline, problems);
     // One formatting-context node record (the style, cache, layout and tree links together); the
-    // budget is ADR-143 section 5 item 6 (Yoga node 448 + retained core 64 + aux 320).
+    // budget is ADR-143 section 5 item 6 (old engine node 448 + retained core 64 + aux 320).
     auto driver = factory.make(Measurer::Stub);
     if (driver) {
         baseline.record_ledger("layout_node_bytes", driver->stats().node_bytes);

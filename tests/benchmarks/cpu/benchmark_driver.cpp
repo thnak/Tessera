@@ -213,7 +213,8 @@ void BenchmarkDriver::run_layout_pass() {
     const PhaseClock::time_point input_end = PhaseClock::now();
     phases_.layout_input_ms = phase_ms(input_begin, input_end);
     // The scheduler reuses the last result while the layout-input signature is unchanged, exactly
-    // like AppHost: a style-only edit that cannot move boxes skips Yoga but still re-syncs styles.
+    // like AppHost: a style-only edit that cannot move boxes skips layout but still re-syncs
+    // styles.
     const ui::layout::LayoutResult& laid_out =
         scheduler_.update(input, viewport_, true, signature.value());
     const PhaseClock::time_point engine_end = PhaseClock::now();

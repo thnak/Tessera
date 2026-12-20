@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // Headless integration demo: the compiler-generated `Demo` component is instantiated and built into
-// a scene, laid out by Yoga, painted through the deterministic CPU canvas, driven by synthetic
+// a scene, laid out, painted through the deterministic CPU canvas, driven by synthetic
 // input, and repainted. This is the "generated UI is interactive" acceptance (task-56) plus the
 // editable-text-field extension (task-59): the generated TextInput is focused, a scripted edit
 // sequence runs through the real `tessera_text_edit` controller, and the controller's caret and
@@ -89,7 +89,7 @@ int main(int argc, char** argv) {
     PaintContext paint_context;
     paint_context.text_metrics_source = &metrics;
 
-    // --- 1. Generated tree + Yoga layout + CPU paint -------------------------------------------
+    // --- 1. Generated tree + layout + CPU paint ------------------------------------------------
     Fixture fixture;
     if (!expect(fixture.layout_applied.applied == 6, "layout applied to every generated node") ||
         !expect(fixture.layout_applied.missing == 0 && fixture.layout_applied.extra == 0,

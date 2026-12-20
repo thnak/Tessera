@@ -2,7 +2,7 @@
 //
 // ADR-143 slice 6: the table formatting context through the context engine. The committed corpus
 // (`tests/golden/layout/table.txt`) pins the same geometry the table engine produces; these cases
-// compare by node id because the box walk emits source order while the yoga engine emitted rows
+// compare by node id because the box walk emits source order while the old engine emitted rows
 // before their cells. Rows, cells, groups, captions and structural columns must match; the table
 // node's own box is compared only where no caption stacks (see docs/design/layout-contexts.md 8.3
 // for the wrapper-box representation the swap still has to place).

@@ -72,7 +72,7 @@ struct LayoutInputExtras {
     // over the style's own tableless parse.
     std::uint32_t text_features_set : 1 = 0;
     // Paint's wrap opt-in (`PaintData::wrap == PaintWrap::Wrap`). Layout does not use it for its
-    // own boxes - Yoga's measure callback decides those - but the text-fit fact must use the very
+    // own boxes - the leaf context decides those - but the text-fit fact must use the very
     // wrap decision paint will, so the caller forwards it here. It is part of the layout-input
     // signature because it changes the fact, which is part of the layout result.
     std::uint32_t text_wrap : 1 = 0;
@@ -285,9 +285,9 @@ struct LayoutResult {
     std::uint64_t token = 0;
 };
 
-// The layout store's footprint, the ledger ADR-143 section 5 item 6 reports instead of the Yoga
-// arena: live nodes, the most that were ever live in this engine, and the bytes of one node
-// record (which carries the style, cache, layout and tree links together).
+// The layout store's footprint, the ledger ADR-143 section 5 item 6 reports instead of the old
+// engine's arena: live nodes, the most that were ever live in this engine, and the bytes of one
+// node record (which carries the style, cache, layout and tree links together).
 struct LayoutNodeStats {
     std::size_t live_nodes = 0;
     std::size_t peak_live_nodes = 0;

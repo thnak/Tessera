@@ -25,8 +25,8 @@ namespace tessera::ui::layout::ctx {
 
 class LayoutTree;
 
-// The layout store's footprint, the replacement for the Yoga arena ledger (ADR-143 section 5,
-// item 6): live nodes now, the most that were ever live, and the bytes of one node record.
+// The layout store's footprint, the replacement for the old engine's arena ledger (ADR-143 section
+// 5, item 6): live nodes now, the most that were ever live, and the bytes of one node record.
 struct LayoutStoreStats {
     std::size_t live_nodes = 0;
     std::size_t peak_live_nodes = 0;

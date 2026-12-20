@@ -154,8 +154,8 @@ ContextOutput compute_table(LayoutTree& tree, LayoutNode& node, const ContextInp
     }
 
     // A `min-height` (the page rule's, or an authored one) bounds the wrapper after the
-    // content-sized run; the rows then absorb the extra block size, as the second Yoga layout pass
-    // did when a measure returned less than the bounded height.
+    // content-sized run; the rows then absorb the extra block size, as the second old engine layout
+    // pass did when a measure returned less than the bounded height.
     if (input.mode == RunMode::PerformLayout &&
         height_mode != flex_detail::SizingMode::StretchFit) {
         const float inner = std::max(0.0f, height - padding_border_column);

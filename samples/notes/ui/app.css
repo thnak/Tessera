@@ -149,7 +149,7 @@ SettingsPage {
 }
 
 .muted {
-  /* A hint line keeps its height in a Stack: without this Yoga shrinks the text box and the
+  /* A hint line keeps its height in a Stack: without this layout shrinks the text box and the
      next row paints over its glyphs. */
   flex-shrink: 0;
   color: var(--on-surface-muted);

@@ -2,7 +2,7 @@
 //
 // The layout parity corpus (ADR-143 section 4 slice 1): deterministic cases that pin what the
 // layout engine produces, so a replacement engine can be held to the same boxes. A case is data
-// (a layout input tree, a viewport, a measurer); nothing here names Yoga or an engine.
+// (a layout input tree, a viewport, a measurer); nothing here names an engine.
 
 #pragma once
 

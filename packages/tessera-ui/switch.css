@@ -2,7 +2,7 @@
 
 /* The Switch look (issue #240, ADR-047 item 5): a track and a thumb sized by the `--size-switch-*`
    tokens (a 40 x 24 border box with 3 px of padding all round, so the 18 px thumb keeps an even
-   3 px gap on every side). Track and thumb never shrink: in a row with a long label Yoga would
+   3 px gap on every side). Track and thumb never shrink: in a row with a long label layout would
    otherwise squeeze them. The thumb sits at the start when off and the end when on (the track is
    a row, so it mirrors in RTL). `tsw-on`/`tsw-off` carry the state, `tsw-disabled` replaces
    `tsw-enabled` (no rule). */

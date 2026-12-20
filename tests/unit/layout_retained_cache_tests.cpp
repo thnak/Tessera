@@ -4,7 +4,7 @@
 // docs/design/perf-native-gpu). The list is laid out, the rows are reordered, and it is laid out
 // again: the per-context counters (perf_counters.hpp) say how many nodes were laid out again and
 // how many were answered from the per-node cache, instead of inferring it from a profile. This is
-// the slice-7 successor of the Yoga visit-counter probe.
+// the slice-7 successor of the old engine's visit-counter probe.
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"

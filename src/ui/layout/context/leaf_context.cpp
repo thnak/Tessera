@@ -32,11 +32,11 @@ ContextOutput compute_leaf(LayoutTree& tree, LayoutNode& node, const ContextInpu
     const float margin_axis_row = margin_row;
     const float margin_axis_column = margin_column;
 
-    // Yoga's measure-func cache rule: a result measured under a looser or equal constraint answers
-    // this call even though the dispatcher key differs (a leaf's output is purely its measured
-    // size). The committed corpus pins the effect: measuring text again at exactly the width a
-    // previous measurement returned can wrap one line further, a float boundary Yoga's cache
-    // avoided. See docs/design/layout-contexts.md section 12.
+    // the old engine's measure-func cache rule: a result measured under a looser or equal
+    // constraint answers this call even though the dispatcher key differs (a leaf's output is
+    // purely its measured size). The committed corpus pins the effect: measuring text again at
+    // exactly the width a previous measurement returned can wrap one line further, a float boundary
+    // the old engine's cache avoided. See docs/design/layout-contexts.md section 12.
     if (const ContextOutput* const cached =
             node.cache.lookup_compatible_measure(input, margin_row, margin_column);
         cached != nullptr) {
@@ -116,7 +116,8 @@ ContextOutput compute_leaf(LayoutTree& tree, LayoutNode& node, const ContextInpu
     ContextOutput out;
     out.size = Size{width, height};
     out.content_size = out.size;
-    out.first_baseline = height; // Yoga's leaf baseline without a custom baseline function
+    out.first_baseline =
+        height; // the old engine's leaf baseline without a custom baseline function
     return out;
 }
 

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
 // The app host's layout input carries a Text's inline-span runs (issue #1004 and #1031). This is
-// the end-to-end probe for the layout side: a shrunk `sub`/`sup`/`small` span must reach the Yoga
-// measure callback through `LayoutInput::text_runs`, or the paragraph wraps as if every byte were
+// the end-to-end probe for the layout side: a shrunk `sub`/`sup`/`small` span must reach the text
+// measurement through `LayoutInput::text_runs`, or the paragraph wraps as if every byte were
 // the paragraph's size. The paint side builds its own table, so a unit paint test cannot see this.
 //
 // Deterministic: the default stub metrics (font size / 2 per byte) and no font files.

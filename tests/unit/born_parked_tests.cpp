@@ -2,9 +2,10 @@
 //
 // Born-parked rows (ADR-087, docs/design/born-parked-rows.md): a scene built in one go parks every
 // `content-visibility: auto` row before it is styled, laid out or retained, so the first layout
-// builds a Yoga node for the row shells and for the rows near the viewport only. The tests run the
-// real host (style tree, retained layout, dormancy rounds) over a scrolling list and read the Yoga
-// arena's peak, the rows' boxes, and where a row sits on screen while the rows above it wake.
+// builds a layout node for the row shells and for the rows near the viewport only. The tests run
+// the real host (style tree, retained layout, dormancy rounds) over a scrolling list and read the
+// layout arena's peak, the rows' boxes, and where a row sits on screen while the rows above it
+// wake.
 
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
@@ -147,7 +148,7 @@ bool first_layout_peak_is_the_shells() {
     bool ok =
         expect(eager_peak >= all_nodes, "without content-visibility every node is laid out") &&
         expect(peak < all_nodes / 2, "born parked, the peak is far below every node") &&
-        expect(peak >= static_cast<std::size_t>(kRows), "every row shell has a Yoga node");
+        expect(peak >= static_cast<std::size_t>(kRows), "every row shell has a layout node");
     ok = expect(!born.rows[0]->parked() && !born.rows[3]->parked(),
                 "rows inside the window woke after the first layout") &&
          ok;

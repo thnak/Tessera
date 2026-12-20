@@ -4,7 +4,7 @@
 // app-window library.
 //
 // Scene: the generated `demo::Demo` component (samples/compiler-demo/Demo.tsx -> IR -> C++),
-// styled by a real compiled stylesheet, laid out by Yoga, painted through Batched2D.
+// styled by a real compiled stylesheet, laid out by the engine, painted through Batched2D.
 //
 // Modes:
 //   click_demo --capture shot.png           windowless offscreen capture (works on any Vulkan

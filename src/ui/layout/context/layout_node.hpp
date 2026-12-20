@@ -76,7 +76,7 @@ struct LayoutNode {
     // Retained sync and the size-stable keep (ADR-143 slices 3 and 7): the last full layout's
     // input (kept even when the cache is cleared by a child-list edit), whether its own style or
     // kind changed since that layout, whether any call since the style change lacked exact sizes
-    // on both axes (Yoga's `sawInexactCall`), and the sync pass that last saw this node.
+    // on both axes (the old engine's `sawInexactCall`), and the sync pass that last saw this node.
     ContextInput last_layout_input;
     bool has_last_layout = false;
     bool style_changed = false;
@@ -84,7 +84,7 @@ struct LayoutNode {
     std::uint32_t sync_pass = 0;
 
     // --- transient calculation state (one pass; see flex_context.cpp) -----------------------
-    float calc_width = 0.0f; // Yoga's measuredDimension(Width)
+    float calc_width = 0.0f; // the old engine's measuredDimension(Width)
     float calc_height = 0.0f;
     float computed_flex_basis = 0.0f;
     std::uint32_t line_index = 0;

@@ -2,7 +2,7 @@
 //
 // The parent-fill rules of the formatting-context layer (ADR-143 slice 4): how a parent sizes a
 // child's inline axis. They mirror `layout_block_fill.cpp` / `layout_style.cpp`, where the rules
-// were applied to the child's Yoga node while the tree was built.
+// were applied to the child's old engine node while the tree was built.
 
 #pragma once
 

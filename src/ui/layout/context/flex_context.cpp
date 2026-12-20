@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // The flex context entry, child dispatch, layout-item collection, flex-basis computation, baseline
-// and initial-position helpers (ADR-143 slice 3; a native port of Yoga's flexbox steps).
+// and initial-position helpers (ADR-143 slice 3; a native port of the old engine's flexbox steps).
 
 #include "context/flex_internal.hpp"
 

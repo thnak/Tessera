@@ -76,7 +76,7 @@ DriverFactory context_engine_factory(std::string font_path) {
 
 // Plays one edit script through the context driver, incremental and from scratch, and checks the
 // committed sequence snapshot digest. The context driver currently rebuilds its tree per call;
-// the digest is engine-neutral, so it must still match the Yoga-backed snapshot.
+// the digest is engine-neutral, so it must still match the old-engine snapshot.
 void play_sequence(const EditScript& script, Family family, const DriverFactory& factory,
                    std::string& out, std::vector<std::string>& problems) {
     const std::string label = std::string(family == Family::Column ? "column" : "row") + "." +

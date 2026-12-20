@@ -195,7 +195,7 @@ struct AppHost::Impl {
     };
     LayoutGate layout_gate = LayoutGate::NoPreviousLayout;
     // Frames whose layout pass the gate skipped (issue #735, slice A). `layout_runs()` counts real
-    // passes, so this is the difference between "style work happened" and "Yoga ran".
+    // passes, so this is the difference between "style work happened" and "layout ran".
     std::size_t layout_gate_hits = 0;
     // The layout inputs the gate compares against: the viewport the last pass used and the
     // safe-area snapshot it resolved. Both are layout inputs no computed style carries.

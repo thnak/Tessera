@@ -210,7 +210,7 @@ bool order_ties_keep_source_order() {
 }
 
 bool order_does_not_move_boxes_to_the_wrong_node() {
-    // The box walk pairs each Yoga node with its `LayoutInput` through the same permutation, so a
+    // The box walk pairs each layout node with its `LayoutInput` through the same permutation, so a
     // reordered item must report its own id at its own position. A mismatch here would silently
     // apply one item's box to another node.
     const auto sheet = compile_stylesheet(".wide { order: 1; width: 40px; height: 10px; }"

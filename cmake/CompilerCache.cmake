@@ -59,7 +59,7 @@ if (TESSERA_COMPILER_CACHE AND _tessera_owns_launcher)
         "${_tessera_cxx_launcher}"
         CACHE STRING "C++ compiler launcher" FORCE)
     if (NOT CMAKE_C_COMPILER_LAUNCHER OR CMAKE_C_COMPILER_LAUNCHER MATCHES "sccache$|ccache$")
-        # C sources (vendored Yoga and friends) are compiled too; cache them the same way.
+        # C sources (vendored libraries and friends) are compiled too; cache them the same way.
         set(CMAKE_C_COMPILER_LAUNCHER
             "${_tessera_c_launcher}"
             CACHE STRING "C compiler launcher" FORCE)

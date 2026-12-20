@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
 // The leaf context (ADR-143 slice 4): text and measured elements, through `TextMeasureCache`.
-// Reproduces Yoga's `measureNodeWithMeasureFunc` arithmetic so a text leaf keeps the exact box the
-// Yoga-backed engine produced (docs/design/layout-contexts.md).
+// Reproduces the old engine's `measureNodeWithMeasureFunc` arithmetic so a text leaf keeps the
+// exact box the old engine produced (docs/design/layout-contexts.md).
 
 #pragma once
 

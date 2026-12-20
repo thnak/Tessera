@@ -4,7 +4,7 @@
 // `LayoutEngine` rather than reported by a helper.
 //
 // The first half (`appfw_i18n_relayout_tests.cpp`) proves the dirty mask is computed from a
-// measurement. This half proves the measurement is the one Yoga will use: the text leaf has no
+// measurement. This half proves the measurement is the one layout will use: the text leaf has no
 // intrinsic width, so its box is whatever the `TextMeasureCache` returned through
 // `layout_engine.cpp`'s measure callback. A locale switch that only raised Paint would leave the
 // old box here, which is the "relayout bug" the issue names.
@@ -47,7 +47,7 @@ void the_layout_engine_produces_the_new_measurement() {
     const LayoutBox* english_box = find_box(english, 2);
     expect(english_box != nullptr, "the English text node has a box");
     expect(english_box != nullptr && near(english_box->bounds.width, 48.0f),
-           "Yoga measures Orders at 48 px");
+           "layout measures Orders at 48 px");
     // Layout is unrounded (paint snaps the edges), so the box keeps the measured 19.2 px line box.
     expect(english_box != nullptr && near(english_box->bounds.height, kLineHeight),
            "layout keeps the 19.2 px line box unrounded");
@@ -60,7 +60,7 @@ void the_layout_engine_produces_the_new_measurement() {
     const LayoutBox* german_box = find_box(german, 2);
     expect(german_box != nullptr, "the German text node has a box");
     expect(german_box != nullptr && near(german_box->bounds.width, 96.0f),
-           "Yoga measures Bestellungen at 96 px");
+           "layout measures Bestellungen at 96 px");
     expect(german_box != nullptr && near(german_box->bounds.height, kLineHeight),
            "Bestellungen is still one line");
     expect(english_box != nullptr && german_box != nullptr &&
@@ -136,8 +136,8 @@ void the_layout_scheduler_reflows_for_the_new_locale() {
 }
 
 // A direction flip is laid out by the engine as mirrored boxes, which is why the mask includes
-// Style and Layout: `direction` is inherited style, and Yoga resolves the logical inline-axis edges
-// against it (stylesheet-v1 section 11.1, already asserted end to end by `logical_layout`).
+// Style and Layout: `direction` is inherited style, and layout resolves the logical inline-axis
+// edges against it (stylesheet-v1 section 11.1, already asserted end to end by `logical_layout`).
 void a_direction_flip_reaches_layout() {
     auto cache = stub_cache();
     LocalizedText slot("orders.title", TextStyle{}, TextConstraints{});

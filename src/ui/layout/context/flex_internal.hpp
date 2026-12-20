@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
-// Internal declarations of the flex formatting context (ADR-143 slice 3): the Yoga-compatible
-// flexbox algorithm ported onto `LayoutTree`/`LayoutNode`. Split across flex_context.cpp (entry,
-// child dispatch, basis), flex_lines.cpp (line breaking and free-space distribution) and
-// flex_position.cpp (justification, alignment, final dimensions).
+// Internal declarations of the flex formatting context (ADR-143 slice 3): the old
+// engine-compatible flexbox algorithm ported onto `LayoutTree`/`LayoutNode`. Split across
+// flex_context.cpp (entry, child dispatch, basis), flex_lines.cpp (line breaking and free-space
+// distribution) and flex_position.cpp (justification, alignment, final dimensions).
 
 #pragma once
 
@@ -18,7 +18,7 @@ namespace tessera::ui::layout::ctx::flex_detail {
 // Whether an item's axis is definite for sizing. A table's authored point `height` is the table
 // box's, not the wrapper's: the captions sit outside it (CSS 17.4, table-layout.md section 5), so
 // the flex sizing must treat that height as auto and let the table context measure the wrapper -
-// the old adapter left the Yoga height unset for exactly this case.
+// the old adapter left the old engine's height unset for exactly this case.
 [[nodiscard]] inline bool item_length_is_definite(const LayoutNode& node, style_math::Dimension dim,
                                                   float reference) noexcept {
     if (dim == style_math::Dimension::Height && node.kind == ContextKind::Table &&
@@ -28,7 +28,8 @@ namespace tessera::ui::layout::ctx::flex_detail {
     return style_math::has_definite_length(node.style, dim, reference);
 }
 
-// The ADR sketch's available-space model maps onto Yoga's three sizing modes: an exact size
+// The ADR sketch's available-space model maps onto the old engine's three sizing modes: an exact
+// size
 // (`StretchFit`), an at-most constraint (`FitContent`), or unbounded (`MaxContent`).
 enum class SizingMode : std::uint8_t { StretchFit, MaxContent, FitContent };
 
@@ -62,7 +63,7 @@ struct LayoutArgs {
 [[nodiscard]] ContextOutput compute_flex(LayoutTree& tree, LayoutNode& node,
                                          const ContextInput& input);
 
-// Yoga's `constrainMaxSizeForMode`.
+// the old engine's `constrainMaxSizeForMode`.
 inline void constrain_max_size_for_mode(const LayoutNode& node, FlexDirection axis,
                                         float owner_axis_size, float owner_width, SizingMode& mode,
                                         float& size) noexcept {
@@ -84,16 +85,17 @@ inline void constrain_max_size_for_mode(const LayoutNode& node, FlexDirection ax
     }
 }
 
-// Yoga's `calculateLayoutInternal`/`calculateLayoutImpl` minus the caching (the dispatcher's
-// per-node cache is that cache). Sets `node.calc_width`/`calc_height` and, when laying out, the
-// children's edge positions.
+// the old engine's `calculateLayoutInternal`/`calculateLayoutImpl` minus the caching (the
+// dispatcher's per-node cache is that cache). Sets `node.calc_width`/`calc_height` and, when laying
+// out, the children's edge positions.
 void calculate_layout(LayoutTree& tree, LayoutNode& node, float available_width,
                       float available_height, Direction owner_direction, SizingMode width_mode,
                       SizingMode height_mode, float owner_width, float owner_height,
                       bool perform_layout);
 
-// Sends a child through `compute_child_layout`, translating Yoga's (available size, sizing mode)
-// into a `ContextInput`, and records its measured dimensions on the child scratch fields.
+// Sends a child through `compute_child_layout`, translating the old engine's (available size,
+// sizing mode) into a `ContextInput`, and records its measured dimensions on the child scratch
+// fields.
 [[nodiscard]] ContextOutput call_child(LayoutTree& tree, LayoutNode& child, float available_width,
                                        SizingMode width_mode, float available_height,
                                        SizingMode height_mode, float owner_width,
@@ -167,14 +169,15 @@ void align_multiline_content(LayoutTree& tree, LayoutNode& node, const LayoutArg
 void apply_wrap_reverse_and_trailing(LayoutNode& node, FlexDirection main_axis,
                                      FlexDirection cross_axis) noexcept;
 
-// Initial position (margins + relative offsets) that Yoga's `Node::setPosition` writes for a child
-// before its flex steps run.
+// Initial position (margins + relative offsets) that the old engine's `Node::setPosition` writes
+// for a child before its flex steps run.
 void set_initial_position(LayoutNode& node, Direction direction, float owner_width,
                           float owner_height) noexcept;
 
-// The size-stable keep predicate (ADR-143 section 6.1): false for the exclusions Yoga patches 14
-// and 17 prove (wrap, percentages against content, baseline alignment and space-distributing
-// `justify-content` in a row). The dispatcher checks the dirty descendants themselves.
+// The size-stable keep predicate (ADR-143 section 6.1): false for the exclusions the old engine's
+// patch 14 and 17 prove (wrap, percentages against content, baseline alignment and
+// space-distributing `justify-content` in a row). The dispatcher checks the dirty descendants
+// themselves.
 [[nodiscard]] bool can_keep_clean_children(const LayoutNode& node) noexcept;
 
 } // namespace tessera::ui::layout::ctx::flex_detail

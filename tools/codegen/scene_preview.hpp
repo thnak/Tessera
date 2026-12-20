@@ -16,7 +16,7 @@
 // native harness already uses, never from a second copy.
 //
 // Stage order (mirrors regenerate.cpp's): parse -> analyse -> lower -> assign identity -> evaluate
-// the component's initialState -> build the scene tree -> resolve computed style -> run Yoga layout
+// the component's initialState -> build the scene tree -> resolve computed style -> run layout
 // -> apply bounds -> serialize the UiSnapshot. Nothing here reads the filesystem, allocates a GPU
 // object, touches a clock, or depends on the locale, so it runs natively and in Wasm unchanged.
 namespace tessera::compiler::codegen::cli {

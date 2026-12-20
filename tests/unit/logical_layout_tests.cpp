@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // The direction contract end to end (stylesheet-v1 section 11.1, i18n-v1 section 8.1): `direction`
-// inherits and reaches Yoga, so one stylesheet written with the logical inline-axis longhands
+// inherits and reaches layout, so one stylesheet written with the logical inline-axis longhands
 // mirrors its boxes between LTR and RTL, while the physical longhands stay physical.
 //
 // The `ar-XB` pseudo-locale case is asserted through the mirrored rectangles: the reduced-ICU data

@@ -2,7 +2,7 @@
 
 # Layout parity corpus (ADR-143 slice 1, docs/design/layout-parity-corpus.md): deterministic layout
 # cases, engine-neutral edit scripts and work baselines recorded from the current engine, and the
-# harness that later slices run against the snapshots and the Yoga oracle. Test-only; it touches no
+# harness that later slices run against the snapshots. Test-only; it touches no
 # engine file. The support code is one library so every later test executable links it instead of
 # listing the sources again (scripts/check_duplicate_sources.py).
 
@@ -57,7 +57,7 @@ tessera_add_test_executable(layout_context_parity_tests TEST layout_context_pari
 target_include_directories(layout_context_parity_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/ui/layout)
 
 # ADR-143 slice 6: the table group of the corpus through the formatting-context engine, compared
-# with the committed snapshot by node id (the context box walk is pre-order; the Yoga oracle's
+# with the committed snapshot by node id (the context box walk is pre-order; the old engine's
 # emission order is rows before cells). The table node's wrapper box is skipped for the caption
 # cases; see the test's header.
 tessera_add_test_executable(layout_context_table_parity_tests TEST layout_context_table_parity

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// The grid formatting context (ADR-143 slice 5): a native port of the yoga-backed grid subset
+// The grid formatting context (ADR-143 slice 5): a native port of the old-engine grid subset
 // engine (`src/ui/layout/grid_*.cpp`) onto `LayoutTree`/`LayoutNode`. Track parsing stays in the
 // style module (`style::GridParsedStyle`); this class owns placement, intrinsic sizing and item
 // positioning, and reaches every item through `compute_child_layout`. Split across
@@ -114,8 +114,8 @@ public:
     }
 
     // Distributes a block size larger than the content (a `min-height` bound the caller applies
-    // after the first run) over the rows and re-places the items, the second Yoga layout pass a
-    // min-height container used to get. `mirror_width` is the one `run` used for RTL mirroring.
+    // after the first run) over the rows and re-places the items, the second old engine layout pass
+    // a min-height container used to get. `mirror_width` is the one `run` used for RTL mirroring.
     void stretch_rows(float inner_height, float mirror_width);
 
 private:

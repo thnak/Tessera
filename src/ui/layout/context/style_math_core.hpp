@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
-// Yoga-compatible float and length arithmetic for the formatting contexts (ADR-143): the
-// undefined (NaN) helpers, the physical-edge accessors, and the dimension resolution shared by
-// every context. The flex-axis mapping lives in flex_math.hpp; style_math.hpp includes both.
+// Float and length arithmetic compatible with the old engine, for the formatting contexts
+// (ADR-143): the undefined (NaN) helpers, the physical-edge accessors, and the dimension resolution
+// shared by every context. The flex-axis mapping lives in flex_math.hpp; style_math.hpp includes
+// both.
 
 #pragma once
 
@@ -71,7 +72,8 @@ enum class Dimension : std::uint8_t { Width = 0, Height = 1 };
 }
 
 // One of the physical edge arrays (margin/padding/border) resolved in points. Percentages resolve
-// against the containing block width (`width_size`, the parent's inner width, as Yoga does).
+// against the containing block width (`width_size`, the parent's inner width, as the old engine
+// does).
 [[nodiscard]] inline float margin_value(const ResolvedStyle& style, PhysicalEdge edge,
                                         float width_size) noexcept {
     const Length* value = &style.margin.left;
@@ -202,7 +204,8 @@ enum class Dimension : std::uint8_t { Width = 0, Height = 1 };
     }
     return value->is_auto();
 }
-// Yoga's `processDimensions`: when a defined max equals min, the processed dimension is max.
+// the old engine's `processDimensions`: when a defined max equals min, the processed dimension is
+// max.
 [[nodiscard]] inline bool lengths_same(const Length& a, const Length& b) noexcept {
     if (a.kind != b.kind) {
         return false;

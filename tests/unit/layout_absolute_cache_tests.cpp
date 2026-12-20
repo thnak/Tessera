@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
-// Yoga caches "no absolutely positioned descendant" on a clean node so layout stops walking every
-// static subtree for them (third_party/yoga local patch, docs/specs/dependencies.md). The cache
+// The engine caches "no absolutely positioned descendant" on a clean node so layout stops walking
+// every static subtree for them (ADR-143, docs/specs/dependencies.md). The cache
 // must drop when a deep node turns absolute, turns static again, or an absolute child is added or
 // removed below nodes earlier passes had already cleared. Every pass of one long-lived engine
 // (retained tree, caches warm) is compared box for box with a fresh engine's first pass over the

@@ -25,9 +25,8 @@ namespace tessera::ui::perf {
 //   LayoutMeasured       a formatting context ran `ComputeSize` for a node (a measure miss)
 //   LayoutCacheHit       the dispatcher answered a node from its per-node layout/measure cache
 //   LayoutDispatched     calls into the formatting-context dispatcher in the pass
-//                         (ADR-143 slice 7: the four replace `LayoutYogaLaid`,
-//                         `LayoutYogaMeasured`, `LayoutYogaCachedLayout` and
-//                         `LayoutYogaCachedMeasure`)
+//                         (ADR-143 slice 7: the four replace the old engine's per-node
+//                         layout and measure counters)
 //   LayoutNodesDirtied    nodes whose layout inputs changed and whose result was invalidated
 //   A11yBuild             an accessibility tree build
 //   A11yModalVisits       nodes visited looking for the modal dialog (a full-tree walk per build)

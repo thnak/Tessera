@@ -8,16 +8,16 @@ namespace tessera::ui::layout::ctx {
 
 namespace {
 
-// Yoga's `inexactEquals` (numeric/Comparison.h): measurements are floats from different operation
-// orders, so the cache treats values within 0.0001 as equal.
+// the old engine's `inexactEquals` (numeric/Comparison.h): measurements are floats from different
+// operation orders, so the cache treats values within 0.0001 as equal.
 bool inexact_equals(float a, float b) noexcept {
     return std::abs(a - b) < 0.0001f;
 }
 
 enum class MeasureMode : std::uint8_t { StretchFit, FitContent, MaxContent };
 
-// One axis of a measurement as Yoga's cache compares it: the mode, the raw available space the
-// call carried (margins included), and the border-box available size (margins removed).
+// One axis of a measurement as the old engine's cache compares it: the mode, the raw available
+// space the call carried (margins included), and the border-box available size (margins removed).
 struct AxisSpec {
     MeasureMode mode = MeasureMode::MaxContent;
     float raw = 0.0f;
@@ -61,8 +61,8 @@ AxisSpec axis_from_input(const ContextInput& input, bool width, float margin) no
     return spec;
 }
 
-// The four Yoga predicates of `canUseCachedMeasurement`, one axis. `last_size` is the measured
-// border-box dimension the cached result held for that axis.
+// The four the old engine predicates of `canUseCachedMeasurement`, one axis. `last_size` is the
+// measured border-box dimension the cached result held for that axis.
 bool axis_is_compatible(const AxisSpec& current, const AxisSpec& last, float last_size) noexcept {
     if (current.mode == last.mode && inexact_equals(current.raw, last.raw)) {
         return true; // hasSameWidthSpec / hasSameHeightSpec
@@ -127,8 +127,8 @@ NodeLayoutCache::lookup_compatible_measure(const ContextInput& input, float marg
                axis_is_compatible(current_height, axis_from_key(slot.key, false, margin_column),
                                   slot.output.size.height);
     };
-    // Yoga tries the layout cache before the measure cache; a leaf's layout is its size, so the
-    // same rule applies.
+    // The old engine tries the layout cache before the measure cache; a leaf's layout is its size,
+    // so the same rule applies.
     if (compatible(final_)) {
         return &final_.output;
     }

@@ -3,7 +3,7 @@
 // The component-host default (issue #1237, ADR-136): a generated host relies on the cascade's
 // `display: contents` default and carries no display declaration of its own — including when the
 // callee's root observes its own size, because the observer reads the root node's own box and
-// Yoga lays that root out through the contents host. JSX -> IR -> generated code, mirroring
+// Layout lays that root out through the contents host. JSX -> IR -> generated code, mirroring
 // part_attribute_tests' host-name checks.
 
 #include "lowering_module_test_util.hpp"

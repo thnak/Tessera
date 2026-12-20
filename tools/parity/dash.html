@@ -8,7 +8,7 @@
   from instrument.theme.json and the font; nothing else is styled here except the reset below.
 
   The reset is the engine's own box model written as CSS, because the engine does not apply the
-  browser defaults: every View is a flex container laid out by Yoga (column, stretch, no shrink;
+  browser defaults: every View is a flex container laid out by the engine (column, stretch, no shrink;
   the box model stays the CSS default, content-box, which is what the engine implements). Without it the browser would be comparing against a different layout algorithm and
   the diff would measure the reset, not the renderer.
 -->

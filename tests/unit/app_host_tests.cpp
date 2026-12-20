@@ -224,7 +224,7 @@ Text { font-size: 16px; color: #e2e8f0; }
 
     // --- 7. The guard cannot silently skip a real layout input change ----------------------
     // A hit is only sound for an unchanged input, so each edit the engine consumes must still
-    // reach Yoga exactly once.
+    // reach layout exactly once.
     {
         const std::size_t runs = host.layout_runs();
         card.set_inline_style_text("width", "240px");

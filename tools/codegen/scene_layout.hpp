@@ -17,7 +17,7 @@
 #include <string>
 
 // Style + layout for the in-memory preview (issue #166). It runs the engine's own stages over the
-// tree `scene_build.cpp` produced: computed style through the compiled stylesheet, then Yoga
+// tree `scene_build.cpp` produced: computed style through the compiled stylesheet, then layout
 // through `LayoutEngine`, then `apply_layout` writes absolute boxes back onto the scene nodes.
 // There is no GPU, no device and no RHI involved; the null-RHI claim of that slice is exactly that
 // the path stops at the scene's bounds and never reaches for a render target.

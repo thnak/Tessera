@@ -99,7 +99,7 @@ public:
     AppHost(AppHost&&) = delete;
     AppHost& operator=(AppHost&&) = delete;
 
-    // Steps 3-6: animation tick, dirty collection, style resolution, Yoga layout, scene-style sync
+    // Steps 3-6: animation tick, dirty collection, style resolution, layout, scene-style sync
     // (z-index/transform/box-shadow) and damage/redraw planning. `alpha` is the fixed-step
     // interpolation fraction for the render about to happen (0 paints the authoritative state).
     [[nodiscard]] HostFrame begin_frame(double dt, double alpha = 0.0);

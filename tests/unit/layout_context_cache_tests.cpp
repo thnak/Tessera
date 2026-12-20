@@ -174,8 +174,8 @@ void clearing() {
 }
 
 void compatible_measure() {
-    // Yoga's measure-cache rule, used by the leaf context: a result measured under a looser or
-    // equal constraint answers a tighter one (ADR-143 slice 4).
+    // The old engine's measure-cache rule, used by the leaf context: a result measured under a
+    // looser or equal constraint answers a tighter one (ADR-143 slice 4).
     NodeLayoutCache cache;
     ContextInput measure;
     measure.avail.width = AvailableSpace::definite(400.0f);

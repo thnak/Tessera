@@ -13,7 +13,8 @@ namespace tessera::ui::layout {
 // layout_signature.hpp) is unchanged. The signature covers the tree shape, the layout-affecting
 // computed longhands, the text and the viewport, so a hit is equivalent to a reflow for the same
 // inputs even when the caller reported layout dirt (a spurious report, e.g. from a paint-only
-// style change). Yoga has no partial-layout API, so any real signature change recomputes the tree.
+// style change). The engine has no partial-layout API, so any real signature change recomputes the
+// tree.
 class LayoutScheduler {
 public:
     explicit LayoutScheduler(LayoutEngine& engine);

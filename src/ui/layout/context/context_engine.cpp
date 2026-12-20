@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // The bridge from a public `LayoutInput` tree into `LayoutTree` and back to `LayoutResult`. It
-// reproduces the root-page adjustments and box collection of the Yoga-backed engine (layout_cold /
+// reproduces the root-page adjustments and box collection of the old engine (layout_cold /
 // layout_retained) so the contexts can be checked against the committed parity snapshots.
 
 #include "context/block_context.hpp"
@@ -91,7 +91,7 @@ float root_auto_margin_offset(const ResolvedStyle& style, float viewport_width, 
 }
 
 // Publishes one pass's per-context work as the process-wide layout counters (ADR-143 section 13,
-// the rename of the four `LayoutYoga*` counters) and resets them, so the fields stay a pass's work
+// the rename of the four old per-node counters) and resets them, so the fields stay a pass's work
 // instead of a lifetime total a long-running app could wrap.
 void flush_pass_counters(LayoutTree& tree) {
     const ContextCounters pass = tree.counters();
@@ -200,7 +200,7 @@ void ContextEngine::sync_and_lay_out(LayoutResult& result, const LayoutInput& ro
     // no-op.
     tree_->set_viewport(Size{viewport.width, viewport.height});
     // A different root id is a different tree: reusing the store would leave the old root and its
-    // subtree behind as orphans (the old Yoga tree rebuilt in this case too).
+    // subtree behind as orphans (the old engine tree rebuilt in this case too).
     if (tree_->root() != nullptr && tree_->root()->id != root_input.id) {
         reset_tree();
     }

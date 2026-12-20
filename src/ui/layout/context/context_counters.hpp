@@ -2,7 +2,8 @@
 //
 // Per-context layout counters (ADR-143 section 3.7). They live on the layout store and are always
 // on: an increment of a field, not an event subscription. Slice 7 publishes them as the perf
-// counters that replace `LayoutYoga*`; until then nothing reads them but the tests.
+// counters that replace the old engine's per-node counters; until then nothing reads them but the
+// tests.
 
 #pragma once
 

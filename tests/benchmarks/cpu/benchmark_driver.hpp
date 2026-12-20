@@ -7,11 +7,12 @@
 // by layout and paint instead of being re-derived from the cascade for every consumer.
 //
 // That split is the honest one for this benchmark: "style + layout" measures the CSS cascade plus
-// Yoga, and "paint" measures draw-list building over already-computed styles. The production
-// `AppHost` resolves styles lazily through `SceneStyleProvider`, so it pays the cascade again in
-// layout and in paint; the numbers this benchmark reports would therefore be dominated by repeated
-// CSS resolution, not by layout or paint. The driver keeps every other production step intact:
-// DirtyPass, FramePipeline, DamageTracker, redraw plans, paint cache and the scene-style sync.
+// the layout engine, and "paint" measures draw-list building over already-computed styles. The
+// production `AppHost` resolves styles lazily through `SceneStyleProvider`, so it pays the cascade
+// again in layout and in paint; the numbers this benchmark reports would therefore be dominated by
+// repeated CSS resolution, not by layout or paint. The driver keeps every other production step
+// intact: DirtyPass, FramePipeline, DamageTracker, redraw plans, paint cache and the scene-style
+// sync.
 
 #pragma once
 

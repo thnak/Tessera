@@ -96,11 +96,11 @@ void over_line(const char* name, std::size_t value, std::size_t ceiling) {
 
 // The per-node total (issue #1581): the fixed bytes one scene node owns across every owner, split
 // by who owns them. "Every node" is what a parked (dormant, ADR-087) node still holds; "realized
-// only" is what exists while the node is laid out and drawn (the Yoga node and the retained layout
-// node are freed when a subtree parks). The heap half of the ledger, the bytes behind pointers that
-// are not part of a record (child tables, text, caches), is a live-heap measurement, not a sizeof:
-// docs/design/node-footprint.md section 6. Lowering a ceiling is welcome; raising one needs the
-// owner's decision.
+// only" is what exists while the node is laid out and drawn (the old engine node and the retained
+// layout node are freed when a subtree parks). The heap half of the ledger, the bytes behind
+// pointers that are not part of a record (child tables, text, caches), is a live-heap measurement,
+// not a sizeof: docs/design/node-footprint.md section 6. Lowering a ceiling is welcome; raising one
+// needs the owner's decision.
 constexpr std::size_t kEveryNodeCeiling = 314;
 constexpr std::size_t kRealizedCeiling = 832;
 constexpr std::size_t kSlotTablePerSlot = sizeof(const ui::Node*)              // nodes_
@@ -117,7 +117,7 @@ void node_total() {
         sizeof(style::StyleNode) + sizeof(style::ComputedStyle) + 1 + kSlotTablePerSlot;
     const std::size_t read_model = sizeof(ui::layout::LayoutBox) + sizeof(std::uint32_t);
     // ADR-143 section 5 item 6: the formatting-context node carries the style, cache, layout and
-    // tree links (its children vector's storage is heap, as the old Yoga/retained aux were).
+    // tree links (its children vector's storage is heap, as the old engine/retained aux were).
     const std::size_t realized_only = sizeof(ctx::LayoutNode);
     row("node_scene_fixed", scene);
     row("node_style_tree_fixed", style_tree);
@@ -152,8 +152,8 @@ int main() {
     budgeted("node", sizeof(ui::Node), 64);
     budgeted("paint_data", sizeof(ui::PaintData), 56);
     budgeted("style_node", sizeof(style::StyleNode), 64);
-    // The replacement for the Yoga node and the retained node plus its aux block (ADR-143 section
-    // 5 item 6): one record holding the style, per-node cache, layout and tree links.
+    // The replacement for the old engine node and the retained node plus its aux block (ADR-143
+    // section 5 item 6): one record holding the style, per-node cache, layout and tree links.
     budgeted("layout_node_total", sizeof(ctx::LayoutNode), kRealizedCeiling);
     row("scene_style_memo_bytes", sizeof(style::ComputedStyle) + 1);
 

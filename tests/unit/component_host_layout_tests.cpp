@@ -74,12 +74,12 @@ bool box_is(const LayoutResult& result, std::uint64_t id, float x, float y, floa
     return matched;
 }
 
-// A contents host's declared flex factors travel to the real item below it (ParentFlex): Yoga
+// A contents host's declared flex factors travel to the real item below it (ParentFlex): layout
 // lays the host's children out as the page's items, so a `flex-shrink: 0` the cascade aimed at the
-// host (the `.page > *` shape in real sheets) has to land on the child or the child takes Yoga's
-// default shrink - and with every item shrinkable past a definite container height, Yoga's
-// freeze-out pass can collapse them to zero rather than overflowing. Control: without the host's
-// declaration the items shrink to fit; an item that declares its own factor keeps it.
+// host (the `.page > *` shape in real sheets) has to land on the child or the child takes the old
+// engine's default shrink - and with every item shrinkable past a definite container height, the
+// old engine's freeze-out pass can collapse them to zero rather than overflowing. Control: without
+// the host's declaration the items shrink to fit; an item that declares its own factor keeps it.
 LayoutInput overflow_scene(bool host_declares, bool first_declares, bool second_declares) {
     ComputedStyle host_style = style({{"display", "contents"}});
     if (host_declares) {
@@ -87,7 +87,7 @@ LayoutInput overflow_scene(bool host_declares, bool first_declares, bool second_
     }
     // A hand-built style carries no registry defaults, so "declared" here is the `set` itself: an
     // item that declares `flex-shrink: 1` behaves as a cascaded item does, and one that declares
-    // nothing takes Yoga's own default of no shrink.
+    // nothing takes the engine's own default of no shrink.
     const auto item = [](bool declares) {
         ComputedStyle result = style({{"width", "200px"}, {"height", "80px"}});
         if (declares) {
@@ -105,7 +105,7 @@ LayoutInput overflow_scene(bool host_declares, bool first_declares, bool second_
 }
 
 // A contents host's declared margins travel to the first real box below it (ParentMargins, the
-// margin half of ADR-136 decision 7): Yoga lays the host's children out as the parent's items
+// margin half of ADR-136 decision 7): layout lays the host's children out as the parent's items
 // and reads margins from those children, so the `.row > * { margin-inline-end: … }` spacing a
 // sheet aims at component instances would otherwise vanish and the controls pack touching.
 // A margin the root itself declares wins edge for edge; an undeclared edge takes the host's.
@@ -113,7 +113,7 @@ LayoutInput row_scene(bool second_declares) {
     ComputedStyle second = style({{"width", "30px"}, {"height", "20px"}});
     if (second_declares) {
         // The same logical edge the host declares: a physical `margin-right` would lose to the
-        // forwarded logical edge in Yoga's resolution, not to the box's own declaration. A
+        // forwarded logical edge in the engine's resolution, not to the box's own declaration. A
         // trailing sibling (id 26) reveals the margin: an end margin moves the next item, never
         // the box itself.
         second.set("margin-inline-end", "5px");

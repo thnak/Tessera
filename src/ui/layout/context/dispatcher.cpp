@@ -50,8 +50,8 @@ ContextOutput compute_hidden(LayoutTree& tree, LayoutNode& node, const ContextIn
 }
 
 // A display:contents host has no box of its own; the full pass never calls a context on it, so its
-// own dirty flags are cleared with the boxed parent's result (Yoga's `resetContentsNode(node,
-// clean)`, patch 14).
+// own dirty flags are cleared with the boxed parent's result (the old engine's
+// `resetContentsNode(node, clean)`, patch 14).
 void clean_contents_hosts(LayoutNode& node) noexcept {
     for (LayoutNode* const child : node.children) {
         if (!child->style.contents) {
@@ -226,7 +226,8 @@ ContextOutput compute_child_layout(LayoutTree& tree, LayoutNode& node, const Con
         return compute_hidden(tree, node, input);
     }
     // Any call that does not pin both axes lets the result depend on content; the size-stable keep
-    // refuses such a node until its style changes (Yoga's `sawInexactCall`, patches 14 and 17).
+    // refuses such a node until its style changes (the old engine's `sawInexactCall`, patches 14
+    // and 17).
     if (!(input.known.width.has_value() && input.known.height.has_value())) {
         node.saw_inexact_call = true;
     }
@@ -237,9 +238,9 @@ ContextOutput compute_child_layout(LayoutTree& tree, LayoutNode& node, const Con
             ++counters.cache_hit[kind];
             return *hit;
         }
-        // Yoga counts a compatible measure-cache hit as a cached visit, not a measured one:
-        // `compute_leaf` would answer this call from a looser stored measurement (the rule is in
-        // docs/design/layout-contexts.md section 12). Apply it here so the counters and the work
+        // The old engine counts a compatible measure-cache hit as a cached visit, not a measured
+        // one: `compute_leaf` would answer this call from a looser stored measurement (the rule is
+        // in docs/design/layout-contexts.md section 12). Apply it here so the counters and the work
         // agree, and a leaf needs no second lookup.
         if (input.mode == RunMode::ComputeSize && node.kind == ContextKind::Leaf) {
             const float owner_width = input.parent_size.width.value_or(kUndefined);
@@ -260,7 +261,7 @@ ContextOutput compute_child_layout(LayoutTree& tree, LayoutNode& node, const Con
         // have moved it), but its measure slots are exact: the invalidate that marked it cleared
         // every ancestor's measurements, so any entry stored since describes the current tree.
         // This keeps a parent that measures a dirty child under several constraints at one miss
-        // each, as Yoga's in-pass measurement cache did.
+        // each, as the old engine's in-pass measurement cache did.
         if (input.mode == RunMode::ComputeSize) {
             if (const ContextOutput* const hit = node.cache.lookup_measure_only(key)) {
                 ++counters.cache_hit[kind];

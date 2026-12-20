@@ -2,9 +2,9 @@
 //
 // ADR-143 slice 6 parity: run the committed table corpus through the formatting-context engine and
 // compare every box with `tests/golden/layout/table.txt` by node id. Id comparison (rather than the
-// committed order) is deliberate: the snapshot records the yoga engine's emission order (all rows
+// committed order) is deliberate: the snapshot records the old engine's emission order (all rows
 // before all cells), while the context layer's box walk is pre-order. The table node's own box is
-// skipped for the caption cases: the yoga engine emitted the table box shrunk by its captions and
+// skipped for the caption cases: the old engine emitted the table box shrunk by its captions and
 // moved down by the top ones, while the context reports the wrapper size; its caption and row
 // boxes match, and the wrapper-box emission is slice 7's (docs/design/layout-contexts.md 8.3).
 //

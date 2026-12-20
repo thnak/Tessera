@@ -194,8 +194,8 @@ find_box(const tessera::ui::layout::LayoutResult& result, std::uint64_t id) {
     return nullptr;
 }
 
-// A leaf text node with no intrinsic width: exactly what `layout_engine.cpp` turns into a Yoga node
-// with the measure callback, so its box is whatever the text seam returned for it.
+// A leaf text node with no intrinsic width: exactly what `layout_engine.cpp` turns into a measured
+// leaf with the measure callback, so its box is whatever the text seam returned for it.
 inline tessera::ui::layout::LayoutInput text_leaf(std::uint64_t id, std::string text) {
     tessera::ui::layout::LayoutInput input;
     input.id = id;

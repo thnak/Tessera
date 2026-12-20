@@ -23,7 +23,7 @@ export function Grid() {
           </section>
           <section className="card">
             <h3>Layout</h3>
-            <p>Flexbox through Yoga, a grid subset of its own.</p>
+            <p>Flexbox and a grid subset of its own.</p>
           </section>
           <section className="card">
             <h3>Style</h3>

@@ -2,7 +2,7 @@
 //
 // The resolved layout style of one node (ADR-143 sections 3.6 and 3.7): what the layout contexts
 // read, derived once from the computed style by `style_resolve.cpp`. It is a Tessera value, not a
-// Yoga style; the Yoga adapter keeps its own mapping in layout_style.cpp until slice 7 deletes it.
+// copy of the old engine style; that mapping was deleted with the adapter (ADR-143 slice 7).
 
 #pragma once
 
@@ -16,7 +16,7 @@ enum class Position : std::uint8_t {
     Static,
     Relative, // a containing block for absolute descendants, laid out in flow
     Absolute,
-    Fixed, // treated as Absolute (the old engine maps both to the same Yoga mode)
+    Fixed, // treated as Absolute (the old engine maps both to the same the old engine mode)
 };
 
 enum class Direction : std::uint8_t { Ltr, Rtl };
@@ -103,8 +103,9 @@ struct ResolvedStyle {
     Align justify_items = Align::Stretch;
     Align justify_self = Align::Auto;
     Align grid_justify_content = Align::Stretch;
-    // The UA stylesheet's internal `-tessera-inline` marker. Yoga maps it to `auto`; a block
-    // parent then turns it into `flex-start` (block children do not stretch an inline-ish box).
+    // The UA stylesheet's internal `-tessera-inline` marker. The old engine maps it to `auto`; a
+    // block parent then turns it into `flex-start` (block children do not stretch an inline-ish
+    // box).
     bool inline_align_self = false;
     Overflow overflow = Overflow::Visible;
     BoxSizing box_sizing = BoxSizing::ContentBox;
@@ -117,8 +118,8 @@ struct ResolvedStyle {
     Length max_height;
     Length flex_basis;
     float flex_grow = 0.0f;
-    // Yoga's default (web defaults off) is no shrinking; a computed style from the cascade
-    // carries the registry's initial 1 and `number_property` reads it.
+    // the old engine's default (web defaults off) is no shrinking; a computed style from the
+    // cascade carries the registry's initial 1 and `number_property` reads it.
     float flex_shrink = 0.0f;
     // Zero: undefined. Positive: the CSS aspect ratio (a zero or infinite ratio is ignored).
     float aspect_ratio = 0.0f;

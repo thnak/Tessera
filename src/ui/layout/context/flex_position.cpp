@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // Main-axis justification, cross-axis alignment, multiline `align-content` and wrap/trailing
-// position finalisation (ADR-143 slice 3). A native port of Yoga's steps 6 to 10.
+// position finalisation (ADR-143 slice 3). A native port of the old engine's steps 6 to 10.
 
 #include "context/flex_internal.hpp"
 

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
-// The flex layout pass: Yoga's `calculateLayoutImpl` steps 1 to 10 over a `LayoutNode` (ADR-143
-// slice 3). Absolute descendants are placed by the dispatcher after this returns, so step 11 lives
-// in dispatcher_absolute.cpp.
+// The flex layout pass: the old engine's `calculateLayoutImpl` steps 1 to 10 over a `LayoutNode`
+// (ADR-143 slice 3). Absolute descendants are placed by the dispatcher after this returns, so step
+// 11 lives in dispatcher_absolute.cpp.
 
 #include "context/flex_internal.hpp"
 

@@ -15,7 +15,7 @@ The two sides are deliberately not two implementations:
           `tessera_scene_preview.js`, the exact module the preview page loads
 
 Both call the same in-memory driver (`tools/codegen/scene_preview.cpp`), which builds the scene from
-the lowered IR with the same evaluator, resolves style and runs the same Yoga layout engine, and then
+the lowered IR with the same evaluator, resolves style and runs the same layout engine, and then
 walks the tree with the same `ui::automation::snapshot_scene()` the headless harness uses and
 serializes it with `snapshot_to_json()`. A difference therefore means the *pipeline* diverged (a
 different stage stopping first, a different id salt, a slightly different layout) rather than the JSON

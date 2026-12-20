@@ -7,7 +7,7 @@
 // retained tree's shape.
 //
 // A stray table part (a `table-row` outside a table, docs/design/table-layout.md) is wrapped in an
-// anonymous table before either path sees it, exactly as the Yoga-backed engine did.
+// anonymous table before either path sees it, exactly as the old engine did.
 
 #include "anonymous_table.hpp"
 #include "context/context_engine.hpp"

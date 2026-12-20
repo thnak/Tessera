@@ -10,7 +10,7 @@
 //   * layout-affecting longhands (width, padding, margin, display, font-size);
 //   * paint-only longhands (background-color, border-radius) - these must NOT move a box, so the
 //     gate must accept them;
-//   * text, which reaches Yoga through the measure callback;
+//   * text, which reaches layout through the measure callback;
 //   * the tree shape (adding and removing a child), which no computed style carries;
 //   * the viewport (a resize), which no computed style carries either.
 //

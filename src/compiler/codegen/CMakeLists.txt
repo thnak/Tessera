@@ -200,7 +200,7 @@ else ()
 endif ()
 
 # The browser scene-preview module (issue #166, P2 of docs/design/reference-equantic-ui.md section
-# 7.4): the same front end, lowering, evaluator, stylesheet engine and Yoga layout the native harness
+# 7.4): the same front end, lowering, evaluator, stylesheet engine and layout the native harness
 # runs, behind one C export the preview page calls with the textarea contents in memory, returning the
 # canonical UiSnapshot document of docs/specs/automation-ids-v1.md section 5.2.
 #
@@ -211,7 +211,7 @@ endif ()
 #
 # The driver (`scene_preview.cpp`) is separate from the native CLI binary on purpose: the CLI target
 # (`tessera_codegen_cli`) is what the `wasm-compiler` preset builds for P0's IR parity, and adding the
-# engine to it would drag Yoga and the text stack into that artifact. The shared thing is the driver,
+# engine to it would drag the layout engine and the text stack into that artifact. The shared thing is the driver,
 # not the executable.
 set(_tessera_scene_preview_sources
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_evaluate.cpp

@@ -2,9 +2,10 @@
 //
 // Absolute positioning, once, for every context (ADR-143 section 3.5). The containing block is the
 // padding box of the nearest positioned ancestor (the root's padding box when there is none), which
-// is the border box minus borders, matching Yoga's `layoutAbsoluteChild`/`positionAbsoluteChild`.
-// The static position of an offset-less axis is the parent's content-box origin, or the flex
-// alignment position when the parent is a flex container (`FlexContext` supplies it here).
+// is the border box minus borders, matching the old engine's
+// `layoutAbsoluteChild`/`positionAbsoluteChild`. The static position of an offset-less axis is the
+// parent's content-box origin, or the flex alignment position when the parent is a flex container
+// (`FlexContext` supplies it here).
 
 #include "context/dispatcher.hpp"
 #include "context/style_math.hpp"
@@ -35,7 +36,7 @@ float child_margin_for_axis(const LayoutNode& child, FlexDirection axis,
 }
 
 // The physical coordinate (left for a row axis, top for a column axis) of an offset-less absolute
-// child, relative to its parent's border box, following Yoga's static-position rules.
+// child, relative to its parent's border box, following the old engine's static-position rules.
 float absolute_static_coordinate(const LayoutNode& parent, const LayoutNode& child,
                                  FlexDirection resolved_axis, bool is_main, float parent_extent,
                                  float child_extent, float block_width) noexcept {
@@ -143,7 +144,8 @@ void place_absolute(LayoutTree& tree, const ContainingBlock& block, LayoutNode& 
         const bool end = inset_is_defined(style, PhysicalEdge::Right) &&
                          !inset_is_auto(style, PhysicalEdge::Right);
         if (start && end) {
-            // Yoga's containing node is the container; its border box minus borders is block.width.
+            // The old engine's containing node is the container; its border box minus borders is
+            // block.width.
             const float inset_sum = inset_value(style, PhysicalEdge::Left, block.width) +
                                     inset_value(style, PhysicalEdge::Right, block.width);
             const float contained = block.width - inset_sum;

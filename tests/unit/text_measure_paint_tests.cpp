@@ -117,7 +117,7 @@ LayoutResult layout_label(const LayoutEngine& engine, const Case& test) {
     LayoutInput label;
     label.id = 2;
     label.set_text(test.text);
-    // The longhands are what the Yoga adapter reads; the cascade expands `border-width` into them.
+    // The longhands are what layout reads; the cascade expands `border-width` into them.
     label.style = style({{"border-left-width", "1px"},
                          {"border-right-width", "1px"},
                          {"border-left-style", "solid"},

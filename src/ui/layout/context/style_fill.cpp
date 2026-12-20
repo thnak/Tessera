@@ -3,8 +3,8 @@
 // Parent-fill rules (ADR-143 slice 4), ported from `layout_block_fill.cpp`:
 // `apply_block_auto_margin_fill`, `apply_block_child_style` and the flex-column containment undo of
 // `apply_parent_fill_style`. The block context lays its children out through the column-flex core,
-// so the child's ResolvedStyle must carry exactly the values the old adapter wrote onto the Yoga
-// node.
+// so the child's ResolvedStyle must carry exactly the values the old adapter wrote onto the old
+// engine node.
 
 #include "context/style_fill.hpp"
 #include "context/style_math.hpp"
@@ -46,8 +46,8 @@ void widen_limit(Length& limit, float insets) noexcept {
 }
 
 // `apply_block_auto_margin_fill(node, false)`: a block box with `width: auto`, an auto side margin
-// and a zero/unset other side fills its container. Yoga would shrink such an item to its content,
-// so the fill is made explicit.
+// and a zero/unset other side fills its container. The old engine would shrink such an item to its
+// content, so the fill is made explicit.
 void apply_block_auto_margin_fill(ResolvedStyle& child) noexcept {
     if (child.position == Position::Absolute || !child.width.is_auto()) {
         return;

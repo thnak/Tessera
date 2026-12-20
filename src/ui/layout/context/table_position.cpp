@@ -220,7 +220,7 @@ void TableLayout::position() {
         zero_at_content_origin(*hidden);
     }
 
-    // The box walk's order (ADR-143 slice 7, table-layout.md section 5): the order the Yoga table
+    // The box walk's order (ADR-143 slice 7, table-layout.md section 5): the order the old table
     // engine emitted, captions, groups, rows, cells, then structural columns and hidden subtrees.
     // Recorded on the table node's scratch list so `collect_boxes` need not guess it.
     node_.items.clear();

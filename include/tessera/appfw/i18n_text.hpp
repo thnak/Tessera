@@ -10,8 +10,8 @@
 // change, and a locale switch produces both:
 //
 //   * a translation whose measured box is **identical** to the old one (a re-wording, a same-width
-//     string) changes pixels only: `Dirty::Paint | Dirty::Render`. Asking Yoga to reflow for it is
-//     wasted work, and `docs/design/dirty-rendering.md` section 3 assigns a paint-only change
+//     string) changes pixels only: `Dirty::Paint | Dirty::Render`. Asking layout to reflow for it
+//     is wasted work, and `docs/design/dirty-rendering.md` section 3 assigns a paint-only change
 //     exactly this mask;
 //   * a translation whose measured box **differs** is the "text/font change" row of that table:
 //     `Dirty::Layout | Dirty::Paint | Dirty::Render`. This is the case the acceptance is about. A
@@ -32,7 +32,7 @@
 //
 // Measurement goes through the `ui::text::TextMeasureCache` the caller supplies, i.e. the same seam
 // layout uses (`src/ui/layout/layout_engine.cpp` measure callback), so what this reports is what
-// Yoga will see. A test supplies `ui::text::StubTextMeasurer` with an explicit font-metrics
+// layout will see. A test supplies `ui::text::StubTextMeasurer` with an explicit font-metrics
 // provider: fixed advances, no font file, no system font, no locale-dependent shaping. Nothing here
 // reads a locale, a clock, or the file system.
 
@@ -80,7 +80,7 @@ public:
                   ui::text::TextConstraints constraints);
 
     // The acceptance path. `resolved` is what `LocaleService::text(id)` returned; `cache` must be
-    // the cache layout uses, so the new box is the box Yoga will produce; `direction` is
+    // the cache layout uses, so the new box is the box layout will produce; `direction` is
     // `LocaleService::direction()`.
     RelayoutResult relocalize(ui::text::TextMeasureCache& cache, std::string_view resolved,
                               TextDirection direction);

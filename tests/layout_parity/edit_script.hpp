@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 //
-// Engine-neutral randomized edit scripts (ADR-143 slice 1). They are the randomized sequences of
-// yoga_clean_children_fuzz and yoga_clean_children_row_fuzz expressed as data: a model of a body
-// holding items (some inside display: contents hosts, as components are), a list of edit steps
+// Engine-neutral randomized edit scripts (ADR-143 slice 1). They are the sequences of the old
+// clean-children suites expressed as data: a model of a body holding items (some inside
+// display: contents hosts, as components are), a list of edit steps
 // over it, and a translation of the model to a `LayoutInput`. The generator uses std::mt19937 with
 // `% bound` only, which the standard defines exactly, so a seed gives the same script everywhere.
-// A driver plays a script by applying each step to the model and laying the model's input out; a
-// Yoga-direct oracle plays the same steps against Yoga nodes.
+// A driver plays a script by applying each step to the model and laying the model's input out; the
+// committed corpus records the boxes that result.
 
 #pragma once
 
@@ -19,8 +19,8 @@
 
 namespace tessera::layout_parity {
 
-// Column: a column body of row-direction items (yoga_clean_children_fuzz). Row: a row body of
-// column-direction items (yoga_clean_children_row_fuzz).
+// Column: a column body of row-direction items. Row: a row body of
+// column-direction items.
 enum class Family : std::uint8_t { Column, Row };
 
 struct LeafSpec {

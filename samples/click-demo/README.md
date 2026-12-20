@@ -2,7 +2,7 @@
 
 The interactive acceptance for the app-host lane: the generated `Demo` component
 (`samples/compiler-demo/Demo.tsx` → IR → C++), styled by a real compiled stylesheet, laid out by
-Yoga, painted through the Batched2D Vulkan backend, driven by `tessera_app::AppHost`.
+the engine, painted through the Batched2D Vulkan backend, driven by `tessera_app::AppHost`.
 
 ![before](../../docs/images/click-demo-before.png)
 ![after a click](../../docs/images/click-demo-after.png)
@@ -10,7 +10,7 @@ Yoga, painted through the Batched2D Vulkan backend, driven by `tessera_app::AppH
 
 The second image is the same scene after a real pointer click on the generated `Button`: the
 generated handler increments `count`, the interpolated `Count: 1` text repaints and the conditional
-`Positive` child attaches with a Yoga reflow. The click goes through `ui::InputRouter` (pointer
+`Positive` child attaches with a reflow. The click goes through `ui::InputRouter` (pointer
 down/up → click synthesis), the same path the window's `InputPump` uses. The third image adds typed
 text: the `TextInput` is focused by a pointer press, an `EditText` commit reaches the generated
 `onChange`, `Name: Ada` becomes controlled state and the field paints `Ada` with caret decoration

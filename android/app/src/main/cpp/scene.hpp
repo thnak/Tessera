@@ -6,7 +6,7 @@
 // CLI runs on the HOST at build time (`src/compiler/codegen/CMakeLists.txt` gates
 // `tessera_compiler_demo` on `NOT CMAKE_CROSSCOMPILING`), so an Android build cannot generate a
 // component. A hand-built tree still exercises everything the shell needs to prove: a scene graph,
-// a compiled stylesheet, Yoga layout, the Batched2D renderer, and the input path (a Button that
+// a compiled stylesheet, layout, the Batched2D renderer, and the input path (a Button that
 // reacts to a tap and a TextInput that takes typed text).
 //
 // When the codegen host tool lands (the same ExternalProject pattern the shader manifest checker

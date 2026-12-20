@@ -225,7 +225,7 @@ void TableLayout::add_table_child(LayoutNode& child) {
         add_group(child, part);
         break;
     case TablePart::Row: {
-        // Consecutive loose rows share one anonymous group, as the yoga engine's `loose_group`.
+        // Consecutive loose rows share one anonymous group, as the old engine's `loose_group`.
         if (loose_group_ < 0) {
             groups_.push_back(Group{});
             loose_group_ = static_cast<int>(groups_.size()) - 1;

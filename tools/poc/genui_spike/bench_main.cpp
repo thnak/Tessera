@@ -196,7 +196,7 @@ int run_memory() {
         const std::size_t base = heap_bytes();
         auto unit = compile(source.text, package, CompileOptions{});
         const std::size_t after_ir = heap_bytes();
-        // A first instance is built and kept so lazily created process-wide state (Yoga, the text
+        // A first instance is built and kept so lazily created process-wide state (layout, the text
         // stub, style tables) is paid before the one that is measured.
         Instance warm(*unit, style, Instance::Options{});
         (void)warm.build();

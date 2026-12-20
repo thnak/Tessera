@@ -203,7 +203,7 @@ jobs:
       # the same canonical UiSnapshot document in Wasm as the native harness's serializer does. This
       # is the slice's acceptance sentence, and it is the only place it is proven: the native half
       # runs on a developer box, the Wasm half cannot (it needs this emsdk). The native CLI is the
-      # *preview* driver, not `tessera_codegen`, because P2 links the engine (Yoga, the text stack,
+      # *preview* driver, not `tessera_codegen`, because P2 links the engine (layout, the text stack,
       # the stylesheet engine) and that must not enter the P0 Node tool.
       - name: Build native scene-preview CLI
         run: >-

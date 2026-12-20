@@ -780,7 +780,7 @@ if (TESSERA_BUILD_TESTS)
 
     # AF8 (issue #195, docs/specs/i18n-v1.md): locale negotiation, the compiled message catalog, the
     # locale service's change signal, and the locale-change dirty classification. The relayout
-    # assertion links `tessera_layout` because it drives the *real* Yoga measure callback with the
+    # assertion links `tessera_layout` because it drives the *real* text measure callback with the
     # same text cache, so what it asserts is the box layout will produce, not a mock of it.
     add_executable(appfw_i18n_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_main.cpp

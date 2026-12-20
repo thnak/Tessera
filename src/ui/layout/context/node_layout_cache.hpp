@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
 // The one per-node layout cache (ADR-143 section 3.4): the last `PerformLayout` result, plus a
-// small set of `ComputeSize` results. Replaces Yoga's measurement cache, the retained layout
-// digest, the text measure cache's per-node role and each engine's local item memo.
+// small set of `ComputeSize` results. Replaces the old engine's measurement cache, the retained
+// layout digest, the text measure cache's per-node role and each engine's local item memo.
 //
 // Two rules from the prior art: a `PerformLayout` result also answers a `ComputeSize` query with
 // the same key (a full layout implies the size), and a `ComputeSize` result never answers a
@@ -10,11 +10,11 @@
 //
 // Slots: the final one, two measure slots inline, and fourteen more in a lazily allocated overflow
 // block, so a leaf or an ordinary container that is measured with one or two keys never allocates
-// (the same budget as Yoga patch 4). Sixteen measure slots is the count the vendored Yoga fork
-// kept (`NodeMeasureOverflow::MaxCachedMeasurements`): a clean wide container (the benchmark's
-// 2 338-row list) is probed with nine distinct constraints per frame while an ancestor is laid
-// out, and a smaller cache evicts them in rotation and re-runs the whole container every frame
-// (ADR-143 section 13). When all sixteen measure slots are taken the oldest is replaced.
+// (the same budget as the old engine's patch 4). Sixteen measure slots is the count the old
+// vendored engine kept (`NodeMeasureOverflow::MaxCachedMeasurements`): a clean wide container (the
+// benchmark's 2 338-row list) is probed with nine distinct constraints per frame while an ancestor
+// is laid out, and a smaller cache evicts them in rotation and re-runs the whole container every
+// frame (ADR-143 section 13). When all sixteen measure slots are taken the oldest is replaced.
 
 #pragma once
 
@@ -48,12 +48,12 @@ public:
     // the edit (the invalidate that marked the node cleared every ancestor's measure slots) is.
     [[nodiscard]] const ContextOutput* lookup_measure_only(const ContextKey& key) const noexcept;
 
-    // Yoga's measure-func cache rule (`canUseCachedMeasurement`) applied to the stored measure
-    // slots: a result measured under a looser or equal constraint is valid for `input`, even
-    // though its key differs. Only the leaf context uses it, because a leaf's output is a pure
+    // the old engine's measure-func cache rule (`canUseCachedMeasurement`) applied to the stored
+    // measure slots: a result measured under a looser or equal constraint is valid for `input`,
+    // even though its key differs. Only the leaf context uses it, because a leaf's output is a pure
     // function of the measurement constraints; a container's is not (its children were never
-    // placed). `margin_row`/`margin_column` are the node's resolved margins: Yoga compares the
-    // border-box available size (available space minus margin) with the last result.
+    // placed). `margin_row`/`margin_column` are the node's resolved margins: The old engine
+    // compares the border-box available size (available space minus margin) with the last result.
     [[nodiscard]] const ContextOutput*
     lookup_compatible_measure(const ContextInput& input, float margin_row,
                               float margin_column) const noexcept;

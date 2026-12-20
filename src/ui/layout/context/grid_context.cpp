@@ -85,7 +85,7 @@ float align_offset(GridAlign align, float space, float item_size, bool rtl) {
 }
 
 // The point margins a grid item contributes. A percentage margin is not resolved while sizing the
-// tracks (the documented V1 behaviour of the yoga engine); `auto` is zero because the grid engine
+// tracks (the documented V1 behaviour of the old engine); `auto` is zero because the grid engine
 // owns the margins.
 float item_margin(const Length& length) {
     // Negative margins are allowed and the old engine folds them into the track sizes; only a
@@ -256,7 +256,7 @@ ContextOutput GridLayout::layout_item(LayoutNode& item, float available_width,
     const float reference_width = available_width >= 0.0f ? available_width : kUndefined;
     const float reference_height = available_height >= 0.0f ? available_height : kUndefined;
 
-    // A grid item with size containment is stretched to its area when placed (the yoga engine
+    // A grid item with size containment is stretched to its area when placed (the old engine
     // undoes the containment zero for an auto inline size once an area width is known).
     const bool undo_containment = item.style.contains_inline_auto && available_width >= 0.0f;
     const Length saved_width = item.style.width;
@@ -398,8 +398,8 @@ ContextOutput compute_grid(LayoutTree& tree, LayoutNode& node, const ContextInpu
     }
 
     // A `min-height` (the page rule's, or an authored one) bounds the border box after the
-    // content-sized run; the rows then have to absorb the extra block size, as the second Yoga
-    // layout pass did when a measure returned less than the bounded height.
+    // content-sized run; the rows then have to absorb the extra block size, as the second the old
+    // engine layout pass did when a measure returned less than the bounded height.
     if (input.mode == RunMode::PerformLayout &&
         height_mode != flex_detail::SizingMode::StretchFit) {
         const float inner = std::max(0.0f, height - padding_border_column);

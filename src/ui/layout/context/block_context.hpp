@@ -5,7 +5,7 @@
 // Today's engine maps block to a column flex container, and the parity gate requires byte-identical
 // boxes, so the context shares the flex core rather than re-deriving the stack: the differences a
 // block container has (no shrink, `margin: 0 auto` fill, `align-self: -tessera-inline`) live in
-// `style_fill.cpp`, exactly where the old adapter wrote them onto the child's Yoga node.
+// `style_fill.cpp`, exactly where the old adapter wrote them onto the child's old engine node.
 
 #pragma once
 

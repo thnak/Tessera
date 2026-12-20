@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
 // Derived style for the formatting-context layer: maps a `ComputedStyle` onto `ctx::ResolvedStyle`
-// exactly as `layout_style.cpp` maps it onto a Yoga node, including the display/kind decision and
-// the `display: contents` forwarding rules (ADR-136: flex factors and margins declared on a host
-// travel to the first real box below it).
+// exactly as `layout_style.cpp` mapped it onto an old engine node, including the display/kind
+// decision and the `display: contents` forwarding rules (ADR-136: flex factors and margins declared
+// on a host travel to the first real box below it).
 
 #pragma once
 

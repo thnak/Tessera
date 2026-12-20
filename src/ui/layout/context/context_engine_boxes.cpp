@@ -88,7 +88,7 @@ namespace {
 // steady frame reuses their storage.
 //
 // A table is the one exception to pre-order: `table-layout.md` section 5 orders its boxes
-// captions, groups, rows, cells, hidden, the order the Yoga table engine emitted, and the table
+// captions, groups, rows, cells, hidden, the order the old table engine emitted, and the table
 // node's box is the bordered table between the captions (`shrink_to_table_box`).
 float caption_height(const LayoutNode& node, bool bottom) noexcept {
     const bool is_bottom = (node.table_flags & table_flags::kCaptionBottom) != 0;

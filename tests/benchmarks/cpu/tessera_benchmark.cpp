@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // tessera_benchmark: the GPU-free CPU benchmark of issue #241. It drives a headless frame loop over
-// the deterministic 12 000-node reference scene (style, Yoga layout, scene-style sync, damage,
+// the deterministic 12 000-node reference scene (style, layout, scene-style sync, damage,
 // paint), records every paint command into draw lists through the null RHI, and prints a table that
 // CTest's log keeps for the trend. Times are median/p95 over N runs after warm-up; the committed
 // budget in `tests/golden/perf/cpu_benchmark.txt` is an order-of-magnitude detector, not a speed

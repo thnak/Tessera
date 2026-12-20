@@ -4,7 +4,7 @@
 // #230). The registry table in property_registry.cpp holds the physical longhands; this translation
 // unit adds the logical ones with **empty initial values**, so a logical declaration is an explicit
 // inline-axis override and an undeclared one leaves the physical value in effect. Layout maps the
-// longhands to Yoga's Start/End edges; paint resolves the same mapping from the computed
+// longhands to the Start/End edges; paint resolves the same mapping from the computed
 // `direction`, so one stylesheet mirrors between LTR and RTL.
 
 #include "tessera/detail/text_util.hpp"

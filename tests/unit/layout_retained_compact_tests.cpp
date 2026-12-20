@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
-// The pool after rows were parked (the successor of the Yoga node-arena compaction test): a long
-// list is laid out with every row's content, then the content is dropped the way parking drops it,
-// leaving one node per row. The surviving nodes must be packed into the lowest chunks (the pool
+// The pool after rows were parked (the successor of the old engine's node-arena compaction test): a
+// long list is laid out with every row's content, then the content is dropped the way parking drops
+// it, leaving one node per row. The surviving nodes must be packed into the lowest chunks (the pool
 // compaction of `LayoutTree::compact`, asserted directly by `layout_context_pool`), and every pass
 // must still equal a from-scratch layout, before and after the move and through later edits. The
 // ledger here is the store's own: live nodes return to the parked count, and the peak does not.

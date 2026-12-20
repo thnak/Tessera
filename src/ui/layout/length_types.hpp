@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
-// One parsed CSS length value, shared by the Yoga-backed engine and the formatting-context layer
-// (ADR-143). Yoga-free so the context headers can include it without pulling in the vendored fork.
+// One parsed CSS length value, shared by the formatting contexts (ADR-143). No engine header is
+// needed to include it.
 
 #pragma once
 
@@ -11,8 +11,8 @@
 namespace tessera::ui::layout {
 
 // A parsed `width`/`height`/`margin`/... value. `Invalid` is what every caller treats as "no
-// declaration" (or the CSS `undefined` Yoga keyword), which is why an unparseable value and a
-// missing one behave the same.
+// declaration" (or the CSS `undefined` keyword), which is why an unparseable value
+// and a missing one behave the same.
 struct Length {
     enum class Kind : std::uint8_t {
         Invalid,

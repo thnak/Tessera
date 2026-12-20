@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // LayoutReadModel (docs/design/layout-observation.md section 5.9): publish/find, generation, a
-// node missing from the committed layout, content insets from Yoga padding and border, and the
+// node missing from the committed layout, content insets from padding and border, and the
 // visual bounds read from the live node.
 
 #include "tessera/testing/err_stream.hpp"
@@ -104,7 +104,7 @@ bool insets_from_padding_and_border() {
     const auto info = model.find(scene_panel);
     if (!expect(info.has_value(), "the panel is in the read model") ||
         !expect(near(info->border_box.width, 200.0f) && near(info->border_box.height, 100.0f),
-                "border box is the Yoga box") ||
+                "border box is the layout box") ||
         !expect(near(info->content_box.x, info->border_box.x + 12.0f) &&
                     near(info->content_box.y, info->border_box.y + 12.0f) &&
                     near(info->content_box.width, 176.0f) && near(info->content_box.height, 76.0f),

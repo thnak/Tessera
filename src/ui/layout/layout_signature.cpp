@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
 // Layout-input signature: a single allocation-free hash over the inputs `layout_engine.cpp` turns
-// into Yoga styles and measured boxes. Kept separate from the scheduler so tests can assert the
-// inclusion list directly.
+// into the old engine styles and measured boxes. Kept separate from the scheduler so tests can
+// assert the inclusion list directly.
 
 #include "anonymous_table.hpp"
 #include "tessera/ui/layout/layout_signature.hpp"
@@ -133,8 +133,9 @@ void LayoutSignatureBuilder::enter(const LayoutInput& input) noexcept {
     // other way round; the layout-unchanged gate reads the same digest (issue #735).
     hasher.word(style::layout_digest(input.style));
 
-    // Text drives Yoga's measure callback, so it is a layout input even when the surrounding box
-    // has fixed dimensions. Including it can only cost a redundant reflow, never a wrong reuse.
+    // Text drives the old engine's measure callback, so it is a layout input even when the
+    // surrounding box has fixed dimensions. Including it can only cost a redundant reflow, never a
+    // wrong reuse.
     hasher.word(kText);
     hasher.bytes(input.text());
 

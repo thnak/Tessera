@@ -9,7 +9,7 @@
   font; nothing else is styled here except the reset below.
 
   The reset is the engine's own box model written as CSS, because the engine does not apply the
-  browser defaults: every View is a flex container laid out by Yoga (column, stretch, no shrink;
+  browser defaults: every View is a flex container laid out by the engine (column, stretch, no shrink;
   the box model stays the CSS default, content-box, which is what the engine implements). A Text
   is a block box that takes no shrink, so `span` is `display: block` and inherits the font. The
   generated page wraps each library component in a classless `Component` host node, which is

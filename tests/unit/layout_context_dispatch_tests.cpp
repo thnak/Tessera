@@ -230,9 +230,9 @@ void absolute_positioning() {
     check(z->layout.size == Size{174.0f, 10.0f} && z->layout.position == Point{13.0f, 3.0f},
           "two insets give the width; the height falls back to the context");
     check(st->layout.position == Point{8.0f, 9.0f}, "no insets: parent content origin plus margin");
-    // ADR-143 slice 3 aligns absolute sizing with Yoga's layoutAbsoluteChild: a child missing a
-    // definite dimension is measured once and then laid out, so the two auto-sized children cost
-    // two dispatches each (the fixed-size ones one).
+    // ADR-143 slice 3 aligns absolute sizing with the old engine's layoutAbsoluteChild: a child
+    // missing a definite dimension is measured once and then laid out, so the two auto-sized
+    // children cost two dispatches each (the fixed-size ones one).
     check(s.tree.counters().dispatched == 4 + 6,
           "absolute children were dispatched for measure and layout");
 
@@ -280,7 +280,7 @@ void wide_clean_node_keeps_many_measurements() {
     // The regression the measure cache's sixteen slots exist for (ADR-143 section 13): a clean
     // wide container is probed with more constraints than the two inline measure slots hold while
     // an ancestor is laid out. Six slots evicted in rotation and re-ran the whole container every
-    // pass; sixteen (the vendored Yoga fork's `MaxCachedMeasurements`) answers every probe.
+    // pass; sixteen (the old vendored engine's `MaxCachedMeasurements`) answers every probe.
     LayoutTree tree;
     install(tree);
     calls() = CallCounts{};

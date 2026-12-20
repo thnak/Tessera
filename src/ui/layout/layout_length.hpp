@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
-// Reading a computed CSS length: the typed parser every layout consumer shares. The Yoga-facing
-// `apply_size_containment` half was deleted with the Yoga adapter (ADR-143 slice 7); the
+// Reading a computed CSS length: the typed parser every layout consumer shares. The
+// `apply_size_containment` half that faced the old engine was deleted with the adapter (ADR-143
+// slice 7); the
 // formatting contexts apply the same rules through `contains_inline_size`/`has_auto_width`.
 
 #pragma once

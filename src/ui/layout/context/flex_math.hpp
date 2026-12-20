@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
 // Flex-axis mapping and helpers for the flex context (ADR-143): direction flips, edge selection
-// and the per-axis margin/padding/border sums Yoga computes. Everything here resolves lengths
-// through style_math_core.hpp.
+// and the per-axis margin/padding/border sums the old engine computes. Everything here resolves
+// lengths through style_math_core.hpp.
 
 #pragma once
 
@@ -81,7 +81,8 @@ namespace tessera::ui::layout::ctx::style_math {
 }
 [[nodiscard]] inline float margin_for_axis(const ResolvedStyle& style, FlexDirection axis,
                                            float width_size) noexcept {
-    // Yoga hardcodes LTR here: the total is the physical-left + physical-right (or top+bottom) sum.
+    // The old engine hardcodes LTR here: the total is the physical-left + physical-right (or
+    // top+bottom) sum.
     if (is_row(axis)) {
         return margin_value(style, PhysicalEdge::Left, width_size) +
                margin_value(style, PhysicalEdge::Right, width_size);

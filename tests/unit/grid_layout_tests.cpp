@@ -249,7 +249,7 @@ int main() {
         return 11;
     }
 
-    // 11. A flex container as a grid item keeps laying out its own children with Yoga.
+    // 11. A flex container as a grid item keeps laying out its own children.
     const LayoutInput flex_in_grid = node(
         90,
         style({{"display", "grid"},

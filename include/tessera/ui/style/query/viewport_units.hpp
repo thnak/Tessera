@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // The one viewport-unit table (issue #691). Before this file the engine carried three copies of it
-// - `layout_style.cpp` for Yoga lengths, `grid_values.cpp` for track sizes, `media_query.cpp` for
+// - `layout_style.cpp` for layout lengths, `grid_values.cpp` for track sizes, `media_query.cpp` for
 // `@media` - and all three resolved only `vw` and `vh`, so `vmin`, `vmax` and the whole
 // small/large/dynamic family silently failed to parse even though `stylesheet-v1.md` section 8.1
 // lists them as V1.

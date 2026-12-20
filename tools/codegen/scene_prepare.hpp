@@ -75,7 +75,7 @@ struct PreparedScene {
 };
 
 // Runs parse -> analyse -> lower -> assign identity -> pick component -> evaluate state -> build
-// the scene tree -> resolve computed style -> Yoga layout -> apply bounds for `text`, exactly as
+// the scene tree -> resolve computed style -> layout -> apply bounds for `text`, exactly as
 // `scene_preview_document()` does (they share this function, so they cannot drift).
 //
 // `measurer` selects the text measurement seam, and it is the one thing about this sequence a

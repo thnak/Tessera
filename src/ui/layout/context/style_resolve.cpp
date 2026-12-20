@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // ComputedStyle -> ctx::ResolvedStyle. Mirrors layout_style.cpp's mapping (and layout_block_fill's
-// contents-host forwarding) so the formatting-context contexts reproduce the Yoga-backed engine's
+// contents-host forwarding) so the formatting-context contexts reproduce the old engine's
 // boxes byte for byte (ADR-143 section 6.2).
 
 #include "context/style_resolve.hpp"
@@ -252,7 +252,7 @@ ResolvedStyle resolve_style(const ComputedStyle& computed, const LayoutViewport&
     const detail::KeywordRead position =
         detail::read_keyword(computed, style::PropertyId::Position);
     if (position.is("absolute") || position.is("fixed")) {
-        out.position = Position::Absolute; // Yoga maps fixed to the same mode
+        out.position = Position::Absolute; // The old engine maps fixed to the same mode
     } else if (position.is("relative") || position.is("sticky")) {
         out.position = Position::Relative;
     } else {
@@ -284,8 +284,8 @@ ResolvedStyle resolve_style(const ComputedStyle& computed, const LayoutViewport&
             ? BoxSizing::BorderBox
             : BoxSizing::ContentBox;
 
-    // Yoga's default dimension and flex-basis unit is Auto; `apply_dimension` leaves it alone for
-    // an absent declaration and `apply_style` always sets `box-sizing`.
+    // the old engine's default dimension and flex-basis unit is Auto; `apply_dimension` leaves it
+    // alone for an absent declaration and `apply_style` always sets `box-sizing`.
     const auto dimension_length = [](const std::optional<Length>& length) {
         return length && (length->is_points() || length->is_percent()) ? *length
                                                                        : Length::auto_value();
@@ -315,8 +315,8 @@ ResolvedStyle resolve_style(const ComputedStyle& computed, const LayoutViewport&
     }
 
     // Flex factors: the base value is what `number_property` reads (the registry's initial when
-    // defaults are attached, otherwise Yoga's own default of 0), then a contents ancestor's
-    // declared factor fills a factor this node does not declare itself.
+    // defaults are attached, otherwise the old engine's own default of 0), then a contents
+    // ancestor's declared factor fills a factor this node does not declare itself.
     if (const auto grow = detail::number_property(computed, "flex-grow")) {
         out.flex_grow = *grow;
     }
@@ -410,7 +410,7 @@ ResolvedStyle resolve_style(const ComputedStyle& computed, const LayoutViewport&
     }
 
     // Insets: physical + logical, auto kept distinct (an auto start/end inset overrides its
-    // physical partner, as Yoga's Style does).
+    // physical partner, as the old engine's Style does).
     {
         Length inset_edges[6];
         for (std::size_t i = 0; i < 6; ++i) {

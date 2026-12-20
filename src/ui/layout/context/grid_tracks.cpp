@@ -3,7 +3,7 @@
 // Track sizing and item measurement for the grid context (ADR-143 slice 5; a port of
 // `grid_tracks.cpp`/`grid_measure.cpp`). Intrinsic sizes come from the items' min- and
 // max-content contributions, measured through the dispatcher, then free space goes to `fr` tracks
-// and `auto` tracks stretch, exactly as the yoga-backed subset does.
+// and `auto` tracks stretch, exactly as the old-engine subset does.
 
 #include "context/grid_internal.hpp"
 #include "tessera/ui/style/query/viewport_units.hpp"

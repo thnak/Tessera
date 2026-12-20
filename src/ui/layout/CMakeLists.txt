@@ -191,7 +191,7 @@ if (TESSERA_BUILD_TESTS)
     endforeach ()
 
     # Slice 4: the block context through the engine, with real styles (the corpus also pins the
-    # boxes against the Yoga snapshot; this asserts the rules directly).
+    # boxes against the engine snapshot; this asserts the rules directly).
     tessera_add_test_executable(layout_context_block_tests TEST layout_context_block
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/layout_context_block_tests.cpp
         LIBS tessera_style_assign tessera_layout

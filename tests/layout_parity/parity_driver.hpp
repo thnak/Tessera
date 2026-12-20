@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
 // The seam between the corpus and a layout engine. The harness only ever calls a `Driver`; the
-// first factory below wraps the current (Yoga-backed) `LayoutEngine` through its public API. A
-// later slice adds a factory for the new engine, and one for a Yoga-direct oracle, and runs the
-// same corpus, scripts and baselines against each (ADR-143 section 5, items 1, 3, 4 and 5).
+// factory below runs the public `LayoutEngine` through its public API, and the corpus, scripts and
+// baselines drive it unchanged (ADR-143 section 5).
 
 #pragma once
 

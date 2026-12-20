@@ -3,7 +3,7 @@
 // Placement, named lines, `grid-template-areas` and `repeat(auto-fill|auto-fit, ...)` for the grid
 // context (ADR-143 slice 5; ports of `grid_placement.cpp`, `grid_lines.cpp` and
 // `grid_auto_repeat.cpp`). Placement never reads an item's size, so it is the same as the
-// yoga-backed subset.
+// old-engine subset.
 
 #include "context/grid_internal.hpp"
 

@@ -28,7 +28,8 @@ bool equals_lower(std::string_view text, std::string_view keyword) {
 }
 
 // A CSS `<number>` that can take part in a ratio: positive and finite. Both ratio terms must be
-// positive, so `0` and negative values are rejected instead of reaching Yoga as a degenerate ratio.
+// positive, so `0` and negative values are rejected instead of reaching layout as a degenerate
+// ratio.
 bool is_positive_number(std::string_view text) {
     text = trim(text);
     if (!text.empty() && text.front() == '+') {

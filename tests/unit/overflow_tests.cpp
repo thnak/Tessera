@@ -6,7 +6,7 @@
 // The engine owns the measurement (`layout::LayoutReadModel` holds every node's box from the last
 // pass); this behavior owns the hook's half: the walk, the reserved trailing slot, and the count.
 // These tests publish a layout by hand, so a rule about the cut index is proved by arithmetic
-// rather than by running Yoga.
+// rather than by running layout.
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/behavior/overflow.hpp"

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 //
 // Reading computed CSS values: the typed keyword and number helpers the layout code shares. The
-// Yoga-facing half of this file (the function that copied a computed style onto a `YGNode`) was
-// deleted with the Yoga adapter in ADR-143 slice 7; what remains is engine-neutral and is also
-// used by the formatting contexts. The definitions live in `layout_tokens.cpp`, split out of the
-// old `layout_style.cpp`, which was at its source-size budget.
+// half of this file that faced the old engine (the function that copied a computed style onto a
+// `YGNode`) was deleted with the adapter in ADR-143 slice 7; what remains is engine-neutral and is
+// also used by the formatting contexts. The definitions live in `layout_tokens.cpp`, split out of
+// the old `layout_style.cpp`, which was at its source-size budget.
 
 #pragma once
 
