@@ -18,9 +18,8 @@ src/ui/accessibility/atspi_session_handshake.cpp parse 2
 src/ui/accessibility/atspi_session_handshake.cpp std-string-view 10
 src/ui/accessibility/atspi_table.cpp literal-compare 46
 src/ui/accessibility/uia_text_range.cpp literal-compare 6
-src/foundation/value/class_list.cpp std-string-view 1
+src/ui/scene/component_template.cpp std-string-view 1
 src/ui/scene/focus_scope.cpp literal-compare 1
-src/foundation/value/inline_value_tables.cpp std-string-view 2
 src/ui/scene/node_metadata.cpp std-string-view 2
 src/ui/scene/overlay_binding.cpp literal-compare 8
 src/ui/scene/static_selection_extent.cpp literal-compare 9
