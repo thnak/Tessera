@@ -90,6 +90,9 @@ public:
         return composition_;
     }
 
+    // Drops the document, selection, composition and queued events (the field lost focus).
+    void reset();
+
     // Events produced since the last call, coalesced: edits during one lock become at most one
     // CompositionUpdate, and text inserted outside a composition becomes one Commit unless the
     // same lock then starts a composition over it (how an IME opens a composition).

@@ -1079,6 +1079,13 @@ if (WIN32)
         ${PROJECT_SOURCE_DIR}/src/platform/windows)
     add_test(NAME win32_text_store_model COMMAND win32_text_store_model_tests)
 
+    add_executable(win32_text_store_tests
+        win32_text_store_tests.cpp)
+    target_link_libraries(win32_text_store_tests PRIVATE tessera_hal_window ole32 uuid)
+    target_include_directories(win32_text_store_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/platform/windows)
+    add_test(NAME win32_text_store COMMAND win32_text_store_tests)
+
     add_executable(window_wait_tests
         window_wait_tests.cpp)
 

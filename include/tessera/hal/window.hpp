@@ -394,6 +394,13 @@ public:
         (void)rect;
     }
 
+    // A text field gained (true) or lost (false) focus (issue #1894). Platforms whose input method
+    // is bound to a focused document (Win32 TSF) attach and detach it here; others have no use for
+    // it because they take the surrounding-text publish as the focus signal. Default: ignored.
+    virtual void set_text_input_active(bool active) {
+        (void)active;
+    }
+
     // Text around the caret and the field's kind for input methods (issue #1095). Default: ignored.
     virtual void set_text_input_surrounding(const TextInputSurrounding&) {}
     virtual void set_text_input_purpose(TextInputPurpose) {}

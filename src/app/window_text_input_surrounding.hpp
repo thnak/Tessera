@@ -28,7 +28,8 @@ struct TextInputSurroundingState {
 
 // Publishes the focused field's surrounding text and purpose when they changed since `state`. A
 // null or non-field `focused` publishes nothing and forgets the field, so one that regains focus
-// republishes. Returns true when a platform call was made. Never blocks and never throws.
+// republishes; the window is told the field lost focus (`set_text_input_active(false)`) once.
+// Returns true when a text-context call was made. Never blocks and never throws.
 bool sync_text_input_surrounding(hal::Window& window, const ui::Node* focused,
                                  TextInputSurroundingState& state);
 

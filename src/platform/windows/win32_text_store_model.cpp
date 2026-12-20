@@ -218,6 +218,16 @@ void TextStoreModel::composition_ended() {
     composition_ = {};
 }
 
+void TextStoreModel::reset() {
+    document_.clear();
+    selection_ = {};
+    composition_ = {};
+    composing_ = false;
+    update_pending_ = false;
+    pending_commit_.clear();
+    events_.clear();
+}
+
 std::int32_t TextStoreModel::cursor_in_composition() const {
     return std::clamp(selection_.end, composition_.start, composition_.end) - composition_.start;
 }

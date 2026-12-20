@@ -135,6 +135,9 @@ if (WIN32)
         ${PROJECT_SOURCE_DIR}/src/platform/windows/window_appearance_win.cpp
         ${PROJECT_SOURCE_DIR}/src/platform/windows/win32_ime_translation.cpp
         ${PROJECT_SOURCE_DIR}/src/platform/windows/win32_text_store_model.cpp
+        ${PROJECT_SOURCE_DIR}/src/platform/windows/win32_text_store.cpp
+        ${PROJECT_SOURCE_DIR}/src/platform/windows/win32_tsf.cpp
+        ${PROJECT_SOURCE_DIR}/src/platform/windows/win32_text_input.cpp
         ${PROJECT_SOURCE_DIR}/src/platform/windows/win32_input.cpp
         ${PROJECT_SOURCE_DIR}/src/platform/windows/win32_input_ime.cpp
         ${PROJECT_SOURCE_DIR}/src/platform/windows/win32_pointer_translation.cpp)
@@ -146,7 +149,7 @@ if (WIN32)
     # backdrop attribute and the frame extension of a translucent window (glass-v1.md section 6).
     # shcore supplies GetDpiForMonitor, the per-monitor scale query of the display-capability slice.
     target_link_libraries(tessera_hal_window PUBLIC user32 PRIVATE tessera_input imm32
-        uiautomationcore dwmapi shcore)
+        uiautomationcore dwmapi shcore ole32 uuid)
 elseif (TESSERA_X11_FOUND OR TESSERA_WAYLAND_FOUND)
     # Linux: the OS platform (src/hal/platform/platform_linux.cpp) owns the process's one X11
     # Display or wl_display and picks the backend; each backend is compiled in only when its dev

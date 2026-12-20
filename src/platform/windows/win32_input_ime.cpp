@@ -8,6 +8,67 @@
 #include <imm.h>
 
 namespace tessera::hal {
+
+void Win32InputTranslator::push_store_events(std::vector<win32::StoreEvent>&& events) {
+    for (win32::StoreEvent& store_event : events) {
+        win32::ImeStrings strings;
+        ui::InputEvent event;
+        const auto copy = [](const std::u16string& text,
+                             std::array<char16_t, win32::kMaxImeStringUnits>& out,
+                             std::size_t& length) {
+            length = std::min(text.size(), out.size());
+            std::copy_n(text.begin(), length, out.begin());
+            return text.size() > out.size();
+        };
+        switch (store_event.kind) {
+        case win32::StoreEvent::Kind::CompositionStart:
+            event.type = ui::InputEventType::CompositionStart;
+            push(event);
+            break;
+        case win32::StoreEvent::Kind::CompositionUpdate:
+            strings.has_composition = true;
+            strings.composition_truncated =
+                copy(store_event.text, strings.composition, strings.composition_length);
+            strings.cursor = store_event.cursor;
+            if (win32::composition_event(strings, event)) {
+                push(event);
+            }
+            break;
+        case win32::StoreEvent::Kind::Commit:
+            strings.has_result = true;
+            strings.result_truncated =
+                copy(store_event.text, strings.result, strings.result_length);
+            if (win32::result_event(strings, event)) {
+                push(event);
+            }
+            break;
+        case win32::StoreEvent::Kind::CompositionEnd:
+            event.type = ui::InputEventType::CompositionEnd;
+            push(event);
+            break;
+        }
+    }
+}
+
+void Win32InputTranslator::place_imm_windows(HWND window, const win32::PixelRect& caret) {
+    const HIMC context = ImmGetContext(window);
+    if (context == nullptr) {
+        return;
+    }
+    COMPOSITIONFORM composition{};
+    composition.dwStyle = CFS_POINT;
+    composition.ptCurrentPos = POINT{caret.x, caret.y};
+    ImmSetCompositionWindow(context, &composition);
+    // Exclude the caret line so the list opens below it instead of over the text being composed.
+    CANDIDATEFORM candidate{};
+    candidate.dwStyle = CFS_EXCLUDE;
+    candidate.ptCurrentPos = POINT{caret.x, caret.y + caret.height};
+    candidate.rcArea =
+        RECT{caret.x, caret.y, caret.x + std::max(caret.width, 1), caret.y + caret.height};
+    ImmSetCandidateWindow(context, &candidate);
+    ImmReleaseContext(window, context);
+}
+
 void Win32InputTranslator::ime_composition(HWND window, LPARAM lparam) {
     const HIMC context = ImmGetContext(window);
     if (context == nullptr) {

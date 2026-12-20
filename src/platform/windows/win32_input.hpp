@@ -17,8 +17,10 @@
 
 #include "tessera/ui/input.hpp"
 #include "win32_pointer_translation.hpp"
+#include "win32_text_store_model.hpp"
 
 #include <cstdint>
+#include <vector>
 #include <windows.h>
 
 namespace tessera::hal {
@@ -36,6 +38,19 @@ public:
     // True while the queue holds input the application has not consumed yet. A wait uses this to
     // wake for input, since input never becomes a WindowEvent.
     [[nodiscard]] bool pending() const;
+
+    // While a TSF session owns text input, the WM_IME_* composition messages are redundant (TSF
+    // bridges legacy IMEs itself) and are swallowed so no composition is reported twice.
+    void set_tsf_owned(bool owned) {
+        tsf_owned_ = owned;
+    }
+
+    // Queues the events a TSF text store produced, in order (issue #1894).
+    void push_store_events(std::vector<win32::StoreEvent>&& events);
+
+    // IMM32 fallback: anchors the IME's candidate (and composition) window at the caret rect, in
+    // client physical pixels, for IMEs that do not go through TSF.
+    static void place_imm_windows(HWND window, const win32::PixelRect& caret);
 
     // Returns true when the message was fully handled and `result` is the window-procedure result.
     // Messages that are recorded but must still reach the default procedure (system keys, focus)
@@ -59,6 +74,7 @@ private:
     float last_y_ = 0.0f;
     bool has_last_ = false;
     wchar_t high_surrogate_ = 0;
+    bool tsf_owned_ = false;
 };
 
 } // namespace tessera::hal

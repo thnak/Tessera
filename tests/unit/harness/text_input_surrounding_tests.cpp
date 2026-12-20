@@ -113,7 +113,11 @@ int main() {
 
     // Losing focus forgets the field; regaining republishes.
     field.set_pseudo_state(ui::style::PseudoState::Focus, false);
+    expect(window.text_input_active(), "a focused field activates the window's text input");
     expect(!sync_text_input_surrounding(window, &field, state), "blur publishes nothing");
+    expect(!window.text_input_active(), "blur deactivates the window's text input");
+    expect(!sync_text_input_surrounding(window, &field, state) && window.active_requests() == 2,
+           "deactivation is sent once");
     const std::size_t before = window.surrounding_requests();
     field.set_pseudo_state(ui::style::PseudoState::Focus, true);
     expect(sync_text_input_surrounding(window, &field, state), "refocus republishes");
