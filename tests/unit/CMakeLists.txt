@@ -967,6 +967,22 @@ tessera_add_test_executable(hal_timer_tests TEST hal_timer
     SOURCES hal_timer_tests.cpp
     LIBS tessera_runtime tessera_hal_timer)
 
+# ADR-147 decision 2 (issue #1859): the io_uring arm of cancellable file I/O. The suite passes on a
+# host without io_uring: the io_uring-specific cases skip at runtime, and the counted-fallback case
+# always runs. The internal headers are included so the real platform functions and the probe seam
+# are exercised directly rather than through a fake.
+if (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID)
+    tessera_add_test_executable(hal_filesystem_io_uring_tests TEST hal_filesystem_io_uring
+        SOURCES hal_filesystem_io_uring_tests.cpp
+        LIBS tessera_hal_filesystem tessera_runtime
+        INCLUDES
+            ${PROJECT_SOURCE_DIR}/src/hal/filesystem
+            ${PROJECT_SOURCE_DIR}/src/platform/linux
+        DEFS
+            TESSERA_HAS_IO_URING=1
+            TESSERA_IO_URING_SCRATCH_DIR="${PROJECT_BINARY_DIR}/io-uring-scratch")
+endif()
+
 add_executable(window_metrics_tests
     window_metrics_tests.cpp)
 
