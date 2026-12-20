@@ -346,7 +346,9 @@ void WindowHost::Impl::update_pause_state() {
     // missed a platform invalidation (a compositor discard, a display or DPI switch). A full-target
     // repaint is the only safe first frame; the request also wakes the on-demand loop.
     // Re-activation may follow an asset trim; warm them on the group's I/O lanes (#1859).
-    if (group != nullptr) detail::prefetch_on_resume(*group);
+    if (group != nullptr) {
+        detail::prefetch_on_resume(*group);
+    }
     host->request_full_repaint();
 }
 
