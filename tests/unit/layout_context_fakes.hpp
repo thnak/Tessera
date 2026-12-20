@@ -44,9 +44,12 @@ inline CallCounts& calls() {
 
 inline ContextOutput leaf_context(LayoutTree&, LayoutNode& node, const ContextInput& input) {
     ++calls().leaf;
+    const auto extent = [](const Length& length, float fallback) {
+        return length.is_points() ? length.value : fallback;
+    };
     ContextOutput out;
-    out.size.width = input.known.width.value_or(node.style.width.value_or(10.0f));
-    out.size.height = input.known.height.value_or(node.style.height.value_or(10.0f));
+    out.size.width = input.known.width.value_or(extent(node.style.width, 10.0f));
+    out.size.height = input.known.height.value_or(extent(node.style.height, 10.0f));
     out.content_size = out.size;
     return out;
 }

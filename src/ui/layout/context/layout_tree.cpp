@@ -47,14 +47,22 @@ void LayoutTree::adjust_above(const LayoutNode& node, std::int64_t delta) noexce
     }
 }
 
-void LayoutTree::invalidate(LayoutNode& node) noexcept {
+void LayoutTree::invalidate_impl(LayoutNode& node, bool style_change) noexcept {
     node.cache.clear();
     node.dirty = true;
     node.zeroed = false;
+    if (style_change) {
+        node.style_changed = true;
+        node.saw_inexact_call = false;
+    }
     for (LayoutNode* parent = node.parent; parent != nullptr && !parent->child_dirty;
          parent = parent->parent) {
         parent->child_dirty = true;
     }
+}
+
+void LayoutTree::invalidate(LayoutNode& node) noexcept {
+    invalidate_impl(node, true);
 }
 
 void LayoutTree::invalidate_all() noexcept {
@@ -64,6 +72,8 @@ void LayoutTree::invalidate_all() noexcept {
         node.dirty = true;
         node.child_dirty = true;
         node.zeroed = false;
+        node.style_changed = true;
+        node.saw_inexact_call = false;
     }
 }
 
@@ -75,20 +85,48 @@ void LayoutTree::set_viewport(Size viewport) {
     invalidate_all();
 }
 
+// Point-only scratch edges for a style applied by hand (tests and the slice-2 fakes). The contexts
+// overwrite them with owner-width-resolved values on every layout pass.
+void seed_point_edges(LayoutNode& node) noexcept {
+    const auto point = [](const Length& length) {
+        return length.is_points() ? length.value : 0.0f;
+    };
+    const auto point_clamped = [&point](const Length& length) {
+        return std::max(point(length), 0.0f);
+    };
+    const Length* border[4] = {&node.style.border.left, &node.style.border.top,
+                               &node.style.border.right, &node.style.border.bottom};
+    const Length* padding[4] = {&node.style.padding.left, &node.style.padding.top,
+                                &node.style.padding.right, &node.style.padding.bottom};
+    const Length* margin[4] = {&node.style.margin.left, &node.style.margin.top,
+                               &node.style.margin.right, &node.style.margin.bottom};
+    for (std::size_t i = 0; i < 4; ++i) {
+        node.resolved_border[i] = point_clamped(*border[i]);
+        node.resolved_padding[i] = point_clamped(*padding[i]);
+        node.resolved_margin[i] = point(*margin[i]);
+    }
+}
+
+void LayoutTree::assign_style(LayoutNode& node, ContextKind kind, const ResolvedStyle& style,
+                              std::uint64_t digest) {
+    const std::int64_t before = contribution(node);
+    node.kind = kind;
+    node.style = style;
+    node.style_digest = digest;
+    seed_point_edges(node);
+    const std::int64_t after = contribution(node);
+    if (before != after) {
+        adjust_above(node, after - before);
+    }
+    invalidate_impl(node, true);
+}
+
 void LayoutTree::set_style(LayoutNode& node, ContextKind kind, const ResolvedStyle& style,
                            std::uint64_t digest) {
     if (digest == node.style_digest && !node.dirty) {
         return;
     }
-    const std::int64_t before = contribution(node);
-    node.kind = kind;
-    node.style = style;
-    node.style_digest = digest;
-    const std::int64_t after = contribution(node);
-    if (before != after) {
-        adjust_above(node, after - before);
-    }
-    invalidate(node);
+    assign_style(node, kind, style, digest);
 }
 
 void LayoutTree::destroy_recursive(LayoutNode& node) noexcept {
@@ -109,9 +147,38 @@ void LayoutTree::destroy_subtree(LayoutNode& node) {
         if (it != parent->children.end()) {
             parent->children.erase(it);
         }
-        invalidate(*parent);
+        invalidate_impl(*parent, false);
     }
     destroy_recursive(node);
+}
+
+bool LayoutTree::reconcile_children(LayoutNode& parent, std::span<LayoutNode* const> desired) {
+    if (parent.children.size() == desired.size() &&
+        std::equal(parent.children.begin(), parent.children.end(), desired.begin())) {
+        return false;
+    }
+    // Existing children that leave: destroy their subtrees and take their absolute counts back.
+    for (std::size_t i = parent.children.size(); i > 0; --i) {
+        LayoutNode* const child = parent.children[i - 1];
+        if (std::find(desired.begin(), desired.end(), child) == desired.end()) {
+            adjust_above(*child, -static_cast<std::int64_t>(contribution(*child)));
+            destroy_recursive(*child);
+        }
+    }
+    parent.children.clear();
+    parent.children.reserve(desired.size());
+    for (LayoutNode* const child : desired) {
+        if (child == nullptr) {
+            continue;
+        }
+        if (child->parent == nullptr) {
+            child->parent = &parent;
+            adjust_above(*child, static_cast<std::int64_t>(contribution(*child)));
+        }
+        parent.children.push_back(child);
+    }
+    invalidate_impl(parent, false);
+    return true;
 }
 
 void LayoutTree::splice_children(LayoutNode& parent, std::size_t at, std::size_t remove_count,
@@ -136,7 +203,7 @@ void LayoutTree::splice_children(LayoutNode& parent, std::size_t at, std::size_t
         ++offset;
         adjust_above(*node, static_cast<std::int64_t>(contribution(*node)));
     }
-    invalidate(parent);
+    invalidate_impl(parent, false);
 }
 
 void LayoutTree::relocate(LayoutNode* from, LayoutNode* to) {

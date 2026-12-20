@@ -4,12 +4,21 @@ add_library(tessera_layout STATIC
     anonymous_table.cpp
     apply_layout.cpp
     container_query_tracker.cpp
+    context/context_engine.cpp
+    context/context_engine_sync.cpp
     context/context_types.cpp
     context/dispatcher.cpp
     context/dispatcher_absolute.cpp
+    context/flex_context.cpp
+    context/flex_layout.cpp
+    context/flex_lines.cpp
+    context/flex_position.cpp
     context/layout_node_pool.cpp
     context/layout_tree.cpp
+    context/leaf_context.cpp
     context/node_layout_cache.cpp
+    context/style_resolve.cpp
+    context/style_resolve_edges.cpp
     damage_pass.cpp
     damage_tracker.cpp
     grid_auto_repeat.cpp

@@ -225,7 +225,11 @@ void absolute_positioning() {
     check(z->layout.size == Size{174.0f, 10.0f} && z->layout.position == Point{13.0f, 3.0f},
           "two insets give the width; the height falls back to the context");
     check(st->layout.position == Point{8.0f, 9.0f}, "no insets: parent content origin plus margin");
-    check(s.tree.counters().dispatched == 4 + 4, "absolute children were dispatched exactly once");
+    // ADR-143 slice 3 aligns absolute sizing with Yoga's layoutAbsoluteChild: a child missing a
+    // definite dimension is measured once and then laid out, so the two auto-sized children cost
+    // two dispatches each (the fixed-size ones one).
+    check(s.tree.counters().dispatched == 4 + 6,
+          "absolute children were dispatched for measure and layout");
 
     // The same pass again is a hit and places nothing twice.
     s.tree.counters().reset();

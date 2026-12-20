@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include "length_types.hpp"
 #include "tessera/foundation/value/style_value.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
@@ -23,20 +24,6 @@
 #include <yoga/Yoga.h>
 
 namespace tessera::ui::layout {
-
-// A parsed `width`/`height`/`margin`/... value. `Invalid` is what every caller treats as "no
-// declaration", which is why an unparseable value and a missing one behave the same.
-struct Length {
-    enum class Kind : std::uint8_t {
-        Invalid,
-        Auto,
-        Points,
-        Percent,
-    };
-
-    Kind kind = Kind::Invalid;
-    float value = 0.0f;
-};
 
 // Reads a registered length property from the typed style delta (ADR-085 slices 4 and 7f). Every
 // length unit is typed: px, %, em/rem/pt (against `viewport.font_size` / the 16px root), the

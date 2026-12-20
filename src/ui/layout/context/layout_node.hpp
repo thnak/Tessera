@@ -1,47 +1,26 @@
 // SPDX-License-Identifier: MIT
 //
 // One node of the layout store (ADR-143 section 3.6): the context kind, the resolved layout style,
-// the per-node cache, the unrounded layout and the tree links. Slice 2 carries only the style the
-// dispatcher itself reads (position, insets, the specified size, the box edges for the containing
-// block); the flex, block and grid properties join it with their contexts.
+// the per-node cache, the unrounded layout and the tree links. The transient calculation fields at
+// the end hold one pass's in-progress numbers (the flex context's measured dimensions and edge
+// positions) without overwriting the last published `layout`; they are valid only while a context
+// computation is in progress or during the same pass's box emission.
 
 #pragma once
 
 #include "context/context_types.hpp"
 #include "context/node_layout_cache.hpp"
+#include "context/resolved_style.hpp"
+#include "tessera/ui/text/size_runs.hpp"
+#include "tessera/ui/text/text_feature_runs.hpp"
+#include "tessera/ui/text/text_measure.hpp"
 
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <vector>
 
 namespace tessera::ui::layout::ctx {
-
-enum class Position : std::uint8_t {
-    Static,
-    Relative, // a containing block for absolute descendants, laid out in flow
-    Absolute,
-    Fixed, // treated as Absolute (the old engine maps both to the same Yoga mode)
-};
-
-struct Edges {
-    float left = 0.0f;
-    float top = 0.0f;
-    float right = 0.0f;
-    float bottom = 0.0f;
-};
-
-struct ResolvedStyle {
-    Position position = Position::Static;
-    Edges margin;
-    Edges border;
-    Edges padding;
-    std::optional<float> inset_left;
-    std::optional<float> inset_top;
-    std::optional<float> inset_right;
-    std::optional<float> inset_bottom;
-    std::optional<float> width; // specified definite size, border box
-    std::optional<float> height;
-};
 
 // The unrounded result of the last `PerformLayout`. `position` is relative to the parent's border
 // box. `first_box` and `box_count` are what the box walk needs (relative offsets, see
@@ -54,6 +33,11 @@ struct NodeLayout {
     std::optional<float> first_baseline;
     std::uint32_t first_box = kNoBox;
     std::uint32_t box_count = 0;
+    // Padding plus border in points, the content insets of the published box.
+    float inset_left = 0.0f;
+    float inset_top = 0.0f;
+    float inset_right = 0.0f;
+    float inset_bottom = 0.0f;
 };
 
 struct LayoutNode {
@@ -78,6 +62,45 @@ struct LayoutNode {
     bool child_dirty = false;
     // A hidden node whose subtree already holds the hidden (zero) layout.
     bool zeroed = false;
+    // Retained sync and the size-stable keep (ADR-143 slices 3 and 7): the last full layout's
+    // input (kept even when the cache is cleared by a child-list edit), whether its own style or
+    // kind changed since that layout, whether any call since the style change lacked exact sizes
+    // on both axes (Yoga's `sawInexactCall`), and the sync pass that last saw this node.
+    ContextInput last_layout_input;
+    bool has_last_layout = false;
+    bool style_changed = false;
+    bool saw_inexact_call = false;
+    std::uint32_t sync_pass = 0;
+
+    // --- transient calculation state (one pass; see flex_context.cpp) -----------------------
+    float calc_width = 0.0f; // Yoga's measuredDimension(Width)
+    float calc_height = 0.0f;
+    float computed_flex_basis = 0.0f;
+    std::uint32_t line_index = 0;
+    // Physical edge positions (left, top, right, bottom) of this node relative to its parent.
+    float pos_left = 0.0f;
+    float pos_top = 0.0f;
+    float pos_right = 0.0f;
+    float pos_bottom = 0.0f;
+    // The layout pass's resolved margins/padding/border in points (physical order), and the
+    // padding+border inset the published box carries.
+    float resolved_margin[4] = {};
+    float resolved_padding[4] = {};
+    float resolved_border[4] = {};
+    // Reused per-container item lists (flex lines and flattened contents children): steady frames
+    // allocate nothing.
+    std::vector<LayoutNode*> items;
+    std::vector<LayoutNode*> line;
+
+    // --- leaf payload (text nodes) -------------------------------------------------------------
+    std::string text;
+    text::TextStyle text_style;
+    text::TextSizeRunsId text_runs{};
+    text::TextFeatureRunsId text_feature_runs{};
+    text::FontFeaturesId text_features{};
+    std::uint32_t text_indent_q = 0;
+    bool text_features_set = false;
+    bool text_wrap = false;
 
     [[nodiscard]] bool is_out_of_flow() const noexcept {
         return style.position == Position::Absolute || style.position == Position::Fixed;

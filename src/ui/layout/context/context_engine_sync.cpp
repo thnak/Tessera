@@ -1,0 +1,253 @@
+// SPDX-License-Identifier: MIT
+
+#include "context/context_engine.hpp"
+#include "context/style_math.hpp"
+#include "context/style_resolve.hpp"
+#include "context_engine_internal.hpp"
+#include "tessera/ui/style/computed/layout_digest.hpp"
+#include "tessera/ui/text/text_measure.hpp"
+
+#include <algorithm>
+#include <bit>
+#include <cmath>
+#include <cstdint>
+#include <span>
+#include <vector>
+
+namespace tessera::ui::layout::ctx {
+
+namespace {
+
+LayoutViewport element_viewport(const LayoutViewport& base, const LayoutInput& input) {
+    LayoutViewport out = base;
+    if (const auto typed = input.style.effective_typed(style::PropertyId::FontSize);
+        typed && typed->tag == style::ValueTag::Length && typed->unit == style::Unit::Px &&
+        typed->as_float() > 0.0f) {
+        out.font_size = typed->as_float();
+    }
+    out.container = input.container_units();
+    return out;
+}
+
+ContextKind kind_of(const LayoutInput& input, const ResolvedStyle& style) {
+    const DisplayKind display = resolve_display(input.style);
+    switch (display) {
+    case DisplayKind::Hidden:
+        return ContextKind::Hidden;
+    case DisplayKind::Grid:
+        return ContextKind::Grid;
+    case DisplayKind::Table:
+        return ContextKind::Table;
+    case DisplayKind::Contents:
+        return ContextKind::Flex;
+    case DisplayKind::Block:
+    case DisplayKind::Flex:
+        break;
+    }
+    if ((!input.text().empty() || style.sizes_to_content) && input.children.empty()) {
+        return ContextKind::Leaf;
+    }
+    return display == DisplayKind::Block ? ContextKind::Block : ContextKind::Flex;
+}
+
+std::uint64_t mix(std::uint64_t hash, std::uint64_t value) noexcept {
+    hash ^= value + 0x9E3779B97F4A7C15ULL + (hash << 6U) + (hash >> 2U);
+    return hash;
+}
+
+std::uint64_t float_bits(float value) noexcept {
+    return std::bit_cast<std::uint32_t>(value);
+}
+
+std::uint64_t style_digest_for(const LayoutInput& input, ContextKind kind,
+                               const ContentsForwarding& inherited) noexcept {
+    std::uint64_t digest = style::layout_digest(input.style);
+    const ContainerUnits units = input.container_units();
+    digest = mix(digest, (units.valid ? 1ULL : 0ULL) + (units.height_valid ? 2ULL : 0ULL));
+    digest = mix(digest, float_bits(units.width));
+    digest = mix(digest, float_bits(units.height));
+    digest = mix(digest, static_cast<std::uint64_t>(kind));
+    for (const ContentsForwarding::MarginEdge& edge : inherited.margin) {
+        digest = mix(digest, static_cast<std::uint64_t>(edge.kind));
+        digest = mix(digest, float_bits(edge.value));
+    }
+    digest = mix(digest, inherited.has_grow ? 1ULL : 0ULL);
+    digest = mix(digest, float_bits(inherited.grow));
+    digest = mix(digest, inherited.has_shrink ? 1ULL : 0ULL);
+    digest = mix(digest, float_bits(inherited.shrink));
+    return digest == 0 ? 1 : digest;
+}
+
+void apply_root_page(ResolvedStyle& style, float viewport_height) {
+    // layout_block_fill.cpp: apply_block_auto_margin_fill(root, true).
+    const auto margin_zero_or_unset = [](const Length& length) {
+        return length.kind == Length::Kind::Invalid ||
+               (length.kind == Length::Kind::Points && length.value == 0.0f);
+    };
+    if (style.position != Position::Absolute && style.width.is_auto()) {
+        const bool any_auto = style.margin.left.is_auto() || style.margin.right.is_auto() ||
+                              style.max_width.is_points();
+        const bool others_zero =
+            (style.margin.left.is_auto() || margin_zero_or_unset(style.margin.left)) &&
+            (style.margin.right.is_auto() || margin_zero_or_unset(style.margin.right));
+        float insets = 0.0f;
+        bool horizontal_ok = true;
+        for (const Length* padding : {&style.padding.left, &style.padding.right}) {
+            if (padding->is_percent()) {
+                horizontal_ok = false;
+                break;
+            }
+            if (padding->is_points()) {
+                insets += std::max(0.0f, padding->value);
+            }
+        }
+        if (horizontal_ok) {
+            insets += style_math::border_value(style, style_math::PhysicalEdge::Left) +
+                      style_math::border_value(style, style_math::PhysicalEdge::Right);
+        }
+        if (any_auto && others_zero && horizontal_ok) {
+            if (style.box_sizing == BoxSizing::ContentBox) {
+                if (style.max_width.is_points()) {
+                    style.max_width.value += insets;
+                }
+                if (style.min_width.is_points()) {
+                    style.min_width.value += insets;
+                }
+                style.box_sizing = BoxSizing::BorderBox;
+            }
+            style.width = Length::percent(100.0f);
+        }
+    }
+    // layout_block_fill.cpp: apply_root_min_height(root, available_height).
+    if (style.height.is_auto() && style.min_height.kind == Length::Kind::Invalid) {
+        float taken = 0.0f;
+        for (const Length* margin : {&style.margin.top, &style.margin.bottom}) {
+            if (margin->is_points()) {
+                taken += margin->value;
+            }
+        }
+        if (style.box_sizing == BoxSizing::ContentBox) {
+            for (const Length* padding : {&style.padding.top, &style.padding.bottom}) {
+                if (padding->is_points()) {
+                    taken += padding->value;
+                }
+            }
+            taken += style_math::border_value(style, style_math::PhysicalEdge::Top) +
+                     style_math::border_value(style, style_math::PhysicalEdge::Bottom);
+        }
+        style.min_height = Length::points(std::max(0.0f, viewport_height - taken));
+    }
+}
+
+bool sync_text(LayoutNode& node, const LayoutInput& input, bool refresh_style) {
+    bool changed = refresh_style;
+    if (!changed) {
+        if (node.text != input.text() || node.text_runs != input.text_runs() ||
+            node.text_feature_runs != input.text_feature_runs() ||
+            node.text_indent_q != input.text_indent_q() || node.text_wrap != input.text_wrap()) {
+            changed = true;
+        }
+        if (input.has_text_features()) {
+            changed =
+                changed || !node.text_features_set || node.text_features != input.text_features();
+        } else {
+            changed = changed || node.text_features_set;
+        }
+    }
+    if (!changed) {
+        return false;
+    }
+    node.text = input.text();
+    node.text_style = text::text_style_from(input.style);
+    node.text_style.size_runs = input.text_runs();
+    node.text_style.feature_runs = input.text_feature_runs();
+    if (input.has_text_features()) {
+        node.text_style.features = input.text_features();
+    }
+    node.text_style.first_line_indent = input.text_indent_px();
+    node.text_runs = input.text_runs();
+    node.text_feature_runs = input.text_feature_runs();
+    node.text_features = input.has_text_features() ? input.text_features() : text::FontFeaturesId{};
+    node.text_features_set = input.has_text_features();
+    node.text_indent_q = input.text_indent_q();
+    node.text_wrap = input.text_wrap();
+    return true;
+}
+
+LayoutNode* sync_node(SyncScope& scope, const LayoutInput& input, const LayoutViewport& base,
+                      const ContentsForwarding& inherited, bool is_root) {
+    if (scope.failed) {
+        return nullptr;
+    }
+    LayoutTree& tree = scope.tree;
+    LayoutNode* node = tree.find(input.id);
+    bool created = false;
+    if (node != nullptr) {
+        if (node->sync_pass == scope.pass) {
+            scope.failed = true; // two input nodes share one id
+            return nullptr;
+        }
+    } else {
+        node = tree.create(input.id);
+        if (node == nullptr) {
+            scope.failed = true;
+            return nullptr;
+        }
+        created = true;
+    }
+    node->sync_pass = scope.pass;
+
+    const LayoutViewport element = element_viewport(base, input);
+    ResolvedStyle style = resolve_style(input.style, element, inherited);
+    const bool page = scope.viewport.width >= 0.0f && scope.viewport.height >= 0.0f;
+    if (is_root && page) {
+        apply_root_page(style, scope.viewport.height);
+    }
+    const ContextKind kind = kind_of(input, style);
+    const bool style_changed = created || node->kind != kind || !(node->style == style);
+    if (style_changed) {
+        tree.assign_style(*node, kind, style, style_digest_for(input, kind, inherited));
+    }
+    const bool text_changed = sync_text(*node, input, style_changed);
+    if (text_changed && !style_changed) {
+        tree.invalidate(*node);
+    }
+
+    ContentsForwarding child_inherited;
+    if (node->style.contents) {
+        child_inherited = forward_contents(input.style, element, inherited);
+    }
+    // A child arriving from another parent is a move: the sync falls back to a from-scratch tree.
+    for (const LayoutInput& child_input : input.children) {
+        if (const LayoutNode* const existing = tree.find(child_input.id);
+            existing != nullptr && existing->parent != nullptr && existing->parent != node) {
+            scope.failed = true;
+            return nullptr;
+        }
+    }
+    std::vector<LayoutNode*> desired;
+    desired.reserve(input.children.size());
+    for (const LayoutInput& child_input : input.children) {
+        LayoutNode* const child =
+            sync_node(scope, child_input, base, child_inherited, /*is_root=*/false);
+        if (scope.failed || child == nullptr) {
+            return nullptr;
+        }
+        if (child->parent != nullptr && child->parent != node) {
+            scope.failed = true;
+            return nullptr;
+        }
+        desired.push_back(child);
+    }
+    (void)tree.reconcile_children(*node,
+                                  std::span<LayoutNode* const>(desired.data(), desired.size()));
+    return node;
+}
+
+} // namespace
+
+LayoutNode* sync_input(SyncScope& scope) {
+    return sync_node(scope, scope.root_input, scope.viewport, ContentsForwarding{}, true);
+}
+
+} // namespace tessera::ui::layout::ctx

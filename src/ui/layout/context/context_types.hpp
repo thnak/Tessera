@@ -85,6 +85,8 @@ struct ContextInput {
     OptionalSize parent_size; // the containing block, to resolve percentages (empty = cyclic)
     AvailableSpaceSize avail;
     RunMode mode = RunMode::ComputeSize;
+
+    [[nodiscard]] bool operator==(const ContextInput&) const noexcept = default;
 };
 
 struct ContextOutput {

@@ -50,6 +50,10 @@ public:
     [[nodiscard]] bool has_final() const noexcept {
         return final_.used;
     }
+    // The key of the last `PerformLayout` result, or null when none is stored.
+    [[nodiscard]] const ContextKey* final_key() const noexcept {
+        return final_.used ? &final_.key : nullptr;
+    }
     [[nodiscard]] std::size_t measure_count() const noexcept;
     [[nodiscard]] bool has_overflow() const noexcept {
         return overflow_ != nullptr;
