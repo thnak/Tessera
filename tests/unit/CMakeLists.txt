@@ -3831,6 +3831,9 @@ add_subdirectory(static_style)
 add_subdirectory(add_on_conformance)
 # Add-on WGSL registration (ADR-082 slice 4): the generated table through webgpu::ShaderRegistry.
 add_subdirectory(add_on_wgsl)
+# Custom-element shader references on the WebGPU lane (issue #1137): the generated element registry
+# resolves `acme.uvgradient` to the embedded WGSL module through webgpu::ShaderRegistry.
+add_subdirectory(add_on_element_wgsl)
 
 # ICU-backed text tests exist only when the reduced-data option is on (CI keeps it off).
 if (TESSERA_ICU_REDUCED_DATA)
