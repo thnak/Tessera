@@ -17,7 +17,13 @@
 #include <string>
 #include <string_view>
 #include <utility>
+
+// `dbt.h` (the device-broadcast constants this test posts) needs `windows.h` first and must not be
+// re-sorted ahead of it; same order as src/platform/windows/window_display_win.hpp.
+// clang-format off
 #include <windows.h>
+#include <dbt.h>
+// clang-format on
 
 namespace {
 
