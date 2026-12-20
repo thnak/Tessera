@@ -105,6 +105,26 @@ int main() {
         return 6;
     }
 
+    // `step-start`/`step-end` are CSS Easing 1 keyword aliases for `steps(1, jump-start/end)`:
+    // step-start holds the end value from t=0, step-end holds the start value until t=1.
+    const auto step_start = parse_easing("step-start");
+    const auto step_end = parse_easing("step-end");
+    const auto step_end_upper = parse_easing("STEP-END");
+    if (!expect(step_start.ok && step_end.ok && step_end_upper.ok, "step keywords parse") ||
+        !expect(step_start.easing.kind == EasingKind::Steps && step_start.easing.steps == 1 &&
+                    step_start.easing.step_position == StepPosition::JumpStart,
+                "step-start alias") ||
+        !expect(step_end.easing.kind == EasingKind::Steps && step_end.easing.steps == 1 &&
+                    step_end.easing.step_position == StepPosition::JumpEnd,
+                "step-end alias") ||
+        !expect(near(ease(step_start.easing, 0.0f), 1.0f), "step-start holds end") ||
+        !expect(near(ease(step_end.easing, 0.0f), 0.0f) &&
+                    near(ease(step_end.easing, 0.999f), 0.0f) &&
+                    near(ease(step_end.easing, 1.0f), 1.0f),
+                "step-end holds start")) {
+        return 7;
+    }
+
     if (!expect(!parse_easing("bogus").ok, "unknown invalid") ||
         !expect(!parse_easing("cubic-bezier(0, 0, 1)").ok, "bezier arity invalid") ||
         !expect(!parse_easing("cubic-bezier(-1, 0, 1, 1)").ok, "bezier x invalid") ||

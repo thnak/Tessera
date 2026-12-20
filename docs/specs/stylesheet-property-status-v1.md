@@ -288,7 +288,7 @@ and the baseline/retention trade-offs.
 |---|---|---|
 | `animation-name` | applied | `parse_style_animations` reads it and `sync_style_animations` starts the runtime animations; `FramePipeline::sync_style` drives that per node through `StyleBridge` (`style_bridge.cpp`) on every style stage; `animation_sync`, `transition_wiring` |
 | `animation-duration` | applied | `parse_style_animations` → `parse_animation_longhands`; `FramePipeline::sync_style` → `StyleBridge`; `animation_sync`, `transition_wiring` |
-| `animation-timing-function` | applied | `parse_style_animations` → `parse_animation_longhands`; `animation_sync`, `transition_wiring` |
+| `animation-timing-function` | applied | `parse_style_animations` → `parse_animation_longhands` reads the comma list through `parse_easing` (linear, `ease*` presets, `step-start`/`step-end`, `cubic-bezier()`, every `steps()` jump position and `linear()`); `animation_sync`, `transition_wiring`, `easing` |
 | `animation-composition` | applied | `parse_animation_longhands` reads the list (cycled over the names); the runtime composes an `add` or `accumulate` sample onto the property's underlying value (animation-runtime/ section 17); `animation_composition` |
 | `animation-delay` | applied | `parse_style_animations` → `parse_animation_longhands`; `animation_sync`, `transition_wiring` |
 | `animation-iteration-count` | applied | `parse_style_animations` → `parse_animation_longhands`; `animation_sync`, `transition_wiring` |
@@ -299,7 +299,7 @@ and the baseline/retention trade-offs.
 | `animation` | applied | `parse_style_animations` falls back to the shorthand when `animation-name` is absent (the shorthand never carries a timeline); `animation_shorthand`, `transition_wiring` |
 | `transition-property` | applied | `parse_style_transitions` reads it (falling back to the shorthand) and `FramePipeline::sync_style` calls `start_style_transitions` per node when the computed value changes; `transition_wiring` |
 | `transition-duration` | applied | `parse_style_transitions` → `parse_transition_longhands`; the diff starts an entry only for a non-zero duration; `transition_wiring` |
-| `transition-timing-function` | applied | `parse_style_transitions` → `parse_transition_longhands`; `transition_wiring` |
+| `transition-timing-function` | applied | `parse_style_transitions` → `parse_transition_longhands` reads the comma list through `parse_easing` (same grammar as `animation-timing-function`); `transition_wiring`, `easing` |
 | `transition-behavior` | applied | `parse_style_transitions` applies the list (cycled over the transitions; also accepted as a word of the `transition` shorthand); a keyword-to-keyword change transitions only with `allow-discrete`; `transition_behavior` |
 | `transition-delay` | applied | `parse_style_transitions` → `parse_transition_longhands`; `transition_wiring` |
 | `transition` | applied | `parse_style_transitions` falls back to `parse_transition_list` when `transition-property` is absent; `transition_wiring` |

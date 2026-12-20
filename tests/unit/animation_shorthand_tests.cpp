@@ -14,6 +14,7 @@ using tessera::ui::animation::EasingKind;
 using tessera::ui::animation::FillMode;
 using tessera::ui::animation::parse_animation_list;
 using tessera::ui::animation::PlayState;
+using tessera::ui::animation::StepPosition;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
@@ -131,6 +132,18 @@ int main() {
         !expect(steps.animations[0].easing.kind == EasingKind::Steps, "steps easing") ||
         !expect(steps.animations[0].easing.steps == 4, "steps count value")) {
         return 12;
+    }
+
+    // `step-start`/`step-end` are easing keywords even though they are also valid custom-idents;
+    // the shorthand must read the timing function, not name the animation after it.
+    const auto step_keyword = parse_animation_list("fade 1s step-end");
+    if (!expect(step_keyword.ok && step_keyword.animations.size() == 1, "step keyword count") ||
+        !expect(step_keyword.animations[0].name == "fade", "step keyword name") ||
+        !expect(step_keyword.animations[0].easing.kind == EasingKind::Steps &&
+                    step_keyword.animations[0].easing.steps == 1 &&
+                    step_keyword.animations[0].easing.step_position == StepPosition::JumpEnd,
+                "step keyword easing")) {
+        return 20;
     }
 
     const auto bezier = parse_animation_list("spin 1s cubic-bezier(0.2, 0, 0.8, 1)");

@@ -121,6 +121,20 @@ EasingParseResult parse_easing(std::string_view text) {
         return result;
     }
 
+    // `step-start`/`step-end` (CSS Easing 1) are the keyword aliases for `steps(1, jump-start)`
+    // and `steps(1, jump-end)`. They must parse here rather than fall through as an identifier:
+    // the shorthand treats an unrecognized token as the animation name, so previously
+    // `animation: 1s step-end` silently named the animation `step-end` and ran it linear.
+    if (value == "step-start" || value == "step-end") {
+        Easing easing;
+        easing.kind = EasingKind::Steps;
+        easing.steps = 1;
+        easing.step_position =
+            value == "step-start" ? StepPosition::JumpStart : StepPosition::JumpEnd;
+        result.easing = easing;
+        return result;
+    }
+
     if (value.rfind("cubic-bezier(", 0) == 0 && value.back() == ')') {
         const std::vector<std::string> parts =
             split_commas(std::string_view(value).substr(13, value.size() - 14));
