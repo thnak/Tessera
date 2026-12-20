@@ -60,7 +60,8 @@ enum class ColorInterpolationSpace : std::uint8_t {
 // - two legacy colours (hex, a named colour, `rgb()`, `hsl()`, `hwb()`, `transparent`) interpolate
 //   in sRGB, the historical default;
 // - two colours in the same modern space among the spaces above interpolate in that space
-//   (`lab()` with `lab()`, `oklch()` with `oklch()`, two `color(srgb-linear ...)`, and so on);
+//   (`lab()` with `lab()`, `oklch()` with `oklch()`, two `color(srgb-linear ...)`, two
+//   `color-mix(in oklch, ...)` results, and so on);
 // - any other pair interpolates in `oklab`, the CSS default when the spaces differ.
 // A `color()` predefined space the engine cannot blend in (`display-p3`, `xyz`, ...) is treated as
 // "some modern space": two of the same fall back to `oklab` rather than lying about the space.

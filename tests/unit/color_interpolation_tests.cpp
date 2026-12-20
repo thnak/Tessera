@@ -98,6 +98,27 @@ bool selects_the_space_from_the_authored_syntax() {
     good = expect(space("red", "oklch(0.6 0.2 30)") == Space::Oklab,
                   "legacy and modern fall back to oklab") &&
            good;
+    // A `color-mix()` result is in its interpolation space, so two mixes in the same space blend
+    // there; an unsupported mix space takes the oklab fallback.
+    good = expect(space("color-mix(in oklch, red, blue)", "color-mix(in oklch, red, white)") ==
+                      Space::Oklch,
+                  "color-mix(in oklch) results interpolate in oklch") &&
+           good;
+    good = expect(space("color-mix(in srgb, red, blue)", "color-mix(in srgb, red, white)") ==
+                      Space::Srgb,
+                  "color-mix(in srgb) results interpolate in sRGB") &&
+           good;
+    good =
+        expect(space("color-mix(in hwb, red, blue)", "color-mix(in hwb, red, white)") == Space::Hwb,
+               "color-mix(in hwb) results interpolate in hwb") &&
+        good;
+    good = expect(space("color-mix(in oklch, red, blue)", "oklch(0.6 0.2 30)") == Space::Oklch,
+                  "a mix result and a matching space agree") &&
+           good;
+    good = expect(space("color-mix(in display-p3, red, blue)",
+                        "color-mix(in display-p3, red, white)") == Space::Oklab,
+                  "an unsupported mix space falls back to oklab") &&
+           good;
     // A space the engine cannot blend in is "some modern space": two of them take oklab rather
     // than lying about blend space.
     good = expect(space("color(display-p3 1 0 0)", "color(display-p3 0 0 1)") == Space::Oklab,

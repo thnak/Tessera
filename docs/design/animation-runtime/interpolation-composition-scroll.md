@@ -105,9 +105,10 @@ never applies to the after-change style and is never memoised. Rules nested unde
 - Colour interpolation outside sRGB (issue #1313). `color_interpolation_space` (`color.hpp`) reads
   the authored syntax of the two keyframe colours, as CSS Color 4 section 12 does: legacy colours
   (hex, named, `rgb()`/`hsl()`/`hwb()`, `transparent`) blend in sRGB, two colours sharing a modern
-  space blend in that space (`oklab`, `oklch`, `lab`, `lch`, `srgb-linear`), and any other pair
-  blends in `oklab`. Both the typed sample and the text fallback call
-  `interpolate_color_in_space`, which shares the premultiplied, shorter-hue-arc mixer that
+  space blend in that space (`oklab`, `oklch`, `lab`, `lch`, `srgb-linear`, `hwb`, and a
+  `color-mix(in <space>)` result's own space), and any other pair blends in `oklab`. Both the
+  typed sample and the text fallback call `interpolate_color_in_space`, which shares the
+  premultiplied, shorter-hue-arc mixer that
   `color-mix()` uses. `may_be_color` now recognises `lab`/`lch`/`oklab`/`oklch`/`hwb`/`color`, so an
   `oklch()` keyframe reaches the colour path instead of flipping discretely. A transition still
   interpolates in sRGB: its endpoints come from `ComputedStyle::value_text`, which canonicalizes to
