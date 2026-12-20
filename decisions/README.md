@@ -207,7 +207,7 @@ answers it in the source spec or design note.
 | [ADR-147](ADR-147-disk-saturation-io-lanes-and-bounded-shutdown.md) | Responsiveness under disk saturation: bounded shutdown, cancellable I/O and I/O lanes | Accepted | runtime |
 | [ADR-148](ADR-148-foundation-value-layer.md) | A foundation value layer below the style engine | Implemented | styling |
 | [ADR-149](ADR-149-data-driven-generated-components.md) | Data-driven generated components | Proposed | compiler |
-| [ADR-150](ADR-150-d3d11-and-old-device-fallback.md) | Old-device fallback: no Direct3D 11 backend yet, software fallback first | Proposed | rendering |
+| [ADR-150](ADR-150-d3d11-and-old-device-fallback.md) | Old-device fallback: a reduced-feature Direct3D 11 backend, software fallback first | Proposed | rendering |
 <!-- generated:adr-index:end -->
 
 ## Dependency graph

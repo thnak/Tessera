@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: MIT
+
+#include "d3d11_resources.hpp"
+
+#include <cstring>
+#include <stdexcept>
+
+namespace tessera::rendering::d3d11 {
+
+DXGI_FORMAT dxgi_format(rhi::TextureFormat format) {
+    switch (format) {
+    case rhi::TextureFormat::R8G8B8A8Unorm:
+        return DXGI_FORMAT_R8G8B8A8_UNORM;
+    case rhi::TextureFormat::R8Unorm:
+        return DXGI_FORMAT_R8_UNORM;
+    case rhi::TextureFormat::B8G8R8A8Unorm:
+        return DXGI_FORMAT_B8G8R8A8_UNORM;
+    case rhi::TextureFormat::R8G8B8A8Srgb:
+        return DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+    case rhi::TextureFormat::B8G8R8A8Srgb:
+        return DXGI_FORMAT_B8G8R8A8_UNORM_SRGB;
+    case rhi::TextureFormat::Depth32Float:
+        // Never a created Texture (RHI 1.28); the 3D slice maps it for render targets.
+        return DXGI_FORMAT_UNKNOWN;
+    }
+    return DXGI_FORMAT_UNKNOWN;
+}
+
+D3d11Buffer::D3d11Buffer(D3d11Device& device, const rhi::BufferDesc& desc)
+    : device_(device),
+      size_(desc.size) {
+    if (desc.size == 0) {
+        throw std::invalid_argument("create_buffer: size must be non-zero");
+    }
+    D3D11_BUFFER_DESC description{};
+    description.ByteWidth = static_cast<UINT>(desc.size);
+    description.Usage = D3D11_USAGE_STAGING;
+    description.CPUAccessFlags = D3D11_CPU_ACCESS_READ | D3D11_CPU_ACCESS_WRITE;
+    if (desc.size > 0x7FFFFFFFU) {
+        throw std::invalid_argument("create_buffer: size exceeds the D3D11 buffer limit");
+    }
+    check_hr(device.d3d()->CreateBuffer(&description, nullptr, &buffer_), "CreateBuffer");
+}
+
+void D3d11Buffer::write(const void* data, std::size_t size, std::size_t offset) {
+    if (offset > size_ || size > size_ - offset) {
+        throw std::out_of_range("Buffer::write: range lies outside the buffer");
+    }
+    if (size == 0) {
+        return;
+    }
+    const auto guard = device_.lock();
+    D3D11_MAPPED_SUBRESOURCE mapped{};
+    check_hr(device_.context()->Map(buffer_.Get(), 0, D3D11_MAP_READ_WRITE, 0, &mapped),
+             "ID3D11DeviceContext::Map(buffer)");
+    std::memcpy(static_cast<std::uint8_t*>(mapped.pData) + offset, data, size);
+    device_.context()->Unmap(buffer_.Get(), 0);
+}
+
+void D3d11Buffer::read(void* data, std::size_t size, std::size_t offset) const {
+    if (offset > size_ || size > size_ - offset) {
+        throw std::out_of_range("Buffer::read: range lies outside the buffer");
+    }
+    if (size == 0) {
+        return;
+    }
+    const auto guard = device_.lock();
+    D3D11_MAPPED_SUBRESOURCE mapped{};
+    check_hr(device_.context()->Map(buffer_.Get(), 0, D3D11_MAP_READ, 0, &mapped),
+             "ID3D11DeviceContext::Map(buffer)");
+    std::memcpy(data, static_cast<const std::uint8_t*>(mapped.pData) + offset, size);
+    device_.context()->Unmap(buffer_.Get(), 0);
+}
+
+D3d11Texture::D3d11Texture(D3d11Device& device, const rhi::TextureDesc& desc)
+    : device_(device),
+      extent_(desc.extent),
+      format_(desc.format) {
+    if (desc.extent.width == 0 || desc.extent.height == 0) {
+        throw std::invalid_argument("create_texture: extent must be non-zero");
+    }
+    if (!rhi::is_supported_sample_count(desc.sample_count)) {
+        throw std::invalid_argument("create_texture: sample count must be 1 or 4");
+    }
+    if (!rhi::valid_texture_levels(desc)) {
+        throw std::invalid_argument("create_texture: invalid mip level count");
+    }
+    if (desc.format == rhi::TextureFormat::Depth32Float) {
+        throw std::invalid_argument("create_texture: Depth32Float is a render target format");
+    }
+    if (desc.sample_count != 1) {
+        throw std::runtime_error(
+            "create_texture: multisampled textures arrive with render targets");
+    }
+    if (desc.levels != 1) {
+        throw std::runtime_error("create_texture: mip chains arrive with the mipmap slice");
+    }
+    D3D11_TEXTURE2D_DESC description{};
+    description.Width = desc.extent.width;
+    description.Height = desc.extent.height;
+    description.MipLevels = 1;
+    description.ArraySize = 1;
+    description.Format = dxgi_format(desc.format);
+    description.SampleDesc.Count = 1;
+    description.Usage = D3D11_USAGE_DEFAULT;
+    description.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+
+    const std::size_t bytes = rhi::texture_format_bytes(desc.format);
+    D3D11_SUBRESOURCE_DATA initial{};
+    if (desc.pixels != nullptr) {
+        initial.pSysMem = desc.pixels;
+        initial.SysMemPitch =
+            static_cast<UINT>(desc.row_pitch != 0 ? desc.row_pitch : desc.extent.width * bytes);
+    }
+    check_hr(device.d3d()->CreateTexture2D(&description,
+                                           desc.pixels != nullptr ? &initial : nullptr, &texture_),
+             "CreateTexture2D");
+}
+
+void D3d11Texture::write(const void* data, std::size_t size) {
+    const std::size_t expected = static_cast<std::size_t>(extent_.width) * extent_.height *
+                                 rhi::texture_format_bytes(format_);
+    if (data == nullptr || size != expected) {
+        throw std::invalid_argument("Texture::write: data must be one tightly packed image");
+    }
+    const auto guard = device_.lock();
+    device_.context()->UpdateSubresource(
+        texture_.Get(), 0, nullptr, data,
+        static_cast<UINT>(extent_.width * rhi::texture_format_bytes(format_)), 0);
+}
+
+void D3d11Texture::write_region(const rhi::TextureRegion& region, const void* data,
+                                std::size_t row_pitch) {
+    const std::size_t bytes = rhi::texture_format_bytes(format_);
+    const std::size_t pitch = rhi::checked_region_pitch(extent_, bytes, region, row_pitch);
+    if (region.empty()) {
+        return;
+    }
+    if (data == nullptr) {
+        throw std::invalid_argument("Texture::write_region: data is null");
+    }
+    D3D11_BOX box{};
+    box.left = region.x;
+    box.top = region.y;
+    box.right = region.x + region.width;
+    box.bottom = region.y + region.height;
+    box.front = 0;
+    box.back = 1;
+    const auto guard = device_.lock();
+    device_.context()->UpdateSubresource(texture_.Get(), 0, &box, data, static_cast<UINT>(pitch),
+                                         0);
+}
+
+std::vector<std::uint8_t> debug_read_texture(rhi::Device& device, const rhi::Texture& texture) {
+    if (device.backend() != rhi::Backend::D3D11) {
+        throw std::invalid_argument("debug_read_texture: not a D3D11 device");
+    }
+    auto& d3d = static_cast<D3d11Device&>(device);
+    const auto& source = static_cast<const D3d11Texture&>(texture);
+    D3D11_TEXTURE2D_DESC description{};
+    source.resource()->GetDesc(&description);
+    description.Usage = D3D11_USAGE_STAGING;
+    description.BindFlags = 0;
+    description.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    ComPtr<ID3D11Texture2D> staging;
+    check_hr(d3d.d3d()->CreateTexture2D(&description, nullptr, &staging),
+             "CreateTexture2D(staging)");
+
+    const auto guard = d3d.lock();
+    d3d.context()->CopyResource(staging.Get(), source.resource());
+    D3D11_MAPPED_SUBRESOURCE mapped{};
+    check_hr(d3d.context()->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped),
+             "ID3D11DeviceContext::Map(staging)");
+    const std::size_t row_bytes =
+        static_cast<std::size_t>(description.Width) * rhi::texture_format_bytes(texture.format());
+    std::vector<std::uint8_t> out(row_bytes * description.Height);
+    for (UINT row = 0; row < description.Height; ++row) {
+        std::memcpy(out.data() + row * row_bytes,
+                    static_cast<const std::uint8_t*>(mapped.pData) + row * mapped.RowPitch,
+                    row_bytes);
+    }
+    d3d.context()->Unmap(staging.Get(), 0);
+    return out;
+}
+
+} // namespace tessera::rendering::d3d11

@@ -1,4 +1,4 @@
-# ADR-150: Old-device fallback: no Direct3D 11 backend yet, software fallback first
+# ADR-150: Old-device fallback: a reduced-feature Direct3D 11 backend, software fallback first
 
 - Status: Proposed
 - Date: 2026-12-20
@@ -16,20 +16,20 @@ A D3D11 backend is not a port of the D3D12 one. It has no explicit barriers, no 
 
 ## Decision
 
-1. **No Direct3D 11 backend is built for V1.** The backend set stays as in ADR-049.
+1. **A reduced-feature Direct3D 11 backend is built, in slices, as Tier 3 in-tree** (owner decision, 2026-12-20; `TESSERA_BUILD_D3D11`, OFF by default, `src/rendering/backend/d3d11`). Slice 1 is the device, buffers and textures, tested on hardware and WARP; pipelines, render targets, command lists and the swapchain follow. The backend set otherwise stays as in ADR-049.
 2. **Old devices fall back to software, through backends that already exist.** On Windows the D3D12 backend selects WARP when no hardware adapter meets feature level 11_0; on Linux the Vulkan backend already runs on lavapipe. Both are slow but correct, and both keep the one-renderer guarantee (same shaders, same goldens). The app reports which adapter it picked through the existing device info so a slow lane is explainable.
-3. **A D3D11 backend is reconsidered only when a trigger fires:** a named customer or measurement shows a meaningful share of target machines that have D3D11 hardware but fail both Vulkan 1.3 and D3D12 *and* where WARP cannot hold the frame budget on the V1 sample apps.
-4. **If it is built, it is a reduced-feature Tier 2 backend (ADR-049 tiering), not a full one.** It targets feature level 11_0, reports the missing RHI capabilities as unsupported through the existing `supports_*` queries so the renderer takes its fallback paths, uses HLSL cross-compiled from the shared GLSL through `tessera_cross_compile_shader` (ADR-049 item 3), and must pass the conformance suite for the capabilities it reports. It does not get compute or draw-3D.
+3. **The scope trigger is now a stop rule:** the backend stays reduced-feature (item 4). If a slice needs a feature D3D11 cannot express, the backend reports it unsupported rather than emulating it.
+4. **The backend is reduced-feature, not a full one.** It targets feature level 11_0, reports the missing RHI capabilities as unsupported through the existing `supports_*` queries so the renderer takes its fallback paths, uses HLSL cross-compiled from the shared GLSL through `tessera_cross_compile_shader` (ADR-049 item 3), and must pass the conformance suite for the capabilities it reports. It does not get compute or draw-3D.
 
 ## Consequences
 
-- No new backend to test, golden and maintain; old devices get a slow but identical result.
+- A new backend to test, golden and maintain, in return for hardware-accelerated rendering on old devices; WARP remains the fallback below it.
 - Windows 7/8 stays unsupported. WARP needs the D3D12 runtime, so it does not help there; this is accepted.
-- The trigger gives an explicit place to record evidence instead of reopening the question each time.
+- Because the audience is unmeasured, slices after the first should stay small and the D3D11 conformance lane must not block unrelated work.
 - Software frame times on large windows may miss the budget; the diagnostics already expose adapter and frame time, so this is observable.
 
 ## Alternatives considered
 
 - **Build a full D3D11 backend now:** broadest device reach, but it duplicates the backend work ADR-001 rejected for D3D12/Metal in V1 and cannot express half the RHI.
-- **Build a reduced D3D11 backend now:** cheaper, but without data on how many machines need it, it is maintenance for an unmeasured audience. Kept as the plan in item 4 if the trigger fires.
+- **Wait for evidence before building the reduced backend:** the first recommendation; the owner chose to start (item 1), accepting that the audience is unmeasured.
 - **Use ANGLE or wgpu to reach D3D11:** a large third-party dependency (new entries in `docs/specs/dependencies.md` and `THIRD_PARTY_NOTICES.md`) and a second abstraction under our RHI, against ADR-003's thin-RHI rule.

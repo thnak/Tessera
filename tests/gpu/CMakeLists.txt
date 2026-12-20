@@ -41,6 +41,16 @@ if (TARGET tessera_rhi_d3d12)
     set_tests_properties(d3d12_backend PROPERTIES SKIP_REGULAR_EXPRESSION "d3d12_backend: skipped")
 endif()
 
+# Direct3D 11 backend checks (Windows, TESSERA_BUILD_D3D11=ON; ADR-150): device, buffers and textures
+# on the real adapter. A host without a D3D11 device prints a skip line and exits 0.
+if (TARGET tessera_rhi_d3d11)
+    add_executable(d3d11_backend_tests
+        rhi/d3d11_backend_tests.cpp)
+    target_link_libraries(d3d11_backend_tests PRIVATE tessera_rhi_d3d11)
+    add_test(NAME d3d11_backend COMMAND d3d11_backend_tests)
+    set_tests_properties(d3d11_backend PROPERTIES SKIP_REGULAR_EXPRESSION "d3d11_backend: skipped")
+endif()
+
 add_executable(rhi_memory_tests
     rhi/rhi_memory_tests.cpp)
 target_link_libraries(rhi_memory_tests PRIVATE tessera_rhi_null)

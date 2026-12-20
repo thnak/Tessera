@@ -32,7 +32,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 
 - [ADR-126](../ADR-126-stage-3d-scene-component.md) — Stage, a tiered 3D scene component with a declarative three.js-style TSX API — **Proposed**.
 - [ADR-137](../ADR-137-gpu-external-memory-interop.md) — Vendor-neutral GPU external memory and semaphore interop in the RHI; vendor compute stays in developer services — **Proposed**.
-- [ADR-150](../ADR-150-d3d11-and-old-device-fallback.md) — Old-device fallback: no Direct3D 11 backend yet, software fallback first — **Proposed**.
+- [ADR-150](../ADR-150-d3d11-and-old-device-fallback.md) — Old-device fallback: a reduced-feature Direct3D 11 backend, software fallback first — **Proposed**.
 
 ### Superseded or withdrawn
 

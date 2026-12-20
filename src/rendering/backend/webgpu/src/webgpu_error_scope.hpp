@@ -10,8 +10,8 @@ namespace tessera::rendering::webgpu {
 
 // Pushes Validation, OutOfMemory and Internal error scopes on the device for its lifetime and pops
 // them on destruction. Each pop resolves later (WebGPU is asynchronous) and records into the
-// context's GpuErrorLog; the callback holds a shared reference to the context, so it is safe even if
-// the device is destroyed first. Never blocks and never throws, so it is safe on the UI thread.
+// context's GpuErrorLog; the callback holds a shared reference to the context, so it is safe even
+// if the device is destroyed first. Never blocks and never throws, so it is safe on the UI thread.
 //
 // Scopes are a per-device stack: guards must nest (RAII on one thread does), and none may be held
 // across a point where another guard opens and outlives it.
