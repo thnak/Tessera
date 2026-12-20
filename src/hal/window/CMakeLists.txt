@@ -134,6 +134,7 @@ if (WIN32)
         # in their own TU so neither window.cpp nor window_display_win.cpp grows.
         ${PROJECT_SOURCE_DIR}/src/platform/windows/window_appearance_win.cpp
         ${PROJECT_SOURCE_DIR}/src/platform/windows/win32_ime_translation.cpp
+        ${PROJECT_SOURCE_DIR}/src/platform/windows/win32_text_store_model.cpp
         ${PROJECT_SOURCE_DIR}/src/platform/windows/win32_input.cpp
         ${PROJECT_SOURCE_DIR}/src/platform/windows/win32_input_ime.cpp
         ${PROJECT_SOURCE_DIR}/src/platform/windows/win32_pointer_translation.cpp)
