@@ -152,7 +152,7 @@ in-memory source and runs the CLI's stage order:
 source text -> jsx parse -> analyze -> lower -> assign_identity(salt)
             -> evaluator: evaluate each useState/useAnimatedValue initializer into a Scope
             -> build the ui::Node tree (scene_build.cpp)
-            -> resolve computed style + Yoga layout + apply_layout (scene_layout.cpp)
+            -> resolve computed style + old engine layout + apply_layout (scene_layout.cpp)
             -> ui::automation::snapshot_scene() -> snapshot_to_json()
 ```
 
@@ -208,7 +208,7 @@ which the next call would invalidate). `src/compiler/codegen/CMakeLists.txt` com
 an **OBJECT library on host lanes** (`tessera_scene_preview_entry`, so the entry point is
 type-checked on every push) and as a `--no-entry` Emscripten module only under `EMSCRIPTEN`. It is
 *not* a verb on `tessera_codegen_cli`: that target is the Node tool the `wasm-compiler` preset builds
-for P0's IR parity, and linking the engine into it would drag Yoga and the text stack into that
+for P0's IR parity, and linking the engine into it would drag the old engine and the text stack into that
 artifact; the driver is shared instead, and a second executable exists because the comparison needs a
 native command. `scripts/ci/scene_snapshot_parity.py` copies `wasm_diagnostics_parity.py`: one corpus,
 both sides executed, **byte-identical** documents, `snapshotVersion` decoded on both, and — the

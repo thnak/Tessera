@@ -249,7 +249,7 @@ propagation prevents the bubble bindings, exactly as it prevents the ancestors' 
 
 ## B2 direction
 
-- Yoga adapter (Flexbox layout engine, see [glossary](../reference/glossary.md); [`layout.md`](layout.md)) produces `bounds` from flex/grid styles.
+- the old engine adapter (Flexbox layout engine, see [glossary](../reference/glossary.md); [`layout.md`](layout.md)) produces `bounds` from flex/grid styles.
 - Full dirty-bit plumbing into style/layout/paint caches.
 - Focus, keyboard, pointer capture, hover/active state, and IME (input method editor); see [`input.md`](input.md).
 - Accessibility tree mirroring the node tree ([`accessibility.md`](accessibility.md)).

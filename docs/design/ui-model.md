@@ -2,7 +2,7 @@
 
 Status: design for Big Step B2 (runtime slice) and Big Step C (compiler vertical slice); both are defined in
 [AGENTS.md Big Steps](../../AGENTS.md#big-steps-group-work-dont-micro-step). The B1 (Big Step B phase 1,
-renderer core) scene graph is implemented; components/hooks/styles are not. Terms (IR, RHI, Yoga,
+renderer core) scene graph is implemented; components/hooks/styles are not. Terms (IR, RHI, the old engine,
 ComputedStyle, generated base, developer class, WindowMetrics) are in
 [`glossary.md`](../reference/glossary.md).
 
@@ -126,7 +126,7 @@ input/pseudo-state -> animation (sampling) -> style -> layout -> paint -> render
 - **Animation**: fixed-step sampling -> animated values written into computed style before
   layout/paint (see [`animation-v1.md`](../specs/animation-v1.md) section 3).
 - **Style**: selector matching, cascade, custom properties -> `ComputedStyle`.
-- **Layout**: Yoga/Flexbox + grid subset -> bounds.
+- **Layout**: flex, grid and table formatting contexts -> bounds.
 - **Paint**: draw list/batches from style + bounds + text.
 - **Render**: RHI (render hardware interface) command list; a stage is skipped when its dirty domain is clean.
 
@@ -218,6 +218,6 @@ thunks; the developer writes only the members the bindings require.
 ## 13. Status
 
 - B1: scene graph, hit testing, pointer event dispatch.
-- B2: styles, Yoga layout, text, animation, input/focus, dirty rendering.
+- B2: styles, old engine layout, text, animation, input/focus, dirty rendering.
 - C: component compiler, hooks, reconciliation, generated C++.
 - F: accessibility bridges and production services.

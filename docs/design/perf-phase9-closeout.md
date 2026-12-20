@@ -17,7 +17,7 @@ decision (post-V1) — no claim here covers them.
 | active anims allocs/tick (N=1000) | 2001 | **0** | `animation_scale_probe` |
 | held fills allocs/tick (N=1000) | 1003 | **0** | settled entries re-emit from cache |
 | options-chart append-1 allocs (@10k) | 20,081 | **20** | P5 incremental refill |
-| row-layout dirty-1-of-2000 visits | 2000 (848 µs) | **1 (19.9 µs)** | P9 Yoga patch 17 |
+| row-layout dirty-1-of-2000 visits | 2000 (848 µs) | **1 (19.9 µs)** | P9 the old engine's patch 17 |
 | damage dependency visits (nested scene) | 9 | **3** | P4 fused walk |
 | spanned-text allocs/repaint | 9 | **4** | P6a keyed cache |
 | text-shadow paint (200-node scene) | 0.81 ms | **0.34 ms** | P6b derived cache |
@@ -43,7 +43,7 @@ What survives the environment caveat: the workload is memory-latency shaped
 (L1/L2 misses dominate; LLC misses near zero on a quiet box), branch
 prediction is clean, and no counter regressed between the two passes under
 comparable-rate metrics (L1d and dTLB rates both lower). Hot functions at
-closeout (cycles sampling): Yoga flex layout, `TextMeasureCache::measure`,
+closeout (cycles sampling): old engine flex layout, `TextMeasureCache::measure`,
 `parse_number` in cold style, malloc/free in cold paths — the same profile
 shape as Phase 0 §7, consistent with R1/R2 being structural (flex-solve and
 cold style) rather than sweep-able.
@@ -57,7 +57,7 @@ cold style) rather than sweep-able.
   index shared with measure cache, text-shadow derived cache. Cold-fence
   cost +241 allocs justified and re-pinned.
 - **P8-O1/O2 (RareBlock, mask cache)** — done.
-- **P9 (Yoga patch 17, row keep)** — done. 848 µs → 19.9 µs; 60×120 fuzz
+- **P9 (the old engine's patch 17, row keep)** — done. 848 µs → 19.9 µs; 60×120 fuzz
   bit-exact. Fuzz also found and fixed a pre-existing baseline staleness bug.
 - **P14 (CascadeTable PropertyId keying)** — **closed as a measured no-op**:
   string-key churn is 44 allocs / 6 KB of 168,987 cold allocs (0.03%) and
@@ -71,10 +71,10 @@ cold style) rather than sweep-able.
 
 ## What did not move (stated plainly)
 
-- Cold first frame remains ~63 ms and Yoga flex is still ~73% of it; the
+- Cold first frame remains ~63 ms and old engine flex is still ~73% of it; the
   remaining levers (ADR-085 full typed values, PGO) were consciously not taken.
 - `cold_first_frame` still costs ~169k allocations — now fenced, not fixed.
-  Its split (scene capture 60% of theme_switch, text measure, Yoga) is the
+  Its split (scene capture 60% of theme_switch, text measure, the old engine) is the
   honest next target if cold startup ever becomes the priority.
 - NodeParts slab / 128B fusion: closed by pointer-distance measurement
   (fresh and churned) in `node-footprint.md` item 4.

@@ -16,12 +16,12 @@ A table is a carrier, not a node kind. `table`, `thead`, `tbody`, `tfoot`, `tr`,
 `table-column`). An author can write the same values on any `View`.
 
 ```text
-View[display: table]          measured leaf in Yoga, like a grid
+View[display: table]          measured leaf in the old engine, like a grid
   measure callback  ->  TableEngine over the whole LayoutInput subtree
     TableEngine  ->  GridItemLayouter (flex engine) lays out each cell subtree
 ```
 
-The `table` node is also CSS's *table wrapper box*: its Yoga box spans the captions, and the box
+The `table` node is also CSS's *table wrapper box*: its the old engine box spans the captions, and the box
 reported for the node is the table box between them (section 5). `is_grid_container` is true for a table, so the cold tree and the retained tree both treat it as a
 measured leaf with an owned subtree input, and the signature of the whole subtree decides reuse. The
 engine lives in `src/ui/layout/table_*.cpp`: `table_model.cpp` (structure), `table_columns.cpp` (column
@@ -29,9 +29,9 @@ widths), `table_layout.cpp` (rows, positions, boxes).
 
 ADR-143 slice 6 ports the same model and arithmetic onto the formatting-context layer
 (`src/ui/layout/context/table_*.cpp`; [`layout-contexts.md`](layout-contexts.md) section 8.3): every
-cell and caption is laid out through `compute_child_layout` instead of a fresh Yoga root, and
-`anonymous_table.*` stays a pre-pass. The Yoga path above remains the production one until slice 7
-swaps the engine; the context's boxes match this note's corpus case by case.
+cell and caption is laid out through `compute_child_layout` instead of a fresh old-engine root, and
+`anonymous_table.*` stays a pre-pass. The old engine path above was the production one until slice 7
+swapped the engine and slice 8 removed it; the context's boxes match this note's corpus case by case.
 
 ## 2. Structure
 
@@ -73,7 +73,7 @@ by how far its descendants reach). A cell with an authored fixed `width` is its 
    (equally when none has any), narrow spans first; columns with an authored width only grow when
    all of them have one.
 3. The table width `W`: a definite width is `max(width, sum of mins)`; otherwise the table shrinks to
-   fit: `min(max-content, max(min-content, available))`, where `available` is Yoga's at-most probe.
+   fit: `min(max-content, max(min-content, available))`, where `available` is the old engine's at-most probe.
    A caption's min-content also raises the minimum.
 4. Fixed and percentage columns take their width (a percentage of `W`, at least the min). The auto
    columns share the rest: all at min when there is no room, between min and max in proportion when
@@ -145,21 +145,21 @@ a column's left/right border on the cell's outer physical column, a group's on i
 ## 5. Captions, boxes and direction
 
 **Wrapper box.** A caption is a child of the table wrapper box, outside the table box's border and
-padding (CSS 17.4). The table is one Yoga leaf whose box is the wrapper: its margins, width and place in
+padding (CSS 17.4). The table is one old-engine leaf whose box is the wrapper: its margins, width and place in
 the parent's flow are the table's, its border and padding sit around the grid, and the captions sit
 above and below the bordered part. The engine lays a caption at the border-box width, at
 `-padding-top - border-top` above the content origin (top) or after the bottom inset (bottom); the
 table node's `LayoutBox` is then shrunk by the caption heights (`shrink_to_table_box`, in the cold and
 the retained box walk), so the node's bounds are the bordered table while its caption children lie
 outside them. A percentage padding resolves against the containing block's width (CSS 2.1 8.4), for
-the top and bottom sides too. The measure callback is not handed the parent's size, but Yoga has
+the top and bottom sides too. The measure callback is not handed the parent's size, but the old engine has
 already resolved the table's own percentage padding against it, so the callback recovers that width
 from a percentage side and hands it to the engine as `GridContentBox::containing_width`; the caption
 then spans the padded border box. An authored point
 `height` is the table box's (CSS 17.4) and the captions come on top of it: `apply_style` leaves such a
-table's Yoga height auto (`table_declared_content_height`), and the measure callback runs the engine with
-`GridContentBox::height_excludes_captions`, so the rows fill `height + captions` and Yoga sizes the wrapper
-to the result. A percentage `height` resolves the same way through a second layout pass: Yoga resolves
+table's the old engine height auto (`table_declared_content_height`), and the measure callback runs the engine with
+`GridContentBox::height_excludes_captions`, so the rows fill `height + captions` and the old engine sizes the wrapper
+to the result. A percentage `height` resolves the same way through a second layout pass: the old engine resolves
 the percentage against the containing block's height and hands the measure callback the table box's
 content height as an exact constraint; the callback returns that height plus the captions, and
 `set_table_wrapper_height` pins the wrapper to it as a point height (through `box-sizing`) so the

@@ -1,6 +1,6 @@
 # Renderer and RHI design (Big Step B1)
 
-Status: B1 (renderer core, first phase of [Big Step B](../../AGENTS.md#big-steps-group-work-dont-micro-step)) implemented; this file remains the B1 acceptance record. Later slices have landed: B2 Yoga layout, text shaping/glyph atlas, dirty rendering and pixel goldens, and B3 window/swapchain on Windows/X11. The current state is the status table in [`docs/README.md`](../README.md#8-status); the detailed GPU contract is [`gpu/README.md`](gpu/README.md).
+Status: B1 (renderer core, first phase of [Big Step B](../../AGENTS.md#big-steps-group-work-dont-micro-step)) implemented; this file remains the B1 acceptance record. Later slices have landed: B2 layout, text shaping/glyph atlas, dirty rendering and pixel goldens, and B3 window/swapchain on Windows/X11. The current state is the status table in [`docs/README.md`](../README.md#8-status); the detailed GPU contract is [`gpu/README.md`](gpu/README.md).
 
 Detailed GPU contract: [`gpu/README.md`](gpu/README.md) (RHI, frames/sync, resources, pipelines,
 backends, GPU tests). This file remains the B1 summary/acceptance record.
@@ -195,7 +195,7 @@ Reference: [`docs/images/batched2d.png`](../images/batched2d.png).
 - `FramePacer` and vsync/present-mode selection exist; the pacer follows a scripted rate change
   (`FramePacer::update`: cap, display refresh and VRR availability, with refresh-divisor cadence).
   Platform display-refresh/VRR queries and present-path damage are pending.
-- Yoga layout, FreeType/HarfBuzz shaping and the glyph atlas are implemented in B2.
+- old engine layout, FreeType/HarfBuzz shaping and the glyph atlas are implemented in B2.
 - No vector path rasterizer ([ADR-004](../../decisions/ADR-004-buy-vector-path-rasterization.md), buy vector-path rasterization).
 - sRGB formats exist in the RHI and presentation is UNORM (the paint pipeline's output is already
   sRGB-encoded, so an `*_SRGB` surface would double-encode it - issue #791); there is still no

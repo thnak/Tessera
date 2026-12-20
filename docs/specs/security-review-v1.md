@@ -26,7 +26,7 @@ Reviewed, on the four surfaces issue #198 names:
   sandbox claims in `security.md` section 5 are unverified.
 - **Services beyond the files touched by §5**: `ServiceContext` was read, the lifecycle runner was
   not.
-- **The dependencies themselves** (Yoga, FreeType, ICU, Vulkan loader, Mesa). No CVE pass, no
+- **The dependencies themselves** (FreeType, ICU, Vulkan loader, Mesa). No CVE pass, no
   version audit; `docs/specs/dependencies.md` was not re-derived.
 - **The CI workflows and the supply chain gates.** `scripts/check_release_manifest.py` was read;
   the GitHub Actions definitions were not.

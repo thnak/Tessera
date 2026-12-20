@@ -257,7 +257,7 @@ across a reorder); dynamic elements and record element types are not available y
 
 `tests/integration/generated_ui_tests.cpp` runs the generated sample UI for real, without a GPU or
 window: it instantiates the developer class `demo::Demo`, calls the inherited `build()` into a
-scene, lays the tree out with Yoga (`LayoutEngine` + `apply_layout`), paints it through `paint_scene`
+scene, lays the tree out with the layout engine (`LayoutEngine` + `apply_layout`), paints it through `paint_scene`
 and the deterministic CPU canvas, dispatches synthetic pointer/text input, and compares three
 committed CPU goldens at tolerance 0.
 

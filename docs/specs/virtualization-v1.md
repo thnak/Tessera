@@ -9,7 +9,7 @@ Terms: **V1** is the first release scope ([`AGENTS.md`](../../AGENTS.md#non-nego
 **Realized** means a node exists in the scene graph for the item. **Overscan** is the extra range
 realized beyond the viewport. **Scene graph** is the retained node tree
 ([`scene-graph.md`](../design/scene-graph.md)). **IR** is the compiler intermediate representation
-([`ir-v1.md`](ir-v1.md)). **Golden** is a deterministic reference image. **Yoga** is the Flexbox
+([`ir-v1.md`](ir-v1.md)). **Golden** is a deterministic reference image. **the layout engine** is the formatting-context
 layout engine. **Semantics tree** is the accessibility mirror of the scene graph. See the
 [glossary](../reference/glossary.md).
 
@@ -572,7 +572,7 @@ Tests:
   dirty/render integration beyond the realized-window path (the range reports
   dirty through the scene-node bounds it writes).
 - Depends on: IR/component model ([`ir-v1.md`](ir-v1.md),
-  [`component-model-v1.md`](component-model-v1.md)), Yoga layout/measure
+  [`component-model-v1.md`](component-model-v1.md)), layout/measure
   ([`layout.md`](../design/layout.md)), input/focus ([`input.md`](../design/input.md)),
   accessibility ([`accessibility-v1.md`](accessibility-v1.md)), dirty rendering
   ([`dirty-rendering.md`](../design/dirty-rendering.md)), async ([`async.md`](../design/async.md)).

@@ -79,16 +79,6 @@ modules, roles, and status is [`docs/specs/dependencies.md`](docs/specs/dependen
 - Copyright: Arseny Kapoulkine and contributors
 - Upstream: https://github.com/zeux/volk
 
-### Yoga
-
-- Files: `third_party/yoga/yoga/`
-- Used by: `src/ui/layout/`
-- License: MIT
-- Copyright: Facebook, Inc. and its affiliates (`LICENSE`); Meta Platforms, Inc. and affiliates (file headers)
-- Upstream: https://github.com/facebook/yoga (v3.2.2, commit `8e31207cf5d5e6bd9ec06b55a5a5b2d492dde2d9`)
-- Modified: yes. This is a maintained fork with eleven local patches; the original license and notices are kept
-  unchanged. See `third_party/yoga/UPSTREAM.md` and `third_party/yoga/PATCHES.md`.
-
 ### FreeType
 
 - Used by: `src/ui/text/`
@@ -197,7 +187,6 @@ modules, roles, and status is [`docs/specs/dependencies.md`](docs/specs/dependen
 | SPIRV-Reflect | Apache-2.0 | Google / Khronos |
 | Perfetto SDK | Apache-2.0 | Google |
 | AndroidX WindowManager | Apache-2.0 | Google / Android Open Source Project |
-| Yoga | MIT | Meta Platforms, Inc. |
 | FreeType | FreeType License (BSD-style) | The FreeType Project |
 | HarfBuzz | MIT | HarfBuzz contributors |
 | SheenBidi | Apache-2.0 | Tejus Adiga |

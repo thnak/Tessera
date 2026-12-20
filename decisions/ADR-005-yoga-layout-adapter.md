@@ -5,7 +5,7 @@
 - Area: layout
 - Issues: none
 - Superseded-by: ADR-143
-- Evidence: Superseded by [ADR-143](ADR-143-layout-formatting-contexts.md) (the accepted LayoutContext decision replaces the Yoga half; grid becomes a context; the Yoga adapter remains on main until slice 8).
+- Evidence: Superseded by [ADR-143](ADR-143-layout-formatting-contexts.md) (the accepted LayoutContext decision replaces the Yoga half; grid becomes a context; slice 8 removed the Yoga adapter and the vendored fork from the build).
 - Related: [ADR-003](ADR-003-thin-rhi-and-batched-2d-renderer.md) (thin render hardware interface and batched 2D renderer), [ADR-006](ADR-006-text-stack.md) (text stack)
 
 ## Context

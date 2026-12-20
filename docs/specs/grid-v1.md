@@ -184,13 +184,13 @@ horizontal-only (see [`text.md`](../design/text.md)).
 
 ## 6. Nesting and the layout seam
 
-A grid container is a Yoga leaf whose measure callback reports the grid's content size, so a grid
-inside a flex container is measured and sized like any other flex item. Each grid item's subtree is
-then laid out as an independent Yoga root at its grid-area size, so a flex container inside a grid,
-text measurement, and the text measure cache all work unchanged. Grid inside grid works by
-recursion: the inner grid container is again a measured leaf of the item subtree. An inner grid's
-contribution to an outer content-sized track is measured from its own content size, so give the
-inner grid an explicit size (or keep the outer tracks fixed/`fr`) when it must not be measured.
+A grid container is a formatting context: its items are sized and placed through
+`compute_child_layout`, so a grid inside a flex container is measured and sized like any other flex
+item. A flex container inside a grid, text measurement and the text measure cache all work through
+the same dispatcher. Grid inside grid works by the same path: the inner grid is a child measured and
+placed through the dispatcher, so its contribution to an outer content-sized track is measured from
+its own content size; give the inner grid an explicit size (or keep the outer tracks fixed/`fr`)
+when it must not be measured.
 
 ## 7. Out of scope for V1
 
@@ -199,8 +199,8 @@ nested track sizing pass), `fit-content()` inside `minmax()`, the
 `grid`/`grid-template` shorthands, the `grid-column-start`-style longhands, implicit tracks before
 the first explicit line (a negative named count clamps to line 1), and `baseline` alignment
 (accepted and treated as `start`). `minmax()` with a flexible minimum is
-invalid. Absolutely positioned children of a grid container are placed like normal items (they are
-not taken out of flow).
+invalid. Absolutely positioned children of a grid container are taken out of flow by the dispatcher
+(ADR-143 delta D2); only the committed `absolute_child_D2` corpus case keeps the old rule.
 
 ## 8. Performance
 
@@ -208,5 +208,5 @@ A 1,000-item grid (`repeat(10, 1fr)` columns, 100 fixed rows) lays out in **15 m
 14–24 ms over five runs on the reference machine of the #241 CPU benchmark,
 [`cpu_benchmark.txt`](../../tests/golden/perf/cpu_benchmark.txt)), far inside that benchmark's
 4500 ms first style+layout budget for 12 000 nodes. The measured number is printed by `grid_layout`
-(`ctest -R grid_layout -V`). A grid with fixed or `fr` tracks performs one Yoga layout per item;
+(`ctest -R grid_layout -V`). A grid with fixed or `fr` tracks performs one old engine layout per item;
 content-sized tracks add one max-content measure per item.

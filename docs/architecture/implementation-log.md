@@ -27,10 +27,10 @@ tolerant stylesheet AST parser (`src/ui/style/syntax/parser.cpp`), selector pars
 (`src/ui/style/properties/property_registry.cpp`), media query evaluation
 (`src/ui/style/query/media_query.cpp`), and keyframes parsing (`src/ui/style/syntax/keyframes.cpp`). `@media`
 nested rules, `@keyframes`, `@layer` precedence, and the `Theme` origin are wired into the
-compiled stylesheet. The Yoga Flexbox adapter is
-`include/tessera/ui/layout/layout_engine.hpp` + `src/ui/layout/layout_engine.cpp` with vendored Yoga
-v3.2.2 (`third_party/yoga`), mapping computed-style longhands to fractional absolute boxes. Text
-measurement is wired through `ui/text/text_measure.hpp` and a Yoga measure callback, with a
+compiled stylesheet. The old engine Flexbox adapter is
+`include/tessera/ui/layout/layout_engine.hpp` + `src/ui/layout/layout_engine.cpp` with the old vendored engine
+v3.2.2 (`the old vendored fork`), mapping computed-style longhands to fractional absolute boxes. Text
+measurement is wired through `ui/text/text_measure.hpp` and an old engine measure callback, with a
 deterministic stub until the real text stack lands; `ui/text/font_metrics.hpp` supplies
 ascent/descent/line-gap for baselines and normal line height; `ui/text/text_layout.hpp` exposes the
 wrapped line boxes from the same pass. `apply_layout` writes absolute boxes back to
@@ -53,7 +53,7 @@ retargetable springs, `ui/animation/spring_runtime.hpp` samples active spring en
 overlays samples onto `ComputedStyle` per target, `ui/animation/transition.hpp` parses transition
 shorthands and longhand lists, `ui/animation/transition_runtime.hpp` starts matched transitions, diffs computed styles, and supersedes active target/property entries. Runtime assembly, tick ordering, fills, reduced motion, and the loop bridge are documented in [`docs/design/animation-runtime/`](../design/animation-runtime/README.md), `ui/frame_pipeline.hpp` composes the animation tick, per-target dirty marking, damage tracking, and normalized redraw planning for one frame, and
 `ui/text/text_measure_cache.hpp` bounds measurement caching (wired into the
-Yoga measure callback). Font files load through FreeType (`ui/text/font_face.hpp`) with real
+old engine measure callback). Font files load through FreeType (`ui/text/font_face.hpp`) with real
 metrics (`ui/text/freetype_metrics.hpp`) and shape through HarfBuzz (`ui/text/text_shaper.hpp`,
 `ui/text/harfbuzz_shaper.hpp`). Glyphs rasterize through FreeType (`ui/text/glyph_raster.hpp`), a
 bounded deterministic atlas packs them (`ui/text/glyph_atlas.hpp`), and `TextRenderer`
@@ -229,7 +229,7 @@ content box is cut on a cluster boundary to the longest prefix plus one U+2026 t
 the measure cache are unaffected. `text-transform` and `word-spacing` stay open.
 The app host lane (`src/app/`, `include/tessera/app/host.hpp`) connects the finished pieces:
 `AppHost` runs the docs/design/app-host.md section 3 order for one scene root (animation tick ->
-dirty collection -> selector tree rebuild -> Yoga layout + `apply_layout` -> `sync_style` ->
+dirty collection -> selector tree rebuild -> old engine layout + `apply_layout` -> `sync_style` ->
 damage/redraw plan -> paint), owns the compiled stylesheet, `SceneStyleTree`/provider, layout
 engine, `DirtyPass`, `DamageTracker`/`DamageAccumulator` and `FramePipeline`, and borrows the root
 and the `RuntimeLoop`; it never sees a window, swapchain or device. `tests/unit/app_host_tests.cpp`
@@ -331,7 +331,7 @@ Next slices, in order:
    bits, tree shape, every layout-affecting longhand, text; paint-only properties, colors, shadows
    and transforms are deliberately excluded). It is wired into `AppHost` (`layout_runs()` /
    `layout_cache_hits()` report the policy) and `layout_signature_tests` prove the guarded boxes are
-   field-identical to a fresh reflow. The one remaining gap is general Yoga partial reflow (Yoga has
+   field-identical to a fresh reflow. The one remaining gap is general partial reflow (the engine has
    no partial-layout API, so a miss still free-layouts the whole tree). The earlier hit-rate
    "gap" was a real bug elsewhere: `apply_root_size` handed `Node::set_inline_style` the address of a
    temporary, so the root's computed `width`/`height` were freed heap bytes that changed between

@@ -47,7 +47,7 @@ What lives where:
 - **assign**: `ComputedStyle::set` from text, `set_normalized`, `merge_missing` and the `StyleDefaults`
   constructor. They parse CSS text, so a program that only reads a style does not link them.
 - **text**, **layout**: font/text/list value grammars; grid, scroll-snap and touch-action value
-  grammars. ("layout" here is style-side value parsing; the Yoga adapter is `src/ui/layout`.)
+  grammars. ("layout" here is style-side value parsing; the layout engine is `src/ui/layout`.)
 - **var**: custom properties, `var()` scanning and substitution, `@property` syntax.
 - **selector**: parse, specificity, index, match, `:has()`, `::part()`, printing.
 - **computed**: the value-only result of the cascade and its readers: `ComputedStyle` (copy-on-write,

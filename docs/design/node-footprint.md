@@ -17,9 +17,9 @@ count at 1 000 rows), does not say whose bytes they are, so the first job was a 
 
 | Tool | What it gives |
 |---|---|
-| `node_ledger_probe` (`tests/benchmarks/memory`, CTest `node_ledger`) | `sizeof` of every per-node record; fails when a budgeted record grows (Node 64, Yoga node 448 in seven groups, retained core 64, retained aux 320, style view 64, PaintData 56) |
+| `node_ledger_probe` (`tests/benchmarks/memory`, CTest `node_ledger`) | `sizeof` of every per-node record; fails when a budgeted record grows (Node 64, old engine node 448 in seven groups, retained core 64, retained aux 320, style view 64, PaintData 56) |
 | `tools/bench/linux_heap` (`heap.c`, `report.py`) | live heap by call stack; new here: `SIGUSR1` writes the live blocks to `$HEAP_SNAP` and `report.py --live` ranks by live bytes, so the ledger is read at rest, not at the allocation peak |
-| `guibench` harness | `bench-memory` (at rest) now also prints `yoga_live`, `yoga_chunks`, `yoga_huge` (`ui::layout::yoga_arena_stats()`); `bench-arena` after each scenario; `GUIBENCH_SNAPSHOT=1` raises `SIGUSR1` right after `bench-memory` |
+| `guibench` harness | `bench-memory` (at rest) now also prints `old_arena_live`, `old_arena_chunks`, `old_arena_huge` (`ui::layout::old-engine arena stats()`); `bench-arena` after each scenario; `GUIBENCH_SNAPSHOT=1` raises `SIGUSR1` right after `bench-memory` |
 | `perf stat -t <ui thread>` | the UI thread alone: counters are per thread, so the rasterizer threads that share the pinned core are not in them |
 
 ```bash
@@ -41,7 +41,7 @@ sudo perf stat -x, -e cycles,instructions,L1-dcache-load-misses,LLC-load-misses,
 | `ui::Node` | core, one line | 64 | every node |
 | `NodeParts` | identity slot (64 in the block), decor 64, placement 40, scroll 60, scroll-fx 64, metadata 40 | 64 to 192 | 1.44 allocations per node |
 | `PaintData` | core 56, text block 64 (lazy) | 56 | text nodes |
-| Yoga | `facebook::yoga::Node` (seven 64-byte groups, [yoga-node-roles.md](yoga-node-roles.md); was 416 in one object) | 448 | one per laid-out node |
+| old engine | the pre-ADR-143 layout node (seven 64-byte groups, `the old node-roles note` before it was removed in slice 8; was 416 in one object) | 448 | one per laid-out node |
 | Retained layout | core 64 + aux 320 (walk, box, text, style, lists, one line each) | 384 | one per laid-out node |
 | Style tree | `StyleNode` view 64, `StyleLinks` 48 (non-leaf), `ComputedStyle` 16 (+1 flag), slot table about 49 in eight arrays | about 180 | every node |
 | Layout read model | `LayoutBox` 48, subtree count 4, index | 80 | every node |
@@ -49,12 +49,12 @@ sudo perf stat -x, -e cycles,instructions,L1-dcache-load-misses,LLC-load-misses,
 ### 3.2 Live heap by owner: the slope from 1 000 to 3 000 rows
 
 Two snapshots at rest, 16 391 and 48 391 nodes, difference over 32 000 nodes. Peak and live differ a lot here
-(the first layout builds a Yoga node and a retained node for every row, parking frees them afterwards), which is why
+(the first layout builds an old engine node and a retained node for every row, parking frees them afterwards), which is why
 the ledger is read from a live snapshot.
 
 | Owner (first Tessera frame) | Before, B/node | After, B/node | Share before |
 |---|---|---|---|
-| `facebook::yoga::detail::allocateNode` (node arena) | 393 | 66 | 24 percent |
+| `facebook::old engine::detail::allocateNode` (node arena) | 393 | 66 | 24 percent |
 | `NodeParts::store` (identity and slot blocks) | 156 | 156 | 9.5 |
 | paint-side tables and caches (`ui::paint::`) | 126 | 126 | 7.7 |
 | `SceneStyleTree::build_node` and `add_slot`, `reconcile_parent` | 193 | 193 | 11.7 |
@@ -71,13 +71,13 @@ and the resident set 151 MiB before a single row exists (Vulkan device, llvmpipe
 stylesheet); the slope is about 2.2 KB of heap and 2.3 KB of resident set per node. So "11 870 bytes per node" at
 1 000 rows is 80 percent fixed cost and 20 percent nodes, and it falls to 5 560 at 3 000 rows by itself.
 
-The biggest single item was not a record but holes: 6 658 live Yoga nodes (2.9 MB) sat in ten 2 MB huge-page chunks
+The biggest single item was not a record but holes: 6 658 live old engine nodes (2.9 MB) sat in ten 2 MB huge-page chunks
 (21 MB). The first layout builds every row; parking then frees the row contents and keeps one node per row, so the
 survivors are spread one per row across every chunk and none can be returned.
 
 ## 4. What changed
 
-1. **Yoga arena: lowest chunk first** (patch 12, [PATCHES.md](../../third_party/yoga/PATCHES.md)). Allocation took the
+1. **Old engine arena: lowest chunk first** (patch 12, `the old fork's PATCHES.md`, removed in slice 8). Allocation took the
    chunk that was freed last; it now takes the lowest-addressed chunk with a free slot, tracked in an ordered set, so
    live nodes pack into few chunks. `nodePrefersLowerSlot(node)` says whether a new node would land lower than
    `node`.
@@ -88,13 +88,13 @@ survivors are spread one per row across every chunk and none can be returned.
    32-pass cooldown keeps a tree it cannot improve from being walked every frame. Tests:
    `layout_retained_compact_tests` (1 500 rows of 14 children, parked except the last twenty: 8 chunks to 2, boxes
    equal to a from-scratch layout before, after and through eight wake and park rounds, nodes with children moved),
-   `yoga_node_arena_tests` (a new node never takes the highest chunk while a lower one has a hole).
+   `the old arena tests` (a new node never takes the highest chunk while a lower one has a hole).
 3. **Exact display:contents count** (patch 13). The owner's count was kept on insert and remove only, so a style
    rebuilt on an attached child left it stale. It now follows `YGNodeStyleSetDisplay` and `YGNodeCopyStyle`, which lets
    the layout iterator and `cleanupContentsNodesRecursively` skip reading each child's display (a cache line per
-   child, several times per pass over a 3 000-row list) when it is zero. Test: `yoga_contents_count_tests` (an
+   child, several times per pass over a 3 000-row list) when it is zero. Test: `the old contents-count tests` (an
    in-place flip lays out like the tree built with the display set first, both ways, and through a style copy).
-4. Tooling: the heap snapshot, `yoga_arena_stats`, the harness lines and `node_ledger_probe`.
+4. Tooling: the heap snapshot, `old-engine arena stats`, the harness lines and `node_ledger_probe`.
 
 ## 5. Results
 
@@ -106,10 +106,10 @@ with the harness lines only; "after" adds the changes above.
 
 | Rows | Metric | Before | After |
 |---|---|---|---|
-| 1 000 | Yoga chunks (huge) for 2 658 live nodes | 7 (4) | 4 (1) |
+| 1 000 | old engine chunks (huge) for 2 658 live nodes | 7 (4) | 4 (1) |
 | 1 000 | heap in use, MiB | 112.4 | 100.3 |
 | 1 000 | resident set, MiB | 185.6 [185.5-185.7] | 180.0 [179.9-180.1] |
-| 3 000 | Yoga chunks (huge) for 6 658 live nodes | 13 (10) | 5 (2) |
+| 3 000 | old engine chunks (huge) for 6 658 live nodes | 13 (10) | 5 (2) |
 | 3 000 | heap in use, MiB | 179.6 | 147.4 |
 | 3 000 | resident set, MiB | 256.4 [256.3-256.6] | 240.9 [240.8-241.1] |
 | 1 000 to 3 000 | heap slope, bytes per node | 2 201 | 1 541 |
@@ -137,8 +137,8 @@ as it can), so read the rates.
 
 The dTLB rate at 3 000 rows falls 38 percent on scroll, 26 on sort and 18 on filter (fewer 2 MB pages hold the live
 nodes, so a pass touches fewer translations), and IPC rises 0.06 to 0.07 where it fell. The LLC rate does not move:
-the remaining misses are the Yoga flex-loop revisit of 3 000 cached children and the walks over scene nodes, which this
-change does not shorten. Hover and search do not touch Yoga much and are unchanged, as they should be.
+the remaining misses are the old engine flex-loop revisit of 3 000 cached children and the walks over scene nodes, which this
+change does not shorten. Hover and search do not touch the old engine much and are unchanged, as they should be.
 
 ### 5.3 Time (`main_cpu_median_ms`, `bench-isolated.sh --bench 20`, median of four runs at 1 000 and three at 3 000)
 
@@ -151,10 +151,10 @@ scroll 1.54 to 1.40, hover 0.46 to 0.47. This change moves memory, not instructi
 Ranked by bytes per node times nodes touched per frame, with the reason each was left.
 
 1. **Born-parked rows (done, [born-parked-rows.md](born-parked-rows.md), ADR-125).** The peak was what cost: the first
-   layout built a Yoga node (416 B) and a retained node (384 B) for all 48 391 nodes, then parking freed about 86 percent.
-   A row that was never laid out now parks before it is styled; the Yoga peak at 3 000 rows is 6 703 nodes, not 48 904.
-2. **The Yoga flex loop over 3 000 cached children**: done, third_party/yoga patch 14 ([ADR-096](../../decisions/ADR-096-yoga-maintained-fork.md), "Patch 14"; results in section 7). A dirty container whose dirty children are size-stable keeps its last pass and lays out only those children. What it does not cover (auto-height rows, wrap, a row-direction parent, percentages) still runs the full loop.
-3. **Yoga node size** (416): the style value pool (40) and the measurement cache (60 inline) are the candidates;
+   layout built an old engine node (416 B) and a retained node (384 B) for all 48 391 nodes, then parking freed about 86 percent.
+   A row that was never laid out now parks before it is styled; the old engine peak at 3 000 rows is 6 703 nodes, not 48 904.
+2. **The old engine's flex loop over 3 000 cached children**: done, the old vendored fork patch 14 ([ADR-096](../../decisions/README.md), "Patch 14"; results in section 7). A dirty container whose dirty children are size-stable keeps its last pass and lays out only those children. What it does not cover (auto-height rows, wrap, a row-direction parent, percentages) still runs the full loop.
+3. **old engine node size** (416): the style value pool (40) and the measurement cache (60 inline) are the candidates;
    each byte is multiplied by the peak count. A small patch, about 16 bytes, not worth the risk next to item 2.
 4. **`NodeParts` and `Node` allocations** (156 plus 64 B/node, 1.44 allocations per node, 16 bytes of malloc header
    each, nodes and slots scattered): a size-class slab for one- and two-line blocks, or the identity slot adjacent to its
@@ -163,7 +163,7 @@ Ranked by bytes per node times nodes touched per frame, with the reason each was
    benchmark scene, pointer distances in DFS order are median 4 cache lines (core to its parts block) and 7 lines
    (neighbouring nodes' parts), p99 4–7 — glibc's build-time tcache burst already packs them, so neither the slab
    nor fusion has a chase to win on a build-once tree. The slab additionally repeats this tree's two documented
-   chunk-retention failures (RetainedNodePool v1, Yoga arena compaction) for at most 40 B/node. Churn re-measure
+   chunk-retention failures (RetainedNodePool v1, the old engine arena compaction) for at most 40 B/node. Churn re-measure
    (same day): after two detach/reattach rounds over the widest parents plus a 6 000-node allocation scramble,
    core-to-parts stays at median/p90/p99 = 4 lines (the within-node distance never moves — a block travels with
    its node), while neighbour-to-neighbour parts distance grows only in the tail (p90 7 → 125 lines, mean 27 → 76;
@@ -183,8 +183,8 @@ Same machine, build and method as section 5 (GCC 15 Release `-g -fno-omit-frame-
 `origin/perf-node-footprint` (#1573); "after" adds patch 14. The table-body container of the Messages page holds 3 000
 `display: contents` component wrappers around 52 px rows, and the scroll wakes and parks a few dozen rows a frame (73 nodes dirtied), which
 dirtied the body every frame; the pass now touches the dirty rows and nothing else (per frame, cached layouts of the
-body's children fall from 3 080 to 5 and cached measures from 3 194 to 118; `layout_yoga_laid` is unchanged, the
-dirty rows are still laid out). Rules and limits: ADR-096, "Patch 14"; tests: `yoga_clean_children_tests` (visit counts, the
+body's children fall from 3 080 to 5 and cached measures from 3 194 to 118; `layout_computed` is unchanged, the
+dirty rows are still laid out). Rules and limits: ADR-096, "Patch 14"; tests: `the old clean-children tests` (visit counts, the
 cases that must not skip, 60 randomized edit sequences against a layout built from scratch, with and without
 `display: contents` wrappers).
 
@@ -237,10 +237,10 @@ low-miss instructions can rise while the totals fall, which is what several rows
 
 ### 7.3 Memory
 
-Unchanged, as it must be (no node is created or freed by the patch): at 3 000 rows 48 391 scene nodes, 6 658 live Yoga
+Unchanged, as it must be (no node is created or freed by the patch): at 3 000 rows 48 391 scene nodes, 6 658 live the old engine
 nodes in 5 chunks (2 huge), heap in use 147.37 MiB, resident 240.6 to 241.0 MiB before and 240.7 to 240.9 after; at 1 000
-rows 2 658 live Yoga nodes, 100.34 MiB, 179.9 to 180.3 MiB. The Yoga node stays 416 bytes (`node_ledger`): the two dirty-reason
-flags and the inexact-call flag are bits in existing words. The peak at the first layout (a Yoga and a retained node for
+rows 2 658 live old engine nodes, 100.34 MiB, 179.9 to 180.3 MiB. The old engine node stays 416 bytes (`node_ledger`): the two dirty-reason
+flags and the inexact-call flag are bits in existing words. The peak at the first layout (an old-engine and a retained node for
 all 48 391 nodes) is item 1 and is untouched.
 
 ## 8. The per-node total across every owner (issue #1581)
@@ -255,7 +255,7 @@ section 2), snapshot at rest.
 
 Rows are born parked since ADR-125 (`born-parked-rows.md`), so a node of the scene is not a node of the layout:
 
-| Rows | Scene nodes | Realized (live) nodes | Share realized | Yoga nodes live |
+| Rows | Scene nodes | Realized (live) nodes | Share realized | old engine nodes live |
 |---|---|---|---|---|
 | 1 000 | 16 391 | 2 657 | 16.2 percent | 2 703 |
 | 3 000 | 48 391 | 6 657 | 13.8 percent | 6 703 |
@@ -267,7 +267,7 @@ slope by 4 000.
 ### 8.2 The table
 
 Fixed part from `node_ledger_probe` (the new `node_*` rows, ceilings in the probe). Heap part: live bytes at rest
-by the first `tessera::`/Yoga frame of the allocating stack, difference between the two snapshots, divided as stated.
+by the first `tessera::`/the old engine frame of the allocating stack, difference between the two snapshots, divided as stated.
 
 | Owner | Fixed record (bytes) | Exists for | Live heap slope per added scene node | Per added realized node |
 |---|---|---|---|---|
@@ -275,7 +275,7 @@ by the first `tessera::`/Yoga frame of the allocating stack, difference between 
 | `NodeParts` slots | identity slot 64, each lazy slot 64 (`node_lazy_slot`) | every node (identity), others on first write | 156 (`NodeParts::store`: the identity slot plus 92 bytes of lazy slots per node) | |
 | Style tree | `StyleNode` 64 + `ComputedStyle` 16 + flag 1 + slot table 53 = 134 | realized only | 44 (`build_node` 14, `add_slot` 11, other `style::` 15, `SlotTable::find` 4) | 352 |
 | Read model | `LayoutBox` 48 + subtree count 4 = 52 | every placed node | 10 to 22 (`layout_frame`, `update_retained_boxes`) | 80 to 180 |
-| Yoga node | 448 (seven groups) | realized only | 66 (`allocateNode`; 448 x 12.5 percent = 56, the rest is chunk slack) | 525 |
+| old engine node | 448 (seven groups) | realized only | 66 (`allocateNode`; 448 x 12.5 percent = 56, the rest is chunk slack) | 525 |
 | Retained layout | core 64 + aux 320 = 384 | realized only | 48 (`RetainedNodePool::acquire`; 384 x 12.5 percent = 48 exactly) | 385 |
 | Retained heap | child lists, box ranges | realized only | 25 (`layout::detail::`) | 200 |
 | `PaintData` and paint tables | 56 (+ 64 text block) | text and image nodes | 43 (`set_paint_data` 20, `paint::` 23) | 340 |
@@ -290,20 +290,20 @@ Fixed totals the probe now ratchets (`budgeted` rows, ceilings equal to today's 
 | `node_style_tree_fixed` | 134 | `StyleNode` + `ComputedStyle` and flag + slot table arrays |
 | `node_read_model_fixed` | 52 | `LayoutBox` + subtree count |
 | **`node_fixed_every_node`** | **314** | what a node holds before it is realized |
-| `node_fixed_realized_extra` | 832 | Yoga 448 + retained 384: freed when a subtree parks, absent for a born-parked row |
+| `node_fixed_realized_extra` | 832 | the old engine 448 + retained 384: freed when a subtree parks, absent for a born-parked row |
 | **`node_fixed_realized_total`** | **1 146** | a realized leaf, fixed part only |
 
 ### 8.3 Reading it
 
 - A realized node costs about 1 146 fixed bytes plus its heap share; a parked node costs the 128 of the scene
-  at least, and up to the 314 of `node_fixed_every_node` if it still holds a style slot. With 12.5 percent of added nodes realized, the layout owners (Yoga,
+  at least, and up to the 314 of `node_fixed_every_node` if it still holds a style slot. With 12.5 percent of added nodes realized, the layout owners (the old engine,
   retained: 114 bytes per scene node) are the same order as the scene owners (Node and parts: 220), and the style tree is
   the third.
 - The slope 641 bytes per scene node is below the fixed total of a realized node because most nodes never get the layout
   owners: **born-parked rows are the largest single saving of the ledger**, and the ratchet is what keeps the node and
   parts side from growing back (a regression in `ui::Node` or the identity slot is paid by all 48 391 nodes, one in the
-  Yoga node by only 6 657).
-- The fixed part reproduces the heap part where both are known: retained 384 x 12.5 percent = 48 measured 48; Yoga
+  old engine node by only 6 657).
+- The fixed part reproduces the heap part where both are known: retained 384 x 12.5 percent = 48 measured 48; the old engine
   448 x 12.5 percent = 56 measured 66 (arena slack: 5 chunks, 2 huge, for 6 703 live nodes). The style tree is measured
   above its fixed part (44 per scene node against 134 x 12.5 percent = 17), which says its heap (slot arrays growing by
   doubling, `StyleLinks`) is larger than its records; that is the next owner worth a look.

@@ -36,7 +36,7 @@ the same change, or record an ADR and link both places.
 - **design/responsive.md#4** — Continuity uses the existing snapshot restore: fold metrics re-arrive on restart and per-pane scroll/selection is restored; no fold-specific persistence format. _resolved; state-restoration-v1 covers fold/unfold restart (§22, §95) with per-pane scroll/selection; verified with Android in Big Step F._
 - **design/responsive.md#5** — Window min/max comes from app config plus OS hints that the HAL applies; the framework adds no default minimum beyond 1x1 px. _resolved; window-resize.md §7 table assigns window min/max to app config + OS hints; HAL applies them, components never call OS APIs._
 
-**[`docs/design/layout.md`](../../docs/design/layout.md#10-open-questions)**
+**[`docs/design/layout.md`](../../docs/design/layout.md#11-open-questions)**
 
 - **design/layout.md#1** — V1 builds the documented Grid subset on Yoga (fixed/repeat, gap, span, basic alignment); taffy stays a candidate behind `GridEngine` only if that subset fails. _resolved; ADR-005 §4 keeps taffy as the fallback; ADR-012 static linking and the no-Rust V1 toolchain favor the subset._
 - **design/layout.md#2** — Already decided: `content-box` default, both modes supported, normalized before Yoga mapping; no browser divergence is planned for V1. _resolved; doc-contradiction-resolutions-v1 #38 (owner decision) and stylesheet-v1 §11 box model._

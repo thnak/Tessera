@@ -23,7 +23,7 @@ their own pinned probes (`perf-chart-scale.md`, `perf-animation-scale.md`,
 
 Windows 11, 12 logical cores, MSVC Release (`vs2026-release`), 12 000 nodes, 7 measured runs after
 2 warm-up runs; median and p95. Re-measured on `main` after #711 (per-generation style memo), #735
-(delta `ComputedStyle`, retained Yoga tree), #793 and #817 (the `Node` split):
+(delta `ComputedStyle`, retained old engine tree), #793 and #817 (the `Node` split):
 
 | Metric at 12 000 nodes | Median (p95) | Committed budget | #241 reference |
 |---|---|---|---|
@@ -38,7 +38,7 @@ Windows 11, 12 logical cores, MSVC Release (`vs2026-release`), 12 000 nodes, 7 m
 | Nodes painted by the damaged frame | 6 | 6 | 12 000 -> 5 |
 
 What changed since the #241 reference: the incremental frames (one change, then layout and paint) went
-from about 296 ms to 15-19 ms because the style memo, the delta style and the retained Yoga tree stopped
+from about 296 ms to 15-19 ms because the style memo, the delta style and the retained old engine tree stopped
 re-doing work for the unchanged tree, and the first frame is 3.3x faster. The full paint was 90 ms
 (all 12 000 nodes) until #257, which made a full repaint cull to the viewport: it now paints the 232
 visible nodes in 5.7 ms, 15x faster, and 1.4x the 4 ms trigger instead of 22x. The budgets are an
@@ -55,9 +55,9 @@ budget to relax.
 
 **Where the one-text-change frame goes (17 ms at 12 000 nodes).** `cpu_benchmark` prints a phase
 breakdown of that frame (medians, ms): layout input 1.7, **layout engine 8.0** (retained-tree sync 1.2,
-Yoga `calculateLayout` 4.0, box collection 2.1, signature hash 0.4), apply layout 0.9, **scene style
+the old engine `calculateLayout` 4.0, box collection 2.1, signature hash 0.4), apply layout 0.9, **scene style
 sync 5.0**, damage 0.01, paint 0.2. Nothing in it is a single hot spot: the engine and the style sync
-each visit all 12 000 nodes at roughly 0.4-0.7 microseconds per node on a one-node change, and Yoga's
+each visit all 12 000 nodes at roughly 0.4-0.7 microseconds per node on a one-node change, and the old engine's
 4 ms is the dirty ancestor chain re-flowing wide containers. A scene of a typical app (a few thousand
 nodes) therefore pays about 3 ms for the same edit, inside a 60 Hz frame with room; only a
 12 000-node scene sits at the budget. Making the walks incremental (collect and sync only the dirty
@@ -99,7 +99,7 @@ was reached; the current numbers are in the section above.
 GPU-free CPU benchmark behind the V1 single-UI-thread decision of
 [ADR-021](../../decisions/ADR-021-async-runtime.md). It builds a deterministic 12 000-node scene
 from a fixed generator (containers, text, raster-image nodes, scrolling regions and one virtualized
-list that realizes 27 of 100 000 items) and drives the production headless frame path: style, Yoga
+list that realizes 27 of 100 000 items) and drives the production headless frame path: style, the old engine
 layout, scene-style sync, damage/redraw planning, and paint into draw lists. Every paint command is
 recorded through the null RHI (`Batched2DRenderer`). There is no GPU, window, system font, network
 or clock input: text measurement is the engine's deterministic stub, so the only machine dependence

@@ -49,7 +49,7 @@ Icons and typography: [component gallery](docs/images/demo/gallery-widgets.png) 
 | ✅ | Static screen = zero presents; redraw on damage only | [`tests/unit/app_idle_tests.cpp`](tests/unit/app_idle_tests.cpp), [dirty rendering](docs/design/dirty-rendering.md) |
 | ✅ | Deterministic pixels, diffable by CI or an agent | 312 committed golden PNGs in [`tests/golden/`](tests/golden), software Vulkan (Mesa lavapipe) |
 | ✅ | Preview = the same C++ engine in Wasm + WebGPU | [`designer/web`](designer/web), [design](docs/design/designer.md); gallery Wasm gzip ≤ 2.66 MB budget, 2,583,484 B measured on CI 2026-12-09 ([`tools/web_budgets.json`](tools/web_budgets.json)) |
-| ✅ | CSS-compatible engine: layers, media, `@supports`, `var()`, transitions, keyframes, Yoga flexbox | [`src/ui/style/`](src/ui/style), [stylesheet spec](docs/specs/stylesheet-v1.md) |
+| ✅ | CSS-compatible engine: layers, media, `@supports`, `var()`, transitions, keyframes, flexbox and grid contexts | [`src/ui/style/`](src/ui/style), [stylesheet spec](docs/specs/stylesheet-v1.md) |
 | 🚧 | Component library | 161 TSX files in [`packages/tessera-ui`](packages/tessera-ui); catalogue in [`docs/design/component-catalogue/`](docs/design/component-catalogue/README.md) |
 | 🚧 | Windows + Linux V1; accessibility (UIA, AT-SPI) | bridges exist, not installed in a host yet |
 | ⬜ | macOS (Metal), Android, iOS | post-V1 ([ADR-053](decisions/ADR-053-native-metal-backend.md)) |
@@ -111,7 +111,7 @@ what is left in them is split into small follow-up issues. Work now moves throug
 |---|---|
 | Renderer | Thin RHI (render hardware interface), null, Vulkan 1.3 and WebGPU backends, batched 2D (solid, SDF, textured quads, gradients, shadows, masks, GPU path fill and stroke, clip and transform stacks), lavapipe (Mesa software Vulkan) and CPU pixel goldens |
 | Runtime | Fixed-step loop, frame pacing, power-aware idle (a static screen makes no presents), dirty rendering and damage rects, async executors, adaptive quality, structured diagnostics, SQLite storage and secret-store spikes |
-| UI engine | Scene graph and W3C-style events, stylesheet engine (layers, media, `@supports`, `var()`), Yoga flexbox, text stack (FreeType, HarfBuzz, SheenBidi, weight-selected IBM Plex faces), icons, transitions, keyframes and springs, virtualized lists, LiveCapsule, pending UI (`Suspense`, `useResource`, `useTransition`, `useDeferredValue`) |
+| UI engine | Scene graph and W3C-style events, stylesheet engine (layers, media, `@supports`, `var()`), native flex/grid/table layout, text stack (FreeType, HarfBuzz, SheenBidi, weight-selected IBM Plex faces), icons, transitions, keyframes and springs, virtualized lists, LiveCapsule, pending UI (`Suspense`, `useResource`, `useTransition`, `useDeferredValue`) |
 | Windowing | Win32 and X11 windows and swapchains, device-loss recovery. UIA and AT-SPI bridges exist but are not yet installed in a host. Wayland not yet |
 | Compiler | TSX front end, IR, C++ codegen with a generated `Base<Self>` plus a developer class (ADR-040), forms, lists, animated values, resources, `tessera fmt`, an analysis library (symbols, diagnostics, definition, references, hover, completion, rename) |
 | Design time | The same engine in Wasm and WebGPU, plus the Studio in `designer/web`: multi-file projects, a canvas preview with input, text editing and animation, a compile worker with a Problems panel, cross-file search and replace, formatting, version-history modules. Several editor wirings are still open (#984, #988, #583) |
@@ -374,7 +374,7 @@ Tools and demos:
   transform stack.
 - Scene graph with hit testing and W3C-style capture/target/bubble events.
 - Offscreen demo writes a deterministic PNG and raw RGBA; CI runs a Vulkan smoke test (a short render with no pixel comparison).
-- Big Step B2 runtime foundations: full-CSS stylesheet engine, Yoga layout, text-measurement stub,
+- Big Step B2 runtime foundations: full-CSS stylesheet engine, native layout contexts, text-measurement stub,
   input normalization/dispatch, fixed-step loop, dirty rendering/damage, FPS cap/vsync/VRR, frame
   pacing, diagnostics, and the animation runtime (transitions, keyframes, springs,
   pause/fills/stop/restart, reduced motion, loop bridge).

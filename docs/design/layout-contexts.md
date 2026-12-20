@@ -1,13 +1,13 @@
 # Layout contexts: the formatting-context layer
 
-Status: slice 7 of [ADR-143](../../decisions/ADR-143-layout-formatting-contexts.md) (issue
+Status: slices 7-8 of [ADR-143](../../decisions/ADR-143-layout-formatting-contexts.md) (issue
 [#1851](https://github.com/thnak/Tessera/issues/1851)). The flex, leaf, block, grid and table
 contexts run against the committed `flex`, `flex_more`, `block_text`, `grid` and `table` parity
 snapshots through `ContextEngine`, and `LayoutEngine::layout`, `layout_update` and `layout_subtree`
-now call the layer; the Yoga-backed engine and its adapters are deleted, and Yoga remains only as a
-test oracle until slice 8. One committed corpus case was re-recorded as owner-decided delta D4
+now call the layer; the old engine and its adapters are deleted (slice 8 removed the vendored fork, its
+tests and the oracle from the build). One committed corpus case was re-recorded as owner-decided delta D4
 (`contents_in_block_and_grid`, the grid half of a `display: contents` host): the old snapshot
-recorded Yoga's box (the host takes a grid cell, its children get zero boxes) and the layer flattens
+recorded the old engine's box (the host takes a grid cell, its children get zero boxes) and the layer flattens
 the host per ADR-136, so that one case now carries the flattened boxes (section 12).
 The ADR is the normative source for the decisions; this note records the interface as it is in
 code, the rules the code settled, and what each later slice plugs in.
@@ -24,7 +24,7 @@ Code: `src/ui/layout/context/`. Tests: `tests/unit/layout_context_*_tests.cpp` (
 | `context_counters.hpp` | `ContextCounters`: computed, measured, cache hit per kind, dispatched |
 | `layout_node.hpp` | `LayoutNode`, `NodeLayout`, `Position`, transient calculation fields, leaf text payload |
 | `resolved_style.hpp` | `ctx::ResolvedStyle`, the box/flex/align enums, `Edges` |
-| `length_types.hpp` | `Length`, shared with the Yoga-backed engine so context headers need no Yoga header |
+| `length_types.hpp` | `Length`, shared with the old engine so context headers needed no engine header |
 | `style_math.hpp` | umbrella: `style_math_core.hpp` (float, length, physical-edge and dimension arithmetic) + `flex_math.hpp` (flex axis mapping) |
 | `style_resolve.hpp/.cpp` | `ComputedStyle` -> `ResolvedStyle`: display kind, flex factors, margins, boxes, insets |
 | `style_resolve_edges.cpp` | the edge half: logical-to-physical collapse, declared source values, borders, scrollbar gutter (`style_resolve_internal.hpp`) |
@@ -49,7 +49,7 @@ Code: `src/ui/layout/context/`. Tests: `tests/unit/layout_context_*_tests.cpp` (
 | `table_columns.cpp` | column sizing: min/max contributions, spanning distribution, auto and fixed layout |
 | `table_layout.cpp` | row sizing, baselines and the caption heights |
 | `table_position.cpp` | the row/caption stack, placement of direct boxes and cells, engine-to-parent conversion |
-| `style_fill.hpp/.cpp` | `ParentFill`: the block-fill and flex-column containment rules the old adapter wrote onto a child's Yoga node |
+| `style_fill.hpp/.cpp` | `ParentFill`: the block-fill and flex-column containment rules the old adapter wrote onto a child's old engine node |
 | `context_engine.hpp/.cpp` | `ContextEngine`: public `LayoutInput`/`LayoutResult` bridge, root page rules, box collection |
 | `context_engine_internal.hpp` + `context_engine_sync.cpp` | retained `LayoutInput` -> `LayoutTree` sync (`reconcile_children`, digest-based style application) |
 
@@ -71,7 +71,7 @@ item 1).
 direction, the flex container and item properties, overflow/box-sizing, the size limits, the six
 edge groups (margin/padding/border/insets with logical inline edges already collapsed) and the
 `contents`, containment and `field-sizing` flags. `Length` moved to `length_types.hpp` so this
-header and the context headers do not pull in the vendored Yoga header.
+header and the context headers do not pull in the old engine's header.
 
 ### 2.1 Contexts are functions in a table
 
@@ -130,9 +130,9 @@ nothing.
 ## 4. The cache
 
 `NodeLayoutCache` is a final slot (the last `PerformLayout`), two inline measure slots and a lazily
-allocated block of fourteen more: sixteen measure slots, the count the vendored Yoga fork kept
+allocated block of fourteen more: sixteen measure slots, the count the old vendored engine kept
 (`NodeMeasureOverflow::MaxCachedMeasurements`). A leaf or an ordinary container measured with one
-or two keys never allocates the block (the budget of Yoga patch 4). The larger block is not spare
+or two keys never allocates the block (the budget of the old engine's patch 4). The larger block is not spare
 capacity: a clean wide container is probed with nine constraints in one pass while an ancestor is
 laid out, and six slots evicted them in rotation and re-ran it every frame (section 13.1). Once all
 sixteen are taken the oldest is replaced (round robin from slot 0; a matching key does not consume
@@ -143,7 +143,7 @@ Rules, all covered by `layout_context_cache_tests.cpp`:
 - A `PerformLayout` entry answers a `ComputeSize` query with the same key. A `ComputeSize` entry
   never answers a `PerformLayout` query.
 - The **leaf** context is the one exception, and it does not go through `lookup`: a leaf's output is
-  purely its measured size, so `lookup_compatible_measure` applies Yoga's measure-func rule
+  purely its measured size, so `lookup_compatible_measure` applies the old engine's measure-func rule
   (`canUseCachedMeasurement`) to the final layout slot and the measure slots. An equal or looser
   stored measurement answers a tighter query (an exact width equal to the stored result, a
   max-content result that still fits a fit-content constraint, or a stricter fit-content still
@@ -176,7 +176,7 @@ correct:
   its own.
 - Ancestors' caches are **not cleared** on the climb. The size-stable keep reads them: a dirty child
   whose recomputed size equals its cached size leaves the parent's entry valid. The keep is
-  classified per kind (section 2.2) and, like Yoga's `layoutNodeInternal`, only applies after a
+  classified per kind (section 2.2) and, like the old engine's `layoutNodeInternal`, only applies after a
   full layout has recorded `last_layout_input`.
 
 `set_style(node, kind, style, digest)` does nothing when the node is clean and the digest is the
@@ -192,7 +192,7 @@ is reused.
 
 ## 5. Absolute positioning
 
-`position: absolute` and `fixed` nodes (the old engine maps both to one Yoga mode, and so does
+`position: absolute` and `fixed` nodes (the old engine mapped both to one mode, and so does
 `Position` here: `Fixed` is handled as `Absolute`) are skipped by `in_flow_children`, so no context
 sees them. After a context returns from `PerformLayout`, the dispatcher places the absolute nodes
 whose containing block is that node: the **padding box of the nearest positioned ancestor** (the
@@ -208,12 +208,12 @@ static children whose count is non-zero.
 
 For each absolute child the dispatcher computes, per axis: the known size (the specified size, else
 what two insets leave of the containing block, else unknown with a definite available space of what
-the insets leave). As Yoga's `layoutAbsoluteChild` does, a child missing a definite dimension is
+the insets leave). As the old engine's `layoutAbsoluteChild` does, a child missing a definite dimension is
 measured once and then laid out, so an auto-sized absolute child costs two dispatches; a
 fixed-size one costs one. It then positions the margin box: start inset, else end inset against the
 end edge, else the **static position**. The flex context supplies the static position of an
 absolute child of a flex container (the position of a zero-sized item at the container's content
-origin, after alignment), matching Yoga. The position is stored relative to the child's own
+origin, after alignment), matching the old engine. The position is stored relative to the child's own
 parent. Hidden absolute nodes are dispatched (zeroed) and not positioned.
 
 This is the one place absolute layout lives. Slice 5 removed the old grid rule ("absolute children
@@ -225,14 +225,14 @@ shift in the old engine) and are not touched here for non-flex kinds.
 ## 6. Style resolution
 
 `resolve_style(computed, element_viewport, inherited)` maps a `ComputedStyle` onto `ResolvedStyle`
-the way `layout_style.cpp` maps it onto a Yoga node, so the contexts reproduce the old engine's
+the way `layout_style.cpp` maps it onto an old engine node, so the contexts reproduce the old engine's
 boxes byte for byte:
 
 - `resolve_display` picks the kind: `none` hidden, `contents` contents, `grid`/`inline-grid` grid,
   `table`/`inline-table` table, the block-ish values block, everything else flex (the old adapter's
   default).
 - Flex container and item properties use the typed readers (`effective_typed`, `read_keyword`,
-  `number_property`) and mirror Yoga's defaults: `flex-shrink` initial 1 from the registry, a root
+  `number_property`) and mirror the old engine's defaults: `flex-shrink` initial 1 from the registry, a root
   node never flexes, `flex-basis` defaults to auto.
 - Grid alignment: `justify-items` and `justify-self` (no flex equivalent) and grid's
   `justify-content`, whose `normal` initial value is `stretch` rather than `flex-start`, become
@@ -251,7 +251,7 @@ boxes byte for byte:
   layout style field either: the resolver writes its two axis lengths into the table's `row-gap` /
   `column-gap` slots, which a table (having no gap properties) never reads.
 - Margins, padding, borders and insets are written physical plus logical inline-start/end by the
-  mapping and collapsed here against `direction`, exactly as Yoga's `Style` resolves them. Padding
+  mapping and collapsed here against `direction`, exactly as the old engine's `Style` resolves them. Padding
   takes no `auto`; a `scrollbar-gutter: stable` scroll container adds the overlay gutter to the
   inline-end padding.
 - Size containment (issue #700) zeroes an auto axis of a content-box query container; aspect ratio
@@ -294,7 +294,7 @@ that. The policy of when to call them (once per pass, gated on sparseness) is sl
 engine.
 
 Size budget (ADR-143 section 5, item 6): `sizeof(LayoutNode)` is asserted by a test to stay under
-the sum of today's Yoga node and retained node with its aux block (448 + 64 + 320 bytes); the test
+the sum of today's old engine node and retained node with its aux block (448 + 64 + 320 bytes); the test
 prints the actual numbers. Slice 3 adds the flex style fields, the transient calculation fields and
 the leaf text payload; the budget test still passes. Slices 4 to 7 must keep it (the probe in slice
 7 measures lines touched per pass). Slice 6 packs the table part, flags and spans into the record's
@@ -306,7 +306,7 @@ record stays at 832 bytes.
 
 ## 8. The flex context
 
-`flex_detail::compute_flex` is a native port of Yoga's flexbox steps, not a new algorithm: the
+`flex_detail::compute_flex` is a native port of the old engine's flexbox steps, not a new algorithm: the
 boxes must match the committed snapshots, so the arithmetic (undefined-as-NaN, min/max skipping an
 undefined side, content-box padding+border, the LTR margin sum) follows the vendored fork.
 
@@ -328,7 +328,7 @@ undefined side, content-box padding+border, the LTR margin sum) follows the vend
 container, so it delegates to `flex_detail::compute_flex`: the style is already resolved with
 `flex-direction: column`, and everything that makes block differ from a plain column flex lives in
 the parent-fill rules (`style_fill.cpp`, section 6) exactly where the old adapter wrote it onto the
-child's Yoga node. The delegation has an explicit entry so a native block algorithm can replace it
+child's old engine node. The delegation has an explicit entry so a native block algorithm can replace it
 without touching the dispatch table.
 
 - Block children stack vertically, fill the inline axis (stretch, plus the auto-margin `width: 100%`
@@ -344,16 +344,16 @@ without touching the dispatch table.
 
 ### 8.2 The grid context
 
-`compute_grid` is a port of the yoga-backed subset (`grid_*.cpp`; [`grid-v1.md`](../specs/grid-v1.md))
+`compute_grid` is a port of the old-engine subset (`grid_*.cpp`; [`grid-v1.md`](../specs/grid-v1.md))
 onto the dispatcher, not a new algorithm. Track parsing and the value grammar stay in the style
 module; the context reads `node.grid` and reuses `style::expand_auto_repeat`.
 
 - The container's content box follows `measure_grid_box`: an exact (stretch-fit) axis uses the
   available inner size and sizes tracks against it; a fit-content axis sizes tracks to their content
   and clamps the result; max-content sizes to content. The border box then applies padding, border
-  and min/max (`bound_axis`), except that an exact axis keeps the available size, as Yoga's
+  and min/max (`bound_axis`), except that an exact axis keeps the available size, as the old engine's
   `measureNodeWithMeasureFunc` does.
-- Item sizing goes through `compute_child_layout`. Each item is dispatched with the yoga engine's
+- Item sizing goes through `compute_child_layout`. Each item is dispatched with the old engine's
   root constraints: a definite style size becomes `known`, otherwise a definite area size becomes
   `known` (stretch), otherwise max-content. A negative area dimension leaves it unconstrained. This
   is what makes delta D1 real: a nested grid contributes its own intrinsic size through its own
@@ -377,10 +377,10 @@ module; the context reads `node.grid` and reuses `style::expand_auto_repeat`.
 
 ### 8.3 The table context
 
-`compute_table` is a port of the yoga-backed table engine (`src/ui/layout/table_*.cpp`,
+`compute_table` is a port of the old-engine table engine (`src/ui/layout/table_*.cpp`,
 [`table-layout.md`](table-layout.md)) onto the dispatcher, not a new algorithm. `anonymous_table.*`
 stays a pre-pass: `wrap_stray_table_parts` inserts the anonymous tables into the input before any
-layout path sees it, exactly as for the Yoga engine.
+layout path sees it, exactly as for the old engine.
 
 - The container content box follows `measure_grid_box`: an exact (stretch-fit) axis uses the
   available inner size, a fit-content axis clamps the track content, and max-content sizes to
@@ -392,7 +392,7 @@ layout path sees it, exactly as for the Yoga engine.
   The first header group is placed before every body and the first footer group after, wherever it
   sits in the source. `display: contents` hosts are looked through, so their children join the
   table's box tree in place.
-- Every cell is laid out through `compute_child_layout` with the yoga layouter's `fill` rule: an
+- Every cell is laid out through `compute_child_layout` with the old engine layouter's `fill` rule: an
   available dimension is the exact border box, and an authored point size on the other axis is read
   as border-box (the old engine set `box-sizing: border-box`). The max-content and min-content
   contributions (a text leaf at zero width, a container by its descendants' reach) and the final
@@ -413,7 +413,7 @@ layout path sees it, exactly as for the Yoga engine.
   the container's resolved style and the packed part/flags; the grid-style parsed record is not
   used), and no size-stable keep (section 2.2).
 
-Two box-walk details are slice 7's, not behavior changes: the yoga engine emitted all rows before
+Two box-walk details are slice 7's, not behavior changes: the old engine emitted all rows before
 all cells and emitted the table node's box shrunk by its captions (`shrink_to_table_box`), while the
 context layer publishes boxes in pre-order and reports the wrapper size on the table node. The
 committed `table` snapshot is therefore compared by node id (all 24 cases, 184 boxes) rather than
@@ -425,12 +425,12 @@ the wrapper-box rule of [`table-layout.md`](table-layout.md) section 5.
 
 `compute_leaf` reproduces `measureNodeWithMeasureFunc`: a text leaf or a `field-sizing: content`
 element is measured through `TextMeasureCache` (the bounded cache the layout engine already uses)
-with the same three modes as Yoga's measure callback, chosen from `known`/`avail`:
+with the same three modes as the old engine's measure callback, chosen from `known`/`avail`:
 `StretchFit` (both axes known: no measurement), `FitContent` (a definite available axis) and
 `MaxContent`. It applies box-sizing, padding/border and the min/max bounds with `style_math`, so a
 text box is byte-identical to the old engine's. The `LayoutNode` leaf payload (`text`, `text_style`,
 runs, wrap, indent) is filled by the retained sync. Before measuring, `lookup_compatible_measure`
-applies Yoga's measure-func cache rule (section 4): a looser or equal earlier measurement answers
+applies the old engine's measure-func cache rule (section 4): a looser or equal earlier measurement answers
 this call, which is what keeps a text box byte-identical where measuring again at exactly the width
 the previous measurement returned would wrap one line further.
 
@@ -460,27 +460,28 @@ the fixture font or the stub measurer).
 |---|---|
 | 3 (done) | `FlexContext`, `LeafContext`, `ResolvedStyle` + `resolve_style`, `ContextEngine` and the retained sync; the keep table and the size-stable keep; the static position of absolute flex children; `order` and `display: contents` flattening |
 | 4 (done) | `BlockContext` (today's column-flex-with-block-fill), the parent-fill rules in the sync (`style_fill.cpp`), `display: contents` flattened by a non-flex parent, the block keep rule, and the leaf measure-cache compatibility the text corpus pins; `Hidden` was already handled by the dispatcher |
-| 5 (done) | `GridContext` (section 8.2): item sizes through `compute_child_layout`, the grid keep rule, and the absolute rule D2 (out of flow, skipped by the item list). `GridItemLayouter` stays for the Yoga-backed engine until the swap deletes that path |
-| 6 (done) | `TableContext` (section 8.3): `table_*.cpp` ported onto the dispatcher, cells and captions through `compute_child_layout` with the old fill rule, the structure/`colspan`/`rowspan`/border arithmetic kept, and `anonymous_table` still a pre-pass. `TableEngine` and `GridItemLayouter` stay for the Yoga-backed engine until the swap |
-| 7 (done) | `LayoutEngine` runs the dispatcher on the tree root; the Yoga adapters (`layout_cold`, `layout_measure`, the retained tree, the Yoga grid and table engines) are deleted and `layout_subtree` is a scoped run; counters and pool policy; `apply_layout` reads `NodeLayout`; the table wrapper box's emission rule (section 12); the incremental result splices boxes across an insert, a remove or a reorder |
+| 5 (done) | `GridContext` (section 8.2): item sizes through `compute_child_layout`, the grid keep rule, and the absolute rule D2 (out of flow, skipped by the item list). `GridItemLayouter` stayed for the old engine until the swap deleted that path |
+| 6 (done) | `TableContext` (section 8.3): `table_*.cpp` ported onto the dispatcher, cells and captions through `compute_child_layout` with the old fill rule, the structure/`colspan`/`rowspan`/border arithmetic kept, and `anonymous_table` still a pre-pass. `TableEngine` and `GridItemLayouter` stayed for the old engine until the swap |
+| 7 (done) | `LayoutEngine` runs the dispatcher on the tree root; the old engine adapters (`layout_cold`, `layout_measure`, the retained tree, the old engine grid and table engines) are deleted and `layout_subtree` is a scoped run; counters and pool policy; `apply_layout` reads `NodeLayout`; the table wrapper box's emission rule (section 12); the incremental result splices boxes across an insert, a remove or a reorder |
+| 8 (done) | The vendored fork, its oracle target, the old-engine internals tests and the probe that linked them are removed from the build; `layout.md` describes this layer; the dependency and notice entries and the ADR-096 supersession are recorded |
 
-## 12. Yoga errata we keep
+## 12. Old-engine errata we keep
 
-The contexts reproduce the old engine's boxes byte for byte, so every Yoga behavior the corpus pins
+The contexts reproduce the old engine's boxes byte for byte, so every old-engine behavior the corpus pins
 is kept rather than "corrected". Slice 3 recorded no case where the snapshot differs from CSS in a
-way worth calling out; the arithmetic Yoga quirk visible in the code is that `margin_for_axis` sums
+way worth calling out; the arithmetic the old engine quirk visible in the code is that `margin_for_axis` sums
 physical left+right (or top+bottom) without a direction flip, which the later slices preserve
-unless a corpus case proves otherwise. Slice 4 added one errata: Yoga's measure cache can answer a
+unless a corpus case proves otherwise. Slice 4 added one errata: the old engine's measure cache can answer a
 call at an exact width with a measurement made at a looser width, and the committed font corpus
 records the result. Measuring the same text again at exactly the width a previous measurement
 returned can wrap one line further (the wrap's fit test and its width update associate the gap and
 the unit differently, `(current + gap) + width` vs `current + (gap + width)`, a one-ulp difference
-at the boundary). The leaf context therefore reproduces Yoga's `canUseCachedMeasurement` rule
+at the boundary). The leaf context therefore reproduces the old engine's `canUseCachedMeasurement` rule
 (section 4); the wrap arithmetic itself is left unchanged, because changing it would deviate from
 the recorded snapshots (`text_letter_and_word_spacing_font` and `text_max_width_wraps_font` pull in
 opposite directions at the boundary).
 
-| Behavior | Yoga result kept | Corpus case |
+| Behavior | the old engine result kept | Corpus case |
 |---|---|---|
 | A measure at an exact width equal to the last measured width reuses that measurement, so "spaced word gaps" at `word-spacing: 6px` stays one line | one line | `text_letter_and_word_spacing_font` |
 | The text-fit fact re-measures at the box width and can report an overflow the layout's own wrap did not produce | `fit=O` on a box whose lines fit it by the layout measurement | `text_max_width_wraps_font` |
@@ -491,7 +492,7 @@ a corpus box: the committed `absolute_child_D2` case records the old rule (the a
 a cell at `(0, 50)` and its insets shift it to `(5, 57)`, while the following item keeps cell two).
 The grid context implements the ADR's intended rule (the child is out of flow at `(5, 7)` and the
 next item takes its cell), so the parity gate excludes that case from the context comparison
-(`--skip absolute_child_D2`) rather than re-baselining the shared Yoga oracle. ADR-143 section 6.3
+(`--skip absolute_child_D2`) rather than re-baselining the shared snapshot. ADR-143 section 6.3
 requires the owner to approve the delta; `layout_context_grid` asserts the new behavior meanwhile.
 
 Slice 6 keeps no table errata either: the fill rule (an available axis is the exact border box and
@@ -506,10 +507,10 @@ included, and no snapshot changed.
 
 Slice 7 records one corpus delta as the owner's D4: `contents_in_block_and_grid` nests a
 `display: contents` host inside a grid whose children are two empty boxes. The old snapshot
-recorded Yoga's box for that host (the host took the 200x60 cell, the two children got zero boxes);
+recorded the old engine's box for that host (the host took the 200x60 cell, the two children got zero boxes);
 the grid context flattens the host into the item list as section 8.2 and ADR-136 require, so the
 host is zero and the children are the two 200x60 cells. The block half of the same case already
-flattened in Yoga, so only that one case was re-recorded; every other corpus case is byte-equal and
+flattened in the old engine, so only that one case was re-recorded; every other corpus case is byte-equal and
 the D2 case stays excluded as before.
 
 The `born_parked` test now fails on `main` independently of this slice: `overflow-anchor` (#1861)
@@ -526,17 +527,17 @@ no computed or measured. Slice 7 flushes them once per pass into the renamed per
 
 | Before | After | Counts |
 |---|---|---|
-| `LayoutYogaLaid` | `LayoutComputed` | a context call in `PerformLayout` mode (the node was laid out) |
-| `LayoutYogaMeasured` | `LayoutMeasured` | a context call in `ComputeSize` mode (the node was measured) |
-| `LayoutYogaCachedLayout` | `LayoutCacheHit` | a dispatcher answer taken from the node's cache instead of a context call |
-| `LayoutYogaCachedMeasure` | `LayoutDispatched` | a `compute_child_layout` call (one per node visited, cache hit or not) |
+| old laid counter | `LayoutComputed` | a context call in `PerformLayout` mode (the node was laid out) |
+| old measured counter | `LayoutMeasured` | a context call in `ComputeSize` mode (the node was measured) |
+| old cached-layout counter | `LayoutCacheHit` | a dispatcher answer taken from the node's cache instead of a context call |
+| old cached-measure counter | `LayoutDispatched` | a `compute_child_layout` call (one per node visited, cache hit or not) |
 
-The four `LayoutYoga*` counters, `include/tessera/ui/layout/yoga_counters.hpp` and the network of
-Yoga event callbacks are gone; no slice before this adds a public counter or edits
+The four old-engine counters, the old counter header and the network of event callbacks are gone;
+no slice before this adds a public counter or edits
 `perf_counters.hpp`. The parity baseline columns are renamed in the same change:
 `visits <name> computed measured cache_hit dispatched dirtied` and `ledger <name> layout_node_bytes
 832` (the node plus its links stays inside the 448+64+320 budget of ADR-143 section 5, item 6).
-The Yoga arena ledger had 448 bytes per node; the new ledger records `sizeof(ctx::LayoutNode)`
+The old engine arena ledger had 448 bytes per node; the new ledger records `sizeof(ctx::LayoutNode)`
 (832), which is the budget's ceiling, not a regression against it.
 
 ### 13.1 The incremental pass (2026-12-20)
@@ -552,11 +553,11 @@ re-measured. The after column is the median of two full invocations.
 | layout + paint, one size | 0.63 | 3.66 | **0.44-0.49** |
 | layout engine phase, one text | 0.30 | 3.55 | **0.09** |
 
-1. **The measure cache kept six slots; Yoga kept sixteen.** A clean wide container is probed with
+1. **The measure cache kept six slots; the old engine kept sixteen.** A clean wide container is probed with
    nine constraints in one pass while an ancestor is laid out. The benchmark's `records` container
    (2 338 rows) was re-run every frame: the one-text frame issued 11 729 `ComputeSize` dispatches
    (11 722 hits) because the six-slot block evicted its keys in rotation. `NodeLayoutCache` now
-   keeps Yoga's sixteen (`kOverflowMeasureSlots = 14`); all nine probes hit, and
+   keeps the old engine's sixteen (`kOverflowMeasureSlots = 14`); all nine probes hit, and
    `layout_context_dispatch` asserts they do not evict each other. Lever 1 is realized in the
    dispatcher's cache, where the retained measurements live, not in a second basis cache.
 2. **The cold sync resolved a style per node, not per distinct digest.** `sync_input` was 112 ms,
@@ -595,4 +596,4 @@ and the node ledger prints 832 bytes.
 The unit-test contexts are doubles (`tests/unit/layout_context_fakes.hpp`: a leaf and a block that
 stacks in-flow children, both counting calls); they prove the layer, not any CSS behavior.
 `layout_context_block` is the one unit suite with real styles; the parity test is what proves the
-flex, leaf and block arithmetic, against snapshots recorded from the Yoga-backed engine.
+flex, leaf and block arithmetic, against snapshots recorded from the old engine.

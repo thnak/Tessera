@@ -29,7 +29,7 @@ A cross-platform C++ UI framework:
 1. **Vulkan 1.3 native, WebGPU for WebAssembly.** Never attempt to run Vulkan inside Wasm.
    Two backends, one thin RHI, one shared golden-test corpus.
 2. **Buy before build.** Do not re-implement solved infrastructure:
-   - Layout: **Yoga** (Flexbox). Grid: small subset or taffy.
+   - Layout: the native formatting-context engine. Grid: the built-in subset or taffy.
    - Vector paths: **ThorVG** or **Skia Graphite** (Vulkan). Never write a path rasterizer in V1.
    - Text: **FreeType + HarfBuzz + SheenBidi + ICU**.
    - GPU memory: **VMA**. Loader: **volk** / `vk-bootstrap`.
@@ -153,7 +153,7 @@ written; the farm's job now is to turn accepted ADRs and specs into code on `mai
      #1853 and #1854 both rework the window driver and the frame pipeline.
    - **Freeze the old paths** while a refactor is in flight: no new features on the
      `hal::Window` loop/display seams (#1853), on the hand-written frame paths in
-     `prepare_paint_target` (#1854), or on the Yoga-hosted grid/table glue (#1851). Work that needs
+     `prepare_paint_target` (#1854), or on the formatting-context grid/table glue (#1851). Work that needs
      them targets the new layer or waits. The dependent issues say which refactor they wait for.
    - Not blocked by the order: the render-thread spike
      ([#1855](https://github.com/thnak/Tessera/issues/1855)) and steps 1-3 of the decisions cleanup
@@ -620,7 +620,7 @@ refactors; the accepted ADRs 138 to 141 open their items as their PRs merge. Far
 **Implemented on `main`:** the B1 renderer (RHI, null and Vulkan backends, batched 2D, scene
 graph); the B2 runtime (fixed-step loop, clocks, pacer with scripted refresh changes, async
 executors and tasks, input with focus and capture, dirty flags, damage and redraw plans, per-node
-paint caches, the stylesheet engine with layers/media/supports, Yoga layout, the
+paint caches, the stylesheet engine with layers/media/supports, the layout engine, the
 FreeType/HarfBuzz/SheenBidi text stack with an opt-in ICU, the animation and transition runtime with
 springs and end events, structured diagnostics, lavapipe and CPU goldens, virtualization with a
 scene-side scroll event, automation ids and the headless harness); B3 windows and swapchains on

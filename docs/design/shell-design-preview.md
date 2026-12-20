@@ -2,7 +2,7 @@
 
 Status: design preview. The five images below are rendered by
 [`tools/poc/design_mock`](../../tools/poc/design_mock/main.cpp) through the **real** engine path
-(`AppHost` style → Yoga layout → Batched2D paint → offscreen readback); only the *content and states*
+(`AppHost` style → old engine layout → Batched2D paint → offscreen readback); only the *content and states*
 are mocked. The startup phase scheduler, the Windows custom title bar and the framework `AppBar`
 component are **not implemented**: their normative contracts are the startup API and window-chrome
 specs (in review, PR #34).

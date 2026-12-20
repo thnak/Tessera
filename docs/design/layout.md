@@ -1,140 +1,178 @@
-# Layout: Yoga Flexbox and a small Grid subset
+# Layout: the formatting-context engine
 
 Status: implementation started for Big Step B2 (runtime slice; see
-[AGENTS.md Big Steps](../../AGENTS.md#big-steps-group-work-dont-micro-step)). The Flexbox adapter is
-`include/tessera/ui/layout/layout_engine.hpp` + `src/ui/layout/layout_engine.cpp`, backed by vendored
-Yoga v3.2.2. It maps `ComputedStyle` longhands to a parallel `LayoutInput` tree and returns fractional
-absolute boxes in DFS order. Non-empty leaf `text` is measured through `ui/text/text_measure.hpp` and
-a Yoga measure callback, backed by a bounded `TextMeasureCache` (capacity configurable per engine);
-the default `StubTextMeasurer` is deterministic, and a host that paints real glyphs installs
-`FontTextMeasurer` (`ui/text/font_text_measurer.hpp`) instead so the box is sized from the same
-FreeType metrics and HarfBuzz advances the renderer draws with - mixing the stub layout with real
-glyphs makes an auto-width box disagree with its ink by a string-dependent amount (issue #314).
-`apply_layout` maps the absolute boxes back onto scene `Node`s as parent-relative bounds,
-leaving unchanged boxes clean and marking changed ones paint/render dirty. `LayoutScheduler`
-(`ui/layout/layout_scheduler.hpp`) caches the last result and reuses it only while the
-layout-input signature (`ui/layout/layout_signature.hpp`, section 7.1) is unchanged, so clean
-frames and spurious layout dirt (paint-only style changes) reuse boxes while any real input change
-reflows. Independent
+[AGENTS.md Big Steps](../../AGENTS.md#big-steps-group-work-dont-micro-step)). The engine is the
+formatting-context layer of [ADR-143](../../decisions/ADR-143-layout-formatting-contexts.md): flex,
+block, grid, table, leaf and hidden contexts behind one dispatcher, with grid lanes still to come
+(slice 9). There is no third-party layout library in the build. The design rationale and the exact
+rules each context reproduces are in [`layout-contexts.md`](layout-contexts.md); this document is
+the map of the subsystem.
+
+The public seam is `include/tessera/ui/layout/layout_engine.hpp` +
+`src/ui/layout/layout_engine.cpp`. It maps a computed-style tree to a parallel `LayoutInput` tree and
+returns fractional absolute boxes in DFS order. Internally `ctx::ContextEngine`
+(`src/ui/layout/context/`) syncs that tree into a retained `ctx::LayoutTree`, runs the dispatcher
+from the root, and walks the laid-out nodes into a `LayoutResult`.
+
+Non-empty leaf `text` is measured through `ui/text/text_measure.hpp`, backed by a bounded
+`TextMeasureCache` (capacity configurable per engine); the default `StubTextMeasurer` is
+deterministic, and a host that paints real glyphs installs `FontTextMeasurer`
+(`ui/text/font_text_measurer.hpp`) instead so the box is sized from the same FreeType metrics and
+HarfBuzz advances the renderer draws with - mixing the stub layout with real glyphs makes an
+auto-width box disagree with its ink by a string-dependent amount (issue #314).
+
+`apply_layout` maps the absolute boxes back onto scene `Node`s as parent-relative bounds, leaving
+unchanged boxes clean and marking changed ones paint/render dirty. `LayoutScheduler`
+(`ui/layout/layout_scheduler.hpp`) caches the last result and reuses it only while the layout-input
+signature (`ui/layout/layout_signature.hpp`, section 8.1) is unchanged, so clean frames and spurious
+layout dirt (paint-only style changes) reuse boxes while any real input change reflows. Independent
 subtrees (overlays/popups) can be relaid out in isolation with `LayoutEngine::layout_subtree` +
 `LayoutScheduler::relayout_subtree`, which patches the cached boxes while preserving the subtree
-root's parent offset; structural removals inside the subtree still require `invalidate()` or a
-full update. Yoga has no general partial-layout API, so parent reflow still recomputes the tree.
-`add_scene_damage` consumes a `DirtyPass` result, filters `Paint`/`Render` nodes,
-snaps their world bounds with `pixel_snap`, and feeds the damage accumulator. `DamageTracker` retains
-the previous world bounds per node (bounded LRU), damages both old and new rects when a node moves,
-and prunes ids no longer present in the scene.
-[ADR-005](../../decisions/ADR-005-yoga-layout-adapter.md) (Yoga layout adapter) requires the adapter
-and the documented rounding rule below. The deterministic corpus, snapshots and work baselines that pin this engine's output for the
-formatting-context rewrite ([ADR-143](../../decisions/ADR-143-layout-formatting-contexts.md)) are in
-[`layout-parity-corpus.md`](layout-parity-corpus.md). Terms (`ComputedStyle`, Yoga, golden, scene graph) are in
-[`glossary.md`](../reference/glossary.md). Style inputs come from the stylesheet engine
+root's parent offset; structural removals inside the subtree still require `invalidate()` or a full
+update. A subtree run uses a fresh engine, so it does not disturb the retained tree's shape.
+
+`add_scene_damage` consumes a `DirtyPass` result, filters `Paint`/`Render` nodes, snaps their world
+bounds with `pixel_snap`, and feeds the damage accumulator. `DamageTracker` retains the previous
+world bounds per node (bounded LRU), damages both old and new rects when a node moves, and prunes
+ids no longer present in the scene.
+
+The deterministic corpus, snapshots and work baselines that pin this engine's output are in
+[`layout-parity-corpus.md`](layout-parity-corpus.md). Terms (`ComputedStyle`, golden, scene graph)
+are in [`glossary.md`](../reference/glossary.md). Style inputs come from the stylesheet engine
 ([`stylesheet-v1.md`](../specs/stylesheet-v1.md)).
 
 ## 1. Goals
 
-- CSS-like Flexbox through **Yoga**; no hand-written Flexbox.
-- A small CSS Grid subset implemented by a C++ `GridEngine` in `src/ui/layout/` behind the layout
-  seam (issue #249): no new dependency, and UI code never includes the engine. The normative value
-  list is [`grid-v1.md`](../specs/grid-v1.md).
-- Intrinsic text measurement via a callback into the text stack.
+- CSS Flexbox implemented natively; no hand-written layout path is hidden behind a dependency.
+- A small CSS Grid subset implemented as a formatting context (issue #249). The normative value list
+  is [`grid-v1.md`](../specs/grid-v1.md).
+- HTML tables as a context, with the rules of [`table-layout.md`](table-layout.md).
+- Intrinsic text measurement through the text stack.
 - Fractional layout internally; deterministic integer-pixel paint alignment.
 - Incremental layout from dirty flags; no full-tree relayout for local changes.
 
-Non-goals in V1 (first release; scope rule in [AGENTS.md Non-negotiables](../../AGENTS.md#non-negotiables) item 8): subgrid, masonry, dense auto-placement, full CSS tables, browser quirks.
+Non-goals in V1 (first release; scope rule in
+[AGENTS.md Non-negotiables](../../AGENTS.md#non-negotiables) item 8): subgrid, masonry, dense
+auto-placement, full CSS tables, browser quirks. Grid lanes is a V1 follow-up (ADR-143 section 7).
 
 ## 2. Pipeline
 
 ```text
 ComputedStyle (layout longhands)
-  -> LayoutNode tree (mirrors scene nodes)
-  -> Yoga node mapping
-  -> measure callbacks for text/images
-  -> calculateLayout(available width/height, direction)
+  -> ResolvedStyle per node (style_resolve.cpp)
+  -> LayoutInput tree (public, scene-shaped)
+  -> ContextEngine::sync  -> ctx::LayoutTree / LayoutNode
+  -> compute_child_layout(root, ContextInput)     the dispatcher
+       -> one context per node: flex, block, grid, table, leaf, hidden
+       -> per-node NodeLayoutCache answers repeated (node, input) pairs
+       -> absolute children resolved once, after the context returns
+  -> box walk (pre-order, table rows before cells)
   -> LayoutResult (x, y, width, height) per node
   -> paint-time pixel snap
   -> scene bounds updated -> paint dirty
 ```
 
-The scene graph owns node identity; the layout tree is a parallel structure with the same
-shape. It is rebuilt/updated on structural changes and reused otherwise.
+The scene graph owns node identity; the layout tree is a parallel structure keyed by the same ids.
+It is retained across frames and updated on structural changes, so a clean subtree is not rebuilt.
 
-## 3. Style mapping
+## 3. Formatting contexts
 
-### Flexbox
+Everything below `LayoutEngine` is internal to `src/ui/layout/context/` (ADR-143 section 3). A context
+answers one question: given a node, its style and a `ContextInput` (known dimensions, available space
+and a run mode), return a `ContextOutput` (border-box size, content size and optional first
+baseline). A context lays out only its in-flow children, and only through the dispatcher.
 
-| CSS | Yoga |
+| Context | What it owns |
 |---|---|
-| `display: flex` | `YGNodeStyleSetDisplay(YGDisplayFlex)` |
-| `flex-direction` | `YGFlexDirection*` |
-| `flex-wrap` | `YGWrap*` |
-| `justify-content` | `YGJustify*` |
-| `align-items` / `align-self` / `align-content` | `YGAlign*` |
-| `flex-grow` / `flex-shrink` / `flex-basis` | `YGFlexGrow`/`Shrink`/`Basis` |
-| `gap`, `row-gap`, `column-gap` | `YGNodeStyleSetGap` |
-| `padding`, `margin`, `border` | Yoga edge setters |
-| `width`/`height`/`min`/`max` | Yoga dimension setters |
-| `position: relative/absolute` | `YGPositionTypeRelative/Absolute` |
-| `inset` | Yoga position edges |
-| `aspect-ratio` | `YGNodeStyleSetAspectRatio` |
-| `overflow` | `YGOverflow*` |
+| `FlexContext` | direction, wrap, grow/shrink/basis, justify, align, gap, `order`, min/max, aspect ratio, baseline alignment, auto margins, `display: contents` children |
+| `BlockContext` | `display: block`: a child fills its container unless sized, no margin collapsing, no floats; shares the flex core where behavior matches |
+| `GridContext` | track parsing and sizing, placement, spans, named lines/areas, auto-flow and gap; item sizes through the dispatcher |
+| `TableContext` | captions, anonymous boxes, row groups, `colspan`/`rowspan`, collapsed borders; cells sized through the dispatcher |
+| `LeafContext` | text, images and measured elements: text measurement, first baseline and the text-fit fact |
+| `HiddenContext` | `display: none`: a zero box at the parent origin, descendants zero |
 
-Percentages are passed symbolically to Yoga; `auto` maps to `YGValueAuto`. `box-sizing` is
-normalized before mapping: the default value is `content-box` (the CSS default, set in
-[`stylesheet-v1.md`](../specs/stylesheet-v1.md) section 11); `content-box` and `border-box` are
-both supported. Yoga sees consistent dimensions in either mode.
+`compute_child_layout` (`context/dispatcher.cpp`) is the only way any node is laid out. It returns
+the hidden result for `display: none`, looks the `(node, input)` pair up in the node's
+`NodeLayoutCache`, selects the context from the node's `ContextKind` (decided when the style is
+resolved), stores the result, and - in `PerformLayout` mode only - resolves absolutely positioned
+children.
 
-### Grid subset (V1)
+### 3.1 The per-node cache
 
-The supported values are the compatibility matrix in [`stylesheet-v1.md`](../specs/stylesheet-v1.md)
-section 11 and, normatively, [`grid-v1.md`](../specs/grid-v1.md). In short: fixed/percentage/`fr`/
-`auto`/`min-content`/`max-content` tracks, `minmax()`, `fit-content()`, `repeat(<integer>, ...)`,
+`NodeLayoutCache` holds one `PerformLayout` result and a small set of `ComputeSize` results keyed on
+`(known.w, known.h, avail.w kind+value, avail.h kind+value)`. A full layout also answers a measure
+query with the same key; a measure never answers a full-layout query. A known dimension makes that
+axis's available space irrelevant and is normalized out of the key. Sixteen measure slots match the
+budget the old engine kept; the overflow block is allocated lazily, so an ordinary leaf or container
+never pays for it. The cache is invalidated by the same events that mark layout dirty (section 8).
+
+### 3.2 Absolute positioning
+
+`position: absolute` and `fixed` children are out of flow for every context. After the context
+returns, the dispatcher resolves each one against its containing block, the padding box of the
+nearest positioned ancestor (the root's is the viewport), by calling `compute_child_layout` with the
+inset-derived known dimensions. This replaces the old grid rule that placed absolute children as
+items (ADR-143 delta D2, recorded on the corpus).
+
+### 3.3 Grid
+
+The supported values are the compatibility matrix in
+[`stylesheet-v1.md`](../specs/stylesheet-v1.md) section 11 and, normatively,
+[`grid-v1.md`](../specs/grid-v1.md). In short: fixed/percentage/`fr`/`auto`/`min-content`/
+`max-content` tracks, `minmax()`, `fit-content()`, `repeat(<integer>, ...)`,
 `grid-auto-columns`/`grid-auto-rows`, named lines, `grid-template-areas`/`grid-area`, item lines and
 `span`, `gap`, `justify-items`/`justify-self`, `align-items`/`align-self`,
 `justify-content`/`align-content`, and `grid-auto-flow: row | column [dense]`.
 
-Why a hand-written engine rather than a vendored one: Yoga has no grid, and adding taffy would have
-added a dependency (contradicting [AGENTS.md Non-negotiables](../../AGENTS.md#non-negotiables)) for a
-subset that is a few hundred lines of track sizing and placement. `GridEngine`
-(`src/ui/layout/grid_engine.hpp`, split across `grid_layout.cpp`, `grid_placement.cpp` and
-`grid_tracks.cpp`) is internal to `src/ui/layout/`; `LayoutEngine` is its only caller.
-
-How it plugs into Yoga:
-
-1. A `display: grid` container becomes a **Yoga leaf** with a measure callback. The callback runs the
-   grid engine and reports the content size, so a grid inside a flex container is measured and sized
-   like any other flex item, and an auto-height grid gets its height from its rows.
-2. After Yoga resolves the container's content box, the grid engine runs once more with that exact
-   box and positions the items.
-3. Each item subtree is laid out as an **independent Yoga root** at its grid-area size, with the item
-   root's margins zeroed (the engine accounts for them). Flex-inside-grid, text measurement, the
-   text measure cache and grid-inside-grid therefore all work through the ordinary layout path.
+A grid item is dispatched twice: once with the min-content/max-content available space to size a
+content track, and once with the resolved area to place it. Both calls go through the cache, so the
+measure a placement pass needs is the measure the sizing pass already ran. Nesting therefore works
+without an independent root per item: a grid inside a grid is a normal child.
 
 Consequences worth knowing:
 
 - The container's `order` does not apply to grid items; `order` only sorts them for auto-placement,
   as in CSS.
-- A content-sized track does not shrink below its item's unwrapped size (there is no separate
-  min-content pass for containers, only for text leaves). Prefer `fr` tracks for wrappable text.
-- An inner grid's contribution to an outer content-sized track is measured from its own content
-  size, so give the inner grid an explicit size (or keep the outer tracks fixed/`fr`) when it must
-  not be measured.
-- Item boxes come from their own Yoga root, so they are rounded to the pixel grid independently of
-  the track offsets. Choose track sizes that divide evenly when an exact fractional box matters.
+- Content-sized tracks do not shrink below the item's min-content size. Prefer `fr` tracks for
+  wrappable text.
+- An inner grid's contribution to an outer content-sized track is its own content size; give the
+  inner grid an explicit size (or keep the outer tracks fixed/`fr`) when it must not be measured.
 
-Not supported: subgrid, masonry, dense auto-placement, named lines/areas, `grid-auto-columns`/
-`grid-auto-rows`, the `grid`/`grid-template`/`grid-area` shorthands, `fit-content()`, and `baseline`
-alignment (accepted and treated as `start`).
+Not supported: subgrid, masonry, dense auto-placement for named areas, the `grid`/`grid-template`/
+`grid-area` shorthands beyond the documented subset, and `baseline` alignment (accepted and treated
+as `start`).
 
-### Positioning
+### 3.4 Tables
 
-- `static`/`relative`: normal flow + offset.
-- `absolute`: out of flow, positioned against the nearest positioned ancestor.
+`TableContext` keeps the model and rules of [`table-layout.md`](table-layout.md): caption boxes
+outside the table box, anonymous groups for loose rows, `colspan`/`rowspan`, and collapsed borders.
+The box walk emits rows before cells, which the committed corpus records.
+
+### 3.5 Positioning
+
+- `static`/`relative`: normal flow + offset, handled by the context.
+- `absolute`: out of flow, resolved once by the dispatcher (section 3.2).
 - `fixed`: viewport-relative (the window/scroll-container policy is not specified in this doc).
-- `sticky`: implemented in the scroll/layout pass, not Yoga; scroll-container semantics are in
+- `sticky`: implemented in the scroll/layout pass; scroll-container semantics are in
   [`scroll-and-gestures-v1.md`](../specs/scroll-and-gestures-v1.md).
 
-## 4. Measurement
+## 4. Style resolution
+
+`style_resolve.cpp` maps a `ComputedStyle` to one `ResolvedStyle` per node, including the
+`display`/context-kind decision and the `display: contents` forwarding rules (ADR-136: flex factors
+and margins declared on a host travel to the first real box below it). It reproduces the old
+engine's arithmetic so the corpus stays byte-equal:
+
+- Percentages are resolved against the containing block; a cyclic percentage behaves as `auto`.
+- `box-sizing` is normalized before resolution: the default is `content-box` (the CSS default, set in
+  [`stylesheet-v1.md`](../specs/stylesheet-v1.md) section 11); `content-box` and `border-box` are both
+  supported.
+- Undefined lengths are represented as NaN; min/max skip an undefined side, and a defined max equal
+  to min wins.
+- Defaults are the old engine's: no shrinking unless the cascade says otherwise, `flex-basis: auto`,
+  and a root page that resolves like the document element.
+
+## 5. Measurement
 
 ```cpp
 struct MeasureConstraints {
@@ -158,16 +196,16 @@ Rules:
 
 - The text stack owns shaping/line breaking; layout never rasterizes glyphs.
 - Measurement is cached by `(text, style, constraints)`; invalidated by text/font/style change.
+- A looser or equal earlier measurement answers a tighter one, as the old engine's measure cache did;
+  the leaf context keeps that rule deliberately (the corpus pins the boxes it produces).
 - Images use intrinsic size/aspect ratio; missing assets use a deterministic placeholder.
-- Yoga baseline alignment uses the text baseline, not the box bottom.
+- Baseline alignment uses the text baseline, not the box bottom.
 
-### 4.1 The measure/paint contract
+### 5.1 The measure/paint contract
 
 Layout and paint must measure with one font source. For a content-sized text leaf with a border and
-horizontal padding, layout keeps the fractional measured size (Yoga runs with its pixel rounding
-off, `YGConfigSetPointScaleFactor(0)`; with it on, Yoga floored a measured node's left edge and
-ceiled its right one, which moved a centred glyph by most of a pixel) and paint snaps the edges
-(section 5), so the invariant is
+horizontal padding, layout keeps the fractional measured size and paint snaps the edges
+(section 6), so the invariant is
 
 ```text
 box width  == measured advance + 2 * border + 2 * padding     (before the paint snap)
@@ -181,7 +219,7 @@ glyphs installs `FontTextMeasurer` (`ui/text/font_text_measurer.hpp`) instead. B
 issue #314: the box was 1px short for one label and 2px wide for another because the stub and the
 glyph renderer disagreed per string. Pinned by `tests/unit/text_measure_paint_tests.cpp`.
 
-## 5. Pixel alignment
+## 6. Pixel alignment
 
 Layout keeps fractional geometry. At paint time, snap **edges**, not sizes, to avoid gaps. The
 contract is implemented by `include/tessera/ui/layout/pixel_snap.hpp` (`round_half_up`,
@@ -198,22 +236,23 @@ paint_height = bottom - top
 ```
 
 `round_half_up(v) = floor(v + 0.5)` for non-negative coordinates; negative coordinates use
-`ceil(v - 0.5)` to keep symmetry. Golden mode (deterministic reference-image tests, [`golden-tests-v1.md`](../specs/golden-tests-v1.md)) uses `scale = 1.0` and the same rule.
+`ceil(v - 0.5)` to keep symmetry. Golden mode (deterministic reference-image tests,
+[`golden-tests-v1.md`](../specs/golden-tests-v1.md)) uses `scale = 1.0` and the same rule.
 
 The rounding rule is a compatibility contract: changing it requires a golden update and a
 documented note.
 
-## 6. Direction and writing mode
+## 7. Direction and writing mode
 
-- `direction: ltr/rtl` is passed to Yoga (`YGDirectionLTR/RTL`).
-- RTL flips start/end edges, not explicit left/right. The logical inline-axis longhands
-  (`margin-inline-*`, `padding-inline-*`, `inset-inline-*`, `border-inline-*`) are set on Yoga's
-  Start/End edges and resolved by Yoga against each node's own direction
+- `direction: ltr/rtl` selects the resolved direction; RTL flips start/end edges, not explicit
+  left/right.
+- The logical inline-axis longhands (`margin-inline-*`, `padding-inline-*`, `inset-inline-*`,
+  `border-inline-*`) resolve against each node's own direction
   ([`stylesheet-v1.md`](../specs/stylesheet-v1.md) section 11.1).
 - Text bidi/shaping is the text stack's job; layout receives measured runs.
 - Vertical writing modes are parsed but layout is LTR/RTL-first in V1.
 
-## 7. Dirty and incremental layout
+## 8. Dirty and incremental layout
 
 - Structural change (child add/remove/reorder) -> mark parent layout dirty.
 - Layout-affecting style change (size, flex, padding, margin, position, gap, font, text) ->
@@ -224,16 +263,19 @@ documented note.
 - Subtree-affecting changes (`display:none`, visibility, transform/clip) follow
   [`dirty-rendering.md`](dirty-rendering.md).
 
-Yoga nodes are reused; avoid rebuilding the Yoga tree every frame. Rebuild only on structural
-changes, and measure only dirty subtrees (a subtree whose text/font/style did not change keeps its cached measurement).
+The layout tree is retained; nodes are not rebuilt every frame. Invalidating a node clears its cache
+and marks an ancestor `child-dirty` until it reaches one already marked. Ancestors are not cleared,
+because an ancestor re-runs only when the size a dirty child reports to it changes (the size-stable
+keep, [`layout-contexts.md`](layout-contexts.md) sections 2.2 and 4.2). A clean subtree can be skipped
+by its recorded box count.
 
-### 7.1 Layout-input signature
+### 8.1 Layout-input signature
 
 `layout_signature(root, viewport)` (`ui/layout/layout_signature.hpp`) folds the complete layout
 input into one deterministic FNV-1a 64-bit value in a single allocation-free pass over the
 `LayoutInput` tree. `LayoutScheduler::update` computes it every call and reuses the cached
 `LayoutResult` when it matches the value stored with that result, then counts a `cache_hits()`
-entry and does not call Yoga. A mismatch reflows, stores the new signature and counts
+entry and does not run the engine. A mismatch reflows, stores the new signature and counts
 `layout_runs()`. `needs_layout` is only a hint: a caller may report layout dirt conservatively, but
 a reported dirt whose inputs are unchanged is spurious and is safe to drop.
 
@@ -241,13 +283,12 @@ Included in the signature:
 
 - **Tree shape**: node id, child count and child order, recursively. Node ids are included because
   a box belongs to an id, so a re-keyed identical geometry is still a different result.
-- **Layout longhands**, exactly the computed properties `apply_style`
-  (`src/ui/layout/layout_style.cpp`) reads: `display`, `flex-direction`, `flex-wrap`,
-  `justify-content`, `align-items`, `align-content`, `align-self`, `position`, `overflow-x`/`-y`,
-  `direction`, `box-sizing`, `width`/`height`/`min-*`/`max-*`, `flex-basis`/`-grow`/`-shrink`,
-  `aspect-ratio`, `margin-*`, `padding-*`, `border-*-width`/`border-*-style`, `top`/`right`/
-  `bottom`/`left`, `row-gap`/`column-gap`, and `field-sizing` (it decides whether an empty leaf is
-  a measured node).
+- **Layout longhands**, exactly the computed properties style resolution reads: `display`,
+  `flex-direction`, `flex-wrap`, `justify-content`, `align-items`, `align-content`, `align-self`,
+  `position`, `overflow-x`/`-y`, `direction`, `box-sizing`, `width`/`height`/`min-*`/`max-*`,
+  `flex-basis`/`-grow`/`-shrink`, `aspect-ratio`, `margin-*`, `padding-*`,
+  `border-*-width`/`border-*-style`, `top`/`right`/`bottom`/`left`, `row-gap`/`column-gap`, and
+  `field-sizing` (it decides whether an empty leaf is a measured node).
 - **Text measurement longhands**, exactly what `text_style_from` reads: `font-size`,
   `line-height`, `letter-spacing`, `font-weight`, `font-style`, `white-space`.
 - **Measured text**: the node's `text` bytes. A text change can change a measured leaf even when
@@ -261,10 +302,10 @@ backgrounds, borders' `*-color`/`border-radius`, `box-shadow`, `opacity`, `visib
 `font-family` (the measure seam receives `text::TextStyle`, which carries no family), and any
 custom property. `ComputedStyle` is a sorted map, so declaration insertion order does not affect
 the signature, and only present layout properties are folded in: removing a property whose value
-equalled Yoga's default still triggers a (safe, redundant) reflow.
+equalled the engine default still triggers a (safe, redundant) reflow.
 
 Guarantee: two inputs with the same signature produce the same boxes, because the signature covers
-everything `apply_style` and the measure callback consume, and both are pure functions of those
+everything style resolution and the measure callback consume, and both are pure functions of those
 inputs. A hit is therefore equivalent to a reflow for the same signature; the only gap is the
 64-bit hash collision probability. The equivalence test
 (`tests/unit/layout_signature_tests.cpp`) asserts the guarded boxes field-for-field against a fresh
@@ -292,34 +333,42 @@ siblings are left untouched, which is an approximation of a full reflow. The nex
 therefore reflows, bounding the patch to the case it was designed for (an independent
 overlay/popup) instead of letting a later hit stand for the approximation.
 
-## 8. Performance
+## 9. Performance
 
-- Target: 10k nodes with a shallow tree in a single-digit millisecond budget on desktop (reference hardware is not specified).
-- Avoid allocations in steady state; use node arenas/pools.
-- Cache measurements and computed layout styles.
+- Target: 10k nodes with a shallow tree in a single-digit millisecond budget on desktop (reference
+  hardware is not specified).
+- Avoid allocations in steady state; the store is a pooled `LayoutNode` arena and the per-pass
+  scratch is reused.
+- One per-node cache answers both measure and layout queries; sixteen measure slots keep a wide
+  container from re-measuring every row (ADR-143 section 13.1).
 - No string comparisons in the hot path; use property ids/enums.
-- Profile layout separately from style/paint; record metrics in the diagnostics overlay ([`diagnostics.md`](diagnostics.md)).
+- Profile layout separately from style/paint; record the per-context counters
+  (`LayoutComputed`, `LayoutMeasured`, `LayoutCacheHit`, `LayoutDispatched`) in the diagnostics
+  overlay ([`diagnostics.md`](diagnostics.md)).
 
-## 9. Tests
+## 10. Tests
 
 - Box corpus: width/height/min/max, padding/margin/border, percentages, aspect ratio.
 - Flex corpus: direction, wrap, grow/shrink/basis, justify/align, gap, absolute children.
 - Grid corpus: fixed/repeat/`fr`/`auto` tracks, span, gap, alignment, RTL, auto-flow, nesting with
   flex ([`grid-v1.md`](../specs/grid-v1.md); `grid_layout`).
+- Table corpus: captions, spans, loose rows, collapsed borders (`table_layout` and siblings).
 - Text measure: intrinsic size, wrapping, baseline, ellipsis.
 - RTL: start/end mapping, mirrored layout.
 - Rounding: edges at 1.0/1.25/1.5/2.0 scale; no gaps/overlaps.
 - Incremental: dirty-only layout equals full relayout for the same inputs.
+- Parity: the committed corpus in `tests/golden/layout/` through `layout_parity` and
+  `layout_context_*_parity` (`--skip absolute_child_D2`, the intended grid delta).
 - Golden: fixed viewport/DPI/fonts; byte-identical layout dumps.
 
-## 10. Open questions
+## 11. Open questions
 
-- ~~Grid engine: build a subset on Yoga vs vendor taffy behind a C ABI.~~ Resolved for V1: a
-  hand-written `GridEngine` behind the layout seam, no new dependency
-  ([`grid-v1.md`](../specs/grid-v1.md)). Revisit only if grid needs subgrid or masonry.
-- Browser-divergence policy for `box-sizing` (the default is `content-box`; any difference from browsers is not yet listed).
-- Sticky positioning and scroll-container semantics (see [`scroll-and-gestures-v1.md`](../specs/scroll-and-gestures-v1.md)).
-- Container queries and their interaction with layout invalidation (see [`responsive.md`](responsive.md)).
-  Proposed answer, with component size observation and a layout read model:
-  [`layout-observation.md`](layout-observation.md) (ADR-041, Proposed).
+- Grid lanes: the fourth context, spelled `display: grid-lanes`; design in ADR-143 section 7.
+- Browser-divergence policy for `box-sizing` (the default is `content-box`; any difference from
+  browsers is not yet listed).
+- Sticky positioning and scroll-container semantics (see
+  [`scroll-and-gestures-v1.md`](../specs/scroll-and-gestures-v1.md)).
+- Container queries and their interaction with layout invalidation (see
+  [`responsive.md`](responsive.md)). Proposed answer, with component size observation and a layout
+  read model: [`layout-observation.md`](layout-observation.md) (ADR-041, Proposed).
 - Baseline alignment for mixed fonts/emoji.

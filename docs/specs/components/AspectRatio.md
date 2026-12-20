@@ -26,7 +26,7 @@ verified_by: [library_label_aspect]
 ## 2. Intent and ownership
 
 An AspectRatio reserves space in a fixed proportion: a 16:9 video poster, a 1:1 avatar tile, a 4:3
-photo. It uses the engine's `aspect-ratio` style (Yoga maps it, `docs/design/layout.md`) so the
+photo. It uses the engine's `aspect-ratio` style (layout maps it, `docs/design/layout.md`) so the
 proportion is a layout constraint, not a measured width.
 
 - **Owns:** the ratio, the box, and the content column that holds the callers' children.

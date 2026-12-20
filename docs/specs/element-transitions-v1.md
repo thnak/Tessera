@@ -134,7 +134,7 @@ pins removal and keyed-reorder FLIPs, size grow/collapse reflow and low power at
 Other choices: the move lasts 200 ms (no motion-token table yet), a node with its own `transform`
 lands at once, and the property is read from stylesheet rules only. No OS power-state producer sets
 the low-power signal yet (a driver or test calls the setter); the size relayout is not scoped to the
-parent subtree (ADR-143 will replace Yoga).
+parent subtree (ADR-143 replaced the old engine).
 
 ### 3.3 Styling states
 

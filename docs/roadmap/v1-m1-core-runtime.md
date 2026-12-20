@@ -7,7 +7,7 @@ Acceptance: the static dashboard idles with zero presents; goldens green in CI o
 
 - [x] **B1:** RHI, null + Vulkan backends, batched 2D, scene graph/events —
       [`docs/images/batched2d.png`](../../docs/images/batched2d.png).
-- [x] **B2:** Yoga Flexbox adapter — `src/ui/layout/layout_engine.cpp`, `third_party/yoga`.
+- [x] **B2:** the layout engine (ADR-143 formatting contexts) — `src/ui/layout/context/`, `src/ui/layout/layout_engine.cpp`.
 - [x] **B2:** Input: normalized events, focus, pointer capture, pseudo-states —
       `src/ui/scene/input_dispatch.cpp`, `tests/unit/input_hover_tests.cpp`.
 - [x] **B2:** Fixed-step loop: accumulator, HAL clock, pacing, deterministic driver —
@@ -164,7 +164,7 @@ Acceptance: the static dashboard idles with zero presents; goldens green in CI o
       measured table and the paint trigger in `docs/design/performance.md` §9.1.
 - [x] #230: Logical properties (`*-inline-*`, `text-align: start/end`) and the direction contract —
       `src/ui/style/properties/logical_properties.cpp` (registry + shorthands + diagnostics),
-      `src/ui/layout/layout_style.cpp` (Yoga Start/End edges), `layout_signature.cpp`,
+      `src/ui/layout/layout_style.cpp` (Start/End edges), `layout_signature.cpp`,
       `src/ui/paint/paint_{properties,text,pass}.cpp` (mirrored borders and `text-align`),
       `docs/specs/stylesheet-v1.md` §11.1, `docs/specs/i18n-v1.md` §4/§7/§8.1, tests
       `logical_properties`, `logical_layout` (same stylesheet mirrors in LTR/RTL).
@@ -186,7 +186,7 @@ Acceptance: the static dashboard idles with zero presents; goldens green in CI o
       `src/ui/scene/{scroll,scroll_animation}.cpp` (chain/smooth/gutter), `style::sync_scroll_style`,
       `src/ui/layout/{layout_style,layout_signature}.cpp` (gutter inset + dirty rule),
       `docs/specs/{stylesheet-v1,scroll-and-gestures-v1,animation-v1}.md`, test `scroll_properties`.
-- [x] #249: CSS Grid subset with a C++ `GridEngine`; Yoga has no grid, taffy only through an ADR (#214) —
+- [x] #249: native CSS Grid subset (now a formatting context); taffy stays a candidate only through an ADR (#214) —
       `src/ui/layout/{grid_engine.hpp,grid_layout.cpp,grid_placement.cpp,grid_tracks.cpp}` (engine internal
       to the layout package), `src/ui/style/grid_values.{hpp,cpp}` (one grammar for the validator,
       `@supports` and the engine), registry + `layout_signature` + scheduler dirty, `docs/specs/grid-v1.md`,

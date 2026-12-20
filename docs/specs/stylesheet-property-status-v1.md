@@ -34,7 +34,7 @@ property that is *documented* as applied and is not, which is what the cross-che
 
 | Property | Status | Consumer / evidence |
 |---|---|---|
-| `display` | applied | `layout_style.cpp` maps `none`/`contents`/`flex`/`block`/`list-item` onto Yoga (list-item is the block flow and paint generates its marker, [`counters.md`](../design/counters.md)); `layout` |
+| `display` | applied | `layout_style.cpp` maps `none`/`contents`/`flex`/`block`/`list-item` onto layout (list-item is the block flow and paint generates its marker, [`counters.md`](../design/counters.md)); `layout` |
 | `position` | applied | `layout_style.cpp` `apply_position`; `layout` |
 | `box-sizing` | applied | `layout_style.cpp` `YGNodeStyleSetBoxSizing`; `layout` |
 | `width` | applied | `layout_style.cpp` `apply_dimension`; `layout` |
@@ -99,10 +99,10 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `table-layout` | applied | `fixed` sizes columns from `col` and the first row when the table width is definite (`table_columns.cpp` `size_columns_fixed`); `auto` is content-driven; `table_layout` |
 | `row-gap` | applied | `layout_style.cpp` (flex) and `grid_tracks.cpp` `resolve_gap` (grid); `layout`, `grid_layout` |
 | `column-gap` | applied | `layout_style.cpp` (flex) and `grid_tracks.cpp` `resolve_gap` (grid); `layout`, `grid_layout` |
-| `order` | applied | `layout_engine.cpp` `child_layout_order` inserts Yoga children in ascending `order` (stable, so ties keep source order) and the box walk uses the same permutation; `property_effects` |
+| `order` | applied | `layout_engine.cpp` `child_layout_order` orders the layout children in ascending `order` (stable, so ties keep source order) and the box walk uses the same permutation; `property_effects` |
 | `field-sizing` | applied | `layout_engine.cpp` makes a `content` field a measured leaf; `layout` |
-| `overflow-x` | applied | `layout_style.cpp` (Yoga overflow) and `paint_pass.cpp` (child clip); `paint_clip` |
-| `overflow-y` | applied | `layout_style.cpp` (Yoga overflow) and `paint_pass.cpp` (child clip); `paint_clip` |
+| `overflow-x` | applied | `layout_style.cpp` (layout overflow) and `paint_pass.cpp` (child clip); `paint_clip` |
+| `overflow-y` | applied | `layout_style.cpp` (layout overflow) and `paint_pass.cpp` (child clip); `paint_clip` |
 | `scrollbar-gutter` | applied | `layout_style.cpp` `apply_scrollbar_gutter`; `scroll_properties` |
 | `scroll-snap-type` | applied | `none` or one of x, y, block, inline or both with mandatory or proximity (`proximity` when omitted, as in CSS), validated by `scroll_snap_values.cpp` and `@supports`. `scroll_snap_style.cpp` records the container in the scroll controller's snap table (`scene/scroll_snap.cpp`, a thread-local side table, so a plain node pays no byte); a drag released slowly (`InputPump::release_pan`) and a fling that comes to rest (`advance_scroll_motion`) start the eased move to the nearest snap position of the container's snap areas, and reduced motion jumps. `mandatory` always snaps; `proximity` only within a quarter of the scrollport. A wheel notch and a keyboard arrow/page step record their direction and settle on the next snap position in that direction (not the nearest behind it) when the move ends; a position already rested on is left unless the gesture overshot it by half the gap to the following one; `scroll_snap_input` |
 | `scroll-snap-align` | applied | one or two of `none`, `start`, `end` or `center` (the first is the block axis, the second the inline axis, one value is both): the edge of the snap area that lines up with the matching edge of the snapport (the scrollport inset by `scroll-padding`); the area is the node's border box outset by `scroll-margin`, and descendants of a nested scroll container belong to that container, not this one; `scroll_snap` |
@@ -115,7 +115,7 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `scroll-padding-right` | applied | `auto` (zero) or a non-negative length or percentage; the `scroll-padding` shorthand expands to the four sides. Insets the snapport on that side of the snap container (px and the absolute units, `em`/`rem`, a percentage of the scrollport extent). `scroll_into_view` also shrinks its effective window by it (a percentage there resolves against the scroller's scrollport); `scroll_snap_input` |
 | `scroll-padding-bottom` | applied | `auto` (zero) or a non-negative length or percentage; the `scroll-padding` shorthand expands to the four sides. Insets the snapport on that side of the snap container (px and the absolute units, `em`/`rem`, a percentage of the scrollport extent). `scroll_into_view` also shrinks its effective window by it (a percentage there resolves against the scroller's scrollport); `scroll_snap_input` |
 | `scroll-padding-left` | applied | `auto` (zero) or a non-negative length or percentage; the `scroll-padding` shorthand expands to the four sides. Insets the snapport on that side of the snap container (px and the absolute units, `em`/`rem`, a percentage of the scrollport extent). `scroll_into_view` also shrinks its effective window by it (a percentage there resolves against the scroller's scrollport); `scroll_snap_input` |
-| `direction` | applied | `layout_style.cpp` (Yoga direction) and `paint_properties.cpp` (logical edges); `logical_layout` |
+| `direction` | applied | `layout_style.cpp` (layout direction) and `paint_properties.cpp` (logical edges); `logical_layout` |
 | `margin-inline-start` | applied | `layout_style.cpp` Start/End edges; `logical_layout` |
 | `margin-inline-end` | applied | `layout_style.cpp` Start/End edges; `logical_layout` |
 | `padding-inline-start` | applied | `layout_style.cpp` Start/End edges; `logical_layout` |
@@ -266,7 +266,7 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `container-name` | applied | `scene_style.cpp` matches a named `@container` prelude; also written by the `container` shorthand; `property_effects`, `container_shorthand` |
 | `content-visibility` | applied | `dormancy.cpp` parks the children of a `hidden` node, and of an `auto` node outside its scrollport (ADR-087) |
 | `contain-intrinsic-size` | applied | `dormancy.cpp` `shape_style` gives a parked node that was never measured its last length as a border-box `height` |
-| `writing-mode` | parsed only | V1 is horizontal-only: Yoga has no writing-mode input, the text seam lays out left-to-right lines, and [`text.md`](../design/text.md) section 12 records vertical layout as out of scope. The property is inherited and `@supports`-visible so a stylesheet written for both modes parses. Becomes **applied** when vertical writing mode lands. |
+| `writing-mode` | parsed only | V1 is horizontal-only: layout has no writing-mode input, the text seam lays out left-to-right lines, and [`text.md`](../design/text.md) section 12 records vertical layout as out of scope. The property is inherited and `@supports`-visible so a stylesheet written for both modes parses. Becomes **applied** when vertical writing mode lands. |
 
 ## 8. Animation and transition
 
@@ -569,7 +569,7 @@ what the tests themselves are for, and the ones added for issue #213 (`order`, `
 `text-overflow`, `container-type`/`container-name`, `font-style`) go through the real path rather
 than asserting that a computed value exists.
 
-Not registered at all, by decision (issue #1311): `float` and `clear` (Yoga has no float layout, so
+Not registered at all, by decision (issue #1311): `float` and `clear` (layout has no float layout, so
 accepting them would promise a wrap the engine cannot do) and the multi-column family (`columns`,
 `column-count`, `column-width`, `column-rule`, `column-span`, which need a fragmentation engine).
 `@supports (float: left)` is therefore false, which is the truthful answer.

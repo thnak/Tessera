@@ -20,7 +20,7 @@ on the deterministic CPU canvas (`damage_equivalence_cpu_tests`; see §6.7). Ret
 remain design-only. Decision record:
 [ADR-018](../../decisions/ADR-018-dirty-rendering-and-frame-pacing.md) (dirty rendering and frame
 pacing). Companion to [`game-loop.md`](game-loop.md) (runtime loop and pacing) and
-[`renderer.md`](renderer.md). Terms such as golden, damage, batch key, Yoga and `ComputedStyle` are in
+[`renderer.md`](renderer.md). Terms such as golden, damage, batch key, layout and `ComputedStyle` are in
 [`glossary.md`](../reference/glossary.md); a golden is a deterministic reference image from the
 software path ([ADR-009](../../decisions/ADR-009-deterministic-headless-golden-tests.md)).
 
@@ -44,7 +44,7 @@ See [`virtualization-v1.md`](../specs/virtualization-v1.md) for the collection m
 | Domain | Set by | Consumed by | Cleared after |
 |---|---|---|---|
 | `StyleDirty` | class/id/attribute/pseudo-state/theme/inline-style change | style resolver | computed style updated |
-| `LayoutDirty` | layout-affecting style change, text/font change, child add/remove, resize | Yoga/layout pass | bounds updated |
+| `LayoutDirty` | layout-affecting style change, text/font change, child add/remove, resize | the old engine/layout pass | bounds updated |
 | `PaintDirty` | paint-affecting style change, transform/clip/visibility, layout move/resize, texture/atlas change | paint/draw-list builder | draw list updated |
 | `RenderDirty` | any paint change, target resize, damage, explicit request | renderer | frame presented |
 | `ResourceDirty` | texture/font/atlas/GPU buffer content change | resource uploader (CPU-to-GPU copy step) | upload recorded |
@@ -107,7 +107,7 @@ values and only raise the domains that actually changed.
 
 ### 4.2 Layout
 
-- Mark Yoga nodes dirty when layout-affecting properties change.
+- Mark old engine nodes dirty when layout-affecting properties change.
 - Run layout only for dirty roots/subtrees; compute new bounds.
 - Compare old/new world bounds:
   - moved/resized -> mark paint (+ descendants if clipping/overlap).

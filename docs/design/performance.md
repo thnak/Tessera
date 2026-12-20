@@ -6,7 +6,7 @@ Status: design for Big Step B2 (runtime slice) and B3 (window/swapchain path); b
 Normative decision:
 [ADR-019](../../decisions/ADR-019-power-aware-runtime.md) (power-aware runtime defaults). Config keys
 named here (`maxFps`, `powerPolicy`, `fullRedrawThreshold`, ...) are defined in
-[`runtime-config-v1.md`](../specs/runtime-config-v1.md). Terms (tick, damage, VRR, Yoga, dirty domain) are
+[`runtime-config-v1.md`](../specs/runtime-config-v1.md). Terms (tick, damage, VRR, layout, dirty domain) are
 in [`glossary.md`](../reference/glossary.md); tick = one fixed-step update ([`game-loop.md`](game-loop.md)).
 
 ## 1. Position: application framework, not a benchmark
@@ -55,7 +55,7 @@ GPU/CPU usage is the product of these choices, not a single switch:
 | Frames in flight | CPU/GPU overlap and latency | `gpuFramesInFlight`, `latencyFrames` |
 | Animations | Tick and repaint frequency | active-animation tracking, pause when hidden |
 | Visibility | Occluded/minimized work | `pauseWhenOccluded`, `backgroundMaxFps` |
-| Text/layout | Shaping and Yoga cost | cached shaped runs, dirty subtrees |
+| Text/layout | Shaping and the old engine cost | cached shaped runs, dirty subtrees |
 
 There is no portable, reliable "GPU utilization %" signal. Drivers/OS expose different,
 sometimes coarse, metrics. The runtime controls **frame time, work counters, and present
@@ -170,7 +170,7 @@ tracked on #697). The Vulkan device now times the three slow steps of every `cre
 behaviour and the policy of #697 cannot be validated on this vendor.
 
 A node carried 1984 bytes before the rarely used tables became lazily allocated, so a 10k-node
-screen of plain views drops from about 20 MB to about 3 MB of node storage (Yoga node and style
+screen of plain views drops from about 20 MB to about 3 MB of node storage (old engine node and style
 storage are extra). Clearing a table keeps its allocation, so toggling a value never reallocates.
 `diagnostics::sample_process_memory()` (`diagnostics/memory.hpp`) reads resident and peak bytes
 with no heap allocation (VmRSS/VmHWM on Linux and Android, the working set on Windows,

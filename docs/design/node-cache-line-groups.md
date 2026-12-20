@@ -48,13 +48,13 @@ Measured by `node_ledger_probe` (GCC 15, Release, x86-64). Every row is asserted
 | | `NodeScrollFx` | 64 | slot | scrollbar look and the state of a moving scroller |
 | `PaintData` | `PaintData` | 56 | in the metadata table | kind, wrap, align, max lines, text, two lazy pointers |
 | | `PaintDataTextBlock` | 64 | yes | text style override, inline spans (lazy) |
-| Retained layout | `RetainedNode` | 64 | pool slot | Yoga node, id, children, parent, box range, `aux` |
+| Retained layout | `RetainedNode` | 64 | pool slot | old engine node, id, children, parent, box range, `aux` |
 | | `RetainedWalk` | 64 | yes | per-pass marks and the style-derived facts |
-| | `RetainedBox` | 64 | yes | the box last read off Yoga, the text-fit fact |
+| | `RetainedBox` | 64 | yes | the box last read off the old engine, the text-fit fact |
 | | `RetainedText` | 64 | yes | text a measure callback reads, padding |
 | | `RetainedStyle` | 64 | yes | the resolved text style |
 | | `RetainedLists` | 64 | yes | reconcile scratch, grid subtree input |
-| Yoga node | `NodeHotGroup` | 64 | arena slot, group 0 (the node address) | owner and children, computed position, size and generation, dirty flags |
+| old engine node | `NodeHotGroup` | 64 | arena slot, group 0 (the node address) | owner and children, computed position, size and generation, dirty flags |
 | | `NodeFlexGroup` | 64 | arena, node + 1 stride | flex and size style, resolved size, flex basis scratch, cache stamp |
 | | `NodeEdgesGroup` | 64 | arena, + 2 strides | margin, padding, border style handles |
 | | `NodeRareGroup` | 64 | arena, + 3 strides | callbacks, the lazy measurement block, insets and gaps |
@@ -91,18 +91,18 @@ Each is an `over_line` row with its ceiling (lower it when a record shrinks; nev
 | `AriaTable`, `InlineStyleTable` | 520 each | nodes that set aria or an inline style | fixed arrays of entries: split by entry kind | lazy, private nested types |
 | a11y `Payload` | 544 | nodes with a name, value or description | positions (about 32), three 128-byte text buffers (two lines each), the child array | bounded text buffers are data, not records; they cannot be one line each |
 
-### 4.1 The Yoga node is no longer above a line (patch 16)
+### 4.1 The old engine node is no longer above a line (patch 16)
 
-Done: the node is split by role (sixteen types of at most 64 bytes, [yoga-node-roles.md](yoga-node-roles.md)) and placed in
+Done: the node is split by role (sixteen types of at most 64 bytes, `the old node-roles note` before slice 8 removed it) and placed in
 seven groups, 448 B per node against 416 (+7.7 percent, not the 512 of a naive eight-line split), with the hot group at
 the node address and the other six at a constant distance from it. Role table, group table, address math and
-measurements: [yoga-node-roles.md](yoga-node-roles.md).
+measurements: `the old node-roles note` (removed in slice 8).
 
 ## 5. Open decisions
 
-1. **Yoga node split**: decided and done in patch 16 (section 4.1).
+1. **old engine node split**: decided and done in patch 16 (section 4.1).
 2. **Retained groups as separate slabs.** Moving `RetainedWalk` into its own chunked array (a 32-bit index in the core
-   replacing the `aux` pointer) would make a walk over many nodes read dense lines. It costs a chunk lookup in every Yoga
+   replacing the `aux` pointer) would make a walk over many nodes read dense lines. It costs a chunk lookup in every the old engine
    callback (the callback gets only the core) and the groups would be freed separately; the current layout keeps both
    lines adjacent and adds nothing to a callback.
 3. **`PaintDataRareBlock`**: four lazy blocks need either a 16-byte growth of `PaintData` (56 to 72, over its pinned
@@ -132,5 +132,5 @@ brackets), resident set and heap in use at rest in MiB. "Before" is `origin/main
 
 
 Counters of the UI thread (`perf stat -t`: IPC, L1d, LLC, dTLB) were not taken: `perf` needs `sudo` on the shared box and
-the agent has none. The static layout is identical on both sides (`retained_slot` 384, `yoga_node` 416, `node` 64), so
+the agent has none. The static layout is identical on both sides (`retained_slot` 384, `old_engine_node` 416, `node` 64), so
 no counter would move; the owner's table for the first split that does change a size (decision 1) should carry them.

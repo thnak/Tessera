@@ -12,7 +12,7 @@ measurement before it justifies work.
 
 The framework has **already been through a major performance campaign**
 (ADR-070 arena decision, ADR-085/088 style values, ADR-087/125 parking,
-ADR-093 fusion deferral, ADR-096 Yoga fork, ADR-119 SIMD tiers, ADR-123 wide
+ADR-093 fusion deferral, ADR-096 the old engine fork, ADR-119 SIMD tiers, ADR-123 wide
 parents) and the discipline is enforced by gates: 64-byte cache-line records
 under compile-time asserts, a runtime `node_ledger_probe` with ratcheting
 ceilings, per-frame allocation budgets, and a memory budget with 0% tolerance
@@ -52,7 +52,7 @@ Explicit non-goals, each rejected on recorded measurement:
 There is no runtime Fusion Node. Codegen emits exactly one
 `std::make_unique<Node>` per IR node (`src/compiler/codegen/src/nodes/emit_node.cpp:4-35`);
 `NodeBuilder` does the same (`node_builder.hpp:29`). The real fan-out is
-per-node side records: a style-tree view, a 448 B Yoga node and a 384 B
+per-node side records: a style-tree view, a 448 B old engine node and a 384 B
 retained-layout slot per realized node — 1,146 B fixed per realized node,
 128 B for a plain node (`docs/design/node-footprint.md:273-282`).
 
@@ -112,8 +112,8 @@ Ranked bottlenecks (impact × frequency):
 
 | # | Bottleneck | Evidence | Status |
 |---|---|---|---|
-| R1 | Structural-change frames (filter/sort/search/page): O(changed rows) style-tree + layout-input + Yoga rebuild; +13–24 ms/2,000 rows @3,000 (`perf-scale-with-rows.md` §2) | `host_layout_gate.cpp:290-334` epoch gates; `layout_retained.cpp:107-267`; `frame_style_sync.cpp:93-107` three whole-tree walks on epoch mismatch | CONFIRMED direction; per-subsystem split SUSPECT until re-profiled |
-| R2 | Cold first frame: Yoga flex ≈73% of cold frame (55.5/75.8 ms @12k), ~3 µs/node | `layout_retained.cpp:374-376` single `YGNodeCalculateLayout` | CONFIRMED residual; ADR-085/088 and PGO not taken |
+| R1 | Structural-change frames (filter/sort/search/page): O(changed rows) style-tree + layout-input + the old engine rebuild; +13–24 ms/2,000 rows @3,000 (`perf-scale-with-rows.md` §2) | `host_layout_gate.cpp:290-334` epoch gates; `layout_retained.cpp:107-267`; `frame_style_sync.cpp:93-107` three whole-tree walks on epoch mismatch | CONFIRMED direction; per-subsystem split SUSPECT until re-profiled |
+| R2 | Cold first frame: old engine flex ≈73% of cold frame (55.5/75.8 ms @12k), ~3 µs/node | `layout_retained.cpp:374-376` single `YGNodeCalculateLayout` | CONFIRMED residual; ADR-085/088 and PGO not taken |
 | R3 | Damage dependency walks ×3 per presented frame — filter, blend (#1694), glass — three structurally identical recursive walks (`damage_tracker.cpp:28-92`, called `frame_pipeline.cpp:371-378`), each inner-looping all damage rects | Zero when no effects (O(1) root-flag check); up to 3× walk cost on effect-heavy scenes | CONFIRMED duplication; fused walk or registry is low-risk. **Fixed (P4):** one union-pruned walk via `add_all_dependencies`, filter→blend→glass application order preserved so cross-kind chaining is unchanged |
 | R4 | Paint cache-miss path: `paint_node_body` traversal + **fresh text-shadow parse per node per paint** (`paint_pass.cpp:365` → `paint_text_shadow.cpp:189-215`) while box shadows are derived-cached (`paint_shadow.cpp:229`) | Kill on text-shadow-heavy scenes; nil elsewhere | CONFIRMED asymmetry; cache `TextShadowList` like `BoxShadowList` |
 | R5 | Sink glyph cache (`TextRequestCache`, `paint_sinks.cpp:36,108`) still indexes via `unordered_set<iterator>` — the design `TextMeasureCache` abandoned for a flat open-addressed table (`§3.4n`) | Per drawn run per recording paint; 2048-entry LRU thrashes to zero hits past capacity | CONFIRMED structural inferiority (#1260 residue) |
@@ -127,7 +127,7 @@ in-repo and the residual slope is O(changed-rows) rebuild, not recreation;
 #1258 is mostly harvested (PropertyId migration done in paint/layout/text;
 residual is `CascadeTable` `map<string,…>` + the animation bridge, R6);
 #1259's box-walk half is fixed, sibling revisit survives only outside
-Yoga patch-14 conditions (no-wrap columns); #1260 is fixed except R5;
+the old engine's patch-14 conditions (no-wrap columns); #1260 is fixed except R5;
 #1142's CPU half is fixed (window cull, 19–23 ms → 0.5 ms), the pacer half
 has code but **no post-fix measurement** — Phase 1 must re-bench it.
 
@@ -166,7 +166,7 @@ stream rates total work is O(N²). There is no series-length cap (raster
 (`chart_window.hpp`) is opt-in for zoom, not default on append. Guibench's
 chart is 25 hand-built `View` bars — it exercises no chart cost at all.
 
-**Flow** is block + `flex-wrap` over the Yoga fork (`layout_style.cpp:347-351`).
+**Flow** is block + `flex-wrap` over the old engine fork (`layout_style.cpp:347-351`).
 Sync is incremental (signature-skip, `layout_retained.cpp:164-170`) but the
 solve is all-or-nothing: any real change re-runs `YGNodeCalculateLayout`
 (`layout_retained.cpp:374`). The named fix — fixed-size child must not
@@ -238,7 +238,7 @@ Not pinned / not existing (Phase 1 deliverables):
 ### 5.1 Landscape
 
 System malloc everywhere; PMR count is zero (ADR-070 decided against it).
-The one real CPU slab is the vendored Yoga NodeArena (64 KB blocks, 2 MB
+The one real CPU slab is the old engine's NodeArena (64 KB blocks, 2 MB
 hugepage chunks, free-list). `RetainedNodePool` is a free-list of individual
 384 B heap slots, not chunks — deliberately, after the chunk experiment
 retained 117 MiB. GPU "arenas" are buffers (Vertex/Shape/path), memory via
@@ -279,7 +279,7 @@ is change-frame cost, ranked by expected reduction:
 | F4 | Cascade cold path: `Entries = vector<pair<string,string>>`, `normalize_property` copies+lowercases per declaration and per lookup; longhand names >15 chars exceed SSO | `cascade.hpp:141`, `cascade.cpp:155-175`; mitigated by interner/defaults/derived caches | Key by `PropertyId`/`Symbol` (#701 follow-up ADR-070 deferred); large cold-frame win, zero steady-frame effect, high risk — own slice |
 
 Fragmentation is currently not the binding cost (steady frames allocate 0,
-bins stable); mitigations that exist (Yoga compaction, bounded free lists,
+bins stable); mitigations that exist (the old engine compaction, bounded free lists,
 `heap_trim`, LRU byte budgets) are the right shape. No generic small-vector
 type is justified — the two known customers are F3(a)/(c). `shared_ptr`
 refcount traffic on `ComputedStyle` copies is correctness-first sharing;
@@ -293,7 +293,7 @@ with `perf` before touching (§2 R6-adjacent).
 Gated at 64 B (compile-time assert + ledger ceiling): `Node`, all
 `NodeParts` slots, `TextStyle`, `Vertex2D`, `ClipRecord`, `A11yNode`,
 `ComputedStyle` (16 B handle), `StyleNode`/`StyleLinks`, `PaintData` core +
-text block, all retained groups, all Yoga groups, stylesheet
+text block, all retained groups, all the old engine groups, stylesheet
 `Rule`/`MediaQuery`/`Theme*`, GPU records. Mechanism:
 `TESSERA_CACHE_LINE_GROUP` turns growth into a build error at the header.
 
@@ -302,7 +302,7 @@ Ledger-capped over-line records (cannot grow, by design): `RetainedAux`
 `LinearGradient` 192, `PaintCacheSignature` 272, `SlotTable` 232,
 `BackgroundLayerList` 1672, `InputEvent` 320, `WindowMetrics` ≤384,
 `PaintOp` 112. Per-node totals: every node 314 B fixed; realized +832 B
-(Yoga 448 + retained 384) = 1,146 B (`node_ledger_probe.cpp:106-131`).
+(the old engine 448 + retained 384) = 1,146 B (`node_ledger_probe.cpp:106-131`).
 
 Ranked reclaimable waste:
 
@@ -314,7 +314,7 @@ Ranked reclaimable waste:
 | O4 | `PaintCacheSignature` 272 B passed by value, heap-boxed per entry, fully compared per lookup; cold tail ~150 B (glass, image selection, flags) (`paint_cache_signature.hpp:15-80`) | ~150 B × ≤768 entries; hot compare touches one line if split | HotKey ≤128 B by value + cold pointer allocated only when non-default; compare order hot→cold is semantics-preserving |
 | O5 | Style tree `SlotTable`: `parent_` is `size_t` (8 B/slot for <2³² slots), per-slot `children_` vector duplicates `StyleLinks::children` (`slot_table.hpp:19-80`) | −4 B/slot, −24 B/slot handles; ledger measured 44 B/node heap slope vs 17 predicted | `uint32_t` parent; flat CSR children with one owner |
 | O6 | `AriaTable`/`InlineStyleTable` 520 B fixed arrays for 1–3 borrowed pairs (`node_metadata.hpp:200-207`) | ~450 B cold tail per allocation; inline styles are pervasive in generated components | Intern name as `Symbol` (32→24 B/entry, 520→392 B); optionally exact-size growth |
-| O7 | Retained cold groups (`RetainedText` 48/64, `RetainedStyle`, `RetainedLists` empty for every leaf) (`layout_retained_groups.hpp`) | 192 B per realized leaf at peak | Separate chunked slabs keyed by 32-bit index in core (ledger decision 2); Yoga groups must **not** be split (arena `n + k·stride` addressing) |
+| O7 | Retained cold groups (`RetainedText` 48/64, `RetainedStyle`, `RetainedLists` empty for every leaf) (`layout_retained_groups.hpp`) | 192 B per realized leaf at peak | Separate chunked slabs keyed by 32-bit index in core (ledger decision 2); the old engine groups must **not** be split (arena `n + k·stride` addressing) |
 | O8 | `InputEvent` 320 B: 256 B text array in every one of 256 queue slots (~80 KB/window), memcpy'd per push/pop (pointer moves carry empty text) | 80 KB fixed/window | SoA queue + sparse text side-array — only under mobile/QoS pressure; ranked last |
 
 Gates absent (test/probe-only or nothing): `BackgroundLayerList`/
@@ -405,12 +405,12 @@ gate — the measurement that must exist before the change starts.
 | P6 | Text-paint cache completeness (F1): route remaining 5 sites through `TextLayoutCache`; sink `FlatIndex` port (R5); text-shadow derived cache (R4) | 3 | HarfBuzz-backed probe row (budget scenes undercount today) | −1…−3 allocs/painted text node/repaint; sink shape chase removed | Low–medium (cache-key truncation correctness) |
 | P7 | `allocate` small wins: `RedrawPlan` inline scissors, `matched_rules_into`, `split_commas` scratch (F3); delete stale hardcoded budget rows, single source of truth (F3/§5.2) | 1–3 | `frame_alloc_probe --sites` re-run | −1 per damaged frame / restyled node; budget honesty | Low |
 | P8 | Object-layout quick wins: O1 RareBlock alignas drop; O2 mask-parse cache routing + out-param; then thread-local wide table/journal + park batching (F6); then adjacent core+identity allocation A/B (F2) | 4 | `node_ledger` + guibench hover/filter A/B per item | −112 B/rare node; parse removed/frame; −1 alloc/node | Low (O1/O2) → medium (F6/F2) |
-| P9 | Yoga fork: extend patch-14 clean-child skip to row direction (R1/R2); fixed-basis child early-out (§3 Flow) | 3 | Randomized-edit equivalence tests (patch-14 precedent) | Filter/scroll slopes are the visible residue | High (fork divergence, bit-identical requirement) |
+| P9 | the old engine fork: extend patch-14 clean-child skip to row direction (R1/R2); fixed-basis child early-out (§3 Flow) | 3 | Randomized-edit equivalence tests (patch-14 precedent) | Filter/scroll slopes are the visible residue | High (fork divergence, bit-identical requirement) |
 | P10 | `PaintCacheSignature` hot/cold split (O4); `GradientPayload` stop shrink (O3); `SlotTable` parent `uint32_t` + CSR children (O5); aria/inline name interning (O6); retained cold-slab split (O7) | 4 | `node_ledger` re-pin per item; golden bit-exactness | −150 B/cache entry; −480 B/gradient entry; −192 B/realized leaf | Medium each; do one at a time |
 | P11 | SIMD: integerize software composite loops (multiply-shift), hoist blend-mode specialization; `-fopt-info-vec` report committed; NEON downscale twin **only** with a CI runner that executes ARM64 | 5 | Vectorization report + byte-identical goldens; macOS arm64 lane for NEON | Golden/CI raster speed; NEON parity on ARM | Medium; NEON blocked on validation lane |
 | P12 | Background services (campaign §6): pinned throughput/latency bench (completion queue, DataStore, wake latency under UI load); then contention/false-sharing fixes from evidence | 6 | P2-style bench first — nothing measured today | UI responsiveness under load becomes a number | Unknown until measured |
 | P13 | Frame work budget seam (§3 gates): per-tick restyle/layout node budget with remainder queued (UpdateScheduler pattern), caps+diagnostics for nodes/animations/chart points | 3 | P1 timers to size budgets | Worst-case frame bounded/degradable | Medium (settle-loop interaction) |
-| P14 | Cascade `PropertyId`/`Symbol` keying (F4) — the deferred #701 follow-up — **closed as a documented no-op (2026-12-12, measured stop)**. Baseline fences (`build/release`, gcc): `cold_path_probe` cold_first_frame 168987 allocs / 27995106 B, theme_switch 41019 / 8458556 B; `tessera_stylesheet_benchmark` parse prepare 6570 / 3237983 B (blob-path), resolve (shared) 1707 / 232948 B; `cascade` unit test 0.69 s wall. Attribution on the two cold windows (per-site backtrace counting, mirroring `cold_path_probe`'s scene/sheet exactly): allocations whose chain passes through `CascadeTable::add*` are 23 allocs / 2834 B in **both** windows (0.01% cold, 0.06% theme_switch); the most generous F4 bound (cascade add, or a `ComputedStyle` string writer, or an `_Rb_tree` node under a style caller) is 44 allocs / 6061 B cold (0.03% / 0.02%) and 399 / 26983 B theme_switch (0.97% / 0.32%) — about two orders of magnitude under the 10% stop bar. Why: `MatchedStyleMemo` (parent identity + matched-rule list) folds the 12001 nodes onto a handful of distinct computed styles, so a full restyle runs `CascadeTable::add` only for the distinct prototypes (~3 builds here); the interner, `StyleDefaults` deltas and derived caches then share the results. The string-keyed `Entries`/`CascadeTable` shape is therefore not a cold-path cost driver today; the remaining cold cost is scene capture (`SceneStyleTree::build_node`/`add_slot`), text measurement and Yoga. No refactor landed; fences untouched. Reopen only if a memo-less path (per-node distinct cascades at scale, e.g. thousands of inline styles) shows the same split above the bar. | 4 | Cold-frame `frame_alloc_probe --sites` split | Large cold/class-toggle win; zero steady effect | High; own slice, interner equality contract |
+| P14 | Cascade `PropertyId`/`Symbol` keying (F4) — the deferred #701 follow-up — **closed as a documented no-op (2026-12-12, measured stop)**. Baseline fences (`build/release`, gcc): `cold_path_probe` cold_first_frame 168987 allocs / 27995106 B, theme_switch 41019 / 8458556 B; `tessera_stylesheet_benchmark` parse prepare 6570 / 3237983 B (blob-path), resolve (shared) 1707 / 232948 B; `cascade` unit test 0.69 s wall. Attribution on the two cold windows (per-site backtrace counting, mirroring `cold_path_probe`'s scene/sheet exactly): allocations whose chain passes through `CascadeTable::add*` are 23 allocs / 2834 B in **both** windows (0.01% cold, 0.06% theme_switch); the most generous F4 bound (cascade add, or a `ComputedStyle` string writer, or an `_Rb_tree` node under a style caller) is 44 allocs / 6061 B cold (0.03% / 0.02%) and 399 / 26983 B theme_switch (0.97% / 0.32%) — about two orders of magnitude under the 10% stop bar. Why: `MatchedStyleMemo` (parent identity + matched-rule list) folds the 12001 nodes onto a handful of distinct computed styles, so a full restyle runs `CascadeTable::add` only for the distinct prototypes (~3 builds here); the interner, `StyleDefaults` deltas and derived caches then share the results. The string-keyed `Entries`/`CascadeTable` shape is therefore not a cold-path cost driver today; the remaining cold cost is scene capture (`SceneStyleTree::build_node`/`add_slot`), text measurement and the old engine. No refactor landed; fences untouched. Reopen only if a memo-less path (per-node distinct cascades at scale, e.g. thousands of inline styles) shows the same split above the bar. | 4 | Cold-frame `frame_alloc_probe --sites` split | Large cold/class-toggle win; zero steady effect | High; own slice, interner equality contract |
 | P16 | `calc()`/`min()`/`max()`/`clamp()` for layout lengths: today `parse_length` (`layout_length.cpp:33`) has no math-function path — `width: calc(100% - 20px)` parses as an unknown unit and becomes invalid (`Length{}`), even though a full evaluator exists (`math_function.cpp`: type-checked `+ - * /`, nested `min/max/clamp`, depth-capped, CSS whitespace rules) wired only into filters and relative colours. It also knows only `px` lengths (no `em/rem/vw/cqw` operands). Work: fold math functions at computed-value time (after `var()` substitution, where viewport/container/font context is available — the same place `ComputedValue` currently returns nullopt = "a relative unit is a hole"), or teach `parse_length` to call the evaluator with the `LayoutViewport`. Acceptance: layout goldens for calc lengths bit-identical vs hand-computed expectations; `calc(1rem + 10px)`, `calc(100% - 2em)`, nested `clamp()` cases; cold-path fence unchanged (folding at computed-value time must not move cold allocs beyond tolerance without justification) | 3 | Probe first: count `calc(` occurrences in the benchmark/gallery scenes (0 expected — this is a feature gap, not a perf regression) | Feature completeness (not speed); unblocks spec-required length math | Medium (context plumbing into computed-value time; mixed %/length types must stay symbolic until layout, like `Length::Percent`) |
 | P17 | Arbitrary-value class preprocessing (Tailwind interop): today `w-[137px]`, `bg-[#1a2b3c]`, `grid-cols-[1fr_2fr]` in `className` are not valid identifiers and have no static rule — the compiler warns unknown-class and drops them. Add a preprocessing step (in `tessera_codegen` lowering or a `--emit-css` companion) that scans class strings for `utility-[value]` shapes, decodes Tailwind's escape conventions (`_` = space, `\[`/`\]`/`\:` escapes, commas kept), maps the utility prefix through a small built-in table (`w/h/min-w/max-w` OK `p/m/gap` OK `bg/text` OK `grid-cols/rows` OK `leading/tracking` OK ...) to a longhand, validates the value with the engine's own property validator, and appends a generated static rule to the project stylesheet (or an internal generated sheet) keyed by the escaped class name. Out of scope: arbitrary variants (`data-[...]:`, `aria-[...]:`), `@apply`, dynamic class construction (ADR-113 custom-property pattern remains the answer). Acceptance: a Tailwind-flavoured fixture component using arbitrary values compiles with zero unknown-class warnings; generated rules are byte-identical to hand-written equivalents; goldens bit-identical; `calc()` inside arbitrary values works only after P16. Probe first: grep the gallery/showcase samples for `[` in className strings (expected 0 — this is an interop feature, not a regression fix) | 3 (compiler) | Number of arbitrary shapes in a representative Tailwind fixture the user supplies (target ≥95% of the top-100 utility prefixes) | Interop completeness; the single biggest gap for Tailwind-trained developers | Medium (escape decoding must mirror Tailwind exactly or classes silently mismatch; value validation must reuse the engine validator, never a second grammar) |
 | P18 | Foreign render surface — **`Canvas` seam** (library-owned drawing inside the tree, e.g. an embedded Rive runtime for a show-off/portfolio page like landonorris.com): today there is no node whose painting is owned by an external runtime — `PaintSink` is frame-global, `CustomElement` is a manifest-declared node, and `draw_texture` exists only as sink-level plumbing. Add a `Canvas` intrinsic: layout treats it as a box (intrinsic ratio or width/height), paint calls a borrowed callback owned by the embedding library, pointer/key events forward through the existing input system, and repaint requests flow through normal dirty/damage. The seam, not any one library, is the deliverable — Rive itself stays an application-level dependency choice (MIT; the embedding app links it), never a bundled engine component. Two modes: (a) library draws vector/text commands into the sink (Rive's CPU renderer emits its own path/texture command stream, which the host forwards command-by-command into Tessera's `PaintSink`; GPU upload stays Tessera's), (b) library owns a GPU texture (Rive's GPU renderers draw into a caller-provided surface) and Tessera composites it via `draw_texture` (RHI sampled-target path, 1.27). The library owns its resource lifetime; Tessera guarantees paint order, clipping to bounds, and damage on dirty. Acceptance: a gallery fixture page in the landonorris.com shape — hero header, scroll sections (sticky, `aspect-ratio`, `clip-path`, `mask-image` all already supported), with at least one self-drawing animated foreign surface — renders with bit-identical goldens for the static parts and a live, time-advanced surface driven by the manual clock (deterministic in tests). Scroll-driven animation (`animation-timeline`, spec "later") is the known missing engine feature behind that class of page and should be scoped alongside it, not faked with custom-property plumbing | 3 (engine+paint) | A fixture page hash-identical in structure to the reference site's static parts; one external runtime linked unmodified in mode (a) | Interop completeness for show-off/marketing pages; the difference between "framework for apps" and "framework that can host anything" | Medium (callback lifetime vs node destruction, texture ownership across resize, input forwarding conformance; no foreign-runtime rewrite required or wanted) |
@@ -422,7 +422,7 @@ Explicitly **not** scheduled: Fusion Node (measured below bar), frame arena
 (ADR-070; revisit only if P7/F1–F3 leave a per-frame residue, and then
 benchmark platform allocator → mimalloc `LD_PRELOAD` A/B → arena prototype,
 in that order), node slab (two failed in-tree experiments), `TextStyle`
-split (reads whole), `PaintOp` boxing (taxes text hot path), Yoga group
+split (reads whole), `PaintOp` boxing (taxes text hot path), the old engine group
 splitting (breaks arena addressing), generic small-vector (two scoped
 customers only, F3).
 

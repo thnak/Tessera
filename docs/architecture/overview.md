@@ -2,7 +2,7 @@
 
 Status: living document. [Big Step B1](../../AGENTS.md#big-steps-group-work-dont-micro-step)
 (renderer core) is implemented. B2 (runtime slice) is partially implemented: stylesheet engine,
-Yoga layout, text-measurement stub, normalized input, fixed-step loop, dirty rendering/damage,
+layout engine, text-measurement stub, normalized input, fixed-step loop, dirty rendering/damage,
 diagnostics counters, async primitives, and the animation runtime. B3 (window/swapchain/OS) is
 documented but not implemented.
 
@@ -16,8 +16,8 @@ It is an **application framework**, not a game engine or a benchmark.
    is generated, readable C++ with no React runtime.
 2. **Two backends, one RHI (render hardware interface).** Vulkan 1.3 native; WebGPU/Dawn for Wasm (WebAssembly). Renderer logic sits above
    the thin RHI ([ADR-001](../../decisions/ADR-001-vulkan-1-3-baseline.md) (Vulkan 1.3 baseline), [ADR-002](../../decisions/ADR-002-webgpu-dawn-for-wasm.md) (WebGPU/Dawn for WebAssembly), [ADR-003](../../decisions/ADR-003-thin-rhi-and-batched-2d-renderer.md) (thin render hardware interface and batched 2D renderer)).
-3. **Buy solved infrastructure.** Yoga, FreeType/HarfBuzz/SheenBidi/ICU, VMA (Vulkan Memory Allocator)/volk, and a vector
-   path library ([ADR-004](../../decisions/ADR-004-buy-vector-path-rasterization.md) (vector path rasterization), [ADR-005](../../decisions/ADR-005-yoga-layout-adapter.md) (Yoga layout adapter), [ADR-006](../../decisions/ADR-006-text-stack.md) (text stack)). Build the compiler, [scene graph](../reference/glossary.md), runtime, and agent loop.
+3. **Buy solved infrastructure.** FreeType/HarfBuzz/SheenBidi/ICU, VMA (Vulkan Memory Allocator)/volk, and a vector
+   path library ([ADR-004](../../decisions/ADR-004-buy-vector-path-rasterization.md) (vector path rasterization), [ADR-005](../../decisions/README.md) (layout adapter), [ADR-006](../../decisions/ADR-006-text-stack.md) (text stack)). Build the compiler, [scene graph](../reference/glossary.md), runtime, and agent loop.
 4. **Deterministic by construction.** Fixed clock/DPI/inputs/fonts; [goldens](../reference/glossary.md) from a software path
    ([ADR-009](../../decisions/ADR-009-deterministic-headless-golden-tests.md) (deterministic headless golden tests)), never a real GPU framebuffer.
 5. **Power-aware.** Static UI idles; no busy-wait, no full-GPU target; [render-on-demand](../reference/glossary.md) and
@@ -46,7 +46,7 @@ It is an **application framework**, not a game engine or a benchmark.
 │ Application runtime (native)                                         │
 │  App/runtime loop ─ HAL (window/display/input/power/timer)            │
 │       ├─ scene graph + input dispatch + focus                        │
-│       ├─ style engine ─ layout (Yoga) ─ animation ─ text             │
+│       ├─ style engine ─ layout engine ─ animation ─ text                       │
 │       ├─ renderer (batched 2D) ─ RHI ─ Vulkan 1.3                    │
 │       ├─ services (i18n/navigation/storage/networking/notifications) │
 │       └─ diagnostics (logging/tracing/metrics/crash/overlay)          │
@@ -92,7 +92,7 @@ One tick (a fixed-timestep simulation step) and the frame it may produce:
 OS/HAL events -> normalized queue
   -> input dispatch (focus, capture, hover/active)
   -> style resolution (cascade, custom properties, pseudo-states)
-  -> layout (Yoga + measure callbacks)
+  -> layout (formatting contexts + measure callbacks)
   -> animation sampling (fixed timestep)
   -> paint/draw-list build (dirty domains, caches)
   -> renderer batching -> RHI command list -> Vulkan
@@ -182,7 +182,7 @@ Implemented B2 slices:
 
 - CSS stylesheet engine: tokenizer, parser, selectors/specificity, cascade/computed style,
   media queries, `@supports`, `@keyframes`, property registry, color parsing/interpolation
-- Yoga layout adapter, text-measurement stub with font metrics and wrapped line boxes
+- layout engine, text-measurement stub with font metrics and wrapped line boxes
 - normalized input queue, pointer dispatch, capture, and coalescing
 - fixed-step accumulator, deterministic clock, `RuntimeLoop`, `FramePacer`
 - dirty domains/pass, damage accumulation/tracking, redraw plans

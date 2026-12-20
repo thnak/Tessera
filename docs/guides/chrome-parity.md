@@ -114,7 +114,7 @@ These are not bugs; a markup author who writes for both has to know them.
   Button in a `host` element to model this.
 - **Box model.** `width` and `height` are `content-box`, the CSS default, as in a browser. The
   engine does not apply a border-box reset.
-- **View defaults.** Every `View` is a flex container laid out by Yoga (column, stretch, no shrink);
+- **View defaults.** Every `View` is a flex container laid out by the layout engine (column, stretch, no shrink);
   `tools/parity/form.html` carries the equivalent reset.
 
 ## 5. Differences this tool found and that were fixed
@@ -129,7 +129,7 @@ These are not bugs; a markup author who writes for both has to know them.
 | Edges were blended over a 2 px band (`aa_radius` 1.0), so a pixel-aligned edge left its inside pixels 16 % transparent: a 1 px border read lighter than Chrome's and a 2 px ring let the fill under it show through | `Batched2DRenderer` passes 0.5, the exact one-pixel box coverage ([antialiasing.md](../design/antialiasing.md)); pixel difference 4.1 to 3.6 % on the form, 3.3 to 2.9 % on the dashboard |
 | Text looked faint and its descenders short: a glyph quad sat on a fractional pixel position and the atlas is sampled with a linear filter, so every row blended with its neighbour | `text_renderer.cpp` snaps each glyph quad to whole pixels (the pen keeps its fractional advance). Dark text ink went from 0.91 to 0.97 of Chrome's to 1.00 to 1.02 |
 | Light text on a dark surface carried 20 to 28 % less ink than Chrome's | glyph quads add a coverage boost to the textured mode (`kCoverageBoostScale`, `batched2d.frag`, `batched2d.wgsl`), 1.0 for dark text up to 1.4 for white; ink is now 0.95 to 0.96 of Chrome's |
-| A single glyph in a centred box sat a row too low and most of a pixel left of centre (the `x` of the checkbox) | the baseline uses Blink's whole-pixel sum, `round(ascent) + floor((line-height - (round(ascent) + round(descent))) / 2)` (`text_wrap.cpp`); layout runs with Yoga's pixel rounding off (`layout_engine.cpp`), because Yoga floored a measured node's left edge and ceiled its right one. The mark's ink centre is now 0.14 px from the box centre, as in Chrome |
+| A single glyph in a centred box sat a row too low and most of a pixel left of centre (the `x` of the checkbox) | the baseline uses Blink's whole-pixel sum, `round(ascent) + floor((line-height - (round(ascent) + round(descent))) / 2)` (`text_wrap.cpp`); layout runs with the old engine's pixel rounding off (`layout_engine.cpp`), because the old engine floored a measured node's left edge and ceiled its right one. The mark's ink centre is now 0.14 px from the box centre, as in Chrome |
 | A transition ticked and never reached the pixels | the window driver and the frame capture each called `paint::paint_scene` and neither set the tick's sampled values as `PaintContext::view`; both now call `AppHost::paint_scene` ([app-host.md](../design/app-host.md)) |
 | A running transition never finished (63 % after its full duration) | the style stage retargeted it on every frame, from the displayed value to the unchanged target; only a changed property is retargeted ([animation-runtime/](../design/animation-runtime/README.md) section 9) |
 | The frame that applied a change painted the destination, then jumped back to the start | `FramePipeline::sample_started_animations` paints the first value in that frame |

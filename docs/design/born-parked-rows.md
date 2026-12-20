@@ -8,7 +8,7 @@ Status: implemented, 2026-12-09 (`perf-born-parked`, [ADR-125](../../decisions/A
 [ADR-087](../../decisions/ADR-087-dormant-subtrees-and-windowing.md) slice 1 parks a `content-visibility: auto` node's children
 when its box is outside the scrollport (plus one scrollport each side): the passes visit the row and not what is below
 it. But the first frame of a scene had no layout, so no box was outside anything: the style tree was captured and every
-node styled, the retained layout built a Yoga node (416 B) and a retained node (384 B) for all 48 391 nodes of the
+node styled, the retained layout built an old engine node (416 B) and a retained node (384 B) for all 48 391 nodes of the
 3 000-row guibench scene, and only then did the dormancy pass park the 2 900 far rows and free the contents. The peak
 was seven times the steady state, and a peak is what the cache, the page tables and the resident set remember.
 
@@ -83,22 +83,22 @@ GCC 15 Release, `-fno-omit-frame-pointer`, one pinned core, Mesa lavapipe. "Befo
 switched off by a temporary environment knob (not committed), so the build flags, the harness and the data are identical;
 medians of three alternating runs, spread in brackets.
 
-### 6.1 The first layout and memory at rest (`bench-memory`; `yoga_peak` and `rss_peak_mib` are new harness fields)
+### 6.1 The first layout and memory at rest (`bench-memory`; `old_arena_peak` and `rss_peak_mib` are new harness fields)
 
 | Rows | Metric | Before | After |
 |---|---|---|---|
 | 1 000 | scene nodes / live nodes (what the passes visit) | 16 391 / 2 657 | 16 391 / 2 657 |
-| 1 000 | **Yoga nodes at the peak of the first layout** | 16 904 | **2 703** |
+| 1 000 | **old engine nodes at the peak of the first layout** | 16 904 | **2 703** |
 | 1 000 | heap in use, MiB | 100.3 | 85.0 |
 | 1 000 | resident set, MiB | 180.0 [179.9-180.1] | 159.2 [159.1-160.3] |
 | 3 000 | scene nodes / live nodes | 48 391 / 6 657 | 48 391 / 6 657 |
-| 3 000 | **Yoga nodes at the peak of the first layout** | 48 904 | **6 703** |
+| 3 000 | **old engine nodes at the peak of the first layout** | 48 904 | **6 703** |
 | 3 000 | heap in use, MiB | 147.4 | 107.3 |
 | 3 000 | resident set, MiB (peak equals rest) | 241.0 [241.0-241.0] | 182.9 [182.8-183.0] |
 | 1 000 to 3 000 | heap slope, bytes per node | 1 541 | 732 |
 | 1 000 to 3 000 | resident slope, bytes per node | 1 999 | 777 |
 
-The Yoga peak is now the live count (the retained node pool tracks it one for one): nothing is built for a row that never
+The old engine peak is now the live count (the retained node pool tracks it one for one): nothing is built for a row that never
 wakes. The scene's own `Node` objects are all still there; they are built by generated code, see section 7.
 
 ### 6.2 UI-thread counters (`perf stat -t`, 5 s window, median of three [min-max], misses per 1 000 instructions)
@@ -141,9 +141,9 @@ and every other golden do not declare `content-visibility`, so their path is the
 
 | Test | What it pins |
 |---|---|
-| `born_parked_tests` | Through the real host over a 200-row `Scroll`: the Yoga peak is 235 nodes against 807 eager; rows in the window woke in the first frame, a far row is parked, keeps its children and its 50 px placeholder; the content height is the sum of the shells; scrolling up through 40 steps of rows that measure 10 px more than their placeholders keeps the row in view exactly where the scroll puts it; `scroll_into_view` of a cell of a parked row moves the scroller, wakes the row and leaves it inside the scrollport; a sheet without `content-visibility` parks nothing |
+| `born_parked_tests` | Through the real host over a 200-row `Scroll`: the old engine peak is 235 nodes against 807 eager; rows in the window woke in the first frame, a far row is parked, keeps its children and its 50 px placeholder; the content height is the sum of the shells; scrolling up through 40 steps of rows that measure 10 px more than their placeholders keeps the row in view exactly where the scroll puts it; `scroll_into_view` of a cell of a parked row moves the scroller, wakes the row and leaves it inside the scrollport; a sheet without `content-visibility` parks nothing |
 | `dormancy_tests` | The placeholder chain (intrinsic, fixed, learned, 32 px, `hidden` zero); `anchor_woken` moves the offset by the right sum and consumes the wakes; a scrolling wide parent wakes the rows it scrolls to, same as a full walk |
-| `yoga_node_arena_tests` | The arena's peak count and its reset |
+| `the old arena tests` | The arena's peak count and its reset |
 | `guibench --shot` byte equality | Section 6.4 (a harness check, not in CTest: it needs the sample build) |
 
 ## 8. Not done

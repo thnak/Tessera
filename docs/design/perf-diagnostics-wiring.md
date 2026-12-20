@@ -90,7 +90,7 @@ Still unwired, deliberately:
   byte-counting producer exists, so the field stays 0 rather than
   carrying a fake estimate.
 - `arena_high_water_bytes` — there is no frame arena (audit section 5.1:
-  system malloc everywhere; the Yoga NodeArena is layout-private). The
+  system malloc everywhere; the old engine NodeArena is layout-private). The
   spec sentence claiming it is "measured, not assumed" remains a
   spec-vs-code gap until an arena exists to measure.
 - `glass_ms` / `glass_backdrop_count` — unchanged: still written only by

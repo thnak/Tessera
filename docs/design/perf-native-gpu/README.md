@@ -137,7 +137,7 @@ Linux box, `guibench --bench N --bench-only <step>`, 3000 rows, `main_cpu_median
 
 300 rows: no regression. Windows native Tessera (this driver, 144 Hz, Mcycles p50, 3000 rows): key-search 63.7 -> 29.9 / 28.8 (two runs); hover, filter, menu, page-messages within noise of 2026-12-07; the click-compare and click-sort outliers of the first run did not repeat (second run 42.3 / 91.9 vs baseline 42.1 / 92.8).
 
-Notes: the driver now asks for the US keyboard layout, because an active Vietnamese IME swallowed the typed letters (that was a driver artifact, not a regression). The sort hypothesis (Yoga cache lost on reorder) was refuted: the cache survives (5972 cached layout hits, 39 dirtied); the layout-input keep logic gained about 6% on sort, short of the -25% target. Remaining sort cost is O(N) cache-hit visits, absolute-box collection and `display: contents` wrappers.
+Notes: the driver now asks for the US keyboard layout, because an active Vietnamese IME swallowed the typed letters (that was a driver artifact, not a regression). The sort hypothesis (the old engine cache lost on reorder) was refuted: the cache survives (5972 cached layout hits, 39 dirtied); the layout-input keep logic gained about 6% on sort, short of the -25% target. Remaining sort cost is O(N) cache-hit visits, absolute-box collection and `display: contents` wrappers.
 
 
 ## 7. Why the weak steps are slow (profile, 2026-12-07)
@@ -151,27 +151,27 @@ search 121 ms, filter 47 ms, page-messages 51 ms, sort 31 ms, against 56, 18, 20
 
 | Step | What the in-app counters say | Where the main thread spends it |
 |---|---|---|
-| search (`z` hides, BackSpace restores 3000 rows) | 14.9k nodes restyled, 15.2k in the layout input, `style_tree_rebuild` 0.75 per frame | layout 24 % (Yoga 17 %, input build 5 %), style sync 13 %, list rebuild 9 % (`apply_list`: `OrderLine::build` 4.6 %, `Node::~Node` 2.6 %), style tree 7.5 % |
+| search (`z` hides, BackSpace restores 3000 rows) | 14.9k nodes restyled, 15.2k in the layout input, `style_tree_rebuild` 0.75 per frame | layout 24 % (the old engine 17 %, input build 5 %), style sync 13 %, list rebuild 9 % (`apply_list`: `OrderLine::build` 4.6 %, `Node::~Node` 2.6 %), style tree 7.5 % |
 | page-messages | 6.4k nodes, `style_tree_rebuild` 0.5, `layout_input_force_all` 0.5 | layout 18 % (retained-tree sync 9 %), style sync 6 %, style tree 4 % |
 | filter | 3.3k nodes, 0.33 style-tree rebuilds, 0.83 forced layout inputs | layout 12.6 %, scoped style sync 6.5 % |
-| sort | 490 nodes restyled, no rebuild | no style work: layout is 83 % of the main thread (Yoga 6.8 of 14.7 points, layout input 3.5, retained sync 2.1, box collection 1.7) |
+| sort | 490 nodes restyled, no rebuild | no style work: layout is 83 % of the main thread (the old engine 6.8 of 14.7 points, layout input 3.5, retained sync 2.1, box collection 1.7) |
 
 Findings:
 
 1. **Structural churn dominates search, filter and page switches.** Hiding or showing the orders destroys or builds every
    row (11 nodes each) and every new node passes through the whole pipeline: build, selector tree, style resolution,
-   animation bridge, paint sync, layout input, retained tree, Yoga. About a tenth of all samples are
+   animation bridge, paint sync, layout input, retained tree, the old engine. About a tenth of all samples are
    `malloc`/`free`; `ComputedStyle::find` by string takes 4 % and a string-keyed hashtable 2.8 %. This is the
    case [ADR-087](../../../decisions/README.md) (dormant subtrees, windowed `.map`) and the typed style ids of
    ADR-085/086 are written for; the scenario turns windowing off by design. egui wins `key-search` because an
    immediate-mode UI does not keep hidden rows.
-2. **Sort does no style work, and Yoga's cache survives it; the cost is O(N) visits.** The first reading of the profile
-   (Yoga recomputing the flex basis of every moved row) was wrong. Counters fed by Yoga's own `Event::NodeLayout` hook
+2. **Sort does no style work, and the old engine's cache survives it; the cost is O(N) visits.** The first reading of the profile
+   (the old engine recomputing the flex basis of every moved row) was wrong. Counters fed by the old engine's own `Event::NodeLayout` hook
    and by the retained-tree sync (`tests/unit/layout_retained_cache_tests.cpp`) show, per frame of the sort probe at
    3000 rows: 318 nodes laid out, 174 measured, **5972 served from the layout cache and 6031 from the measure cache**,
    and only **39 nodes dirtied**. Reversing 300 or 1200 keyed rows dirties only the container; editing 20 rows dirties
    exactly their 60 text cells. What remains is linear work on a mostly clean tree: `fill_layout_input` rebuilds about
-   9.4k nodes of input per frame, the box list is collected in full after a reorder, and Yoga's
+   9.4k nodes of input per frame, the box list is collected in full after a reorder, and the old engine's
    `cleanupContentsNodesRecursively` walks the whole tree.
 
 3. **A frame that changes structure is still partly whole-tree.** `style_tree_rebuild` and `layout_input_force_all`

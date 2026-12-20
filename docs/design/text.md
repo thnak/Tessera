@@ -3,7 +3,7 @@
 Status: design for Big Step B2 (runtime slice; see
 [AGENTS.md Big Steps](../../AGENTS.md#big-steps-group-work-dont-micro-step)). `src/ui/text/` now has
 the measurement seam: `TextMeasurer`, `TextStyle`, `TextConstraints`, `TextMetrics`, and a
-deterministic `StubTextMeasurer` (fixed advance, greedy word wrap) wired into Yoga through
+deterministic `StubTextMeasurer` (fixed advance, greedy word wrap) wired into the old engine through
 `LayoutInput::text`. `StubTextMeasurer` is a fixed `0.5 * font_size` advance per code point: a
 deliberate approximation for font-free paths and tests, never to be mixed with real glyph painting. A
 host that paints real text installs `FontTextMeasurer` (`ui/text/font_text_measurer.hpp`), which
@@ -44,7 +44,7 @@ glyph; V1 = first release (scope rule in [AGENTS.md Non-negotiables](../../AGENT
 | Bidi | SheenBidi | paragraph direction, runs, levels |
 | Unicode | ICU | segmentation, normalization, line breaking, locale data |
 | Atlas | Tessera | glyph packing, caching, GPU texture updates |
-| Layout | Yoga callback | measure text runs; no rasterization |
+| Layout | the old engine callback | measure text runs; no rasterization |
 
 ## 2. Pipeline
 

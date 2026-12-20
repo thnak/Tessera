@@ -14,7 +14,7 @@ remains the full component map.
 Where the dependency map lists a dual license, the bundle ships the elected permissive
 option (miniaudio: MIT-0, rpmalloc: MIT); libjpeg-turbo ships BSD-3-Clause and IJG.
 
-Components (39)
+Components (38)
 ----------------
 
 AndroidX WindowManager (androidx.window:window 1.5.1)
@@ -156,10 +156,6 @@ volk
 Vulkan SDK (Headers, Loader, glslc, ValidationLayers)
   License: Apache-2.0
   Copyright: The Khronos Group Inc. and contributors
-
-Yoga
-  License: MIT
-  Copyright: Facebook, Inc. and its affiliates (LICENSE); Meta Platforms, Inc. and affiliates (file headers)
 
 zlib
   License: zlib

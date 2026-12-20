@@ -2,7 +2,7 @@
 
 Status: reflects the repository at [Big Step B1](../../AGENTS.md#big-steps-group-work-dont-micro-step)
 (renderer core) plus the implemented B2 runtime slices and the started Big Step C: stylesheet
-engine, Yoga layout, the real text stack (FreeType/HarfBuzz/glyph atlas), normalized input with
+engine, old engine layout, the real text stack (FreeType/HarfBuzz/glyph atlas), normalized input with
 the per-tick pump, fixed-step loop, dirty rendering/damage, box paint pass, diagnostics counters,
 async primitives, the animation runtime, the window/swapchain seams, and the JSX/TSX front end,
 analysis skeleton, IR and expression lowering. Remaining
@@ -162,7 +162,7 @@ Only `include/tessera/` is public. Current headers:
 | `ui/animation/style_overlay.hpp` | animation samples -> per-target `ComputedStyle` overlay |
 | `ui/animation/transition.hpp` | CSS `transition` shorthand + longhand expansion parsers |
 | `ui/animation/transition_runtime.hpp` | transition matching, string/numeric starts, computed-style diffs, interruption |
-| `ui/layout/layout_engine.hpp` | computed-style to Yoga mapping + boxes + cached measure callback |
+| `ui/layout/layout_engine.hpp` | computed-style to layout style mapping + boxes + cached measure callback |
 | `ui/layout/apply_layout.hpp` | absolute boxes -> parent-relative scene bounds + dirty propagation |
 | `ui/layout/layout_signature.hpp` | allocation-free hash of every input that can move a box (tree shape, layout longhands, text, viewport) |
 | `ui/layout/layout_scheduler.hpp` | reuses the last boxes while the layout-input signature is unchanged; subtree patch + explicit invalidate |
@@ -205,14 +205,13 @@ and has no public header outside the compiler tree.
 | `tessera_damage` | static | damage rectangle accumulator (B2) |
 | `tessera_golden` | static | golden image diff used by the POC/CTest harness (B2) |
 | `tessera_style` | static | CSS tokenizer (B2) |
-| `tessera_yoga` | static | vendored Yoga flexbox engine |
 | `tessera_freetype` | interface | FreeType (FetchContent, pinned archive) for font loading |
 | `tessera_harfbuzz` | interface | HarfBuzz (FetchContent, pinned archive) for shaping |
 | `tessera_text` | static | font loading/metrics + shaping + measurement seam + deterministic stub + LRU cache (B2) |
 | `tessera_text_render` | static | glyph atlas + shaped text batching on `tessera_gpu` (B2) |
 | `tessera_animation` | static | keyframes + runtime + springs (B2); builds styles from declarations, never runs the cascade |
 | `tessera_animation_style` | static | the `::view-transition-*` pseudo-element style resolver: cascades a compiled sheet, so it links the stylesheet |
-| `tessera_layout` | static | computed-style to Yoga layout adapter + text measure callback (B2) |
+| `tessera_layout` | static | computed-style to old engine layout adapter + text measure callback (B2) |
 | `tessera_frame` | static | per-frame animation/dirty/damage/redraw orchestration (B2) |
 | `tessera_codegen` | interface | umbrella over the fourteen `tessera_codegen_<area>` static libraries ([codegen-areas](codegen-areas.md)) |
 | `tessera_rhi_vulkan` | static | Vulkan RHI backend + batched2D pipeline |

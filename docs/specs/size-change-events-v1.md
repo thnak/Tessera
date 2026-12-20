@@ -132,7 +132,7 @@ that owns it.
 
 26. The host publishes the committed layout right after `apply_layout` wrote the boxes, then runs
     the settle loop, then damage and paint. A callback therefore runs **after** layout and **before**
-    paint, never mid-layout: Yoga is not re-entered from a callback, and a setter only marks a
+    paint, never mid-layout: the layout engine is not re-entered from a callback, and a setter only marks a
     ticket.
 27. A reaction that changes layout in the same tick is applied before damage and paint, so the frame
     never shows the stale layout.

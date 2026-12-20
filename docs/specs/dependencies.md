@@ -1,14 +1,15 @@
 # Dependency map (v0.1)
 
-Tessera buys infrastructure and builds differentiators. We use mature libraries for layout, text, vector
-paths, and GPU plumbing; we build the scene graph, compiler, runtime model, and the headless agent loop.
+Tessera buys infrastructure and builds differentiators. We use mature libraries for text, vector
+paths, and GPU plumbing; we build the scene graph, the layout engine, the compiler, the runtime model,
+and the headless agent loop.
 
 This file is the canonical list. Every new dependency must be added here with its license,
 module, role, and status.
 
 ## Principles
 
-1. **Buy before build** for solved infrastructure (layout, text shaping, vector paths).
+1. **Buy before build** for solved infrastructure (text shaping, vector paths).
 2. **Permissive licenses only** in the shipped core: MIT / BSD / Apache-2.0 / BSL-1.0 / zlib /
    OFL / Unicode / FreeType / public domain. No GPL/LGPL in the core.
 3. **Build-time tools are not runtime dependencies.** The JSX parser, formatter, and shader
@@ -105,9 +106,10 @@ dependencies. See [`runtime-config-v1.md`](runtime-config-v1.md) and
 
 | Library | Status | License | Module | Role in Tessera |
 |---|---|---|---|---|
-| Yoga | V1 hard (maintained fork of v3.2.2) | MIT | `ui/layout` | Flexbox engine; `third_party/yoga`; sixteen local patches (caches, node size and arena, child-list splice, dirty-owner mark, iterator stack, lowest-chunk arena policy, exact display:contents count, clean-children keep, arena peak count, node role types in seven cache-line groups; about +985/-67 lines over 19 files). Identity, license and the base commit: [`UPSTREAM.md`](../../third_party/yoga/UPSTREAM.md); every patch with its files, commit and measured reason: [`PATCHES.md`](../../third_party/yoga/PATCHES.md); decision: [ADR-096](../../decisions/ADR-096-yoga-maintained-fork.md) |
 | taffy | Candidate | MIT | `ui/layout` | Grid engine via C ABI if we do not build a subset |
 | — | — | — | `ui/style` | CSS parser/cascade is custom; no library |
+
+Layout is the native formatting-context layer (flex, block, grid, table and leaf contexts, [ADR-143](../../decisions/ADR-143-layout-formatting-contexts.md)); no layout library is linked.
 
 ## 3. Text
 
@@ -268,7 +270,7 @@ no linked dependency. Diagnostics backends are optional build flags and stay beh
   deterministic ([ADR-006](../../decisions/ADR-006-text-stack.md), text stack).
 - **A Vulkan-on-WebGPU shim** — design-time uses Dawn directly ([ADR-002](../../decisions/ADR-002-webgpu-dawn-for-wasm.md), WebGPU/Dawn for Wasm).
 - **A general 3D engine** — the renderer is 2D-first ([ADR-003](../../decisions/ADR-003-thin-rhi-and-batched-2d-renderer.md), thin RHI and batched 2D renderer).
-- **A browser layout engine** — Yoga and a small Grid subset cover V1 ([ADR-005](../../decisions/ADR-005-yoga-layout-adapter.md), Yoga layout adapter).
+- **A browser layout engine** — the native formatting-context layer covers V1 ([ADR-143](../../decisions/ADR-143-layout-formatting-contexts.md), layout contexts).
 - **GPL/LGPL libraries in the shipped core** — system-only access is allowed for the accessibility integration marked Deferred in section 6.
 - **Design references** — Astryx (`2c21084c`, MIT) and ApexCharts (`10db4c71`, dual-licensed) are read at design time only; no code, prose or assets are copied or linked, and no package is a dependency. Provenance: [`component-catalogue/README.md`](../design/component-catalogue/README.md), [`chart-options-typed.md`](../reference/chart-options-typed.md), [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).
 
@@ -300,7 +302,7 @@ no linked dependency. Diagnostics backends are optional build flags and stay beh
 ## Integration strategy
 
 - **vcpkg manifest** for most C/C++ dependencies; a lockfile and CI restore.
-- **FetchContent** for fast-moving or non-portable dependencies (Dawn, ThorVG, Yoga) with
+- **FetchContent** for fast-moving or non-portable dependencies (Dawn, ThorVG) with
   pinned tags and shallow clones.
 - **Vendored single-header** only for stable, tiny libraries (stb, VMA, volk) — with the
   license recorded in `third_party/README.md`.
@@ -318,7 +320,7 @@ alongside it.
 Statically linked:
 
 - Tessera libraries
-- all permissive third-party C/C++ libraries (Yoga, FreeType, HarfBuzz, SheenBidi, ICU,
+- all permissive third-party C/C++ libraries (FreeType, HarfBuzz, SheenBidi, ICU,
   ThorVG/Skia, zlib/libpng/libjpeg-turbo/libwebp, VMA, volk, SPIRV-Reflect, spdlog, Tracy,
   libcurl, mbedTLS, libsodium, sqlite3, zstd, `{fmt}`, glm, ...)
 - the C/C++ runtime where supported (`/MT`, `-static-libstdc++ -static-libgcc`)
@@ -385,7 +387,7 @@ This is the concrete answer to "which library does what, in which component".
 ```text
 input event
   -> scene graph update (dirty flags)              ui/view
-  -> layout                                        ui/layout (Yoga)
+  -> layout                                        ui/layout (formatting contexts)
   -> text pipeline                                 ui/text
        ICU segmentation -> SheenBidi bidi -> HarfBuzz shaping -> FreeType raster -> atlas
   -> style resolution                              ui/style (custom CSS subset)
@@ -398,7 +400,7 @@ input event
 ```
 
 - **2D batching** (our code) groups quads, SDF (signed distance field) rounded rects, glyphs, and clips into few draw calls ([ADR-003](../../decisions/ADR-003-thin-rhi-and-batched-2d-renderer.md)).
-- **Yoga** computes boxes; it does not paint.
+- **The layout engine** computes boxes; it does not paint.
 - **ICU** segments text (grapheme/word/line) and normalizes; it does not shape.
 - **SheenBidi** resolves bidi runs; it does not shape.
 - **HarfBuzz** maps text to glyph ids/positions; it does not rasterize.
@@ -453,7 +455,6 @@ renderer -> [lavapipe | CPU rasterizer] -> RGBA buffer
 
 | Dependency | Seam in Tessera | Why the seam exists |
 |---|---|---|
-| Yoga | `ui::LayoutEngine` | swap layout engine; hide Yoga types |
 | FreeType | `ui::GlyphRasterizer` | swap rasterizer; keep text layout independent |
 | HarfBuzz | `ui::TextShaper` | swap shaper; test with a fake |
 | SheenBidi | `ui::BidiResolver` | isolate bidi policy |
@@ -544,7 +545,6 @@ LGPL:
 | Vulkan SDK, loader, validation, `glslc` | Apache-2.0 | Keep notices; shader compiler is build-time |
 | VMA, volk | MIT | Attribution in `NOTICE` |
 | SPIRV-Reflect | Apache-2.0 | `NOTICE` |
-| Yoga | MIT | `NOTICE` |
 | ThorVG | MIT | `NOTICE` |
 | Skia Graphite | BSD-3-Clause | Bundled third-party code; generate `NOTICE` |
 | Dawn | BSD-3-Clause | Includes Tint and other third-party code; generate `NOTICE` |

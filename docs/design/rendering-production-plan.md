@@ -127,7 +127,7 @@ binary.
 |---|---|---|---|
 | volk | MIT | static (vendored) | notice |
 | VMA | MIT | static (vendored) | notice |
-| Yoga | MIT | static (vendored) | notice |
+| the old engine | MIT | static (vendored) | notice |
 | FreeType | FTL (BSD-style, GPL option unused) | static (FetchContent) | notice + FTL text |
 | HarfBuzz | MIT | static | notice |
 | SheenBidi | Apache-2.0 | static (planned) | notice + Apache NOTICE |

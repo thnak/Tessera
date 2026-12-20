@@ -13,14 +13,14 @@ are in [`node-footprint.md`](node-footprint.md).
 |---|---|---|
 | Corpus | `tests/layout_parity/corpus_*.cpp` | 185 deterministic cases as data (a `LayoutInput` tree, a viewport, a measurer) in seven groups |
 | Snapshots | `tests/golden/layout/` | the boxes of every case, as text, produced by the current engine |
-| Edit scripts | `tests/layout_parity/edit_script.*` | the randomized sequences of `yoga_clean_children_fuzz` and `..._row_fuzz` as engine-neutral data |
+| Edit scripts | `tests/layout_parity/edit_script.*` | the randomized sequences of the old clean-children suites (column and row) as engine-neutral data |
 | Baselines | [`tests/golden/perf/layout_parity_baseline.txt`](../../tests/golden/perf/layout_parity_baseline.txt) | integer work counters per case and per list scenario, and the node ledger |
 | Harness | `tests/layout_parity/layout_parity_tests.cpp` and the `tessera_layout_parity` library | lays everything out through a `Driver`, compares, and rewrites on `--update` |
 
-Nothing in the corpus names Yoga. The only engine-specific code is `parity_driver.cpp`, which wraps
+Nothing in the corpus names the old engine. The only engine-specific code is `parity_driver.cpp`, which wraps
 the public `LayoutEngine` (`layout`, `layout_update`, `layout_subtree`), and the counter probe
-(`parity_baseline.cpp`), which reads the four `LayoutYoga*` perf counters ADR-143 renames to
-per-context counters in slice 7.
+(`parity_baseline.cpp`), which reads the per-context counters ADR-143 renamed the four old layout
+counters to in slice 7.
 
 ## 2. The corpus
 
@@ -77,8 +77,8 @@ bug as expected output.
 
 `edit_script.hpp` models the clean-children fixtures: a body of items (a row of leaves, a leaf with
 kids, an item inside a `display: contents` host, as a component is), in the **column** family
-(`yoga_clean_children_fuzz`: a column body of row items) or the **row** family
-(`yoga_clean_children_row_fuzz`: a row body of column items, with auto width, grow, baseline and
+(`the old clean-children suite`: a column body of row items) or the **row** family
+(`the old row clean-children suite`: a row body of column items, with auto width, grow, baseline and
 centred items). A script is the initial model plus a list of steps of ops (`Noop`, `AddLeaf`,
 `RemoveLeaf`, `SetLeafSize`, `SetItemSize`, `InsertItem`, `RemoveItem`, `SetRootWidth`,
 `ToggleAbsolute`). Three things are what make it engine-neutral:
@@ -87,7 +87,7 @@ centred items). A script is the initial model plus a list of steps of ops (`Noop
   the same script on every platform; `describe()` prints the whole script and its digest is in the
   snapshot, so a generator change is visible;
 - `apply()` applies an op to the model and `build_input()` translates the model to a
-  `LayoutInput`; a Yoga-direct oracle translates the same model to Yoga nodes instead;
+  `LayoutInput`; a old-engine-direct oracle translates the same model to old engine nodes instead;
 - ops carry indexes and values, never node handles.
 
 `sequences.txt` pins 30 sequences of 60 steps per family: per sequence the digest of the script,
@@ -115,7 +115,7 @@ counters only; no wall clock is asserted anywhere in the corpus.
 - `ledger <name> <value>`: `layout_node_bytes` (the size of one layout node, 832: the ADR-143
   section 5 item 6 budget of 448+64+320 for the node and its links) and, for each list scenario, the
   live and peak live layout nodes the retained tree holds after the first layout. Slice 7 replaced
-  `yoga_node_bytes` (448) with this and re-recorded the live counts from the context tree.
+  the old engine's node-bytes row (448) with this and re-recorded the live counts from the context tree.
 - The **list scenarios** are the 3,000-row list of ADR-123/125 (rows of three text cells), plain and
   with every row inside a `display: contents` host. Passes: `first`, `steady` (a clean frame),
   `edit3_text`, `resize3`, `insert2`, `remove2` and `reverse`. They are the numbers behind "no pass
@@ -130,7 +130,7 @@ it makes the file a regression detector that cannot flake on a platform that doe
 engine that does less is welcome and regenerates the file in the PR that improves it. Slice 7
 renamed the four columns to the per-context counters (`LayoutComputed`, `LayoutMeasured`,
 `LayoutCacheHit`, `LayoutDispatched`) and regenerated the file in the same PR, because the meaning
-of the measure column moved with the engine: the old engine's `measured` counted Yoga measure
+of the measure column moved with the engine: the old engine's `measured` counted old engine measure
 callbacks on nodes it laid out inside a grid or table engine, and the new `measured` counts every
 `ComputeSize` dispatch, so a sequence's total moves even when the total work does not. The
 regenerated numbers and the old ones are in the PR description; a per-case raise in `computed` is a
@@ -144,13 +144,13 @@ never asserts on them.
 
 ### Edges the corpus avoids
 
-Yoga's shrink arithmetic (`childBasis + remainingFreeSpace / totalShrinkScaled * scaledFactor`) is
+the old engine's shrink arithmetic (`childBasis + remainingFreeSpace / totalShrinkScaled * scaledFactor`) is
 sensitive to the last float bit, and a case that lands exactly on a boundary can differ between
 compilers (found in CI on Linux against the MSVC snapshots): a flex item shrunk to exactly zero width
 (`row_shrink_overflow` was 0 wide on MSVC, 200 on Linux) and a text item shrunk to exactly a whole
 number of stub advances (`text_in_flex_row_grow_stub` wrapped to a different line count). The cases now
 shrink to 60 px and to about 112 px at 15 px type, away from any boundary. When adding a case, keep
-shrink and wrap results off exact boundaries; the cause in the engine or in Yoga is not established,
+shrink and wrap results off exact boundaries; the cause in the engine or in the old engine is not established,
 and parity with it on a boundary case is not meaningful for the rewrite.
 
 ## 6. Running and regenerating
@@ -180,13 +180,13 @@ The harness talks to a `Driver` (`parity_driver.hpp`): `layout`, `update` and `s
 `DriverFactory` that builds a fresh engine per call. Today one factory exists, the current engine.
 
 - Slices 3 to 6 add a factory for the new contexts and run the same groups: the flex, block, grid and
-  table snapshots must be equal, the differential test compares against a Yoga-direct factory, and
+  table snapshots must be equal, the differential test compares against a old-engine-direct factory, and
   the harness's retained-versus-scratch check and edit scripts apply unchanged.
 - Slice 7 swaps the engine behind `LayoutEngine`; the parity gate's items 1, 3, 4 and 6 for layout
   read the snapshots. The owner accepted one re-recorded case (D4): `contents_in_block_and_grid`
   now carries the flattened grid `display: contents` result (host 0x0, the two children the grid
   items); no other case changed and `absolute_child_D2` stays excluded as before. The visit columns are renamed and re-recorded in the same PR because
-  their meaning moved with the engine (section 5); the ledger name changed from `yoga_node_bytes`
+  their meaning moved with the engine (section 5); the ledger name changed from `old node bytes`
   to `layout_node_bytes`.
 - A snapshot in a later slice's diff is a stop for the owner, exactly as a golden is
   ([ADR-143 section 5](../../decisions/ADR-143-layout-formatting-contexts.md#5-the-parity-gate), item 1).

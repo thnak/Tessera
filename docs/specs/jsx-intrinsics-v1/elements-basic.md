@@ -30,7 +30,7 @@ it does not change it.
 
 ## 1. `View`
 
-IR kind `View`. Container; lays out its children with the style engine (Yoga). Own props: `tabIndex`, `autoFocus`, `focusTrap`, `focusGroup`, `typeahead` (focusable and focus scope, [common-and-events.md](common-and-events.md) section 4).
+IR kind `View`. Container; lays out its children with the layout engine. Own props: `tabIndex`, `autoFocus`, `focusTrap`, `focusGroup`, `typeahead` (focusable and focus scope, [common-and-events.md](common-and-events.md) section 4).
 
 | Aspect | Rule |
 |---|---|

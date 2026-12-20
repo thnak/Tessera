@@ -459,7 +459,7 @@ behavior, and custom-element pinch/rotate stays open. Determinism: `tests/unit/s
   as inline-end content insets, 8 px, mirrored in RTL), so content and children never slide under the
   overlay; `auto` keeps the overlay out of layout. With `box-sizing: border-box` the authored inline
   size is preserved and the content box narrows; under `content-box` the added gutter grows the box
-  by 8 px (a Yoga limitation of reserving space inside a content-box width).
+  by 8 px (an old-engine limitation of reserving space inside a content-box width).
 
 ## 7. Rendering and dirty behavior
 

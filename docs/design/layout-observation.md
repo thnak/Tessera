@@ -152,7 +152,7 @@ sync (step 5). Notation: `round` counts settle rounds within one tick.
 ```
 
 - **Never mid-layout.** Callbacks run only after `apply_layout` wrote bounds and the read model
-  is published. Yoga is not re-entered from a callback; a setter only marks a ticket.
+  is published. the old engine is not re-entered from a callback; a setter only marks a ticket.
 - **Paint sees the settled state.** Damage and paint run after the loop, so a reaction that
   changes layout in the same tick never shows a stale frame (the flash of option C).
 - **Render frames between ticks never deliver.** Interpolation is paint-only
@@ -216,7 +216,7 @@ invalid (the declaration behaves as unset), never a viewport length.
 | Field | Meaning |
 |---|---|
 | `width`, `height` | Border box (the scene `Node::bounds()` size; ADR-018 keeps scene bounds authoritative) |
-| `content_width`, `content_height` | Border box minus border and padding, as resolved by Yoga |
+| `content_width`, `content_height` | Border box minus border and padding, as resolved by the old engine |
 | units | Logical pixels (dp), unsnapped. Pixel snapping is paint-time only (`pixel_snap.cpp`) |
 | `dpi_scale` | Carried on the C++ `LayoutInfo` only; a DPI change with the same logical size does not deliver |
 
@@ -365,7 +365,7 @@ const [wide, setWide] = useState(false);
 ```
 
 `field-sizing: content` (CSS Forms; `fieldSizing` in the style object) makes the `TextArea` a
-measured Yoga leaf: its height is the wrapped text height plus padding, clamped by `min-height`
+measured the old-engine leaf: its height is the wrapped text height plus padding, clamped by `min-height`
 and `max-height`, and it scrolls internally above the maximum. `rows` stays the default height
 for `field-sizing: fixed` (the default). This is one layout pass with no callback and no loop,
 and it is what browsers ship for the same need.
@@ -426,7 +426,7 @@ All headless, `ManualClock`, null paint sink, the stub text measurer:
 
 Each slice is behavior + tests + docs and leaves `main` green. Dependency order:
 
-1. **Content insets in `LayoutBox`** (Yoga padding + border) and `LayoutReadModel`
+1. **Content insets in `LayoutBox`** (the old engine padding + border) and `LayoutReadModel`
    (`publish`, `find`, generation). Tests `layout_read_model`. Unblocks U3/U5 for C++.
    **Done:** `LayoutBox::content_insets`, `ui/layout/layout_read_model.hpp`, test `layout_read_model`.
 2. **`LayoutObserverSet` + `LayoutObservation`** (attach/detach, collect, deliver, initial,
@@ -460,9 +460,9 @@ Each slice is behavior + tests + docs and leaves `main` green. Dependency order:
 6. **Designer evaluator** delivery after preview layout. Blocked: the IR evaluator of ADR-037 is
    not implemented (`designer/` is empty), so there is nothing to wire. Requirements recorded in
    section 6.2 and [`designer.md`](designer.md) for when it lands. Nothing to build until then.
-7. **`field-sizing: content` for `TextArea`**: property registry, Yoga measure for the editor
+7. **`field-sizing: content` for `TextArea`**: property registry, old engine measure for the editor
    text, internal scroll above max. Golden. Done: the `field-sizing` property (registry, schema,
-   `stylesheet-v1.md`) and the Yoga measure: a `field-sizing: content` leaf is measured even when
+   `stylesheet-v1.md`) and the old engine measure: a `field-sizing: content` leaf is measured even when
    empty (one line), and `min-height`/`max-height` clamp it; `layout` test covers 1, wrapped,
    clamped and empty. Not yet: internal scroll above the maximum (editor side), a trailing
    newline adding a line, and the lavapipe golden.
@@ -499,7 +499,7 @@ Each slice is behavior + tests + docs and leaves `main` green. Dependency order:
    ancestor container's published content box (host-resolved into `LayoutInput`, covered by the
    layout signature), pass through the same tracker, and a units-only sheet opens the loop
    (`has_container_units()`; tests `container_units`, `layout_settle_host`). Units resolve only in
-   the Yoga layout path: table/grid track and cell lengths, `font-size` and `transform` reject them
+   the old engine layout path: table/grid track and cell lengths, `font-size` and `transform` reject them
    (invalid, never viewport-sized).
    Not yet: the `container` shorthand, container style queries, and real size containment
    (`container-type` is only used to register containers, so a content-sized container whose own

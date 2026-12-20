@@ -74,7 +74,7 @@ carry (for example `app_window` in a build configured with `TESSERA_BUILD_VULKAN
 
 Third-party archives are exported in the same prefix, so the static link graph is self-contained:
 the FetchContent dependencies are `Tessera::dep_<name>` (FreeType, HarfBuzz, SheenBidi, WebP and
-sharpyuv), and the vendored libraries carry Tessera target names (`Tessera::jpeg`, `Tessera::yoga`,
+sharpyuv), and the vendored libraries carry Tessera target names (`Tessera::jpeg`, `Tessera::old engine`,
 `Tessera::stb`, plus `Tessera::cgltf`/`Tessera::thorvg` when those options are enabled). The build
 finds Threads, Vulkan, X11 and libcurl through `find_dependency` when the package was built with them.
 

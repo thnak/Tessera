@@ -83,7 +83,7 @@ compounding — each removes a whole-tree walk from a frame that changed three n
 **size-change regressed slightly** (4.79 → 6.77 ms at 1.5k, 30.4 → 36.0 at 6k, both measured with
 the old harness). It is the one row where the gate always declines, so it pays the new digest
 comparison on top of a full reflow and gets none of the savings. That is the honest cost of A on the
-path A cannot help, and it is why slice D (retained Yoga tree) is the fix for this row rather than a
+path A cannot help, and it is why slice D (retained old engine tree) is the fix for this row rather than a
 further gate. Re-measured with the corrected harness, the row is 9.45 ms at 1.5k.
 
 ## Slice C — the subtree paint cull
@@ -125,18 +125,18 @@ fewer)**, and the curve is linear again (6,274 / 7,475 / 12,279 / 24,286 at 500 
 ## What is still not fixed
 
 - **size-change is barely moved.** A real box change must reflow, so the gate correctly declines;
-  the remaining cost is `build_layout_input` + Yoga, which is slice D (retained Yoga tree).
+  the remaining cost is `build_layout_input` + the old engine, which is slice D (retained old engine tree).
 - **layout-dirty is unchanged.** A node that marks `Dirty::Layout` is honoured by the gate, so the
   pass still runs. That is the intended contract, not a miss.
 
-## Slice D — the retained Yoga tree
+## Slice D — the retained old engine tree
 
 `LayoutEngine::layout` used to build a `YGNode` per `LayoutInput`, apply ~40 computed-style lookups
 per node, lay out, and free the whole tree. It now keeps one `YGNode` per node id across frames
 (`src/ui/layout/layout_retained.cpp`) and re-applies a node's style only when its
-`style::layout_digest` changed, letting Yoga propagate the dirtiness from there. A changed node's
+`style::layout_digest` changed, letting the old engine propagate the dirtiness from there. A changed node's
 style is rebuilt from a pristine `Style` rather than patched in place, because `apply_style` writes
-only the longhands the style *has*: a longhand the author removed would otherwise keep its old Yoga
+only the longhands the style *has*: a longhand the author removed would otherwise keep its old engine
 value. The from-scratch path (`layout_cold.cpp`) stays as the oracle, for `layout_subtree`, and for
 grid items.
 
@@ -149,7 +149,7 @@ it reproduces them (9.02 vs 9.45 at 1.5k), so the two are comparable.
 | size-change | 1,501 | 9.02 | **0.98** | 6,290 → 2,255 |
 | size-change | 6,001 | 62.06 | **8.49** | 223,453 → 107,811 |
 
-The remaining cost is Yoga's own layout pass plus the box walk, which a real reflow cannot avoid.
+The remaining cost is the old engine's own layout pass plus the box walk, which a real reflow cannot avoid.
 The acceptance gate is `layout_retained` (`tests/unit/layout_retained_tests.cpp`): a fixed-seed
 randomized edit sequence over one tree — size changes, `order` changes, `display: none` and
 `display: contents` flips, text changes, a child added and removed, a grid track change, a nested
@@ -189,5 +189,5 @@ looked good while the frame got slower — only an interleaved A/B against the p
 
 - **layout-dirty is unchanged.** A node that marks `Dirty::Layout` is honoured by the gate, so the
   pass still runs. That is the intended contract, not a miss.
-- **The remaining size-change cost is Yoga's own pass plus the box walk**, which a real reflow
+- **The remaining size-change cost is the old engine's own pass plus the box walk**, which a real reflow
   cannot avoid.

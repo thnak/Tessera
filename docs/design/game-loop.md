@@ -30,7 +30,7 @@ platform input (hal/input)
        sample input            [input.md]
        update(dt)              hooks, animations, data streams
        resolve dirty styles    [stylesheet-v1.md]
-       layout dirty subtrees   [ADR-005, Yoga layout adapter]
+       layout dirty subtrees   [ADR-005, old engine layout adapter]
        paint dirty subtrees    [dirty-rendering.md]
   -> render if dirty/continuous
        record draws, submit, present

@@ -276,7 +276,7 @@ The normative record is [ADR-147](../../decisions/ADR-147-disk-saturation-io-lan
 | Swapchain acquire/present | bounded state machine | may block/timeout |
 | Window resize | event + state machine | compositor-driven |
 | Style resolution | synchronous UI | small, deterministic |
-| Layout | synchronous UI in V1 | Yoga is CPU-bound; async layout from a snapshot is not planned for V1 |
+| Layout | synchronous UI in V1 | the old engine is CPU-bound; async layout from a snapshot is not planned for V1 |
 | Paint/draw-list build | synchronous UI in V1 | cacheable |
 | Animation | fixed tick | deterministic |
 | Dialogs | `Task` | user wait |

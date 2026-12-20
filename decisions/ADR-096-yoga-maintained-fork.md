@@ -5,11 +5,11 @@
 - Area: layout
 - Issues: none
 - Superseded-by: ADR-143
-- Evidence: Superseded by [ADR-143](ADR-143-layout-formatting-contexts.md); the fork bookkeeping exists in [UPSTREAM.md](../third_party/yoga/UPSTREAM.md) and [PATCHES.md](../third_party/yoga/PATCHES.md) until slice 8 removes Yoga.
+- Evidence: Superseded by [ADR-143](ADR-143-layout-formatting-contexts.md); the fork bookkeeping lived in `third_party/yoga/UPSTREAM.md` and `third_party/yoga/PATCHES.md` until slice 8 removed the fork.
 - Related: [ADR-005](ADR-005-yoga-layout-adapter.md) (Yoga layout adapter), [ADR-095](ADR-095-park-removed-list-rows.md),
   [ADR-087](ADR-087-dormant-subtrees-and-windowing.md), [dependencies.md](../docs/specs/dependencies.md),
-  [`third_party/yoga/UPSTREAM.md`](../third_party/yoga/UPSTREAM.md),
-  [`third_party/yoga/PATCHES.md`](../third_party/yoga/PATCHES.md), [native GPU comparison](../docs/design/perf-native-gpu/README.md)
+  `third_party/yoga/UPSTREAM.md`,
+  `third_party/yoga/PATCHES.md`, [native GPU comparison](../docs/design/perf-native-gpu/README.md)
 - History: **Proposed** (the owner asked for this on 2026-12-07; the directory move in section 5 is not decided here)
 
 ## Context
@@ -39,10 +39,10 @@ What was missing is the bookkeeping that a fork needs:
 1. **Yoga is a maintained fork.** The code in `third_party/yoga` is ours to change for engine performance and
    behaviour that the UI needs. There is no scheduled rebase on upstream. An upstream fix or release is taken when
    we choose to, and every such merge is logged (sync log in PATCHES.md).
-2. **Identity is recorded in the directory.** [UPSTREAM.md](../third_party/yoga/UPSTREAM.md) names the project, the
+2. **Identity is recorded in the directory.** `third_party/yoga/UPSTREAM.md` named the project, the
    repository, the base tag and commit, the license, the copyright holder as written in `LICENSE` ("Facebook, Inc.
    and its affiliates") and in the file headers ("Meta Platforms, Inc. and affiliates"), what was imported and what
-   was left out. [PATCHES.md](../third_party/yoga/PATCHES.md) lists every patch with its files, commit and
+   was left out. `third_party/yoga/PATCHES.md` listed every patch with its files, commit and
    measured reason. `dependencies.md` and `THIRD_PARTY_NOTICES.md` link to them and do not repeat the list.
 3. **The license is kept exactly.** MIT asks for the copyright and permission notice to stay with copies and
    substantial portions. `third_party/yoga/LICENSE` stays byte-identical to upstream's, upstream's file headers are
@@ -161,4 +161,4 @@ cost is 448 bytes per node instead of 416 (a naive eight-line split would be 512
 outside the arena (constructors check, `reset()` works in place), `Style` and `LayoutResults` are views that must not
 outlive their node, and arena blocks are 64 KB (146 nodes) instead of 64 KB of 416-byte slots. Measured neutral (CPU within
 1 percent, counters equal); numbers and the rejected variants are in
-[yoga-node-roles.md](../docs/design/yoga-node-roles.md). Row 16 of [PATCHES.md](../third_party/yoga/PATCHES.md).
+`yoga-node-roles.md` (removed in slice 8). Row 16 of `third_party/yoga/PATCHES.md`.

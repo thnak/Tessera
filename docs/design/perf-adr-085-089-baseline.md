@@ -300,7 +300,7 @@ that size costs about what the full walk did). `struct3` is now under one 60 Hz 
 container, replace a node by a twin with the same id, reorder, resize) against a from-scratch layout and
 compares scene bounds, box order and box values after every edit; 44 steps stayed incremental across a
 structural change and 21 took the full apply, as designed. It also found a bug that exists on
-`cd484562` (a node created under a `display: none` ancestor read NaN from Yoga where a cold layout gives
+`cd484562` (a node created under a `display: none` ancestor read NaN from the old engine where a cold layout gives
 zero; `refresh_box` now reads it as zero). `ctest`: 1,021 of 1,021 pass.
 
 ## After skipping the modal search (accessibility)
@@ -331,7 +331,7 @@ replace, clear and destruction, and that the build still marks the nodes before 
 A profile of `struct3` against `idle` (same iterations, symbol by symbol, subtracting idle's samples)
 isolates what a three-node change costs above the idle floor (about 4 ms). Share of that excess:
 paint about 38%, `LayoutReadModel::publish` and `patch_index` about 30%, string-keyed style lookups about
-16%, accessibility about 8%, Yoga `layoutAbsoluteDescendants` about 8%.
+16%, accessibility about 8%, the old engine `layoutAbsoluteDescendants` about 8%.
 
 Findings and changes, each measured A/B on the same box (binaries built from the same tree, alternating
 runs, UI-thread CPU median, 3,000 rows):
@@ -451,7 +451,7 @@ materialization, before rows park), by allocation site:
 |---|---|---|
 | `libvulkan_lvp` (the software GPU) | 66 MB | a test-box artifact: a real GPU driver keeps this on the device |
 | `Node` and other aligned `operator new` (80,000 calls) | 46 MB | both pages are built (keep-alive branches), so about 80,000 nodes exist, not 48,000 |
-| retained layout tree (`layout_retained.cpp sync_node`) | 18.8 MB | 224,000 allocations: Yoga nodes, `RetainedNode`, its vectors |
+| retained layout tree (`layout_retained.cpp sync_node`) | 18.8 MB | 224,000 allocations: old engine nodes, `RetainedNode`, its vectors |
 | style tree slots (`SceneStyleTree::add_slot`) | 16.5 MB | 2,117 calls: the slot vectors |
 | paint data (`NodeMetadata::set_paint_data`) | 6.9 MB | 30,000 calls, about 230 bytes each |
 | layout input (`fill_layout_input`) | 5.0 MB | |
@@ -539,12 +539,12 @@ Measured on a list that is not windowed (`windowing="off"`, `samples/guibench --
 process pinned to one core). A `perf record --call-graph dwarf` of the filter scenario put 23% of the UI thread
 in the retained layout's `sync_node`: 14% was its own time, and the hot instructions were an unrolled
 `std::find` over `vector<RetainedNode*>` (`reconcile_children` searching `desired` for every existing
-child), and 5.7% was `memmove` from `children.erase/insert` and Yoga's `removeChild/insertChild`, one
+child), and 5.7% was `memmove` from `children.erase/insert` and the old engine's `removeChild/insertChild`, one
 O(children) edit per changed child. A pass that hides or shows thousands of rows is therefore quadratic.
 
 `reconcile_children` (now `layout_retained_reconcile.cpp`) tests membership through a per-node
 `desired_slot` and, when eight or more children leave, join or move, replaces the whole list with the new
-Yoga patch `YGNodeSpliceChildren` (layout and cache of the children that stay are kept). Below eight changes
+the old engine's patch `YGNodeSpliceChildren` (layout and cache of the children that stay are kept). Below eight changes
 the per-child edits stay. `UI-thread engine_cpu_median_ms`, same binary otherwise: **filter 1089 to 925 ms
 (-15%), sort 1469 to 646 ms (-56%)**. `layout_retained_bulk_tests` checks every shape of change against the
 from-scratch layout and counts the bulk path. Windowed lists (the default for eligible `.map`) never had

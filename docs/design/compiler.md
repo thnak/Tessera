@@ -524,7 +524,7 @@ elements (see Deferred).
 
 **Generated-UI integration demo (headless, implemented):**
 `tests/integration/generated_ui_tests.cpp` instantiates the developer class `demo::Demo`, builds it
-into a scene, lays it out with Yoga, paints with `paint_scene` through the deterministic CPU canvas
+into a scene, lays it out with the old engine, paints with `paint_scene` through the deterministic CPU canvas
 (`CpuPaintSink`), dispatches synthetic pointer/text input, and compares committed CPU goldens
 (`tests/golden/baseline/generated_ui/{before,after,editing}.png`, tolerance 0). It asserts that the
 generated `Button` `PointerUp` binding reaches the developer class and increments the state cell, the

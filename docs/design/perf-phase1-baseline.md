@@ -70,7 +70,7 @@ nightly-only). No ARM or macOS perf claim is made anywhere in this campaign.
 - Priority order from here is the audit backlog P3 (animation scratch),
   P4 (damage-walk fusion), P5 (incremental options-chart), P6 (text-paint
   cache completeness), P8 quick wins (RareBlock alignas, mask-parse cache),
-  P9 (Yoga row-direction skip), with the `remove_child` height-refresh O(1)
+  P9 (the old engine row-direction skip), with the `remove_child` height-refresh O(1)
   fix (new, from list-churn evidence) slotted into P8.
 - **Cold-path fences (Phase 2):** `tests/benchmarks/memory/cold_path_probe.cpp`
   pins the four paths steady-state probes cannot see, on the 12 001-node

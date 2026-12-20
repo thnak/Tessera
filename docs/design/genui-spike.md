@@ -86,7 +86,7 @@ What the numbers say:
 
 Three executables, built Release, `-ffunction-sections -fdata-sections`, `-Wl,--gc-sections`, gcc 15.2,
 statically linked libstdc++. The baseline is an app that already links what a host of generated UI has:
-scene graph, stylesheet engine, Yoga layout, text, the snapshot walk; no TSX front end.
+scene graph, stylesheet engine, old engine layout, text, the snapshot walk; no TSX front end.
 
 | Binary | .text | stripped total | gzip of stripped | delta stripped |
 |---|---|---|---|---|

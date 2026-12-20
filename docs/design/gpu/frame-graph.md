@@ -65,7 +65,7 @@ and view-transition composition. Landing 3 replaced both with the graph configur
 The branches are mutually exclusive and each repaints the whole window. New work (underlay/overlay
 hooks #1850, external textures #1302, tiled pyramid #1835, compute debayer #1836, Stage 3D, glass,
 `NodePaintHook` offscreen, `NativeHost` #1848) would multiply the combinations by the same factor
-grid and table were glued onto Yoga (#1851). The graph replaces the branch tree with declarations:
+grid and table were glued onto the old engine (#1851). The graph replaces the branch tree with declarations:
 a feature adds a pass and declares its reads and writes, and the compiler derives the rest.
 
 ## 3. Graph model

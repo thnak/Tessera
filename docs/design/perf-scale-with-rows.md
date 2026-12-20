@@ -103,15 +103,15 @@ is exact with nothing restyled.
 ## 5. What is left, and why
 
 * **Scroll, settled: +7.5 ms at 3 000 rows.** Each frame of a smooth scroll wakes and parks a few rows, which
-  dirties the table in Yoga; Yoga re-visits the 3 000 children (cached) and `update_retained_boxes` and
+  dirties the table in the old engine; the old engine re-visits the 3 000 children (cached) and `update_retained_boxes` and
   the read model's index sort walk the list again. The profile puts it in `computeFlexBasisForChildren`,
   `cleanupContentsNodesRecursively`, `rebuild_into` and `LayoutReadModel::rebuild_index`. The fix belongs in
-  the Yoga fork (ADR-096): a child whose box cannot change (a fixed-height row) must not make its parent
+  the old engine fork (ADR-096): a child whose box cannot change (a fixed-height row) must not make its parent
   re-run the flex loop. Not attempted here.
 * **Filter, sort, search, page switch (23.9, 13.3, 17.5, 20.1 ms of slope).** These change thousands of
-  rows: the style tree is patched or rebuilt, the layout input is refilled and Yoga re-lays out the
-  new boxes (`layout_yoga_laid` about 1 700 of 3 000 rows on a page switch). That is O(changed rows), not a
-  walk of unchanged ones. The page switch profile at 3 000 rows (about 47 ms profiled): layout 17 (Yoga 7, retained
+  rows: the style tree is patched or rebuilt, the layout input is refilled and the old engine re-lays out the
+  new boxes (`layout_computed` about 1 700 of 3 000 rows on a page switch). That is O(changed rows), not a
+  walk of unchanged ones. The page switch profile at 3 000 rows (about 47 ms profiled): layout 17 (the old engine 7, retained
   sync 8), style sync 8, `fill_layout_input` 5, `DiffingStyleProvider::prune` 5, style tree rebuild and
   retire 3.6, `forget_subtree` 1.8. Teardown of the leaving page (retained `forget_subtree`, the style tree
   retire, ticket detach, which is now O(1)) is under 15 percent of it; the rest is building and styling the

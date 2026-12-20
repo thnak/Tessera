@@ -49,7 +49,7 @@ Percentages are of the sampled CPU time of the workload named, machine L, before
 | 3 | cold first frame, 12 000 nodes | `layout_digest` | 22 | A binary search of an 85-name table, one full string compare per step, for each of the ~100 effective properties of every distinct style. | **fixed** (3.3) |
 | 4 | cold first frame | `is_inherited_property` | 10 | A binary search with string compares, asked of every property of every parent in `compute_style`. | **fixed** (3.4) |
 | 5 | cold first frame | string-keyed style resolve (`CascadeTable` is a `std::map<std::string,...>`, `ComputedStyle::lower_bound`, merged-view iterator) | ~25 | Names are compared as strings everywhere; allocation per property per node. | mostly harvested (PropertyId migration done in paint/layout/text; residual `CascadeTable` map + animation bridge, ~2–3% of cold frame), [#1258](https://github.com/thnak/Tessera/issues/1258) — re-verified 2026-12-12, see `performance-audit-2026-12.md` §2 |
-| 6 | steady one-text frame, after fix 2 | `collect_retained_boxes`, `boxes_follow_tree`, `apply_node`, Yoga `layoutAbsoluteDescendants`/`cloneChildrenIfNeeded` | ~60 together | Whole-tree walks per layout: the box list of all 12 000 nodes is rebuilt, copied and re-applied for a one-node change; Yoga re-walks every descendant of each re-laid-out container. | box-walk half fixed (3.4i); sibling revisit narrowed to outside Yoga patch-14 conditions, [#1259](https://github.com/thnak/Tessera/issues/1259) — re-verified 2026-12-12 |
+| 6 | steady one-text frame, after fix 2 | `collect_retained_boxes`, `boxes_follow_tree`, `apply_node`, the old engine `layoutAbsoluteDescendants`/`cloneChildrenIfNeeded` | ~60 together | Whole-tree walks per layout: the box list of all 12 000 nodes is rebuilt, copied and re-applied for a one-node change; the old engine re-walks every descendant of each re-laid-out container. | box-walk half fixed (3.4i); sibling revisit narrowed to outside the old engine's patch-14 conditions, [#1259](https://github.com/thnak/Tessera/issues/1259) — re-verified 2026-12-12 |
 | 7 | list1000 paint (per painted node) | `uniform_radius`, `length_value`, `paint_text_lines` (HarfBuzz) | ~35 | Paint reads its inputs from the computed style by name, per node per frame (four radius lookups, three callers); text is reshaped when a node repaints. | fixed for layout and advance (3.4j), [#1260](https://github.com/thnak/Tessera/issues/1260) |
 | 8 | `cascade` unit test (3.1 s of a 25 s suite) | `ComputedStyle::erase` | 75 | `resolve_variables` erases one entry at a time from a vector: quadratic for the 20 000-custom-property stress case. Not a frame cost. | **fixed** (`erase_all` batch sweep, commit `6a26b4b05`; cascade suite 37.4 s → 1.6 s), [#1261](https://github.com/thnak/Tessera/issues/1261) closed |
 
@@ -111,7 +111,7 @@ A 26-entry first-letter index into the sorted inherited-name table replaces the 
 truth table (every registered name, the prefixes, and near misses on both sides) and two checks that the
 digest still moves for the first and last layout property and ignores paint-only ones and insertion order.
 
-### 3.4b Follow-up pass (2026-11-30): the pre-scan answered from the signature, Yoga's absolute walk
+### 3.4b Follow-up pass (2026-11-30): the pre-scan answered from the signature, the old engine's absolute walk
 
 Profile of the steady one-text frame on L after the first pass (`--profile 2500`, mean 1.742 ms), then two
 changes, each measured on its own with `ctest -j8` green (1092 tests):
@@ -120,18 +120,18 @@ changes, each measured on its own with `ctest -j8` green (1092 tests):
 |---|---|---|
 | start (after #1262) | 1.742 | |
 | `has_stray_table_part` read from the subtree signature | 1.385 | -20 percent |
-| Yoga: cached "no absolute descendant" | 1.014 | -27 percent |
+| the old engine: cached "no absolute descendant" | 1.014 | -27 percent |
 
 1. **Signature bits.** `LayoutSignatureBuilder` folds two facts into the low bits of every subtree
    signature (a stray table part below, the node is itself a `table-*` part). `has_stray_table_part`
    reads the root's bit when the tree is signed, so a steady frame no longer walks 12 000 nodes for it
    (it was about 15 percent of the frame). An unsigned tree still walks. `layout_signature_tests` lays a
    signed and an unsigned copy out and compares the boxes.
-2. **Yoga step 11.** The root (depth 1) is always a containing block, so `layoutAbsoluteDescendants`
+2. **the old engine step 11.** The root (depth 1) is always a containing block, so `layoutAbsoluteDescendants`
    walked every static descendant, cloning each node's children, to find absolutely positioned boxes
    that a scene without any never has. A local patch (third in
    [dependencies.md](../specs/dependencies.md)) caches "no absolute below" on a clean node and clears it
-   in `Node::setDirty(true)`, which every style or child edit reaches. It rests on the invariant Yoga's own
+   in `Node::setDirty(true)`, which every style or child edit reaches. It rests on the invariant the old engine's own
    layout cache rests on (a clean node has a clean subtree). `layout_absolute_cache` turns a
    deep node absolute and back and adds and removes an absolute child below cleared nodes, comparing a
    warm engine with a fresh one; it fails when the clearing line is removed.
@@ -140,7 +140,7 @@ Tried and dropped: reusing the scheduler's box buffer across layouts (`layout_in
 (1.385 to 1.362 ms), not worth a public API.
 
 What the profile shows now (same loop): `apply_node` 12 percent, `collect_retained_boxes` 11,
-`boxes_follow_tree` 5, the box vector copies about 7, Yoga `cloneChildrenIfNeeded` and per-child
+`boxes_follow_tree` 5, the box vector copies about 7, the old engine `cloneChildrenIfNeeded` and per-child
 `display`/`hasNewLayout` reads for the 2 313-child `records` container the rest. #1259 stays the next
 lever.
 
@@ -153,7 +153,7 @@ about 5x slower than the plain run) put the **peak live heap at 95 MB** for 12 0
 | Owner | Peak MB | Notes |
 |---|---|---|
 | `compute_style` (one `ComputedStyle` per node) | 52 | ~225 000 blocks, about 19 per node; average block 441 B |
-| `RetainedNode` / Yoga nodes (`sync_node`) | 14 | 776 B per node |
+| `RetainedNode` / old engine nodes (`sync_node`) | 14 | 776 B per node |
 | `PaintData` of the text nodes | 5 | 528 B each, 9 595 nodes |
 | `ui::Node` | 3.8 | 320 B each |
 | virtual list range tables | 3.8 | two blocks of 1.4 MB |
@@ -199,12 +199,12 @@ node's delta no longer carries the inherited defaults.
 ### 3.4e One style application per distinct style per pass (2026-11-30)
 
 With equal styles sharing storage (3.4c), `sync_node` still ran `apply_node_style` for every new node:
-about 40 longhand parses into Yoga, `text_style_from`, four padding reads and the derived flags, the same
+about 40 longhand parses into the old engine, `text_style_from`, four padding reads and the derived flags, the same
 work for each of 9 250 identical cells (`apply_style` was 22 percent of a cold run's samples, and every
 frame of a live resize pays it for every node, because a viewport change clears the digests). The
 result is a function of the style's content, the parent fill and the viewport, so each pass keeps a
 memo keyed by the style's storage identity and the parent fill: the first application is snapshotted
-(its Yoga style on a side node, plus the facts) and a sibling copies it with `YGNodeCopyStyle`. The memo
+(its the old engine style on a side node, plus the facts) and a sibling copies it with `YGNodeCopyStyle`. The memo
 is cleared at the start of every pass (the viewport may have moved) and capped at 512 entries, so a
 scene of all-distinct styles pays one side node per application at most for the first 512 and nothing
 after. `layout_style_template` shares styles across 120 siblings and three viewports, compares every
@@ -262,7 +262,7 @@ applies when the scope's owner is the node's real parent, so an overlay or a lay
 authoritative path.
 
 **What is still the steady frame.** `collect_retained_boxes`, `apply_node`, `boxes_follow_tree` and the
-Yoga `hasNewLayout` reads are about 60 percent of 0.94 ms. Removing them needs an incremental box
+the old engine `hasNewLayout` reads are about 60 percent of 0.94 ms. Removing them needs an incremental box
 contract (changed ranges plus a per-node applied epoch), which is #1259 and changes `LayoutResult`.
 
 ### 3.4h Parsed fields per shared style, smaller per-node structures (2026-11-30)
@@ -283,7 +283,7 @@ reads and `opacity_value` the rest. The same few dozen shared styles were parsed
   (about 110) are `BoxedOptional`, a pointer-sized optional with the same call sites and deep-copy
   value semantics. A text node's payload allocation 528 to 240 bytes (`sizeof_paint_data`,
   `paint_slot_bytes` tightened).
-- Yoga node 776 to 448 bytes (fourth local patch): `LayoutResults` held 16 cached measurements
+- old engine node 776 to 448 bytes (fourth local patch): `LayoutResults` held 16 cached measurements
   inline, 384 bytes. Two stay inline and the rest are one lazy block, so a leaf (measured under one
   or two constraints) never allocates it while the container that cycles ten constraints still gets
   the 16-slot cache the earlier patch bought.
@@ -294,7 +294,7 @@ reads and `opacity_value` the rest. The same few dozen shared styles were parsed
 
 Not done: the scene `Node` stays at 320 bytes. Its budget is exact and every field was already
 packed by earlier passes (`sizeof_node`), so a smaller node needs a field moved behind a lazy block,
-which no profile has asked for. The cold first frame is now 66 ms of Yoga (`StyleLength::points`,
+which no profile has asked for. The cold first frame is now 66 ms of the old engine (`StyleLength::points`,
 `getLength` and `unpackInlineInteger` are 35 percent of it): that is the next target, ahead of
 paint.
 
@@ -304,7 +304,7 @@ After 3.4h the steady one-text frame (0.92 ms) was 60 percent whole-tree walks: 
 read and rebuilt the box of all 12 000 nodes, `boxes_follow_tree` and `apply_node` walked them again,
 and the scheduler moved the whole vector. One text edit changes a handful of boxes.
 
-- **Yoga patch five** (`Node::descendantTouched`): raising `hasNewLayout` also marks the node's owners
+- **the old engine's patch five** (`Node::descendantTouched`): raising `hasNewLayout` also marks the node's owners
   (stopping at the first one already marked, so revisiting 2 313 siblings pays one walk up). The box
   walk clears the flag after a node's children, so a clear flag means "nothing below was laid out".
 - **`LayoutEngine::layout_update(result, ...)`** keeps the result alive and rewrites only the boxes of
@@ -314,14 +314,14 @@ and the scheduler moved the whole vector. One text edit changes a handful of box
   be treated as changed (`changed_all`). It falls back to a whole new result when the retained
   tree's shape changed (a `structure_epoch` bumped by node creation, removal, reorder or a change of
   how a node is measured), a grid container was laid out or moved, the text cache was invalidated (a
-  fit fact can change with no Yoga node touched), or the result is not the one this tree wrote
+  fit fact can change with no old engine node touched), or the result is not the one this tree wrote
   (`token`). Anonymous table wrapping drops boxes after the walk, so it never patches.
 - **`apply_layout_changes`** walks only the scene paths that lead to a changed box, steps over clean
   subtrees with `subtree_boxes`, checks the node id at every node it writes and consumes every entry
   of `changed`; any mismatch redoes a full `apply_layout`. The caller passes `base_valid`: same
   root, same `scene_structure_epoch`, and the result it applied last time (AppHost and the benchmark
   driver do; everything else keeps calling `apply_layout`). `applied` counts boxes written.
-- A style or text edit that leaves Yoga's own style equal would not touch the node, yet its text-fit
+- A style or text edit that leaves the old engine's own style equal would not touch the node, yet its text-fit
   fact is stale: `invalidate_fit` raises hasNewLayout for exactly that.
 - `layout_incremental_tests` replays 400 random edits (text, sizes, padding, display, nodes added,
   removed and reordered, viewport) and compares the scene to a fresh engine plus a full apply after
@@ -377,11 +377,11 @@ L1d read misses 22.95 M to 11.27 M (2.1 to 1.2 percent), LLC data misses unchang
   so `add_child` and `insert_child` now OR its bits into the node and the ancestors that lack them
   (`absorb_child_dirty`); `remove_child` and the clear paths still re-derive, because they can lower it.
 - The LLC is not the problem: the steady frame misses it 1.4 percent of the time, and the cold frames' misses
-  are first touch of freshly allocated memory (the scene, styles and Yoga tree fit in 35 MB).
+  are first touch of freshly allocated memory (the scene, styles and old engine tree fit in 35 MB).
 - **Instruction cache is the largest cache cost.** In the steady frame `perf record` puts 33 percent of all
-  L1i misses in `StyleValuePool::getLength` (343 bytes, called from every Yoga length read, spread across
+  L1i misses in `StyleValuePool::getLength` (343 bytes, called from every the old engine length read, spread across
   its whole body), then `calculateLayoutImpl` 6.7, `resolvedMaxDimension` 6.3, `boundAxis` 4.7. A small
-  function that misses everywhere is evicted between uses: Yoga's hot code (`calculateLayoutImpl` 17 KB,
+  function that misses everywhere is evicted between uses: the old engine's hot code (`calculateLayoutImpl` 17 KB,
   `calculateFlexLine` 8 KB, `resolvedMaxDimension` 3.3 KB, `boundAxis` 2.6 KB, plus Tessera's) does not fit in
   32 KB. Levers not taken here: an always-inline fast path for the inline-integer length, fewer length reads
   per node (2.5 visits per node, 3.4h), and profile-guided hot/cold layout in the release build.
@@ -396,23 +396,23 @@ L1d read misses 22.95 M to 11.27 M (2.1 to 1.2 percent), LLC data misses unchang
 ### 3.4k Instruction cache, TLB and node size (2026-11-30, #1258)
 
 Measured with hardware counters (3.4j): after 3.4i the largest cache costs of a steady frame were the
-L1 instruction cache (33 percent of its misses in `StyleValuePool::getLength`) and the data TLB (Yoga's
+L1 instruction cache (33 percent of its misses in `StyleValuePool::getLength`) and the data TLB (the old engine's
 walks over nodes 448 bytes apart). Changes, each measured on the 12 000-node scene (Linux GCC, bare
 metal Xeon E5-2680 v4):
 
-- **Yoga length reads (patch six).** `getLength` was a 343-byte out-of-line function called from about
+- **the old engine length reads (patch six).** `getLength` was a 343-byte out-of-line function called from about
   thirty sites. The inline-integer case (a defined point or percent packed in the handle, undefined,
   auto) is now inlined with no `isinf` checks (the value is an integer of at most 2047); the indexed
   value stays one out-of-line function.
 - **Node size (patch seven).** `LayoutResults` 192 to 168 bytes (the four one-byte fields share a slot,
   `CachedMeasurement` 24 to 20 because `SizingMode` is one byte), `lineIndex_` and
-  `contentsChildrenCount_` 32-bit: a Yoga node is 448 to 416 bytes. Style (144) and the scene `Node`
+  `contentsChildrenCount_` 32-bit: an old engine node is 448 to 416 bytes. Style (144) and the scene `Node`
   (320, already packed) are not touched; the scene node would need its cold members moved to a lazily
   allocated block.
 - **Node arena (patch eight).** `Node::operator new` takes slots from chunks: three of 64 KB, then 2 MB
   chunks aligned to 2 MB and advised as huge pages on Linux. 12 000 nodes now sit in three 2 MB pages
   (`AnonHugePages` 6 144 kB) instead of about 1 200 4 KB pages. Freed slots are reused and an empty chunk
-  is returned (the last is kept). `yoga_node_arena_tests` covers slots, reuse and release.
+  is returned (the last is kept). `the old arena tests` covers slots, reuse and release.
 - **`VirtualRange::sync`.** `ItemGeometry::reset(count)` is `set_count` plus `clear_measurements` in one
   pass and one tree rebuild; a data change rebuilt the Fenwick tree twice.
 - **By-name style reads (#1258).** `ComputedStyle::find` was 10 percent of all instructions of the stage
@@ -460,9 +460,9 @@ memoise the classification on the shared style storage grew `ComputedStyle` by 8
 `computed_style_one_property_bytes` ratchet; it bought 5 percent and was dropped).
 
 
-### 3.4l Yoga min/max dimensions (2026-11-30, #1258)
+### 3.4l the old engine min/max dimensions (2026-11-30, #1258)
 
-A `perf record` of the stage profile after 3.4k showed Yoga's `Style::compute{Left,Right,Top,Bottom}Edge`
+A `perf record` of the stage profile after 3.4k showed the old engine's `Style::compute{Left,Right,Top,Bottom}Edge`
 and `resolved{Min,Max}Dimension` at about 19 percent of cycles, and the by-name style reads
 (`ComputedStyle::find`, `lower_bound`, `StyleDefaults::id`) at 4 to 5 percent, down from 10 percent of
 instructions. The callers of the edge walk were `boundAxis`, `calculateLayoutImpl` and
@@ -528,7 +528,7 @@ change there.
 
 ### 3.4o Where the cold layout goes (2026-11-30, #1258)
 
-Stacks under `LayoutScheduler::update`: Yoga's `getLength` and its integer unpack 15 percent, the four
+Stacks under `LayoutScheduler::update`: the old engine's `getLength` and its integer unpack 15 percent, the four
 `compute*Edge` walks 8 percent, `calculateLayoutInternal`/`Impl` 5 percent. A temporary counter (box only):
 per cold pass 11 978 nodes and 26 243 measure entries, 9 374 nodes twice (flex-basis measure, then the flex-loop
 measure at the grown size), 2 341 three times. No node is measured over and over; what is left is about 3
@@ -553,7 +553,7 @@ entries add word-spacing and text-transform). First paint of 2 000 text nodes wi
 DejaVu Sans): short text 26 to 11 ms; 100 characters from 8 repeated words 56 to 16.5 ms, allocations 123 MB to
 6 MB (320 k to 36 k); 100 characters of mostly unique words 62-68 to 23-29 ms. The buffer alone cut allocations
 by 90 percent but time by only 5 percent: HarfBuzz itself (`hb_ot_shape_internal`, GSUB/GPOS apply) is the rest,
-so fewer shape calls was the lever. Peak +0.6 MB (the cache). Repeat paints unchanged. **Per-node allocations in the retained builds (2026-12-09, `perf-alloc-per-node`).** Linux box, `guibench --rows 1000`; allocations per interaction come from the `tools/bench/linux_heap` profile with start-up differenced out (a 10- and a 110-iteration run), times from `bench-isolated.sh --bench 30` (median of three alternating runs, `main_cpu_median_ms`). Allocations per interaction, before to after: filter 10 845 to 3 161, search 18 724 to 11 336, sort 10 516 to 3 424, page-messages 32 063 to 17 383. Main-thread CPU in ms: filter 15.5 to 14.2, search 15.0 to 13.9, sort 10.7 to 10.2, page-messages 13.9 to 12.7; the light interactions are unchanged (idle 1.18 and 1.14, hover 0.51 and 0.53, scroll 2.27 and 2.30). Where it went: (1) a retained layout node and its 320-byte aux block are one pooled slot (two allocations before) with a bounded free list, so a dropped node's slot and the capacity of its vectors are reused, and the surplus above max(2 048, live/4) is freed once per pass; (2) the style tree never reused a retired slot, so the filter retired about 1 300 slots a frame until `needs_rebuild` fired every eighth frame (12 full captures in 100 iterations, 155 k allocations in `build_node`); retired slots are now reused, a leaf no longer allocates its link block, and `reconcile_parent` keeps its two lists; (3) the keyed-list reuse index and seen-key set, the three sync memos and the layout-input reuse sets were node-based hash containers that cost an allocation per row per pass, and are now flat open-addressing tables; (4) `align_children` and `matched_rules` allocate once. Memory: resident set 185.7 MiB and bytes per node (11 870) unchanged; mallinfo heap in use 111.1 to 112.4 MiB (the 2 048-slot free-list floor is 0.8 MiB, the rest is the memo tables, 1.3 MiB each at 16 000 nodes). A first version pooled slots in 64-slot chunks and held 117 MiB at rest, because free slots scattered by parking pinned whole chunks; one allocation per slot with a bounded free list does not. `alloc_budget` (gcc lane): card-grid/layout-dirty 1 to 0 and card-grid/paint-dirty 13 to 9. **Interaction cost independent of off-screen rows (2026-12-09, `perf-scale-with-rows`, ADR-123).** Hover, menu, compare and idle no longer grow from 1000 to 3000 rows, scroll lost 85 percent of its slope; the tables, profiles and what is left are in [perf-scale-with-rows.md](perf-scale-with-rows.md). **Per-node footprint (2026-12-09, `perf-node-footprint`).** The ledger, the method and the ranked list are in [node-footprint.md](node-footprint.md). At 3 000 rows the live heap slope is about 1 640 B per node (the 11 870 B resident per node of the 1 000-row scene is 80 percent fixed cost); the largest owner was holes in the Yoga node arena (393 B per node: 6 658 live nodes in ten 2 MB chunks). The arena now allocates from the lowest chunk and the retained layout tree re-creates nodes above a lower hole after parking, so the same scene keeps 2 huge chunks: heap in use 179.6 to 147.4 MiB and resident 256.4 to 240.9 MiB at 3 000 rows, the dTLB miss rate of the UI thread down 38 percent on scroll and 26 on sort at 3 000 rows (IPC +0.06 to +0.07), times unchanged.
+so fewer shape calls was the lever. Peak +0.6 MB (the cache). Repeat paints unchanged. **Per-node allocations in the retained builds (2026-12-09, `perf-alloc-per-node`).** Linux box, `guibench --rows 1000`; allocations per interaction come from the `tools/bench/linux_heap` profile with start-up differenced out (a 10- and a 110-iteration run), times from `bench-isolated.sh --bench 30` (median of three alternating runs, `main_cpu_median_ms`). Allocations per interaction, before to after: filter 10 845 to 3 161, search 18 724 to 11 336, sort 10 516 to 3 424, page-messages 32 063 to 17 383. Main-thread CPU in ms: filter 15.5 to 14.2, search 15.0 to 13.9, sort 10.7 to 10.2, page-messages 13.9 to 12.7; the light interactions are unchanged (idle 1.18 and 1.14, hover 0.51 and 0.53, scroll 2.27 and 2.30). Where it went: (1) a retained layout node and its 320-byte aux block are one pooled slot (two allocations before) with a bounded free list, so a dropped node's slot and the capacity of its vectors are reused, and the surplus above max(2 048, live/4) is freed once per pass; (2) the style tree never reused a retired slot, so the filter retired about 1 300 slots a frame until `needs_rebuild` fired every eighth frame (12 full captures in 100 iterations, 155 k allocations in `build_node`); retired slots are now reused, a leaf no longer allocates its link block, and `reconcile_parent` keeps its two lists; (3) the keyed-list reuse index and seen-key set, the three sync memos and the layout-input reuse sets were node-based hash containers that cost an allocation per row per pass, and are now flat open-addressing tables; (4) `align_children` and `matched_rules` allocate once. Memory: resident set 185.7 MiB and bytes per node (11 870) unchanged; mallinfo heap in use 111.1 to 112.4 MiB (the 2 048-slot free-list floor is 0.8 MiB, the rest is the memo tables, 1.3 MiB each at 16 000 nodes). A first version pooled slots in 64-slot chunks and held 117 MiB at rest, because free slots scattered by parking pinned whole chunks; one allocation per slot with a bounded free list does not. `alloc_budget` (gcc lane): card-grid/layout-dirty 1 to 0 and card-grid/paint-dirty 13 to 9. **Interaction cost independent of off-screen rows (2026-12-09, `perf-scale-with-rows`, ADR-123).** Hover, menu, compare and idle no longer grow from 1000 to 3000 rows, scroll lost 85 percent of its slope; the tables, profiles and what is left are in [perf-scale-with-rows.md](perf-scale-with-rows.md). **Per-node footprint (2026-12-09, `perf-node-footprint`).** The ledger, the method and the ranked list are in [node-footprint.md](node-footprint.md). At 3 000 rows the live heap slope is about 1 640 B per node (the 11 870 B resident per node of the 1 000-row scene is 80 percent fixed cost); the largest owner was holes in the old engine node arena (393 B per node: 6 658 live nodes in ten 2 MB chunks). The arena now allocates from the lowest chunk and the retained layout tree re-creates nodes above a lower hole after parking, so the same scene keeps 2 huge chunks: heap in use 179.6 to 147.4 MiB and resident 256.4 to 240.9 MiB at 3 000 rows, the dTLB miss rate of the UI thread down 38 percent on scroll and 26 on sort at 3 000 rows (IPC +0.06 to +0.07), times unchanged.
 
 ## 4. Remaining opportunities
 
@@ -562,7 +562,7 @@ Filed as issues, each with the data above:
 | Issue | Milestone | What |
 |---|---|---|
 | [#1258](https://github.com/thnak/Tessera/issues/1258) | V1-M3 | Memo (3.4g): cold style 31.5 to 18.9 ms; by-name reads of style-pure facts now derived once per shared style (3.4k): 18 to 14.8 ms. Open: property ids through the cascade and the delta (`ComputedStyle::find` was 10 percent of instructions before this slice; not re-measured). |
-| [#1259](https://github.com/thnak/Tessera/issues/1259) | V1-M3 | Done for the box walk and the apply (3.4i): steady one-text frame 0.92 to 0.27 ms. Yoga still revisits the siblings of a dirty container (cached), which is what is left of the frame. |
+| [#1259](https://github.com/thnak/Tessera/issues/1259) | V1-M3 | Done for the box walk and the apply (3.4i): steady one-text frame 0.92 to 0.27 ms. layout still revisits the siblings of a dirty container (cached), which is what is left of the frame. |
 | [#1260](https://github.com/thnak/Tessera/issues/1260) | V1-M3 | Paint reads style by name per node per frame; the radius, border and matrix costs are trimmed (3.4g), the by-name reads that remain are ~15 percent of an unculled paint. Parsed fields are now cached per shared style (3.4h: unculled paint 76 to 30 ms); the paint metrics source now keeps shaped layouts and advances across repaints (3.4j: 11.6 to 1.4 us per repeat-painted text node). Open: the sink's own glyph shaping per drawn run. |
 | [#1261](https://github.com/thnak/Tessera/issues/1261) | V1-M1 | `resolve_variables` erases one vector entry at a time (quadratic on 20 000 custom properties; 3 s of the suite). Batch the erase. |
 | [#1142](https://github.com/thnak/Tessera/issues/1142) | V1-M3 | The CPU half is fixed here (see 3.1); the pacer refresh-source question (hello p50 17.4 ms on a 180 Hz display) is separate and still open. |

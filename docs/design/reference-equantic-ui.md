@@ -379,7 +379,7 @@ text, batched renderer, WebGPU RHI) runs as one Wasm module. Compared with eQuan
 | TSX lexer/parser/analyzer and IR lowering | implemented (native) | `src/compiler/{analyzer,lowering,ir}`, [`jsx-frontend.md`](jsx-frontend.md) |
 | IR evaluator | implemented | `src/compiler/eval`, [`designer.md`](designer.md) section 2.1 |
 | Evaluator vs codegen parity runner | implemented | `tests/parity/`, `samples/parity-demo` |
-| Stylesheet engine, Yoga layout, text, batched renderer | implemented (native) | `src/ui/`, `src/rendering/gpu/` |
+| Stylesheet engine, old engine layout, text, batched renderer | implemented (native) | `src/ui/`, `src/rendering/gpu/` |
 | Compiled stylesheet blob | implemented | [`compiled-stylesheet-v1.md`](../specs/compiled-stylesheet-v1.md) |
 | WebGPU RHI backend | mapping tables and WGSL registry built; device half is an unbuilt skeleton | `src/rendering/backend/webgpu`, [`gpu/webgpu-backend.md`](gpu/webgpu-backend.md) |
 | Headless automation harness | implemented (native, JSON lines) | `src/harness`, [`headless-automation-v1.md`](../specs/headless-automation-v1.md) |

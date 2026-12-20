@@ -34,7 +34,7 @@ Terms used across Tessera docs. Keep definitions short and link to the normative
 | **VRR** | Variable refresh rate (adaptive sync); never overrides `maxFps`. |
 | **WGSL** | WebGPU shading language. |
 | **WindowMetrics** | Normalized window/display/fold metrics consumed by the UI. |
-| **Yoga** | Flexbox layout engine used behind the layout adapter. |
+| **Layout engine** | The native formatting-context layer (flex, block, grid, table) behind `ui::LayoutEngine`. |
 | **Bridge** | Boundary that passes data or control to another runtime (JNI, Objective-C, Wasm, IPC, plugin ABI); production bridges are restricted by [ADR-024](../../decisions/ADR-024-native-first-boundaries.md). |
 | **Damage** | Screen region that changed and must be redrawn; see [dirty-rendering](../design/dirty-rendering.md). |
 | **Epoch** | Counter that identifies the current value or attempt; results carrying an older epoch are discarded. |
