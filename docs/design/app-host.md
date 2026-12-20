@@ -217,17 +217,34 @@ for (;;) {
   `run_once(timeout)` with a positive timeout may sleep (inside the platform) when no source is
   ready; `pump()` never sleeps.
 
+A multi-window or tray app drives the group instead of one host. `WindowDevice::run_once(timeout)`
+is the group form of the same iteration: pump the platform (no client is installed outside a
+blocking run), then one `pump_windows_once()` over every registered window, at most one present per
+window. `WindowDevice::pump()` is `run_once(0.0)`; `next_wait_seconds()` and `wake_handle()` are the
+group's, and `run_once` is refused while `run_windows()`/`run_host()` owns the platform, exactly as
+the host form is refused during `run()`. Use one form (group or single host) per loop.
+
+**Deterministic wake on the null/test side.** `hal::ManualWakeHandle` is the test/headless
+counterpart of `wake_handle()`: a copyable, movable handle with no descriptor (`handle()` is
+`{-1, nullptr}`) whose copies signal the same in-process wake. A signal before a wait is
+remembered and a signal while parked ends the wait, so tests assert wake-before-pump and
+wake-during-block with no wall clock. `hal::ManualPlatform` parks on one; `manual_wake()` returns a
+copy a test or a headless integration can signal from any thread.
+
 Platform note: on Win32 the host's own message pump dispatches into Tessera's window procedures,
 so `run_once` only drains already-recorded events; on X11/Wayland the platform owns the display
 connection and its input fd is not part of `wake_handle()`, so a host loop there must bound its
 wait and call `run_once` (a host-pumped input wake needs the display fd exposed, follow-up work).
-A multi-window app drives the group (`WindowDevice::pump_windows_once()` plus its platform) rather
-than one host's `run_once`.
 
-Remaining: the ASIO and fixed-step game-loop samples the issue names, a group-level `run_once`
-over `WindowDevice`, and the platform-side input wake on X11/Wayland.
-`tests/gpu/app_window_pump_tests.cpp` covers the seam: zero presents while idle, a due timer, a
-posted async completion, and the behavior deadline under `ManualClock`.
+Remaining: the ASIO and fixed-step game-loop samples the issue names (ASIO cannot be a repository
+dependency, so the sample shows the same host-loop shape without it), and the platform-side input
+wake on X11/Wayland.
+
+`tests/gpu/app_window_pump_tests.cpp` covers the single-window seam: zero presents while idle, a due
+timer, a posted async completion, and the behavior deadline under `ManualClock`.
+`tests/gpu/app_window_group_pump_tests.cpp` covers the group form (a due timer, zero presents while
+settled, the exposed wake handle, and the refusal inside a blocking run), and
+`tests/unit/manual_wake_tests.cpp` covers the deterministic handle without a GPU.
 
 Related: [dirty-rendering.md](dirty-rendering.md), [game-loop.md](game-loop.md),
 [gpu/frames.md](gpu/frames.md), [animation-runtime/](animation-runtime/README.md),
