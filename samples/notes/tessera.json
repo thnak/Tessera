@@ -24,7 +24,16 @@
     "sourceDirs": ["ui"],
     "include": ["**/*.tsx"],
     "hooks": {
-      "allowed": ["useState", "useEffect", "useRef", "useHotkeys", "useThemeState", "useService", "useObservable", "useTranslation"],
+      "allowed": [
+        "useState",
+        "useEffect",
+        "useRef",
+        "useHotkeys",
+        "useThemeState",
+        "useService",
+        "useObservable",
+        "useTranslation"
+      ],
       "strict": true
     },
     "bindings": {

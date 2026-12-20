@@ -93,8 +93,12 @@ export function TransferListRow({
           </View>
         </View>
       )}
-      {actionIcon === "" && <Text aria-hidden={true} className="xfl-row-action">{actionLabel}</Text>}
-      {actionIcon !== "" && <View className="xfl-row-action"><Icon name={actionIcon} size="sm" /></View>}
+      {actionIcon === "" && (
+        <Text aria-hidden={true} className="xfl-row-action">{actionLabel}</Text>
+      )}
+      {actionIcon !== "" && (
+        <View className="xfl-row-action"><Icon name={actionIcon} size="sm" /></View>
+      )}
     </View>
   );
 }

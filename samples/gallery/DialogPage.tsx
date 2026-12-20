@@ -24,11 +24,7 @@ export function DialogPage() {
       >
         <Text>Delete project</Text>
       </View>
-      <dialog
-        open={dialogOpen}
-        aria-label="Delete project?"
-        onClose={() => setDialogOpen(false)}
-      >
+      <dialog open={dialogOpen} aria-label="Delete project?" onClose={() => setDialogOpen(false)}>
         <Text>All files in the project are removed.</Text>
         <Text className="g-note">This cannot be undone.</Text>
       </dialog>
