@@ -80,8 +80,9 @@ bool generate_files(const ir::IrModule& module, std::span<const StylesheetEmbed>
                     std::span<const CustomElementSchema> custom_element_schemas,
                     std::vector<GeneratedFile>& files, Outcome& outcome, std::string_view input,
                     std::string_view image_target) {
-    const auto generated = generate_typed(module, embeds, theme, options.line_directives,
-                                          image_target, custom_element_schemas);
+    const auto generated =
+        generate_typed(module, embeds, theme, options.line_directives, image_target,
+                       custom_element_schemas, options.data_driven_template);
     if (!generated) {
         const CodegenErrors& errors = generated.error();
         report(outcome, true,

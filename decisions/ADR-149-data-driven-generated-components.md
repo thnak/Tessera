@@ -4,7 +4,7 @@
 - Date: 2026-12-19
 - Area: compiler
 - Issues: #1893
-- Evidence: Phase 0 baseline (2026-12-19, Clang 21, `-O3 -DNDEBUG`, no PCH): `WaveCPage.g.hpp` 5,507 lines, 88 static nodes, 684,376-byte object, 27.8 s to instantiate; `Countdown.g.hpp` 5,073 lines, 29 nodes, 304,016-byte object, 6.9 s. The row-table runtime and its test are [`component_template.hpp`](../include/tessera/ui/scene/component_template.hpp), [`component_template.cpp`](../src/ui/scene/component_template.cpp) and `component_template_tests`; the emitter half is not written yet.
+- Evidence: Phase 0 baseline (2026-12-19, Clang 21, `-O3 -DNDEBUG`, no PCH): `WaveCPage.g.hpp` 5,507 lines, 88 static nodes, 684,376-byte object, 27.8 s to instantiate; `Countdown.g.hpp` 5,073 lines, 29 nodes, 304,016-byte object, 6.9 s. The row-table runtime and its test are [`component_template.hpp`](../include/tessera/ui/scene/component_template.hpp), [`component_template.cpp`](../src/ui/scene/component_template.cpp) and `component_template_tests`. The Phase 0 emitter exists behind `--data-driven-template` (off by default): it captures a fully static View/Text subtree as one `constexpr` table (`src/compiler/codegen/src/nodes/emit_template.cpp`, `codegen_template_tests`). On the gallery closure that strict rule captures 6 nodes in 4 of 42 components (WaveCPage 1 of 88, Countdown 0 of 29), and TU time and object size are unchanged within noise. Hand-gutted copies bound the ceiling: removing `build()` saves 0.4% (Countdown) and 7.8% (WaveCPage); `build` + 8 item builders + `apply_state` together save 11% (Countdown); `apply_props` alone saves 7% and 14% of WaveCPage's object; the engine-header include floor is 3.07 s of Countdown's 6.9 s and the generated header's own parse is 0.44 s. Static node construction is not where generated-header compile time goes: a table cannot remove the per-instance `apply_props` and child `build` calls. Numbers in [build-time-analysis.md](../docs/design/build-time-analysis.md) Phase D.
 - Related: [ADR-040](ADR-040-generated-base-and-developer-class.md) (generated base and developer class), [ADR-085](ADR-085-typed-style-values.md) (typed style values), [ADR-120](ADR-120-build-time-names-and-style-tables.md) (build-time names and style tables), [ADR-140](ADR-140-tsx-interpreter-tier.md) (interpreter tier), [ADR-148](ADR-148-foundation-value-layer.md) (foundation value layer), [compiler.md](../docs/design/compiler.md) section 11.
 
 ## Context
@@ -65,10 +65,11 @@ behaviour (no hidden allocation on the hot path, the 40-byte `InlineStyleDeclara
 
 ## Phases and gates
 
-- **Phase 0 (measure):** implement the template table and `instantiate()` for `WaveCPage` and
-  `Countdown` only, keep the current emitter for everything else, and measure generated lines,
-  compile time and object size against today. Go ahead only on a clear win; record the numbers in
-  `docs/design/build-time-analysis.md`.
+- **Phase 0 (measure):** done 2026-12-20: the row runtime, the `--data-driven-template` emitter and
+  `codegen_template_tests`. The strict static-subtree rule does not move compile time, and the
+  ceiling probes put the seconds in `apply_props` (per-instance prop tables), the child `build`
+  calls and the engine-header floor. The next slice is therefore decision items 1's prop rows and
+  2/5's non-template core and child list, not static node rows.
 - **Phase 1:** this ADR accepted; table format and slot layout frozen.
 - **Phase 2:** framework runtime (`instantiate`, prop applier, child list) with tests, on
   `tessera_value` and the scene API, keeping the hot-path rules.

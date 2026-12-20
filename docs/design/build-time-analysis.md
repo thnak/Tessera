@@ -472,6 +472,11 @@ Emptying single generated functions in a copy of the header measured `build` 2.4
 floor plus instantiating the component. With an average cost of 8.3 s per page TU and a 7.5 s floor,
 the shared include set — not any one function — is the broad lever for typical components.
 
+The Phase 0 data-driven emitter (`--data-driven-template`, ADR-149) replaces a fully static
+View/Text subtree with one constexpr row table: on the gallery closure that is 6 nodes in 4 of 42
+components (WaveCPage 1 of 88, Countdown 0 of 29), with TU time and object size unchanged. Static
+node construction cannot reach `build`'s child calls or `apply_props`, where the seconds are.
+
 The product change is `tessera_precompile_component_headers(<target>)`
 ([`cmake/tessera_component_pch.cmake`](../../cmake/tessera_component_pch.cmake), header
 [`cmake/tessera_component_pch.hpp`](../../cmake/tessera_component_pch.hpp), option
@@ -490,17 +495,15 @@ the same behaviour; `-DTESSERA_PRECOMPILE_COMPONENT_HEADERS=OFF` turns it off.
 | PCH build | — | 2.9 s |
 
 Deliberately per target and never shared with `REUSE_FROM`: the header pulls project headers, which
-read project macros, so the std PCH's flag-identity filter would be wrong. Precompiling the set costs
-one extra compile and is paid back by the second TU. Every header in the set is already included by
-every generated page TU, so an edit to one of them rebuilds the same files as before; the tree-wide
-project-header tier that Phase C dropped is still dropped.
+read project macros, so the std PCH's flag-identity filter would be wrong. Every header in the set is
+already included by every generated page TU, so an edit to one rebuilds the same files as before; the
+tree-wide project-header tier that Phase C dropped stays dropped.
 
 A second, narrower change: a constant value prop (a literal, 145 of `WaveCPage`'s 156 prop blocks)
-is now written once behind a bound flag instead of re-hashing on every pass
-(`src/compiler/codegen/src/props/emit_props.cpp`). `WaveCPage.g.hpp` falls from 5,878 to 5,507 lines,
-`apply_props` from 2,155 to 1,782, and that TU from 27.0 s to 24.8 s (-8%); the 190-TU gallery total
-is flat within noise (593 s to 589 s CPU), because most components are prop-light. The gain is
-runtime work on constants and generated size, not the broad build cost.
+is now written once behind a bound flag instead of re-hashing on every pass (`emit_props.cpp`).
+`WaveCPage.g.hpp` falls from 5,878 to 5,507 lines, `apply_props` from 2,155 to 1,782, and that TU
+from 27.0 s to 24.8 s (-8%); the 190-TU gallery total is flat within noise (593 s to 589 s CPU),
+because most components are prop-light.
 
 Two further measurements bound what is left. The 4.6 s floor with the PCH is sibling headers and
 declarations; the other ~22 s of `WaveCPage` is its own instantiation and inlining. Lowering the
@@ -536,18 +539,15 @@ The same from-source framework build (the minimal app through FetchContent, so e
 compiler library is compiled; 1,177 steps) was then measured with the standard-header PCH on:
 **132.0 -> 108.9 s wall (-17.5%) and 3,154 -> 2,549 s CPU (-19.2%)**, matching Phase B's whole-libs
 result. The option now defaults ON for native host builds; cross-compiled, mobile and wasm toolchains
-keep their previous behaviour, and the sanitizer and wasm presets set it OFF explicitly because of
-their custom standard libraries.
+keep their previous behaviour, and the sanitizer/wasm presets set it OFF for their custom std libs.
 
-That build's profile is the compiler stack: analyzer, lowering, codegen, IR and rules are 2,179 s of
-3,643 s of edge time (60%), the UI 581 s (16%) and third-party 62 s, with a 14 s slowest TU: the
-remaining cost is a long tail, so the broad PCH move was the right first lever.
+That build's profile is the compiler stack (analyzer, lowering, codegen, IR and rules are 60% of edge
+time), with a 14 s slowest TU, so the broad PCH move was the right first lever.
 
 Header work beyond the PCH was kept only for reach: extending the std PCH with the heavy set nearly
 doubled it (52 -> 99 MB) and regressed the build to 125.9 s / 2,967 s CPU, so it was reverted. Five
-unused heavy includes, the `rhi/geometry.hpp` split (99 of 138 includers) and dropping
-`computed_style.hpp` from six TUs were neutral (108.6-108.8 s / 2,547-2,550 s CPU) and stay for
-include reach: a `rhi/types.hpp` edit now rebuilds 1,399 TUs instead of 1,802.
+unused heavy includes, the `rhi/geometry.hpp` split and dropping `computed_style.hpp` from six TUs
+were neutral, and they stay for reach: a `rhi/types.hpp` edit rebuilds 1,399 TUs instead of 1,802.
 
 ### Toolchain: Clang builds the compiler stack about a quarter faster
 
@@ -555,8 +555,8 @@ GCC 15 and Clang 21 on the same from-source framework build (PCH on, cache off, 
 108.6 s wall / 2,549 s CPU, Clang 80.7 s / 1,875 s — 26% less**. GCC's `-ftime-report` on
 `binding_lowering.cpp` puts 71% of its 5.36 s in callgraph expansion (RTL codegen) against 3.07 s for
 Clang, and parsing is only 14%, so headers are not the compiler-stack lever. The Clang- and GCC-built
-`tessera_codegen` produced byte-identical output for a 183-file workload at the same 0.18 s; the
-gating Linux lane now builds with `ci-clang`, and `dev-clang`/`release-clang` keep Clang one line away.
+`tessera_codegen` produced byte-identical output for a 183-file workload; the gating Linux lane now
+builds with `ci-clang`, and `dev-clang`/`release-clang` keep Clang one line away.
 
 Two Clang portability findings: `emit_common.cpp` used `std::find` without `<algorithm>` (fixed), and
 `PinInput.g.hpp` tripped `-Wreturn-stack-address` (fixed: a hoisted conditional now returns by value

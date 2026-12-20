@@ -35,6 +35,7 @@
 #include "emit_overlay.hpp"
 #include "emit_stage.hpp"
 #include "emit_suspense.hpp"
+#include "emit_template.hpp"
 #include "props/emit_props.hpp"
 #include "props/emit_slots.hpp"
 
@@ -232,6 +233,18 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
             state.next_id = list->subtree_end;
             state.next_var = list->subtree_end;
             continue;
+        }
+        // ADR-149 Phase 0: a fully static subtree becomes one constexpr template table instead of
+        // the per-node straight-line construction. Nothing is written and the normal path below
+        // runs when the subtree is not eligible. An inline-span parent records its children's ids,
+        // so it never takes this path.
+        if (kind == DynamicChildKind::Static && context.span_paint.empty()) {
+            if (emit_data_driven_subtree(writer, child, state, variable, error)) {
+                continue;
+            }
+            if (!error.empty()) {
+                return false;
+            }
         }
         // A lazy branch's subtree is built by its own function on the first show (React mounts a
         // branch when its condition first holds), so it goes to a side buffer, led by the push of

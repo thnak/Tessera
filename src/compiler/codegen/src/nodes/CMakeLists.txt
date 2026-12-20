@@ -19,7 +19,8 @@ add_library(tessera_codegen_nodes STATIC
     emit_overlay.cpp
     emit_slot_list.cpp
     emit_stage.cpp
-    emit_suspense.cpp)
+    emit_suspense.cpp
+    emit_template.cpp)
 
 target_include_directories(tessera_codegen_nodes
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)

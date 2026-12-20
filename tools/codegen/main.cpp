@@ -78,6 +78,10 @@ constexpr std::string_view kUsage =
     "                    came from (issue #78). Default `off`; the generated project passes `on`\n"
     "                    for Debug builds and `off` for Release builds (`--no-line-directives` is\n"
     "                    the explicit off spelling, issue #1843)\n"
+    "  --data-driven-template\n"
+    "                    ADR-149 Phase 0: emit a fully static View/Text subtree as one constexpr\n"
+    "                    ComponentTemplateNode table instead of per-node construction. Off by\n"
+    "                    default; a measurement switch for generated-header compile time\n"
     "  --dev-dir DIR     where the developer classes (<Component>.hpp/.cpp) of every component "
     "live,\n"
     "                    instead of --out: a missing one is scaffolded there once, and the\n"
@@ -175,6 +179,8 @@ int main(int argc, char** argv) {
             options.line_directives = false;
         } else if (arg.starts_with("--line-directives=")) {
             return usage_error("`--line-directives=` takes `on` or `off`");
+        } else if (arg == "--data-driven-template") {
+            options.data_driven_template = true;
         } else if (arg == "--embed-blobs") {
             options.embed_blobs = true;
         } else if (arg == "--strict-catalog") {

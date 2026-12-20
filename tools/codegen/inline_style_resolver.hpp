@@ -277,13 +277,15 @@ inline CodegenResult generate_typed(const ir::IrModule& module,
                                     std::optional<EmbeddedTheme> theme = std::nullopt,
                                     bool line_directives = false,
                                     std::string_view image_target = {},
-                                    std::span<const CustomElementSchema> custom_elements = {}) {
+                                    std::span<const CustomElementSchema> custom_elements = {},
+                                    bool data_driven_template = false) {
     const DefaultInlineStyleResolver resolver;
     CodegenOptions options;
     options.line_directives = line_directives;
     options.inline_style_resolver = resolver.resolver();
     options.image_target = std::string(image_target);
     options.custom_elements.assign(custom_elements.begin(), custom_elements.end());
+    options.data_driven_template = data_driven_template;
     return generate(module, embeds, theme, options);
 }
 

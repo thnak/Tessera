@@ -3005,6 +3005,12 @@ tessera_add_test_executable(codegen_string_concat_tests TEST codegen_string_conc
     SOURCES codegen_string_concat_tests.cpp
     LIBS tessera_codegen tessera_ir_eval)
 
+# ADR-149 Phase 0 (issue #1893): a fully static View/Text subtree becomes one constexpr
+# ComponentTemplateNode table, and every ineligible node keeps the straight-line construction.
+tessera_add_test_executable(codegen_template_tests TEST codegen_template
+    SOURCES codegen_template_tests.cpp
+    LIBS tessera_codegen)
+
 # Issue #1610, ADR-134: list indexing and record lists as prop arguments, through the front end.
 add_executable(lowering_list_index_tests lowering_list_index_tests.cpp)
 target_link_libraries(lowering_list_index_tests PRIVATE tessera_lowering tessera_ir_ids)

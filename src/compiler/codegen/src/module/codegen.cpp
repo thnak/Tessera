@@ -4,6 +4,7 @@
 
 #include "component/emit_component.hpp"
 #include "core/custom_element_scope.hpp"
+#include "core/data_driven_scope.hpp"
 #include "core/image_target_scope.hpp"
 #include "emit_stylesheet_embed.hpp"
 #include "emit_theme_embed.hpp"
@@ -124,6 +125,7 @@ CodegenResult generate(const ir::IrModule& module, std::span<const StylesheetEmb
         return std::unexpected(single(std::move(collision)));
     }
     const internal::InlineStyleResolverScope resolver_scope(options.inline_style_resolver);
+    const internal::DataDrivenTemplateScope template_scope(options.data_driven_template);
     const internal::ImageTargetScope image_target_scope(options.image_target);
     const internal::CustomElementSchemaScope custom_element_scope(options.custom_elements);
     std::vector<GeneratedFile> files;
