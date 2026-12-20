@@ -63,6 +63,7 @@ class TextStack;
 class VectorStack;
 class ImageStack;
 struct WindowAsyncEffects;
+class PipelineCacheService;
 } // namespace detail
 } // namespace tessera::app
 
@@ -281,10 +282,9 @@ public:
     }
     // The optional view-transition SDF composite pipeline (issue #1810, RHI 1.27 second sampled
     // set); null when the device cannot create it, in which case circle-reveal degrades to a
-    // cross-fade at the host.
-    [[nodiscard]] rhi::Pipeline* view_transition_pipeline() noexcept {
-        return view_transition_pipeline_.get();
-    }
+    // cross-fade at the host. ADR-145: this is one of the pipelines pre-warmed after the first
+    // frame, so it is also null until then.
+    [[nodiscard]] rhi::Pipeline* view_transition_pipeline() noexcept;
     [[nodiscard]] rhi::Texture* white() noexcept {
         return white_.get();
     }
@@ -459,12 +459,8 @@ private:
     std::unique_ptr<rhi::Pipeline> present_pipeline_;
     std::unique_ptr<rhi::Pipeline> lcd_pipeline_;
     std::unique_ptr<rhi::Pipeline> glass_blur_pipeline_;
-    std::unique_ptr<rhi::Pipeline> glass_mask_pipeline_;
-    std::unique_ptr<rhi::Pipeline> glass_mask_out_pipeline_;
-    std::unique_ptr<rhi::Pipeline> glass_mask_xor_pipeline_;
-    std::unique_ptr<rhi::Pipeline> glass_blend_pipeline_;
     std::unique_ptr<rhi::Pipeline> glass_composite_pipeline_;
-    std::unique_ptr<rhi::Pipeline> view_transition_pipeline_;
+    std::unique_ptr<detail::PipelineCacheService> pipeline_cache_; // ADR-145 (#1860)
     std::unique_ptr<rhi::Texture> white_;
     std::unique_ptr<rendering::gpu::Batched2DRenderer> renderer_;
     std::unique_ptr<detail::TextStack> text_;
@@ -485,6 +481,9 @@ private:
     std::size_t window_list_size_ = 0;
     // Set by `request_stop()` and consumed by the run that observes it (issue #181).
     bool stop_requested_ = false;
+
+    // ADR-145 (#1860): pre-warm pump after a presented frame.
+    void service_pipeline_cache(std::size_t presented);
 
     // Network images (#1300): the lazy host (declared last, so it is destroyed first, before the
     // loop, timers and clock it borrows), the queue it posts to when the app attached none, and the

@@ -3,6 +3,7 @@
 // `WindowDevice` (issue #228): the shared device, per-device caches and runtime loop. See
 // docs/design/multi-window.md for the ownership table and the reasoning behind each row.
 
+#include "pipeline_cache_service.hpp"
 #include "tessera/app/idle_policy.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/app/window_device.hpp"
@@ -60,13 +61,26 @@ WindowDevice::WindowDevice(const WindowDeviceOptions& options)
     recovery_ = std::make_unique<runtime::DeviceRecoveryController>(*device_);
     loop_->set_device_recovery(recovery_.get());
     install_network_images(options);
+    // ADR-145: queue the persisted-blob read now; the first frame runs cold and the completion
+    // applies the blob when the loop drains it.
+    pipeline_cache_ = detail::create_pipeline_cache_for_app(
+        options.app_name, options.image_cache_directory, *device_, async_->completions);
 }
 
 diagnostics::UiThreadWatchdog* WindowDevice::ui_thread_watchdog() noexcept {
     return ui_watchdog_.get();
 }
 
+rhi::Pipeline* WindowDevice::view_transition_pipeline() noexcept {
+    // ADR-145: owned by the pipeline cache service, which either builds it synchronously (no cache
+    // directory) or pre-warms it after the first frame.
+    return pipeline_cache_ != nullptr ? pipeline_cache_->view_transition() : nullptr;
+}
+
 WindowDevice::~WindowDevice() {
+    // ADR-145: serialize and post the blob, then drain the bounded executor so the write lands
+    // before the device and its store die. No device-wide wait is involved.
+    detail::release_pipeline_cache_service(pipeline_cache_, device_.get(), async_->completions);
     uninstall_network_images();
     // The loop borrows the recovery controller, so it is detached before the controller dies. A
     // window that outlives its group is a caller bug, but the detach keeps teardown from reading a
@@ -142,7 +156,17 @@ std::size_t WindowDevice::pump_windows_once() {
     if (presented > 0) {
         pacer_.present(hal::steady_now_seconds());
     }
+    service_pipeline_cache(presented);
     return presented;
+}
+
+void WindowDevice::service_pipeline_cache(std::size_t presented) {
+    if (pipeline_cache_ == nullptr || presented == 0) {
+        return;
+    }
+    // Starts the optional build after the first presented frame and installs it between frames.
+    // Allocation-free when nothing is ready.
+    pipeline_cache_->on_frame_presented();
 }
 
 WindowDevice::RunStats WindowDevice::run_windows(std::uint32_t max_frames) {
@@ -230,19 +254,13 @@ bool WindowDevice::ensure_presentation(rhi::TextureFormat format, const WindowOp
         return false;
     }
     lcd_pipeline_ = detail::create_lcd_pipeline(*device_, format, presentation_sample_count_);
-    detail::GlassPipelines glass = detail::create_glass_pipelines(*device_, format);
+    // ADR-145 decision 4: the first frame creates the mandatory blur/composite and the optional
+    // glass set synchronously; the view-transition composite (impossible on a first frame) is
+    // queued for pre-warm after it.
+    detail::GlassPipelines glass = detail::create_core_glass_pipelines(*device_, format);
     if (glass.blur == nullptr || glass.composite == nullptr) {
         release_presentation();
         return false;
-    }
-    // The window-wide view-transition SDF composite (issue #1810): optional like blend_composite.
-    // A device without the second sampled target refuses it, and circle-reveal then degrades to a
-    // cross-fade at the host instead of failing the window.
-    try {
-        view_transition_pipeline_ =
-            device_->create_pipeline(rendering::vulkan::view_transition_pipeline_desc(format));
-    } catch (const std::exception&) {
-        view_transition_pipeline_.reset();
     }
     white_ = detail::create_white(*device_);
     if (white_ == nullptr) {
@@ -250,11 +268,12 @@ bool WindowDevice::ensure_presentation(rhi::TextureFormat format, const WindowOp
         return false;
     }
     glass_blur_pipeline_ = std::move(glass.blur);
-    glass_mask_pipeline_ = std::move(glass.mask);
-    glass_mask_out_pipeline_ = std::move(glass.mask_out);
-    glass_mask_xor_pipeline_ = std::move(glass.mask_xor);
-    glass_blend_pipeline_ = std::move(glass.blend);
     glass_composite_pipeline_ = std::move(glass.composite);
+    if (pipeline_cache_ != nullptr) {
+        // A non-persistent service builds the optional set synchronously here; a persistent one
+        // queues it for the background lane after the first frame.
+        pipeline_cache_->configure_presentation(*device_, format);
+    }
 
     rendering::gpu::Batched2DConfig renderer_config{4096, true, false};
     // The one number the refactor changes: one renderer serves every window in the group, and one
@@ -274,10 +293,12 @@ bool WindowDevice::ensure_presentation(rhi::TextureFormat format, const WindowOp
 
     renderer_ = std::make_unique<rendering::gpu::Batched2DRenderer>(
         *device_, *pipeline_, *white_, renderer_config,
-        rendering::gpu::GlassPipelines{glass_blur_pipeline_.get(), glass_composite_pipeline_.get(),
-                                       glass_mask_pipeline_.get(), glass_mask_out_pipeline_.get(),
-                                       glass_mask_xor_pipeline_.get(),
-                                       glass_blend_pipeline_.get()});
+        rendering::gpu::GlassPipelines{
+            glass_blur_pipeline_.get(), glass_composite_pipeline_.get(),
+            pipeline_cache_ != nullptr ? pipeline_cache_->glass_mask() : nullptr,
+            pipeline_cache_ != nullptr ? pipeline_cache_->glass_mask_out() : nullptr,
+            pipeline_cache_ != nullptr ? pipeline_cache_->glass_mask_xor() : nullptr,
+            pipeline_cache_ != nullptr ? pipeline_cache_->glass_blend() : nullptr});
     renderer_->set_lcd_pipeline(lcd_pipeline_.get());
     // The text stack owns the glyph atlas textures, so it is recreated with the device generation
     // instead of reusing an atlas whose images died with the old device.
@@ -304,6 +325,11 @@ bool WindowDevice::ensure_presentation(rhi::TextureFormat format, const WindowOp
 }
 
 void WindowDevice::release_presentation() {
+    // The optional pipelines are format-specific and owned by the cache service; release them with
+    // the rest of the presentation so a later format cannot reuse them.
+    if (pipeline_cache_ != nullptr) {
+        pipeline_cache_->reset_presentation();
+    }
     // Slice T4: clear every registered window's selection-metrics lend before the text stack
     // that backs it is reset below. The borrow must never outlive the lender, and this is the
     // one place that knows the stack is about to die - including for a window that already
@@ -332,13 +358,8 @@ void WindowDevice::release_presentation() {
     pipeline_.reset();
     present_pipeline_.reset();
     lcd_pipeline_.reset();
-    glass_mask_pipeline_.reset();
-    glass_mask_out_pipeline_.reset();
-    glass_mask_xor_pipeline_.reset();
-    glass_blend_pipeline_.reset();
     glass_blur_pipeline_.reset();
     glass_composite_pipeline_.reset();
-    view_transition_pipeline_.reset();
     format_ = rhi::TextureFormat::R8G8B8A8Unorm;
     has_format_ = false;
     presentation_sample_count_ = 1;
@@ -349,6 +370,9 @@ bool WindowDevice::replace_device(const WindowDeviceOptions& options) {
         loop_->set_device_recovery(nullptr);
     }
     recovery_.reset();
+    // The cache store and every pre-warm build belong to the old device generation: write its
+    // blob, join the executor, then replace the device.
+    detail::release_pipeline_cache_service(pipeline_cache_, device_.get(), async_->completions);
     release_presentation();
     try {
         device_ = detail::create_device(options.validation, options.surface, options.backend);
@@ -364,6 +388,8 @@ bool WindowDevice::replace_device(const WindowDeviceOptions& options) {
     if (loop_ != nullptr) {
         loop_->set_device_recovery(recovery_.get());
     }
+    pipeline_cache_ = detail::create_pipeline_cache_for_app(
+        options.app_name, options.image_cache_directory, *device_, async_->completions);
     return true;
 }
 
@@ -417,6 +443,7 @@ bool WindowDevice::tick() {
         if (run_target_->pump_once(tick, false)) {
             ++run_stats_.presented;
             pacer_.present(hal::steady_now_seconds());
+            service_pipeline_cache(1);
         }
         if (target.run_state.finished) {
             platform_->stop();

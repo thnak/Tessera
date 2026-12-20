@@ -141,12 +141,14 @@ int main() {
         expect(!prewarm.start_after_first_frame(), "starting twice is a no-op");
         expect(executor.pending_work(IoLane::Background) == 1,
                "exactly one build is in flight, on the background lane");
+        expect(prewarm.busy(), "a posted build counts as busy");
         expect(executor.pending_work(IoLane::Interactive) == 0,
                "pre-warm never uses the interactive lane");
 
         // Run the body; the scheduler posts the next build only when the UI thread collects.
         (void)executor.run(1);
         expect(executor.pending_work(IoLane::Background) == 0, "the first body ran");
+        expect(!prewarm.busy(), "a finished body is no longer busy");
         expect(prewarm.completed() == 0, "counters update on the UI-thread collect");
         PipelinePrewarm::Built results[4];
         expect(prewarm.collect(results) == 1, "the first result is collected");
@@ -231,7 +233,9 @@ int main() {
         expect(executor.pending_work(IoLane::Background) == 1, "one build is in flight");
         prewarm.cancel();
         expect(prewarm.pending() == 0, "cancel leaves nothing pending");
+        expect(prewarm.busy(), "an in-flight body is still busy after cancel");
         (void)executor.run(1);
+        expect(!prewarm.busy(), "the cancelled body finished");
         PipelinePrewarm::Built results[2];
         expect(prewarm.collect(results) == 0, "a result after cancel is discarded");
         expect(executor.pending_work(IoLane::Background) == 0,

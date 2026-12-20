@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// Pipeline cache blob identity (RHI 1.30, ADR-144, issue #1860).
+// Pipeline cache blob identity (RHI 1.30, ADR-145, issue #1860).
 //
 // A backend's pipeline cache (`VkPipelineCache` data, `ID3D12PipelineLibrary` data) is opaque to
 // Tessera; only its identity and load/serialize contract cross the RHI seam. `DeviceIdentity` names

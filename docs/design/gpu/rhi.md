@@ -128,6 +128,7 @@ RHI versioning and capabilities (ADR-049):
   1.35 adds external texture import (issue #1302, [`external-textures.md`](external-textures.md)): the
   `external_texture.hpp` types, `Device::external_texture_caps()`/`import_external_texture()` and
   `CommandList::bind_external_texture`, all defaulted so existing backends and callers are unchanged.
+  1.36 adds `null::NullDeviceControl::wait_idle_calls()` (issue #1860), a test-only counter proving the pipeline-cache teardown never calls `Device::wait_idle()`.
   1.25 adds `Swapchain::supports_copy_present()` ([ADR-083](../../../decisions/ADR-083-persistent-frame-target.md)):
   when true, `copy_target_region` may write an acquired swapchain image, so a window can paint into a
   persistent frame target and copy it into the image. Vulkan answers it from `TRANSFER_DST` usage; WebGPU
@@ -574,9 +575,7 @@ sampler state); a created pipeline's requested state (`NullPipeline`, so a reque
 inspect is assertable); viewports/scissors, push-constant size and draw calls/vertices;
 copies/submits, including `copy_target_region`'s region/offset and `copy_buffer_to_texture`'s
 usage/region/pitch (its bytes really land); every operation in command order
-(`NullCommandStats::command_order`); the pipeline cache blob (RHI 1.30) and the external texture
-seam (RHI 1.35, behind `create_null_external_texture_device`). It is the default unit/structural
-path and must reject invalid command order like a validating backend.
+(`NullCommandStats::command_order`); the pipeline cache blob (RHI 1.30, with the RHI 1.36 `wait_idle_calls()` teardown counter) and the external texture seam (RHI 1.35, behind `create_null_external_texture_device`). It is the default unit/structural path and must reject invalid command order like a validating backend.
 
 ## 9. Determinism and tests
 

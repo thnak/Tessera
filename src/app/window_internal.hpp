@@ -184,35 +184,38 @@ struct GlassPipelines {
     std::unique_ptr<rhi::Pipeline> blend;
 };
 
-inline GlassPipelines create_glass_pipelines(rhi::Device& device, rhi::TextureFormat format) {
+// The two pipelines the first frame needs (ADR-145 decision 4, issue #1860): the mandatory blur
+// and composite. A device that cannot create either fails presentation, exactly as before.
+inline GlassPipelines create_core_glass_pipelines(rhi::Device& device, rhi::TextureFormat format) {
     GlassPipelines pipelines;
     pipelines.blur = device.create_pipeline(
         tessera::rendering::vulkan::glass_blur_pipeline_desc(format, rhi::BlendMode::None));
     pipelines.composite = device.create_pipeline(
         tessera::rendering::vulkan::glass_blur_pipeline_desc(format, rhi::BlendMode::Alpha));
+    return pipelines;
+}
+
+// One optional glass pipeline, for the pre-warm scheduler: a capability the device lacks is null,
+// not a presentation failure. `blend_composite` selects the second-program mix-blend pipeline.
+inline std::unique_ptr<rhi::Pipeline> create_optional_glass_pipeline(rhi::Device& device,
+                                                                     rhi::TextureFormat format,
+                                                                     rhi::BlendMode blend,
+                                                                     bool blend_composite = false) {
     try {
-        pipelines.mask =
-            device.create_pipeline(tessera::rendering::vulkan::glass_blur_pipeline_desc(
-                format, rhi::BlendMode::DestinationIn));
+        return device.create_pipeline(
+            blend_composite ? tessera::rendering::vulkan::blend_composite_pipeline_desc(format)
+                            : tessera::rendering::vulkan::glass_blur_pipeline_desc(format, blend));
     } catch (const std::exception&) {
-        pipelines.mask.reset();
+        return nullptr;
     }
-    const auto optional_blend = [&](rhi::BlendMode blend) -> std::unique_ptr<rhi::Pipeline> {
-        try {
-            return device.create_pipeline(
-                tessera::rendering::vulkan::glass_blur_pipeline_desc(format, blend));
-        } catch (const std::exception&) {
-            return nullptr;
-        }
-    };
-    pipelines.mask_out = optional_blend(rhi::BlendMode::SourceOut);
-    pipelines.mask_xor = optional_blend(rhi::BlendMode::Xor);
-    try {
-        pipelines.blend = device.create_pipeline(
-            tessera::rendering::vulkan::blend_composite_pipeline_desc(format));
-    } catch (const std::exception&) {
-        pipelines.blend.reset();
-    }
+}
+
+inline GlassPipelines create_glass_pipelines(rhi::Device& device, rhi::TextureFormat format) {
+    GlassPipelines pipelines = create_core_glass_pipelines(device, format);
+    pipelines.mask = create_optional_glass_pipeline(device, format, rhi::BlendMode::DestinationIn);
+    pipelines.mask_out = create_optional_glass_pipeline(device, format, rhi::BlendMode::SourceOut);
+    pipelines.mask_xor = create_optional_glass_pipeline(device, format, rhi::BlendMode::Xor);
+    pipelines.blend = create_optional_glass_pipeline(device, format, rhi::BlendMode::None, true);
     return pipelines;
 }
 

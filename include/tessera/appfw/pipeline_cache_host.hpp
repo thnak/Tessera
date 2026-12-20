@@ -70,6 +70,10 @@ public:
     // executor next. Safe to call more than once.
     void shutdown();
 
+    // Cancels a pending read without scheduling a write (teardown that must not serialize the blob
+    // because a driver build is still in flight). Idempotent.
+    void cancel_load();
+
     [[nodiscard]] bool load_pending() const noexcept {
         return load_state_ == LoadState::Pending;
     }

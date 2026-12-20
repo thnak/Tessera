@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// The shared pipeline cache blob envelope (ADR-144, issue #1860). Kept under src/ because the byte
+// The shared pipeline cache blob envelope (ADR-145, issue #1860). Kept under src/ because the byte
 // layout is backend implementation, not public contract: `Device::load_pipeline_cache` accepts what
 // `Device::pipeline_cache_data` produced on a matching `DeviceIdentity`, and everything else is
 // dropped.

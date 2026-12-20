@@ -84,8 +84,36 @@ closes the startup half of the gap above without building the refcount/LRU pipel
   The RHI exposes device identity and load/serialize of the blob; the null backend records it for
   tests.
 - **Pre-warm:** the pipelines the first frame needs are created synchronously; the rest compile on
-  a worker after the first frame and are written to the blob. The scheduler lands with the frame
-  graph (#1854).
+  a worker after the first frame and are written to the blob (landed, issue #1860; see below).
+
+**Wired into the app (issue #1860).** `WindowDevice` creates a `CacheStore` in the platform cache
+directory (`pipelines` kind, 16 MiB / 4 entries / 8 MiB blob, inside a 32 MiB store) and starts
+`appfw::PipelineCacheHost::start_load()` when the device is created. The read (and the restart
+`scan`) run on a dedicated background `WorkerIoExecutor`, never inline: a read that is slow or never
+completes cannot delay the first frame, and the frame path has no wait API to call. On completion
+the host applies the blob through the device; `load_hit`/`load_miss`/`load_corrupt`/
+`load_rejected`/`load_failed` are counters, so every cold-path branch is observable. Teardown
+serializes the blob, posts the write on the same lane and lets the executor's bounded shutdown land
+it (ADR-147); `Device::wait_idle()` is never called, and a pre-warm build still inside
+`create_pipeline` at teardown skips that launch's write instead of serializing a driver cache
+concurrently. The service keys the default window path on the device/driver identity, the app id
+(the window title) and the framework/RHI version; an app with its own release version wires
+`appfw::PipelineCacheHost` directly with a full `PipelineCacheContext`.
+
+**Pre-warm scheduler (issue #1860).** `appfw::PipelinePrewarm` queues builds before the first frame
+and starts them only after a frame has presented. One build runs at a time on the background lane,
+so pipeline creation never contends with the UI thread (or a driver pipeline cache) and device
+recovery drains it before replacing the device. Results are collected on the UI thread between
+frames; `collect()` allocates nothing when nothing is ready, a throwing build is counted `failed`
+and the queue continues, and `pending()`/`busy()` expose the outstanding work. The window device
+pre-warms the **view-transition composite**, which no first frame can need. The optional glass set
+(`mask`/`mask-out`/`mask-xor`/`blend`) stays synchronous: a first frame can legitimately use
+`mask-image` or `mix-blend-mode`, and the scheduler cannot know it will not, so deferring it would
+change first-frame pixels. This conservative reading is recorded here.
+
+Remaining: the cold-versus-second-launch measurement (time to first frame, pipeline creation time,
+decode time) on Windows D3D12/Vulkan and Linux lavapipe, with the numbers in a perf report. The
+build-time GPU-texture and critical-glyph work is unchanged.
 
 The related runtime disk caches (decoded images, encoded URL images) use one shared `CacheStore`
 with per-kind budgets, deterministic LRU and no encryption; see ADR-145.

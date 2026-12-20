@@ -232,5 +232,14 @@ Never unload pinned/in-use resources; retire GPU resources after frames in fligh
   and writes on the store's background lane, corrupt/mismatched-entry drop, `no-store`/sensitive
   refusal, and hit/miss/drop counters). It is enabled only where reading is measured faster than
   decoding, and it is off unless a host attaches it, so startup and the rendered goldens are
-  unchanged. The remaining startup-cache work is the build-time texture/glyph transcode and the
-  pipeline pre-warm scheduler (which lands with the frame graph).
+  unchanged. The **pipeline cache blob** is wired into the window device through
+  [`PipelineCacheHost`](../../include/tessera/appfw/pipeline_cache_host.hpp): the read starts when
+  the device is created and is applied when the loop drains its completion, so a slow, missing,
+  corrupt or mismatched blob never delays the first frame; the blob is serialized and posted at
+  teardown and drained by the executor's bounded shutdown, never by `Device::wait_idle()`. The
+  **pre-warm scheduler** ([`PipelinePrewarm`](../../include/tessera/appfw/pipeline_prewarm.hpp)) is
+  started after the first presented frame and builds the pipelines that frame cannot need (the
+  view-transition composite) one at a time on the background lane; the optional glass set is still
+  created synchronously because a first frame can use `mask-image`/`mix-blend-mode`. The remaining
+  startup-cache work is the build-time texture/glyph transcode and the cold-versus-second-launch
+  measurement (Windows D3D12/Vulkan, Linux lavapipe) with its perf report.

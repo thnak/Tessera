@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// Persisting a device's pipeline cache blob through the shared `CacheStore` (ADR-144, issue #1860).
+// Persisting a device's pipeline cache blob through the shared `CacheStore` (ADR-145, issue #1860).
 //
 // The entry name is derived from the device/driver identity (UUIDs, ids and version) plus the app
 // and framework versions, so a driver update, another GPU, a new app version or a new framework

@@ -84,6 +84,9 @@ public:
     [[nodiscard]] bool started() const noexcept {
         return started_;
     }
+    // True while a build body is executing on a worker, even after `cancel()`. Teardown uses this
+    // to avoid serializing a driver pipeline cache while a worker is inside `create_pipeline`.
+    [[nodiscard]] bool busy() const noexcept;
 
     // Teardown: drops queued builds and discards results still in flight. The executor may still
     // run an already-posted body; its result is thrown away. Idempotent.

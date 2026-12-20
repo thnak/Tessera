@@ -183,7 +183,11 @@ inline constexpr std::uint32_t kRhiVersionMajor = 1;
 // resource wrappers (`Buffer`, `Texture`, `Pipeline`, `ComputePipeline`, `RenderTarget`) to
 // `rhi/resources.hpp`, which `device.hpp` includes: header layout only, no declaration, layout or
 // enumerator change (the 1.32 `geometry.hpp` precedent).
-inline constexpr std::uint32_t kRhiVersionMinor = 35;
+// 1.36 (2026-12-20): additive null-backend test control (issue #1860):
+// `null::NullDeviceControl::wait_idle_calls()` records device-wide waits so the teardown test can
+// prove the pipeline-cache path never calls `Device::wait_idle()`. A test-only seam: no production
+// contract, default or behaviour changes, and every backend compiles unchanged.
+inline constexpr std::uint32_t kRhiVersionMinor = 36;
 inline constexpr std::uint32_t kRhiVersion = (kRhiVersionMajor << 16) | kRhiVersionMinor;
 
 } // namespace tessera::rendering::rhi

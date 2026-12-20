@@ -200,6 +200,11 @@ std::size_t PipelinePrewarm::pending() const noexcept {
     return state_->queued + state_->running + state_->ready;
 }
 
+bool PipelinePrewarm::busy() const noexcept {
+    const std::lock_guard<std::mutex> lock(state_->mutex);
+    return state_->running != 0;
+}
+
 std::size_t PipelinePrewarm::completed() const noexcept {
     const std::lock_guard<std::mutex> lock(state_->mutex);
     return state_->completed;

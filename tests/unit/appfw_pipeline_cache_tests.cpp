@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// Pipeline cache persistence behind `CacheStore` (ADR-144, issue #1860): key derivation includes
+// Pipeline cache persistence behind `CacheStore` (ADR-145, issue #1860): key derivation includes
 // device/driver identity plus app and framework versions; a stored blob loads on the next launch;
 // corrupt, mismatched and device-rejected blobs are dropped; nothing waits on the UI thread.
 

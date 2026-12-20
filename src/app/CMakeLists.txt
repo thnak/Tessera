@@ -225,6 +225,10 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         # The shared device, per-device caches and runtime loop one app's windows present through
         # (issue #228, docs/design/multi-window.md).
         window_device.cpp
+        # The app-side pipeline cache wiring (ADR-145, issue #1860): the background store read,
+        # the teardown write and the optional-pipeline pre-warm scheduler.
+        pipeline_cache_service.cpp
+        pipeline_cache_service.hpp
         # The group's async effect services (ADR-104 follow-up 3, issue #1524).
         window_async_effects.cpp
         window_async_effects.hpp
@@ -319,6 +323,9 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         tessera_view_transition_host)
     # Network images (#1300): the device's lazy `NetImageHost` and the platform transport.
     target_link_libraries(tessera_app_window PRIVATE tessera_appfw_net_image)
+    # ADR-145 (issue #1860): the data-side pipeline cache store and the pre-warm scheduler. The
+    # dependency stays private: no public window header names either type.
+    target_link_libraries(tessera_app_window PRIVATE tessera_appfw_storage)
 
     # The Direct3D 11 old-device backend (Windows, TESSERA_BUILD_D3D11, ADR-150): selected per group
     # with WindowDeviceOptions::backend = rhi::Backend::D3D11.

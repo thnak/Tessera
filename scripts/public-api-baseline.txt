@@ -197,6 +197,7 @@ header include/tessera/app/window_device.hpp
 class include/tessera/app/window_device.hpp tessera::app::WindowDevice
 class include/tessera/app/window_device.hpp tessera::app::WindowHost
 class include/tessera/app/window_device.hpp tessera::app::detail::ImageStack
+class include/tessera/app/window_device.hpp tessera::app::detail::PipelineCacheService
 class include/tessera/app/window_device.hpp tessera::app::detail::TextStack
 class include/tessera/app/window_device.hpp tessera::app::detail::VectorStack
 class include/tessera/app/window_device.hpp tessera::appfw::AsyncEffectHost
@@ -819,13 +820,21 @@ header include/tessera/appfw/persist_fields.hpp
 class include/tessera/appfw/persist_fields.hpp tessera::appfw::PersistReader
 class include/tessera/appfw/persist_fields.hpp tessera::appfw::PersistWriter
 
+header include/tessera/appfw/pipeline_cache_host.hpp
+class include/tessera/appfw/pipeline_cache_host.hpp tessera::appfw::PipelineCacheHost
+struct include/tessera/appfw/pipeline_cache_host.hpp tessera::appfw::PipelineCacheCounters
+
 header include/tessera/appfw/pipeline_cache_store.hpp
 struct include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::PipelineCacheContext
+enum include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::PipelineCacheLoadOutcome
 function include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::pipeline_cache_key
 function include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::pipeline_cache_kind_config
 function include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::pipeline_cache_load
 function include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::pipeline_cache_store
 constant include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::kPipelineCacheKind
+
+header include/tessera/appfw/pipeline_prewarm.hpp
+class include/tessera/appfw/pipeline_prewarm.hpp tessera::appfw::PipelinePrewarm
 
 header include/tessera/appfw/plural_rules.hpp
 enum include/tessera/appfw/plural_rules.hpp tessera::appfw::PluralCategory

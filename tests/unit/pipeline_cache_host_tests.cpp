@@ -1,15 +1,10 @@
 // SPDX-License-Identifier: MIT
 //
-// App-side pipeline cache lifecycle (ADR-145, issue #1860). The acceptance is about behaviour the
-// app must guarantee, not the byte format (the RHI and store tests own that):
-//
-//   * starting the read never blocks or delays a frame - it is queued, not executed inline;
-//   * miss, corrupt, version-mismatch and device-rejected blobs all fall back to the cold path;
-//   * a blob written at teardown loads into the *next* device (a real restart, over the same disk);
-//   * teardown drains in-flight work through the executor and never calls `Device::wait_idle()`.
-//
-// Determinism: `ManualIoExecutor` for every work body and completion, `FakeFileSystem` for the
-// disk, the null RHI device for identity/blob recording. No thread, sleep, wall clock or real file.
+// App-side pipeline cache lifecycle (ADR-145, issue #1860): starting the read never delays a frame
+// (it is queued, not inline), miss/corrupt/version-mismatch/device-rejected blobs fall back cold, a
+// blob written at teardown loads into the next launch, and teardown drains through the executor
+// without `Device::wait_idle()`. Determinism: `ManualIoExecutor`, `FakeFileSystem`, the null RHI
+// device; no thread, sleep, wall clock or real file.
 
 #include "tessera/appfw/filesystem_fake.hpp"
 #include "tessera/appfw/pipeline_cache_host.hpp"
@@ -39,6 +34,7 @@ bool expect(bool condition, std::string_view message) {
 
 using tessera::appfw::CacheConfig;
 using tessera::appfw::CacheStore;
+using tessera::appfw::FailStep;
 using tessera::appfw::FakeFileSystem;
 using tessera::appfw::pipeline_cache_key;
 using tessera::appfw::pipeline_cache_kind_config;
@@ -85,16 +81,14 @@ std::unique_ptr<rhi::Device> make_device() {
 // One launch: its own store over the shared fake disk (a restart rebuilds the index through the
 // host's `start_load` scan).
 struct Launch {
-    FakeFileSystem& files;
     tessera::runtime::ManualIoExecutor executor;
     CacheStore store;
     std::unique_ptr<rhi::Device> device;
     std::unique_ptr<PipelineCacheHost> host;
 
     Launch(FakeFileSystem& disk, bool create_pipeline)
-        : files(disk),
-          executor(),
-          store(cache_config(), executor, files),
+        : executor(),
+          store(cache_config(), executor, disk),
           device(create_pipeline ? make_device()
                                  : tessera::rendering::null::create_null_device({})),
           host(std::make_unique<PipelineCacheHost>(store, *device, kContext)) {}
@@ -103,6 +97,28 @@ struct Launch {
 } // namespace
 
 int main() {
+    {
+        // Fault injection (the #1859 fake): the read never completes while the app is live. It is
+        // queued on the background lane, the device is untouched, and the host has no blocking
+        // call for a frame to reach - so the first frame runs cold without waiting. Cancelling
+        // makes the fake return at once, proving the same token the store's HAL read observes.
+        FakeFileSystem files;
+        files.set_block_until_cancelled(FailStep::Read);
+        Launch launch(files, true);
+        expect(launch.host->start_load(), "the never-completing read is scheduled");
+        expect(launch.executor.pending_work() > 0, "the read sits on the background lane");
+        expect(!launch.host->load_finished() && launch.host->load_pending(),
+               "the read never completes while a frame runs");
+        expect(null_device_control(*launch.device)->pipeline_cache_loads() == 0,
+               "the device is untouched while the read is stuck");
+        expect(null_device_control(*launch.device)->wait_idle_calls() == 0,
+               "nothing waited on the device");
+        launch.host->cancel_load();
+        drain(launch.executor);
+        expect(launch.host->counters().load_failed == 1,
+               "the cancelled stuck read reports failure, never a false hit");
+    }
+
     {
         // A slow read: scheduling returns at once, nothing reaches the device inline, and a frame
         // can run while the read is still queued. This is the "never delays the first frame" rule.
@@ -225,8 +241,11 @@ int main() {
 
     {
         // Teardown with a read still in flight: shutdown cancels it and schedules the final write;
-        // the executor's bounded drain finishes the write, and no device-wide wait happens.
+        // the executor's bounded drain finishes the write, and no device-wide wait happens. The
+        // fake blocks the read until the cancellation callback fires, so this is the #1859
+        // in-flight case rather than an empty queue.
         FakeFileSystem files;
+        files.set_block_until_cancelled(FailStep::Read);
         Launch launch(files, true);
         expect(launch.host->start_load(), "the read is queued");
         expect(launch.host->load_pending(), "the read is in flight at teardown");
@@ -241,6 +260,21 @@ int main() {
                "teardown never calls wait_idle()");
         launch.host->shutdown();
         expect(launch.host->counters().write_scheduled == 1, "shutdown is idempotent");
+    }
+
+    {
+        // Cancel-only teardown (a driver build is still in flight): the read is dropped and no
+        // write is scheduled, so nothing serializes against the worker.
+        FakeFileSystem files;
+        Launch launch(files, true);
+        expect(launch.host->start_load(), "the read is queued");
+        launch.host->cancel_load();
+        expect(launch.host->pending() == 0, "cancel_load leaves nothing outstanding");
+        expect(launch.host->counters().write_scheduled == 0,
+               "cancel_load does not schedule a write");
+        drain(launch.executor);
+        expect(launch.host->counters().load_failed == 1,
+               "the cancelled read reports failure, never a false hit");
     }
 
     {

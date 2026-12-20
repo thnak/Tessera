@@ -83,14 +83,18 @@ bool PipelineCacheHost::write_back() {
     return true;
 }
 
-void PipelineCacheHost::shutdown() {
+void PipelineCacheHost::cancel_load() {
     if (load_state_ == LoadState::Pending) {
         // The store's read observes the token through the cancellable HAL path; a completion that
         // still arrives reports `Failed` and is ignored by anything downstream. The read no longer
-        // counts as outstanding work for the caller (teardown only owns the final write now).
+        // counts as outstanding work for the caller.
         load_cancel_.cancel(runtime::CancelReason::Shutdown);
         load_state_ = LoadState::Done;
     }
+}
+
+void PipelineCacheHost::shutdown() {
+    cancel_load();
     if (write_state_ == WriteState::Idle) {
         (void)write_back();
     }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// RHI 1.30 pipeline cache blob on the null backend (ADR-144, issue #1860): identity, round trip,
+// RHI 1.30 pipeline cache blob on the null backend (ADR-145, issue #1860): identity, round trip,
 // corrupt and mismatched blob drops, and no cache data before any pipeline exists.
 
 #include "tessera/rendering/null/null_device.hpp"
