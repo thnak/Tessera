@@ -152,7 +152,9 @@ std::unique_ptr<WebAppDriver> WebAppDriver::create(ui::Node& root,
     }
     s.device_scale = metrics.device_pixel_ratio > 0.0F ? metrics.device_pixel_ratio : 1.0F;
     config.dpi_scale = s.device_scale;
+    config.scroll_platform = ui::current_scroll_platform();
     config.text_measurer = std::move(measurer);
+    s.pump.set_scroll_physics(ui::scroll_physics_profile(config.scroll_platform));
     s.host = std::make_unique<AppHost>(root, std::move(sheet), s.loop, config);
     // The gesture pipeline is on for web apps too (issue #1328), driven by drain_input().
     s.pump.enable_gestures();

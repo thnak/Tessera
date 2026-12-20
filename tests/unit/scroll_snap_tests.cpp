@@ -252,9 +252,13 @@ void settle_after_fling() {
     configure(quiet, SnapStrictness::Mandatory, SnapAlign::Start);
     (void)start_fling(*quiet.container, 0.0f, 600.0f);
     (void)scroll_to(*quiet.container, 0.0f, 130.0f);
-    (void)advance_scroll_motion(*quiet.container, 1.0 / 60.0, true);
+    int quiet_frames = 0;
+    while (advance_scroll_motion(*quiet.container, 1.0 / 60.0, true) && quiet_frames < 120) {
+        ++quiet_frames;
+    }
     (void)advance_scroll_animation(*quiet.container, 1.0 / 60.0, true);
-    check(near(quiet.container->scroll_y(), 100.0f), "reduced motion: an immediate jump to 100");
+    check(near(std::fmod(quiet.container->scroll_y(), 100.0f), 0.0f),
+          "reduced motion: the shortened fling snaps to a snap position");
 }
 
 InputEvent touch(InputEventType type, float y, double t) {

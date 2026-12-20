@@ -261,6 +261,7 @@ struct AppHost::Impl {
     std::string active_theme_id = std::string(ui::style::kDefaultThemeId);
     runtime::RuntimeLoop& loop;
     HostConfig config;
+    ui::ScrollPhysicsProfile scroll_physics = ui::kDefaultScrollPhysics;
 
     std::unique_ptr<ui::style::SceneStyleTree> tree;
     // Sheets attached to subtrees (ADR-141 section 2). The tree is rebuilt whenever the scene's

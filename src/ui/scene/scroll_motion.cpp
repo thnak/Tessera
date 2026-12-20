@@ -74,14 +74,22 @@ Node* handoff_target(Node* next, int axis) {
 } // namespace
 
 float overscroll_limit(float viewport) {
+    return overscroll_limit(viewport, kDefaultScrollPhysics);
+}
+
+float overscroll_limit(float viewport, const ScrollPhysicsProfile& profile) {
     if (!(viewport > 0.0f)) {
         return 0.0f;
     }
-    return std::min(viewport * kOverscrollMaxRatio, kOverscrollMaxPx);
+    return std::min(viewport * profile.overscroll_max_ratio, profile.overscroll_max_px);
 }
 
 bool overscroll_allowed(const Node& node) {
-    if (!animates_overscroll(node)) {
+    return overscroll_allowed(node, kDefaultScrollPhysics);
+}
+
+bool overscroll_allowed(const Node& node, const ScrollPhysicsProfile& profile) {
+    if (!profile.edge_bounce || !animates_overscroll(node)) {
         return false;
     }
     switch (node.overscroll_effect()) {
@@ -96,10 +104,12 @@ bool overscroll_allowed(const Node& node) {
     return false;
 }
 
-ScrollRemainder scroll_continuous(Node& node, float dx, float dy, bool hold, bool allow_pull) {
+ScrollRemainder scroll_continuous(Node& node, float dx, float dy, bool hold, bool allow_pull,
+                                  const ScrollPhysicsProfile* profile) {
+    const ScrollPhysicsProfile& physics = profile != nullptr ? *profile : kDefaultScrollPhysics;
     ScrollMotion motion = node.scroll_motion();
     const ScrollMotion before = motion;
-    const bool pull_ok = allow_pull && overscroll_allowed(node);
+    const bool pull_ok = allow_pull && overscroll_allowed(node, physics);
     float delta[2] = {std::isfinite(dx) ? dx : 0.0f, std::isfinite(dy) ? dy : 0.0f};
     float offset[2] = {node.scroll_x(), node.scroll_y()};
     bool pulled = false;
@@ -109,7 +119,7 @@ ScrollRemainder scroll_continuous(Node& node, float dx, float dy, bool hold, boo
         if (!view.scrollable || delta[axis] == 0.0f) {
             continue; // an axis this container does not scroll hands its delta on untouched
         }
-        const float limit = overscroll_limit(view.viewport);
+        const float limit = overscroll_limit(view.viewport, physics);
         float& visual = motion.stretch[axis];
         // 1. A delta against the stretch unwinds it before anything scrolls.
         if (visual != 0.0f && (delta[axis] < 0.0f) != (visual < 0.0f)) {
@@ -151,7 +161,8 @@ ScrollRemainder scroll_continuous(Node& node, float dx, float dy, bool hold, boo
     return {delta[0], delta[1]};
 }
 
-bool apply_wheel_scroll_continuous(Node& target, float wheel_x, float wheel_y) {
+bool apply_wheel_scroll_continuous(Node& target, float wheel_x, float wheel_y,
+                                   const ScrollPhysicsProfile* profile) {
     Node* container = scroll_target(target);
     float dx = (std::isfinite(wheel_x) ? wheel_x : 0.0f) * kPixelsPerWheelUnit;
     float dy = (std::isfinite(wheel_y) ? wheel_y : 0.0f) * kPixelsPerWheelUnit;
@@ -161,7 +172,7 @@ bool apply_wheel_scroll_continuous(Node& target, float wheel_x, float wheel_y) {
         Node* const next = parent == nullptr ? nullptr : scroll_target(*parent);
         // Only the last container of the chain stretches (animation-v1 section 7, nested scroll).
         const bool last = !allow_chain(*container) || next == nullptr;
-        const ScrollRemainder left = scroll_continuous(*container, dx, dy, false, last);
+        const ScrollRemainder left = scroll_continuous(*container, dx, dy, false, last, profile);
         changed = changed || left.dx != dx || left.dy != dy;
         dx = left.dx;
         dy = left.dy;
@@ -184,14 +195,15 @@ void release_overscroll(Node& node, float vx, float vy) {
     node.set_scroll_motion(motion);
 }
 
-bool start_fling(Node& node, float vx, float vy) {
+bool start_fling(Node& node, float vx, float vy, const ScrollPhysicsProfile* profile) {
+    const ScrollPhysicsProfile& physics = profile != nullptr ? *profile : kDefaultScrollPhysics;
     ScrollMotion motion = node.scroll_motion();
     const float requested[2] = {vx, vy};
     bool started = false;
     for (int axis = 0; axis < 2; ++axis) {
         float v = std::isfinite(requested[axis]) ? requested[axis] : 0.0f;
-        v = std::clamp(v, -kFlingMaxSpeed, kFlingMaxSpeed);
-        if (std::abs(v) < kFlingMinSpeed || !axis_of(node, axis).scrollable) {
+        v = std::clamp(v, -physics.fling_max_speed, physics.fling_max_speed);
+        if (std::abs(v) < physics.fling_min_speed || !axis_of(node, axis).scrollable) {
             v = 0.0f;
         }
         motion.fling[axis] = v;
@@ -265,9 +277,9 @@ struct PendingHandoff {
 
 // Integrates the fling of one node; returns whether any axis is still flying or momentum was
 // handed off (the frame loop must keep ticking for the receiving ancestor).
-bool step_fling(Node& node, ScrollMotion& motion, double dt) {
+bool step_fling(Node& node, ScrollMotion& motion, double dt, const ScrollPhysicsProfile& physics) {
     const float decay =
-        static_cast<float>(std::pow(static_cast<double>(kFlingDecayPerMs), dt * 1000.0));
+        static_cast<float>(std::pow(static_cast<double>(physics.fling_decay_per_ms), dt * 1000.0));
     float offset[2] = {node.scroll_x(), node.scroll_y()};
     bool flying = false;
     PendingHandoff pending[2];
@@ -278,7 +290,7 @@ bool step_fling(Node& node, ScrollMotion& motion, double dt) {
             continue;
         }
         v *= decay;
-        if (std::abs(v) < kFlingMinSpeed) {
+        if (std::abs(v) < physics.fling_min_speed) {
             v = 0.0f;
             continue;
         }
@@ -307,11 +319,11 @@ bool step_fling(Node& node, ScrollMotion& motion, double dt) {
                     pending[slot].dy = desired - landed;
                     pending[slot].vy = v;
                 }
-            } else if (allow_chain(node) && next == nullptr && overscroll_allowed(node) &&
+            } else if (allow_chain(node) && next == nullptr && overscroll_allowed(node, physics) &&
                        view.max_offset > 0.0f) {
                 // The last eligible container of the chain keeps the spring hand-off.
-                motion.spring[axis] =
-                    sign_of(v) * std::min(kFlingEdgeShare * std::abs(v), kFlingEdgeMaxSpeed);
+                motion.spring[axis] = sign_of(v) * std::min(physics.fling_edge_share * std::abs(v),
+                                                            physics.fling_edge_max_speed);
                 motion.idle = 1.0f;
             }
             v = 0.0f;
@@ -331,11 +343,13 @@ bool step_fling(Node& node, ScrollMotion& motion, double dt) {
         ScrollMotion outer = hand.target->scroll_motion();
         bool seeded = false;
         if (hand.vx != 0.0f && hand.target->scrollable_x()) {
-            outer.fling[0] = std::clamp(outer.fling[0] + hand.vx, -kFlingMaxSpeed, kFlingMaxSpeed);
+            outer.fling[0] = std::clamp(outer.fling[0] + hand.vx, -physics.fling_max_speed,
+                                        physics.fling_max_speed);
             seeded = true;
         }
         if (hand.vy != 0.0f && hand.target->scrollable_y()) {
-            outer.fling[1] = std::clamp(outer.fling[1] + hand.vy, -kFlingMaxSpeed, kFlingMaxSpeed);
+            outer.fling[1] = std::clamp(outer.fling[1] + hand.vy, -physics.fling_max_speed,
+                                        physics.fling_max_speed);
             seeded = true;
         }
         if (seeded) {
@@ -347,7 +361,7 @@ bool step_fling(Node& node, ScrollMotion& motion, double dt) {
 }
 
 // The spring of one node, started once the pointer let go or the pad went quiet.
-bool step_spring(Node& node, ScrollMotion& motion, double dt) {
+bool step_spring(Node& node, ScrollMotion& motion, double dt, const ScrollPhysicsProfile& physics) {
     if (motion.stretch[0] == 0.0f && motion.stretch[1] == 0.0f && motion.spring[0] == 0.0f &&
         motion.spring[1] == 0.0f) {
         return false;
@@ -367,12 +381,12 @@ bool step_spring(Node& node, ScrollMotion& motion, double dt) {
             continue;
         }
         const float limit =
-            overscroll_limit(axis == 0 ? scrollport_width(node) : scrollport_height(node));
+            overscroll_limit(axis == 0 ? scrollport_width(node) : scrollport_height(node), physics);
         double remaining = dt;
         while (remaining > 0.0) {
             const float h =
                 static_cast<float>(std::min(remaining, static_cast<double>(kSpringStep)));
-            const float a = -kOverscrollStiffness * x - kOverscrollDamping * v;
+            const float a = -physics.overscroll_stiffness * x - physics.overscroll_damping * v;
             v += a * h;
             x += v * h;
             remaining -= static_cast<double>(h);
@@ -390,18 +404,38 @@ bool step_spring(Node& node, ScrollMotion& motion, double dt) {
 
 } // namespace
 
-bool advance_scroll_motion(Node& node, double dt, bool reduced_motion) {
+bool advance_scroll_motion(Node& node, double dt, bool reduced_motion,
+                           const ScrollPhysicsProfile* profile) {
+    const ScrollPhysicsProfile& physics = profile != nullptr ? *profile : kDefaultScrollPhysics;
     ScrollMotion motion = node.scroll_motion();
     if (motion.at_rest()) {
         return false;
     }
     if (reduced_motion) {
-        node.set_scroll_motion(
-            ScrollMotion{}); // every overscroll effect is off, a fling just stops
-        if (motion.fling[0] != 0.0f || motion.fling[1] != 0.0f) {
-            (void)scroll_snap::settle(node); // reduced motion steps the move as a jump
+        // Edge bounce is off under reduced motion; a fling still moves, with the stronger decay
+        // from the profile so its travel is shortened deterministically.
+        const bool was_flying = motion.fling[0] != 0.0f || motion.fling[1] != 0.0f;
+        motion.stretch[0] = 0.0f;
+        motion.stretch[1] = 0.0f;
+        motion.spring[0] = 0.0f;
+        motion.spring[1] = 0.0f;
+        ScrollPhysicsProfile shortened = physics;
+        shortened.fling_decay_per_ms = physics.reduced_motion_fling_decay_per_ms;
+        shortened.edge_bounce = false;
+        if (!was_flying) {
+            node.set_scroll_motion(motion);
+            return false;
         }
-        return false;
+        if (!std::isfinite(dt) || dt <= 0.0) {
+            node.set_scroll_motion(motion);
+            return true;
+        }
+        const bool active = step_fling(node, motion, dt, shortened);
+        node.set_scroll_motion(motion);
+        if (!active) {
+            (void)scroll_snap::settle(node);
+        }
+        return active;
     }
     if (!std::isfinite(dt) || dt <= 0.0) {
         return true;
@@ -409,9 +443,9 @@ bool advance_scroll_motion(Node& node, double dt, bool reduced_motion) {
     bool active = false;
     const bool was_flying = motion.fling[0] != 0.0f || motion.fling[1] != 0.0f;
     if (was_flying) {
-        active = step_fling(node, motion, dt);
+        active = step_fling(node, motion, dt, physics);
     }
-    active = step_spring(node, motion, dt) || active;
+    active = step_spring(node, motion, dt, physics) || active;
     node.set_scroll_motion(motion);
     if (was_flying && !active) {
         (void)scroll_snap::settle(node); // the fling came to rest: settle on a snap position
@@ -419,23 +453,25 @@ bool advance_scroll_motion(Node& node, double dt, bool reduced_motion) {
     return active;
 }
 
-std::size_t advance_scroll_motions(std::span<Node* const> nodes, double dt, bool reduced_motion) {
+std::size_t advance_scroll_motions(std::span<Node* const> nodes, double dt, bool reduced_motion,
+                                   const ScrollPhysicsProfile* profile) {
     std::size_t active = 0;
     for (Node* node : nodes) {
         if (node->scrollable_x() || node->scrollable_y()) {
-            active += advance_scroll_motion(*node, dt, reduced_motion) ? 1 : 0;
+            active += advance_scroll_motion(*node, dt, reduced_motion, profile) ? 1 : 0;
         }
     }
     return active;
 }
 
-std::size_t advance_scroll_motions(Node& root, double dt, bool reduced_motion) {
+std::size_t advance_scroll_motions(Node& root, double dt, bool reduced_motion,
+                                   const ScrollPhysicsProfile* profile) {
     std::size_t active = 0;
     if (root.scrollable_x() || root.scrollable_y()) {
-        active += advance_scroll_motion(root, dt, reduced_motion) ? 1 : 0;
+        active += advance_scroll_motion(root, dt, reduced_motion, profile) ? 1 : 0;
     }
     for (const auto& child : root.children()) {
-        active += advance_scroll_motions(*child, dt, reduced_motion);
+        active += advance_scroll_motions(*child, dt, reduced_motion, profile);
     }
     return active;
 }

@@ -92,6 +92,8 @@ AppHost::Impl::Impl(ui::Node& root, ui::style::CompiledStyleSheet sheet, runtime
       sheet(base_sheet),
       loop(loop),
       config(config),
+      scroll_physics(ui::resolve_scroll_physics(
+          config.scroll_platform, config.scroll_physics ? &*config.scroll_physics : nullptr)),
       engine(config.text_measurer),
       damage(std::make_unique<rendering::DamageAccumulator>(
           rendering::DamageConfig{detail::extent_for(config.width, config.height, config.dpi_scale),

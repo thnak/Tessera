@@ -26,12 +26,12 @@ Node* next_scroll_container(Node& node) {
 // Applies one drag delta to the innermost container and chains the unconsumed remainder outward
 // while `overscroll-behavior` is `auto` (scroll-and-gestures-v1 section 4). Only the last eligible
 // container of the chain may stretch; `contain`/`none` stop at the edge.
-void pan_delta_chain(Node& start, float dx, float dy) {
+void pan_delta_chain(Node& start, float dx, float dy, const ScrollPhysicsProfile& profile) {
     Node* container = &start;
     while (container != nullptr) {
         Node* const next = next_scroll_container(*container);
         const bool last = !allow_chain(*container) || next == nullptr;
-        const ScrollRemainder left = scroll_continuous(*container, dx, dy, true, last);
+        const ScrollRemainder left = scroll_continuous(*container, dx, dy, true, last, &profile);
         if (last || (left.dx == 0.0f && left.dy == 0.0f)) {
             break;
         }
@@ -157,7 +157,7 @@ void InputPump::apply_gesture_pan(Node& root) {
             // first; the remainder chains to its scroll ancestor while `overscroll-behavior` is
             // `auto`, and only the last eligible container stretches.
             record_pan_sample(*slot, event);
-            pan_delta_chain(*container, -step_x, -step_y);
+            pan_delta_chain(*container, -step_x, -step_y, scroll_physics_);
             break;
         }
         case GesturePhase::Ended: {
@@ -170,8 +170,8 @@ void InputPump::apply_gesture_pan(Node& root) {
                 // the velocity of the last 100 ms (interaction-defaults-v1 section 7.3).
                 if (Node* const container = scroll_target_for_id(root, slot->target_id)) {
                     pan_delta_chain(*container, -(event.dx - slot->last_dx),
-                                    -(event.dy - slot->last_dy));
-                    release_pan(*container, *slot, event.timestamp_s);
+                                    -(event.dy - slot->last_dy), scroll_physics_);
+                    release_pan(*container, *slot, event.timestamp_s, scroll_physics_);
                 }
             }
             slot->active = false;
@@ -195,7 +195,8 @@ void InputPump::apply_gesture_pan(Node& root) {
     }
 }
 
-void InputPump::release_pan(Node& container, const PanSlot& slot, double release_t) {
+void InputPump::release_pan(Node& container, const PanSlot& slot, double release_t,
+                            const ScrollPhysicsProfile& profile) {
     // Content follows the pointer, so its velocity is the pointer's, negated.
     const PanVelocity pointer =
         pan_release_velocity({slot.samples.data(), slot.sample_count}, release_t);
@@ -205,9 +206,9 @@ void InputPump::release_pan(Node& container, const PanSlot& slot, double release
         // Beyond an edge there is no fling: the spring takes the part of the release velocity that
         // points further out, within the edge hand-off cap.
         const ScrollMotion motion = stretched->scroll_motion();
-        const auto outward = [](float stretch, float v) {
+        const auto outward = [&profile](float stretch, float v) {
             return stretch != 0.0f && (v < 0.0f) == (stretch < 0.0f)
-                       ? std::clamp(v, -kFlingEdgeMaxSpeed, kFlingEdgeMaxSpeed)
+                       ? std::clamp(v, -profile.fling_edge_max_speed, profile.fling_edge_max_speed)
                        : 0.0f;
         };
         release_overscroll(*stretched, outward(motion.stretch[0], vx),
@@ -224,7 +225,7 @@ void InputPump::release_pan(Node& container, const PanSlot& slot, double release
         const float take_x = current->scrollable_x() ? pending_x : 0.0f;
         const float take_y = current->scrollable_y() ? pending_y : 0.0f;
         if (take_x != 0.0f || take_y != 0.0f) {
-            started = start_fling(*current, take_x, take_y) || started;
+            started = start_fling(*current, take_x, take_y, &profile) || started;
             if (take_x != 0.0f) {
                 pending_x = 0.0f;
             }

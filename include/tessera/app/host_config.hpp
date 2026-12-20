@@ -7,11 +7,13 @@
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/layout/layout_observer_settle.hpp"
+#include "tessera/ui/scene/scroll_physics.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 
 namespace tessera::diagnostics {
 class Logger;
@@ -94,6 +96,12 @@ struct HostConfig {
     // Battery-saver/animation skip: presence transitions complete instantly instead of waiting for
     // animations (element-transitions-v1 section 6). Power-save sets it from the runtime config.
     bool skip_animations = false;
+    // Scroll physics profile (scroll-and-gestures-v1 section 3, issue #1861). A host built
+    // directly keeps the neutral Default profile so goldens and headless tests are platform
+    // independent; the window driver selects `current_scroll_platform()`. A value in
+    // `scroll_physics` is the app override and wins over the platform selection.
+    ui::ScrollPlatform scroll_platform = ui::ScrollPlatform::Default;
+    std::optional<ui::ScrollPhysicsProfile> scroll_physics;
     // Borrowed runtime diagnostic sink; null drops diagnostics.
     diagnostics::Logger* logger = nullptr;
     // Borrowed built-in tracer; null (or stopped) records no span on the frame path.

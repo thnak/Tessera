@@ -95,6 +95,12 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(scroll_motion_tests PRIVATE tessera_scene)
     add_test(NAME scroll_motion COMMAND scroll_motion_tests)
 
+    # Platform scroll physics profiles and reduced-motion tuning (issue #1861 slice 3).
+    add_executable(scroll_physics_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/scroll_physics_tests.cpp)
+    target_link_libraries(scroll_physics_tests PRIVATE tessera_scene)
+    add_test(NAME scroll_physics COMMAND scroll_physics_tests)
+
     add_executable(scroll_fling_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scroll_fling_tests.cpp)
     target_link_libraries(scroll_fling_tests PRIVATE tessera_input_pump tessera_scene_style tessera_paint tessera_style_stylesheet tessera_scene)

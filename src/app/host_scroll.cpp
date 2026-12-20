@@ -42,6 +42,10 @@ void AppHost::Impl::reveal_focused_text_field() {
     }
 }
 
+const ui::ScrollPhysicsProfile& AppHost::scroll_physics() const {
+    return impl_->scroll_physics;
+}
+
 void AppHost::Impl::step_scroll(double dt) {
     const std::uint64_t epoch = ui::scroll_activity_epoch();
     if (!scroll_active && epoch == scroll_activity_seen) {
@@ -64,8 +68,9 @@ void AppHost::Impl::step_scroll(double dt) {
     // The scroll containers only: a pointer move that shows a thumb used to start three walks of
     // every node (a 3,000-row table is 48,000) on each frame of the fade.
     ui::scroll_registry::collect_under(root, scroll_nodes);
-    const std::size_t moving = ui::advance_scroll_animations(scroll_nodes, step, reduced_motion) +
-                               ui::advance_scroll_motions(scroll_nodes, step, reduced_motion);
+    const std::size_t moving =
+        ui::advance_scroll_animations(scroll_nodes, step, reduced_motion) +
+        ui::advance_scroll_motions(scroll_nodes, step, reduced_motion, &scroll_physics);
     const ui::ScrollbarActivity bars =
         ui::advance_scrollbars_activity(scroll_nodes, step, reduced_motion);
     scroll_active = moving > 0 || bars.active() > 0;

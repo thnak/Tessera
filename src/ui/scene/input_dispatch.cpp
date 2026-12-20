@@ -349,7 +349,7 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
     }
 
     if (input.type == InputEventType::Wheel) {
-        return dispatch_wheel(root, input, wheel_smoothing_);
+        return dispatch_wheel(root, input, wheel_smoothing_, &scroll_physics_);
     }
 
     if (!pointer_event_type(input.type, type)) {

@@ -125,11 +125,10 @@ struct WindowOptions {
     // Section 6.2 lists the keys still unwired. The defaults match RuntimeConfig{} exactly, so a
     // caller that does not set it keeps today's behaviour.
     tessera::RuntimeConfig runtime;
-    // The OS backdrop of a translucent window (docs/specs/glass-v1.md section 6). This is the
-    // resolved root `window-backdrop` request: `Disabled` keeps the window opaque, `Auto` picks the
-    // best material the platform has, and a named material falls back to opaque with one
-    // TESSERA_GLASS_WINDOW_UNSUPPORTED diagnostic where the platform cannot draw it. A
-    // non-`Disabled` value implies a translucent client area.
+    // The OS backdrop of a translucent window (glass-v1.md section 6): the resolved root
+    // `window-backdrop` request. `Disabled` keeps the window opaque, `Auto` picks the best material
+    // the platform has, and a named material falls back to opaque with one
+    // TESSERA_GLASS_WINDOW_UNSUPPORTED. Non-`Disabled` implies a translucent client area.
     hal::WindowBackdrop backdrop = hal::WindowBackdrop::Disabled;
     // Window chrome (docs/specs/window-chrome-v1.md): `window.titleBar` and the resolved
     // `{background, foreground, scheme}` of the startup manifest. `Custom` mounts the framework
@@ -142,6 +141,7 @@ struct WindowOptions {
     // glass-v1.md section 6). Where the platform (or the swapchain) cannot present per-pixel alpha,
     // the window degrades to opaque with the same diagnostic.
     bool transparent = false;
+    std::optional<ui::ScrollPhysicsProfile> scroll_physics; // platform profile override (#1861)
     // Opts into the undocumented Windows 10 acrylic accent policy. Off by default; ignored on
     // Windows 11 and every other platform (glass-v1.md section 6).
     bool win10_acrylic = false;

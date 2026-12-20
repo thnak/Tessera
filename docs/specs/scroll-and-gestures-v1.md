@@ -172,7 +172,14 @@ notched-wheel smoothing and the overlay scrollbar (thumb paint, hover pin, thumb
 - Fling uses a bounded decay curve (`v *= 0.998 ^ dt_ms`, clamp 8000 px/s, [`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7.3); no unbounded animation.
 - Rubber-band/overscroll is opt-in per axis/container; it never changes content size.
 - Paging/snap uses a deterministic target selection; reduced motion makes it immediate.
-- Scroll physics are platform-profiled but the state machine is shared.
+- Scroll physics are platform-profiled but the state machine is shared. The decay, clamp,
+  minimum speed, edge share and overscroll limit/stiffness are data in a `ScrollPhysicsProfile`
+  (`scroll_physics.hpp`, implemented issue #1861 slice 3); the neutral `Default` profile holds the
+  values quoted above and every headless router starts on it. An app may override the profile
+  through `HostConfig`/`WindowOptions`, otherwise the running platform selects it.
+- Under reduced motion edge bounce is off and a fling coasts on the profile's stronger
+  `reduced_motion_fling_decay_per_ms` (shortened, not dropped); the step is still the injected
+  `dt`, so profiles stay deterministic under `ManualClock`.
 - No busy-wait; scroll animation is driven by the frame loop and stops at rest.
 
 ### 3.1 Overscroll animation (stretch/spring-back)
@@ -467,7 +474,9 @@ and `onRotate` (payload `GestureEvent`: `phase`, node-local `x`/`y`, `velocityX`
   (`scroll_insets`), and `tests/unit/paint_clip_tests.cpp` (`paint_clip`). The scroll style
   properties (chaining with `contain`/`none`, smooth versus jump, `overscroll-effect` policy,
   `scrollbar-gutter` reservation and the layout signature) are covered by
-  `tests/unit/scroll_properties_tests.cpp` (`scroll_properties`).
+  `tests/unit/scroll_properties_tests.cpp` (`scroll_properties`). Platform scroll physics profiles
+  (selection, app override, per-profile clamp/decay/limit/edge share, and the reduced-motion
+  shortening) are covered by `tests/unit/scroll_physics_tests.cpp` (`scroll_physics`).
 - Test: wheel/trackpad, drag/fling, nested scroll chaining, snap/paging, rubber band,
   overscroll resistance/release/interrupt/reduced motion, keyboard, scroll-into-view,
   sticky/anchoring, focus/selection, virtualized lists, RTL axes, multi-touch pinch/rotate,
@@ -567,10 +576,11 @@ Gap-closure decisions:
 ## 10. Deferred/open questions
 
 Gesture handler props and their capture forms are decided and implemented (section 5.3, issue
-#1861), and nested scroll momentum handoff (`overscroll-behavior` for pan deltas and flings) is
-implemented (section 4, issue #1861); the remaining items below stay open.
+#1861), nested scroll momentum handoff (`overscroll-behavior` for pan deltas and flings) is
+implemented (section 4, issue #1861), and platform scroll physics profiles with reduced-motion
+tuning are implemented (section 3, `scroll_physics.hpp`, issue #1861 slice 3); the remaining items
+below stay open.
 
-- Platform scroll physics profiles and reduced-motion tuning (decided 2026-12-16, not yet built).
 - Scrollbar timing and overlay-vs-gutter are decided once for every platform (hold 800 ms, fade 150 ms, overlay; [`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7.4); the thumb, its hold timer and its style properties are implemented (#1274, #1404, #1405).
 - Pull-to-refresh/custom overscroll effects (library, not core).
 - Scroll anchoring (`overflow-anchor`) heuristics for lists and virtualized lists.
