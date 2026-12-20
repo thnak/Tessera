@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/rendering/rhi/geometry.hpp"
+#include "tessera/ui/scene/node_scroll.hpp"
 #include "tessera/ui/scene/node_scroll_fx.hpp"
 #include "tessera/ui/scene/node_types.hpp"
 
