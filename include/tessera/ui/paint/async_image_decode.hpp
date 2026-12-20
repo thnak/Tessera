@@ -80,10 +80,13 @@ public:
     AsyncImageDecoder& operator=(AsyncImageDecoder&&) = delete;
 
     // Answers this frame from the cache, an in-flight request or a remembered failure, otherwise it
-    // copies the bytes and posts one decode. Runs on the UI thread; never decodes inline.
+    // copies the bytes and posts one decode. On a miss it also asks the optional decoded-image disk
+    // tier to load the key (never waits for it). Runs on the UI thread; never decodes inline.
+    // `disk_policy` refuses persistence for a `no-store`/app-sensitive image.
     [[nodiscard]] ImageDecodeResult request(std::span<const std::uint8_t> bytes,
                                             rendering::image::ImageLimits limits = {},
-                                            rendering::image::DecodeTarget target = {});
+                                            rendering::image::DecodeTarget target = {},
+                                            rendering::image::DecodeDiskPolicy disk_policy = {});
 
     // Cancels queued and running decodes and refuses later requests (window teardown). Idempotent.
     // Completions that arrive afterwards find no pending request and do nothing.

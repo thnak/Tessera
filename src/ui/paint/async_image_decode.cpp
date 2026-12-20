@@ -44,6 +44,7 @@ struct AsyncImageDecoder::State {
         std::vector<std::uint8_t> bytes;
         rendering::image::ImageLimits limits;
         rendering::image::DecodeTarget target;
+        rendering::image::DecodeDiskPolicy disk_policy;
         std::uint64_t id = 0;
         // Written by the worker, read by the completion (the completion queue orders them).
         std::shared_ptr<const rendering::image::DecodedImage> image;
@@ -81,7 +82,7 @@ struct AsyncImageDecoder::State {
         }
         pending.erase(found);
         if (request->image != nullptr) {
-            cache->store(request->image, request->target);
+            cache->store(request->image, request->target, request->limits, request->disk_policy);
             ++counts.decoded;
         } else {
             ++counts.failed;
@@ -127,7 +128,8 @@ AsyncImageDecoder::~AsyncImageDecoder() {
 
 ImageDecodeResult AsyncImageDecoder::request(std::span<const std::uint8_t> bytes,
                                              rendering::image::ImageLimits limits,
-                                             rendering::image::DecodeTarget target) {
+                                             rendering::image::DecodeTarget target,
+                                             rendering::image::DecodeDiskPolicy disk_policy) {
     State& state = *state_;
     if (state.cancelled) {
         ++state.counts.rejected;
@@ -144,6 +146,9 @@ ImageDecodeResult AsyncImageDecoder::request(std::span<const std::uint8_t> bytes
     if (cached.error.has_value()) {
         return ImageDecodeResult{ImageDecodeState::failed, nullptr, *cached.error};
     }
+    // The disk tier is opportunistic: a read may land and make the next frame a hit, but this one
+    // still posts the cold decode below.
+    state.cache->prefetch(bytes, limits, target, disk_policy);
 
     const DecodeKey key = decode_key(hash, target);
     if (const auto failure = state.failures.find(key); failure != state.failures.end()) {
@@ -164,6 +169,7 @@ ImageDecodeResult AsyncImageDecoder::request(std::span<const std::uint8_t> bytes
     request->bytes.assign(bytes.begin(), bytes.end());
     request->limits = limits;
     request->target = target;
+    request->disk_policy = disk_policy;
     request->id = ++state.next_id;
 
     const std::uint64_t id = request->id;

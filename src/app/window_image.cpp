@@ -109,6 +109,17 @@ void ImageStack::prefetch_assets() {
     }
 }
 
+void ImageStack::set_disk_tier(std::unique_ptr<rendering::image::DecodeDiskTier> tier) {
+    if (decoded_ == nullptr) {
+        return;
+    }
+    // Detach the old tier first so a replacement cannot briefly be reached through a stale
+    // pointer; destroying it cancels its in-flight reads before the new one is installed.
+    decoded_->set_disk_tier(nullptr);
+    disk_tier_ = std::move(tier);
+    decoded_->set_disk_tier(disk_tier_.get());
+}
+
 ui::paint::ImagePaintConfig ImageStack::config(float device_scale) {
     ui::paint::ImagePaintConfig config;
     if (textures_ == nullptr) {

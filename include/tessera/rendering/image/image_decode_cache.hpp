@@ -3,7 +3,6 @@
 #pragma once
 
 #include "tessera/rendering/image/image_loader.hpp"
-#include "tessera/rendering/rhi/device.hpp"
 
 #include <cstdint>
 #include <expected>
@@ -42,6 +41,50 @@ struct ImageDecodeCacheConfig {
     std::uint64_t max_bytes = 32ULL * 1024ULL * 1024ULL;
 };
 
+// Privacy policy for the optional disk tier (ADR-145): a `Cache-Control: no-store` response or an
+// image the app marks sensitive is never persisted. It mirrors the app framework's
+// `CacheWritePolicy` without making the image module depend on it; the concrete tier translates it.
+struct DecodeDiskPolicy {
+    bool no_store = false;
+    bool app_sensitive = false;
+
+    [[nodiscard]] bool refuses_write() const noexcept {
+        return no_store || app_sensitive;
+    }
+};
+
+class ImageDecodeCache;
+
+// The second, disk tier behind the in-memory cache (ADR-145 decision 2). Declared here as a small
+// seam so this library keeps no upward dependency; the concrete implementation
+// (`ImageDecodeDiskTier`) lives in `tessera_image_disk_tier` over the app framework's `CacheStore`.
+//
+// Threading and lifetime: every method runs on the cache's thread (like the cache itself), must
+// return without waiting, and reports a completed read with `ImageDecodeCache::store_loaded()`.
+// The pointer is borrowed; the host destroys the tier before the cache it feeds (its destructor
+// cancels in-flight reads), so a completion that arrives after both are gone does nothing.
+class DecodeDiskTier {
+public:
+    DecodeDiskTier() = default;
+    virtual ~DecodeDiskTier() = default;
+    DecodeDiskTier(const DecodeDiskTier&) = delete;
+    DecodeDiskTier& operator=(const DecodeDiskTier&) = delete;
+    DecodeDiskTier(DecodeDiskTier&&) = delete;
+    DecodeDiskTier& operator=(DecodeDiskTier&&) = delete;
+
+    // A cache miss: schedule an asynchronous read of this key. `bytes` is not retained past the
+    // call. Never blocks; a read that has not completed falls back to the cold decode.
+    virtual void on_decode_miss(std::span<const std::uint8_t> bytes, ImageLimits limits,
+                                DecodeTarget target, ImageDecodeCache& cache,
+                                DecodeDiskPolicy policy) = 0;
+
+    // A decode was retained: schedule an asynchronous write under `limits`/`target`. The shared
+    // decode is passed so the tier can serialize it on the I/O lane rather than on this thread.
+    // Never blocks.
+    virtual void on_decode_stored(std::shared_ptr<const DecodedImage> image, ImageLimits limits,
+                                  DecodeTarget target, DecodeDiskPolicy policy) = 0;
+};
+
 // Decodes embedded image bytes once per content hash and keeps the RGBA8 result in a bounded LRU.
 //
 // Contract:
@@ -75,21 +118,42 @@ public:
     ImageDecodeCache& operator=(ImageDecodeCache&&) = delete;
 
     // Returns a shared, immutable decode: callers may hold it across cache eviction. Oversized
-    // images (one decode above `max_bytes`) are returned but not retained.
+    // images (one decode above `max_bytes`) are returned but not retained. On a miss the attached
+    // disk tier (if any) is asked for an asynchronous load, but this call never waits for it: it
+    // decodes cold, exactly as before.
     [[nodiscard]] std::expected<std::shared_ptr<const DecodedImage>, ImageError>
-    acquire(std::span<const std::uint8_t> bytes, ImageLimits limits = {}, DecodeTarget target = {});
+    acquire(std::span<const std::uint8_t> bytes, ImageLimits limits = {}, DecodeTarget target = {},
+            DecodeDiskPolicy policy = {});
 
     // Hit-only query for a decode an asynchronous decoder can consult each frame without decoding
     // inline. It applies the caller's limits exactly as `acquire()` would and moves a hit to the
-    // front of the LRU, but it never decodes and never changes the hit/miss/decode counters.
+    // front of the LRU, but it never decodes, never waits and never changes the cache's counters.
     [[nodiscard]] DecodeLookup lookup(std::span<const std::uint8_t> bytes, ImageLimits limits = {},
                                       DecodeTarget target = {});
 
+    // Asks the attached disk tier to load this key asynchronously (a no-op without a tier, when
+    // the policy refuses persistence, or when the tier already has the read in flight or knows the
+    // entry is missing). A completed load arrives through `store_loaded()` and is a normal hit
+    // afterwards. Never waits.
+    void prefetch(std::span<const std::uint8_t> bytes, ImageLimits limits = {},
+                  DecodeTarget target = {}, DecodeDiskPolicy policy = {});
+
     // Stores a decode produced off this cache's `acquire()` path (an asynchronous decoder) under
-    // the key `acquire()` would use for `target`. The entry joins the LRU and may evict others.
-    // An image without a content hash (0) or larger than the byte budget is not retained; the
-    // caller still holds the returned decode.
-    void store(std::shared_ptr<const DecodedImage> image, DecodeTarget target = {});
+    // the key `acquire()` would use for `target`, and lets the disk tier persist it. The entry
+    // joins the LRU and may evict others. An image without a content hash (0) or larger than the
+    // byte budget is not retained; the caller still holds the returned decode.
+    void store(std::shared_ptr<const DecodedImage> image, DecodeTarget target = {},
+               ImageLimits limits = {}, DecodeDiskPolicy policy = {});
+
+    // Inserts a decode read back from the disk tier without asking the tier to write it again. The
+    // tier validates the entry (size, target, content hash, checksum) before calling this.
+    void store_loaded(std::shared_ptr<const DecodedImage> image, DecodeTarget target = {},
+                      ImageLimits limits = {});
+
+    // Attaches (or detaches, with null) the optional disk tier. The pointer is borrowed; see
+    // `DecodeDiskTier` for the lifetime rule. Off by default.
+    void set_disk_tier(DecodeDiskTier* tier) noexcept;
+    [[nodiscard]] bool has_disk_tier() const noexcept;
 
     void clear();
 
@@ -97,6 +161,8 @@ public:
 
 private:
     struct Impl;
+    // Shared insertion/eviction path; false when the image is too large to retain.
+    bool insert(std::shared_ptr<const DecodedImage> image, DecodeTarget target);
     std::unique_ptr<Impl> impl_;
 };
 

@@ -79,6 +79,8 @@ struct ImageDecodeCache::Impl {
     std::unordered_map<Key, std::list<Entry>::iterator, KeyHash> index;
     std::uint64_t total_bytes = 0;
     Stats stats;
+    // Borrowed optional second tier (ADR-145). Only mutated on this cache's thread.
+    DecodeDiskTier* disk_tier = nullptr;
 };
 
 ImageDecodeCache::ImageDecodeCache(ImageDecodeCacheConfig config)
@@ -88,7 +90,7 @@ ImageDecodeCache::~ImageDecodeCache() = default;
 
 std::expected<std::shared_ptr<const DecodedImage>, ImageError>
 ImageDecodeCache::acquire(std::span<const std::uint8_t> bytes, ImageLimits limits,
-                          DecodeTarget target) {
+                          DecodeTarget target, DecodeDiskPolicy policy) {
     DecodeLookup found = lookup(bytes, limits, target);
     if (found.hit()) {
         ++impl_->stats.hits;
@@ -99,6 +101,9 @@ ImageDecodeCache::acquire(std::span<const std::uint8_t> bytes, ImageLimits limit
     }
 
     ++impl_->stats.misses;
+    // Ask the disk tier for this key, but never wait: the cold decode below is the fallback (and
+    // what the first frame of a launch always sees).
+    prefetch(bytes, limits, target, policy);
     auto decoded = decode_image(bytes, limits, target);
     if (!decoded.has_value()) {
         return std::unexpected(decoded.error());
@@ -106,8 +111,16 @@ ImageDecodeCache::acquire(std::span<const std::uint8_t> bytes, ImageLimits limit
     ++impl_->stats.decodes;
     decoded->content_hash = image_content_hash(bytes);
     auto shared = std::make_shared<const DecodedImage>(std::move(*decoded));
-    store(shared, target);
+    store(shared, target, limits, policy);
     return shared;
+}
+
+void ImageDecodeCache::prefetch(std::span<const std::uint8_t> bytes, ImageLimits limits,
+                                DecodeTarget target, DecodeDiskPolicy policy) {
+    if (impl_->disk_tier == nullptr || policy.refuses_write()) {
+        return;
+    }
+    impl_->disk_tier->on_decode_miss(bytes, limits, target, *this, policy);
 }
 
 DecodeLookup ImageDecodeCache::lookup(std::span<const std::uint8_t> bytes, ImageLimits limits,
@@ -154,14 +167,36 @@ DecodeLookup ImageDecodeCache::lookup(std::span<const std::uint8_t> bytes, Image
     return {found->second->image, std::nullopt};
 }
 
-void ImageDecodeCache::store(std::shared_ptr<const DecodedImage> image, DecodeTarget target) {
+void ImageDecodeCache::store(std::shared_ptr<const DecodedImage> image, DecodeTarget target,
+                             ImageLimits limits, DecodeDiskPolicy policy) {
     if (image == nullptr || image->content_hash == 0) {
         return;
     }
+    std::shared_ptr<const DecodedImage> stored = image;
+    if (!insert(std::move(image), target)) {
+        // Not cacheable (a single huge image cannot flush the whole cache on every request); a
+        // decode that is not retained is not persisted either, so the tier never grows an entry the
+        // in-memory policy rejected.
+        return;
+    }
+    if (impl_->disk_tier != nullptr && !policy.refuses_write()) {
+        impl_->disk_tier->on_decode_stored(std::move(stored), limits, target, policy);
+    }
+}
+
+void ImageDecodeCache::store_loaded(std::shared_ptr<const DecodedImage> image, DecodeTarget target,
+                                    ImageLimits limits) {
+    (void)limits; // The tier validates the entry against the caller's limits before calling this.
+    if (image == nullptr || image->content_hash == 0) {
+        return;
+    }
+    (void)insert(std::move(image), target);
+}
+
+bool ImageDecodeCache::insert(std::shared_ptr<const DecodedImage> image, DecodeTarget target) {
     const std::uint64_t bytes_used = decoded_bytes(*image);
     if (bytes_used > impl_->config.max_bytes) {
-        // Not cacheable: a single huge image cannot flush the whole cache on every request.
-        return;
+        return false;
     }
     Impl::Key key{image->content_hash, target.original() ? 0U : target.width,
                   target.original() ? 0U : target.height};
@@ -178,6 +213,15 @@ void ImageDecodeCache::store(std::shared_ptr<const DecodedImage> image, DecodeTa
     impl_->entries.push_front(Impl::Entry{key, std::move(image), bytes_used});
     impl_->index[key] = impl_->entries.begin();
     impl_->total_bytes += bytes_used;
+    return true;
+}
+
+void ImageDecodeCache::set_disk_tier(DecodeDiskTier* tier) noexcept {
+    impl_->disk_tier = tier;
+}
+
+bool ImageDecodeCache::has_disk_tier() const noexcept {
+    return impl_->disk_tier != nullptr;
 }
 
 void ImageDecodeCache::clear() {

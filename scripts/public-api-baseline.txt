@@ -2772,10 +2772,21 @@ header include/tessera/rendering/image/image_animation.hpp
 class include/tessera/rendering/image/image_animation.hpp tessera::rendering::image::ImageAnimationPlayer
 
 header include/tessera/rendering/image/image_decode_cache.hpp
+class include/tessera/rendering/image/image_decode_cache.hpp tessera::rendering::image::DecodeDiskTier
 class include/tessera/rendering/image/image_decode_cache.hpp tessera::rendering::image::ImageDecodeCache
+struct include/tessera/rendering/image/image_decode_cache.hpp tessera::rendering::image::DecodeDiskPolicy
 struct include/tessera/rendering/image/image_decode_cache.hpp tessera::rendering::image::DecodeLookup
 struct include/tessera/rendering/image/image_decode_cache.hpp tessera::rendering::image::ImageDecodeCacheConfig
 function include/tessera/rendering/image/image_decode_cache.hpp tessera::rendering::image::image_content_hash
+
+header include/tessera/rendering/image/image_decode_disk_tier.hpp
+class include/tessera/rendering/image/image_decode_disk_tier.hpp tessera::rendering::image::ImageDecodeDiskTier
+class include/tessera/rendering/image/image_decode_disk_tier.hpp tessera::runtime::IoTaskExecutor
+struct include/tessera/rendering/image/image_decode_disk_tier.hpp tessera::rendering::image::ImageDecodeDiskTierConfig
+function include/tessera/rendering/image/image_decode_disk_tier.hpp tessera::rendering::image::decoded_image_entry_name
+function include/tessera/rendering/image/image_decode_disk_tier.hpp tessera::rendering::image::decoded_image_kind_config
+constant include/tessera/rendering/image/image_decode_disk_tier.hpp tessera::rendering::image::kDecodedImageDiskFormatVersion
+constant include/tessera/rendering/image/image_decode_disk_tier.hpp tessera::rendering::image::kDecodedImageKind
 
 header include/tessera/rendering/image/image_decoder.hpp
 class include/tessera/rendering/image/image_decoder.hpp tessera::rendering::image::IImageDecoder

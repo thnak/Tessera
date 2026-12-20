@@ -31,6 +31,20 @@ target_link_libraries(tessera_image PUBLIC
     tessera_jpeg
     tessera_webp)
 
+# The opt-in decoded-image disk tier behind `ImageDecodeCache` (ADR-145 decision 2, issue #1860).
+# A separate target because it is the adapter between the image module and the app framework's
+# `CacheStore`: `tessera_image` itself keeps no upward dependency, and a host that does not opt in
+# links none of this.
+add_library(tessera_image_disk_tier STATIC
+    image_decode_disk_entry.cpp
+    image_decode_disk_tier.cpp)
+target_include_directories(tessera_image_disk_tier PUBLIC
+    ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(tessera_image_disk_tier PUBLIC cxx_std_23)
+target_link_libraries(tessera_image_disk_tier PUBLIC
+    tessera_image
+    tessera_appfw_storage)
+
 # Image tests are registered from this subdirectory so the lane does not edit the shared
 # tests/unit registry while other lanes are working in it.
 if (TESSERA_BUILD_TESTS)
@@ -129,4 +143,17 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(image_texture_cache_tests PRIVATE tessera_image)
     add_test(NAME image_texture_cache COMMAND image_texture_cache_tests)
+
+    # The decoded-image disk tier (ADR-145 decision 2, issue #1860): key derivation, a simulated
+    # second launch that does not decode, corrupt/mismatched drops, privacy refusal, a blocking
+    # read that never delays the caller, and kind-budget eviction. Deterministic: ManualIoExecutor
+    # and FakeFileSystem for the cache cases, WorkerIoExecutor only for the in-flight cancellation
+    # case the storage suite also drives from a real worker.
+    add_executable(image_decode_disk_tier_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/image_decode_disk_tier_tests.cpp)
+    target_link_libraries(image_decode_disk_tier_tests PRIVATE
+        tessera_image_disk_tier tessera_runtime)
+    target_compile_definitions(image_decode_disk_tier_tests PRIVATE
+        TESSERA_IMAGE_FIXTURE_DIR="${TESSERA_IMAGE_FIXTURE_DIR}")
+    add_test(NAME image_decode_disk_tier COMMAND image_decode_disk_tier_tests)
 endif()

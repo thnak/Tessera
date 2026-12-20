@@ -65,11 +65,21 @@ public:
     // allocate on the first post; the device catches a failure at that boundary.
     void prefetch_assets();
 
+    // Opt-in decoded-image disk tier (ADR-145 decision 2, issue #1860): the host constructs the
+    // concrete tier with its own `CacheStore` and moves it in. Off by default, so a stack that does
+    // not call this behaves exactly as before (and the goldens are unchanged). Passing null
+    // detaches. The stack owns the tier and destroys it before the decode cache, so a late disk
+    // completion never touches a destroyed cache.
+    void set_disk_tier(std::unique_ptr<rendering::image::DecodeDiskTier> tier);
+
 private:
     const ui::assets::AssetBundle* assets_ = nullptr;
     rhi::TextureFormat format_ = rhi::TextureFormat::R8G8B8A8Unorm;
     // Declared before the texture cache that borrows the decode cache.
     std::unique_ptr<rendering::image::ImageDecodeCache> decoded_;
+    // Declared after `decoded_`, so it is destroyed before the cache it populates (ADR-145);
+    // borrowed by the cache only while both are alive.
+    std::unique_ptr<rendering::image::DecodeDiskTier> disk_tier_;
     std::unique_ptr<rendering::image::ImageTextureCache> textures_;
     // The decode worker pool outlives the decoder that posts to it and dies before `decoded_`.
     std::unique_ptr<runtime::WorkerIoExecutor> async_executor_;
