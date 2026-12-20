@@ -18,6 +18,8 @@ add_library(tessera_paint STATIC
     paint_scene_entry.cpp
     paint_image.cpp
     image_load.cpp
+    # Off-thread raster decode for paint sinks (issue #1859): bounded, cancellable, dedup'd.
+    async_image_decode.cpp
     image_media.cpp
     paint_payloads.cpp
     paint_filter_values.cpp
@@ -287,6 +289,15 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(paint_image_remote_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(paint_image_remote_tests PRIVATE tessera_paint tessera_rhi_null)
     add_test(NAME paint_image_remote COMMAND paint_image_remote_tests)
+
+    # Off-thread raster decode (#1859): non-blocking request, dedup, bounded pending, failure
+    # memory, teardown cancellation and the sink's placeholder-then-draw contract. Deterministic
+    # through ManualIoExecutor (no thread, no clock).
+    add_executable(async_image_decode_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/async_image_decode_tests.cpp)
+    target_include_directories(async_image_decode_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(async_image_decode_tests PRIVATE tessera_paint tessera_rhi_null)
+    add_test(NAME async_image_decode COMMAND async_image_decode_tests)
     add_executable(remote_image_binding_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/remote_image_binding_tests.cpp)
     target_include_directories(remote_image_binding_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)

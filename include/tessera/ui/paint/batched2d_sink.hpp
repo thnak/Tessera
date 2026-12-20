@@ -25,6 +25,8 @@ class TextShaper;
 
 namespace tessera::ui::paint {
 
+class AsyncImageDecoder;
+
 // Vector-paint resources for Batched2DSink. All pointers are BORROWED and must outlive the sink:
 // the composition root (frame/app code or a test) owns the embedded bundle and both caches.
 //
@@ -72,6 +74,10 @@ struct ImagePaintConfig {
     float device_scale = 1.0f;
     rendering::image::ImageLimits limits{};
     rendering::rhi::TextureFormat texture_format = rendering::rhi::TextureFormat::R8G8B8A8Unorm;
+    // Optional off-thread decode (issue #1859). When set, a cache miss posts the decode and the
+    // draw paints its placeholder until the completion stores it; null keeps the synchronous
+    // decode. Owned by the composition root (the `ImageStack`), must outlive the sink.
+    AsyncImageDecoder* async = nullptr;
 };
 
 // Counting outcomes for raster-image draws. Missing/corrupt assets are documented no-ops.
@@ -84,6 +90,9 @@ struct ImagePaintStats {
     std::uint64_t remote_pending = 0;  // a network source with no bytes yet (#1300)
     std::uint64_t remote_failures = 0; // a network source that failed or had no handle
     std::uint64_t placeholders = 0;    // placeholder draws (colour or embedded asset)
+    // Decode misses painted as a placeholder while the off-thread decode runs (#1859). Bounded by
+    // the decoder's pending bound; the completion wakes a frame that draws the image.
+    std::uint64_t decode_pending = 0;
 };
 
 // Counting outcomes for text draws with no text stack configured. `draw_text` on a sink built

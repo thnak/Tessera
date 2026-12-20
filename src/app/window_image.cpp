@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/runtime/worker_io_executor.hpp"
 #include "window_image.hpp"
 
 #include <cstdint>
 #include <exception>
+#include <utility>
 
 namespace tessera::app::detail {
 
@@ -19,7 +22,9 @@ constexpr std::uint64_t kMaxTextureBytes = 64ULL * 1024ULL * 1024ULL;
 } // namespace
 
 ImageStack::ImageStack(rhi::Device& device, rhi::TextureFormat format,
-                       const ui::assets::AssetBundle* assets)
+                       const ui::assets::AssetBundle* assets,
+                       runtime::CompletionQueue* async_completions,
+                       std::function<void()> async_wake)
     : assets_(assets),
       format_(format) {
     // A null bundle still gets the caches: network images (#1300) decode through them, and an
@@ -36,11 +41,51 @@ ImageStack::ImageStack(rhi::Device& device, rhi::TextureFormat format,
         decode_config.max_bytes = kMaxDecodeBytes;
         decoded_ = std::make_unique<rendering::image::ImageDecodeCache>(decode_config);
         textures_ = std::make_unique<rendering::image::ImageTextureCache>(device, config);
+        if (async_completions != nullptr) {
+            // Only the background lane is used (decode is deferred work); keep the unused
+            // interactive lane at its smallest allowed pool. The completion lands on the shared
+            // queue the loop drains, at Visible so a decoded image is painted promptly.
+            runtime::WorkerIoExecutor::Config executor_config;
+            executor_config.max_in_flight = 1;
+            executor_config.workers = 1;
+            executor_config.background_max_in_flight = 4;
+            executor_config.background_workers = 1;
+            executor_config.background_queue_capacity = 8;
+            executor_config.background_priority = runtime::CompletionPriority::Visible;
+            async_executor_ =
+                std::make_unique<runtime::WorkerIoExecutor>(*async_completions, executor_config);
+            // Decoded off the UI thread into the same cache; the completion wakes one frame.
+            ui::paint::AsyncImageDecoder::Config async_config;
+            async_config.max_pending = 4;
+            async_ = std::make_unique<ui::paint::AsyncImageDecoder>(
+                *async_executor_, *decoded_, async_config, std::move(async_wake));
+        }
     } catch (const std::exception&) {
+        async_.reset();
+        async_executor_.reset();
         decoded_.reset();
         textures_.reset();
         return;
     }
+}
+
+// Out of line so `WorkerIoExecutor` is complete when the `unique_ptr` member is destroyed.
+ImageStack::~ImageStack() = default;
+
+std::unique_ptr<ImageStack> make_image_stack(rhi::Device& device, rhi::TextureFormat format,
+                                             const ui::assets::AssetBundle* assets,
+                                             runtime::CompletionQueue* completions,
+                                             runtime::RuntimeLoop* loop) {
+    auto wake = [loop] {
+        if (loop != nullptr) {
+            // A completion runs on the UI thread during the loop's drain; request a frame so a
+            // render-on-demand host paints the newly decoded image.
+            loop->request_frame();
+        }
+    };
+    // Without a loop nothing drains the completion queue, so stay synchronous.
+    return std::make_unique<ImageStack>(device, format, assets,
+                                        loop != nullptr ? completions : nullptr, std::move(wake));
 }
 
 ui::paint::ImagePaintConfig ImageStack::config(float device_scale) {
@@ -53,6 +98,7 @@ ui::paint::ImagePaintConfig ImageStack::config(float device_scale) {
     config.textures = textures_.get();
     config.device_scale = device_scale;
     config.texture_format = format_;
+    config.async = async_.get();
     return config;
 }
 

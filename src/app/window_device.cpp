@@ -350,9 +350,9 @@ bool WindowDevice::ensure_presentation(rhi::TextureFormat format, const WindowOp
     vector_ = std::make_unique<detail::VectorStack>(
         *device_, format, options.vector_assets, options.vector_bundles,
         rendering::vulkan::path_raster_pipeline_descs(), true, options.path_resources);
-    // The image stack owns its decode and texture caches, built against this device and format, so
-    // it lives and dies with the device generation like the vector stack.
-    image_ = std::make_unique<detail::ImageStack>(*device_, format, options.image_assets);
+    // The image stack owns its caches and a bounded off-thread decoder (#1859).
+    image_ = detail::make_image_stack(*device_, format, options.image_assets, &async_->completions,
+                                      loop_.get());
     sink_ = std::make_unique<ui::paint::Batched2DSink>(
         *renderer_, text_->renderer.get(), text_->shaper.get(),
         vector_->available() ? vector_->config(1.0f) : ui::paint::VectorPaintConfig{},

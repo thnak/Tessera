@@ -2755,7 +2755,9 @@ class include/tessera/rendering/image/image_animation.hpp tessera::rendering::im
 
 header include/tessera/rendering/image/image_decode_cache.hpp
 class include/tessera/rendering/image/image_decode_cache.hpp tessera::rendering::image::ImageDecodeCache
+struct include/tessera/rendering/image/image_decode_cache.hpp tessera::rendering::image::DecodeLookup
 struct include/tessera/rendering/image/image_decode_cache.hpp tessera::rendering::image::ImageDecodeCacheConfig
+function include/tessera/rendering/image/image_decode_cache.hpp tessera::rendering::image::image_content_hash
 
 header include/tessera/rendering/image/image_decoder.hpp
 class include/tessera/rendering/image/image_decoder.hpp tessera::rendering::image::IImageDecoder
@@ -6056,6 +6058,11 @@ enum include/tessera/ui/overlay/placement.hpp tessera::ui::OverlayAlign
 enum include/tessera/ui/overlay/placement.hpp tessera::ui::OverlaySide
 function include/tessera/ui/overlay/placement.hpp tessera::ui::compute_placement
 
+header include/tessera/ui/paint/async_image_decode.hpp
+class include/tessera/ui/paint/async_image_decode.hpp tessera::ui::paint::AsyncImageDecoder
+struct include/tessera/ui/paint/async_image_decode.hpp tessera::ui::paint::ImageDecodeResult
+enum include/tessera/ui/paint/async_image_decode.hpp tessera::ui::paint::ImageDecodeState
+
 header include/tessera/ui/paint/background_layer_cache.hpp
 class include/tessera/ui/paint/background_layer_cache.hpp tessera::ui::paint::BackgroundLayerCache
 struct include/tessera/ui/paint/background_layer_cache.hpp tessera::ui::paint::BackgroundLayerCacheConfig
@@ -6063,6 +6070,7 @@ struct include/tessera/ui/paint/background_layer_cache.hpp tessera::ui::paint::B
 
 header include/tessera/ui/paint/batched2d_sink.hpp
 class include/tessera/ui/paint/batched2d_sink.hpp tessera::rendering::gpu::Batched2DRenderer
+class include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::paint::AsyncImageDecoder
 class include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::paint::Batched2DSink
 class include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::text::TextRenderer
 class include/tessera/ui/paint/batched2d_sink.hpp tessera::ui::text::TextShaper
