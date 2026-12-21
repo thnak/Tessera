@@ -1226,6 +1226,10 @@ struct include/tessera/appfw/timer_host.hpp tessera::appfw::TimerSlot
 function include/tessera/appfw/timer_host.hpp tessera::appfw::system_epoch_offset_ms
 constant include/tessera/appfw/timer_host.hpp tessera::appfw::kMinTimerIntervalMs
 
+header include/tessera/appfw/view_transition_host.hpp
+class include/tessera/appfw/view_transition_host.hpp tessera::appfw::ImmediateViewTransitionHost
+class include/tessera/appfw/view_transition_host.hpp tessera::appfw::ViewTransitionHost
+
 header include/tessera/appfw/websocket_frame.hpp
 class include/tessera/appfw/websocket_frame.hpp tessera::appfw::WebSocketFrameDecoder
 struct include/tessera/appfw/websocket_frame.hpp tessera::appfw::WebSocketEvent
