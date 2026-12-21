@@ -451,7 +451,8 @@ std::optional<std::string> emit_actions(std::span<const ir::Action> actions,
     for (const ir::Action& action : actions) {
         // ADR-066 item 2 and ADR-111 item 1: `if`/`else` and the `for...of` loop
         // (emit_control.cpp).
-        if (action.kind == ir::ActionKind::If || action.kind == ir::ActionKind::ForEach) {
+        if (action.kind == ir::ActionKind::If || action.kind == ir::ActionKind::ForEach ||
+            action.kind == ir::ActionKind::ViewTransition) {
             if (!emit_control_action(action, component, params, records, body, error)) {
                 return std::nullopt;
             }

@@ -65,6 +65,8 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
             kind = "callContext";
         } else if (action.kind == ActionKind::CreateTask) {
             kind = "createTask";
+        } else if (action.kind == ActionKind::ViewTransition) {
+            kind = "viewTransition";
         }
         json.set("kind", JsonValue::string(kind));
         // ADR-066 item 4: a `dispatch({ type: "x" })` names the reducer state and the `type`
@@ -129,6 +131,31 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
                 args.push(expr_to_json(arg.get()));
             }
             json.set("args", std::move(args));
+            if (action.guard) {
+                json.set("guard", expr_to_json(action.guard.get()));
+            }
+            list.push(std::move(json));
+            continue;
+        }
+        // ADR-151: a view transition names its effect options (only the ones written) and the
+        // update actions the host runs inside the transition.
+        if (action.kind == ActionKind::ViewTransition) {
+            if (!action.method.empty()) {
+                json.set("effect", JsonValue::string(action.method));
+            }
+            if (!action.target.empty()) {
+                json.set("origin", JsonValue::string(action.target));
+            }
+            if (action.duration_ms) {
+                json.set("durationMs", JsonValue::number(*action.duration_ms));
+            }
+            if (!action.easing.empty()) {
+                json.set("easing", JsonValue::string(action.easing));
+            }
+            if (!action.callee.empty()) {
+                json.set("reducedMotion", JsonValue::string(action.callee));
+            }
+            json.set("update", actions_to_json(action.then_actions));
             if (action.guard) {
                 json.set("guard", expr_to_json(action.guard.get()));
             }

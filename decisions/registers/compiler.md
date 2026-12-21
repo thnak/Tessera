@@ -40,6 +40,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-080](../ADR-080-conditional-instance-keeps-state.md) — A conditional component instance keeps its state (keep-alive branch slots) — **Proposed** (amended by ADR-087).
 - [ADR-128](../ADR-128-pure-helper-modules.md) — Pure project helper modules by compile-time inlining — **Proposed**.
 - [ADR-149](../ADR-149-data-driven-generated-components.md) — Data-driven generated components — **Proposed**.
+- [ADR-151](../ADR-151-start-view-transition-in-handlers.md) — `startViewTransition` in a handler: an implicit `ViewTransitionHost` service — **Accepted**.
 
 ### Superseded or withdrawn
 

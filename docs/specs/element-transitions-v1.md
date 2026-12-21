@@ -365,7 +365,7 @@ accessibility tree describe the new UI immediately, so a focused shared element 
   (`tests/unit/appfw_navigation_transition_tests.cpp`).
 
 Conservative gaps recorded with this slice: the repository has no `<Navigator>` TSX component or
-`startViewTransition` compiler entry yet, so the triggers are `NavController` with
+`startViewTransition` handle (the statement form compiles, ADR-151), so the triggers are `NavController` with
 `NavViewTransitionBridge` and `AppHost::start_view_transition`; `ViewTransitionGpu::attach` is the
 shared-element driver seam, and `WindowHost`'s view-transition driver (#1810, root transitions and
 circle-reveal) does not yet route shared-element capture/compose; a per-group GPU allocation or

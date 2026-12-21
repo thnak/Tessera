@@ -62,6 +62,10 @@ void TestApp::install_host_services() {
     if (auto provided = services_.provide<appfw::AsyncEffectHost>(async_effect_host_); !provided) {
         std::abort(); // a fresh kit scope cannot refuse its second service: a kit bug
     }
+    if (auto provided = services_.provide<appfw::ViewTransitionHost>(view_transition_host_);
+        !provided) {
+        std::abort(); // a fresh kit scope cannot refuse its third service: a kit bug
+    }
 }
 
 hal::MemoryClipboard& TestApp::clipboard() noexcept {

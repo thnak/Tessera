@@ -484,6 +484,7 @@ HookLoweringResult lower_hooks(const HookLoweringContext& context) {
     if (state.error) {
         return error_result(state);
     }
+    internal::add_view_transition_host(state, out);
     // docs/design/jsx-ir-lowering.md section 5: `bindings` is sorted by id. Every other list is
     // already in source order.
     std::sort(out.bindings.begin(), out.bindings.end(),

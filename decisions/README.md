@@ -208,6 +208,7 @@ answers it in the source spec or design note.
 | [ADR-148](ADR-148-foundation-value-layer.md) | A foundation value layer below the style engine | Implemented | styling |
 | [ADR-149](ADR-149-data-driven-generated-components.md) | Data-driven generated components | Proposed | compiler |
 | [ADR-150](ADR-150-d3d11-and-old-device-fallback.md) | Old-device fallback: a reduced-feature Direct3D 11 backend, software fallback first | Proposed | rendering |
+| [ADR-151](ADR-151-start-view-transition-in-handlers.md) | `startViewTransition` in a handler: an implicit `ViewTransitionHost` service | Accepted | compiler |
 <!-- generated:adr-index:end -->
 
 ## Dependency graph
@@ -366,6 +367,7 @@ direction is "references", so a line names the ADRs that entry builds on or rela
 - **ADR-148** (styling): links ADR-085, ADR-086, ADR-120
 - **ADR-149** (compiler): links ADR-040, ADR-085, ADR-120, ADR-140, ADR-148
 - **ADR-150** (rendering): links ADR-001, ADR-003, ADR-009, ADR-011, ADR-049
+- **ADR-151** (compiler): links ADR-035, ADR-050, ADR-090, ADR-104, ADR-139
 <!-- generated:adr-graph:end -->
 
 ## Adding an ADR

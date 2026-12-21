@@ -88,6 +88,15 @@ std::expected<void, EvalError> Evaluator::run_flow(std::span<const ir::Action> a
             }
             continue;
         }
+        // ADR-151: the preview has no window to animate, so a view transition runs its update at
+        // once, which is what a host without a renderer does.
+        if (action.kind == ir::ActionKind::ViewTransition) {
+            auto update = run_flow(action.then_actions, scope, flow);
+            if (!update) {
+                return update;
+            }
+            continue;
+        }
         if (action.kind == ir::ActionKind::ForEach) {
             // Break/continue are absorbed by the loop; a return passes through it.
             auto looped = run_for_each(action, scope, flow);

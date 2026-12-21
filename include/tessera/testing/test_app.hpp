@@ -29,6 +29,7 @@
 #include "tessera/appfw/service_runner.hpp"
 #include "tessera/appfw/task_scope.hpp"
 #include "tessera/appfw/timer_host.hpp"
+#include "tessera/appfw/view_transition_host.hpp"
 #include "tessera/hal/clipboard.hpp"
 #include "tessera/hal/synthetic_events.hpp"
 #include "tessera/runtime/async.hpp"
@@ -223,6 +224,10 @@ public:
     // The app's `TimerHost` (#1611), already in `services()`: timers and `useNow` need no wiring.
     [[nodiscard]] appfw::TimerHost& timer_host() noexcept {
         return timer_host_;
+    }
+    // ADR-151: the kit's `ViewTransitionHost`, already in `services()`; it counts the starts.
+    [[nodiscard]] appfw::ImmediateViewTransitionHost& view_transition_host() noexcept {
+        return view_transition_host_;
     }
     // Issue #1524: the app's `TaskScope` and `AsyncEffectHost` (already in `services()`).
     [[nodiscard]] appfw::TaskScope& async_scope() noexcept;
@@ -422,6 +427,8 @@ private:
     runtime::ManualIoExecutor executor_;
     runtime::TimerQueue timers_;
     appfw::TimerHost timer_host_{clock_, timers_};
+    // ADR-151: a headless kit animates nothing; the update of a `startViewTransition` runs at once.
+    appfw::ImmediateViewTransitionHost view_transition_host_;
     appfw::TaskScope async_scope_{clock_, completions_};
     appfw::AsyncEffectHost async_effect_host_{async_scope_, clock_, timers_, completions_};
     runtime::RuntimeLoopConfig loop_config_;

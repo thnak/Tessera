@@ -220,6 +220,18 @@ void WindowHost::Impl::ViewTransition::trim() {
     gpu->trim(true);
 }
 
+void WindowHost::Impl::ViewTransition::start(std::function<void()> update,
+                                             const animation::ViewTransitionSpec& spec) {
+    if (owner.owner == nullptr || gpu == nullptr || owner.host == nullptr) {
+        // No renderer (no device, a device being rebuilt): the state change still happens, once.
+        if (update) {
+            update();
+        }
+        return;
+    }
+    (void)owner.owner->start_view_transition(std::move(update), spec);
+}
+
 animation::ViewTransitionHandle
 WindowHost::start_view_transition(std::function<void()> update,
                                   const animation::ViewTransitionSpec& spec) {

@@ -221,8 +221,10 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       per device generation (`src/app/window_view_transition.cpp`), captures are submitted before the frame
       that composes them, and the compose pass draws the root pair and the groups over the painted new UI
       (`app_window_view_transition`, shared-element midpoint case). The old window-level controller and its
-      previous-frame capture are gone. Open: no `<Navigator>` TSX component or `startViewTransition`
-      compiler entry yet.
+      previous-frame capture are gone. `startViewTransition(update, options)` is a handler statement
+      ([ADR-151](../../decisions/ADR-151-start-view-transition-in-handlers.md), lowering, codegen and
+      `codegen_view_transition_tsx_runtime`). Open: the `<Navigator>` TSX component and the `vt.finished` /
+      `vt.skip()` handle.
 - [ ] Hook and animation docs match the compiler — [#1794](https://github.com/thnak/Tessera/issues/1794) (PR #1795).
 
 - [x] Effect timers, sugar hooks and surface pause — [#1526](https://github.com/thnak/Tessera/issues/1526):

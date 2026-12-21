@@ -11,6 +11,8 @@
 #include "expr/emit_expr.hpp"
 #include "plan/emit_dynamic_plan_util.hpp"
 
+#include <cstdio>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -40,9 +42,95 @@ bool emit_jump_action(const ir::Action& action, std::string& body) {
     return false;
 }
 
+namespace {
+
+// A float literal that C++ reads as `float`: `320` becomes `320.0f`.
+std::string float_literal(double value) {
+    char buffer[64];
+    std::snprintf(buffer, sizeof buffer, "%.9g", value);
+    std::string text = buffer;
+    if (text.find_first_of(".eE") == std::string::npos) {
+        text += ".0";
+    }
+    return text + "f";
+}
+
+std::string cpp_string_literal(const std::string& text) {
+    std::string out = "\"";
+    for (const char c : text) {
+        if (c == '"' || c == '\\') {
+            out += '\\';
+        }
+        out += c;
+    }
+    return out + "\"";
+}
+
+// ADR-151: `startViewTransition` hands its update to the window's `ViewTransitionHost`. The update
+// is a closure the host calls at a tick boundary after this handler returned, so it captures the
+// handler's locals and payload by value; with no host (a headless harness) it runs at once, which
+// is the one thing the update must do either way. It schedules its own update because the
+// handler's trailer ran long before it.
+bool emit_view_transition_action(const ir::Action& action, const ir::Component& component,
+                                 std::span<const ir::Param> params,
+                                 std::span<const ir::RecordType> records, std::string& body,
+                                 std::string& error) {
+    std::optional<std::string> update =
+        emit_actions(action.then_actions, component, params, records, error);
+    if (!update) {
+        return false;
+    }
+    std::string spec = "tessera::ui::animation::ViewTransitionSpec tessera_vt_spec;\n";
+    const auto effect = [&]() -> const char* {
+        if (action.method == "circle-reveal") {
+            return "CircleReveal";
+        }
+        if (action.method == "wipe") {
+            return "Wipe";
+        }
+        if (action.method == "slide") {
+            return "Slide";
+        }
+        return action.method.empty() ? nullptr : "Crossfade";
+    }();
+    if (effect != nullptr) {
+        spec += std::string("tessera_vt_spec.effect = "
+                            "tessera::ui::animation::ViewTransitionEffect::") +
+                effect + ";\n";
+    }
+    if (action.target == "pointer" || action.target == "center") {
+        spec += std::string("tessera_vt_spec.origin.kind = "
+                            "tessera::ui::animation::ViewTransitionOriginKind::") +
+                (action.target == "pointer" ? "Pointer" : "Center") + ";\n";
+    }
+    if (action.duration_ms) {
+        spec += "tessera_vt_spec.duration_ms = " + float_literal(*action.duration_ms) + ";\n";
+    }
+    if (!action.easing.empty()) {
+        spec += "tessera_vt_spec.easing = tessera::ui::animation::parse_easing(" +
+                cpp_string_literal(action.easing) + ").easing;\n";
+    }
+    if (action.callee == "crossfade") {
+        spec += "tessera_vt_spec.reduced_motion = "
+                "tessera::ui::animation::ViewTransitionReducedMotion::Crossfade;\n";
+    }
+    body += "{\nauto tessera_vt_update = [=, this] {\n" + *update + "schedule_update();\n};\n" +
+            spec +
+            "if (auto* const tessera_vt_host = "
+            "std::get<tessera::appfw::ViewTransitionHost*>(services_)) {\n"
+            "tessera_vt_host->start(tessera_vt_update, tessera_vt_spec);\n"
+            "} else {\ntessera_vt_update();\n}\n}\n";
+    return true;
+}
+
+} // namespace
+
 bool emit_control_action(const ir::Action& action, const ir::Component& component,
                          std::span<const ir::Param> params, std::span<const ir::RecordType> records,
                          std::string& body, std::string& error) {
+    if (action.kind == ir::ActionKind::ViewTransition) {
+        return emit_view_transition_action(action, component, params, records, body, error);
+    }
     if (action.kind == ir::ActionKind::If) {
         // The branches go through `emit_actions`, so nesting needs no special case. The guard is
         // the condition, which is why this runs before the guarded-statement path.

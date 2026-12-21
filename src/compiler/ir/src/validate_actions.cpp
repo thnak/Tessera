@@ -138,6 +138,41 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
             validate_actions(context, scope, visible, action.else_actions, where);
             continue;
         }
+        // ADR-151: `startViewTransition` carries its update as `then_actions`. The update runs in a
+        // closure the host calls later, so it holds no jump and no early return, and no await.
+        if (action.kind == ActionKind::ViewTransition) {
+            const bool known_effect = action.method.empty() || action.method == "crossfade" ||
+                                      action.method == "circle-reveal" || action.method == "wipe" ||
+                                      action.method == "slide";
+            const bool known_origin =
+                action.target.empty() || action.target == "pointer" || action.target == "center";
+            const bool known_reduced =
+                action.callee.empty() || action.callee == "skip" || action.callee == "crossfade";
+            if (!known_effect || !known_origin || !known_reduced || action.value ||
+                !action.args.empty() || !action.callback.empty() || !action.else_actions.empty()) {
+                context.report("TESSERA_IR_MALFORMED",
+                               "a `viewTransition` action names a built-in effect, an origin of "
+                               "`pointer` or `center`, and a reduced-motion choice of `skip` or "
+                               "`crossfade`, and carries only its update",
+                               where);
+            }
+            if (action.duration_ms && !(*action.duration_ms >= 0.0)) {
+                context.report(
+                    "TESSERA_IR_MALFORMED",
+                    "a `viewTransition` duration is a number of milliseconds, at least 0", where);
+            }
+            if (action.then_actions.empty()) {
+                context.report("TESSERA_IR_MALFORMED",
+                               "a `viewTransition` needs an update with at least one action",
+                               where);
+            }
+            const bool outer_jump_async = context.jump_async;
+            context.jump_async =
+                true; // the update is a closure: a jump or a return cannot cross it
+            validate_actions(context, scope, visible, action.then_actions, where);
+            context.jump_async = outer_jump_async;
+            continue;
+        }
         // ADR-111 item 1: `forEach` walks a list source (a list ref, or a filter/slice of one) and
         // binds `item` for its body only. No target; the item must not shadow a handler local.
         if (action.kind == ActionKind::ForEach) {

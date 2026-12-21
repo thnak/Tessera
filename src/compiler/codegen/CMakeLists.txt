@@ -1106,6 +1106,28 @@ if (TESSERA_BUILD_TESTS)
                     INCLUDES ${_tessera_timers_tsx_dir} ${_tessera_codegen_base_dev_dir}/timers_tsx
                     FEATURES cxx_std_23)
 
+                # ADR-151: a handler that calls `startViewTransition` is compiled into `Fader.g.hpp`,
+                # then mounted against recording and immediate `ViewTransitionHost`s.
+                add_executable(codegen_view_transition_tsx_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_view_transition_tsx_emit.cpp)
+                target_link_libraries(codegen_view_transition_tsx_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir)
+                set(_tessera_vt_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_view_transition_tsx)
+                add_custom_command(
+                    OUTPUT ${_tessera_vt_tsx_dir}/Fader.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_vt_tsx_dir}
+                    COMMAND codegen_view_transition_tsx_emit ${_tessera_vt_tsx_dir}
+                    DEPENDS codegen_view_transition_tsx_emit
+                    VERBATIM)
+                tessera_add_test_executable(codegen_view_transition_tsx_runtime_tests
+                    TEST codegen_view_transition_tsx_runtime
+                    SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_view_transition_tsx_runtime_tests.cpp
+                            ${_tessera_vt_tsx_dir}/Fader.g.hpp
+                    LIBS tessera_scene tessera_appfw_core tessera_easing
+                    INCLUDES ${_tessera_vt_tsx_dir} ${_tessera_codegen_base_dev_dir}/view_transition_tsx
+                    FEATURES cxx_std_23)
+
                 # Issue #1235 (ADR-104): an inline effect with a service-call body, a timer setter
                 # and a returned inline cleanup (no `bind::` region) is compiled into
                 # `Tracker.g.hpp`, then mounted against a `Recorder` and a `TimerHost` on a

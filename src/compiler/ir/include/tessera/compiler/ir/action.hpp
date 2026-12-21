@@ -140,7 +140,15 @@ enum class ActionKind : std::uint8_t {
     // manifest method (declared `async`), `args` its arguments, `result` the local name (the
     // `Task<T>` C++ local), and `result_type` the manifest return type. It is not a step; a
     // following `Await` with `method` `task` names the local in `target` and awaits it once.
-    CreateTask
+    CreateTask,
+    // ADR-151: `startViewTransition(() => { ...setters... }, { effect, origin, duration, easing,
+    // reducedMotion })` in a handler. `then_actions` is the update, which the host runs at the
+    // transition's tick boundary (or at once when no host animates). `method` is the effect id
+    // (`crossfade`, `circle-reveal`, `wipe`, `slide`; empty is the spec default), `target` the
+    // origin (`pointer` or `center`; empty is the default), `duration_ms` and `easing` as for a
+    // set, and `callee` the reduced-motion choice (`skip` or `crossfade`; empty is `skip`). The
+    // update may not hold a jump or a `return`: it runs inside a closure.
+    ViewTransition
 };
 
 // The spring driver of `v.set(x, { spring })`: an alternative to `duration`/`easing`. The defaults

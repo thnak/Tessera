@@ -17,6 +17,43 @@
 namespace tessera::compiler::lowering::internal {
 namespace {
 
+// ADR-151: whether any action in `actions`, at any depth, starts a view transition.
+bool starts_view_transition(const std::vector<ir::Action>& actions) {
+    for (const ir::Action& action : actions) {
+        if (action.kind == ir::ActionKind::ViewTransition) {
+            return true;
+        }
+        bool nested = false;
+        ir::for_each_child_list(action, [&](const std::vector<ir::Action>& list) {
+            nested = nested || starts_view_transition(list);
+        });
+        if (nested) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// ADR-151: an inline handler is lowered in its own state, so the implicit `ViewTransitionHost`
+// requirement of a `startViewTransition` in one is added here, once the handlers are final.
+void add_view_transition_host_for_handlers(std::vector<ir::Service>& services,
+                                           const std::vector<ir::Handler>& handlers) {
+    for (const ir::Service& service : services) {
+        if (service.id == "svc::view_transition_host") {
+            return;
+        }
+    }
+    for (const ir::Handler& handler : handlers) {
+        if (starts_view_transition(handler.actions)) {
+            services.push_back(ir::Service{"svc::view_transition_host", "view_transition_host",
+                                           "tessera::appfw::ViewTransitionHost",
+                                           "tessera/appfw/view_transition_host.hpp", handler.source,
+                                           "tessera.view_transitions"});
+            return;
+        }
+    }
+}
+
 // A name comes from `aria-label`, or from text anywhere in the subtree (the accessible name of a
 // button-like role is its content, docs/specs/accessibility-v1.md section 2 name precedence).
 bool has_accessible_name(const ir::Node& node) {
@@ -483,6 +520,7 @@ LoweredComponentResult lower_component(const HookLoweringContext& base_context) 
     component.environment = std::move(hooks->environment);
     // ADR-050 section 3.1 (issue #177): the `useService<T>()` requirements. Codegen resolves each
     // once at mount, and a `callService` action names one by its `svc::` id.
+    internal::add_view_transition_host_for_handlers(hooks->services, component.handlers);
     component.services = std::move(hooks->services);
     component.resources = std::move(hooks->resources);
     component.observables = std::move(hooks->observables);

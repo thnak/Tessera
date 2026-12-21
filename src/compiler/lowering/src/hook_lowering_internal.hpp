@@ -84,7 +84,16 @@ struct HookState {
     // Issue #1524: the `Task<T>` locals visible in the async body being lowered, innermost last.
     // Each action list saves and restores its mark so a try body's task stays in its block.
     std::vector<AsyncTaskLocal> task_locals{};
+    // ADR-151: set by the first `startViewTransition` lowered in any handler or effect (a declared
+    // handler has no `out` to add the requirement to), and turned into the implicit
+    // `svc::view_transition_host` service once lowering is done.
+    bool uses_view_transition = false;
+    jsx::Span view_transition_span{};
 };
+
+// ADR-151: declares the implicit `ViewTransitionHost` requirement when a handler or effect started
+// a view transition.
+void add_view_transition_host(HookState& state, LoweredHooks& out);
 
 // Lowers the arrows queued by `lower_behavior_hook`, filling each behavior arg's handler id.
 void lower_pending_callbacks(HookState& state, LoweredHooks& out);

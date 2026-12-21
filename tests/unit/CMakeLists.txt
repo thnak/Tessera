@@ -2827,6 +2827,11 @@ tessera_add_test_executable(lowering_timer_tests TEST lowering_timer
     SOURCES lowering_timer_tests.cpp
     LIBS tessera_lowering)
 
+# ADR-151: `startViewTransition` in a handler lowers to a `viewTransition` action.
+tessera_add_test_executable(lowering_view_transition_tests TEST lowering_view_transition
+    SOURCES lowering_view_transition_tests.cpp
+    LIBS tessera_lowering)
+
 # `environment` hook lowering (docs/specs/jsx-subset-v1.md section 7.1, issue #692): a TSX
 # `useBreakpoint()`/`useTheme()` call becomes an IR `environment[]` entry with the provider, the type
 # and whether it is writable.

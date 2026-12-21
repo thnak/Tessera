@@ -11,6 +11,7 @@
 #pragma once
 
 #include "tessera/app/host_frame.hpp"
+#include "tessera/appfw/view_transition_host.hpp"
 #include "window_impl.hpp"
 
 #include <cstdint>
@@ -34,11 +35,15 @@ namespace tessera::app {
 // Builds and drives the transition renderer on the current device generation. Declaration order of
 // the ownership members is dependency order for destruction: the capture lists and the reporter go
 // before the renderer, which goes before the pipeline it draws groups with.
-struct WindowHost::Impl::ViewTransition {
+struct WindowHost::Impl::ViewTransition final : appfw::ViewTransitionHost {
     explicit ViewTransition(WindowHost::Impl& source);
-    ~ViewTransition();
+    ~ViewTransition() override;
     ViewTransition(const ViewTransition&) = delete;
     ViewTransition& operator=(const ViewTransition&) = delete;
+
+    // ViewTransitionHost (ADR-151): the service a compiled handler's `startViewTransition` calls.
+    void start(std::function<void()> update,
+               const ui::animation::ViewTransitionSpec& spec) override;
 
     void init();
     void release();

@@ -91,6 +91,14 @@ bool is_setter_call(const Context& ctx, const Expr& expr) {
             ctx.out.find(callee.text) == nullptr) {
             return true;
         }
+        // ADR-151: `startViewTransition(() => { ...handler statements... }, options?)`. The global
+        // is not an analysed symbol; lowering checks the update body and the options, so a call
+        // of this shape is a state update like a dispatch.
+        if (callee.text == "startViewTransition" && ctx.out.find(callee.text) == nullptr) {
+            return (expr.operands.size() == 2 || expr.operands.size() == 3) && expr.operands[1] &&
+                   expr.operands[1]->kind == ExprKind::Arrow && expr.operands[1]->params.empty() &&
+                   !expr.operands[1]->is_async;
+        }
         const Symbol* symbol = ctx.out.find(callee.text);
         if (symbol != nullptr && symbol->kind == SymbolKind::TransitionStart) {
             return is_transition_start_call(ctx, expr);

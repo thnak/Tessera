@@ -214,6 +214,12 @@ std::optional<ir::Action> lower_call_action(HookState& state, const jsx::Expr& s
             timer || state.error) {
             return timer;
         }
+        // ADR-151: `startViewTransition(update, options)`.
+        if (std::optional<ir::Action> view_transition =
+                lower_view_transition_call(state, statement, callee, names);
+            view_transition || state.error) {
+            return view_transition;
+        }
         // ADR-067 item 4: `startTransition(() => setX(v))` is the setter call with a transition
         // mark, so it is matched before the plain setter path.
         std::optional<ir::Action> transition =

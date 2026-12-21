@@ -69,6 +69,13 @@ WindowHost::Impl::Impl(
     if (auto provided = services.provide<appfw::TimerHost>(timer_host); !provided) {
         std::fputs("tessera: the window could not provide its TimerHost\n", stderr);
     }
+    // The transition driver exists before the presentation stack (create_presentation builds its
+    // per-generation pool and pipelines) and is also the window's `ViewTransitionHost`: the service
+    // a compiled handler's `startViewTransition` calls (ADR-151).
+    view_transition = std::make_unique<ViewTransition>(*this);
+    if (auto provided = services.provide<appfw::ViewTransitionHost>(*view_transition); !provided) {
+        std::fputs("tessera: the window could not provide its ViewTransitionHost\n", stderr);
+    }
     if (auto frozen = services.freeze(); !frozen) {
         std::fputs("tessera: the window service scope could not be frozen\n", stderr);
     }
@@ -146,9 +153,6 @@ WindowHost::Impl::Impl(
         window.reset();
         return;
     }
-    // The transition driver exists before the presentation stack: create_presentation builds its
-    // per-generation pool and pipelines.
-    view_transition = std::make_unique<ViewTransition>(*this);
     if (!create_presentation()) {
         release_presentation();
         window.reset();

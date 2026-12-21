@@ -100,6 +100,8 @@ const char* action_kind(ir::ActionKind kind) {
         return "CallContext";
     case ir::ActionKind::CreateTask:
         return "CreateTask";
+    case ir::ActionKind::ViewTransition:
+        return "ViewTransition";
     }
     return nullptr;
 }
