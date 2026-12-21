@@ -166,6 +166,7 @@ private:
                  float logical_height, float window_logical_width, float window_logical_height,
                  const ui::animation::ViewTransitionGroupVars* group_vars = nullptr);
     [[nodiscard]] const GroupOverride* find_override(std::string_view name) const;
+    void reserve_pass_slot();
     [[nodiscard]] bool render_root(rhi::CommandList& commands, bool into_new);
     [[nodiscard]] bool render_group(rhi::CommandList& commands, std::string_view name,
                                     const ui::Node& node, float rect_x, float rect_y, float rect_w,
@@ -174,6 +175,8 @@ private:
 
     rhi::Device* device_ = nullptr;
     rendering::gpu::Batched2DRenderer* renderer_ = nullptr;
+    // Renderer passes recorded into pending_ so far; each needs its own vertex/clip slot.
+    std::uint32_t pending_passes_ = 0;
     ui::paint::Batched2DSink* sink_ = nullptr;
     // Declaration order matches construction: the budgeted pool outlives the images and group
     // snapshots charged to it, and the layer compositor lives over the pipeline set the renderer

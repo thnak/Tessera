@@ -175,6 +175,11 @@ void Batched2DRenderer::begin_frame(rhi::CommandList& commands, const rhi::Rende
     update_push_constants(clips_.index());
 }
 
+void Batched2DRenderer::reserve_frame_slots(std::uint32_t passes) {
+    vertices_.reserve_slots(passes);
+    clip_buffer_.reserve_slots(passes);
+}
+
 void Batched2DRenderer::end() {
     if (!in_frame_) {
         return;

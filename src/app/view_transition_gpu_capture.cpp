@@ -55,12 +55,20 @@ rhi::RenderTargetDesc target_desc(const rhi::RenderTarget& target, rhi::Color cl
 
 } // namespace
 
+void ViewTransitionGpu::reserve_pass_slot() {
+    // All passes of a capture share one command list that is submitted later, so none may reuse a
+    // slot another pass of the list still reads.
+    ++pending_passes_;
+    renderer_->reserve_frame_slots(pending_passes_ + std::max(config_.frames_in_flight, 1u));
+}
+
 bool ViewTransitionGpu::render_root(rhi::CommandList& commands, bool into_new) {
     const rhi::RenderTarget* image = into_new ? images_.new_image() : images_.old_image();
     if (image == nullptr || host_ == nullptr) {
         return false;
     }
     const rhi::RenderTargetDesc desc = target_desc(*image, config_.clear_color);
+    reserve_pass_slot();
     renderer_->begin(commands, *image, desc);
     if (device_scale_ != 1.0f) {
         renderer_->set_content_scale(device_scale_, device_scale_);
@@ -99,6 +107,7 @@ bool ViewTransitionGpu::render_group(rhi::CommandList& commands, std::string_vie
         return false;
     }
     const rhi::RenderTargetDesc desc = target_desc(*target, rhi::rgba8(0, 0, 0, 0));
+    reserve_pass_slot();
     renderer_->begin(commands, *target, desc);
     renderer_->set_transform(rhi::Mat3::translation(-rect_x, -rect_y));
     renderer_->set_content_scale(scale, scale);

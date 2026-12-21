@@ -24,6 +24,17 @@ bool ClipBuffer::supported() const {
     return device_->supports_storage_buffers();
 }
 
+void ClipBuffer::reserve_slots(std::uint32_t slots) {
+    if (slots_.size() >= slots) {
+        return;
+    }
+    slots_.resize(slots);
+    // The vector may have moved; the current slot is found again by index.
+    if (current_ != nullptr) {
+        current_ = &slots_[slot_index_];
+    }
+}
+
 void ClipBuffer::begin_frame() {
     slot_index_ = (slot_index_ + 1) % slots_.size();
     current_ = &slots_[slot_index_];

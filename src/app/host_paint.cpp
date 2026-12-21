@@ -56,9 +56,9 @@ ui::paint::PaintStats AppHost::paint_subtree(const ui::Node& node, ui::paint::Pa
     if (!animated.empty()) {
         context.view = &animated;
     }
-    if (!context.canvas.has_value()) {
-        context.canvas = impl_->canvas_color;
-    }
+    // No canvas colour here: it is laid over the root box of the pass, and a subtree (a shared
+    // element's snapshot) is not the window. Filling it would put an opaque rectangle of the page
+    // colour behind every captured element.
     if (context.background_layers == nullptr) {
         context.background_layers = impl_->pipeline->background_layer_cache();
     }

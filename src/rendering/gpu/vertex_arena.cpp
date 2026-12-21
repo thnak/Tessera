@@ -17,18 +17,24 @@ VertexArena::VertexArena(rhi::Device& device, std::uint32_t initial_capacity,
                          std::uint32_t frames_in_flight)
     : device_(&device) {
     const std::uint32_t capacity = std::max(initial_capacity, kMinimumVertexCapacity);
-    slots_.resize(std::max(frames_in_flight, 1u));
-    for (FrameSlot& slot : slots_) {
-        slot.capacity = capacity;
-        slot.buffers.push_back(device_->create_buffer(
-            {static_cast<std::size_t>(capacity) * kVertex2DStride, rhi::BufferUsage::Vertex}));
-    }
+    initial_capacity_ = capacity;
+    reserve_slots(std::max(frames_in_flight, 1u));
     // The first frame advances to slot 0.
     slot_index_ = static_cast<std::uint32_t>(slots_.size()) - 1;
     staged_.reserve(capacity);
 }
 
 VertexArena::~VertexArena() = default;
+
+void VertexArena::reserve_slots(std::uint32_t slots) {
+    while (slots_.size() < slots) {
+        FrameSlot slot;
+        slot.capacity = initial_capacity_;
+        slot.buffers.push_back(device_->create_buffer(
+            {static_cast<std::size_t>(slot.capacity) * kVertex2DStride, rhi::BufferUsage::Vertex}));
+        slots_.push_back(std::move(slot));
+    }
+}
 
 void VertexArena::begin_frame() {
     slot_index_ = (slot_index_ + 1) % static_cast<std::uint32_t>(slots_.size());

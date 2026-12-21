@@ -87,6 +87,7 @@ void ViewTransitionGpu::ensure_pool_frame() {
 bool ViewTransitionGpu::acquire(std::uint32_t width_px, std::uint32_t height_px) {
     // A new transition resets any capture commands of an interrupted one.
     pending_.reset();
+    pending_passes_ = 0;
     broken_ = false;
     ensure_pool_frame();
     if (!supported() || !images_.acquire(rhi::Extent2D{width_px, height_px})) {

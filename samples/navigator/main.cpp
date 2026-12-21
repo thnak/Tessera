@@ -297,6 +297,9 @@ int run_auto(const std::string& out_dir) {
         if (step == 2) {
             mid = host.capture_frame_target();
         }
+        if (const auto frame = host.capture_frame_target()) {
+            (void)write_png(out_dir + "/nav_step" + std::to_string(step) + ".png", *frame);
+        }
     }
     (void)pump_present(host);
     const std::optional<CapturedFrame> after = host.capture_frame_target();

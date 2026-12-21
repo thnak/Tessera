@@ -45,6 +45,11 @@ public:
     // only reused once `frames_in_flight` frames have completed.
     void begin_frame();
 
+    // Grows the rotation to at least `slots` buffers (never shrinks). For a caller that records
+    // more passes into one command list than frames_in_flight: each pass rotates a slot, so a
+    // shorter rotation would overwrite an earlier pass's vertices before the list is submitted.
+    void reserve_slots(std::uint32_t slots);
+
     // Drops the staged vertices and the counters without rotating the slot. For the "no work this
     // frame" path: the frame never writes, so it must not consume a slot (that would rotate the
     // in-flight window for a frame the GPU never saw).
@@ -80,6 +85,7 @@ private:
     void ensure_space(std::uint32_t vertices);
 
     rhi::Device* device_ = nullptr;
+    std::uint32_t initial_capacity_ = 0;
     std::vector<FrameSlot> slots_;
     std::uint32_t slot_index_ = 0;
     std::uint32_t buffer_used_ = 0; // vertices already written to the current buffer this frame
