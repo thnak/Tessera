@@ -8,6 +8,7 @@
 #include "tessera/foundation/value/value_codec.hpp"
 #include "tessera/ui/style/values/clip_path_parse.hpp"
 
+#include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <cstdlib>
@@ -281,8 +282,29 @@ bool parse_polygon(const std::string& arguments, ClipPathValue& out, bool& overf
         vertices.push_back(y);
     }
     if (vertices.size() > kMaxClipPolygonVertices * 2) {
-        overflow = true;
-        return false;
+        // Over the vertex limit a polygon clips to its bounding box (the renderer's rule). The box
+        // is computable without the reference box when each axis uses one unit throughout; a
+        // polygon mixing px and % on an axis stays unsupported.
+        bool uniform = true;
+        ClipPathLength min_x = vertices[0];
+        ClipPathLength max_x = vertices[0];
+        ClipPathLength min_y = vertices[1];
+        ClipPathLength max_y = vertices[1];
+        for (std::size_t index = 0; index + 1 < vertices.size(); index += 2) {
+            const ClipPathLength& x = vertices[index];
+            const ClipPathLength& y = vertices[index + 1];
+            uniform = uniform && x.percent == min_x.percent && y.percent == min_y.percent;
+            min_x.value = std::min(min_x.value, x.value);
+            max_x.value = std::max(max_x.value, x.value);
+            min_y.value = std::min(min_y.value, y.value);
+            max_y.value = std::max(max_y.value, y.value);
+        }
+        if (!uniform) {
+            overflow = true;
+            return false;
+        }
+        vertices = {min_x, min_y, max_x, min_y, max_x, max_y, min_x, max_y};
+        out.even_odd = false;
     }
     out.kind = ClipPathValue::Kind::Polygon;
     out.vertex_count = vertices.size();
@@ -339,8 +361,8 @@ ClipPathValueResult parse_clip_path_value(std::string_view value) {
         return result;
     }
     if (!ok) {
-        // An oversized polygon is a value the typed record cannot hold, not a malformed shape; the
-        // caller falls back to the text parser (which degrades it to its bounding box).
+        // An oversized polygon that mixes units on an axis is a value the typed record cannot hold
+        // (its bounding box needs the reference box), not a malformed shape: unsupported.
         if (!overflow) {
             result.value = ClipPathValue{};
             result.invalid = true;

@@ -57,7 +57,9 @@ int main() {
         {"self-intersecting star, nonzero", {kStarNonzero}, false, 0},
         {"self-intersecting star, evenodd", {kStarEvenOdd}, false, 0},
         {"polygon under a rounded clip", {kStarNonzero}, true, 0},
-        {"over the vertex limit", {zigzag(clip::kMaxPolygonVertices + 1)}, false, 1},
+        // Degraded to its bounding box at parse time, so the renderer sees a 4-vertex polygon and
+        // takes no fallback of its own.
+        {"over the vertex limit", {zigzag(clip::kMaxPolygonVertices + 1)}, false, 0},
     };
 
     bool ok = true;

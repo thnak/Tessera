@@ -14,6 +14,7 @@
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/clip_path.hpp"
+#include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <array>
 #include <cstddef>
@@ -61,6 +62,9 @@ struct Outcome {
 class Fixture {
 public:
     static std::unique_ptr<Fixture> create(const char* test_name) {
+        // The scenes are clip-path text parsed before any cascade ran, and the text grammar is
+        // installed by the style engine on first use (text_parsers.cpp); install it here.
+        ui::style::detail::ensure_text_parsers_installed();
         rhi::DeviceDesc device_desc;
         device_desc.backend = rhi::Backend::Vulkan;
         device_desc.validation = true;

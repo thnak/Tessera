@@ -647,7 +647,7 @@ if (TARGET tessera_rhi_vulkan)
     add_executable(polygon_clip_tests
         batched2d/polygon_clip_tests.cpp)
     target_link_libraries(polygon_clip_tests PRIVATE
-        tessera_gpu tessera_paint tessera_software tessera_rhi_vulkan)
+        tessera_gpu tessera_paint tessera_software tessera_style_values tessera_rhi_vulkan)
     add_test(NAME polygon_clip COMMAND polygon_clip_tests)
     set_tests_properties(polygon_clip PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
 
@@ -656,7 +656,8 @@ if (TARGET tessera_rhi_vulkan)
     add_executable(clip_path_animation_tests
         batched2d/clip_path_animation_tests.cpp)
     target_link_libraries(clip_path_animation_tests PRIVATE
-        tessera_gpu tessera_paint tessera_software tessera_animation tessera_rhi_vulkan)
+        tessera_gpu tessera_paint tessera_software tessera_animation tessera_style_values
+        tessera_rhi_vulkan)
     target_include_directories(clip_path_animation_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/batched2d)
     target_include_directories(polygon_clip_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/batched2d)
     add_test(NAME clip_path_animation COMMAND clip_path_animation_tests)
