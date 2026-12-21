@@ -77,6 +77,12 @@ public:
     // frame and installs a finished view-transition pipeline between frames.
     void on_frame_presented();
 
+    // Installs a finished pre-warm build without a presented frame. A static scene presents
+    // nothing after its first frame, so without this the pipeline would sit finished and
+    // uncollected until the next present (the one a transition needs it for). Allocation-free when
+    // nothing is ready.
+    void collect_ready();
+
     // Official optional pipeline accessors: null until pre-warm built (and installed) them.
     [[nodiscard]] tessera::rendering::rhi::Pipeline* view_transition() const noexcept {
         return view_transition_.get();

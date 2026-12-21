@@ -162,6 +162,13 @@ void PipelineCacheService::on_frame_presented() {
         started_ = true;
         (void)prewarm_->start_after_first_frame();
     }
+    collect_ready();
+}
+
+void PipelineCacheService::collect_ready() {
+    if (prewarm_ == nullptr || !started_) {
+        return;
+    }
     std::array<tessera::appfw::PipelinePrewarm::Built, 4> built;
     const std::size_t count = prewarm_->collect(built);
     for (std::size_t index = 0; index < count; ++index) {

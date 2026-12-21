@@ -148,6 +148,14 @@ bool check_circle_reveal_frames_and_zero_presents_after_finish() {
     const auto old_corner = corner_pixel(*old_frame);
     const auto old_center = center_pixel(*old_frame);
 
+    // The circle-clip program is pre-warmed on a worker after the first frame (ADR-145); a
+    // transition started before it is installed degrades to a cross-fade, so give the build time to
+    // finish.
+    for (int warm = 0; warm < 100; ++warm) {
+        (void)host.pump_once();
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+
     int applied = 0;
     auto handle = host.start_view_transition(
         [&root, &applied] {

@@ -652,6 +652,8 @@ if (TESSERA_BUILD_VULKAN)
             # The underlay/overlay hook sample (ADR-146 landing 4, issue #1850): a window app, so it
             # needs the presentation surface path like click-demo.
             add_subdirectory(samples/frame_layers)
+            # The `startViewTransition` sample (ADR-151): a TSX theme switch in a window app.
+            add_subdirectory(samples/view-transition)
             # The fixed-step external-loop sample (issue #1852): the app owns the loop, waits on
             # the platform wake and input fd, and calls run_once() per frame. A window app, so it
             # shares the presentation surface gate.

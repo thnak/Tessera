@@ -224,7 +224,10 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       previous-frame capture are gone. `startViewTransition(update, options)` is a handler statement
       ([ADR-151](../../decisions/ADR-151-start-view-transition-in-handlers.md), lowering, codegen and
       `codegen_view_transition_tsx_runtime`). Open: the `<Navigator>` TSX component and the `vt.finished` /
-      `vt.skip()` handle.
+      `vt.skip()` handle. [`samples/view-transition`](../../samples/view-transition/README.md) is the
+      runnable check (`view_transition_demo --auto`, a ctest on the lavapipe lane); it also pinned a pre-warm
+      bug: the circle-clip pipeline was never installed for a window driven by `pump_once` or idle after
+      its first frame, so the first transition was always a cross-fade (fixed: `collect_ready`).
 - [ ] Hook and animation docs match the compiler — [#1794](https://github.com/thnak/Tessera/issues/1794) (PR #1795).
 
 - [x] Effect timers, sugar hooks and surface pause — [#1526](https://github.com/thnak/Tessera/issues/1526):

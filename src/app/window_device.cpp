@@ -74,7 +74,11 @@ diagnostics::UiThreadWatchdog* WindowDevice::ui_thread_watchdog() noexcept {
 rhi::Pipeline* WindowDevice::view_transition_pipeline() noexcept {
     // ADR-145: owned by the pipeline cache service, which either builds it synchronously (no cache
     // directory) or pre-warms it after the first frame.
-    return pipeline_cache_ != nullptr ? pipeline_cache_->view_transition() : nullptr;
+    if (pipeline_cache_ == nullptr) {
+        return nullptr;
+    }
+    pipeline_cache_->collect_ready();
+    return pipeline_cache_->view_transition();
 }
 
 WindowDevice::~WindowDevice() {

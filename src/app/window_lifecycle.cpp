@@ -349,7 +349,11 @@ bool WindowHost::Impl::pump_once(bool advance_pacer) {
     // The single-window path ticks the shared loop itself, exactly as it did before #180.
     const runtime::RuntimeTick tick = loop->tick();
     group->pump_async_completions();
-    return pump_once(tick, advance_pacer);
+    const bool presented = pump_once(tick, advance_pacer);
+    if (presented) {
+        group->service_pipeline_cache(1);
+    }
+    return presented;
 }
 
 bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_pacer) {

@@ -217,6 +217,10 @@ public:
     // Drains the group's own async completion queue when a host attached another queue to the
     // loop (`WindowHost::attach_completions`); a no-op when the loop already drains it.
     void pump_async_completions();
+    // ADR-145 (#1860): the pipeline pre-warm pump after `presented` frames. The group's own loops
+    // call it; a single window driven by `WindowHost::pump_once()` calls it too, or its pre-warm
+    // never starts.
+    void service_pipeline_cache(std::size_t presented);
 
     // Installs the cross-thread wake a parked run joins (issue #842). Passing the group's
     // `CompletionQueue` installs a wake fired once per empty -> non-empty edge, so a worker's post
@@ -481,9 +485,6 @@ private:
     std::size_t window_list_size_ = 0;
     // Set by `request_stop()` and consumed by the run that observes it (issue #181).
     bool stop_requested_ = false;
-
-    // ADR-145 (#1860): pre-warm pump after a presented frame.
-    void service_pipeline_cache(std::size_t presented);
 
     // Network images (#1300): the lazy host (declared last, so it is destroyed first, before the
     // loop, timers and clock it borrows), the queue it posts to when the app attached none, and the
