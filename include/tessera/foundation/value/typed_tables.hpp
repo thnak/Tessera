@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -49,8 +50,17 @@ public:
     }
 
 private:
+    // Keyed by the colour's bytes. The hash and equality are transparent so a lookup reads a
+    // `string_view` over the colour instead of building a 16-byte key string, which overflows the
+    // small-string buffer and allocated on every `intern` of an already known colour.
+    struct KeyHash {
+        using is_transparent = void;
+        [[nodiscard]] std::size_t operator()(std::string_view key) const noexcept {
+            return std::hash<std::string_view>{}(key);
+        }
+    };
     std::deque<ColorRgba> colors_;
-    std::unordered_map<std::string, std::uint32_t> index_;
+    std::unordered_map<std::string, std::uint32_t, KeyHash, std::equal_to<>> index_;
 };
 
 // Parsed aggregate values (ADR-085 slice 5), deduplicated by kind and trimmed text so the table

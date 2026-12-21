@@ -24,13 +24,13 @@ TypedTables& inline_typed_tables() {
 }
 
 std::uint32_t ColorTable::intern(const ColorRgba& color) {
-    const std::string key(reinterpret_cast<const char*>(&color), sizeof(ColorRgba));
+    const std::string_view key(reinterpret_cast<const char*>(&color), sizeof(ColorRgba));
     if (const auto found = index_.find(key); found != index_.end()) {
         return found->second;
     }
     const auto index = static_cast<std::uint32_t>(colors_.size());
     colors_.push_back(color);
-    index_.emplace(std::move(key), index);
+    index_.emplace(std::string(key), index);
     return index;
 }
 

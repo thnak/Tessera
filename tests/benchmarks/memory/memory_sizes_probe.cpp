@@ -162,6 +162,14 @@ void sizes() {
     // `ComputedStyle` is a `std::map` handle, so its sizeof is the handle and not the per-node
     // style cost: the cost is the first insert's map node plus its two strings. Both are
     // deterministic, and the second one is the number that actually multiplies by the node count.
+    // Warm-up with the same declaration: the first text set of a process installs the value
+    // parsers (text_parsers.cpp), and a colour or keyword seen for the first time is added to the
+    // process-wide inline value table that every style shares. Both are paid once per process or
+    // per distinct value, not per node, so the row measures a style's own first-property floor.
+    {
+        style::ComputedStyle warm;
+        warm.set("color", "#ff0000");
+    }
     style::ComputedStyle computed;
     const Counts one_property = measure([&] { computed.set("color", "#ff0000"); });
     row("computed_style_one_property_bytes", one_property.bytes);
