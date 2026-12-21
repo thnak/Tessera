@@ -16,6 +16,10 @@ add_custom_command(
 
 add_executable(navigator_demo
     main.cpp
+    navigator_harness.cpp
+    navigator_harness.hpp
+    scripted_runs.cpp
+    scripted_runs.hpp
     App.hpp
     ${_nav_sample_gen}/App.g.hpp)
 tessera_allow_allocator_override(navigator_demo)
