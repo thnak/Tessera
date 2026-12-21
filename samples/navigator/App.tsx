@@ -8,6 +8,10 @@
 //     (image to image) while its caption becomes the headline (text to text);
 //   * back: the same elements shrink to where they came from.
 //
+// "Next" replaces the detail screen and "Back" pops, so browsing any number of photos keeps the
+// history at two entries. Pushing on every click filled the navigation stack (64 entries) and every
+// later navigation was refused with CapacityExceeded: the page stopped answering clicks.
+//
 // `<Navigator>` sets the policy of the window; the names are pairs the transition matches by itself.
 // The "images" are colored blocks so the sample needs no asset pipeline.
 
@@ -57,8 +61,8 @@ export function App() {
                 <Text className="headline" viewTransitionName="title-a">Aurora</Text>
                 <Text className="body">Shared elements: the banner is the thumbnail from the list, the headline is its title.</Text>
                 <View className="actions">
-                  <Button className="back" onClick={() => navigate("/")}>Back</Button>
-                  <View className="next" onClick={() => navigate("/b")}>
+                  <Button className="back" onClick={() => navigate(-1)}>Back</Button>
+                  <View className="next" onClick={() => navigate("/b", { replace: true })}>
                     <View className="chip thumb-b" viewTransitionName="photo-b" />
                     <Text className="nexttext">Next: Sunset</Text>
                   </View>
@@ -74,8 +78,8 @@ export function App() {
                 <Text className="headline" viewTransitionName="title-b">Sunset</Text>
                 <Text className="body">Shared elements: the banner is the thumbnail from the list, the headline is its title.</Text>
                 <View className="actions">
-                  <Button className="back" onClick={() => navigate("/")}>Back</Button>
-                  <View className="next" onClick={() => navigate("/c")}>
+                  <Button className="back" onClick={() => navigate(-1)}>Back</Button>
+                  <View className="next" onClick={() => navigate("/c", { replace: true })}>
                     <View className="chip thumb-c" viewTransitionName="photo-c" />
                     <Text className="nexttext">Next: Harbor</Text>
                   </View>
@@ -91,8 +95,8 @@ export function App() {
                 <Text className="headline" viewTransitionName="title-c">Harbor</Text>
                 <Text className="body">Shared elements: the banner is the thumbnail from the list, the headline is its title.</Text>
                 <View className="actions">
-                  <Button className="back" onClick={() => navigate("/")}>Back</Button>
-                  <View className="next" onClick={() => navigate("/a")}>
+                  <Button className="back" onClick={() => navigate(-1)}>Back</Button>
+                  <View className="next" onClick={() => navigate("/a", { replace: true })}>
                     <View className="chip thumb-a" viewTransitionName="photo-a" />
                     <Text className="nexttext">Next: Aurora</Text>
                   </View>

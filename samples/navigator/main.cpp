@@ -7,6 +7,9 @@
 //   navigator_demo --auto OUT_DIR            hidden window, scripted clicks and a manual clock;
 //                                            writes before/mid/after PNGs and fails unless the
 //                                            route changed through a composed slide transition
+//   navigator_demo --hammer OUT_DIR [TAPS]   real clock, TAPS (300) clicks on Next 2-120 ms apart,
+//   then
+//                                            fails unless one more click still changes the page
 
 #include "App.hpp"
 #include "stb_image_write.h"
@@ -391,6 +394,76 @@ int run_live(const std::string& out_dir) {
     return 0;
 }
 
+// Clicks Next as fast as a frantic user (3-120 ms apart) on the real clock, settles, then checks
+// that one more click still changes the screen: a transition left queued for ever keeps the route's
+// component updates from ever running, so the page stops following the route.
+int run_hammer(const std::string& out_dir, int count) {
+    tessera::ui::UpdateScheduler scheduler;
+    Scene scene(scheduler);
+    auto opts = options(nullptr, true);
+    opts.runtime.frame_target = tessera::FrameTargetMode::Always;
+    WindowHost host(scene.root, sheet(), opts, &scheduler);
+    if (!host.available()) {
+        std::cout << "navigator: skipped (no window backend or presentation surface)\n";
+        return 0;
+    }
+    connect(host, scene.routing);
+    const auto pump_for = [&](std::chrono::milliseconds span) {
+        const auto end = std::chrono::steady_clock::now() + span;
+        do {
+            (void)host.pump_once();
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        } while (std::chrono::steady_clock::now() < end);
+    };
+    const auto report = [&](const char* tag) {
+        const auto& vt = host.host().view_transitions();
+        const tessera::appfw::NavEntry* active = scene.routing.controller.active();
+        std::cout << "navigator: " << tag
+                  << " route=" << (active != nullptr ? active->route_id : "none")
+                  << " vt_state=" << static_cast<int>(vt.state()) << " pending=" << vt.has_pending()
+                  << " resolutions=" << vt.has_pending_resolutions()
+                  << " presented=" << host.stats().presented
+                  << " depth=" << scene.routing.controller.depth()
+                  << " last_error=" << static_cast<int>(scene.routing.router.last_error()) << "\n";
+    };
+    pump_for(std::chrono::milliseconds(600));
+    click_at(host, 150, 120);
+    pump_for(std::chrono::milliseconds(500));
+    report("opened");
+    const int gaps[] = {3, 7, 15, 30, 60, 120, 5, 10, 20, 2};
+    for (int tap = 0; tap < count; ++tap) {
+        click_at(host, 300, 412);
+        pump_for(std::chrono::milliseconds(gaps[tap % 10]));
+        if (tap % 50 == 49) {
+            report("tapping");
+        }
+    }
+    pump_for(std::chrono::milliseconds(2000));
+    report("settled");
+    const auto before = host.capture_frame_target();
+    const std::string route_before = scene.routing.controller.active()->route_id;
+    click_at(host, 300, 412);
+    pump_for(std::chrono::milliseconds(1500));
+    report("one more Next");
+    const auto after = host.capture_frame_target();
+    if (before) {
+        (void)write_png(out_dir + "/hammer_before.png", *before);
+    }
+    if (after) {
+        (void)write_png(out_dir + "/hammer_after.png", *after);
+    }
+    const double changed = before && after ? changed_share(*before, *after) : 0.0;
+    const std::string route_after = scene.routing.controller.active()->route_id;
+    std::cout << "navigator: hammer route " << route_before << " -> " << route_after
+              << " changed pixels=" << changed << "\n";
+    if (route_before == route_after || !(changed > 0.02)) {
+        std::cerr << "navigator: after the hammering a click no longer changes the page\n";
+        return 1;
+    }
+    std::cout << "navigator: hammer ok\n";
+    return 0;
+}
+
 int run_auto(const std::string& out_dir) {
     tessera::ui::UpdateScheduler scheduler;
     Scene scene(scheduler);
@@ -498,6 +571,10 @@ int main(int argc, char** argv) {
         if (arg == "--live" && index + 1 < argc) {
             return run_live(argv[index + 1]);
         }
+        if (arg == "--hammer" && index + 1 < argc) {
+            const int count = index + 2 < argc ? std::atoi(argv[index + 2]) : 0;
+            return run_hammer(argv[index + 1], count > 0 ? count : 300);
+        }
         if (arg == "--stress" && index + 1 < argc) {
             return run_stress(argv[index + 1]);
         }
@@ -509,6 +586,7 @@ int main(int argc, char** argv) {
             return run_windowed(frames);
         }
     }
-    std::cerr << "usage: navigator_demo --windowed [--frames N] | --auto OUT_DIR\n";
+    std::cerr << "usage: navigator_demo --windowed [--frames N] | --auto OUT_DIR | --hammer "
+                 "OUT_DIR [TAPS]\n";
     return 2;
 }
