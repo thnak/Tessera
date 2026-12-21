@@ -122,10 +122,19 @@ HostFrame WindowHost::Impl::ViewTransition::begin_host_frame(WindowHost::Impl& o
     ViewTransitionGpu& gpu = *self->gpu;
     gpu.set_clear_color(
         detail::frame_clear_color(owner.translucent_presentation, owner.host->canvas_color()));
-    gpu.set_target_extent(metrics.physical_width, metrics.physical_height);
+    // The compositor refuses images that are not exactly the frame target's size, and the frame
+    // target is the swapchain extent. That is larger than the window when the backend presents an
+    // oversized swapchain 1:1 from its top-left corner (vulkan_present_scaling.hpp), so the window
+    // size is only the fallback; sizing from it skipped every transition with reason=capture there.
+    rhi::Extent2D target_extent{metrics.physical_width, metrics.physical_height};
+    if (owner.swapchain != nullptr) {
+        target_extent = owner.swapchain->extent();
+    }
+    gpu.set_target_extent(target_extent.width, target_extent.height);
     const detail::TextStack* const text = owner.text();
-    gpu.set_paint_context(text != nullptr ? text->paint_metrics.get() : nullptr,
-                          owner.device_scale);
+    gpu.set_paint_context(text != nullptr ? text->paint_metrics.get() : nullptr, owner.device_scale,
+                          owner.lcd_pipeline() != nullptr &&
+                              owner.aa_policy.text_mode == ui::scale::TextAaMode::LcdWhenEligible);
     // The pool rotates once per host frame, only while there is something to retire or capture.
     const animation::ViewTransitionController& controller = owner.host->view_transitions();
     if (controller.state() != animation::ViewTransitionState::Idle || controller.has_pending() ||

@@ -78,6 +78,7 @@ bool ViewTransitionGpu::render_root(rhi::CommandList& commands, bool into_new) {
     ui::paint::PaintContext context;
     context.text_metrics_source = text_metrics_;
     context.device_scale = device_scale_;
+    context.lcd_text = lcd_text_;
     context.omit_nodes = omit_ids_.empty() ? nullptr : omit_ids_.data();
     context.omit_count = omit_ids_.size();
     host_->paint_scene(*sink_, context);

@@ -80,10 +80,16 @@ public:
     [[nodiscard]] std::uint64_t frame_index() const noexcept {
         return frame_index_;
     }
+    // `lcd_text` is the window's LCD text permission (PaintContext::lcd_text), applied to the
+    // opaque root images only: without it the captured UI drew grayscale text while the live frames
+    // drew subpixel text, so text changed weight when a transition started and again when it ended.
+    // Group snapshots are cleared transparent, which LCD text cannot blend over, so they keep
+    // grayscale text.
     void set_paint_context(const ui::paint::PaintTextMetricsSource* text_metrics,
-                           float device_scale) noexcept {
+                           float device_scale, bool lcd_text = false) noexcept {
         text_metrics_ = text_metrics;
         device_scale_ = device_scale;
+        lcd_text_ = lcd_text;
     }
     void set_clear_color(const rhi::Color& color) noexcept {
         config_.clear_color = color;
@@ -99,9 +105,10 @@ public:
 
     // ViewTransitionTextures: root pair A/B through the budgeted pool.
     bool acquire(std::uint32_t width_px, std::uint32_t height_px) override;
-    // The window's physical size. The controller derives its request from logical size x scale,
-    // which rounds differently from the swapchain (2078x1295 vs 2078x1294 at 1.5x), and the
-    // compositor refuses images that are not exactly the frame target's size.
+    // The frame target's size (the swapchain extent, which an oversized swapchain makes larger
+    // than the window). The controller derives its request from logical size x scale, which rounds
+    // differently (2078x1295 vs 2078x1294 at 1.5x), and the compositor refuses images that are not
+    // exactly the frame target's size.
     void set_target_extent(std::uint32_t width_px, std::uint32_t height_px) noexcept {
         target_extent_ = rhi::Extent2D{width_px, height_px};
     }
@@ -208,6 +215,7 @@ private:
     ui::Node* root_ = nullptr;
     const ui::paint::PaintTextMetricsSource* text_metrics_ = nullptr;
     float device_scale_ = 1.0f;
+    bool lcd_text_ = false;
     void* after_paint_context_ = nullptr;
     void (*after_paint_)(void*) = nullptr;
     std::unique_ptr<rhi::CommandList> pending_;

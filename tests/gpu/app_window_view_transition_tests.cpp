@@ -26,6 +26,7 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdint>
@@ -69,7 +70,9 @@ std::array<std::uint8_t, 4> pixel_at(const CapturedFrame& frame, std::uint32_t x
 }
 
 std::array<std::uint8_t, 4> center_pixel(const CapturedFrame& frame) {
-    return pixel_at(frame, frame.width / 2, frame.height / 2);
+    // The window-sized region: an oversized swapchain (vulkan_present_scaling.hpp) makes the frame
+    // target larger than the window, with the scene in its top-left corner.
+    return pixel_at(frame, std::min(frame.width, kW) / 2, std::min(frame.height, kH) / 2);
 }
 
 std::array<std::uint8_t, 4> corner_pixel(const CapturedFrame& frame) {
@@ -141,7 +144,7 @@ bool check_circle_reveal_frames_and_zero_presents_after_finish() {
         return false;
     }
     const auto old_frame = host.capture_frame_target();
-    if (!expect(old_frame.has_value() && old_frame->width == kW && old_frame->height == kH,
+    if (!expect(old_frame.has_value() && old_frame->width >= kW && old_frame->height >= kH,
                 "the readable frame target holds the old UI")) {
         return false;
     }
@@ -404,9 +407,10 @@ bool check_shared_element_moves() {
     if (!pump_until_present(host, initial, "the initial shared-element frame presented")) {
         return false;
     }
-    // Captured frames are BGRA like the swapchain, so red is the third byte.
+    // Captured frames keep the swapchain's channel order, BGRA or RGBA depending on the driver
+    // (an RTX 4060 on Windows picks RGBA), so red is whichever outer byte is high.
     const auto is_red = [](std::array<std::uint8_t, 4> p) {
-        return p[2] > 180 && p[1] < 120 && p[0] < 120;
+        return p[1] < 120 && std::max(p[0], p[2]) > 180 && std::min(p[0], p[2]) < 120;
     };
     const auto is_white = [](std::array<std::uint8_t, 4> p) { return p[0] > 220 && p[1] > 220; };
     auto handle = host.start_view_transition(
