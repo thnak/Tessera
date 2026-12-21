@@ -100,10 +100,15 @@ const std::string kBasicBody =
     "{...register(\"again\")} />"
     "<button type=\"submit\">Save</button>";
 
+// The page reads the destructured flags: a write-only state is removed by the dead-hooks pass
+// (#1559), and these cases are about the states the shim creates.
+const std::string kFlagsRead = "<span>{isDirty ? \"dirty\" : \"clean\"}</span><span>{submitCount > "
+                               "0 ? \"sent\" : \"\"}</span>";
+
 void test_the_form_and_its_fields_lower() {
     Lowered lowered(page(kBasicSchema,
                          "{ resolver: zodResolver(schema), defaultValues: { name: \"\", age: 0 } }",
-                         kBasicBody));
+                         kBasicBody + kFlagsRead));
     check(lowered.nav != nullptr, "the page lowers");
     if (lowered.nav == nullptr) {
         return;
@@ -189,8 +194,10 @@ void test_controller_becomes_a_field() {
 }
 
 void test_the_handler_reads_state_mirrors() {
+    // `saved` is rendered, so the handler that writes it (and the mirror it reads) stays live.
     Lowered lowered(page("z.object({ name: z.string() })", "{ defaultValues: { name: \"x\" } }",
-                         "<input {...register(\"name\")} />", {}, "(data) => setSaved(data.name)"));
+                         "<input {...register(\"name\")} /><span>{saved}</span>", {},
+                         "(data) => setSaved(data.name)"));
     check(lowered.nav != nullptr, "the page lowers");
     if (lowered.nav == nullptr) {
         return;

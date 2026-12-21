@@ -46,12 +46,14 @@ constexpr const char* kSource =
     // The load-outcome events (#1358, ADR-098): one typed `onLoad` and one parameterless
     // `onError`, both inline handlers storing state. The generated component wires a tracker per
     // node and dispatches the recorded report from flush_update(); the runtime test drives the
-    // tracker through the node's borrowed `load_observer`.
+    // tracker through the node's borrowed `load_observer`. The root's className reads both cells:
+    // the dead-hooks pass (#1559) drops write-only state, and the test reads them by snapshot
+    // index.
     "export function ImageLoadProbe() {\n"
     "  const [loaded, setLoaded] = useState<int>(-1);\n"
     "  const [failed, setFailed] = useState<bool>(false);\n"
     "  return (\n"
-    "    <View className=\"root\">\n"
+    "    <View className={failed ? \"root failed\" : loaded >= 0 ? \"root loaded\" : \"root\"}>\n"
     "      <Image src=\"assets/scenes/a.png\" alt=\"A\" onLoad={(e) => setLoaded(e.index)} />\n"
     "      <Image src=\"assets/scenes/missing.png\" alt=\"B\" onError={() => setFailed(true)} />\n"
     "    </View>\n"

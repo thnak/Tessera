@@ -386,6 +386,8 @@ export function Settings(): Node {
 // The difference this pins is what the entry is: with a project, the component that owns the cells
 // is looked up through `evaluate_project`'s selected component, and the carry has to match against
 // THAT component's id - not against whatever the one-file path happened to select.
+// Both sources read `count`: a write-only state is removed by the dead-hooks pass (#1559), and
+// there would be no cell to carry.
 void test_state_carries_across_a_project_edit() {
     constexpr std::string_view kSheet = ".page { display: flex; flex-direction: column; }\n";
     constexpr std::string_view kFive = R"(import "../styles/theme.css";
@@ -394,7 +396,7 @@ export function Carry(): Node {
   const [count, setCount] = useState<int>(5);
   return (
     <View className="page">
-      <Text>Running</Text>
+      <Text>{count > 0 ? "Running" : "Stopped"}</Text>
     </View>
   );
 }
@@ -405,7 +407,7 @@ export function Carry(): Node {
   const [count, setCount] = useState<int>(0);
   return (
     <View className="page">
-      <Text>Edited</Text>
+      <Text>{count > 0 ? "Edited" : "Edited at zero"}</Text>
     </View>
   );
 }

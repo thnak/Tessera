@@ -354,6 +354,14 @@ void test_math_and_number_statics() {
     expect_float(call("numberNaN"), std::nan(""), "Number.NaN");
 }
 
+// The evaluator calls the runtime libm. GCC folds a constant `std::cbrt(27.0)` to the correctly
+// rounded 3.0, while glibc's cbrt returns one ulp above it, so the expected value is computed at
+// run time as well.
+double runtime_cbrt(double x) {
+    volatile double argument = x;
+    return std::cbrt(argument);
+}
+
 struct UnaryMathCase {
     const char* name;
     double argument;
@@ -362,7 +370,7 @@ struct UnaryMathCase {
 
 void test_math_function_table() {
     const UnaryMathCase cases[] = {
-        {"mathSqrt", 9.0, 3.0},  {"mathCbrt", 27.0, std::cbrt(27.0)},
+        {"mathSqrt", 9.0, 3.0},  {"mathCbrt", 27.0, runtime_cbrt(27.0)},
         {"mathExp", 0.0, 1.0},   {"mathExpm1", 0.0, 0.0},
         {"mathLog", 1.0, 0.0},   {"mathLog1p", 0.0, 0.0},
         {"mathLog2", 8.0, 3.0},  {"mathLog10", 1000.0, 3.0},

@@ -14,9 +14,10 @@
 int main() {
     using namespace tessera::rendering;
 
-    // Pin the published contract version: 1.35 adds external texture import (issue #1302).
-    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 35 ||
-        rhi::kRhiVersion != ((1u << 16) | 35u)) {
+    // External texture import exists since 1.35 (issue #1302); rhi_null_tests pins the exact
+    // published version, so a later additive minor must not fail this test.
+    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor < 35 ||
+        rhi::kRhiVersion != ((1u << 16) | rhi::kRhiVersionMinor)) {
         tessera::testing::err() << "unexpected RHI version constants\n";
         return 1;
     }

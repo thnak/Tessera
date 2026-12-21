@@ -205,11 +205,12 @@ export function App(): Node {
 }
 
 // The shipped samples configure `tessera-ui` at `packages/tessera-ui` without carrying the folder
-// (the library ships with the compiler; only Field/Form are in the bundled registry). A root with
-// no staged sources must fall through to that registry -- walk and lowering agreeing -- instead
-// of failing `tessera-ui/Form` as a missing project file. A registry component (Form) resolves;
-// a component the registry does not carry (Button) is refused by the registry's own words, and a
-// project that *does* stage its own library sources under the root compiles them as files.
+// (the library ships with the compiler as the bundled registry generated from it, #1800). A root
+// with no staged sources must fall through to that registry -- walk and lowering agreeing --
+// instead of failing `tessera-ui/Form` as a missing project file. A registry component (Form)
+// resolves; a component the registry does not carry (NotInTheLibrary) is refused by the registry's
+// own words, and a project that *does* stage its own library sources under the root compiles them
+// as files.
 void test_configured_library_root_without_sources_uses_the_registry() {
     constexpr std::string_view kUsesForm = R"tsx(import { Form } from "tessera-ui/Form";
 
@@ -229,10 +230,11 @@ export function App(): Node {
     expect(cli::diagnose_project(input).find("\"diagnostics\": []") != std::string::npos,
            "the registry import diagnoses clean");
 
-    constexpr std::string_view kUsesButton = R"tsx(import { Button } from "tessera-ui/Button";
+    constexpr std::string_view kUsesButton =
+        R"tsx(import { NotInTheLibrary } from "tessera-ui/NotInTheLibrary";
 
 export function App(): Node {
-  return (<View><Button /></View>);
+  return (<View><NotInTheLibrary /></View>);
 }
 )tsx";
     const std::array<cli::ProjectFile, 1> button_sources{{{"ui/App.tsx", kUsesButton}}};
