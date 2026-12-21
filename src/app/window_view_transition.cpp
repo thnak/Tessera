@@ -118,6 +118,7 @@ HostFrame WindowHost::Impl::ViewTransition::begin_host_frame(WindowHost::Impl& o
     ViewTransitionGpu& gpu = *self->gpu;
     gpu.set_clear_color(
         detail::frame_clear_color(owner.translucent_presentation, owner.host->canvas_color()));
+    gpu.set_target_extent(metrics.physical_width, metrics.physical_height);
     const detail::TextStack* const text = owner.text();
     gpu.set_paint_context(text != nullptr ? text->paint_metrics.get() : nullptr,
                           owner.device_scale);

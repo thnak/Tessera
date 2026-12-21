@@ -99,6 +99,12 @@ public:
 
     // ViewTransitionTextures: root pair A/B through the budgeted pool.
     bool acquire(std::uint32_t width_px, std::uint32_t height_px) override;
+    // The window's physical size. The controller derives its request from logical size x scale,
+    // which rounds differently from the swapchain (2078x1295 vs 2078x1294 at 1.5x), and the
+    // compositor refuses images that are not exactly the frame target's size.
+    void set_target_extent(std::uint32_t width_px, std::uint32_t height_px) noexcept {
+        target_extent_ = rhi::Extent2D{width_px, height_px};
+    }
     void release() override;
 
     // True when a capture hooked during this begin_frame() recorded into a command list that the
@@ -184,6 +190,7 @@ private:
     // Renderer passes recorded since every submitted capture last completed; each needs its own
     // vertex/clip slot, and an interrupting transition records while the earlier lists still run.
     std::uint32_t pending_passes_ = 0;
+    rhi::Extent2D target_extent_{};
     ui::paint::Batched2DSink* sink_ = nullptr;
     // Declaration order matches construction: the budgeted pool outlives the images and group
     // snapshots charged to it, and the layer compositor lives over the pipeline set the renderer

@@ -93,6 +93,10 @@ bool ViewTransitionGpu::acquire(std::uint32_t width_px, std::uint32_t height_px)
     groups_.release_all(false);
     broken_ = false;
     ensure_pool_frame();
+    if (target_extent_.width != 0 && target_extent_.height != 0) {
+        width_px = target_extent_.width;
+        height_px = target_extent_.height;
+    }
     if (!supported() || !images_.acquire(rhi::Extent2D{width_px, height_px})) {
         return false;
     }
