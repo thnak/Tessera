@@ -129,7 +129,7 @@ void check_material_asset(const style::ThemeAsset& core) {
     check(material->warnings.empty(), "the material themes define the same token set");
     check(material->start == "instrument-light", "the material start theme is instrument-light");
     const style::Theme* first = nullptr;
-    for (const std::string& id :
+    for (const std::string id :
          {"instrument-light", "instrument-dark", "instrument-high-contrast"}) {
         const style::Theme* base = core.find(id);
         const style::Theme* theme = material->find(id);
