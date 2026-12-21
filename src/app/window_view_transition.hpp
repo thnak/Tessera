@@ -65,6 +65,10 @@ struct WindowHost::Impl::ViewTransition final : appfw::ViewTransitionHost {
     // Submits the capture command lists the host frame recorded (old/new root and group images) so
     // they run before the frame that composes them, and retires the ones that finished.
     void flush_captures();
+    // True while a submitted capture list may still be rendering into transition images. The
+    // pool's frame proof does not cover these lists (they are not tied to the frame fences), so
+    // nothing they touch may be retired or trimmed until they finish.
+    [[nodiscard]] bool captures_pending() const;
     // Records the root pair and every group over the painted new UI. False aborts the transition
     // with `capture`.
     [[nodiscard]] bool compose(rhi::CommandList& commands, const rhi::RenderTarget& target,
@@ -79,6 +83,7 @@ struct WindowHost::Impl::ViewTransition final : appfw::ViewTransitionHost {
     std::unique_ptr<ViewTransitionGpu> gpu;
     std::unique_ptr<ui::frame::ViewTransitionReporter> reporter;
     std::vector<std::unique_ptr<rhi::CommandList>> captures;
+    // Frames submitted since the driver was built (the retire clock, see begin_host_frame).
     std::uint64_t frame_index = 0;
     bool has_pointer = false;
     float pointer_x = 0.0f;

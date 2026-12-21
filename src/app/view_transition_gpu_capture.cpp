@@ -130,13 +130,13 @@ void ViewTransitionGpu::capture_old() {
         broken_ = true;
         return;
     }
-    if (pending_ == nullptr) {
-        pending_ = device_->create_command_list();
-    }
     ensure_pool_frame();
     omit_ids_.clear();
     const auto& elements = host_->view_transitions().shared_old_snapshot().elements;
     try {
+        if (pending_ == nullptr) {
+            pending_ = device_->create_command_list();
+        }
         const std::uint32_t budget = config_.max_shared_elements;
         std::uint32_t attempted = 0;
         for (const ui::animation::SharedElementCapture& element : elements) {
@@ -179,13 +179,13 @@ void ViewTransitionGpu::capture_new() {
         broken_ = true;
         return;
     }
-    if (pending_ == nullptr) {
-        pending_ = device_->create_command_list();
-    }
     ensure_pool_frame();
     omit_ids_.clear();
     const auto& plan = host_->view_transitions().shared_plan();
     try {
+        if (pending_ == nullptr) {
+            pending_ = device_->create_command_list();
+        }
         for (const ui::animation::SharedElementGroup& group : plan.groups) {
             if (!group.has_new) {
                 continue;

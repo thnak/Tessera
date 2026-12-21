@@ -359,6 +359,26 @@ void same_tick_starts_coalesce() {
     expect(a.finished.resolved() && b.finished.resolved(), "all handles finish together");
 }
 
+void capture_busy_holds_a_queued_start() {
+    ViewTransitionController vt;
+    vt.set_environment(window());
+    int ran = 0;
+    vt.set_capture_busy(true);
+    auto handle = vt.start([&] { ++ran; }, linear_spec(ViewTransitionEffect::Crossfade));
+    vt.tick(0.0);
+    vt.tick(0.016);
+    expect(ran == 0, "a start waits while the earlier captures are on the GPU");
+    expect(vt.needs_tick() && vt.has_pending(), "the queued start keeps the loop ticking");
+    expect(vt.state() == ViewTransitionState::Idle, "nothing composes while busy");
+    vt.set_capture_busy(false);
+    vt.tick(0.032);
+    expect(ran == 1, "the update runs once the captures finished");
+    expect(vt.state() == ViewTransitionState::Composing, "the held transition then composes");
+    vt.tick(1.0);
+    vt.tick(1.016);
+    expect(handle.finished.resolved(), "and finishes");
+}
+
 void resize_and_hidden_skip() {
     FakeTextures textures;
     ViewTransitionController vt(&textures);
@@ -474,6 +494,7 @@ int main() {
     user_skip();
     interruption();
     same_tick_starts_coalesce();
+    capture_busy_holds_a_queued_start();
     resize_and_hidden_skip();
     error_in_update_skips_and_rethrows();
     completion_callbacks_at_boundary_and_shutdown();

@@ -491,6 +491,9 @@ public:
     // last pointer position (the circle-reveal origin). Read at the next begin_frame().
     void set_view_transition_window(bool visible, bool has_pointer, float pointer_x,
                                     float pointer_y);
+    // True while the window's earlier view-transition capture commands are still on the GPU; a
+    // queued transition then waits (ViewTransitionController::set_capture_busy).
+    void set_view_transition_capture_busy(bool busy);
     // A hidden window runs no frame: ticks the controller once at the current simulation time so a
     // running transition resolves with `hidden` and the next visible frame repaints in full.
     void tick_view_transition_hidden();

@@ -226,7 +226,7 @@ void ViewTransitionController::end_active(ViewTransitionSkipReason reason, bool 
 
 bool ViewTransitionController::begin_update(double now) {
     (void)now;
-    if (pending_.empty()) {
+    if (pending_.empty() || capture_busy_) {
         return false;
     }
     old_is_composed_ = false;
@@ -398,7 +398,7 @@ void ViewTransitionController::tick(double now_seconds) {
     full_damage_ = skip_redraw_;
     skip_redraw_ = false;
     try {
-        if (!pending_.empty()) {
+        if (!pending_.empty() && !capture_busy_) {
             begin_update(now_seconds);
             if (awaiting_commit_) {
                 commit_update(now_seconds);

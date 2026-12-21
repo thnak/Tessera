@@ -25,6 +25,7 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdlib>
+#include <exception>
 #include <expected>
 #include <iostream>
 #include <memory>
@@ -154,12 +155,23 @@ bool write_png(const std::string& path, const CapturedFrame& frame) {
                           static_cast<int>(frame.width) * 4) != 0;
 }
 
+// Set by --validate: the Khronos validation layer with synchronization validation.
+bool g_validate = false;
+// Set by --no-groups: shared elements off, to tell the group path from the root path.
+bool g_no_groups = false;
+// Set by --no-transition: no view-transition host on the router, plain route changes.
+bool g_no_transition = false;
+
 tessera::app::WindowOptions options(tessera::runtime::Clock* clock, bool visible) {
     tessera::app::WindowOptions result;
     result.title = "Tessera navigator";
     result.width = kWidth;
     result.height = kHeight;
     result.visible = visible;
+    result.validation = g_validate;
+    if (g_no_groups) {
+        result.runtime.view_transition_max_shared_elements = 0;
+    }
     result.vsync = true;
     result.font_path = TESSERA_SAMPLE_FONT;
     result.view_transition_clock = clock;
@@ -173,8 +185,10 @@ void commit_routes(void* user) {
 }
 
 void connect(WindowHost& host, Routing& routing) {
-    routing.router.attach_view_transitions(
-        host.services().find<tessera::appfw::ViewTransitionHost>());
+    if (!g_no_transition) {
+        routing.router.attach_view_transitions(
+            host.services().find<tessera::appfw::ViewTransitionHost>());
+    }
     host.set_frame_hook(&commit_routes, &routing);
 }
 
@@ -188,7 +202,9 @@ int run_windowed(std::uint32_t frames) {
     }
     connect(host, scene.routing);
     const tessera::app::WindowFrameStats stats = host.run(frames);
-    std::cout << "navigator: frames=" << stats.frames << " presented=" << stats.presented << "\n";
+    std::cout << "navigator: frames=" << stats.frames << " presented=" << stats.presented
+              << " stalled=" << stats.stalled << " recovered=" << stats.recovered
+              << " recovery_attempts=" << stats.recovery_attempts << "\n";
     return 0;
 }
 
@@ -356,8 +372,8 @@ int run_live(const std::string& out_dir) {
         const std::uint32_t now_presented = host.stats().presented;
         const tessera::appfw::NavEntry* now_active = scene.routing.controller.active();
         std::cout << "navigator: settle second " << second << " presented "
-                  << (now_presented - last_seen) << " route="
-                  << (now_active != nullptr ? now_active->route_id : "none") << "\n";
+                  << (now_presented - last_seen)
+                  << " route=" << (now_active != nullptr ? now_active->route_id : "none") << "\n";
         last_seen = now_presented;
         if (const auto frame = host.capture_frame_target()) {
             (void)write_png(out_dir + "/settle" + std::to_string(second) + ".png", *frame);
@@ -449,7 +465,30 @@ int run_auto(const std::string& out_dir) {
 
 } // namespace
 
+// A fail-fast (0xc0000409) hides the exception that caused it; print it before the process dies.
+void report_terminate() {
+    if (const std::exception_ptr failure = std::current_exception()) {
+        try {
+            std::rethrow_exception(failure);
+        } catch (const std::exception& error) {
+            std::cerr << "navigator: terminate: " << error.what() << "\n";
+        } catch (...) {
+            std::cerr << "navigator: terminate: unknown exception\n";
+        }
+    } else {
+        std::cerr << "navigator: terminate without an exception\n";
+    }
+    std::cerr.flush();
+    std::abort();
+}
+
 int main(int argc, char** argv) {
+    std::set_terminate(&report_terminate);
+    for (int index = 1; index < argc; ++index) {
+        g_validate = g_validate || std::string_view(argv[index]) == "--validate";
+        g_no_transition = g_no_transition || std::string_view(argv[index]) == "--no-transition";
+        g_no_groups = g_no_groups || std::string_view(argv[index]) == "--no-groups";
+    }
     for (int index = 1; index < argc; ++index) {
         const std::string_view arg = argv[index];
         if (arg == "--auto" && index + 1 < argc) {

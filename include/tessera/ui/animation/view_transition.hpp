@@ -129,6 +129,12 @@ public:
         textures_ = textures;
         textures_held_ = false;
     }
+    // While true a queued transition waits instead of starting: the host's earlier capture
+    // commands are still on the GPU, and a new capture would record over the vertex and clip data
+    // they read. The queue keeps ticking, so the transition starts the frame the captures finish.
+    void set_capture_busy(bool busy) noexcept {
+        capture_busy_ = busy;
+    }
     void set_diagnostics(ViewTransitionDiagnostics diagnostics) {
         diagnostics_ = diagnostics;
     }
@@ -275,6 +281,7 @@ private:
     bool suppress_style_ = false;
     bool suppress_presence_ = false;
     bool awaiting_commit_ = false;
+    bool capture_busy_ = false;
     bool captures_shared_ = false;
     bool full_damage_ = false;
     bool skip_redraw_ = false;

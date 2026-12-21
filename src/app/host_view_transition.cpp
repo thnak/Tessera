@@ -165,6 +165,10 @@ AppHost::start_view_transition(std::function<void()> update,
     return handle;
 }
 
+void AppHost::set_view_transition_capture_busy(bool busy) {
+    impl_->view_transition.set_capture_busy(busy);
+}
+
 void AppHost::set_view_transition_window(bool visible, bool has_pointer, float pointer_x,
                                          float pointer_y) {
     Impl& state = *impl_;

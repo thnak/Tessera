@@ -59,7 +59,10 @@ void WindowHost::Impl::ViewTransition::init() {
     ViewTransitionGpuConfig config;
     config.max_bytes = window_offscreen_max_bytes(owner.options.runtime);
     config.format = format;
-    config.frames_in_flight = detail::kFramesInFlight;
+    // Retirement is counted in submitted frames (frame_index below), and a target is stamped with
+    // the number of the frame being prepared, so a target is only free once one frame more than
+    // the slot contract has been submitted after its last use.
+    config.frames_in_flight = detail::kFramesInFlight + 1;
     config.max_shared_elements = owner.options.runtime.view_transition_max_shared_elements;
     config.circle_clip_pipeline = owner.group->view_transition_pipeline();
     circle_pipeline = config.circle_clip_pipeline;
@@ -115,6 +118,7 @@ HostFrame WindowHost::Impl::ViewTransition::begin_host_frame(WindowHost::Impl& o
     }
     owner.host->set_view_transition_window(visible, self->has_pointer, self->pointer_x,
                                            self->pointer_y);
+    owner.host->set_view_transition_capture_busy(self->captures_pending());
     ViewTransitionGpu& gpu = *self->gpu;
     gpu.set_clear_color(
         detail::frame_clear_color(owner.translucent_presentation, owner.host->canvas_color()));
@@ -126,7 +130,13 @@ HostFrame WindowHost::Impl::ViewTransition::begin_host_frame(WindowHost::Impl& o
     const animation::ViewTransitionController& controller = owner.host->view_transitions();
     if (controller.state() != animation::ViewTransitionState::Idle || controller.has_pending() ||
         gpu.pool_stats().bytes != 0) {
-        gpu.begin_frame(++self->frame_index);
+        // The retire clock counts frames actually submitted, not host ticks: a tick that is
+        // skipped (slots busy, nothing due) submits nothing, and counting it let a target be freed
+        // while the GPU still read it (device lost under rapid retriggering). It also stands still
+        // while a capture list is on the GPU, which no frame fence covers.
+        if (!self->captures_pending()) {
+            gpu.begin_frame(self->frame_index + 1);
+        }
     }
     const HostFrame frame = owner.host->begin_frame(dt, alpha);
     if (self->reporter != nullptr) {
@@ -175,7 +185,17 @@ void WindowHost::Impl::ViewTransition::abort_capture() {
     owner.host->request_full_repaint();
 }
 
+bool WindowHost::Impl::ViewTransition::captures_pending() const {
+    for (const auto& list : captures) {
+        if (list != nullptr && !list->is_complete()) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void WindowHost::Impl::ViewTransition::flush_captures() {
+    ++frame_index; // this host frame is being submitted
     if (gpu != nullptr && gpu->has_pending_commands()) {
         std::unique_ptr<rhi::CommandList> list = gpu->take_pending_commands();
         list->submit_async();
@@ -213,7 +233,8 @@ void WindowHost::Impl::ViewTransition::trim() {
     if (gpu == nullptr || owner.host == nullptr) {
         return;
     }
-    if (owner.host->view_transitions().needs_tick() || gpu->pool_stats().bytes == 0) {
+    if (owner.host->view_transitions().needs_tick() || gpu->pool_stats().bytes == 0 ||
+        captures_pending()) {
         return;
     }
     for (const auto& list : owner.in_flight) {
