@@ -131,18 +131,6 @@ struct Scene {
     nav_sample::App app;
 };
 
-Node* find_kind(Node& node, std::string_view kind) {
-    if (node.element_kind() == kind) {
-        return &node;
-    }
-    for (const auto& child : node.children()) {
-        if (Node* found = find_kind(*child, kind)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
-
 InputEvent pointer(InputEventType type, float x, float y) {
     InputEvent event;
     event.type = type;
