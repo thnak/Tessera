@@ -166,6 +166,7 @@ bool Parser::try_parse_accumulating_loop(std::vector<ExprPtr>& statements) {
     if (!cur_.is_keyword("for")) {
         return rewind();
     }
+    const std::uint32_t loop_begin = cur_.span.offset;
     advance(LexMode::Code); // past `for`
     if (!expect_punct("(", LexMode::Code)) {
         return true;
@@ -216,18 +217,22 @@ bool Parser::try_parse_accumulating_loop(std::vector<ExprPtr>& statements) {
     if (!fold || fatal_) {
         return true;
     }
+    // The `const` covers the whole `let ...; for ...` text; the synthetic reduction covers only the
+    // loop, so the name sits between the declaration's start and its initializer (the analysis
+    // index finds a const name there).
     const Span covered = span_from(begin);
+    const Span loop = span_from(loop_begin);
     auto callee = std::make_unique<Expr>();
     callee->kind = ExprKind::Member;
     callee->text = "reduce";
-    callee->span = covered;
+    callee->span = loop;
     callee->operands.push_back(std::move(source));
     if (!finish_node(*callee)) {
         return true;
     }
     auto arrow = std::make_unique<Expr>();
     arrow->kind = ExprKind::Arrow;
-    arrow->span = covered;
+    arrow->span = loop;
     arrow->params = {accumulator, std::move(item)};
     arrow->param_types.push_back(nullptr);
     arrow->param_types.push_back(nullptr);
@@ -237,7 +242,7 @@ bool Parser::try_parse_accumulating_loop(std::vector<ExprPtr>& statements) {
     }
     auto reduction = std::make_unique<Expr>();
     reduction->kind = ExprKind::Call;
-    reduction->span = covered;
+    reduction->span = loop;
     reduction->operands.push_back(std::move(callee));
     reduction->operands.push_back(std::move(arrow));
     reduction->operands.push_back(std::move(initial));
