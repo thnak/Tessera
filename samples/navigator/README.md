@@ -1,6 +1,6 @@
 # navigator
 
-A two-screen app whose route changes run as view transitions: `<Navigator effect="slide">`
+A photo gallery whose route changes run as view transitions: `<Navigator effect="crossfade">`
 ([ADR-152](../../decisions/ADR-152-navigator-route-transitions.md)) sets the policy, `<Routes>` shows
 the screen of the active route.
 

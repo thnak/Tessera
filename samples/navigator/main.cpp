@@ -46,21 +46,32 @@ using tessera::ui::InputEvent;
 using tessera::ui::InputEventType;
 using tessera::ui::Node;
 
-constexpr std::uint32_t kWidth = 360;
-constexpr std::uint32_t kHeight = 240;
+constexpr std::uint32_t kWidth = 420;
+constexpr std::uint32_t kHeight = 560;
 
 tessera::ui::style::CompiledStyleSheet sheet() {
     return tessera::ui::style::compile_stylesheet(R"(
 View { display: flex; flex-direction: column; }
-.shell { width: 360px; height: 240px; }
-.screen { width: 360px; height: 240px; padding: 28px; }
-.home { background-color: #f4f1ea; }
-.about { background-color: #101826; }
-.title { font-size: 34px; margin-bottom: 20px; }
-.home .title { color: #1b2430; }
-.about .title { color: #f4f1ea; }
-.go { width: 170px; height: 38px; border-radius: 8px; background-color: #2563eb; color: #ffffff; }
-.go:hover { background-color: #1d4ed8; }
+.shell { width: 420px; height: 560px; background-color: #0f1623; }
+.screen { width: 420px; height: 560px; padding: 20px; }
+.heading { font-size: 28px; color: #f4f1ea; margin-bottom: 16px; }
+.card { flex-direction: row; width: 380px; height: 96px; margin-bottom: 12px; padding: 8px; border-radius: 12px; background-color: #1b2536; }
+.thumb { width: 80px; height: 80px; border-radius: 8px; }
+.meta { margin-left: 14px; justify-content: center; }
+.name { font-size: 20px; color: #f4f1ea; }
+.sub { font-size: 13px; color: #8da0bd; margin-top: 4px; }
+.thumb-a { background-color: #1fb58a; }
+.thumb-b { background-color: #ef7d57; }
+.thumb-c { background-color: #3c6fd1; }
+.detail { background-color: #0f1623; }
+.banner { width: 380px; height: 220px; border-radius: 14px; }
+.headline { font-size: 34px; color: #f4f1ea; margin-top: 16px; }
+.body { width: 380px; font-size: 14px; color: #8da0bd; margin-top: 8px; }
+.actions { width: 380px; flex-direction: row; margin-top: 28px; justify-content: space-between; align-items: center; }
+.back { width: 96px; height: 40px; border-radius: 8px; background-color: #2563eb; color: #ffffff; }
+.next { flex-direction: row; align-items: center; padding: 8px; border-radius: 12px; background-color: #1b2536; }
+.chip { width: 56px; height: 56px; border-radius: 8px; }
+.nexttext { font-size: 15px; color: #f4f1ea; margin-left: 12px; }
 )");
 }
 
@@ -86,7 +97,9 @@ struct Routing {
     static tessera::appfw::RouteTable make_table() {
         tessera::appfw::RouteTableConfig config;
         config.routes.push_back(page("home", "/"));
-        config.routes.push_back(page("about", "/about"));
+        config.routes.push_back(page("a", "/a"));
+        config.routes.push_back(page("b", "/b"));
+        config.routes.push_back(page("c", "/c"));
         config.routes.push_back(page("not_found", "/not-found"));
         config.not_found_route = "not_found";
         config.initial_route = "home";
@@ -152,24 +165,6 @@ bool write_png(const std::string& path, const CapturedFrame& frame) {
                           static_cast<int>(frame.width) * 4) != 0;
 }
 
-// The share of pixels whose luma is above `light` / below `dark`.
-struct Shares {
-    double light = 0.0;
-    double dark = 0.0;
-};
-Shares shares(const CapturedFrame& frame) {
-    std::size_t light = 0;
-    std::size_t dark = 0;
-    const std::size_t pixels = static_cast<std::size_t>(frame.width) * frame.height;
-    for (std::size_t i = 0; i < pixels; ++i) {
-        const int luma = (frame.rgba[i * 4] + frame.rgba[i * 4 + 1] + frame.rgba[i * 4 + 2]) / 3;
-        light += luma > 150 ? 1U : 0U;
-        dark += luma < 80 ? 1U : 0U;
-    }
-    return {static_cast<double>(light) / static_cast<double>(pixels),
-            static_cast<double>(dark) / static_cast<double>(pixels)};
-}
-
 tessera::app::WindowOptions options(tessera::runtime::Clock* clock, bool visible) {
     tessera::app::WindowOptions result;
     result.title = "Tessera navigator";
@@ -220,16 +215,50 @@ bool pump_present(WindowHost& host) {
     return false;
 }
 
-void click_button(WindowHost& host, Node& root) {
-    Node* button = find_kind(root, "Button");
-    if (button == nullptr) {
+// The `index`th element of `kind` in document order, or null.
+Node* nth_kind(Node& node, std::string_view kind, int& index) {
+    if (node.element_kind() == kind && index-- == 0) {
+        return &node;
+    }
+    for (const auto& child : node.children()) {
+        if (Node* found = nth_kind(*child, kind, index)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
+// Presses the second Text of the gallery (the first card's title): the press bubbles to the card.
+void click_first_card(WindowHost& host, Node& root) {
+    int index = 1;
+    Node* title = nth_kind(root, "Text", index);
+    if (title == nullptr) {
         return;
     }
-    const auto box = button->world_bounds();
+    const auto box = title->world_bounds();
     const float x = box.x + box.width * 0.5F;
     const float y = box.y + box.height * 0.5F;
     (void)host.post_input(pointer(InputEventType::PointerDown, x, y));
     (void)host.post_input(pointer(InputEventType::PointerUp, x, y));
+}
+
+// The share of pixels that differ between two frames of one size.
+double changed_share(const CapturedFrame& left, const CapturedFrame& right) {
+    if (left.rgba.size() != right.rgba.size() || left.rgba.empty()) {
+        return 0.0;
+    }
+    std::size_t changed = 0;
+    const std::size_t pixels = left.rgba.size() / 4;
+    for (std::size_t i = 0; i < pixels; ++i) {
+        int delta = 0;
+        for (std::size_t channel = 0; channel < 3; ++channel) {
+            const int a = left.rgba[i * 4 + channel];
+            const int b = right.rgba[i * 4 + channel];
+            delta += a > b ? a - b : b - a;
+        }
+        changed += delta > 24 ? 1U : 0U;
+    }
+    return static_cast<double>(changed) / static_cast<double>(pixels);
 }
 
 int run_auto(const std::string& out_dir) {
@@ -259,7 +288,7 @@ int run_auto(const std::string& out_dir) {
         std::cerr << "navigator: no frame target\n";
         return 1;
     }
-    click_button(host, scene.root);
+    click_first_card(host, scene.root);
 
     std::optional<CapturedFrame> mid;
     for (int step = 0; step < 8; ++step) {
@@ -279,24 +308,23 @@ int run_auto(const std::string& out_dir) {
     (void)write_png(out_dir + "/nav_mid.png", *mid);
     (void)write_png(out_dir + "/nav_after.png", *after);
 
-    const Shares first = shares(*before);
-    const Shares between = shares(*mid);
-    const Shares last = shares(*after);
+    const double mid_vs_before = changed_share(*mid, *before);
+    const double mid_vs_after = changed_share(*mid, *after);
+    const double before_vs_after = changed_share(*before, *after);
     const tessera::appfw::NavEntry* active = scene.routing.controller.active();
     std::cout << "navigator: route=" << (active != nullptr ? active->route_id : "none")
-              << " light/dark before=" << first.light << "/" << first.dark
-              << " mid=" << between.light << "/" << between.dark << " after=" << last.light << "/"
-              << last.dark << "\n";
-    if (active == nullptr || active->route_id != "about") {
-        std::cerr << "navigator: the click did not navigate to About\n";
+              << " changed pixels: before/after=" << before_vs_after
+              << " mid/before=" << mid_vs_before << " mid/after=" << mid_vs_after << "\n";
+    if (active == nullptr || active->route_id != "a") {
+        std::cerr << "navigator: the click did not open the first photo\n";
         return 1;
     }
-    if (!(first.light > 0.8 && last.dark > 0.8)) {
+    if (!(before_vs_after > 0.05)) {
         std::cerr << "navigator: the screens did not switch\n";
         return 1;
     }
-    if (!(between.light > 0.1 && between.dark > 0.1)) {
-        std::cerr << "navigator: the middle frame does not show both screens\n";
+    if (!(mid_vs_before > 0.02 && mid_vs_after > 0.02)) {
+        std::cerr << "navigator: the middle frame is not a transition frame\n";
         return 1;
     }
     std::cout << "navigator: ok\n";
