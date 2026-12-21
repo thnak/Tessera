@@ -236,8 +236,10 @@ void click_first_card(WindowHost& host, Node& root) {
         return;
     }
     const auto box = title->world_bounds();
-    const float x = box.x + box.width * 0.5F;
-    const float y = box.y + box.height * 0.5F;
+    // Input arrives in window pixels; the scene is laid out in logical ones.
+    const float scale = host.stats().device_scale > 0.0F ? host.stats().device_scale : 1.0F;
+    const float x = (box.x + box.width * 0.5F) * scale;
+    const float y = (box.y + box.height * 0.5F) * scale;
     (void)host.post_input(pointer(InputEventType::PointerDown, x, y));
     (void)host.post_input(pointer(InputEventType::PointerUp, x, y));
 }
@@ -259,6 +261,56 @@ double changed_share(const CapturedFrame& left, const CapturedFrame& right) {
         changed += delta > 24 ? 1U : 0U;
     }
     return static_cast<double>(changed) / static_cast<double>(pixels);
+}
+
+void click_at(WindowHost& host, float x, float y) {
+    (void)host.post_input(pointer(InputEventType::PointerDown, x, y));
+    (void)host.post_input(pointer(InputEventType::PointerUp, x, y));
+}
+
+// Clicks cards, Back and Next at varying moments, including in the middle of a transition, so an
+// interrupted transition is exercised. Each round keeps one capture to inspect.
+int run_stress(const std::string& out_dir) {
+    tessera::ui::UpdateScheduler scheduler;
+    Scene scene(scheduler);
+    tessera::runtime::ManualClock clock(0.0);
+    auto opts = options(&clock, false);
+    opts.runtime.frame_target = tessera::FrameTargetMode::Always;
+    opts.runtime.adaptive_quality = false;
+    WindowHost host(scene.root, sheet(), opts, &scheduler);
+    if (!host.available()) {
+        std::cout << "navigator: skipped (no window backend or presentation surface)\n";
+        return 0;
+    }
+    connect(host, scene.routing);
+    (void)pump_present(host);
+    for (int warm = 0; warm < 60; ++warm) {
+        (void)host.pump_once();
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    struct Tap {
+        float x;
+        float y;
+        int frames;
+    };
+    const Tap taps[] = {{150, 120, 9}, {60, 412, 9},   {150, 245, 2}, {60, 412, 2},  {150, 120, 0},
+                        {60, 412, 1},  {150, 245, 4},  {300, 412, 9}, {60, 412, 9},  {150, 370, 1},
+                        {60, 412, 1},  {150, 120, 12}, {300, 412, 3}, {300, 412, 3}, {60, 412, 12}};
+    int round = 0;
+    for (const Tap& tap : taps) {
+        click_at(host, tap.x, tap.y);
+        for (int step = 0; step < tap.frames; ++step) {
+            (void)pump_present(host);
+            clock.advance(0.08);
+        }
+        (void)pump_present(host);
+        if (const auto frame = host.capture_frame_target()) {
+            (void)write_png(out_dir + "/stress" + std::to_string(round) + ".png", *frame);
+        }
+        ++round;
+    }
+    std::cout << "navigator: stress ok\n";
+    return 0;
 }
 
 int run_auto(const std::string& out_dir) {
@@ -341,6 +393,9 @@ int main(int argc, char** argv) {
         const std::string_view arg = argv[index];
         if (arg == "--auto" && index + 1 < argc) {
             return run_auto(argv[index + 1]);
+        }
+        if (arg == "--stress" && index + 1 < argc) {
+            return run_stress(argv[index + 1]);
         }
         if (arg == "--windowed") {
             std::uint32_t frames = 0;

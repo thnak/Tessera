@@ -87,7 +87,10 @@ void ViewTransitionGpu::ensure_pool_frame() {
 bool ViewTransitionGpu::acquire(std::uint32_t width_px, std::uint32_t height_px) {
     // A new transition resets any capture commands of an interrupted one.
     pending_.reset();
-    pending_passes_ = 0;
+    // An interrupted transition leaves its group snapshots behind. They may still be read by an
+    // in-flight compose and their capture commands were just dropped, so retire them (destruction
+    // waits for the frame proof) instead of letting the new transition reuse them.
+    groups_.release_all(false);
     broken_ = false;
     ensure_pool_frame();
     if (!supported() || !images_.acquire(rhi::Extent2D{width_px, height_px})) {

@@ -186,6 +186,9 @@ void WindowHost::Impl::ViewTransition::flush_captures() {
         ++done;
     }
     captures.erase(captures.begin(), captures.begin() + static_cast<std::ptrdiff_t>(done));
+    if (gpu != nullptr && captures.empty()) {
+        gpu->note_captures_idle();
+    }
 }
 
 bool WindowHost::Impl::ViewTransition::compose(rhi::CommandList& commands,

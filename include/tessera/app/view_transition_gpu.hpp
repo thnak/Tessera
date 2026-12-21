@@ -103,6 +103,12 @@ public:
 
     // True when a capture hooked during this begin_frame() recorded into a command list that the
     // frame must submit (take it and append the normal paint/composite before submitting).
+    // The driver reports that every submitted capture list finished: the slots are free again.
+    void note_captures_idle() noexcept {
+        if (pending_ == nullptr) {
+            pending_passes_ = 0;
+        }
+    }
     [[nodiscard]] bool has_pending_commands() const noexcept {
         return pending_ != nullptr;
     }
@@ -175,7 +181,8 @@ private:
 
     rhi::Device* device_ = nullptr;
     rendering::gpu::Batched2DRenderer* renderer_ = nullptr;
-    // Renderer passes recorded into pending_ so far; each needs its own vertex/clip slot.
+    // Renderer passes recorded since every submitted capture last completed; each needs its own
+    // vertex/clip slot, and an interrupting transition records while the earlier lists still run.
     std::uint32_t pending_passes_ = 0;
     ui::paint::Batched2DSink* sink_ = nullptr;
     // Declaration order matches construction: the budgeted pool outlives the images and group
