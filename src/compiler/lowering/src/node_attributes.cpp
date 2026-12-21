@@ -4,6 +4,7 @@
 // values, spread of an object literal, `key`, `ref`, `className`, `style`, `automationId` and the
 // intrinsic prop and event vocabulary of the shared schema table.
 
+#include "node_attribute_checks.hpp"
 #include "node_lowering_internal.hpp"
 #include "spread_lowering.hpp"
 

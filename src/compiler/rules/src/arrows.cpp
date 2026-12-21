@@ -13,10 +13,11 @@
 namespace tessera::compiler::rules {
 namespace {
 
+using arrow_detail::check_async_effect;
 using arrow_detail::check_async_handler;
+using arrow_detail::check_effect_on_error;
 using arrow_detail::check_timer_options;
 using arrow_detail::count_async_slot;
-using arrow_detail::holds_jump_or_return;
 using arrow_detail::is_await_sleep;
 using arrow_detail::is_awaited_identifier_statement;
 using arrow_detail::is_awaited_service_call;
@@ -307,70 +308,6 @@ bool inline_effect_shape(const Context& ctx, const EffectInfo& effect) {
            std::all_of(cleanup.begin(), cleanup.end(), [&](const jsx::ExprPtr& statement) {
                return statement && is_effect_statement(ctx, *statement, handles);
            });
-}
-
-// ADR-104 decision 2: an async effect is an inline body (no native region can hold an `await`)
-// with no cleanup, because the run is cancelled for it on a dependency change and on unmount.
-void check_async_effect(Context& ctx, const EffectInfo& effect) {
-    constexpr std::string_view kShape =
-        "an async effect body is setter, dispatch, service and timer calls and `await sleep(ms)`";
-    // Issue #1533: a jump or a bare early return in an async effect is named here (the step
-    // splitter owns the body); it is not the cleanup form, so `TESSERA_REACT_EFFECT_RETURN`
-    // would misname it. A valued return keeps that code below, as does the cleanup arrow the
-    // checker already claimed (the final statement is a return by design there).
-    const bool jumps =
-        effect.body != nullptr &&
-        std::any_of(effect.body->operands.begin(), effect.body->operands.end(),
-                    [&effect](const jsx::ExprPtr& s) {
-                        return s && holds_jump_or_return(*s) &&
-                               !(effect.cleanup != nullptr && s->kind == ExprKind::Return &&
-                                 !s->operands.empty());
-                    });
-    if (jumps) {
-        ctx.error("TESSERA_JSX_SUBSET_ASYNC",
-                  "an async effect body holds a `break`, `continue` or early `return;`: a step "
-                  "boundary owns the body, so a jump cannot be placed",
-                  effect.body->span, "guard the statements after the jump with `if` instead");
-    } else if (!effect.bind_id.empty()) {
-        ctx.error("TESSERA_JSX_SUBSET_ASYNC", "an async effect has no `bind::` region",
-                  effect.body->span, std::string(kShape));
-    } else if (effect.cleanup != nullptr) {
-        ctx.error("TESSERA_REACT_EFFECT_RETURN",
-                  "an async effect returns no cleanup: its run is cancelled for it when its "
-                  "dependencies change and on unmount",
-                  effect.cleanup->span, "remove the `return`");
-    } else if (!effect.inline_body) {
-        ctx.error("TESSERA_JSX_SUBSET_ASYNC", "this async effect body is not an inline body",
-                  effect.body->span, std::string(kShape));
-    }
-}
-
-// Issue #1524: `useEffect(callback, [deps], onError)` (or the `useAsyncEffect` sugar with the
-// third argument) routes an uncaught error to a callback of setter, dispatch and service calls.
-// The parameter is the error text (`e`/`e.message`). Only an async effect may have one.
-void check_effect_on_error(Context& ctx, const EffectInfo& effect) {
-    const Expr& callback = *effect.on_error;
-    if (!effect.body->is_async) {
-        ctx.error("TESSERA_REACT_HOOK_ARG", "`onError` is supported only for an async effect",
-                  callback.span, "remove the `onError` argument");
-        return;
-    }
-    if (callback.kind != ExprKind::Arrow || callback.is_async || callback.params.size() > 1) {
-        ctx.error("TESSERA_REACT_HOOK_ARG",
-                  "the `onError` callback is an arrow with no parameter or one `(e)` error "
-                  "parameter",
-                  callback.span, "write `(e) => { setError(e.message); }`");
-        return;
-    }
-    const bool body_ok = std::all_of(callback.operands.begin(), callback.operands.end(),
-                                     [&](const jsx::ExprPtr& statement) {
-                                         return statement && is_handler_statement(ctx, *statement);
-                                     });
-    if (!body_ok) {
-        ctx.error("TESSERA_REACT_HOOK_ARG",
-                  "the `onError` callback is made of setter, dispatch and service calls only",
-                  callback.span, "write `(e) => { setError(e.message); }`");
-    }
 }
 
 void classify_effects(Context& ctx) {

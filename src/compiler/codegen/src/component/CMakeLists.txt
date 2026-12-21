@@ -9,6 +9,7 @@ add_library(tessera_codegen_component STATIC
     emit_base.cpp
     emit_base_accessors.cpp
     emit_component.cpp
+    emit_effect_deps.cpp
     emit_header.cpp
     emit_header_members.cpp
     emit_lifecycle.cpp

@@ -2671,7 +2671,6 @@ struct include/tessera/rendering/gpu/batched2d_cull_stats.hpp tessera::rendering
 
 header include/tessera/rendering/gpu/batched2d_renderer.hpp
 class include/tessera/rendering/gpu/batched2d_renderer.hpp tessera::rendering::gpu::Batched2DRenderer
-struct include/tessera/rendering/gpu/batched2d_renderer.hpp tessera::rendering::gpu::ShadowCarveBox
 
 header include/tessera/rendering/gpu/blend_mode.hpp
 struct include/tessera/rendering/gpu/blend_mode.hpp tessera::rendering::gpu::BlendPushConstants
@@ -2818,6 +2817,9 @@ constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::k
 constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kGlassBlurShaderId
 constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kSharedElementGroupShaderId
 constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kViewTransitionShaderId
+
+header include/tessera/rendering/gpu/shadow_carve_box.hpp
+struct include/tessera/rendering/gpu/shadow_carve_box.hpp tessera::rendering::gpu::ShadowCarveBox
 
 header include/tessera/rendering/gpu/shared_element_compose.hpp
 class include/tessera/rendering/gpu/shared_element_compose.hpp tessera::rendering::gpu::SharedElementCompositor

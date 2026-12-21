@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+//
+// ViewTransitionController lifecycle, effects, skips and callbacks. Interruption and start
+// queueing are in view_transition_queue_tests.cpp.
 
 #include "tessera/runtime/clock.hpp"
 #include "tessera/testing/err_stream.hpp"
@@ -316,69 +319,6 @@ void user_skip() {
     queued.skip();
 }
 
-void interruption() {
-    FakeTextures textures;
-    ViewTransitionController vt(&textures);
-    vt.set_environment(window());
-    auto first = vt.start({}, linear_spec(ViewTransitionEffect::Crossfade));
-    vt.tick(0.0);
-    vt.tick(0.1);
-    int order = 0;
-    int second_ran = 0;
-    auto second = vt.start([&] { second_ran = ++order; }, linear_spec(ViewTransitionEffect::Slide));
-    vt.tick(0.1);
-    expect(first.finished.resolved() &&
-               first.finished.reason() == ViewTransitionSkipReason::Interrupted,
-           "interrupted transition finishes at once");
-    expect(second_ran == 1 && vt.old_image_is_composed_output(),
-           "old image is the composed output");
-    expect(vt.state() == ViewTransitionState::Composing && second.ready.resolved(),
-           "new transition composes");
-    expect(textures.live == 1 && textures.acquired == 2, "textures are re-acquired, none leaked");
-    expect(near(vt.pseudo_tree().vars.progress, 0.0f),
-           "interrupting transition restarts at progress 0");
-    expect(vt.transition_counter() == 2, "counter counts started transitions");
-}
-
-void same_tick_starts_coalesce() {
-    ViewTransitionController vt;
-    vt.set_environment(window());
-    std::vector<int> order;
-    auto a = vt.start([&] { order.push_back(1); }, linear_spec(ViewTransitionEffect::Crossfade));
-    auto b = vt.start([&] { order.push_back(2); }, linear_spec(ViewTransitionEffect::Slide));
-    vt.tick(0.0);
-    expect(order.size() == 2 && order[0] == 1 && order[1] == 2, "updates run in call order");
-    expect(vt.transition_counter() == 1, "one transition for the tick");
-    expect(vt.pseudo_tree().old_image.translate_x == 0.0f &&
-               vt.pseudo_tree().new_image.translate_x > 0.0f,
-           "last call's effect is used");
-    expect(a.ready.resolved() && b.ready.resolved() && !a.finished.resolved(),
-           "all handles share the transition");
-    vt.tick(1.0);
-    vt.tick(1.016);
-    expect(a.finished.resolved() && b.finished.resolved(), "all handles finish together");
-}
-
-void capture_busy_holds_a_queued_start() {
-    ViewTransitionController vt;
-    vt.set_environment(window());
-    int ran = 0;
-    vt.set_capture_busy(true);
-    auto handle = vt.start([&] { ++ran; }, linear_spec(ViewTransitionEffect::Crossfade));
-    vt.tick(0.0);
-    vt.tick(0.016);
-    expect(ran == 0, "a start waits while the earlier captures are on the GPU");
-    expect(vt.needs_tick() && vt.has_pending(), "the queued start keeps the loop ticking");
-    expect(vt.state() == ViewTransitionState::Idle, "nothing composes while busy");
-    vt.set_capture_busy(false);
-    vt.tick(0.032);
-    expect(ran == 1, "the update runs once the captures finished");
-    expect(vt.state() == ViewTransitionState::Composing, "the held transition then composes");
-    vt.tick(1.0);
-    vt.tick(1.016);
-    expect(handle.finished.resolved(), "and finishes");
-}
-
 void resize_and_hidden_skip() {
     FakeTextures textures;
     ViewTransitionController vt(&textures);
@@ -492,9 +432,6 @@ int main() {
     texture_allocation_failure_skips();
     reduced_motion_crossfade();
     user_skip();
-    interruption();
-    same_tick_starts_coalesce();
-    capture_busy_holds_a_queued_start();
     resize_and_hidden_skip();
     error_in_update_skips_and_rethrows();
     completion_callbacks_at_boundary_and_shutdown();

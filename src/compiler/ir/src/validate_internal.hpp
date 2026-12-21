@@ -105,6 +105,11 @@ void validate_function_expr(ValidationContext& context, const ComponentScope& sc
                             const LocalNames& locals, const Expr& expr, const SourceSpan& where);
 // ADR-104: timer actions belong to an effect (validate_timers.cpp).
 void validate_timer_use(ValidationContext& context, const Component& component);
+// Issue #1611: one `startTimer` of method `now` (validate_timers.cpp).
+void validate_clock_timer(ValidationContext& context, const ComponentScope& scope,
+                          const Action& action, const SourceSpan& where);
+// Issue #1533: one `break`, `continue` or `return` action (validate_jump.cpp).
+void validate_jump(ValidationContext& context, const Action& action, const SourceSpan& where);
 // ADR-104 decision 2: `await` actions belong to the top level of an async effect's handler
 // (validate_async_effects.cpp).
 void validate_async_use(ValidationContext& context, const Component& component);

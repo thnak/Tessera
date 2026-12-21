@@ -197,24 +197,18 @@ public:
     void end_frame();
 
     // --- Adaptive quality (docs/design/performance.md section 6) ------------------------------
-    // Feeds one rendered frame's measured CPU time in milliseconds to the deterministic controller
-    // and records the decision in the host's frame diagnostics. The driver calls it once per frame
-    // it actually presented, after the present; a frame that was skipped is not an observation. A
-    // non-finite or non-positive time carries no measurement and is ignored. The call allocates
-    // nothing and is one state-machine step, so it belongs on the frame path.
-    //
-    // What it does NOT do: it never resizes a render target, never changes the damage extent and
-    // never touches paint. The scene is rendered at the window's physical size exactly as before;
-    // `adaptive_quality().render_scale` is a reported decision whose render-target consumer is a
-    // follow-up slice (docs/specs/runtime-config-v1.md section 6.2).
+    // Feeds one presented frame's measured CPU time (ms) to the deterministic controller and
+    // records the decision in the frame diagnostics. Call it once per presented frame, after the
+    // present: a skipped frame is no observation, and a non-finite or non-positive time is ignored.
+    // One allocation-free state-machine step. It never resizes a render target, changes the damage
+    // extent or touches paint: `adaptive_quality().render_scale` is a reported decision whose
+    // render-target consumer is a follow-up (docs/specs/runtime-config-v1.md section 6.2).
     void observe_frame_time_ms(double frame_time_ms);
 
-    // GPU-aware observation (docs/design/performance.md section 6.1). `gpu_frame_time_ms` is the
-    // completed submission's GPU interval from the RHI timestamp probe; when it is present and
-    // plausible the controller and diagnostics use it, otherwise the CPU sample is used exactly as
-    // observe_frame_time_ms() does. Which source produced the observation is recorded in
-    // FrameDiagnostics. Callers must not invent a GPU number: only a value read through
-    // CommandList::gpu_frame_time_ms() after the slot completed belongs here.
+    // GPU-aware observation (docs/design/performance.md section 6.1): `gpu_frame_time_ms`, the
+    // completed submission's interval from the RHI timestamp probe, is used when present and
+    // plausible, else the CPU sample as in observe_frame_time_ms(); FrameDiagnostics records which.
+    // Only a value read through CommandList::gpu_frame_time_ms() after the slot completed belongs.
     void observe_frame_time_sample(double cpu_frame_time_ms,
                                    std::optional<double> gpu_frame_time_ms);
 
@@ -230,23 +224,18 @@ public:
     [[nodiscard]] const runtime::FrameDiagnostics& frame_diagnostics() const;
 
     // Installs the opt-in allocation counter the recorded samples read (Phase 1, audit section
-    // 5.3). `counter` returns a CUMULATIVE allocation count; the host differences it against the
-    // previous frame's reading, so the sample's `allocations` is that frame's count (and 0 when
-    // the hook was installed after some allocations already happened). Null clears the hook and
-    // the field returns to its production default of 0. Only a binary that replaced the global
-    // `operator new` (the allocation probe and its test) has a count to offer; a normal build
-    // leaves this unset and pays one null test per recorded frame. `allocation_bytes` and
-    // `arena_high_water_bytes` stay 0: the counting seam counts calls, not bytes, and there is no
-    // frame arena to measure (docs/design/perf-diagnostics-wiring.md).
+    // 5.3). `counter` returns a CUMULATIVE count; the host differences it against the previous
+    // frame's reading, so `allocations` is that frame's count. Null clears it (the production
+    // default, 0). Only a binary that replaced the global `operator new` (the allocation probe and
+    // its test) has a count; a normal build pays one null test per recorded frame. The bytes and
+    // arena fields stay 0: the seam counts calls (docs/design/perf-diagnostics-wiring.md).
     void set_allocation_counter(std::size_t (*counter)(void*) noexcept, void* user = nullptr);
 
-    // Cumulative counters of the pipeline-owned per-node paint cache. begin_frame() invalidates the
-    // cache whenever it rebuilds the selector tree (`HostFrame::style_rebuilt`, i.e. every frame
-    // that reported style or layout work), because a rebuilt tree is a new style generation: a
-    // clean node can compute a different style through inheritance, an ancestor/sibling selector or
-    // a restyled root without its own dirty flag being set. A node's own style change marks it
-    // dirty, which the cache key already handles. `resize()` re-creates the pipeline, so the cache
-    // starts cold there. Read the counters after paint() to see one frame's hits/misses.
+    // Cumulative counters of the pipeline-owned per-node paint cache (read after paint() for one
+    // frame's hits/misses). begin_frame() invalidates the cache whenever it rebuilds the selector
+    // tree (`HostFrame::style_rebuilt`): a clean node can then compute a different style through
+    // inheritance, an ancestor/sibling selector or a restyled root without its own dirty flag (its
+    // own style change is in the cache key). `resize()` re-creates the pipeline: the cache is cold.
     [[nodiscard]] const ui::paint::PaintCacheStats& paint_cache_stats() const;
     // What the generic layer promotion policy currently promotes (issue #1024: the overlay line).
     [[nodiscard]] ui::paint::LayerPromotionStats layer_promotion_stats() const;
@@ -259,9 +248,8 @@ public:
     // logical size becomes `viewport_width/height` and the DPI scale becomes `resolution_dpi` (96
     // dpi at scale 1), so `@media (min-width|max-width|orientation|resolution)` and the viewport
     // units follow the window. The cascade is re-resolved **only when a media answer can actually
-    // change**
-    // - when a breakpoint is crossed - so a drag-resize that crosses none costs one layout pass and
-    // no cascade rebuild. `cascade_generation()` is the counter that distinguishes the two.
+    // change** (a breakpoint is crossed), so a drag-resize that crosses none costs one layout pass
+    // and no cascade rebuild. `cascade_generation()` is the counter that distinguishes the two.
     void resize(float width, float height, float dpi_scale);
 
     // Latches a full-target repaint for the next begin_frame(). Use it when the damage/redraw state

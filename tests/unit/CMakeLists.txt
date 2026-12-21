@@ -5188,6 +5188,9 @@ tessera_add_test_executable(lowering_windowing_tests TEST lowering_windowing
 tessera_add_test_executable(view_transition_tests TEST view_transition
     SOURCES view_transition_tests.cpp
     LIBS tessera_animation tessera_runtime)
+tessera_add_test_executable(view_transition_queue_tests TEST view_transition_queue
+    SOURCES view_transition_queue_tests.cpp
+    LIBS tessera_animation tessera_runtime)
 tessera_add_test_executable(view_transition_shared_tests TEST view_transition_shared
     SOURCES view_transition_shared_tests.cpp
     LIBS tessera_animation tessera_scene tessera_style_properties)

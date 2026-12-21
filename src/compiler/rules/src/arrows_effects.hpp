@@ -31,6 +31,10 @@ void check_timer_options(Context& ctx, const jsx::Expr& arrow);
 [[nodiscard]] bool holds_jump_or_return(const jsx::Expr& statement);
 // ADR-124: each async handler or chain owns one slot of its component; the bound is 8.
 void count_async_slot(Context& ctx, const jsx::Expr& arrow);
+// ADR-104 decision 2: an async effect is an inline body with no cleanup and no jump.
+void check_async_effect(Context& ctx, const EffectInfo& effect);
+// Issue #1524: the `onError` callback of an effect (async only; setter, dispatch, service calls).
+void check_effect_on_error(Context& ctx, const EffectInfo& effect);
 
 // ADR-124 (async_handler.cpp). The bounds are constants of the model: 8 steps in one chain or
 // async handler, 8 async call sites (slots) in one component.

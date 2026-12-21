@@ -38,6 +38,7 @@ add_library(tessera_ir STATIC
     src/validate_call_context.cpp
     src/validate_animation.cpp
     src/validate_join.cpp
+    src/validate_jump.cpp
     src/validate_expr.cpp
     src/validate_function_expr.cpp
     src/validate_list_expr.cpp

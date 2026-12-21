@@ -12,6 +12,7 @@
 #include "tessera/rendering/gpu/glass_compositor.hpp"
 #include "tessera/rendering/gpu/layer_filter.hpp"
 #include "tessera/rendering/gpu/layer_retention.hpp"
+#include "tessera/rendering/gpu/shadow_carve_box.hpp"
 #include "tessera/rendering/gpu/vertex2d.hpp"
 #include "tessera/rendering/gpu/vertex_arena.hpp"
 #include "tessera/rendering/redraw_plan.hpp"
@@ -21,17 +22,6 @@
 #include <vector>
 
 namespace tessera::rendering::gpu {
-
-// The carved-out box of a box shadow in local px: centre relative to the quad centre and half size.
-// All zero subtracts nothing (every primitive other than a shadow quad). Declared at namespace
-// scope, not inside the renderer, so a default argument may use it (a nested class's default member
-// initializers are not available while the enclosing class is still incomplete).
-struct ShadowCarveBox {
-    float x = 0;
-    float y = 0;
-    float half_width = 0;
-    float half_height = 0;
-};
 
 // The batched 2D renderer. It owns the frame and pass lifecycle, the transform and scissor stacks
 // and the emit calls; the state clusters that used to live inside it are collaborators

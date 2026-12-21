@@ -89,4 +89,31 @@ void validate_timer_use(ValidationContext& context, const Component& component) 
     }
 }
 
+// Issue #1611: a `startTimer` of method `now` (`useNow`) names the float state cell it writes in
+// `result` and has no callback.
+void validate_clock_timer(ValidationContext& context, const ComponentScope& scope,
+                          const Action& action, const SourceSpan& where) {
+    if (!action.callback.empty()) {
+        context.report("TESSERA_IR_MALFORMED", "a `now` timer runs no callback", where);
+    }
+    const State* cell = nullptr;
+    if (scope.component != nullptr) {
+        for (const State& state : scope.component->state) {
+            if (state.id == action.result) {
+                cell = &state;
+            }
+        }
+    }
+    if (cell == nullptr) {
+        context.report("TESSERA_IR_UNRESOLVED",
+                       "the `now` timer writes `" + action.result + "`, which is not a state cell",
+                       where);
+    } else if (!is_floating_type(cell->type)) {
+        context.report("TESSERA_IR_MALFORMED",
+                       "the `now` timer writes milliseconds into `" + action.result +
+                           "`, which must be a `float` state cell",
+                       where);
+    }
+}
+
 } // namespace tessera::compiler::ir
