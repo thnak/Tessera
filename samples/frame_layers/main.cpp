@@ -115,12 +115,29 @@ void normalize_channel_order(CapturedFrame& frame) {
     }
 }
 
-bool software_selected() {
-    const char* icd = std::getenv("VK_ICD_FILENAMES");
-    if (icd == nullptr) {
-        icd = std::getenv("VK_DRIVER_FILES");
+// One environment variable, empty when unset (MSVC rejects std::getenv under /WX).
+std::string env_value(const char* name) {
+#if defined(_WIN32)
+    char* value = nullptr;
+    std::size_t size = 0;
+    if (_dupenv_s(&value, &size, name) != 0 || value == nullptr) {
+        return {};
     }
-    return icd != nullptr && std::string_view(icd).find("lvp") != std::string_view::npos;
+    std::string out(value);
+    std::free(value);
+    return out;
+#else
+    const char* value = std::getenv(name);
+    return value != nullptr ? std::string(value) : std::string();
+#endif
+}
+
+bool software_selected() {
+    std::string icd = env_value("VK_ICD_FILENAMES");
+    if (icd.empty()) {
+        icd = env_value("VK_DRIVER_FILES");
+    }
+    return icd.find("lvp") != std::string::npos;
 }
 
 class Session {

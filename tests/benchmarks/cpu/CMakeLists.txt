@@ -114,7 +114,11 @@ tessera_allow_allocator_override(chart_scale_probe)
 # through the null path backend -- every scene build, copy and validation still runs for real;
 # only the ThorVG pixel work is replaced by shape validation.
 target_link_libraries(chart_scale_probe PRIVATE tessera_chart tessera_path)
-if (NOT MSVC)
+if (MSVC)
+    # link.exe has the same lever: object files come first on the line, so the counting
+    # definitions win and the archive's duplicates are reported as LNK4006 warnings.
+    target_link_options(chart_scale_probe PRIVATE "/FORCE:MULTIPLE")
+else()
     target_link_options(chart_scale_probe PRIVATE "LINKER:--allow-multiple-definition")
 endif()
 target_compile_features(chart_scale_probe PRIVATE cxx_std_23)

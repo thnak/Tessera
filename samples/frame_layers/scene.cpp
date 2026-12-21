@@ -99,17 +99,17 @@ Scene::Scene() {
     container->set_class_name("stack");
     tessera::ui::Node& stack = root.add_child(std::move(container));
 
-    auto card = std::make_unique<tessera::ui::Node>(9002);
-    card->set_element_kind("View");
-    card->set_class_name("card");
-    tessera::ui::Node& card_node = stack.add_child(std::move(card));
+    auto card_owner = std::make_unique<tessera::ui::Node>(9002);
+    card_owner->set_element_kind("View");
+    card_owner->set_class_name("card");
+    tessera::ui::Node& card_node = stack.add_child(std::move(card_owner));
     add_label(card_node, 9003, "Opaque card");
     this->card = &card_node;
 
-    auto panel = std::make_unique<tessera::ui::Node>(9004);
-    panel->set_element_kind("View");
-    panel->set_class_name("panel");
-    tessera::ui::Node& panel_node = stack.add_child(std::move(panel));
+    auto panel_owner = std::make_unique<tessera::ui::Node>(9004);
+    panel_owner->set_element_kind("View");
+    panel_owner->set_class_name("panel");
+    tessera::ui::Node& panel_node = stack.add_child(std::move(panel_owner));
     add_label(panel_node, 9005, "Translucent panel");
     this->panel = &panel_node;
 }
