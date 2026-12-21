@@ -318,22 +318,30 @@ LayoutNode* sync_node(SyncScope& scope, const LayoutInput& input, const LayoutVi
             tree.detach(*existing);
         }
     }
-    std::vector<LayoutNode*> desired;
-    desired.reserve(input.children.size());
+    // The children go on the shared stack above the ancestors' entries; every recursive call pops
+    // back to where it started, so this node's children end up contiguous from `mark`.
+    std::vector<LayoutNode*> local;
+    std::vector<LayoutNode*>& desired =
+        scope.children_scratch != nullptr ? *scope.children_scratch : local;
+    const std::size_t mark = desired.size();
+    const auto pop = [&desired, mark] { desired.resize(mark); };
     for (const LayoutInput& child_input : input.children) {
         LayoutNode* const child =
             sync_node(scope, child_input, base, child_inherited, child_fill, /*is_root=*/false);
         if (scope.failed || child == nullptr) {
+            pop();
             return nullptr;
         }
         if (child->parent != nullptr && child->parent != node) {
             scope.failed = true;
+            pop();
             return nullptr;
         }
         desired.push_back(child);
     }
-    (void)tree.reconcile_children(*node,
-                                  std::span<LayoutNode* const>(desired.data(), desired.size()));
+    (void)tree.reconcile_children(
+        *node, std::span<LayoutNode* const>(desired.data() + mark, desired.size() - mark));
+    pop();
     return node;
 }
 

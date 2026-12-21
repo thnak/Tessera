@@ -27,6 +27,9 @@ struct SyncScope {
     // forwarded contents values and the viewport), so a pass that resolves many nodes sharing one
     // computed style resolves the first and copies the rest - the cold frame's dominant cost.
     std::unordered_map<std::uint64_t, ResolvedStyle>* style_memo = nullptr;
+    // Shared scratch for the child lists being reconciled: each level appends its children above
+    // the entries of its ancestors and pops them after the reconcile. Null: a local list per node.
+    std::vector<LayoutNode*>* children_scratch = nullptr;
 };
 
 // Syncs the input tree into the store, reusing nodes by id, applying changed styles/text and

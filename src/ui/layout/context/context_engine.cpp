@@ -215,7 +215,9 @@ void ContextEngine::sync_and_lay_out(LayoutResult& result, const LayoutInput& ro
     LayoutNode* root = nullptr;
     for (int attempt = 0; attempt < 2 && root == nullptr; ++attempt) {
         ++pass_;
-        SyncScope scope{*tree_, root_input, viewport, pass_, false, same_viewport, &style_memo_};
+        sync_children_scratch_.clear();
+        SyncScope scope{*tree_, root_input,    viewport,     pass_,
+                        false,  same_viewport, &style_memo_, &sync_children_scratch_};
         root = sync_input(scope);
         if (scope.failed) {
             root = nullptr;

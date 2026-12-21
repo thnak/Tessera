@@ -24,6 +24,7 @@ class TextMeasureCache;
 namespace tessera::ui::layout::ctx {
 
 class LayoutTree;
+struct LayoutNode;
 
 // The layout store's footprint, the replacement for the old engine's arena ledger (ADR-143 section
 // 5, item 6): live nodes now, the most that were ever live, and the bytes of one node record.
@@ -86,6 +87,9 @@ private:
     // boxes are matched by id instead of position, so an insert, a remove or a reorder lists
     // exactly the boxes whose values moved (ADR-089).
     std::vector<std::pair<std::uint64_t, std::uint32_t>> old_order_scratch_;
+    // The sync's child lists, as one stack the recursion pushes onto and pops (SyncScope): a
+    // structural pass reconciles a 4 000-child list without allocating its pointer array.
+    std::vector<LayoutNode*> sync_children_scratch_;
     // One `ResolvedStyle` per layout digest the store has seen (a digest always names the same
     // projection), so the sync's cold/restyle walk resolves once per distinct computed style
     // instead of once per node. Cleared when the store is rebuilt.

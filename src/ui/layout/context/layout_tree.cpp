@@ -8,6 +8,32 @@
 
 namespace tessera::ui::layout::ctx {
 
+namespace {
+
+// `items` and `line` are lists of borrowed child pointers that a container keeps after its pass,
+// and `calculate_baseline` walks a laid-out child's list later. A container's list can also hold
+// grandchildren (a `display: contents` child's children are flattened into it), so a structural
+// edit under `parent` can leave a pointer to a freed node in any ancestor's list. Each such edit
+// already marks every ancestor for layout, which rebuilds the lists, so emptying them is safe and
+// keeps a later walk off freed memory.
+void drop_item_lists(LayoutNode* parent) noexcept {
+    for (LayoutNode* node = parent; node != nullptr; node = node->parent) {
+        node->items.clear();
+        node->line.clear();
+    }
+}
+
+// Compaction moved a node without an edit: repoint the ancestors' lists instead of dropping them,
+// so a clean tree keeps its baselines.
+void repoint_item_lists(LayoutNode* parent, LayoutNode* from, LayoutNode* to) noexcept {
+    for (LayoutNode* node = parent; node != nullptr; node = node->parent) {
+        std::replace(node->items.begin(), node->items.end(), from, to);
+        std::replace(node->line.begin(), node->line.end(), from, to);
+    }
+}
+
+} // namespace
+
 LayoutNode* LayoutTree::create(std::uint64_t id) {
     if (nodes_.contains(id)) {
         return nullptr;
@@ -161,6 +187,7 @@ void LayoutTree::detach(LayoutNode& node) noexcept {
     }
     adjust_above(node, -static_cast<std::int64_t>(contribution(node)));
     node.parent = nullptr;
+    drop_item_lists(parent);
     invalidate_impl(*parent, false);
 }
 
@@ -182,6 +209,7 @@ void LayoutTree::destroy_subtree(LayoutNode& node) {
         if (it != parent->children.end()) {
             parent->children.erase(it);
         }
+        drop_item_lists(parent);
         invalidate_impl(*parent, false);
     }
     destroy_recursive(node);
@@ -192,6 +220,7 @@ bool LayoutTree::reconcile_children(LayoutNode& parent, std::span<LayoutNode* co
         std::equal(parent.children.begin(), parent.children.end(), desired.begin())) {
         return false;
     }
+    drop_item_lists(&parent);
     // Existing children that leave: destroy their subtrees and take their absolute counts back.
     for (std::size_t i = parent.children.size(); i > 0; --i) {
         LayoutNode* const child = parent.children[i - 1];
@@ -220,6 +249,7 @@ void LayoutTree::splice_children(LayoutNode& parent, std::size_t at, std::size_t
                                  std::span<LayoutNode* const> insert) {
     at = std::min(at, parent.children.size());
     remove_count = std::min(remove_count, parent.children.size() - at);
+    drop_item_lists(&parent);
     const auto first = parent.children.begin() + static_cast<std::ptrdiff_t>(at);
     const auto last = first + static_cast<std::ptrdiff_t>(remove_count);
     for (auto it = first; it != last; ++it) {
@@ -248,6 +278,7 @@ void LayoutTree::relocate(LayoutNode* from, LayoutNode* to) {
         if (it != parent->children.end()) {
             *it = to;
         }
+        repoint_item_lists(parent, from, to);
     }
     for (LayoutNode* const child : to->children) {
         child->parent = to;

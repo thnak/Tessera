@@ -387,7 +387,11 @@ void diff_boxes_by_id(const std::vector<LayoutBox>& old_boxes, const std::vector
                       std::vector<std::uint32_t>& changed,
                       std::vector<std::pair<std::uint64_t, std::uint32_t>>& order) {
     order.clear();
-    order.reserve(old_boxes.size());
+    // Headroom and geometric growth: an exact reserve reallocated the whole list whenever a
+    // structural pass saw a few more boxes than the last one (an insert frame, then its remove).
+    if (order.capacity() < old_boxes.size()) {
+        order.reserve(std::max(old_boxes.size() + old_boxes.size() / 4, order.capacity() * 2));
+    }
     for (std::size_t i = 0; i < old_boxes.size(); ++i) {
         order.emplace_back(old_boxes[i].id, static_cast<std::uint32_t>(i));
     }
