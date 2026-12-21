@@ -285,8 +285,7 @@ public:
     void set_static_selection_bridge(StaticSelectionBridge bridge) {
         static_selection_bridge_ = bridge;
         static_selection_ = {};
-        static_selection_pointer_ = 0;
-        handle_drag_pointer_ = 0;
+        end_static_selection_gesture();
     }
     [[nodiscard]] const StaticSelectionBridge& static_selection_bridge() const {
         return static_selection_bridge_;
@@ -364,6 +363,13 @@ private:
     // Re-reads the settled range against `root` through the bridge (detached, hidden,
     // unselectable and shrunk ranges drop to none and lose their decoration there).
     void static_selection_revalidate(Node& root);
+    // Forgets the gesture in flight (its pointer and any handle claim); the settled range stays.
+    void end_static_selection_gesture() noexcept {
+        static_selection_pointer_ = 0;
+        static_selection_live_ = false;
+        handle_drag_pointer_ = 0;
+        handle_drag_live_ = false;
+    }
 
     Node* root_ = nullptr;
     Node* hovered_ = nullptr;
@@ -397,13 +403,17 @@ private:
     LinkHandler link_handler_;
     // Static-text selection (issue #1326 slice 2): the borrowed bridge (app state, survives
     // `reset()`), the settled range as plain data, and the pointer whose press owns the gesture
-    // in flight (0 when none). The range outlives the gesture; the pointer does not.
+    // in flight. The range outlives the gesture; the pointer does not. `static_selection_live_`
+    // says whether a gesture is in flight: the pointer id alone cannot, because the platforms
+    // deliver the mouse as pointer 0.
     StaticSelectionBridge static_selection_bridge_{};
     StaticSelectionRange static_selection_{};
     std::uint32_t static_selection_pointer_ = 0;
-    // The pointer whose press claimed a selection handle (issue #1326 tail), 0 when none. Read by
-    // the input pump to suppress gesture-pan for the handle drag's duration.
+    bool static_selection_live_ = false;
+    // The pointer whose press claimed a selection handle (issue #1326 tail), valid while
+    // `handle_drag_live_`. Read by the input pump to suppress gesture-pan for the handle drag.
     std::uint32_t handle_drag_pointer_ = 0;
+    bool handle_drag_live_ = false;
     // Set while a label's forwarded click runs, so a label that names itself, or a control whose
     // click bubbles to its own label, cannot loop.
     bool in_default_action_ = false;

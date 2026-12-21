@@ -6949,6 +6949,8 @@ enum include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintWrap
 function include/tessera/ui/scene/paint_data.hpp tessera::ui::TESSERA_CACHE_LINE_GROUP
 function include/tessera/ui/scene/paint_data.hpp tessera::ui::TESSERA_CACHE_LINE_SLAB_GROUP
 constant include/tessera/ui/scene/paint_data.hpp tessera::ui::kMaxPaintSpans
+constant include/tessera/ui/scene/paint_data.hpp tessera::ui::kSelectionHandleReachBelow
+constant include/tessera/ui/scene/paint_data.hpp tessera::ui::kSelectionHandleReachSide
 
 header include/tessera/ui/scene/paint_gradient.hpp
 struct include/tessera/ui/scene/paint_gradient.hpp tessera::ui::LinearGradient

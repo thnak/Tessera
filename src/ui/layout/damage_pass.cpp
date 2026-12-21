@@ -40,6 +40,12 @@ rendering::rhi::Rect node_damage_rect(const Node& node) {
         bounds.height = std::max(old_bottom, baseline + bounds.height) - bounds.y;
     }
     const float caret = data && data->kind == PaintKind::Text && data->decoration() ? 2.0f : 0.0f;
+    // A static selection's grab dots hang below the line and past its ends, outside the box, so
+    // they are the node's damage too: without them a cleared selection left its dots on screen.
+    const bool handles = caret > 0.0f && (data->decoration()->show_start_handle ||
+                                          data->decoration()->show_end_handle);
+    const float side = handles ? kSelectionHandleReachSide : 0.0f;
+    const float below = handles ? kSelectionHandleReachBelow : 0.0f;
     if (outsets.left <= 0.0f && outsets.top <= 0.0f && outsets.right <= 0.0f &&
         outsets.bottom <= 0.0f && caret <= 0.0f) {
         return bounds;
@@ -49,10 +55,10 @@ rendering::rhi::Rect node_damage_rect(const Node& node) {
     const rendering::rhi::Mat3 world = node.world_transform();
     const float scale =
         std::max({std::hypot(world.m[0], world.m[3]), std::hypot(world.m[1], world.m[4]), 0.0f});
-    bounds.x -= outsets.left * scale;
+    bounds.x -= (outsets.left + side) * scale;
     bounds.y -= outsets.top * scale;
-    bounds.width += (outsets.left + outsets.right + caret) * scale;
-    bounds.height += (outsets.top + outsets.bottom) * scale;
+    bounds.width += (outsets.left + outsets.right + caret + 2.0f * side) * scale;
+    bounds.height += (outsets.top + outsets.bottom + below) * scale;
     return bounds;
 }
 

@@ -20,6 +20,12 @@ namespace tessera::ui {
 // itself is carried in BridgeState + the router-visible range.
 void sync_controller_to_extent(BridgeState& state, Node& root);
 
+// The bridge's single-node publish rule, shared by press, drag and revalidate: a readable range in
+// `node` sets selection_begin/end (the caret hidden at the range end) and, when `handles`, the two
+// touch grab dots; anything else removes the decoration, which also routes a spanned node back to
+// its span painter. Returns true when the payload changed.
+bool publish_selection_decoration(Node& node, const text::SelectionRange& range, bool handles);
+
 // The cross-node drag (issue #1326 slice 3c): hit resolution, the snapshot endpoint
 // comparison, the fan-out gate and the extent install. Falls back to `drag_single_node`
 // for same-entry endpoints and no-snapshot gestures, so slice-2 behaviour is preserved.

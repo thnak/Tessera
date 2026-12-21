@@ -38,10 +38,12 @@ struct BridgeState {
     // to the app: the range stays selected, nothing is written.
     hal::Clipboard* clipboard = nullptr;
     text::SelectionController controller;
-    // The pointer whose press owns the gesture in flight, 0 when none. The router guarantees it
+    // The pointer whose press owns the gesture in flight, valid while `gesture_live` (the mouse is
+    // pointer 0 on every platform, so the id alone cannot say "none"). The router guarantees it
     // asks for Drag only from that pointer; the bridge re-checks so a stale sequence cannot
     // extend a gesture it did not start.
     std::uint32_t gesture_pointer = 0;
+    bool gesture_live = false;
     // The last pointer point of the gesture (issue #1326 tail): drag-select autoscroll steps the
     // scroll ancestor while the pointer is held still at an edge, so the bridge must remember
     // where the pointer is without a new event. Updated by Press and Drag; meaningless when
@@ -49,6 +51,10 @@ struct BridgeState {
     float drag_x = 0.0f;
     float drag_y = 0.0f;
     bool drag_active = false;
+    // True when the gesture that made the settled selection was a touch: only then do its
+    // endpoints paint grab dots. A mouse or pen selection, Ctrl+A and an accessibility request
+    // show none, as native desktop selection does.
+    bool touch_handles = false;
     // Which touch selection handle the in-flight pointer grabbed (issue #1326 tail), if any:
     // Start/End move that endpoint alone while the other stays at the press anchor. None is an
     // ordinary text drag (or no gesture).

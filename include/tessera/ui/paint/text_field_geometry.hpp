@@ -5,6 +5,7 @@
 #include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/style/text/font_feature_values.hpp"
 #include "tessera/ui/text/hit_test.hpp"
@@ -22,6 +23,10 @@ namespace tessera::ui::paint {
 inline constexpr float kSelectionHandleRadius = 6.0f;
 inline constexpr float kSelectionHandleGap = 2.0f;
 inline constexpr float kSelectionHandleTouchRadius = 22.0f;
+static_assert(kSelectionHandleRadius == ui::kSelectionHandleReachSide &&
+                  kSelectionHandleGap + 2.0f * kSelectionHandleRadius ==
+                      ui::kSelectionHandleReachBelow,
+              "damage's handle reach (paint_data.hpp) must cover the dot paint draws");
 
 // The grab dot's center for an endpoint whose caret box `caret` paint resolved (the box is in the
 // same coordinates the painted lines use). Both endpoints hang below their line, so start and end

@@ -48,7 +48,7 @@ float edge_speed(float coordinate, float start, float end) {
 
 bool step_static_selection_autoscroll(StaticSelectionBridge& bridge, Node& root, double dt) {
     auto* state = static_cast<BridgeState*>(bridge.user);
-    if (state == nullptr || !state->drag_active || state->gesture_pointer == 0 || !(dt > 0.0)) {
+    if (state == nullptr || !state->drag_active || !state->gesture_live || !(dt > 0.0)) {
         return false;
     }
     if (!state->extent_installed && !state->controller.dragging()) {
@@ -94,7 +94,7 @@ bool step_static_selection_autoscroll(StaticSelectionBridge& bridge, Node& root,
     } else {
         (void)drag_extent(*state, root, state->gesture_pointer, state->drag_x, state->drag_y);
     }
-    return state->drag_active && state->gesture_pointer != 0;
+    return state->drag_active && state->gesture_live;
 }
 
 } // namespace tessera::ui

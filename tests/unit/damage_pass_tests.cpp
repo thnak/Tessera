@@ -256,6 +256,19 @@ int main() {
         !expect(rect_is(edited, 10, 10, 42, 20), "an edited field adds the caret's reach")) {
         return 12;
     }
+    // Touch selection handles hang below the line and past its ends: a selection showing them
+    // damages that reach too, so clearing it repaints the dots instead of leaving them behind.
+    tessera::ui::TextDecoration with_handles;
+    with_handles.selection_begin = 0;
+    with_handles.selection_end = 5;
+    with_handles.show_start_handle = true;
+    with_handles.show_end_handle = true;
+    text.decoration_mut() = with_handles;
+    field.set_paint_data(text);
+    const Rect handled = tessera::ui::layout::node_damage_rect(field);
+    if (!expect(rect_is(handled, 4, 10, 54, 34), "shown handles add the dots' reach")) {
+        return 13;
+    }
 
     tessera::testing::out() << "damage_pass: ok\n";
     return 0;

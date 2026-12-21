@@ -116,6 +116,9 @@ struct Fixture {
     TextInputRuntime runtime{edit};
     StaticSelectionBridge bridge{};
     InputRouter router;
+    // The pointer the fixture presses with. The platforms deliver the mouse as pointer 0 (Win32,
+    // web), so the gesture tests also run with it: 0 must not read as "no gesture".
+    std::uint32_t pointer_id = 1;
 
     explicit Fixture(bool with_field = false) {
         root.set_bounds({0, 0, 400, 200});
@@ -206,7 +209,7 @@ struct Fixture {
         event.type = InputEventType::PointerDown;
         event.x = x;
         event.y = y;
-        event.pointer_id = 1;
+        event.pointer_id = pointer_id;
         event.button = PointerButton::Left;
         event.is_primary = true;
         event.timestamp_s = t;
@@ -217,7 +220,7 @@ struct Fixture {
         event.type = InputEventType::PointerMove;
         event.x = x;
         event.y = y;
-        event.pointer_id = 1;
+        event.pointer_id = pointer_id;
         event.button = PointerButton::Left;
         event.is_primary = true;
         event.timestamp_s = t;
@@ -228,7 +231,7 @@ struct Fixture {
         event.type = InputEventType::PointerUp;
         event.x = x;
         event.y = y;
-        event.pointer_id = 1;
+        event.pointer_id = pointer_id;
         event.button = PointerButton::Left;
         event.is_primary = true;
         event.timestamp_s = t;
@@ -259,8 +262,9 @@ struct Fixture {
 
 // Single click + drag selects the dragged range; the decoration is published; a later press
 // elsewhere clears it and selects there instead.
-bool test_drag_selects_and_publishes() {
+bool test_drag_selects_and_publishes(std::uint32_t pointer_id) {
     Fixture fixture;
+    fixture.pointer_id = pointer_id;
     const float x0 = fixture.x_for_offset(*fixture.label, 0, 12.0f);
     const float x5 = fixture.x_for_offset(*fixture.label, 5, 12.0f);
     fixture.press(x0, 12.0f, 10.0);
@@ -289,8 +293,9 @@ bool test_drag_selects_and_publishes() {
 
 // Double-click selects the word on the second PointerDown (before release); triple-click the
 // paragraph. Both go through the real router, proving the streak peek wiring.
-bool test_double_and_triple_click() {
+bool test_double_and_triple_click(std::uint32_t pointer_id) {
     Fixture fixture;
+    fixture.pointer_id = pointer_id;
     const float x_brave = fixture.x_for_offset(*fixture.label, 7, 12.0f); // inside "brave"
     fixture.press(x_brave, 12.0f, 30.0);
     fixture.release(x_brave, 12.0f, 30.05);
@@ -318,6 +323,20 @@ bool test_double_and_triple_click() {
                 "the third PointerDown selects the paragraph") &&
          ok;
     fixture.release(x_brave, 12.0f, 30.45);
+
+    // Double-click a word, then click empty space: the selection and both of its handles go.
+    fixture.press(x_brave, 12.0f, 40.0);
+    fixture.release(x_brave, 12.0f, 40.05);
+    fixture.press(x_brave, 12.0f, 40.2);
+    fixture.release(x_brave, 12.0f, 40.25);
+    ok = expect(fixture.decoration_of(*fixture.label) == "6:11@11", "the double-click settles") &&
+         ok;
+    fixture.press(380.0f, 190.0f, 41.0);
+    fixture.release(380.0f, 190.0f, 41.05);
+    ok = expect(!fixture.router.static_selection().readable() &&
+                    !fixture.label->paint_data()->decoration().has_value(),
+                "a click on empty space clears the selection and its handles") &&
+         ok;
     return ok;
 }
 
@@ -449,8 +468,10 @@ bool test_spanned_gated() {
 
 int main() {
     bool ok = true;
-    ok = test_drag_selects_and_publishes() && ok;
-    ok = test_double_and_triple_click() && ok;
+    for (const std::uint32_t pointer_id : {1U, 0U}) {
+        ok = test_drag_selects_and_publishes(pointer_id) && ok;
+        ok = test_double_and_triple_click(pointer_id) && ok;
+    }
     ok = test_copy_chord() && ok;
     ok = test_editable_priority() && ok;
     ok = test_user_select_none() && ok;

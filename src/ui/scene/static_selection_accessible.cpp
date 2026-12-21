@@ -86,8 +86,9 @@ void set_decoration(Node& node, std::size_t begin, std::size_t end, bool readabl
     decoration.caret_visible = false;
     decoration.selection_begin = begin;
     decoration.selection_end = end;
-    decoration.show_start_handle = true;
-    decoration.show_end_handle = true;
+    // An accessibility request is not a touch gesture: no grab dots (BridgeState::touch_handles).
+    decoration.show_start_handle = false;
+    decoration.show_end_handle = false;
     data->decoration_mut() = decoration;
     node.set_paint_data(std::move(*data));
 }
@@ -185,6 +186,7 @@ StaticSelectionRange set_selection_hook(void* user, Node& root, NodeId id, std::
     state.extent_installed = false;
     state.have_press_entry = false;
     state.gesture_pointer = 0;
+    state.gesture_live = false;
     state.selection_serial = 0;
     state.controller.clear();
 

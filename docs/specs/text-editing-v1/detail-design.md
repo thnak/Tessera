@@ -70,7 +70,9 @@ Gap-closure decisions:
 - **G-02**: `ui/editing` owns selection handles (44 dp); long-press selects a word; handle drag
   claims the gesture arena before scroll; platform magnifier if available, framework loupe
   fallback. Static text implemented (#1326 tail): `ui/scene`'s selection bridge publishes the two
-  grab dots as a paint-only decoration (12 dp visual, 44 dp touch target), a touch press on one
+  grab dots as a paint-only decoration (12 dp visual, 44 dp touch target) for a selection a touch
+  gesture made (a mouse or pen selection, Ctrl+A and an accessibility request show none, and only a
+  shown dot can be grabbed; their reach is part of the node's damage), a touch press on one
   drags only that endpoint, the input pump declines gesture-pan while it is held, a long-press
   selects the word via the double-click streak, and a drag held at a scroll ancestor's edge
   autoscrolls it at a penetration-proportional rate (see

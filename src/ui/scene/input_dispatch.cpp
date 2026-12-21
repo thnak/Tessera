@@ -192,7 +192,7 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
         // Focus/Blur are owned by FocusManager and are not synthesized here.
         InputEvent release = input;
         release.pointer_id = static_selection_pointer_;
-        static_selection_release(root, release);
+        static_selection_release(root, release); // a no-op unless a gesture is in flight
         clear_captures();
         clicks_.clear();
         clear_hover(true, input);
@@ -484,8 +484,7 @@ void InputRouter::reset() {
     if (root_ != nullptr) {
         static_selection_revalidate(*root_);
     }
-    static_selection_pointer_ = 0;
-    handle_drag_pointer_ = 0;
+    end_static_selection_gesture();
     clear_captures();
     clicks_.clear();
     // Reset drops state without synthesizing boundary events; there is no input being dispatched.

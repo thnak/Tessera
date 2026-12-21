@@ -181,6 +181,7 @@ StaticSelectionRange begin_handle_drag(BridgeState& state, Node& root, std::uint
     }
     state.handle_drag = handle;
     state.gesture_pointer = pointer_id;
+    state.gesture_live = true;
     state.drag_active = true;
     state.drag_x = 0.0f;
     state.drag_y = 0.0f;

@@ -36,12 +36,7 @@ const std::string* text_of_local(const Node& node) {
 
 } // namespace
 
-namespace {
-
-// Mirrors the bridge's one publish rule (static_selection.cpp's `publish`, select-all TU's
-// `publish_selection`): a readable range sets selection_begin/end with the caret hidden at
-// the range end; anything else removes the decoration. Returns true when the payload changed.
-bool publish_here(Node& node, const SelectionRange& range) {
+bool publish_selection_decoration(Node& node, const SelectionRange& range, bool handles) {
     std::optional<PaintData> data = node.paint_data();
     if (!data.has_value() || data->kind != PaintKind::Text) {
         return false;
@@ -61,8 +56,8 @@ bool publish_here(Node& node, const SelectionRange& range) {
     decoration.caret_visible = false;
     decoration.selection_begin = range.start.offset;
     decoration.selection_end = range.end.offset;
-    decoration.show_start_handle = true;
-    decoration.show_end_handle = true;
+    decoration.show_start_handle = handles;
+    decoration.show_end_handle = handles;
     const bool unchanged = data->decoration().has_value() && *data->decoration() == decoration;
     if (unchanged) {
         return false;
@@ -71,6 +66,8 @@ bool publish_here(Node& node, const SelectionRange& range) {
     node.set_paint_data(std::move(*data));
     return true;
 }
+
+namespace {
 
 StaticSelectionRange plain_here(const SelectionRange& range) {
     if (range.start.node == 0 || range.start.node != range.end.node) {
@@ -201,12 +198,14 @@ StaticSelectionRange drag_single_node(BridgeState& state, Node& root, Node& hit,
     if (node == nullptr) {
         state.controller.release();
         state.gesture_pointer = 0;
+        state.gesture_live = false;
         return plain_here(state.controller.range());
     }
     if (!candidate_here(*node)) {
         state.controller.clear();
         state.gesture_pointer = 0;
-        (void)publish_here(*node, SelectionRange{});
+        state.gesture_live = false;
+        (void)publish_selection_decoration(*node, SelectionRange{}, false);
         if (state.decorated_id == node->id()) {
             state.decorated_id = 0;
         }
@@ -215,7 +214,7 @@ StaticSelectionRange drag_single_node(BridgeState& state, Node& root, Node& hit,
     SelectionTarget target = target_for_here(state, *node, x, y);
     const bool changed = state.controller.drag(target);
     if (changed) {
-        (void)publish_here(*node, state.controller.range());
+        (void)publish_selection_decoration(*node, state.controller.range(), state.touch_handles);
         ++state.selection_epoch;
     }
     return plain_here(state.controller.range());
@@ -227,7 +226,7 @@ StaticSelectionRange drag_single_node(BridgeState& state, Node& root, Node& hit,
 // anchor, and the fan-out republishes only on endpoint change.
 StaticSelectionRange drag_extent(BridgeState& state, Node& root, std::uint32_t pointer_id, float x,
                                  float y) {
-    if (state.gesture_pointer == 0 || pointer_id != state.gesture_pointer) {
+    if (!state.gesture_live || pointer_id != state.gesture_pointer) {
         return state.extent_installed ? extent_range_of(state)
                                       : plain_here(state.controller.range());
     }

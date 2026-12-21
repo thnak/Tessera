@@ -142,15 +142,25 @@ bool handles_paint_with_selection_only() {
     if (!expect(empty.rounded == 0, "no handles without a selection")) {
         return false;
     }
-    fixture.event(InputEventType::PointerDown, 50.0f, 30.0f);
-    fixture.event(InputEventType::PointerMove, 150.0f, 30.0f);
-    fixture.event(InputEventType::PointerUp, 150.0f, 30.0f);
+    // A mouse selection shows no grab dots: they are a touch affordance.
+    fixture.event(InputEventType::PointerDown, 50.0f, 30.0f, 0);
+    fixture.event(InputEventType::PointerMove, 150.0f, 30.0f, 0);
+    fixture.event(InputEventType::PointerUp, 150.0f, 30.0f, 0);
+    CountingSink mouse;
+    (void)tessera::ui::paint::paint_scene(fixture.root, fixture.styles, mouse);
+    if (!expect(fixture.router.static_selection().readable() && mouse.rounded == 0,
+                "a mouse drag selects text and paints no handles")) {
+        return false;
+    }
+    fixture.event(InputEventType::PointerDown, 50.0f, 30.0f, 1, PointerKind::Touch, 5.0);
+    fixture.event(InputEventType::PointerMove, 150.0f, 30.0f, 1, PointerKind::Touch, 5.1);
+    fixture.event(InputEventType::PointerUp, 150.0f, 30.0f, 1, PointerKind::Touch, 5.2);
     if (!expect(fixture.router.static_selection().readable(), "the drag selected text")) {
         return false;
     }
     CountingSink selected;
     (void)tessera::ui::paint::paint_scene(fixture.root, fixture.styles, selected);
-    if (!expect(selected.rounded == 2, "a readable selection paints two handles")) {
+    if (!expect(selected.rounded == 2, "a readable touch selection paints two handles")) {
         return false;
     }
     // A press away from the label replaces the selection with nothing, so the dots go too.
@@ -164,9 +174,9 @@ bool handles_paint_with_selection_only() {
 // A touch press inside the 44 dp target of the end handle moves only the end; the start stays.
 bool handle_drag_moves_one_endpoint() {
     Fixture fixture;
-    fixture.event(InputEventType::PointerDown, 50.0f, 30.0f);
-    fixture.event(InputEventType::PointerMove, 150.0f, 30.0f);
-    fixture.event(InputEventType::PointerUp, 150.0f, 30.0f);
+    fixture.event(InputEventType::PointerDown, 50.0f, 30.0f, 1, PointerKind::Touch);
+    fixture.event(InputEventType::PointerMove, 150.0f, 30.0f, 1, PointerKind::Touch);
+    fixture.event(InputEventType::PointerUp, 150.0f, 30.0f, 1, PointerKind::Touch);
     const auto before = fixture.router.static_selection();
     if (!expect(before.readable(), "the drag selected text")) {
         return false;

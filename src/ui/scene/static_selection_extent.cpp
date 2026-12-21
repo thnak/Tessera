@@ -227,8 +227,9 @@ bool publish_extent(BridgeState& state, Node& root) {
             seg_end = std::min(state.extent_end, size);
         }
         const bool readable = !spans && seg_end > seg_begin;
-        (void)set_decoration(*node, seg_begin, seg_end, readable, index == state.extent_first,
-                             index == state.extent_last);
+        (void)set_decoration(*node, seg_begin, seg_end, readable,
+                             state.touch_handles && index == state.extent_first,
+                             state.touch_handles && index == state.extent_last);
     }
     if (drop_extent) {
         clear_all_decorations(state, root);

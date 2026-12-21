@@ -202,6 +202,13 @@ struct PaintVectorStyle {
 enum class PaintWrap : std::uint8_t { NoWrap, Wrap };
 enum class PaintTextAlign : std::uint8_t { Start, Center, End };
 
+// How far a text run's touch selection handles paint outside its box (paint::selection_handle_box,
+// which static-asserts these): the dot radius to either side of an endpoint, and the gap plus the
+// dot diameter below its line. Damage adds this reach while a handle shows, so a cleared selection
+// repaints the pixels its dots covered.
+inline constexpr float kSelectionHandleReachSide = 6.0f;
+inline constexpr float kSelectionHandleReachBelow = 14.0f;
+
 // Caret/selection decoration for a paint text run. Paint consumes only byte offsets: it resolves
 // them to line boxes through the same metrics source/layout the wrap uses, so the paint pass needs
 // no edit-buffer knowledge. `selection_begin/end` are a half-open UTF-8 byte range (end may be less

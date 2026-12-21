@@ -66,6 +66,7 @@ StaticSelectionRange select_all_hook(void* user, Node& root, NodeId anchor_id) {
     clear_all_decorations(state, root);
     state.extent_installed = false;
     state.have_press_entry = false;
+    state.touch_handles = false; // a keyboard chord shows no grab dots
 
     Node* anchor = anchor_id != 0 ? find_node_in(root, anchor_id) : nullptr;
     Node& scope_root = anchor != nullptr ? scope_root_for(root, *anchor) : root;

@@ -160,43 +160,6 @@ StaticSelectionRange plain(const SelectionRange& range) {
     return StaticSelectionRange{range.start.node, range.start.offset, range.end.offset};
 }
 
-// Publishes `range` onto `node`'s decoration, clearing whatever this bridge published before.
-// A readable range sets selection_begin/end (the caret sits at the range end, hidden: static
-// text shows no blink caret); anything else removes the decoration entirely, which is also what
-// routes a spanned node back to `paint_spanned_text`. Returns true when the payload changed.
-bool publish(Node& node, const SelectionRange& range) {
-    std::optional<PaintData> data = node.paint_data();
-    if (!data.has_value() || data->kind != PaintKind::Text) {
-        return false;
-    }
-    const bool readable =
-        range.is_readable() && range.start.node == node.id() && data->spans().empty();
-    if (!readable) {
-        if (!data->decoration().has_value()) {
-            return false;
-        }
-        data->decoration_mut() = std::nullopt;
-        node.set_paint_data(std::move(*data));
-        return true;
-    }
-    TextDecoration decoration;
-    decoration.caret_byte_offset = range.end.offset;
-    decoration.caret_visible = false;
-    decoration.selection_begin = range.start.offset;
-    decoration.selection_end = range.end.offset;
-    // A settled static selection shows both touch handles (issue #1326 tail); the drag publishes
-    // through this same function, so the dots follow every endpoint change.
-    decoration.show_start_handle = true;
-    decoration.show_end_handle = true;
-    const bool unchanged = data->decoration().has_value() && *data->decoration() == decoration;
-    if (unchanged) {
-        return false;
-    }
-    data->decoration_mut() = std::move(decoration);
-    node.set_paint_data(std::move(*data));
-    return true;
-}
-
 // The settled range, re-read against the live scene: the node must still exist under `root`,
 // still be rendered and selectable, still carry the same text (by candidate shape), and the
 // range must still fit it. Anything else drops the selection and clears its decoration. An
@@ -232,6 +195,7 @@ StaticSelectionRange revalidate_state(BridgeState& state, Node& root) {
         state.extent_installed = false;
         state.selection_serial = 0;
         state.gesture_pointer = 0;
+        state.gesture_live = false;
         state.drag_active = false;
         state.handle_drag = BridgeState::Handle::None;
         state.autoscroll_id = 0;
@@ -252,7 +216,7 @@ StaticSelectionRange revalidate_state(BridgeState& state, Node& root) {
     }
     // The decoration follows the (possibly re-laid-out) text: republish so a resize or restyle
     // that moved the glyphs does not strand the fill at the old offsets.
-    (void)publish(*node, range);
+    (void)publish_selection_decoration(*node, range, state.touch_handles);
     state.decorated_id = node->id();
     return plain(range);
 }
@@ -271,7 +235,7 @@ StaticSelectionRange apply_hook(void* user, Node& root, StaticSelectionAction ac
         // A touch press on a grab dot drags one endpoint of the settled selection instead of
         // starting a new one (issue #1326 tail, G-02). The settled range, its decoration and the
         // extent snapshot all stay: only the pressed endpoint moves, with the other as anchor.
-        if (pointer_kind == PointerKind::Touch &&
+        if (pointer_kind == PointerKind::Touch && state->touch_handles &&
             (state->extent_installed || state->controller.range().is_readable())) {
             BridgeState::Handle handle = BridgeState::Handle::None;
             if (hit_selection_handle(*state, root, x, y, handle)) {
@@ -290,9 +254,11 @@ StaticSelectionRange apply_hook(void* user, Node& root, StaticSelectionAction ac
         // a fresh press always re-enters the single-node flow).
         state->extent_installed = false;
         clear_all_decorations(*state, root);
+        state->touch_handles = pointer_kind == PointerKind::Touch;
         state->have_press_entry = false;
         state->selection_serial = 0;
         state->gesture_pointer = pointer_id;
+        state->gesture_live = true;
         state->handle_drag = BridgeState::Handle::None;
         state->drag_x = x;
         state->drag_y = y;
@@ -317,7 +283,7 @@ StaticSelectionRange apply_hook(void* user, Node& root, StaticSelectionAction ac
             return {};
         }
         (void)state->controller.press(target, clicks);
-        (void)publish(*node, state->controller.range());
+        (void)publish_selection_decoration(*node, state->controller.range(), state->touch_handles);
         if (state->controller.range().start.node != 0) {
             state->decorated_id = node->id();
             // Pin the construction serial the range was captured against (issue #1326 tail
@@ -380,8 +346,9 @@ StaticSelectionRange apply_hook(void* user, Node& root, StaticSelectionAction ac
         return drag_extent(*state, root, pointer_id, x, y);
     }
     case StaticSelectionAction::Release: {
-        if (pointer_id == state->gesture_pointer) {
+        if (state->gesture_live && pointer_id == state->gesture_pointer) {
             state->gesture_pointer = 0;
+            state->gesture_live = false;
         }
         state->drag_active = false;
         state->handle_drag = BridgeState::Handle::None;
@@ -444,7 +411,8 @@ StaticSelectionRange revalidate_hook(void* user, Node& root) {
 
 bool handle_hit_hook(void* user, Node& root, float x, float y) {
     auto* state = static_cast<BridgeState*>(user);
-    if (state == nullptr ||
+    // Only painted dots can be grabbed: a mouse selection shows none.
+    if (state == nullptr || !state->touch_handles ||
         (!state->extent_installed && !state->controller.range().is_readable())) {
         return false;
     }
