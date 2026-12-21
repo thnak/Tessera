@@ -21,6 +21,10 @@ add_library(tessera_value STATIC
     svg_stroke.cpp
     blend_mode.cpp
     layer_geometry.cpp
+    # The standalone SVG path-data parser (issue #1322): its header already lives in
+    # `foundation/value`, it uses only the standard library, and paint consumes it directly, so it
+    # belongs on this side of the style/paint layering boundary.
+    path_data_parse.cpp
     value_codec.cpp)
 
 target_include_directories(tessera_value PUBLIC ${PROJECT_SOURCE_DIR}/include)

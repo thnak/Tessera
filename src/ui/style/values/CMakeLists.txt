@@ -24,7 +24,6 @@ add_library(tessera_style_values STATIC
     gradient_radial.cpp
     gradient_conic.cpp
     outline_values.cpp
-    path_data_parse.cpp
     svg_paint_values.cpp)
 
 target_include_directories(tessera_style_values
