@@ -7,6 +7,9 @@
 
 #include "appfw_navigation_test_support.hpp"
 #include "tessera/appfw/router_service.hpp"
+#include "tessera/appfw/view_transition_host.hpp"
+
+#include <functional>
 
 namespace nav_test {
 namespace {
@@ -164,10 +167,84 @@ void a_cold_deep_link_is_the_location_the_service_reports() {
     expect(router.pathname().get() == "/orders/7", "the service starts from the restored entry");
 }
 
+// A host that records what the router asks of it and runs nothing, so the test owns the timing.
+class RecordingHost final : public tessera::appfw::ViewTransitionHost {
+public:
+    void start(std::function<void()> update,
+               const tessera::ui::animation::ViewTransitionSpec& spec) override {
+        (void)update;
+        last = spec;
+        ++starts;
+    }
+    tessera::ui::animation::ViewTransitionSpec last;
+    int starts = 0;
+};
+
+void set_transition_runs_every_route_change_as_a_view_transition() {
+    using tessera::ui::animation::ViewTransitionEffect;
+    Harness harness;
+    NavRouterService router(harness.controller, harness.scheduler);
+    RecordingHost host;
+    router.attach_view_transitions(&host);
+    router.push("/orders");
+    flush(harness);
+    expect(host.starts == 0, "no transition before the Navigator sets a policy");
+    router.set_transition("slide", 250, "linear", true);
+    expect(router.transition_active(), "set_transition arms the policy");
+    router.push("/settings");
+    flush(harness);
+    expect(host.starts == 1, "a push to another screen starts one transition");
+    expect(host.last.effect == ViewTransitionEffect::Slide && host.last.duration_ms > 249.0F &&
+               host.last.duration_ms < 251.0F,
+           "with the Navigator's effect and duration");
+    expect(host.last.shared_elements, "shared elements follow the Navigator");
+    router.back();
+    flush(harness);
+    expect(host.starts == 2, "a pop starts one too");
+    router.replace("/settings");
+    flush(harness);
+    expect(host.starts == 3, "and a replace");
+    router.push("/settings");
+    flush(harness);
+    expect(host.starts == 3, "a push to the screen already shown starts none");
+}
+
+void the_navigator_can_turn_shared_elements_and_the_policy_off() {
+    Harness harness;
+    NavRouterService router(harness.controller, harness.scheduler);
+    RecordingHost host;
+    router.attach_view_transitions(&host);
+    router.push("/settings");
+    flush(harness);
+    router.set_transition("crossfade", 200, "", false);
+    router.push("/orders");
+    flush(harness);
+    expect(host.starts == 1 && !host.last.shared_elements,
+           "sharedElements={false} reaches the transition spec");
+    router.set_transition("none", 0, "", true);
+    expect(!router.transition_active(), "effect none disarms the policy");
+    router.push("/settings");
+    flush(harness);
+    expect(host.starts == 1, "and a later route change starts nothing");
+}
+
+void without_a_host_the_route_still_changes() {
+    Harness harness;
+    NavRouterService router(harness.controller, harness.scheduler);
+    router.set_transition("circle-reveal", 320, "", true);
+    router.push("/orders");
+    expect(harness.controller.active() != nullptr &&
+               harness.controller.active()->route_id == "orders",
+           "a router with no transition host navigates without animating");
+}
+
 } // namespace
 } // namespace nav_test
 
 int main() {
+    nav_test::set_transition_runs_every_route_change_as_a_view_transition();
+    nav_test::the_navigator_can_turn_shared_elements_and_the_policy_off();
+    nav_test::without_a_host_the_route_still_changes();
     nav_test::location_observables_follow_the_published_route();
     nav_test::the_pattern_observable_names_the_active_route();
     nav_test::a_location_observer_hears_one_change_per_frame();

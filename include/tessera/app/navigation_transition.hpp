@@ -5,9 +5,9 @@
 // Navigator -> view-transition bridge (element-transitions-v1 section 4.2, issue #1811).
 // `NavController::set_transition_hook` calls a raw function pointer at commit(); this adapter
 // starts a host transition for every push/pop/replace and records the start in a host-observable
-// way (the host controller's state/counter plus this bridge's counters). The repository has no
-// `<Navigator>` TSX component or `startViewTransition` compiler entry yet; the exact follow-up is
-// documented in docs/roadmap/v1-m2-compiler-and-animation.md.
+// way (the host controller's state/counter plus this bridge's counters). The TSX surface is
+// `<Navigator>` (ADR-152), which `NavRouterService` implements on the window's
+// `ViewTransitionHost`; this bridge serves an app that drives the controller from C++.
 
 #include "tessera/appfw/navigation_stack.hpp"
 #include "tessera/ui/animation/view_transition_spec.hpp"

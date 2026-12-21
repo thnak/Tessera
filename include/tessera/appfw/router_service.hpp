@@ -21,6 +21,7 @@
 #include "tessera/appfw/navigation_stack.hpp"
 #include "tessera/appfw/observable.hpp"
 #include "tessera/appfw/service_id.hpp"
+#include "tessera/appfw/view_transition_host.hpp"
 
 #include <expected>
 #include <map>
@@ -53,6 +54,18 @@ public:
     // render's condition, so each blocker owns a flag it sets and clears itself). The controller
     // blocks while `block(true)` is set or any keyed hold is.
     virtual void set_block(std::string_view key, bool when) = 0;
+    // `<Navigator>` (ADR-152): the policy of the route transitions of this window. `effect` is
+    // `none`, `crossfade`, `circle-reveal`, `wipe` or `slide`; `easing` is a CSS easing string,
+    // empty for the default. Every push, pop and replace that changes the screen then runs as a
+    // view transition of that effect (`shared_elements` pairs named elements across the two
+    // screens). A service without a transition host (a fake, a headless harness) ignores it.
+    virtual void set_transition(std::string_view effect, int duration_ms, std::string_view easing,
+                                bool shared_elements) {
+        (void)effect;
+        (void)duration_ms;
+        (void)easing;
+        (void)shared_elements;
+    }
     virtual void proceed() = 0;
     virtual void reset_block() = 0;
     // `useSearchParams()` (ADR-105): set one key of the active location's query in place (empty
@@ -118,6 +131,16 @@ public:
     void set_block(std::string_view key, bool when) override;
     void proceed() override;
     void reset_block() override;
+    // The host the transitions run on, normally the window's (ADR-151). Without one
+    // `set_transition` records nothing and no route change animates.
+    void attach_view_transitions(ViewTransitionHost* host) noexcept {
+        transitions_ = host;
+    }
+    void set_transition(std::string_view effect, int duration_ms, std::string_view easing,
+                        bool shared_elements) override;
+    [[nodiscard]] bool transition_active() const noexcept {
+        return transition_active_;
+    }
     void set_query(std::string_view key, std::string_view value) override;
     void set_query2(std::string_view key1, std::string_view value1, std::string_view key2,
                     std::string_view value2) override;
@@ -160,10 +183,15 @@ private:
     }
 
     static void on_route(void* context, const RouteSnapshot& snapshot);
+    static void on_transition(void* context, const NavEntry* from, const NavEntry& to,
+                              NavTransitionKind kind, bool shared_elements);
     void publish(const NavEntry& entry);
     void note(const std::expected<void, NavigationError>& result) noexcept;
 
     NavController* controller_;
+    ViewTransitionHost* transitions_ = nullptr;
+    ui::animation::ViewTransitionSpec transition_spec_;
+    bool transition_active_ = false;
     bool manual_block_ = false;
     std::set<std::string, std::less<>> block_keys_;
     NavigationErrorCode last_error_ = NavigationErrorCode::None;

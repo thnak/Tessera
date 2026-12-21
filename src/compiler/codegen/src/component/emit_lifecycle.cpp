@@ -204,6 +204,10 @@ bool emit_dep_hash(CppWriter& writer, const ir::Component& component, const ir::
                 "& component) {");
     ++writer.indent;
     writer.line("std::uint64_t hash = tessera::ui::kEffectHashSeed;");
+    if (effect.deps.empty()) {
+        // A mount-only effect (`[]`) reads nothing: keep -Wunused-parameter quiet.
+        writer.line("(void)component;");
+    }
     for (const std::string& dep : effect.deps) {
         if (dep.rfind("res::", 0) == 0) {
             std::string expression;

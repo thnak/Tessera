@@ -223,8 +223,9 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       (`app_window_view_transition`, shared-element midpoint case). The old window-level controller and its
       previous-frame capture are gone. `startViewTransition(update, options)` is a handler statement
       ([ADR-151](../../decisions/ADR-151-start-view-transition-in-handlers.md), lowering, codegen and
-      `codegen_view_transition_tsx_runtime`). Open: the `<Navigator>` TSX component and the `vt.finished` /
-      `vt.skip()` handle. [`samples/view-transition`](../../samples/view-transition/README.md) is the
+      `codegen_view_transition_tsx_runtime`). `<Navigator>` is a TSX element
+      ([ADR-152](../../decisions/ADR-152-navigator-route-transitions.md); `samples/navigator`,
+      `navigator_demo --auto`). Open: the `vt.finished` / `vt.skip()` handle and a per-route effect. [`samples/view-transition`](../../samples/view-transition/README.md) is the
       runnable check (`view_transition_demo --auto`, a ctest on the lavapipe lane); it also pinned a pre-warm
       bug: the circle-clip pipeline was never installed for a window driven by `pump_once` or idle after
       its first frame, so the first transition was always a cross-fade (fixed: `collect_ready`).

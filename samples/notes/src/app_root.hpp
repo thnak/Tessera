@@ -69,6 +69,10 @@ class CommittingRouter final : public tessera::appfw::RouterService {
     [[nodiscard]] tessera::appfw::Observable<std::string>& param(std::string_view key) override {
         return inner_->param(key);
     }
+    void set_transition(std::string_view effect, int duration_ms, std::string_view easing,
+                        bool shared_elements) override {
+        inner_->set_transition(effect, duration_ms, easing, shared_elements);
+    }
     void block(bool when) override { inner_->block(when); }
     void set_block(std::string_view key, bool when) override { inner_->set_block(key, when); }
     void proceed() override {

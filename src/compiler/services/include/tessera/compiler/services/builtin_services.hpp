@@ -28,6 +28,13 @@ namespace tessera::compiler::services {
         // The keyed hold a blocker lowers to (two blockers do not release each other).
         router.methods.push_back({"set_block", {{"key", "string"}, {"when", "bool"}}, "void"});
         router.methods.push_back({"proceed", {}, "void"});
+        // `<Navigator>` (ADR-152): the window's route-transition policy.
+        router.methods.push_back({"set_transition",
+                                  {{"effect", "string"},
+                                   {"duration_ms", "int"},
+                                   {"easing", "string"},
+                                   {"shared_elements", "bool"}},
+                                  "void"});
         router.methods.push_back({"reset_block", {}, "void"});
         // `useSearchParams()` (ADR-105): one key of the query, in place.
         router.methods.push_back({"set_query", {{"key", "string"}, {"value", "string"}}, "void"});

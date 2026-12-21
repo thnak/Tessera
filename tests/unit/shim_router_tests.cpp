@@ -89,6 +89,56 @@ void test_navigate_in_an_effect() {
           "an effect body with navigate lowers, and navigate is dropped from its dependency list");
 }
 
+// ADR-152: `<Navigator>` is a mount effect calling `RouterService::set_transition`.
+const ir::Action* navigator_call(const Lowered& lowered) {
+    if (lowered.nav == nullptr || lowered.nav->effects.empty()) {
+        return nullptr;
+    }
+    const std::string& id = lowered.nav->effects[0].handler;
+    for (const ir::Handler& handler : lowered.nav->handlers) {
+        if (handler.id == id && !handler.actions.empty()) {
+            return &handler.actions[0];
+        }
+    }
+    return nullptr;
+}
+
+void test_navigator_lowers_to_set_transition() {
+    Lowered lowered(app(kImport, std::string(kBody),
+                        "<Navigator effect=\"slide\" duration=\"normal\" easing=\"linear\" "
+                        "sharedElements={false}><View /></Navigator>"));
+    check(lowered.nav != nullptr, "a Navigator lowers");
+    const ir::Action* call = navigator_call(lowered);
+    check(call != nullptr && call->kind == ir::ActionKind::CallService &&
+              call->method == "set_transition" && call->args.size() == 4,
+          "it is one set_transition call with the four policy arguments");
+    check(lowered.nav != nullptr && lowered.nav->effects.size() == 1 &&
+              lowered.nav->effects[0].deps.empty(),
+          "run once, at mount");
+    check(lowered.nav != nullptr && lowered.nav->services.size() == 1 &&
+              lowered.nav->services[0].registry_id == "tessera.router",
+          "the requirement is the built-in router service");
+    Lowered defaults(app(kImport, std::string(kBody), "<Navigator><View /></Navigator>"));
+    check(navigator_call(defaults) != nullptr, "every option has a default");
+}
+
+void test_rejected_navigator_forms() {
+    const auto navigator = [](std::string_view attributes) {
+        return app(kImport, kBody,
+                   "<Navigator " + std::string(attributes) + "><View /></Navigator>");
+    };
+    expect_code("an unknown effect", navigator("effect=\"spin\""), "TESSERA_SHIM_FORM");
+    expect_code("a computed effect", navigator("effect={id}"), "TESSERA_SHIM_FORM");
+    expect_code("a negative duration", navigator("duration={-5}"), "TESSERA_SHIM_FORM");
+    expect_code("an unknown duration token", navigator("duration=\"snail\""), "TESSERA_SHIM_FORM");
+    expect_code("a computed sharedElements", navigator("sharedElements={id === \"a\"}"),
+                "TESSERA_SHIM_FORM");
+    expect_code("an unknown prop", navigator("mode=\"x\""), "TESSERA_SHIM_FORM");
+    expect_code("two navigators in one component",
+                app(kImport, kBody, "<View><Navigator /><Navigator /></View>"),
+                "TESSERA_SHIM_FORM");
+}
+
 struct Recorded {
     std::string method;
     std::string arg;
@@ -405,6 +455,8 @@ int main() {
     test_use_location_with_navigate();
     test_rejected_location_forms();
     test_rejected_router_forms();
+    test_navigator_lowers_to_set_transition();
+    test_rejected_navigator_forms();
     test_link_and_navlink_lower_to_an_anchor();
     test_rejected_link_forms();
     test_navlink_active_state_reads_the_pathname();

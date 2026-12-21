@@ -215,7 +215,8 @@ target_compile_features(tessera_appfw_navigation PUBLIC cxx_std_23)
 
 target_link_libraries(tessera_appfw_navigation
     PUBLIC tessera_appfw_core tessera_appfw_storage
-    PRIVATE tessera_harness)
+    # ADR-152: `NavRouterService::set_transition` parses the Navigator's easing string.
+    PRIVATE tessera_harness tessera_easing)
 
 # ADR-050 layer 1 module: `tessera_appfw_net` (issue #197, docs/specs/networking-v1.md, ADR-052). A
 # separate static library for the same reason as storage, i18n and navigation: an app that does not

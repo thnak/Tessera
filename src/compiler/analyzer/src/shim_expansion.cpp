@@ -15,6 +15,7 @@
 #include "shim_i18n.hpp"
 #include "shim_location.hpp"
 #include "shim_navigate.hpp"
+#include "shim_navigator.hpp"
 #include "shim_navlink.hpp"
 #include "shim_outlet_context.hpp"
 #include "shim_outlet_hook.hpp"
@@ -71,6 +72,7 @@ private:
         shim::rewrite_forms(module_, sink_, forms_);
         shim::rewrite_search_params(module_, sink_, search_params_local_);
         shim::rewrite_navigate_elements(module_, sink_, navigate_element_local_);
+        shim::rewrite_navigator(module_, sink_);
         std::set<std::string> outlet_types;
         shim::rewrite_outlets(module_, sink_, outlet_local_, outlet_types);
         shim::rewrite_outlet_hook(module_, sink_, outlet_hook_local_);

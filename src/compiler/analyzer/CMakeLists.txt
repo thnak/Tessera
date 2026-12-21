@@ -58,6 +58,7 @@ add_library(tessera_jsx_frontend STATIC
     src/shim_forms_zod.cpp
     src/shim_location.cpp
     src/shim_navigate.cpp
+    src/shim_navigator.cpp
     src/shim_search_params.cpp
     src/shim_navlink.cpp
     src/shim_outlet_context.cpp

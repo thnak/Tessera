@@ -124,6 +124,53 @@ NavRouterService::NavRouterService(NavController& controller, ui::UpdateSchedule
       scheduler_(&scheduler),
       route_subscription_(controller.route().subscribe(&NavRouterService::on_route, this)) {}
 
+void NavRouterService::set_transition(std::string_view effect, int duration_ms,
+                                      std::string_view easing, bool shared_elements) {
+    namespace anim = ui::animation;
+    if (effect == "none") {
+        transition_active_ = false;
+        controller_->set_transition_hook(nullptr, nullptr);
+        return;
+    }
+    anim::ViewTransitionSpec spec;
+    if (effect == "circle-reveal") {
+        spec.effect = anim::ViewTransitionEffect::CircleReveal;
+    } else if (effect == "wipe") {
+        spec.effect = anim::ViewTransitionEffect::Wipe;
+    } else if (effect == "slide") {
+        spec.effect = anim::ViewTransitionEffect::Slide;
+    } else {
+        spec.effect = anim::ViewTransitionEffect::Crossfade;
+    }
+    spec.duration_ms = duration_ms < 0 ? 0.0F : static_cast<float>(duration_ms);
+    if (!easing.empty()) {
+        const anim::EasingParseResult parsed = anim::parse_easing(easing);
+        if (parsed.ok) {
+            spec.easing = parsed.easing;
+        }
+    }
+    // The controller ANDs its own and the route's opt-outs into the hook's flag; the Navigator's
+    // opt-out joins them here.
+    spec.shared_elements = shared_elements;
+    transition_spec_ = spec;
+    transition_active_ = true;
+    controller_->set_transition_hook(&NavRouterService::on_transition, this);
+}
+
+void NavRouterService::on_transition(void* context, const NavEntry* /*from*/,
+                                     const NavEntry& /*to*/, NavTransitionKind /*kind*/,
+                                     bool shared_elements) {
+    auto* self = static_cast<NavRouterService*>(context);
+    if (self->transitions_ == nullptr) {
+        return;
+    }
+    ui::animation::ViewTransitionSpec spec = self->transition_spec_;
+    spec.shared_elements = spec.shared_elements && shared_elements;
+    // The route observables already scheduled the component updates; the host runs them between the
+    // old capture and the new one (NavViewTransitionBridge does the same for a C++ app).
+    self->transitions_->start([] {}, spec);
+}
+
 void NavRouterService::on_route(void* context, const RouteSnapshot& snapshot) {
     auto* self = static_cast<NavRouterService*>(context);
     self->publish(snapshot.entry);

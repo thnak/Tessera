@@ -100,7 +100,10 @@ RouteMatch match(std::string_view path);
   and the route field `sharedElements` (both default `true`) turn shared elements off.
 - As built (#1811): `NavControllerConfig::shared_elements`, `RouteDef::shared_elements` and
   `NavController::set_transition_hook` carry the push/pop/replace trigger; `NavViewTransitionBridge`
-  starts a host view transition from the hook. The `<Navigator>` TSX surface is not present yet.
+  starts a host view transition from the hook. The TSX surface is `<Navigator effect duration easing sharedElements>`
+  ([ADR-152](../../decisions/ADR-152-navigator-route-transitions.md), [`router-shim-v1.md`](router-shim-v1.md)):
+  it lowers to `RouterService::set_transition`, and `NavRouterService` installs the hook and starts the
+  window's `ViewTransitionHost`. `samples/navigator` is the runnable check.
 
 ## 8. State and restoration
 
