@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
-// Developer-owned half of the view-transition sample (ADR-040): the TSX has only inline handlers, so
-// the class exists to be the `Self` of the generated base `ThemeSwitch.g.hpp`.
+// Developer-owned half of the view-transition sample (ADR-040): the TSX has only inline handlers,
+// so the class exists to be the `Self` of the generated base `ThemeSwitch.g.hpp`.
 #pragma once
 
 #include "ThemeSwitch.g.hpp"

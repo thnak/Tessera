@@ -29,7 +29,9 @@ export function InstrumentPage() {
         <View className="ip-heading">
           <Text className="m-micro">Reference</Text>
           <Text className="ip-title m-display">Controls</Text>
-          <Text className="ip-subtitle">Every control and state on the active theme. Hover, active and focus are forced.</Text>
+          <Text className="ip-subtitle">
+            Every control and state on the active theme. Hover, active and focus are forced.
+          </Text>
         </View>
       </View>
 
@@ -53,190 +55,290 @@ export function InstrumentPage() {
             <View className="matrix-row">
               <Text className="matrix-name mono">primary</Text>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={false} className="tbtn tbtn-primary tbtn-md tbtn-idle">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={false}
+                  className="tbtn tbtn-primary tbtn-md tbtn-idle"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={false} className="tbtn tbtn-primary tbtn-md is-hover">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={false}
+                  className="tbtn tbtn-primary tbtn-md is-hover"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={false} className="tbtn tbtn-primary tbtn-md is-active">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={false}
+                  className="tbtn tbtn-primary tbtn-md is-active"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={false} className="tbtn tbtn-primary tbtn-md is-focus">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={false}
+                  className="tbtn tbtn-primary tbtn-md is-focus"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={true} className="tbtn tbtn-primary tbtn-md tbtn-disabled">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={true}
+                  className="tbtn tbtn-primary tbtn-md tbtn-disabled"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
             </View>
             <View className="matrix-row">
               <Text className="matrix-name mono">secondary</Text>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={false} className="tbtn tbtn-secondary tbtn-md tbtn-idle">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={false}
+                  className="tbtn tbtn-secondary tbtn-md tbtn-idle"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={false} className="tbtn tbtn-secondary tbtn-md is-hover">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={false}
+                  className="tbtn tbtn-secondary tbtn-md is-hover"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={false} className="tbtn tbtn-secondary tbtn-md is-active">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={false}
+                  className="tbtn tbtn-secondary tbtn-md is-active"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={false} className="tbtn tbtn-secondary tbtn-md is-focus">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={false}
+                  className="tbtn tbtn-secondary tbtn-md is-focus"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={true} className="tbtn tbtn-secondary tbtn-md tbtn-disabled">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={true}
+                  className="tbtn tbtn-secondary tbtn-md tbtn-disabled"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
             </View>
             <View className="matrix-row">
               <Text className="matrix-name mono">ghost</Text>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={false} className="tbtn tbtn-ghost tbtn-md tbtn-idle">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={false}
+                  className="tbtn tbtn-ghost tbtn-md tbtn-idle"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={false} className="tbtn tbtn-ghost tbtn-md is-hover">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={false}
+                  className="tbtn tbtn-ghost tbtn-md is-hover"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={false} className="tbtn tbtn-ghost tbtn-md is-active">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={false}
+                  className="tbtn tbtn-ghost tbtn-md is-active"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={false} className="tbtn tbtn-ghost tbtn-md is-focus">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={false}
+                  className="tbtn tbtn-ghost tbtn-md is-focus"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={true} className="tbtn tbtn-ghost tbtn-md tbtn-disabled">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={true}
+                  className="tbtn tbtn-ghost tbtn-md tbtn-disabled"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
             </View>
             <View className="matrix-row">
               <Text className="matrix-name mono">danger</Text>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={false} className="tbtn tbtn-danger tbtn-md tbtn-idle">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={false}
+                  className="tbtn tbtn-danger tbtn-md tbtn-idle"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={false} className="tbtn tbtn-danger tbtn-md is-hover">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={false}
+                  className="tbtn tbtn-danger tbtn-md is-hover"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={false} className="tbtn tbtn-danger tbtn-md is-active">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={false}
+                  className="tbtn tbtn-danger tbtn-md is-active"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={false} className="tbtn tbtn-danger tbtn-md is-focus">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={false}
+                  className="tbtn tbtn-danger tbtn-md is-focus"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={true} className="tbtn tbtn-danger tbtn-md tbtn-disabled">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={true}
+                  className="tbtn tbtn-danger tbtn-md tbtn-disabled"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
             </View>
             <View className="matrix-row">
               <Text className="matrix-name mono">dark</Text>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={false} className="tbtn tbtn-dark tbtn-md tbtn-idle">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={false}
+                  className="tbtn tbtn-dark tbtn-md tbtn-idle"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={false} className="tbtn tbtn-dark tbtn-md is-hover">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={false}
+                  className="tbtn tbtn-dark tbtn-md is-hover"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={false} className="tbtn tbtn-dark tbtn-md is-active">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={false}
+                  className="tbtn tbtn-dark tbtn-md is-active"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={false} className="tbtn tbtn-dark tbtn-md is-focus">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={false}
+                  className="tbtn tbtn-dark tbtn-md is-focus"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
               <View className="matrix-cell">
-                <View role="button" tabIndex={0} aria-label="Apply" aria-disabled={true} className="tbtn tbtn-dark tbtn-md tbtn-disabled">
-                  <View className="tbtn-content">
-                    <Text>Apply</Text>
-                  </View>
+                <View
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Apply"
+                  aria-disabled={true}
+                  className="tbtn tbtn-dark tbtn-md tbtn-disabled"
+                >
+                  <View className="tbtn-content"><Text>Apply</Text></View>
                 </View>
               </View>
             </View>
@@ -279,7 +381,9 @@ export function InstrumentPage() {
             <View className="tpanel-rule m-engrave"></View>
           </View>
           <View className="tpanel-body">
-            <Text className="type-display m-display">Display 26/32 Plex Sans 600 (synthesized)</Text>
+            <Text className="type-display m-display">
+              Display 26/32 Plex Sans 600 (synthesized)
+            </Text>
             <Text className="type-title">Title 18/24 IBM Plex Sans</Text>
             <Text>Body 14/20 IBM Plex Sans, the quick brown fox</Text>
             <Text className="m-micro">Micro label 11/16 mono uppercase</Text>

@@ -16,6 +16,7 @@
 #include <exception>
 #include <memory>
 
+#if defined(TESSERA_TEST_HAS_VULKAN)
 namespace {
 
 using namespace tessera::rendering;
@@ -27,12 +28,15 @@ bool expect(bool condition, const char* message) {
     return condition;
 }
 
+#if !defined(_WIN32)
 bool empty_caps(const rhi::ExternalTextureCaps& caps) {
     return !caps.d3d11_texture && !caps.d3d12_resource && !caps.bgra8 && !caps.rgba8 &&
            !caps.nv12 && !caps.nv12_sampling && !caps.fence_sync;
 }
+#endif
 
 } // namespace
+#endif
 
 int main() {
 #if defined(TESSERA_TEST_HAS_VULKAN)

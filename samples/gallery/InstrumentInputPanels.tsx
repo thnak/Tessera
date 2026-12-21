@@ -33,9 +33,7 @@ export function InstrumentInputPanels() {
         </View>
         <View className="tpanel-body">
           <TextField label="Default" defaultValue="" placeholder="Placeholder" />
-          <View className="ip-focus">
-            <TextField label="Focused" defaultValue="Bench 3" />
-          </View>
+          <View className="ip-focus"><TextField label="Focused" defaultValue="Bench 3" /></View>
           <View className="ip-mono">
             <TextField label="Invalid" defaultValue="10.0.4" error="Use host:port." />
           </View>
@@ -84,12 +82,8 @@ export function InstrumentInputPanels() {
           <View className="ip-field">
             <Text className="ttf-label">Radio group</Text>
             <RadioGroup label="Radio group">
-              <Radio label="One" selected={true} onSelect={() => {}}>
-                <Text>One</Text>
-              </Radio>
-              <Radio label="Two" selected={false} onSelect={() => {}}>
-                <Text>Two</Text>
-              </Radio>
+              <Radio label="One" selected={true} onSelect={() => {}}><Text>One</Text></Radio>
+              <Radio label="Two" selected={false} onSelect={() => {}}><Text>Two</Text></Radio>
               <Radio label="Off" selected={false} disabled={true} onSelect={() => {}}>
                 <Text>Off</Text>
               </Radio>
@@ -100,7 +94,12 @@ export function InstrumentInputPanels() {
               <Text className="ttf-label">Slider</Text>
               <Text className="ip-slider-value m-well m-glow mono">{`${level}%`}</Text>
             </View>
-            <Range label="Slider" value={level} controlled={true} onChange={(v: int) => setLevel(v)} />
+            <Range
+              label="Slider"
+              value={level}
+              controlled={true}
+              onChange={(v: int) => setLevel(v)}
+            />
           </View>
           <View className="ip-slider">
             <View className="ip-slider-head">

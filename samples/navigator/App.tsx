@@ -26,9 +26,8 @@ export function App() {
         <Routes>
           <Route
             path="/"
-            element={
-              <View className="screen gallery">
-                <Text className="heading">Photos</Text>
+            element={<View className="screen gallery">
+              <Text className="heading">Photos</Text>
               <View className="card" onClick={() => navigate("/a")}>
                 <View className="thumb thumb-a" viewTransitionName="photo-a" />
                 <View className="meta">
@@ -50,59 +49,61 @@ export function App() {
                   <Text className="sub">blue and slate</Text>
                 </View>
               </View>
-              </View>
-            }
+            </View>}
           />
           <Route
             path="/a"
-            element={
-              <View className="screen detail">
-                <View className="banner thumb-a" viewTransitionName="photo-a" />
-                <Text className="headline" viewTransitionName="title-a">Aurora</Text>
-                <Text className="body">Shared elements: the banner is the thumbnail from the list, the headline is its title.</Text>
-                <View className="actions">
-                  <Button className="back" onClick={() => navigate(-1)}>Back</Button>
-                  <View className="next" onClick={() => navigate("/b", { replace: true })}>
-                    <View className="chip thumb-b" viewTransitionName="photo-b" />
-                    <Text className="nexttext">Next: Sunset</Text>
-                  </View>
+            element={<View className="screen detail">
+              <View className="banner thumb-a" viewTransitionName="photo-a" />
+              <Text className="headline" viewTransitionName="title-a">Aurora</Text>
+              <Text className="body">
+                Shared elements: the banner is the thumbnail from the list, the headline is its
+                title.
+              </Text>
+              <View className="actions">
+                <Button className="back" onClick={() => navigate(-1)}>Back</Button>
+                <View className="next" onClick={() => navigate("/b", { replace: true })}>
+                  <View className="chip thumb-b" viewTransitionName="photo-b" />
+                  <Text className="nexttext">Next: Sunset</Text>
                 </View>
               </View>
-            }
+            </View>}
           />
           <Route
             path="/b"
-            element={
-              <View className="screen detail">
-                <View className="banner thumb-b" viewTransitionName="photo-b" />
-                <Text className="headline" viewTransitionName="title-b">Sunset</Text>
-                <Text className="body">Shared elements: the banner is the thumbnail from the list, the headline is its title.</Text>
-                <View className="actions">
-                  <Button className="back" onClick={() => navigate(-1)}>Back</Button>
-                  <View className="next" onClick={() => navigate("/c", { replace: true })}>
-                    <View className="chip thumb-c" viewTransitionName="photo-c" />
-                    <Text className="nexttext">Next: Harbor</Text>
-                  </View>
+            element={<View className="screen detail">
+              <View className="banner thumb-b" viewTransitionName="photo-b" />
+              <Text className="headline" viewTransitionName="title-b">Sunset</Text>
+              <Text className="body">
+                Shared elements: the banner is the thumbnail from the list, the headline is its
+                title.
+              </Text>
+              <View className="actions">
+                <Button className="back" onClick={() => navigate(-1)}>Back</Button>
+                <View className="next" onClick={() => navigate("/c", { replace: true })}>
+                  <View className="chip thumb-c" viewTransitionName="photo-c" />
+                  <Text className="nexttext">Next: Harbor</Text>
                 </View>
               </View>
-            }
+            </View>}
           />
           <Route
             path="/c"
-            element={
-              <View className="screen detail">
-                <View className="banner thumb-c" viewTransitionName="photo-c" />
-                <Text className="headline" viewTransitionName="title-c">Harbor</Text>
-                <Text className="body">Shared elements: the banner is the thumbnail from the list, the headline is its title.</Text>
-                <View className="actions">
-                  <Button className="back" onClick={() => navigate(-1)}>Back</Button>
-                  <View className="next" onClick={() => navigate("/a", { replace: true })}>
-                    <View className="chip thumb-a" viewTransitionName="photo-a" />
-                    <Text className="nexttext">Next: Aurora</Text>
-                  </View>
+            element={<View className="screen detail">
+              <View className="banner thumb-c" viewTransitionName="photo-c" />
+              <Text className="headline" viewTransitionName="title-c">Harbor</Text>
+              <Text className="body">
+                Shared elements: the banner is the thumbnail from the list, the headline is its
+                title.
+              </Text>
+              <View className="actions">
+                <Button className="back" onClick={() => navigate(-1)}>Back</Button>
+                <View className="next" onClick={() => navigate("/a", { replace: true })}>
+                  <View className="chip thumb-a" viewTransitionName="photo-a" />
+                  <Text className="nexttext">Next: Aurora</Text>
                 </View>
               </View>
-            }
+            </View>}
           />
         </Routes>
       </Navigator>

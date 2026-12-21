@@ -40,8 +40,7 @@
 .m-well {
   position: relative;
   overflow: hidden;
-  background:
-    repeating-linear-gradient(0deg, var(--mat-scanline) 0px 1px, transparent 1px 3px),
+  background: repeating-linear-gradient(0deg, var(--mat-scanline) 0px 1px, transparent 1px 3px),
     linear-gradient(180deg, var(--mat-well-a), var(--mat-well-b));
   box-shadow: var(--mat-well-shadow);
   border: var(--mat-edge-width) solid var(--mat-edge);
@@ -73,8 +72,7 @@
 
 /* INVERSE: the dark band between light regions. */
 .m-inverse {
-  background:
-    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.06), transparent 60%),
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.06), transparent 60%),
     linear-gradient(90deg, var(--mat-inverse-a), var(--mat-inverse-b) 50%, var(--mat-inverse-a));
   box-shadow: var(--mat-inverse-shadow);
   color: var(--mat-on-inverse);
@@ -82,8 +80,7 @@
 
 /* Diagonal hatch over a dark surface (app bar). */
 .m-hatch {
-  background:
-    repeating-linear-gradient(115deg, var(--mat-hatch) 0px 1px, transparent 1px 7px),
+  background: repeating-linear-gradient(115deg, var(--mat-hatch) 0px 1px, transparent 1px 7px),
     linear-gradient(100deg, var(--mat-inverse-a), var(--mat-inverse-b) 60%, var(--mat-inverse-a));
 }
 
@@ -146,8 +143,7 @@
 
 /* 45 degree chamfered corners (top-right and bottom-left), as on the reference's badge. */
 .m-chamfer {
-  clip-path: polygon(0px 0px, calc(100% - var(--mat-chamfer)) 0px, 100% var(--mat-chamfer),
-      100% 100%, var(--mat-chamfer) 100%, 0px calc(100% - var(--mat-chamfer)));
+  clip-path: polygon(0px 0px, calc(100% - var(--mat-chamfer)) 0px, 100% var(--mat-chamfer), 100% 100%, var(--mat-chamfer) 100%, 0px calc(100% - var(--mat-chamfer)));
 }
 
 /* Corner screw: a domed head. Decoration only; hidden in high contrast. The slotted head needs a
@@ -189,8 +185,7 @@
    and the paint pass tiles per layer; the gradient is the layer beneath it. */
 .m-grille {
   opacity: var(--mat-decor-opacity);
-  background:
-    radial-gradient(circle, var(--mat-grille-dot) 1.1px, transparent 1.6px) 5px 5px / 7px 7px,
+  background: radial-gradient(circle, var(--mat-grille-dot) 1.1px, transparent 1.6px) 5px 5px / 7px 7px,
     linear-gradient(90deg, var(--mat-grille-a), var(--mat-grille-b));
   box-shadow: inset -2px 0px 4px rgba(20, 25, 40, 0.14), inset 0px 1px 0px var(--mat-lip);
   pointer-events: none;

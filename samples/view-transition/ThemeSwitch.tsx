@@ -16,7 +16,9 @@ export function ThemeSwitch() {
       <Button
         className="toggle"
         onClick={() => {
-          startViewTransition(() => { setDark(!dark); }, {
+          startViewTransition(() => {
+            setDark(!dark);
+          }, {
             effect: "circle-reveal",
             origin: "pointer",
             duration: "slow",
