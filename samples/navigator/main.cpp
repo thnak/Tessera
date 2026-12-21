@@ -21,6 +21,7 @@
 #include "tessera/ui/scene/update_scheduler.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <cstdlib>
@@ -252,6 +253,9 @@ double changed_share(const CapturedFrame& left, const CapturedFrame& right) {
 }
 
 void click_at(WindowHost& host, float x, float y) {
+    const float scale = host.stats().device_scale > 0.0F ? host.stats().device_scale : 1.0F;
+    x *= scale;
+    y *= scale;
     (void)host.post_input(pointer(InputEventType::PointerDown, x, y));
     (void)host.post_input(pointer(InputEventType::PointerUp, x, y));
 }
@@ -307,7 +311,7 @@ int run_stress(const std::string& out_dir) {
 int run_live(const std::string& out_dir) {
     tessera::ui::UpdateScheduler scheduler;
     Scene scene(scheduler);
-    auto opts = options(nullptr, false);
+    auto opts = options(nullptr, true);
     opts.runtime.frame_target = tessera::FrameTargetMode::Always;
     WindowHost host(scene.root, sheet(), opts, &scheduler);
     if (!host.available()) {
@@ -315,11 +319,19 @@ int run_live(const std::string& out_dir) {
         return 0;
     }
     connect(host, scene.routing);
+    double longest_ms = 0.0;
+    int slow_ticks = 0;
     const auto run_for = [&](std::chrono::milliseconds span, auto&& on_tick) {
         const auto end = std::chrono::steady_clock::now() + span;
         while (std::chrono::steady_clock::now() < end) {
             on_tick();
+            const auto start = std::chrono::steady_clock::now();
             (void)host.pump_once();
+            const double ms =
+                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start)
+                    .count();
+            longest_ms = std::max(longest_ms, ms);
+            slow_ticks += ms > 50.0 ? 1 : 0;
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
     };
@@ -338,14 +350,27 @@ int run_live(const std::string& out_dir) {
         ++tapped;
     }
     const std::uint32_t before = host.stats().presented;
-    run_for(std::chrono::milliseconds(3000), [] {});
+    std::uint32_t last_seen = before;
+    for (int second = 0; second < 8; ++second) {
+        run_for(std::chrono::milliseconds(1000), [] {});
+        const std::uint32_t now_presented = host.stats().presented;
+        const tessera::appfw::NavEntry* now_active = scene.routing.controller.active();
+        std::cout << "navigator: settle second " << second << " presented "
+                  << (now_presented - last_seen) << " route="
+                  << (now_active != nullptr ? now_active->route_id : "none") << "\n";
+        last_seen = now_presented;
+        if (const auto frame = host.capture_frame_target()) {
+            (void)write_png(out_dir + "/settle" + std::to_string(second) + ".png", *frame);
+        }
+    }
     const std::uint32_t after = host.stats().presented;
     if (const auto frame = host.capture_frame_target()) {
         (void)write_png(out_dir + "/live_final.png", *frame);
     }
     const tessera::appfw::NavEntry* active = scene.routing.controller.active();
     std::cout << "navigator: live route=" << (active != nullptr ? active->route_id : "none")
-              << " presented during settle=" << (after - before) << "\n";
+              << " presented during settle=" << (after - before) << " longest pump=" << longest_ms
+              << "ms slow(>50ms)=" << slow_ticks << "\n";
     return 0;
 }
 
