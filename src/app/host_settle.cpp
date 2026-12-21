@@ -222,7 +222,8 @@ void AppHost::Impl::layout_frame(HostFrame& frame, bool geometry_work) {
     for (int round = 0; round < kVirtualSyncRounds && window_changed(); ++round) {
         restyle_and_layout_once();
         // A row that woke above the viewport came out a different height than its placeholder: the
-        // scroller moves with it so the rows in view stay put (ADR-087 Amendment 2).
+        // scroller moves with it so the rows in view stay put (ADR-087 Amendment 2). A scroller
+        // with `overflow-anchor: auto` was already held by the layout apply (#1861) and is skipped.
         if (dormancy.enabled()) {
             (void)dormancy.anchor_woken();
         }

@@ -514,9 +514,9 @@ grid. The old snapshot kept the host's 200x60 cell and gave the children zero bo
 flattens the host (section 8.2, ADR-136), so the host is zero and the children are the 200x60
 cells. Only that case was re-recorded; every other case is byte-equal and D2 stays excluded.
 
-The `born_parked` failure is independent: `overflow-anchor` (#1861) and `Dormancy::anchor_woken`
-both compensate one wake, and `origin/main` shows the same numbers, so the swap neither causes nor
-masks it.
+The `born_parked` failure was independent of the swap: `overflow-anchor` (#1861) and
+`Dormancy::anchor_woken` both compensated one wake. `anchor_woken` now skips a scroller whose
+`overflow-anchor` is `auto`, which the layout apply has already anchored.
 
 ## 13. Counters
 

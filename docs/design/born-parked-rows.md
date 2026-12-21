@@ -61,6 +61,9 @@ differences per scroller (a row counts when it ended at or above the scroll offs
 rows above it gained, plus its placeholder) and moves the scroll offset by the sum, state only, no Scroll event. A row
 that wakes inside or below the viewport changes nothing here (it only shifts what is after it, which is how
 virtualization-v1 section 6 reads). A row that straddles the viewport top is not anchored; its difference shows.
+This is the path of a scroller with `overflow-anchor: none`. With the default `auto`, the layout apply already keeps
+the first row in view where it was, wakes above it included (#1861), so `anchor_woken` skips that scroller rather
+than count each wake twice.
 `born_parked_tests` scrolls 2 400 px up through rows that measure 10 px more than their placeholder and checks the row in view
 moves exactly as far as the scroll.
 

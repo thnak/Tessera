@@ -116,14 +116,23 @@ std::size_t Dormancy::anchor_woken() {
     for (std::size_t first = 0; first < rows.size();) {
         Node& scroller = *rows[first].scroller;
         const float offset = scroller.scroll_y();
+        std::size_t last = first;
+        while (last < rows.size() && rows[last].scroller == &scroller) {
+            ++last;
+        }
+        // With `overflow-anchor: auto` (#1861) the layout apply already kept the first row in view
+        // where it was, rows woken above it included; shifting again would count each wake twice.
+        if (scroller.overflow_anchor() != OverflowAnchor::None) {
+            first = last;
+            continue;
+        }
         // Going down the scroller: `before` is what the rows above this one gained, so `top -
         // before` is where the row started when the wake began. A row that ended at or above the
         // offset then moves everything in view by its difference.
         float before = 0.0f;
         float shift = 0.0f;
-        std::size_t last = first;
-        for (; last < rows.size() && rows[last].scroller == &scroller; ++last) {
-            const Anchored& row = rows[last];
+        for (std::size_t at = first; at < last; ++at) {
+            const Anchored& row = rows[at];
             const float delta = row.height - row.placeholder;
             if (row.top - before + row.placeholder <= offset + 0.5f) {
                 shift += delta;

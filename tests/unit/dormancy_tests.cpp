@@ -380,12 +380,22 @@ bool unmeasured_node_takes_the_placeholder_chain() {
            ok;
 }
 
+void lay_out_rows_two_to_five_taller(Page& page) {
+    float y = 0.0f;
+    for (std::size_t i = 0; i < page.rows.size(); ++i) {
+        const float height = i >= 2 && i <= 5 ? 60.0f : 50.0f;
+        page.rows[i]->set_bounds({0.0f, y, 100.0f, height});
+        y += height;
+    }
+}
+
 // Rows that wake above the scrollport and come out taller than their placeholders move the offset
 // by what they gained, so the row that was at the top of the view stays there; rows that wake in
-// view change nothing.
+// view change nothing. This is the `overflow-anchor: none` path; see the next test for `auto`.
 bool a_wake_above_the_viewport_moves_the_offset() {
     Page page(10);
     page.root.set_scrollable_y(true);
+    page.root.set_overflow_anchor(OverflowAnchor::None);
     page.root.set_content_size(100.0f, 700.0f);
     Dormancy dormancy;
     const auto sheet = sheet_with_property();
@@ -400,13 +410,7 @@ bool a_wake_above_the_viewport_moves_the_offset() {
     (void)page.root.set_scroll_offset(0.0f, 200.0f);
     const Dormancy::Result woke = dormancy.update(page.root, styles, viewport);
     ok = expect(woke.woken == 4, "four rows woke") && ok;
-    // Their layout: each measures 60 px, ten more than its placeholder.
-    float y = 0.0f;
-    for (std::size_t i = 0; i < page.rows.size(); ++i) {
-        const float height = i >= 2 && i <= 5 ? 60.0f : 50.0f;
-        page.rows[i]->set_bounds({0.0f, y, 100.0f, height});
-        y += height;
-    }
+    lay_out_rows_two_to_five_taller(page);
     const std::size_t moved = dormancy.anchor_woken();
     ok = expect(moved == 1, "the scroller moved") &&
          expect(std::fabs(page.root.scroll_y() - 220.0f) < 0.01f,
@@ -417,6 +421,24 @@ bool a_wake_above_the_viewport_moves_the_offset() {
     // Nothing left to anchor: a second call is a no-op.
     ok = expect(dormancy.anchor_woken() == 0, "the wakes are consumed") && ok;
     return ok;
+}
+
+bool a_wake_under_css_anchoring_leaves_the_offset() { // `auto`: layout apply anchored it (#1861)
+    Page page(10);
+    page.root.set_scrollable_y(true);
+    page.root.set_content_size(100.0f, 700.0f);
+    const auto sheet = sheet_with_property();
+    Dormancy dormancy;
+    dormancy.bind(sheet);
+    FakeStyles styles;
+    const rhi::Rect viewport{0.0f, 0.0f, 100.0f, 100.0f}; // the scroller's own box
+    (void)page.root.set_scroll_offset(0.0f, 400.0f);
+    (void)dormancy.update(page.root, styles, viewport);
+    (void)page.root.set_scroll_offset(0.0f, 200.0f); // rows 2 to 5 wake
+    const bool woke = dormancy.update(page.root, styles, viewport).woken == 4;
+    lay_out_rows_two_to_five_taller(page); // each measures 60 px, ten over its placeholder
+    return expect(woke && dormancy.anchor_woken() == 0 && page.root.scroll_y() == 200.0f,
+                  "under auto anchoring the wake leaves the offset");
 }
 
 // A wide parent that is itself the scroller: its index holds the rows in its own box space, the
@@ -462,6 +484,7 @@ int main() {
     ok = parked_node_keeps_its_height() && ok;
     ok = unmeasured_node_takes_the_placeholder_chain() && ok;
     ok = a_wake_above_the_viewport_moves_the_offset() && ok;
+    ok = a_wake_under_css_anchoring_leaves_the_offset() && ok;
     ok = a_scrolling_wide_parent_wakes_the_rows_it_scrolls_to() && ok;
     ok = scoped_pass_matches_the_full_walk_for_a_restyled_node() && ok;
     ok = scoped_pass_walks_a_restyled_subtree() && ok;
