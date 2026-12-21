@@ -324,9 +324,10 @@ int run_live(const std::string& out_dir) {
         }
     };
     run_for(std::chrono::milliseconds(600), [] {});
-    const float taps[][2] = {{150, 120}, {60, 412},  {150, 245}, {60, 412},
-                             {150, 120}, {60, 412},  {150, 245}, {300, 412},
-                             {60, 412},  {150, 370}, {60, 412},  {150, 120}};
+    // Open a photo, then press Next over and over (the chip at the bottom right), then Back.
+    const float taps[][2] = {{150, 120}, {300, 412}, {300, 412}, {300, 412}, {300, 412},
+                             {300, 412}, {300, 412}, {300, 412}, {300, 412}, {300, 412},
+                             {300, 412}, {300, 412}, {60, 412},  {60, 412},  {60, 412}};
     int tapped = 0;
     for (const auto& tap : taps) {
         click_at(host, tap[0], tap[1]);
