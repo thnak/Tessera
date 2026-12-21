@@ -69,6 +69,11 @@ target_link_libraries(tessera_paint PUBLIC
     tessera_style_text
     tessera_style_transform
     tessera_style_query
+    # `paint_vector.cpp` parses the typed `d` overlay's text through
+    # `style::path_data_from_text` (issue #1322); MSVC resolves every symbol inside the static
+    # library's own closure, so the definition has to be named here even though the Linux link
+    # finds it through the final executable's other libraries.
+    tessera_style_values
     tessera_gpu
     tessera_text_render
     tessera_asset_svg
