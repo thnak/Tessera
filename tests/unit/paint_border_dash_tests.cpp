@@ -3,8 +3,8 @@
 // `border-style: dashed` and `dotted` paint as segments along each edge (issue #1885). The segment
 // runs are checked in CSS pixels against Chromium's measured pattern (3 on / 2 off for a 1-2 px
 // dashed border, one width on and one width off for dotted), a solid side on the same node stays
-// one piece, a rounded border pushes the corner clip so its segments follow the radius, and a
-// transformed node maps that clip into device space.
+// one piece, a rounded uniform border carries the dashes around its corner arcs like Chromium and
+// clips their outer edge, and a transformed node maps that clip into device space.
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -180,11 +180,21 @@ bool solid_side_stays_one_piece() {
 
 bool rounded_border_clips_segments() {
     const RectSink sink = paint(dashed_box("dashed", "1px", true));
-    bool ok = expect(sink.clips.size() == 1 && sink.pops == 1,
-                     "a rounded dashed border pushes and pops a corner clip") &&
-              expect(!sink.clips.empty() && near(sink.clips.front().top_left, 6.0f),
-                     "the clip keeps the border radius") &&
-              expect(top_segments(sink).size() == 8, "the rounded side still segments");
+    const auto in_corner = [&](float x0, float y0) {
+        return std::any_of(sink.rects.begin(), sink.rects.end(), [&](const Rect& rect) {
+            return rect.x >= x0 && rect.x + rect.width <= x0 + 6.0f && rect.y >= y0 &&
+                   rect.y + rect.height <= y0 + 6.0f;
+        });
+    };
+    bool ok =
+        expect(sink.clips.size() == 1 && sink.pops == 1,
+               "a rounded dashed border pushes and pops a corner clip") &&
+        expect(!sink.clips.empty() && near(sink.clips.front().top_left, 6.0f),
+               "the clip keeps the border radius") &&
+        expect(in_corner(0.0f, 0.0f) && in_corner(34.0f, 0.0f) && in_corner(0.0f, 14.0f) &&
+                   in_corner(34.0f, 14.0f),
+               "each corner arc paints its dashes") &&
+        expect(top_segments(sink).size() >= 6, "the straight run between the arcs still segments");
     return ok;
 }
 

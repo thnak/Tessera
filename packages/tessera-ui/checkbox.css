@@ -1,7 +1,10 @@
 /* SPDX-License-Identifier: MIT */
 
-/* The Checkbox look (issue #240, ADR-047 item 5): a 22 px border box (20 px inside the border, so the 20 px check icon is never clipped) with a check icon (the Icon takes the
-   text color, so `color` on the box tints it) or a bar for the mixed state. Theme tokens only. */
+/* The Checkbox look (issue #240, ADR-047 item 5): a border box sized by `--size-checkbox` (22 px at
+   the default 1 px border, 20 px inside it) holding the 20 px check icon (the Icon takes the text
+   color, so `color` on the box tints it) or a bar for the mixed state. A thicker border (high
+   contrast's 2 px) leaves less room than the icon; the mark stays 20 px and the centring lets it
+   overflow equally into the border, so the check does not shift. Theme tokens only. */
 
 .tchk {
   display: flex;
@@ -42,6 +45,13 @@
   width: 10px;
   height: 2px;
   background-color: var(--on-accent);
+}
+
+/* The mark keeps its 20 px icon when the border grows (high contrast's 2 px border leaves an 18 px
+   content box): shrinking the wrapper would start the icon at the content edge, shifting the check
+   right, where an overflowing item centred by `justify-content: center` keeps it centred. */
+.tchk-mark {
+  flex-shrink: 0;
 }
 
 .tchk-label {

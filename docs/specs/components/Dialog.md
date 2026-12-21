@@ -136,13 +136,14 @@ modal layer entry, the region named by the title, focus moving in and staying tr
 Shift+Tab, Escape calling `onClose` once and closing it, an outside press not dismissing it, and focus
 returning to the opener. The gallery captures the open state per theme as
 `tests/golden/gallery/dialog_light.png`, `dialog_dark.png` and `dialog_high_contrast.png`
-(lavapipe, `--page dialog --click dialog-open`). Engine finding (pre-existing in the shared modal
-overlay and the library `Dialog`, not in the tag lowering): the centered overlay's content wrapper is
-shrink-to-fit, so `.tdlg-md`'s `width: 50%` does not resolve against the full layer — an 800x640 host
-lays the region out at about 193 px — and the body height is measured for fewer, wider lines than the
-narrow final paint width wraps to, so a second body child overlaps the first paragraph's last line in
-the goldens. The tag mapping, focus trap and dismissal are unaffected; modal percentage widths and the
-measure/paint height are a separate overlay-layout follow-up.
+(lavapipe, `--page dialog --click dialog-open`). Modal sizing (fixed in the shared modal overlay and
+the library `Dialog`; the tag lowering is unaffected): the centered overlay's content wrapper lays
+out as a block instead of the old adapter's default flex row, so the dialog's auto height is measured
+at its final width rather than stretched to a height resolved while that width was still indefinite
+(which had let the second body child overlap the first paragraph). The size tiers are
+`30vw`/`50vw`/`75vw` with `box-sizing: border-box`, so they resolve against the window layer as the
+table below documents, not against the shrink-to-fit content box (an 800x640 host used to lay the
+region out at about 193 px). The three goldens show the settled box.
 
 **Runtime run (`samples/gallery/wavec_runtime_tests.cpp`, the page `wavec`).** Verified over a real `AppHost`, `OverlayHost` and `OverlayService`: closed means no modal entry; open mounts one entry whose region is named by the title with `aria-describedby`, a level 2 heading and the buttons Close, Cancel, Delete in that order; focus moves inside (the frame after the entry mounts, when the window loop's per-frame `sync_focus_trap` sees the trap); Tab and Shift+Tab stay inside; Escape reaches `onClose` and closes; a default press outside does not dismiss; Close, Cancel and Delete each close it and run their own callback once (the page logs which one ran). The page also exercises the size tiers (`tdlg-md` default, `tdlg-sm`, `tdlg-lg` with `flush`), an empty `closeLabel` with no action labels (no buttons, heading and Escape intact), and `dismissOnEscape={false}` with `dismissOnOutside={true}` (Escape does nothing, an outside press runs `onClose` once). Engine finding: a pointer press on a Button's label focuses nothing (the hit target is the non-focusable child `Text`, and the router clears focus instead of focusing the nearest focusable ancestor), so a mouse-opened Dialog has no opener to return focus to; opened from the keyboard, focus returns.
 

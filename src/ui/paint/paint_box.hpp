@@ -27,10 +27,11 @@ void paint_borders(const style::ComputedStyle& style, const rhi::Rect& rect, flo
                    PaintStats& stats);
 
 // The `dashed`/`dotted` border path (issue #1885): each painted side is split into dash/dot
-// segments along its edge instead of one strip. A rounded border pushes the border-box corner clip
-// (mapped through `frame`, like a gradient) so the segments follow the radius; a rotation or skew
-// that a rounded clip cannot represent falls back to square corners. A solid side on the same node
-// still paints as one piece.
+// segments along its edge instead of one strip. A uniform dashed border on a rounded box also
+// carries its pattern around the corner arcs, the way Chromium strokes the rounded perimeter; the
+// border-box corner clip (mapped through `frame`, like a gradient) trims the outer edge. Mixed
+// sides keep rectangular strips, and a rotation or skew that a rounded clip cannot represent falls
+// back to square corners. A solid side on the same node still paints as one piece.
 void paint_dashed_borders(const style::ComputedStyle& style, const rhi::Rect& rect,
                           const Frame& frame, float opacity, const rhi::Color& current,
                           float device_scale, PaintSink& sink, PaintStats& stats);

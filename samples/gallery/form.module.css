@@ -231,6 +231,9 @@
 }
 
 .toggle {
+  /* The knob's `margin-left: 16px` assumes the track's 40 px is its border box; without this the
+     2 px padding makes the track 44 px and leaves 6 px on the right against 2 px on the left. */
+  box-sizing: border-box;
   width: 40px;
   height: 24px;
   padding: 2px;

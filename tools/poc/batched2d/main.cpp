@@ -35,6 +35,7 @@
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
+#include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/paint/vector_raster.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/text/font_face.hpp"
@@ -1274,8 +1275,17 @@ void build_cpu_text_screen(tessera::rendering::software::CpuCanvas& canvas,
 
     CpuStyles styles;
     styles.set(1, cpu_style({{"background-color", "#0B1220"}}));
+    // The sink shapes and rasterizes the real face, so layout and the selection/caret decoration
+    // must measure with the same FreeType/HarfBuzz source. The deterministic stub default uses
+    // fixed advances and a synthetic line gap: its caret lands past the proportional glyph boundary
+    // and its undistributed gap leaves dead leading below the selection highlight. Every production
+    // render path (window passes, frame capture, codegen) wires this source; the standalone CPU PoC
+    // was the one path still on the stub, which is what dashboard_text_cpu.png pinned.
+    constexpr std::uint32_t kCpuTextMetricsId = 1;
+    tessera::ui::paint::FontPaintTextMetrics paint_metrics(face, kCpuTextMetricsId);
     tessera::ui::paint::TextLayoutCache text_cache;
     tessera::ui::paint::PaintContext paint_context;
+    paint_context.text_metrics_source = &paint_metrics;
     paint_context.text_layout_cache = &text_cache;
     styles.set(2, cpu_style({{"background-color", "#0F172A"}}));
     styles.set(3, cpu_style({{"background-color", "#38BDF8"}}));
