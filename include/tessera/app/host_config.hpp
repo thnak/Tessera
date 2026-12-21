@@ -86,6 +86,9 @@ struct HostConfig {
     std::uint32_t view_transition_max_shared_elements = 8;
     // viewTransitionMaxMb: the root pair and group snapshot budget together.
     std::uint32_t view_transition_max_mb = 64;
+    // Simulation time for view transitions. Null integrates the per-frame dt; a window test or a
+    // recording injects a clock so progress does not depend on frame pacing.
+    runtime::Clock* view_transition_clock = nullptr;
     // `layout-animation: size` relayout budget per tick (element-transitions-v1 section 3.7); 0
     // turns size animation off. The default matches RuntimeConfig{}.
     std::uint32_t layout_animation_max_nodes = 64;

@@ -22,18 +22,6 @@ namespace hal = tessera::hal;
 namespace rhi = tessera::rendering::rhi;
 
 void WindowHost::Impl::record_frame_paint_pass(detail::FrameGraphFrameState& state) {
-    bool composed_view_transition = false;
-    if (state.view_transition_compose && state.paint_target != nullptr &&
-        view_transition != nullptr && view_transition->controller != nullptr) {
-        composed_view_transition = view_transition->record_frame(
-            *state.commands, *state.paint_target, state.desc.format, state.clear_color);
-        if (!composed_view_transition) {
-            state.partial = false;
-        }
-    }
-    if (composed_view_transition) {
-        return;
-    }
     const rendering::RedrawPlan& plan = frame_target.device_plan();
     if (state.partial) {
         rhi::RenderTargetDesc load = state.desc;
@@ -91,6 +79,12 @@ void WindowHost::Impl::record_frame_paint_pass(detail::FrameGraphFrameState& sta
     draw_diagnostics_overlay(state.full_repaint);
     renderer()->end();
     observe_offscreen();
+    // The new UI is painted in full; the transition draws the old/new root pair and the groups
+    // over it with the pass closed. A refusal ends the transition and leaves the new UI showing.
+    if (state.view_transition_compose && state.paint_target != nullptr &&
+        view_transition != nullptr) {
+        (void)view_transition->compose(*state.commands, *state.paint_target, state.desc);
+    }
 }
 
 void WindowHost::Impl::record_frame_compose_pass(detail::FrameGraphFrameState& state) {

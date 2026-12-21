@@ -42,7 +42,7 @@ ViewTransitionGpu::ViewTransitionGpu(rhi::Device& device, gpu::Batched2DRenderer
       images_(&pool_),
       glass_(device, renderer.glass_pipelines(), gpu::OffscreenTargetPoolConfig{1, 0, 0},
              gpu::GlassLimits{}),
-      compositor_(glass_, images_),
+      compositor_(glass_, images_, config.circle_clip_pipeline),
       groups_(device, pool_, images_, group_pipeline, config.max_bytes),
       config_(config) {}
 
@@ -102,6 +102,10 @@ void ViewTransitionGpu::release() {
     images_.release();
 }
 
+void ViewTransitionGpu::trim(bool all_complete) {
+    pool_.trim(all_complete);
+}
+
 bool ViewTransitionGpu::supported() const noexcept {
     return glass_.layers_configured() && renderer_ != nullptr;
 }
@@ -152,8 +156,8 @@ bool ViewTransitionGpu::compose(rhi::CommandList& commands, const rhi::RenderTar
     }
     const float scale = device_scale_ > 0.0f ? device_scale_ : 1.0f;
     resolve_overrides();
-    ui::frame::ViewTransitionFramePlan plan =
-        ui::frame::plan_view_transition_frame(controller, images_, scale);
+    ui::frame::ViewTransitionFramePlan plan = ui::frame::plan_view_transition_frame(
+        controller, images_, scale, compositor_.circle_clip_supported());
     if (plan.kind != ui::frame::ViewTransitionFrameKind::Compose) {
         return false;
     }

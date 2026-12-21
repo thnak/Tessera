@@ -60,7 +60,10 @@ void AppHost::Impl::update_view_transition_environment() {
     env.width = config.width;
     env.height = config.height;
     env.dpi_scale = config.dpi_scale;
-    env.visible = true;
+    env.visible = view_transition_visible_;
+    env.has_pointer = view_transition_has_pointer_;
+    env.pointer_x = view_transition_pointer_x_;
+    env.pointer_y = view_transition_pointer_y_;
     env.reduced_motion = reduced_motion;
     env.battery_saver = config.skip_animations;
     env.low_power = config.low_power;
@@ -99,7 +102,11 @@ void AppHost::Impl::skip_diag_thunk(void* context, ui::animation::ViewTransition
 }
 
 bool AppHost::Impl::begin_view_transition_phase(double dt) {
-    view_transition_time += dt;
+    if (config.view_transition_clock != nullptr) {
+        view_transition_time = config.view_transition_clock->now_seconds();
+    } else {
+        view_transition_time += dt;
+    }
     update_view_transition_environment();
     const bool pending = view_transition.begin_update(view_transition_time);
     view_transition_began_ = pending;
@@ -156,6 +163,28 @@ AppHost::start_view_transition(std::function<void()> update,
     state.loop.request_frame();
     state.loop.mark_render_dirty();
     return handle;
+}
+
+void AppHost::set_view_transition_window(bool visible, bool has_pointer, float pointer_x,
+                                         float pointer_y) {
+    Impl& state = *impl_;
+    state.view_transition_visible_ = visible;
+    state.view_transition_has_pointer_ = has_pointer;
+    state.view_transition_pointer_x_ = pointer_x;
+    state.view_transition_pointer_y_ = pointer_y;
+}
+
+void AppHost::tick_view_transition_hidden() {
+    Impl& state = *impl_;
+    state.view_transition_visible_ = false;
+    state.update_view_transition_environment();
+    if (state.config.view_transition_clock != nullptr) {
+        state.view_transition_time = state.config.view_transition_clock->now_seconds();
+    }
+    state.view_transition.tick(state.view_transition_time);
+    if (state.view_transition.full_damage()) {
+        request_full_repaint();
+    }
 }
 
 ui::animation::ViewTransitionController& AppHost::view_transitions() {

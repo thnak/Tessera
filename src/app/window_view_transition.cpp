@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: MIT
 //
-// The window driver's view-transition wiring (docs/specs/view-transitions-v1.md, issue #1810): it
-// ticks the UI-side controller at frame boundaries with the window's facts, renders the committed
-// new UI into the offscreen image B, composites the old image A and B through the built-in effect
-// into the readable persistent frame target, and keeps the loop awake only while composing.
+// The window driver's view-transition wiring (docs/specs/view-transitions-v1.md, issues #1810 and
+// #1811). The host's controller runs the transition; this file attaches the GPU renderer to it,
+// tells the host the window facts it cannot know, submits the offscreen captures a host frame
+// recorded, composites the root pair and the shared-element groups over the painted new UI, and
+// keeps the loop awake only while composing.
 
-#include "tessera/rendering/gpu/view_transition_compose.hpp"
-#include "tessera/rendering/gpu/view_transition_images.hpp"
+#include "tessera/app/view_transition_gpu.hpp"
+#include "tessera/rendering/vulkan/shared_element_pipeline.hpp"
 #include "tessera/ui/animation/view_transition.hpp"
 #include "tessera/ui/frame/view_transition_host.hpp"
-#include "tessera/ui/paint/paint_pass.hpp"
 #include "window_config.hpp"
 #include "window_impl.hpp"
 #include "window_vector.hpp"
 #include "window_view_transition.hpp"
 
 #include <algorithm>
-#include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <functional>
@@ -24,25 +24,16 @@
 #include <utility>
 
 namespace tessera::app {
-namespace {
-
 namespace animation = tessera::ui::animation;
-namespace gpu = tessera::rendering::gpu;
 
-// Reopens the persistent frame target's pass from GlassCompositor's seam. The pass loads what the
-// target already holds: the compositor draws its base layer first and breaks the pass again for
-// the upper layer, so a clearing reopen would erase the base between the two draws.
-struct ComposeSeam {
-    rhi::CommandList* commands = nullptr;
-    rhi::RenderTarget* target = nullptr;
-    rhi::RenderTargetDesc desc;
-    static void reopen(void* context) {
-        auto* self = static_cast<ComposeSeam*>(context);
-        self->commands->begin_render_pass(*self->target, self->desc);
+// Vector icons queue GPU work on the window's vector stack while the sink paints; the capture
+// passes must flush it before they end, exactly like the frame's own paint pass does.
+void WindowHost::Impl::ViewTransition::flush_vectors(void* context) {
+    auto* self = static_cast<ViewTransition*>(context);
+    if (detail::VectorStack* const vectors = self->owner.vector(); vectors != nullptr) {
+        vectors->flush();
     }
-};
-
-} // namespace
+}
 
 WindowHost::Impl::ViewTransition::ViewTransition(WindowHost::Impl& source)
     : owner(source) {}
@@ -51,356 +42,200 @@ WindowHost::Impl::ViewTransition::~ViewTransition() = default;
 
 void WindowHost::Impl::ViewTransition::init() {
     release();
-    if (owner.device == nullptr || owner.group == nullptr || owner.swapchain == nullptr) {
+    if (owner.device == nullptr || owner.group == nullptr || owner.swapchain == nullptr ||
+        owner.host == nullptr || owner.renderer() == nullptr || owner.sink() == nullptr) {
         return;
     }
-    gpu::GlassPipelines pipes;
-    pipes.blur = owner.group->glass_blur_pipeline();
-    pipes.composite = owner.group->glass_composite_pipeline();
-    if (pipes.blur == nullptr || pipes.composite == nullptr) {
+    const rhi::TextureFormat format = owner.swapchain->format();
+    try {
+        group_pipeline = owner.device->create_pipeline(
+            rendering::vulkan::shared_element_group_pipeline_desc(format));
+    } catch (const std::exception&) {
+        // A backend without the group program draws the root pair only; shared elements then
+        // fade with the root instead of moving, which is a missing optional pipeline, not a
+        // failure.
+        group_pipeline.reset();
+    }
+    ViewTransitionGpuConfig config;
+    config.max_bytes = window_offscreen_max_bytes(owner.options.runtime);
+    config.format = format;
+    config.frames_in_flight = detail::kFramesInFlight;
+    config.max_shared_elements = owner.options.runtime.view_transition_max_shared_elements;
+    config.circle_clip_pipeline = owner.group->view_transition_pipeline();
+    circle_pipeline = config.circle_clip_pipeline;
+    auto renderer = std::make_unique<ViewTransitionGpu>(
+        *owner.device, *owner.renderer(), *owner.sink(), group_pipeline.get(), config);
+    if (!renderer->supported()) {
         return;
     }
-    gpu::OffscreenTargetPoolConfig pool;
-    pool.max_targets = std::max<std::uint32_t>(
-        2u, std::min<std::uint32_t>(owner.options.runtime.glass_max_blur_targets, 16u));
-    pool.max_bytes = window_offscreen_max_bytes(owner.options.runtime);
-    pool.idle_trim_frames = 0;
-    auto new_glass =
-        std::make_unique<gpu::GlassCompositor>(*owner.device, pipes, pool, gpu::GlassLimits{});
-    if (!new_glass->layers_configured()) {
-        return;
-    }
-    // The pool format must be this swapchain's before the controller acquires images at a tick
-    // boundary; frame index zero holds nothing and only seeds the format.
-    new_glass->begin_frame(0, detail::kFramesInFlight, owner.swapchain->format());
-    auto new_images = std::make_unique<gpu::ViewTransitionImages>(new_glass->pool());
-    auto new_compositor = std::make_unique<gpu::ViewTransitionCompositor>(
-        *new_glass, *new_images, owner.group->view_transition_pipeline());
-    auto new_textures = std::make_unique<ui::frame::GpuViewTransitionTextures>(*new_images);
-    auto new_controller = std::make_unique<animation::ViewTransitionController>(new_textures.get());
+    renderer->set_after_paint(this, &flush_vectors);
+    renderer->attach(*owner.host, owner.host->root_node());
     diagnostics::Logger* const logger =
         owner.options.logger != nullptr ? owner.options.logger : &owner.own_logger;
-    auto new_reporter = std::make_unique<ui::frame::ViewTransitionReporter>(logger);
-    glass = std::move(new_glass);
-    images = std::move(new_images);
-    compositor = std::move(new_compositor);
-    textures = std::move(new_textures);
-    controller = std::move(new_controller);
-    reporter = std::move(new_reporter);
+    reporter = std::make_unique<ui::frame::ViewTransitionReporter>(logger);
+    gpu = std::move(renderer);
     frame_index = 0;
-    now_s = 0.0;
-    last_now_s = 0.0;
 }
 
 void WindowHost::Impl::ViewTransition::release() {
-    if (controller != nullptr) {
-        if (controller->state() == animation::ViewTransitionState::Composing) {
+    if (gpu != nullptr && owner.host != nullptr) {
+        animation::ViewTransitionController& controller = owner.host->view_transitions();
+        if (controller.state() == animation::ViewTransitionState::Composing) {
             // A device generation change or swapchain recreation skips a running transition; its
-            // completions resolve at this tick boundary, like any other skip.
-            controller->abort(animation::ViewTransitionSkipReason::Capture);
-            try {
-                controller->tick(last_now_s);
-            } catch (const std::exception&) {
-                // The controller already skipped the transition; nothing may escape teardown.
-            }
+            // completions resolve at the next tick boundary, like any other skip.
+            controller.abort(animation::ViewTransitionSkipReason::Capture);
+            owner.host->tick_view_transition_hidden();
             if (reporter != nullptr) {
-                (void)reporter->observe(*controller, owner.stats.frames);
+                (void)reporter->observe(controller, owner.stats.frames);
             }
         }
-        controller->shutdown();
     }
-    controller.reset();
+    gpu.reset();
     reporter.reset();
-    compositor.reset();
-    textures.reset();
-    images.reset();
-    glass.reset();
+    captures.clear();
+    circle_pipeline = nullptr;
+    group_pipeline.reset();
     frame_index = 0;
 }
 
-void WindowHost::Impl::ViewTransition::sync_environment(bool visible) {
-    if (controller == nullptr) {
-        return;
+HostFrame WindowHost::Impl::ViewTransition::begin_host_frame(WindowHost::Impl& owner, double dt,
+                                                             double alpha) {
+    ViewTransition* const self = owner.view_transition.get();
+    if (self == nullptr || self->gpu == nullptr) {
+        return owner.host->begin_frame(dt, alpha);
     }
-    animation::ViewTransitionEnvironment env;
+    hal::WindowMetrics metrics{};
+    bool visible = !owner.paused() && !owner.hidden_by_app_;
     if (owner.window != nullptr) {
-        const hal::WindowMetrics metrics = owner.window->metrics();
-        env.width = static_cast<float>(metrics.logical_width);
-        env.height = static_cast<float>(metrics.logical_height);
-        env.dpi_scale = std::isfinite(owner.device_scale) && owner.device_scale > 0.0f
-                            ? owner.device_scale
-                            : 1.0f;
+        metrics = owner.window->metrics();
         // Occluded, minimized and hidden windows skip rather than pause, whatever the pause policy
         // says: a resumed window must never show a stale old image (section 8).
-        env.visible = visible && !owner.paused() && !owner.hidden_by_app_ && !metrics.occluded &&
-                      !metrics.minimized && metrics.physical_width > 0 &&
-                      metrics.physical_height > 0;
+        visible = visible && !metrics.occluded && !metrics.minimized &&
+                  metrics.physical_width > 0 && metrics.physical_height > 0;
     }
-    env.reduced_motion = owner.motion.reduced();
-    env.battery_saver = owner.options.runtime.power_policy == PowerPolicy::PowerSave;
-    env.low_power = owner.host != nullptr && owner.host->low_power();
-    env.has_pointer = has_pointer;
-    env.pointer_x = pointer_x;
-    env.pointer_y = pointer_y;
-    const std::uint32_t mb =
-        std::min<std::uint32_t>(owner.options.runtime.view_transition_max_mb, 4096u);
-    env.max_texture_bytes = static_cast<std::uint64_t>(mb) * 1024ull * 1024ull;
-    env.bytes_per_pixel = 4;
-    controller->set_environment(env);
-}
-
-void WindowHost::Impl::ViewTransition::tick(double now_seconds, bool visible) {
-    if (controller == nullptr) {
-        return;
+    owner.host->set_view_transition_window(visible, self->has_pointer, self->pointer_x,
+                                           self->pointer_y);
+    ViewTransitionGpu& gpu = *self->gpu;
+    gpu.set_clear_color(
+        detail::frame_clear_color(owner.translucent_presentation, owner.host->canvas_color()));
+    const detail::TextStack* const text = owner.text();
+    gpu.set_paint_context(text != nullptr ? text->paint_metrics.get() : nullptr,
+                          owner.device_scale);
+    // The pool rotates once per host frame, only while there is something to retire or capture.
+    const animation::ViewTransitionController& controller = owner.host->view_transitions();
+    if (controller.state() != animation::ViewTransitionState::Idle || controller.has_pending() ||
+        gpu.pool_stats().bytes != 0) {
+        gpu.begin_frame(++self->frame_index);
     }
-    sync_environment(visible);
-    const bool update_pending = controller->has_pending();
-    try {
-        controller->tick(now_seconds);
-    } catch (const std::exception&) {
-        // The controller skipped the transition and applied the state changes made before the
-        // throwing update; the driver keeps its loop alive (the nearest error boundary is the
-        // app's).
-    }
-    if (update_pending && owner.host != nullptr) {
-        // A change inside a startViewTransition update lands at once (section 3.7).
-        owner.host->snap_layout_motion();
-    }
-    last_now_s = now_seconds;
-    if (reporter != nullptr) {
-        (void)reporter->observe(*controller, owner.stats.frames);
-    }
-    if (owner.host != nullptr &&
-        (controller->full_damage() ||
-         controller->state() == animation::ViewTransitionState::Composing)) {
-        owner.host->request_full_repaint();
+    const HostFrame frame = owner.host->begin_frame(dt, alpha);
+    if (self->reporter != nullptr) {
+        (void)self->reporter->observe(controller, owner.stats.frames);
     }
     if (owner.loop != nullptr &&
-        (controller->needs_tick() || controller->has_pending_resolutions())) {
+        (controller.needs_tick() || controller.has_pending_resolutions())) {
         owner.loop->mark_render_dirty();
     }
+    return frame;
 }
 
-void WindowHost::Impl::ViewTransition::resolve_abort() {
-    if (controller == nullptr) {
+void WindowHost::Impl::ViewTransition::tick_hidden() {
+    if (owner.host == nullptr || !due()) {
         return;
     }
-    try {
-        controller->tick(last_now_s);
-    } catch (const std::exception&) {
-        // An abort never runs an update; this only drains the deferred skip completions.
-    }
+    owner.host->tick_view_transition_hidden();
     if (reporter != nullptr) {
-        (void)reporter->observe(*controller, owner.stats.frames);
-    }
-}
-
-void WindowHost::Impl::ViewTransition::abort_capture() {
-    if (controller != nullptr) {
-        controller->abort(animation::ViewTransitionSkipReason::Capture);
-        resolve_abort();
+        (void)reporter->observe(owner.host->view_transitions(), owner.stats.frames);
     }
 }
 
 bool WindowHost::Impl::ViewTransition::due() const noexcept {
-    return controller != nullptr &&
-           (controller->needs_tick() || controller->has_pending_resolutions());
+    if (owner.host == nullptr) {
+        return false;
+    }
+    const animation::ViewTransitionController& controller = owner.host->view_transitions();
+    return controller.needs_tick() || controller.has_pending_resolutions() ||
+           controller.has_pending();
 }
 
 bool WindowHost::Impl::ViewTransition::composing() const noexcept {
-    return controller != nullptr && images != nullptr && images->held() &&
-           controller->state() == animation::ViewTransitionState::Composing;
+    return gpu != nullptr && owner.host != nullptr &&
+           owner.host->view_transitions().state() == animation::ViewTransitionState::Composing;
 }
 
 bool WindowHost::Impl::ViewTransition::needs_frames() const noexcept {
-    return controller != nullptr && controller->needs_tick();
+    return owner.host != nullptr && owner.host->view_transitions().needs_tick();
 }
 
-bool WindowHost::Impl::ViewTransition::no_frame_in_flight() const noexcept {
-    for (const auto& list : owner.in_flight) {
-        if (list != nullptr && !list->is_complete()) {
-            return false;
-        }
-    }
-    return true;
-}
-
-double WindowHost::Impl::ViewTransition::now_seconds(double dt) {
-    if (owner.options.view_transition_clock != nullptr) {
-        return owner.options.view_transition_clock->now_seconds();
-    }
-    if (dt > 0.0) {
-        now_s += dt;
-    }
-    return now_s;
-}
-
-double WindowHost::Impl::ViewTransition::clock_or_last() const {
-    if (owner.options.view_transition_clock != nullptr) {
-        return owner.options.view_transition_clock->now_seconds();
-    }
-    return last_now_s;
-}
-
-bool WindowHost::Impl::ViewTransition::prepare_target(rhi::Extent2D presented,
-                                                      rhi::TextureFormat format,
-                                                      rhi::Color clear_color) {
-    if (!composing() || compositor == nullptr || images == nullptr || owner.device == nullptr ||
-        owner.presentation_sample_count_ > 1) {
-        return false;
-    }
-    const rhi::Extent2D image_extent = images->extent();
-    if (image_extent.width == 0 || image_extent.height == 0 ||
-        image_extent.width != presented.width || image_extent.height != presented.height) {
-        return false;
-    }
-    // The first composed frame captures the previous presented frame from this target; a target
-    // that does not hold it (or was replaced) cannot start the transition.
-    if (!images->old_captured() && !owner.frame_target.content_valid()) {
-        return false;
-    }
-    if (!owner.frame_target.copy_supported()) {
-        return false;
-    }
-    owner.frame_target.collect(no_frame_in_flight());
-    bool fallback = false;
-    rhi::RenderTarget* target =
-        owner.frame_target.ensure(*owner.device, presented, format, clear_color, fallback);
-    if (target == nullptr || fallback) {
-        return false;
-    }
-    if (target->extent().width != image_extent.width ||
-        target->extent().height != image_extent.height || target->sample_count() != 1 ||
-        target->format() != format) {
-        return false;
-    }
-    return compositor->can_compose(*target);
-}
-
-void WindowHost::Impl::ViewTransition::rotate() {
-    if (glass == nullptr || owner.swapchain == nullptr) {
+void WindowHost::Impl::ViewTransition::abort_capture() {
+    if (owner.host == nullptr) {
         return;
     }
-    ++frame_index;
-    glass->begin_frame(frame_index, detail::kFramesInFlight, owner.swapchain->format());
-    if (compositor != nullptr) {
-        compositor->begin_frame(frame_index);
+    owner.host->view_transitions().abort(animation::ViewTransitionSkipReason::Capture);
+    owner.host->request_full_repaint();
+}
+
+void WindowHost::Impl::ViewTransition::flush_captures() {
+    if (gpu != nullptr && gpu->has_pending_commands()) {
+        std::unique_ptr<rhi::CommandList> list = gpu->take_pending_commands();
+        list->submit_async();
+        captures.push_back(std::move(list));
     }
+    // Lists complete in submission order on one queue; retire the finished prefix.
+    std::size_t done = 0;
+    while (done < captures.size() && captures[done]->is_complete()) {
+        ++done;
+    }
+    captures.erase(captures.begin(), captures.begin() + static_cast<std::ptrdiff_t>(done));
+}
+
+bool WindowHost::Impl::ViewTransition::compose(rhi::CommandList& commands,
+                                               const rhi::RenderTarget& target,
+                                               const rhi::RenderTargetDesc& desc) {
+    if (!composing()) {
+        return false;
+    }
+    if (!gpu->compose(commands, target, desc)) {
+        // compose() aborts the controller itself when the compositor refused; a plain false (a
+        // multisampled target, no images) leaves it composing, so end it here.
+        if (owner.host->view_transitions().state() == animation::ViewTransitionState::Composing) {
+            abort_capture();
+        }
+        return false;
+    }
+    return true;
 }
 
 void WindowHost::Impl::ViewTransition::trim() {
-    if (glass == nullptr) {
+    if (gpu == nullptr || owner.host == nullptr) {
         return;
     }
-    if (controller != nullptr && controller->needs_tick()) {
+    if (owner.host->view_transitions().needs_tick() || gpu->pool_stats().bytes == 0) {
         return;
     }
-    if (!no_frame_in_flight() || glass->pool_stats().bytes == 0) {
-        return;
-    }
-    glass->trim(true);
-}
-
-bool WindowHost::Impl::ViewTransition::record_frame(rhi::CommandList& commands,
-                                                    rhi::RenderTarget& target,
-                                                    rhi::TextureFormat format,
-                                                    rhi::Color clear_color) {
-    if (!composing() || compositor == nullptr || images == nullptr || owner.renderer() == nullptr ||
-        owner.sink() == nullptr || owner.host == nullptr) {
-        return false;
-    }
-    const ui::frame::ViewTransitionFramePlan plan = ui::frame::plan_view_transition_frame(
-        *controller, *images, owner.device_scale, compositor->circle_clip_supported());
-    if (plan.kind != ui::frame::ViewTransitionFrameKind::Compose) {
-        return false;
-    }
-    if (plan.capture_old) {
-        if (!owner.frame_target.content_valid()) {
-            abort_capture();
-            return false;
-        }
-        if (!ui::frame::capture_view_transition_old(*controller, *compositor, plan, commands,
-                                                    target)) {
-            resolve_abort();
-            return false;
+    for (const auto& list : owner.in_flight) {
+        if (list != nullptr && !list->is_complete()) {
+            return;
         }
     }
-    rhi::RenderTarget* new_image = compositor->begin_new_image();
-    if (new_image == nullptr) {
-        abort_capture();
-        return false;
-    }
-    const rhi::Extent2D image_extent = images->extent();
-    rhi::RenderTargetDesc new_desc = compositor->new_image_desc();
-    new_desc.clear_color = clear_color;
-    rendering::gpu::Batched2DRenderer* const renderer = owner.renderer();
-    renderer->begin(commands, *new_image, new_desc);
-    const ui::scale::AdaptiveTargetExtent unscaled{image_extent, image_extent, false, 1.0f, 1.0f};
-    const ui::scale::ContentScale transform = owner.apply_frame_transform(*renderer, unscaled);
-    owner.stats.content_scale_x = transform.x;
-    owner.stats.content_scale_y = transform.y;
-    owner.sink()->begin_text_frame();
-    owner.sink()->set_vector_device_scale(owner.device_scale);
-    ui::paint::PaintContext context;
-    context.glass.max_blur_radius = owner.options.runtime.glass_max_blur_radius;
-    context.glass.max_backdrop_area = owner.options.runtime.glass_max_backdrop_area;
-    if (const detail::TextStack* const stack = owner.text(); stack != nullptr) {
-        context.text_metrics_source = stack->paint_metrics.get();
-    }
-    context.device_scale = owner.device_scale;
-    if (owner.options.runtime.cull_draws && owner.device_scale > 0.0f) {
-        context.cull =
-            rhi::Rect{0.0f, 0.0f, static_cast<float>(image_extent.width) / owner.device_scale,
-                      static_cast<float>(image_extent.height) / owner.device_scale};
-    }
-    context.lcd_text = owner.lcd_pipeline() != nullptr &&
-                       owner.aa_policy.text_mode == ui::scale::TextAaMode::LcdWhenEligible;
-    const ui::paint::PaintStats painted = owner.host->paint_scene(*owner.sink(), context);
-    owner.stats.painted_nodes = static_cast<std::uint32_t>(painted.nodes);
-    owner.stats.culled_subtrees = static_cast<std::uint32_t>(painted.culled_subtrees);
-    if (detail::VectorStack* const vectors = owner.vector(); vectors != nullptr) {
-        vectors->flush();
-    }
-    owner.draw_diagnostics_overlay(false);
-    renderer->end();
-    compositor->end_new_image();
-    owner.observe_offscreen();
-
-    const rhi::Extent2D extent = target.extent();
-    rhi::RenderTargetDesc load_desc = detail::target_desc(extent, format, clear_color, 1);
-    load_desc.load_op = rhi::LoadOp::Load;
-    ComposeSeam seam{&commands, &target, load_desc};
-    gpu::GlassCompositor::FrameContext frame;
-    frame.commands = &commands;
-    frame.target = &target;
-    frame.desc = load_desc;
-    frame.extent = extent;
-    frame.scissor = rhi::Scissor{0, 0, extent.width, extent.height};
-    frame.content_scale_x = transform.x;
-    frame.content_scale_y = transform.y;
-    frame.seam = gpu::GlassCompositor::PassSeam{&seam, &ComposeSeam::reopen};
-    const bool composed =
-        ui::frame::compose_view_transition_frame(*controller, *compositor, plan, frame);
-    // The compositor reopens the target's pass through the seam on success and on its failure path;
-    // close it either way so the caller's recording continues with the rest of the frame.
-    commands.end_render_pass();
-    if (!composed) {
-        resolve_abort();
-        return false;
-    }
-    return true;
+    gpu->trim(true);
 }
 
 animation::ViewTransitionHandle
 WindowHost::start_view_transition(std::function<void()> update,
                                   const animation::ViewTransitionSpec& spec) {
     if (impl_ == nullptr || impl_->view_transition == nullptr ||
-        impl_->view_transition->controller == nullptr) {
+        impl_->view_transition->gpu == nullptr || impl_->host == nullptr) {
         return {};
     }
-    impl_->view_transition->sync_environment(!impl_->paused());
+    // The circle-clip program is pre-warmed after the first frame (ADR-145), so a driver built
+    // before it existed rebuilds once, while no transition runs, to pick it up.
+    if (impl_->view_transition->circle_pipeline == nullptr &&
+        impl_->group->view_transition_pipeline() != nullptr &&
+        impl_->host->view_transitions().state() == animation::ViewTransitionState::Idle) {
+        impl_->view_transition->init();
+    }
     animation::ViewTransitionHandle handle =
-        impl_->view_transition->controller->start(std::move(update), spec);
+        impl_->host->start_view_transition(std::move(update), spec);
     if (impl_->loop != nullptr) {
         impl_->loop->mark_render_dirty();
     }

@@ -55,6 +55,9 @@ struct ViewTransitionGpuConfig {
     // viewTransitionMaxSharedElements used to bound old-side capture before pairing runs.
     std::uint32_t max_shared_elements = 8;
     rhi::Color clear_color{1.0f, 1.0f, 1.0f, 1.0f};
+    // The optional SDF clip program a circle-reveal needs (RHI second_sampled); without it the
+    // effect degrades to a cross-fade with the same progress.
+    rhi::Pipeline* circle_clip_pipeline = nullptr;
 };
 
 class ViewTransitionGpu final : public ui::animation::ViewTransitionTextures {
@@ -85,6 +88,14 @@ public:
     void set_clear_color(const rhi::Color& color) noexcept {
         config_.clear_color = color;
     }
+    // Called after every captured scene or group is painted and before its pass ends, so a driver
+    // can flush GPU work the paint queued on its own sink (vector icons); null is a no-op.
+    void set_after_paint(void* context, void (*after_paint)(void*)) noexcept {
+        after_paint_context_ = context;
+        after_paint_ = after_paint;
+    }
+    // Destroys retired snapshot targets once the caller knows the GPU finished with them.
+    void trim(bool all_complete);
 
     // ViewTransitionTextures: root pair A/B through the budgeted pool.
     bool acquire(std::uint32_t width_px, std::uint32_t height_px) override;
@@ -180,6 +191,8 @@ private:
     ui::Node* root_ = nullptr;
     const ui::paint::PaintTextMetricsSource* text_metrics_ = nullptr;
     float device_scale_ = 1.0f;
+    void* after_paint_context_ = nullptr;
+    void (*after_paint_)(void*) = nullptr;
     std::unique_ptr<rhi::CommandList> pending_;
     std::vector<ui::NodeId> omit_ids_;
     PseudoPaint overlay_;

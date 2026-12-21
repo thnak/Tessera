@@ -321,6 +321,10 @@ struct AppHost::Impl {
     double view_transition_time = 0.0;
     bool view_transition_began_ = false;
     bool view_transition_draw_ = false;
+    bool view_transition_visible_ = true;
+    bool view_transition_has_pointer_ = false;
+    float view_transition_pointer_x_ = 0.0f;
+    float view_transition_pointer_y_ = 0.0f;
     void update_view_transition_environment();
     bool begin_view_transition_phase(double dt);
     void commit_view_transition_phase();

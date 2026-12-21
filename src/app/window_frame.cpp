@@ -120,15 +120,12 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     // which a blended fill cannot restore over old pixels, so both keep the full redraw. In the
     // hybrid mode only such frames go through the frame target.
     const rendering::RedrawPlan& host_plan = host->last_render().redraw_plan;
-    const rhi::Color clear_color =
-        detail::frame_clear_color(translucent_presentation, host->canvas_color());
-    // A composing view transition owns this frame: A and B are composited into the readable
-    // persistent frame target and copied into the acquired image. When that target cannot hold
-    // the previous presented frame, the transition ends with the `capture` skip and the new UI is
-    // painted directly in this frame with full damage.
+    // A composing view transition paints the new UI in full and composites the old/new root pair
+    // and the shared-element groups over it. The compositor draws into a single-sample target of
+    // the window size, so a multisampled or adaptively scaled frame ends the transition with the
+    // `capture` skip and the new UI is painted directly with full damage.
     bool view_transition_compose = view_transition != nullptr && view_transition->composing();
-    if (view_transition_compose &&
-        !view_transition->prepare_target(presented, swapchain->format(), clear_color)) {
+    if (view_transition_compose && (presentation_sample_count_ > 1 || adaptive.scaled)) {
         view_transition->abort_capture();
         view_transition_compose = false;
         full_repaint = true;
@@ -176,8 +173,7 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
             adaptive =
                 ui::scale::adaptive_target_extent(presented, host->adaptive_quality().render_scale);
             frame_target.reset_images(swapchain->image_count());
-            if (view_transition_compose &&
-                !view_transition->prepare_target(presented, swapchain->format(), clear_color)) {
+            if (view_transition_compose && adaptive.scaled) {
                 view_transition->abort_capture();
                 view_transition_compose = false;
                 full_repaint = true;
@@ -219,6 +215,11 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     diagnostics::TraceSpan record_pre(options.trace, "record", diagnostics::TraceCategory::Rhi,
                                       stats.frames + 1, 0);
     std::optional<diagnostics::TraceSpan> record_post;
+    // The host frame's offscreen captures (old/new root and group images) run before this frame's
+    // list, which samples them when it composes.
+    if (view_transition != nullptr) {
+        view_transition->flush_captures();
+    }
     auto commands = device->create_command_list();
     // Arm the GPU timestamp pair before the first command is recorded. A false return (the probe
     // says timestamps are unusable, or the backend does not implement them) costs nothing and the
@@ -228,10 +229,6 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     // this submission completed. An unsupported device returns false and the frame reports its
     // passes as unavailable samples while keeping the CPU timings.
     frame_graph.arm_pass_timestamps(*commands, slot);
-    // Retirement of transition images follows submitted frames: one rotation per command list.
-    if (view_transition != nullptr && view_transition->glass != nullptr) {
-        view_transition->rotate();
-    }
     // ADR-083 follow-up 2: over a valid frame target a partial plan replays only its regions on
     // top of the previous frame (LoadOp::Load). The graph executes the paint/compose callbacks and
     // emits the paint->compose transition derived by the compiler.

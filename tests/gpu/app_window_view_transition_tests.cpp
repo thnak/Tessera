@@ -22,6 +22,7 @@
 #include "tessera/foundation/value/property_id.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/dirty.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
@@ -328,8 +329,9 @@ bool check_hidden_skip_and_resume_redraw() {
                   "resume shows the committed new UI, never the stale image");
 }
 
-// 5: without a readable frame target the transition ends with `capture` and draws directly.
-bool check_capture_skip_without_a_readable_target() {
+// 5: the old image is captured offscreen, so a window without a readable frame target still
+// transitions (it used to end with `capture`).
+bool check_transition_without_a_readable_target() {
     Node root(1);
     style_old_root(root);
     tessera::runtime::ManualClock clock(0.0);
@@ -350,13 +352,93 @@ bool check_capture_skip_without_a_readable_target() {
             ++applied;
         },
         linear_spec(ViewTransitionEffect::Crossfade, 1000.0f));
-    const std::uint32_t before = host.stats().presented;
-    if (!pump_until_present(host, before, "the new UI drew directly after the capture skip")) {
+    std::uint32_t before = host.stats().presented;
+    if (!pump_until_present(host, before, "the first composed frame presented")) {
         return false;
     }
-    return expect(applied == 1 && handle.finished.resolved() &&
-                      handle.finished.reason() == ViewTransitionSkipReason::Capture,
-                  "no readable frame target ends the transition with capture");
+    if (!expect(applied == 1 && !handle.finished.resolved(),
+                "the transition is composing, not skipped")) {
+        return false;
+    }
+    clock.advance(1.0);
+    before = host.stats().presented;
+    if (!pump_until_present(host, before, "the last composed frame presented")) {
+        return false;
+    }
+    clock.advance(0.1);
+    (void)host.pump_once();
+    return expect(handle.finished.resolved() &&
+                      handle.finished.reason() == ViewTransitionSkipReason::None,
+                  "a window without a readable frame target finishes the transition normally");
+}
+
+// 6: a named element moves through the window driver (ADR-139 shared elements): the root images
+// omit it, and its group snapshot travels from the old to the new rectangle while the root
+// cross-fades. At the midpoint the group covers a spot neither rectangle touches.
+bool check_shared_element_moves() {
+    Node root(1);
+    root.set_element_kind("View");
+    root.set_inline_style(tessera::ui::style::PropertyId::BackgroundColor, "#ffffff");
+    Node& card = root.add_child(std::make_unique<Node>(2));
+    card.set_element_kind("View");
+    card.set_class_name("card");
+    tessera::runtime::ManualClock clock(0.0);
+    WindowHost host(root,
+                    compile_stylesheet("View { width: 64px; height: 48px; }\n"
+                                       ".card { position: absolute; left: 4px; top: 16px;"
+                                       " width: 16px; height: 16px; background-color: #ff0000;"
+                                       " view-transition-name: card; }"),
+                    base_options(&clock));
+    if (!host.available()) {
+        return true;
+    }
+    const std::uint32_t initial = host.stats().presented;
+    if (!pump_until_present(host, initial, "the initial shared-element frame presented")) {
+        return false;
+    }
+    // Captured frames are BGRA like the swapchain, so red is the third byte.
+    const auto is_red = [](std::array<std::uint8_t, 4> p) {
+        return p[2] > 180 && p[1] < 120 && p[0] < 120;
+    };
+    const auto is_white = [](std::array<std::uint8_t, 4> p) { return p[0] > 220 && p[1] > 220; };
+    auto handle = host.start_view_transition(
+        [&card] {
+            (void)card.set_inline_style_text("left", "44px");
+            card.mark_dirty(tessera::ui::Dirty::Style | tessera::ui::Dirty::Layout |
+                            tessera::ui::Dirty::Paint | tessera::ui::Dirty::Render);
+        },
+        linear_spec(ViewTransitionEffect::Crossfade, 1000.0f));
+
+    std::uint32_t before = host.stats().presented;
+    if (!pump_until_present(host, before, "the first shared-element frame presented")) {
+        return false;
+    }
+    const auto at_zero = host.capture_frame_target();
+    if (!expect(at_zero.has_value() && is_red(pixel_at(*at_zero, 12, 24)) &&
+                    is_white(pixel_at(*at_zero, 30, 24)),
+                "at progress 0 the group sits at its old rectangle")) {
+        return false;
+    }
+    clock.advance(0.5);
+    before = host.stats().presented;
+    if (!pump_until_present(host, before, "the mid shared-element frame presented")) {
+        return false;
+    }
+    const auto at_half = host.capture_frame_target();
+    if (!expect(at_half.has_value() && is_red(pixel_at(*at_half, 30, 24)) &&
+                    is_white(pixel_at(*at_half, 12, 24)) && is_white(pixel_at(*at_half, 52, 24)),
+                "at progress 0.5 the group is between the old and the new rectangle")) {
+        return false;
+    }
+    clock.advance(0.5);
+    before = host.stats().presented;
+    if (!pump_until_present(host, before, "the last shared-element frame presented")) {
+        return false;
+    }
+    const auto at_end = host.capture_frame_target();
+    return expect(at_end.has_value() && is_red(pixel_at(*at_end, 52, 24)) &&
+                      is_white(pixel_at(*at_end, 12, 24)),
+                  "at progress 1 the group sits at its new rectangle");
 }
 
 } // namespace
@@ -366,7 +448,8 @@ int main() {
     ok = check_circle_reveal_frames_and_zero_presents_after_finish() && ok;
     ok = check_budget_skip_and_diagnostic() && ok;
     ok = check_hidden_skip_and_resume_redraw() && ok;
-    ok = check_capture_skip_without_a_readable_target() && ok;
+    ok = check_transition_without_a_readable_target() && ok;
+    ok = check_shared_element_moves() && ok;
     if (!ok) {
         tessera::testing::err() << "app_window_view_transition: FAILED\n";
         return 1;

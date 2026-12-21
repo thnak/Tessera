@@ -73,6 +73,9 @@ bool ViewTransitionGpu::render_root(rhi::CommandList& commands, bool into_new) {
     context.omit_nodes = omit_ids_.empty() ? nullptr : omit_ids_.data();
     context.omit_count = omit_ids_.size();
     host_->paint_scene(*sink_, context);
+    if (after_paint_ != nullptr) {
+        after_paint_(after_paint_context_);
+    }
     renderer_->end();
     return true;
 }
@@ -105,6 +108,9 @@ bool ViewTransitionGpu::render_group(rhi::CommandList& commands, std::string_vie
     context.text_metrics_source = text_metrics_;
     context.device_scale = scale;
     host_->paint_subtree(node, *sink_, context);
+    if (after_paint_ != nullptr) {
+        after_paint_(after_paint_context_);
+    }
     renderer_->end();
     groups_.note_used(name, frame_index_);
     return true;

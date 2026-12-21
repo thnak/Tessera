@@ -486,6 +486,14 @@ public:
                           ui::animation::ViewTransitionSpec spec = {});
     [[nodiscard]] ui::animation::ViewTransitionController& view_transitions();
     [[nodiscard]] const ui::animation::ViewTransitionController& view_transitions() const;
+    // Window facts the platform driver knows and the host does not: whether the window can show a
+    // frame at all (occluded, minimized and hidden windows skip a transition with `hidden`) and the
+    // last pointer position (the circle-reveal origin). Read at the next begin_frame().
+    void set_view_transition_window(bool visible, bool has_pointer, float pointer_x,
+                                    float pointer_y);
+    // A hidden window runs no frame: ticks the controller once at the current simulation time so a
+    // running transition resolves with `hidden` and the next visible frame repaints in full.
+    void tick_view_transition_hidden();
     [[nodiscard]] ui::Node& root_node();
     [[nodiscard]] const ui::style::CompiledStyleSheet& stylesheet() const;
     // Paints one subtree (a shared element snapshot) through the host's paint context.

@@ -195,6 +195,7 @@ WindowHost::Impl::Impl(
     config.view_transition_max_shared_elements =
         options.runtime.view_transition_max_shared_elements;
     config.view_transition_max_mb = options.runtime.view_transition_max_mb;
+    config.view_transition_clock = options.view_transition_clock;
     config.layout_animation_max_nodes = options.runtime.layout_animation_max_nodes;
     config.skip_animations = options.runtime.power_policy == PowerPolicy::PowerSave;
     config.scroll_platform = ui::current_scroll_platform();
@@ -217,6 +218,9 @@ WindowHost::Impl::Impl(
         host = std::make_unique<AppHost>(
             root, std::move(std::get<ui::style::CompiledStyleSheet>(sheet)), *loop, config);
     }
+    // The transition renderer attaches to the host, which did not exist when the presentation stack
+    // (and its first `init`) was built.
+    view_transition->init();
     // The first insets apply at once, so a SafeArea never animates in from zero on startup.
     host->set_window_metrics(metrics);
     // ADR-142 landing 5: the process clipboard is borrowed from the platform and set before the

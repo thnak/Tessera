@@ -216,10 +216,13 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       route-transition hook with `sharedElements`/per-route opt-outs and `NavViewTransitionBridge`;
       proof in `shared_element`, `view_transition_shared`, `view_transition_environment`,
       `view_transition_pseudo_style`, `lowering_shared_element`, `app_host_view_transition`,
-      `appfw_navigation` and the lavapipe golden `shared_element_golden`. Open: no `<Navigator>`
-      TSX component or `startViewTransition` compiler entry yet; the shared-element group pipeline
-      is exposed through `ViewTransitionGpu::attach` and not yet routed by `WindowHost`'s
-      view-transition driver (#1810 landed its root transition wiring).
+      `appfw_navigation` and the lavapipe golden `shared_element_golden`. `WindowHost` routes shared elements:
+      `WindowHost::start_view_transition` starts the host's controller, `ViewTransitionGpu` is attached to it
+      per device generation (`src/app/window_view_transition.cpp`), captures are submitted before the frame
+      that composes them, and the compose pass draws the root pair and the groups over the painted new UI
+      (`app_window_view_transition`, shared-element midpoint case). The old window-level controller and its
+      previous-frame capture are gone. Open: no `<Navigator>` TSX component or `startViewTransition`
+      compiler entry yet.
 - [ ] Hook and animation docs match the compiler — [#1794](https://github.com/thnak/Tessera/issues/1794) (PR #1795).
 
 - [x] Effect timers, sugar hooks and surface pause — [#1526](https://github.com/thnak/Tessera/issues/1526):

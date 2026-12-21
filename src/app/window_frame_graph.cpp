@@ -201,63 +201,54 @@ bool WindowHost::Impl::prepare_frame_graph(std::size_t frame_slot, const rhi::Ex
     state.composite_damage_only = false;
     state.composite_probed = false;
 
-    if (view_transition_compose) {
+    // A composing view transition draws its layers over the painted new UI, which needs a target
+    // that is not the presentable image: the persistent frame target when the mode keeps one, else
+    // a window-sized offscreen target blitted to the image.
+    state.msaa = presentation_sample_count_ > 1;
+    state.scaled = adaptive.scaled && scaled_targets.resample_supported() &&
+                   ensure_scaled_target(frame_slot, adaptive.extent,
+                                        state.msaa ? presentation_sample_count_ : 1U);
+    if (state.msaa && !state.scaled &&
+        !ensure_scaled_target(frame_slot, presented, presentation_sample_count_)) {
+        return false;
+    }
+    const bool glass_frame = !state.scaled && !state.msaa && root.glass_subtree() &&
+                             scaled_targets.resample_supported() &&
+                             ensure_scaled_target(frame_slot, presented);
+    const bool compose_offscreen =
+        view_transition_compose && !state.scaled && !state.msaa && !glass_frame &&
+        options.runtime.frame_target != tessera::FrameTargetMode::Always &&
+        scaled_targets.resample_supported() && ensure_scaled_target(frame_slot, presented);
+    state.offscreen = state.scaled || glass_frame || state.msaa || compose_offscreen;
+    state.desc = detail::target_desc(presented, state.format, state.clear_color);
+    if (state.offscreen) {
+        state.paint_target = scaled_targets.get(frame_slot);
+        if (state.paint_target == nullptr) {
+            return false;
+        }
+        state.desc = detail::target_desc(state.paint_target->extent(), state.format,
+                                         state.clear_color, state.paint_target->sample_count());
+        frame_target.invalidate();
+    } else {
         bool no_frame_in_flight = true;
         for (const auto& list : in_flight) {
             no_frame_in_flight = no_frame_in_flight && (list == nullptr || list->is_complete());
         }
         frame_target.collect(no_frame_in_flight);
-        state.paint_target = frame_target.get();
-        if (state.paint_target == nullptr) {
-            return false;
-        }
-        state.desc =
-            detail::target_desc(state.paint_target->extent(), state.format, state.clear_color, 1);
-        state.composite = true;
-    } else {
-        state.msaa = presentation_sample_count_ > 1;
-        state.scaled = adaptive.scaled && scaled_targets.resample_supported() &&
-                       ensure_scaled_target(frame_slot, adaptive.extent,
-                                            state.msaa ? presentation_sample_count_ : 1U);
-        if (state.msaa && !state.scaled &&
-            !ensure_scaled_target(frame_slot, presented, presentation_sample_count_)) {
-            return false;
-        }
-        const bool glass_frame = !state.scaled && !state.msaa && root.glass_subtree() &&
-                                 scaled_targets.resample_supported() &&
-                                 ensure_scaled_target(frame_slot, presented);
-        state.offscreen = state.scaled || glass_frame || state.msaa;
-        state.desc = detail::target_desc(presented, state.format, state.clear_color);
-        if (state.offscreen) {
-            state.paint_target = scaled_targets.get(frame_slot);
-            if (state.paint_target == nullptr) {
-                return false;
+        const tessera::FrameTargetMode mode = options.runtime.frame_target;
+        const bool wants_target = mode == tessera::FrameTargetMode::Always ||
+                                  (mode == tessera::FrameTargetMode::Hybrid && partial_candidate);
+        if (wants_target && frame_target.copy_supported()) {
+            bool fallback = false;
+            state.paint_target =
+                frame_target.ensure(*device, presented, state.format, state.clear_color, fallback);
+            state.composite = state.paint_target != nullptr;
+            if (fallback) {
+                ++stats.frame_target_fallbacks;
             }
-            state.desc = detail::target_desc(state.paint_target->extent(), state.format,
-                                             state.clear_color, state.paint_target->sample_count());
+        }
+        if (!state.composite) {
             frame_target.invalidate();
-        } else {
-            bool no_frame_in_flight = true;
-            for (const auto& list : in_flight) {
-                no_frame_in_flight = no_frame_in_flight && (list == nullptr || list->is_complete());
-            }
-            frame_target.collect(no_frame_in_flight);
-            const tessera::FrameTargetMode mode = options.runtime.frame_target;
-            const bool wants_target =
-                mode == tessera::FrameTargetMode::Always ||
-                (mode == tessera::FrameTargetMode::Hybrid && partial_candidate);
-            if (wants_target && frame_target.copy_supported()) {
-                bool fallback = false;
-                state.paint_target = frame_target.ensure(*device, presented, state.format,
-                                                         state.clear_color, fallback);
-                state.composite = state.paint_target != nullptr;
-                if (fallback) {
-                    ++stats.frame_target_fallbacks;
-                }
-            }
-            if (!state.composite) {
-                frame_target.invalidate();
-            }
         }
     }
 

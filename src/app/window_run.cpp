@@ -173,8 +173,8 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
     if (paused()) {
         ++stats.paused_iterations;
         last_tick_seconds_ = hal::steady_now_seconds();
-        if (view_transition != nullptr && view_transition->due()) {
-            view_transition->tick(view_transition->clock_or_last(), /*visible=*/false);
+        if (view_transition != nullptr) {
+            view_transition->tick_hidden();
         }
         run_state.wait_seconds = idle_wait_settled_seconds(
             pacer->ready(last_tick_seconds_), loop->next_timer_wait_seconds(), runtime::kNoDeadline,
@@ -265,13 +265,10 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
     const double dt = now - last_tick_seconds_;
     last_tick_seconds_ = now;
     heap_trim_policy.note_busy(now);
-    if (view_transition != nullptr && view_transition->due()) {
-        view_transition->tick(view_transition->now_seconds(dt), !paused());
-    }
     if (!behavior_ticked) {
         call_frame_tick_hook(caret_now_seconds());
     }
-    const HostFrame frame = host->begin_frame(dt, tick.alpha);
+    const HostFrame frame = ViewTransition::begin_host_frame(*this, dt, tick.alpha);
     apply_initial_auto_focus();
     tick_accessibility(&frame.tick);
     const bool has_damage = !frame.render.redraw_plan.scissors.empty();
@@ -410,13 +407,10 @@ void WindowHost::Impl::live_resize_frame_body() {
     const double dt = now - last_tick_seconds_;
     last_tick_seconds_ = now;
     heap_trim_policy.note_busy(now);
-    if (view_transition != nullptr && view_transition->due()) {
-        view_transition->tick(view_transition->now_seconds(dt), !paused());
-    }
     if (!behavior_ticked) {
         call_frame_tick_hook(caret_now_seconds());
     }
-    const HostFrame frame = host->begin_frame(dt, tick.alpha);
+    const HostFrame frame = ViewTransition::begin_host_frame(*this, dt, tick.alpha);
     const FrameResult live_outcome = render_and_present(true);
     poll_gpu_allocation_failure();
     if (live_outcome != FrameResult::Presented) {

@@ -384,8 +384,8 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
         // with `hidden` rather than pausing, so a resumed window never shows a stale image.
         ++stats.paused_iterations;
         last_tick_seconds_ = hal::steady_now_seconds();
-        if (view_transition != nullptr && view_transition->due()) {
-            view_transition->tick(view_transition->clock_or_last(), /*visible=*/false);
+        if (view_transition != nullptr) {
+            view_transition->tick_hidden();
         }
         return false;
     }
@@ -432,10 +432,7 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
     if (!behavior_ticked) {
         call_frame_tick_hook(caret_now_seconds()); // behavior deadlines, once per frame (#1376)
     }
-    if (view_transition_due) {
-        view_transition->tick(view_transition->now_seconds(dt), !paused());
-    }
-    const HostFrame frame = host->begin_frame(dt, tick.alpha);
+    const HostFrame frame = ViewTransition::begin_host_frame(*this, dt, tick.alpha);
     apply_initial_auto_focus();
     tick_accessibility(&frame.tick);
     if (!frame.frame_due || frame.render.redraw_plan.scissors.empty()) {
