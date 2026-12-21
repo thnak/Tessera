@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/tessera-icon.svg" alt="Tessera icon" width="96" height="96"></p>
+
 # Tessera
 
 [![Windows](https://github.com/thnak/Tessera/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/thnak/Tessera/actions/workflows/windows.yml)
