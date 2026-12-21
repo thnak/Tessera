@@ -352,8 +352,8 @@ Records follow [ADR-022](../../decisions/ADR-022-diagnostics-and-profiling.md) (
 bounded, optional): transition id, effect id, lifecycle state changes, duration, composed frame
 count, texture bytes, skip reason, shader validation failures, CSS-subset violations,
 photosensitive downgrade. Skip reasons: `reducedMotion`, `lowPower`, `resize`, `budget`, `hidden`,
-`error`, `interrupted`, `userSkip`, `capture` (the compositor could not read the presented frame
-or compose into the frame target; the new UI is drawn directly). Pixel contents are never logged.
+`error`, `interrupted`, `userSkip`, `capture` (the compositor could not capture or compose into the frame
+target; the new UI is drawn directly). Pixel contents are never logged.
 
 ## 12. Tests
 
@@ -412,11 +412,13 @@ caller-supplied simulation time (a `ManualClock` in the tests):
 | Parsing developer `::view-transition-*` rules and `@keyframes` overrides, CSS `clip-path` subset | not implemented; only the built-in effects exist |
 | Shader effects, `ui/effects.json`, DSL lowering and Tier-1 rule, goldens, headless tests, diagnostics records | not implemented |
 
-Compositor requirements (owner-accepted 2026-12-16): the frame target the window driver gives the
-compositor must be readable (non-presentable, single-sample, matching extent and format); otherwise
-the transition ends with the `capture` skip and the new UI is drawn directly. An interruption briefly
-holds two image pairs against the `viewTransitionMaxMb` cap; that is accepted. The window driver
-uses the persistent frame target (`runtime.frameTarget` `always`, or a frame the hybrid mode painted
-through it) as that readable target and captures the old image from it when it still holds the
-previous presented frame; a deterministic test can inject a `ManualClock` through
+Compositor requirements (owner-accepted 2026-12-16, revised for #1811): the compositor draws over the
+painted new UI, so the target it composes into must be single-sample, non-presentable and the
+window's extent. The window driver gives it the persistent frame target when `runtime.frameTarget`
+is `always`, and a window-sized offscreen target (blitted to the image) otherwise; a multisampled or
+adaptively scaled frame, or a compositor that refuses the target, ends the transition with the
+`capture` skip and the new UI is drawn directly. Both root images are rendered offscreen by
+`ViewTransitionGpu` inside `AppHost::begin_frame` (the old one before the update runs), so no
+previous presented frame is needed. An interruption briefly holds two image pairs against the
+`viewTransitionMaxMb` cap; that is accepted. A deterministic test can inject a `ManualClock` through
 `WindowOptions::view_transition_clock`.
