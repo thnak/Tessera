@@ -58,14 +58,14 @@ View { display: flex; flex-direction: column; }
 .card { flex-direction: row; width: 380px; height: 96px; margin-bottom: 12px; padding: 8px; border-radius: 12px; background-color: #1b2536; }
 .thumb { width: 80px; height: 80px; border-radius: 8px; }
 .meta { margin-left: 14px; justify-content: center; }
-.name { font-size: 20px; color: #f4f1ea; }
+.name { align-self: flex-start; font-size: 20px; color: #f4f1ea; }
 .sub { font-size: 13px; color: #8da0bd; margin-top: 4px; }
 .thumb-a { background-color: #1fb58a; }
 .thumb-b { background-color: #ef7d57; }
 .thumb-c { background-color: #3c6fd1; }
 .detail { background-color: #0f1623; }
 .banner { width: 380px; height: 220px; border-radius: 14px; }
-.headline { font-size: 34px; color: #f4f1ea; margin-top: 16px; }
+.headline { align-self: flex-start; font-size: 34px; color: #f4f1ea; margin-top: 16px; }
 .body { width: 380px; font-size: 14px; color: #8da0bd; margin-top: 8px; }
 .actions { width: 380px; flex-direction: row; margin-top: 28px; justify-content: space-between; align-items: center; }
 .back { width: 96px; height: 40px; border-radius: 8px; background-color: #2563eb; color: #ffffff; }
