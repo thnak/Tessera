@@ -14,6 +14,14 @@ add_executable(tessera_debug_probe
 target_link_libraries(tessera_debug_probe PRIVATE tessera_scene tessera_paint)
 target_compile_features(tessera_debug_probe PRIVATE cxx_std_23)
 target_compile_options(tessera_debug_probe PRIVATE -g -O0 -fno-omit-frame-pointer)
+# A polymorphic class such as `Node` or `RemoteImageBinding` gets its type in the debug info only
+# from the TU that holds its key function, and those are the libraries, built without `-g` in
+# Release. Emit the full class types here so the printers see the members.
+if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    target_compile_options(tessera_debug_probe PRIVATE -femit-class-debug-always)
+elseif (CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    target_compile_options(tessera_debug_probe PRIVATE -fstandalone-debug)
+endif ()
 
 if (TARGET Python3::Interpreter)
     set(_tessera_debug_python "${Python3_EXECUTABLE}")
