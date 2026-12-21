@@ -47,8 +47,9 @@ emulating a browser history:
 3. **The interface is not the controller.** `RouterService` (`include/tessera/appfw/router_service.hpp`)
    has `push`, `replace`, `back` and `last_error`. `NavRouterService` adapts a `NavController`; a test
    registers a recording fake and an app may register a guard. A refused request (unknown path,
-   invalid param, full stack) is recorded as `last_error()`, because `navigate` in React Router is
-   fire-and-forget and a handler cannot catch.
+   invalid param) is recorded as `last_error()`, because `navigate` in React Router is
+   fire-and-forget and a handler cannot catch. A full stack is not a refusal: the push drops the
+   oldest entry above the root ([navigation-v1, section 2](../specs/navigation-v1.md#2-stack-model)).
 4. **The service is built in.** `RouterService` is visible to `useService<T>()` without a
    `ui/services.json` entry (`builtin_services.hpp`); a manifest entry with the same name wins, which is
    how a project substitutes its own interface.

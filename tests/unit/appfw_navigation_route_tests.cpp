@@ -230,17 +230,28 @@ void the_duplicate_policy_is_per_route() {
     expect(replacing.controller.depth() == 1, "without growing history");
 }
 
-void the_stack_bound_is_a_named_failure() {
-    // ADR-050 section 10: no hidden allocations on hot paths, so the stack is bounded and a push
-    // past the bound is refused rather than growing.
-    Harness harness(spec_config(), NavControllerConfig{2});
-    expect(harness.controller.push("/orders").has_value(), "the first push fits");
-    expect(harness.controller.push("/settings").has_value(), "the second push fits");
-    const auto refused = harness.controller.push("/search");
-    expect(!refused.has_value(), "the third push is refused");
-    expect(refused.error().code == NavigationErrorCode::CapacityExceeded,
-           "with CapacityExceeded, not a crash");
-    expect(harness.controller.depth() == 2, "and the stack is unchanged");
+void a_full_stack_drops_its_oldest_entry_above_the_root() {
+    // ADR-050 section 10: no hidden allocations on hot paths, so the stack is bounded. Section 2: a
+    // push onto a full stack forgets the oldest history above the root instead of being refused,
+    // which left an app that kept navigating forward unable to move at all.
+    Harness harness(spec_config(), NavControllerConfig{3});
+    expect(harness.controller.push("/").has_value(), "the root fits");
+    expect(harness.controller.push("/orders").has_value(), "the second push fits");
+    expect(harness.controller.push("/settings").has_value(), "the third push fits");
+    const auto pushed = harness.controller.push("/search");
+    expect(pushed.has_value(), "a push onto the full stack is accepted");
+    const auto& stack = harness.controller.stack();
+    expect(harness.controller.depth() == 3, "the stack stays at its bound");
+    expect(stack.size() == 3 && stack[0].route_id == "home" && stack[1].route_id == "settings" &&
+               stack[2].route_id == "search",
+           "the oldest entry above the root was dropped and the root kept");
+    expect(harness.controller.evicted() == 1, "the drop is counted");
+
+    Harness single(spec_config(), NavControllerConfig{1});
+    expect(single.controller.push("/").has_value(), "a one-entry stack takes its root");
+    expect(single.controller.push("/orders").has_value(), "and accepts the next push");
+    expect(single.controller.depth() == 1 && single.controller.active()->route_id == "orders",
+           "by replacing the only entry");
 }
 
 void a_route_change_is_one_notification_per_flush() {
@@ -299,7 +310,7 @@ int run_route_tests() {
     malformed_input_is_refused_before_a_value_reaches_a_screen();
     push_grows_replace_does_not();
     the_duplicate_policy_is_per_route();
-    the_stack_bound_is_a_named_failure();
+    a_full_stack_drops_its_oldest_entry_above_the_root();
     a_route_change_is_one_notification_per_flush();
     entry_state_is_carried_per_entry();
     return g_failures;

@@ -12,8 +12,9 @@
 //
 // Every request is fire-and-forget, as `navigate` is in react-router: the outcome is visible in the
 // controller's published route at the next frame boundary, and a refused request (unknown path,
-// full stack) is recorded as `last_error()` instead of thrown, because a handler has no way to
-// catch and the shim never invents one.
+// invalid param, a held request) is recorded as `last_error()` instead of thrown, because a handler
+// has no way to catch and the shim never invents one. A full stack is not a refusal: the push drops
+// the oldest entry above the root (navigation-v1 section 2).
 #pragma once
 
 #include "tessera/appfw/application.hpp"

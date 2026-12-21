@@ -17,8 +17,10 @@
 //      10 makes every input untrusted. A caller that ignores a result still cannot crash, and a
 //      test asserts the code instead of "it survived".
 //   3. **The stack is fixed-capacity** (ADR-050 section 10: no hidden allocations on hot paths). A
-//      push beyond `NavControllerConfig::capacity` is `CapacityExceeded`; a steady-state tick
-//      allocates nothing, and `commit()` allocates only when the route actually changed.
+//      push onto a full stack drops the oldest entry above the root (`evicted()` counts them), so
+//      history stays bounded and navigation never stops; a steady-state tick allocates nothing,
+//      and `commit()` allocates only when the route actually changed. Restoring a stack larger
+//      than the bound (`replace_all`) is still `CapacityExceeded`: that input is untrusted.
 //
 // Back is section 10.1's canonical priority. This module owns steps 2, 3 and the *reporting* of 4:
 // topmost dismissible overlay (not here - overlays belong to `ui::scene::OverlayHost`), then
@@ -89,9 +91,9 @@ struct RouteSnapshot {
 // Section 2's duplicate policy is per route (`RouteDef::duplicates`); this is the controller-level
 // bound a table row should not have to repeat.
 struct NavControllerConfig {
-    // Bound on the stack depth. Section 2 gives no number; 64 is a desktop back stack that never
-    // needs a scroll, and it makes the bound explicit instead of unbounded growth from an untrusted
-    // link.
+    // Bound on the stack depth. 64 is a desktop back stack that never needs a scroll, and it makes
+    // the bound explicit instead of unbounded growth from an untrusted link. A push onto a full
+    // stack drops the oldest entry above the root (section 2).
     std::size_t capacity = 64;
     // `<Navigator sharedElements={...}>` (element-transitions-v1 section 4.2): turn shared-element
     // pairing on for route transitions by default; false opts the whole stack out.
@@ -313,6 +315,11 @@ public:
     [[nodiscard]] std::size_t depth() const noexcept {
         return entries_.size();
     }
+    // Entries a push dropped from the bottom of a full stack (the oldest above the root) since
+    // construction; nonzero means the app navigates forward more than `capacity` deep.
+    [[nodiscard]] std::uint64_t evicted() const noexcept {
+        return evicted_;
+    }
     [[nodiscard]] const NavEntry* active() const noexcept;
     [[nodiscard]] std::uint64_t epoch() const noexcept {
         return epoch_;
@@ -369,6 +376,7 @@ private:
     Observable<RouteSnapshot> route_;
     std::uint64_t epoch_ = 0;
     std::uint64_t last_entry_id_ = 0;
+    std::uint64_t evicted_ = 0;
     bool dirty_ = false;
     NavTransitionFn transition_hook_ = nullptr;
     void* transition_context_ = nullptr;

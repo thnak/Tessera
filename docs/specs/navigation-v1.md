@@ -37,6 +37,11 @@ no browser/JS router runtime.
 - Back = pop unless the route/overlay handles it; Android back, browser-style back, and
   keyboard shortcuts map to the same operation.
 - Replace does not grow history; reset clears it; pop_to removes entries above the target.
+- The stack is bounded (`NavControllerConfig::capacity`, 64 by default). A push onto a full stack
+  drops the oldest entry above the root and succeeds, like a browser forgetting its oldest history;
+  it is never refused, because a refused push leaves an app that navigates forward unable to move.
+  The root stays, so Back still ends on the start screen. Restoring a stack larger than the bound
+  (`replace_all`) is refused with `CapacityExceeded`.
 - Duplicate policy: push same route with same params -> focus/no-op or replace, explicit per
   route.
 - Back at root: exit/close per platform policy; never silently quit without confirmation when

@@ -122,8 +122,13 @@ std::expected<PushOutcome, NavigationError> NavController::record(NavEntry entry
         return PushOutcome::Committed;
     }
     if (entries_.size() >= config_.capacity) {
-        return std::unexpected(
-            NavigationError{NavigationErrorCode::CapacityExceeded, entry.route_id, 0});
+        // A full stack forgets its oldest history instead of refusing (navigation-v1 section 2):
+        // refusing stopped every later push, so an app that keeps navigating forward went dead.
+        // The root stays, so Back still ends on the start screen and the root exit policy still
+        // applies there; with a capacity of one there is nothing above the root to drop.
+        const std::size_t oldest = entries_.size() > 1 ? 1 : 0;
+        entries_.erase(entries_.begin() + static_cast<std::ptrdiff_t>(oldest));
+        ++evicted_;
     }
     entries_.push_back(std::move(entry));
     touch();
