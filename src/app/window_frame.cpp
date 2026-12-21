@@ -125,7 +125,13 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     // the window size, so a multisampled or adaptively scaled frame ends the transition with the
     // `capture` skip and the new UI is painted directly with full damage.
     bool view_transition_compose = view_transition != nullptr && view_transition->composing();
-    if (view_transition_compose && (presentation_sample_count_ > 1 || adaptive.scaled)) {
+    if (view_transition_compose && adaptive.scaled) {
+        // Rapid retriggering makes frames slow, which lowers the render scale; ending the
+        // transition for that would drop exactly the animation that caused the load. The frames
+        // of a transition stay at full quality instead.
+        adaptive = ui::scale::AdaptiveTargetExtent{presented, scene_extent, false, 1.0f, 1.0f};
+    }
+    if (view_transition_compose && presentation_sample_count_ > 1) {
         view_transition->abort_capture();
         view_transition_compose = false;
         full_repaint = true;
@@ -174,9 +180,8 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
                 ui::scale::adaptive_target_extent(presented, host->adaptive_quality().render_scale);
             frame_target.reset_images(swapchain->image_count());
             if (view_transition_compose && adaptive.scaled) {
-                view_transition->abort_capture();
-                view_transition_compose = false;
-                full_repaint = true;
+                adaptive =
+                    ui::scale::AdaptiveTargetExtent{presented, scene_extent, false, 1.0f, 1.0f};
             }
             candidate = partial_candidate();
             frame_state.scene_extent = scene_extent;

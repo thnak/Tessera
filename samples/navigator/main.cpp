@@ -301,6 +301,53 @@ int run_stress(const std::string& out_dir) {
     return 0;
 }
 
+// The same taps on the real clock at about 5 per second, pumping continuously, then a settle
+// period: a transition that never ends or a loop that stopped asking for frames shows up as a
+// final frame that is not a finished page.
+int run_live(const std::string& out_dir) {
+    tessera::ui::UpdateScheduler scheduler;
+    Scene scene(scheduler);
+    auto opts = options(nullptr, false);
+    opts.runtime.frame_target = tessera::FrameTargetMode::Always;
+    WindowHost host(scene.root, sheet(), opts, &scheduler);
+    if (!host.available()) {
+        std::cout << "navigator: skipped (no window backend or presentation surface)\n";
+        return 0;
+    }
+    connect(host, scene.routing);
+    const auto run_for = [&](std::chrono::milliseconds span, auto&& on_tick) {
+        const auto end = std::chrono::steady_clock::now() + span;
+        while (std::chrono::steady_clock::now() < end) {
+            on_tick();
+            (void)host.pump_once();
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+    };
+    run_for(std::chrono::milliseconds(600), [] {});
+    const float taps[][2] = {{150, 120}, {60, 412},  {150, 245}, {60, 412},
+                             {150, 120}, {60, 412},  {150, 245}, {300, 412},
+                             {60, 412},  {150, 370}, {60, 412},  {150, 120}};
+    int tapped = 0;
+    for (const auto& tap : taps) {
+        click_at(host, tap[0], tap[1]);
+        run_for(std::chrono::milliseconds(200), [] {});
+        if (const auto frame = host.capture_frame_target()) {
+            (void)write_png(out_dir + "/live" + std::to_string(tapped) + ".png", *frame);
+        }
+        ++tapped;
+    }
+    const std::uint32_t before = host.stats().presented;
+    run_for(std::chrono::milliseconds(3000), [] {});
+    const std::uint32_t after = host.stats().presented;
+    if (const auto frame = host.capture_frame_target()) {
+        (void)write_png(out_dir + "/live_final.png", *frame);
+    }
+    const tessera::appfw::NavEntry* active = scene.routing.controller.active();
+    std::cout << "navigator: live route=" << (active != nullptr ? active->route_id : "none")
+              << " presented during settle=" << (after - before) << "\n";
+    return 0;
+}
+
 int run_auto(const std::string& out_dir) {
     tessera::ui::UpdateScheduler scheduler;
     Scene scene(scheduler);
@@ -381,6 +428,9 @@ int main(int argc, char** argv) {
         const std::string_view arg = argv[index];
         if (arg == "--auto" && index + 1 < argc) {
             return run_auto(argv[index + 1]);
+        }
+        if (arg == "--live" && index + 1 < argc) {
+            return run_live(argv[index + 1]);
         }
         if (arg == "--stress" && index + 1 < argc) {
             return run_stress(argv[index + 1]);
