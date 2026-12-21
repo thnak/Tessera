@@ -1,10 +1,11 @@
 # ADR-152: `<Navigator>` sets the route-transition policy of a window
 
-Status: Accepted (2026-12-21)
-Area: compiler, navigation
-Links: [ADR-035](ADR-035-view-transitions.md), [ADR-105](ADR-105-router-guards-and-query.md),
-[ADR-139](ADR-139-element-transitions.md), [ADR-151](ADR-151-start-view-transition-in-handlers.md),
-[navigation-v1](../docs/specs/navigation-v1.md) section 7, [router-shim-v1](../docs/specs/router-shim-v1.md)
+- Status: Accepted
+- Date: 2026-12-21
+- Area: compiler
+- Issues: none
+- Evidence: the controller already reports every committed push, pop and replace through a transition hook, and `NavViewTransitionBridge` turns it into a host view transition ([`navigation_transition.hpp`](../include/tessera/app/navigation_transition.hpp)); [ADR-151](ADR-151-start-view-transition-in-handlers.md) gives generated code an implicit `ViewTransitionHost`; the shim pass already rewrites react-router elements at compile time ([`shim_expansion.cpp`](../src/compiler/analyzer/src/shim_expansion.cpp)).
+- Related: [ADR-035](ADR-035-view-transitions.md), [ADR-105](ADR-105-router-guards-and-query.md), [ADR-139](ADR-139-element-transitions.md), [ADR-151](ADR-151-start-view-transition-in-handlers.md); specs [navigation-v1](../docs/specs/navigation-v1.md) section 7, [router-shim-v1](../docs/specs/router-shim-v1.md).
 
 ## Context
 

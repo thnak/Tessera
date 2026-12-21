@@ -32,6 +32,8 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-133](../ADR-133-multi-root-components.md) — Multi-root components: a component may return a fragment whose roots join the caller's parent — **Implemented**.
 - [ADR-134](../ADR-134-list-indexing.md) — List indexing and record lists as prop arguments — **Implemented**.
 - [ADR-140](../ADR-140-tsx-interpreter-tier.md) — A TSX interpreter tier: the evaluator becomes an opt-in production runtime that runs a superset of the compiled TSX subset, hosts compiled components, and serves generative UI, server widgets, plugins and hot reload under two trust profiles — **Accepted** (amends ADR-024, ADR-122).
+- [ADR-151](../ADR-151-start-view-transition-in-handlers.md) — `startViewTransition` in a handler: an implicit `ViewTransitionHost` service — **Accepted**.
+- [ADR-152](../ADR-152-navigator-route-transitions.md) — `<Navigator>` sets the route-transition policy of a window — **Accepted**.
 
 ### Proposed
 
@@ -40,8 +42,6 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-080](../ADR-080-conditional-instance-keeps-state.md) — A conditional component instance keeps its state (keep-alive branch slots) — **Proposed** (amended by ADR-087).
 - [ADR-128](../ADR-128-pure-helper-modules.md) — Pure project helper modules by compile-time inlining — **Proposed**.
 - [ADR-149](../ADR-149-data-driven-generated-components.md) — Data-driven generated components — **Proposed**.
-- [ADR-151](../ADR-151-start-view-transition-in-handlers.md) — `startViewTransition` in a handler: an implicit `ViewTransitionHost` service — **Accepted**.
-- [ADR-152](../ADR-152-navigator-route-transitions.md) — `<Navigator>` sets the route-transition policy of a window — **Accepted**.
 
 ### Superseded or withdrawn
 
