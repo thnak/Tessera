@@ -78,8 +78,13 @@ struct CaptureOptions {
 struct CapturedFrame {
     std::uint32_t width = 0;
     std::uint32_t height = 0;
-    // Tightly packed RGBA8, one row after another, origin at the top-left.
+    // Tightly packed 8-bit pixels, one row after another, origin at the top-left. RGBA order unless
+    // `bgra` is set.
     std::vector<std::uint8_t> rgba;
+    // True when the pixels are B, G, R, A: WindowHost::capture_frame_target keeps the frame
+    // target's own channel order, which follows the swapchain format the driver chose (BGRA on most
+    // desktop drivers, RGBA on some).
+    bool bgra = false;
 };
 
 // Windowless one-frame capture through the window's AppHost + Batched2DSink + Vulkan path.

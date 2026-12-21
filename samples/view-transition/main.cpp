@@ -4,9 +4,11 @@
 // its click handler (ADR-151); this file only hosts it in a WindowHost.
 //
 //   view_transition_demo --windowed [--frames N]   interactive window
-//   view_transition_demo --auto OUT_DIR            hidden window, scripted click and a manual clock;
+//   view_transition_demo --auto OUT_DIR            hidden window, scripted click and a manual
+//   clock;
 //                                                   writes before/mid/after PNGs and fails unless
-//                                                   the transition composed and ended on the new theme
+//                                                   the transition composed and ended on the new
+//                                                   theme
 
 #include "ThemeSwitch.hpp"
 #include "stb_image_write.h"
@@ -95,9 +97,9 @@ InputEvent pointer(InputEventType type, float x, float y) {
 }
 
 bool write_png(const std::string& path, const CapturedFrame& frame) {
-    // The frame target is BGRA on desktop surfaces; PNG wants RGBA.
+    // The frame target keeps the swapchain's channel order; PNG wants RGBA.
     std::vector<std::uint8_t> rgba = frame.rgba;
-    for (std::size_t i = 0; i + 3 < rgba.size(); i += 4) {
+    for (std::size_t i = 0; frame.bgra && i + 3 < rgba.size(); i += 4) {
         std::swap(rgba[i], rgba[i + 2]);
     }
     return stbi_write_png(path.c_str(), static_cast<int>(frame.width),
@@ -105,7 +107,7 @@ bool write_png(const std::string& path, const CapturedFrame& frame) {
                           static_cast<int>(frame.width) * 4) != 0;
 }
 
-// Luma of the pixel at (x, y), channel order BGRA.
+// Luma of the pixel at (x, y); the channel order does not matter for the mean.
 int luma(const CapturedFrame& frame, std::uint32_t x, std::uint32_t y) {
     const std::size_t index = (static_cast<std::size_t>(y) * frame.width + x) * 4U;
     return (frame.rgba[index] + frame.rgba[index + 1] + frame.rgba[index + 2]) / 3;

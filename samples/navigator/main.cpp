@@ -146,8 +146,9 @@ InputEvent pointer(InputEventType type, float x, float y) {
 }
 
 bool write_png(const std::string& path, const CapturedFrame& frame) {
-    std::vector<std::uint8_t> rgba = frame.rgba; // BGRA on desktop surfaces; PNG wants RGBA
-    for (std::size_t i = 0; i + 3 < rgba.size(); i += 4) {
+    // The frame target keeps the swapchain's channel order; PNG wants RGBA.
+    std::vector<std::uint8_t> rgba = frame.rgba;
+    for (std::size_t i = 0; frame.bgra && i + 3 < rgba.size(); i += 4) {
         std::swap(rgba[i], rgba[i + 2]);
     }
     return stbi_write_png(path.c_str(), static_cast<int>(frame.width),

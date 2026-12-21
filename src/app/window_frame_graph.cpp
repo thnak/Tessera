@@ -103,7 +103,8 @@ void WindowFrameGraph::arm_pass_timestamps(rhi::CommandList& commands, std::size
     const std::size_t live_passes = cache_.plan().passes().size();
     const auto count = static_cast<std::uint32_t>(
         live_passes < kFrameGraphMaxPasses ? live_passes : kFrameGraphMaxPasses);
-    pass_timestamps_armed_[slot] = commands.begin_gpu_pass_timestamps(static_cast<std::uint32_t>(slot), count);
+    pass_timestamps_armed_[slot] =
+        commands.begin_gpu_pass_timestamps(static_cast<std::uint32_t>(slot), count);
 }
 
 void WindowFrameGraph::read_completed_pass_timings(std::size_t slot, rhi::CommandList& commands,
@@ -365,6 +366,8 @@ std::optional<CapturedFrame> WindowHost::capture_frame_target() {
     frame.width = target->extent().width;
     frame.height = target->extent().height;
     frame.rgba = std::move(*pixels);
+    frame.bgra = target->format() == rhi::TextureFormat::B8G8R8A8Unorm ||
+                 target->format() == rhi::TextureFormat::B8G8R8A8Srgb;
     return frame;
 }
 
