@@ -204,6 +204,10 @@ void OverlayHost::mount_entry(Entry& entry) {
 
     auto content = std::make_unique<Node>(next_node_id());
     content->set_class_name("tessera-overlay-content");
+    // The content box sizes to its content like a CSS block; the old adapter's default flex would
+    // stretch a single child to the box's cross size, freezing heights resolved while the width was
+    // still indefinite (a wrapping dialog title then overlapped the body).
+    set_keyword(*content, PropertyId::Display, "block");
     set_keyword(*content, PropertyId::PointerEvents, "auto");
     if (!entry.spec.id.empty()) {
         content->set_element_id(entry.spec.id);

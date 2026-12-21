@@ -133,6 +133,102 @@ void emit_edge(PaintSink& sink, const rhi::Rect& strip, bool horizontal, BorderL
     }
 }
 
+constexpr float kPi = 3.14159265358979323846f;
+
+bool same_color(const std::optional<rhi::Color>& lhs,
+                const std::optional<rhi::Color>& rhs) noexcept {
+    if (lhs.has_value() != rhs.has_value()) {
+        return false;
+    }
+    if (!lhs.has_value()) {
+        return true;
+    }
+    return lhs->r == rhs->r && lhs->g == rhs->g && lhs->b == rhs->b && lhs->a == rhs->a;
+}
+
+// A dash interval along one corner arc. The band between the outer radius and the border's inner
+// edge is one device pixel wide per sample, so a dash follows the arc as a short pixel run; the
+// rounded outer clip trims anything the square samples poke past the radius. `theta_begin` and
+// `theta_end` run from the straight edge into the corner (clockwise in screen space).
+void emit_arc_dash(PaintSink& sink, float cx, float cy, float radius, float thickness,
+                   float theta_begin, float theta_end, const rhi::Color& value, PaintStats& stats) {
+    const float span = std::fabs(theta_end - theta_begin) * radius;
+    if (!(span > 0.0f)) {
+        return;
+    }
+    const int steps = std::max(1, static_cast<int>(std::ceil(span / 0.5f)));
+    for (int step = 0; step < steps; ++step) {
+        const float t = (static_cast<float>(step) + 0.5f) / static_cast<float>(steps);
+        const float theta = theta_begin + (theta_end - theta_begin) * t;
+        const float center_x = cx + radius * std::cos(theta);
+        const float center_y = cy + radius * std::sin(theta);
+        sink.fill_rect(rhi::Rect{center_x - thickness * 0.5f, center_y - thickness * 0.5f,
+                                 thickness, thickness},
+                       value);
+        ++stats.borders;
+    }
+}
+
+// One edge of a uniform dashed border on a rounded box: its straight run between the corner arcs,
+// with the dash pattern continued around the two arcs that edge owns (the top edge owns the two top
+// corners, the bottom edge the two bottom ones, so every arc is painted exactly once).
+bool emit_rounded_edge(PaintSink& sink, const rhi::Rect& rect, float radius, float thickness,
+                       BorderDashPattern pattern, const rhi::Color& value, bool bottom,
+                       PaintStats& stats) {
+    const float band_radius = radius - thickness * 0.5f;
+    if (!(band_radius > 0.1f)) {
+        return false;
+    }
+    const float arc_length = 0.5f * kPi * band_radius;
+    const float straight = std::max(0.0f, rect.width - 2.0f * radius);
+    const float length = 2.0f * arc_length + straight;
+    const float period = pattern.dash + pattern.gap;
+    if (!(period > 0.0f) || std::ceil(length / period) > kMaxBorderDashes) {
+        return false;
+    }
+    const float center_y = bottom ? rect.y + rect.height - radius : rect.y + radius;
+    const float straight_y = bottom ? rect.y + rect.height - thickness : rect.y;
+    const float start_center_x = rect.x + radius;
+    const float end_center_x = rect.x + rect.width - radius;
+    // Screen space has y down: the top edge leaves the start corner upward (pi -> 3pi/2) and
+    // reaches the end corner from above (3pi/2 -> 2pi); the bottom edge mirrors those.
+    const float start_angle = kPi;
+    const float corner_angle = bottom ? kPi * 0.5f : kPi * 1.5f;
+    const float end_angle = bottom ? 0.0f : kPi * 2.0f;
+    for (float offset = 0.0f; offset < length; offset += period) {
+        const float begin = offset;
+        const float end = std::min(offset + pattern.dash, length);
+        if (!(end > begin)) {
+            continue;
+        }
+        if (begin < arc_length) {
+            const float part_end = std::min(end, arc_length);
+            const float t_begin = begin / arc_length;
+            const float t_end = part_end / arc_length;
+            emit_arc_dash(sink, start_center_x, center_y, band_radius, thickness,
+                          start_angle + (corner_angle - start_angle) * t_begin,
+                          start_angle + (corner_angle - start_angle) * t_end, value, stats);
+        }
+        const float straight_begin = std::max(begin, arc_length);
+        const float straight_end = std::min(end, arc_length + straight);
+        if (straight_end > straight_begin && straight > 0.0f) {
+            sink.fill_rect(rhi::Rect{start_center_x + (straight_begin - arc_length), straight_y,
+                                     straight_end - straight_begin, thickness},
+                           value);
+            ++stats.borders;
+        }
+        if (end > arc_length + straight) {
+            const float part_begin = std::max(begin, arc_length + straight);
+            const float t_begin = (part_begin - arc_length - straight) / arc_length;
+            const float t_end = (end - arc_length - straight) / arc_length;
+            emit_arc_dash(sink, end_center_x, center_y, band_radius, thickness,
+                          corner_angle + (end_angle - corner_angle) * t_begin,
+                          corner_angle + (end_angle - corner_angle) * t_end, value, stats);
+        }
+    }
+    return true;
+}
+
 } // namespace
 
 void paint_dashed_borders(const style::ComputedStyle& style, const rhi::Rect& rect,
@@ -176,14 +272,51 @@ void paint_dashed_borders(const style::ComputedStyle& style, const rhi::Rect& re
     }
 
     const float middle_height = rect.height - top - bottom;
-    emit_edge(sink, rhi::Rect{rect.x, rect.y, rect.width, top}, true, line_styles[0], top,
-              colors[0], opacity, stats);
-    emit_edge(sink, rhi::Rect{rect.x + rect.width - right, rect.y + top, right, middle_height},
-              false, line_styles[1], right, colors[1], opacity, stats);
-    emit_edge(sink, rhi::Rect{rect.x, rect.y + rect.height - bottom, rect.width, bottom}, true,
-              line_styles[2], bottom, colors[2], opacity, stats);
-    emit_edge(sink, rhi::Rect{rect.x, rect.y + top, left, middle_height}, false, line_styles[3],
-              left, colors[3], opacity, stats);
+    // A uniform dashed/dotted border on a rounded box follows the corners (Chromium's dash strokes
+    // the rounded perimeter). Detect the uniform case so the two horizontal edges own the arcs;
+    // mixed sides keep the clipped strips, whose square corners the clip trims.
+    const float clamped_radius =
+        radius ? std::min(*radius, std::min(rect.width, rect.height) * 0.5f) : 0.0f;
+    const bool uniform = clamped_radius > 0.0f && line_styles[0] != BorderLineStyle::Solid &&
+                         line_styles[0] == line_styles[1] && line_styles[1] == line_styles[2] &&
+                         line_styles[2] == line_styles[3] && top == right && right == bottom &&
+                         bottom == left && same_color(colors[0], colors[1]) &&
+                         same_color(colors[1], colors[2]) && same_color(colors[2], colors[3]);
+    if (uniform && colors[0].has_value() && opacity > 0.0f) {
+        rhi::Color value = *colors[0];
+        value.a *= opacity;
+        const BorderDashPattern pattern = dash_pattern(line_styles[0], top);
+        const bool top_painted =
+            emit_rounded_edge(sink, rect, clamped_radius, top, pattern, value, false, stats);
+        const bool bottom_painted =
+            emit_rounded_edge(sink, rect, clamped_radius, top, pattern, value, true, stats);
+        if (!top_painted) {
+            emit_edge(sink, rhi::Rect{rect.x, rect.y, rect.width, top}, true, line_styles[0], top,
+                      colors[0], opacity, stats);
+        }
+        if (!bottom_painted) {
+            emit_edge(sink, rhi::Rect{rect.x, rect.y + rect.height - bottom, rect.width, bottom},
+                      true, line_styles[2], bottom, colors[2], opacity, stats);
+        }
+        const float side_height = std::max(0.0f, rect.height - 2.0f * clamped_radius);
+        if (side_height > 0.0f) {
+            emit_edge(sink, rhi::Rect{rect.x, rect.y + clamped_radius, left, side_height}, false,
+                      line_styles[3], left, colors[3], opacity, stats);
+            emit_edge(
+                sink,
+                rhi::Rect{rect.x + rect.width - right, rect.y + clamped_radius, right, side_height},
+                false, line_styles[1], right, colors[1], opacity, stats);
+        }
+    } else {
+        emit_edge(sink, rhi::Rect{rect.x, rect.y, rect.width, top}, true, line_styles[0], top,
+                  colors[0], opacity, stats);
+        emit_edge(sink, rhi::Rect{rect.x + rect.width - right, rect.y + top, right, middle_height},
+                  false, line_styles[1], right, colors[1], opacity, stats);
+        emit_edge(sink, rhi::Rect{rect.x, rect.y + rect.height - bottom, rect.width, bottom}, true,
+                  line_styles[2], bottom, colors[2], opacity, stats);
+        emit_edge(sink, rhi::Rect{rect.x, rect.y + top, left, middle_height}, false, line_styles[3],
+                  left, colors[3], opacity, stats);
+    }
 
     if (pushed_clip) {
         sink.pop_clip();
