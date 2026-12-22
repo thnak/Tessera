@@ -9,6 +9,7 @@
 add_library(tessera_codegen_props STATIC
     emit_collect_instances.cpp
     emit_composition_graph.cpp
+    emit_constant_props.cpp
     emit_forwarded_context.cpp
     emit_item_props.cpp
     emit_props.cpp

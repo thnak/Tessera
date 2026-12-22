@@ -7,6 +7,7 @@
 
 #include "core/emit_common.hpp"
 #include "core/emit_prop_values.hpp"
+#include "emit_constant_props.hpp"
 #include "emit_props.hpp"
 #include "events/emit_events.hpp"
 #include "expr/emit_expr.hpp"
@@ -320,7 +321,9 @@ bool build_value_guard(CppWriter& out, const PropBinding& binding, const ir::Com
 bool emit_instance_props(CppWriter& writer, const ir::Component& owner,
                          std::span<const ir::RecordType> records, const DirtyPlan& dirty,
                          const ComponentInstance& instance, bool first_build, std::string& error) {
-    if (instance.props.empty()) {
+    if (std::ranges::all_of(instance.props, [&](const PropBinding& binding) {
+            return !first_build && prop_applied_once(instance, binding);
+        })) {
         return true;
     }
     writer.line("// " + instance.component_id + " instance (pre-order index " +
@@ -328,6 +331,9 @@ bool emit_instance_props(CppWriter& writer, const ir::Component& owner,
     const std::string member_prefix = "this->" + instance_member(instance.ordinal) + ".";
     for (const PropBinding& binding : instance.props) {
         const std::string member = member_prefix + member_name("prop::" + binding.name);
+        if (!first_build && prop_applied_once(instance, binding)) {
+            continue;
+        }
         if (binding.is_callback()) {
             // A callback prop's lambda is built once; re-binding it on every update would
             // allocate and replace the same callable.
@@ -437,6 +443,9 @@ bool emit_apply_props_with_context(CppWriter& writer, const ir::Component& owner
     emit_forwarded_context_pushes(writer, owner, module, instances,
                                   forwarded_contexts(owner, module, instances));
     if (!error.empty()) {
+        return false;
+    }
+    if (!emit_constant_props(writer, owner, records, instances, error)) {
         return false;
     }
     for (const ComponentInstance& instance : instances) {

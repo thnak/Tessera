@@ -21,6 +21,7 @@
 #include "hooks/emit_environment.hpp"
 #include "plan/emit_dynamic_collect.hpp"
 #include "props/emit_collect_instances.hpp"
+#include "props/emit_constant_props.hpp"
 
 #include <algorithm>
 #include <string>
@@ -94,6 +95,7 @@ bool emit_component(const ir::Component& component, const ir::IrModule& module,
         return false;
     }
     plan.dirty = make_dirty_plan(component, module.types);
+    drop_constant_prop_masks(plan.dirty, instances);
     // The collection-level events of every virtual collection in the plan (onScroll/onEndReached):
     // resolved here so a failing form reports one deterministic error before any file is emitted.
     if (!collect_virtual_events(component, owned, plan, error)) {

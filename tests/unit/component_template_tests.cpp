@@ -6,6 +6,7 @@
 #include "tessera/foundation/value/static_names.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/component_template.hpp"
+#include "tessera/ui/scene/constant_props.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
@@ -13,7 +14,9 @@
 #include <cstdint>
 #include <memory>
 #include <span>
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace {
 
@@ -122,6 +125,17 @@ int main() {
     if (!expect(component_root.children().size() == 1 &&
                     component_root.children().front()->component_name() == "Button",
                 "a component row sets its component name")) {
+        return 1;
+    }
+
+    // The constant props of a child: assigned over whatever the member held.
+    std::string label = "old";
+    tessera::ui::assign_constant(label, "Beta");
+    std::vector<std::string> tags = {"x", "y", "z"};
+    constexpr std::string_view values[] = {"a", "b"};
+    tessera::ui::assign_constant(tags, values);
+    if (!expect(label == "Beta" && tags == std::vector<std::string>{"a", "b"},
+                "assign_constant replaces the value")) {
         return 1;
     }
 

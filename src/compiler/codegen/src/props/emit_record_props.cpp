@@ -6,6 +6,7 @@
 
 #include "core/data_driven_scope.hpp"
 #include "core/emit_common.hpp"
+#include "emit_constant_props.hpp"
 #include "emit_props.hpp"
 
 #include <algorithm>
@@ -53,6 +54,9 @@ bool expr_is_constant(const ir::Expr& expr) {
 
 void emit_prop_guard_member(CppWriter& writer, const ComponentInstance& instance,
                             const PropBinding& binding, std::span<const ir::RecordType> records) {
+    if (prop_applied_once(instance, binding)) {
+        return; // the one flag of emit_constant_props covers it
+    }
     if (data_driven_template_enabled() && is_record_valued_prop(binding.type, records) &&
         !expr_is_constant(*binding.value) && !instance.lazy) {
         return; // compared in place, so no guard is read; an unused private field of the

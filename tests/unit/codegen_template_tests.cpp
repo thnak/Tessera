@@ -11,6 +11,7 @@
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/testing/err_stream.hpp"
 
+#include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -240,9 +241,92 @@ void test_line_map_stays_in_the_header() {
     }
 }
 
+// A caller of `Chip` with two constant props, a constant list, a callback and one prop that reads
+// the caller's state.
+ir::IrModule make_caller_module() {
+    ir::IrModule module;
+    module.name = "demo";
+    ir::Component chip;
+    chip.id = "comp::Chip";
+    chip.component_id = "11";
+    chip.name = "Chip";
+    chip.source = span(0, 50, 1, 1);
+    chip.props.push_back({"label", "string", nullptr});
+    chip.props.push_back({"size", "int", nullptr});
+    chip.props.push_back({"tags", "list<string>", nullptr});
+    chip.props.push_back({"open", "bool", nullptr});
+    chip.props.push_back({"onPick", "callback", nullptr});
+    chip.root = leaf(ir::NodeKind::View, "node::1", "12");
+
+    ir::Component page;
+    page.id = "comp::Page";
+    page.component_id = "21";
+    page.name = "Page";
+    page.source = span(100, 50, 9, 1);
+    page.state.push_back({"state::open", "open", "bool", ir::make_literal(false)});
+    ir::Handler pick;
+    pick.id = "handler::1";
+    pick.source = span(110, 10, 10, 1);
+    ir::Action action;
+    action.kind = ir::ActionKind::Set;
+    action.target = "state::open";
+    action.value = ir::make_literal(true);
+    pick.actions.push_back(std::move(action));
+    page.handlers.push_back(std::move(pick));
+    page.root = leaf(ir::NodeKind::View, "node::1", "22");
+    ir::Node use = leaf(ir::NodeKind::Component, "node::2", "23");
+    use.component = "comp::Chip";
+    use.props.emplace("label", text("Beta"));
+    use.props.emplace("size", integer(3));
+    auto tags = std::make_unique<ir::Expr>();
+    tags->kind = ir::ExprKind::Array;
+    tags->operands.push_back(text("a"));
+    tags->operands.push_back(text("b"));
+    use.props.emplace("tags", std::move(tags));
+    use.props.emplace("open", ir::make_ref("state::open"));
+    use.events.emplace("onPick", "handler::1");
+    page.root.children.push_back(std::move(use));
+    module.components.push_back(std::move(chip));
+    module.components.push_back(std::move(page));
+    return module;
+}
+
+// Constant props and callbacks are one block behind one flag; a prop that reads state keeps its
+// gate. The default output keeps a guard and a gate per prop.
+void test_constant_props_are_applied_once() {
+    const auto on = codegen::generate(make_caller_module(), {}, std::nullopt, template_options());
+    const auto off = codegen::generate(make_caller_module(), {}, std::nullopt);
+    if (!on || !off || on->size() != 4 || off->size() != 2) {
+        check(false, "the caller generates");
+        if (!on) {
+            tessera::testing::err() << on.error().front() << "\n";
+        }
+        return;
+    }
+    const std::string& header = (*on)[2].text;
+    const std::string& bodies = (*on)[3].text;
+    check(contains(bodies, "if (!constant_props_applied_) {"), "one flag guards the block");
+    check(contains(bodies, "tessera::ui::assign_constant(this->child_2_.prop_label_, \"Beta\");"),
+          "a constant string goes through the helper");
+    check(contains(bodies, "static constexpr std::string_view kProp_2_tags[] = {\"a\", \"b\"};"),
+          "a constant list is constexpr data");
+    check(contains(bodies, "this->child_2_.prop_size_ = 3;"), "a constant number is a store");
+    check(contains(bodies, "this->child_2_.prop_onPick_ = [this]() {"), "the callback is bound");
+    check(contains(bodies, "if (dirty_.intersects(kDirty_prop_2_open)) {"),
+          "a prop that reads state keeps its gate");
+    for (const char* gone : {"kDirty_prop_2_label", "note_dirty(Chip::kBit_prop_label_)"}) {
+        check(!contains(bodies, gone), std::string("a constant prop needs no ") + gone);
+    }
+    check(!contains(header, "_bound_"), "no guard member per constant prop");
+    const std::string& base = (*off)[1].text;
+    check(contains(base, "child_2_prop_label_bound_") && !contains(base, "constant_props_applied_"),
+          "the default output keeps a guard per prop");
+}
+
 } // namespace
 
 int main() {
+    test_constant_props_are_applied_once();
     test_bodies_leave_the_header();
     test_line_map_stays_in_the_header();
     test_default_is_unchanged();

@@ -38,6 +38,22 @@ both, so there is one emitter set and the two outputs cannot drift in behaviour.
 - **`#line`.** Each file resolves its own markers, so the contract maps to the TSX from the header and the
   mapped statements of the bodies map from the `.g.cpp`.
 
+## Constant props
+
+An owner gives a child instance constants, callbacks and values it computes. In the gallery 970 of the
+props are constants and 289 are callbacks; 560 read state or props. The default output writes each constant
+behind its own dirty gate and its own `bool`, then marks the child dirty and schedules it.
+
+With the switch the constants and callbacks of a component are one block at the top of `apply_props()`,
+behind one flag (`emit_constant_props.cpp`). `apply_props()` first runs at the start of `build()`, before
+the child is built or attached: the child's dirty mask is all ones and scheduling a detached component does
+nothing, so the block only assigns. Strings and lists of strings go through the out-of-line
+`assign_constant()` (`constant_props.hpp`), the list values as `constexpr` arrays. Instances in a lazy branch
+or a list item are created later and keep their own passes. A prop that reads a cell keeps its gate and hash.
+
+The assignments are calls, not rows of a table. A `constexpr` row table with a target array and one framework
+applier was measured beside this form and is not smaller (below).
+
 ## Tests
 
 `core_parity_tests.cmake` compiles existing runtime tests a second time, unchanged, against the data-driven

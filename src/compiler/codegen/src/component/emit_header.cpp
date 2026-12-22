@@ -4,7 +4,6 @@
 
 #include "children/emit_dynamic_header.hpp"
 #include "children/emit_presence.hpp"
-#include "core/data_driven_scope.hpp"
 #include "core/emit_common.hpp"
 #include "emit_base.hpp"
 #include "emit_header.hpp"
@@ -33,6 +32,7 @@
 #include "plan/emit_multi_root.hpp"
 #include "plan/emit_static_names.hpp"
 #include "props/emit_collect_instances.hpp"
+#include "props/emit_constant_props.hpp"
 #include "props/emit_props.hpp"
 #include "props/emit_slots.hpp"
 
@@ -148,10 +148,6 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         writer.line("#include \"tessera/ui/text/text_input_runtime.hpp\"");
     }
     writer.line("#include \"tessera/ui/scene/node.hpp\"");
-    // ADR-149 Phase 0: build() may instantiate a static subtree from a constexpr table.
-    if (data_driven_template_enabled()) {
-        writer.line("#include \"tessera/ui/scene/component_template.hpp\"");
-    }
     emit_presence_header_include(writer, plan);
     // ADR-066 item 3 (list `filter`/`slice`, string methods): only when used, so other goldens keep
     // bytes.
@@ -264,7 +260,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     }
     writer.line("");
     writer.line("#include <cstdint>");
-    if (plan.has_lists || data_driven_template_enabled()) {
+    if (plan.has_lists) {
         writer.line("#include <array>");
         writer.line("#include <cstddef>");
     }
@@ -322,6 +318,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
             emit_prop_guard_member(writer, instance, binding, module.types);
         }
     }
+    emit_constant_props_member(writer, instances);
     for (const DynamicText& entry : dynamic_text) {
         const std::string suffix = std::to_string(entry.ordinal);
         writer.line("// Interpolated text for the node with pre-order index " + suffix +
