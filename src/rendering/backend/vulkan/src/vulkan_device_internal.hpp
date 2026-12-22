@@ -16,6 +16,7 @@
 #include <expected>
 #include <functional>
 #include <memory>
+#include <shared_mutex>
 #include <vector>
 
 namespace tessera::rendering::vulkan {
@@ -211,20 +212,18 @@ public:
         ++live_resources_;
     }
     void resource_destroyed() {
-        if (live_resources_ > 0) {
-            --live_resources_;
+        for (std::size_t n = live_resources_;
+             n && !live_resources_.compare_exchange_weak(n, n - 1);) {
         }
     }
     [[nodiscard]] std::size_t live_resources() const {
-        return live_resources_;
+        return live_resources_.load();
     }
 
-    // Records a loss without issuing Vulkan calls (the device may already be gone). The epoch is
-    // bumped so every existing RHI object becomes stale. Idempotent per loss.
+    // Records a loss without Vulkan calls; bumps the epoch so RHI objects go stale. Idempotent.
     void mark_device_lost();
 
-    // Test seam: consumes a pending injected fault of `fault`. Always false without
-    // TESSERA_VULKAN_TEST_HOOKS.
+    // Test seam: consumes a pending injected fault; false without TESSERA_VULKAN_TEST_HOOKS.
     bool consume_injected_fault(InjectedDeviceFault fault);
 
 #if defined(TESSERA_VULKAN_TEST_HOOKS)
@@ -454,7 +453,8 @@ private:
 
     rhi::DeviceStatus status_ = rhi::DeviceStatus::Ready;
     std::uint32_t epoch_ = 1;
-    std::size_t live_resources_ = 0;
+    std::atomic<std::size_t> live_resources_ = 0; // a pre-warm worker makes pipelines (ADR-145)
+    std::shared_mutex pipeline_builds_;           // shared by every build; recover() tries it
     std::int64_t buffer_bytes_ = 0;
     std::int64_t image_bytes_ = 0;
     // Per-category live bytes and peak, indexed by `static_cast<std::size_t>(MemoryCategory)`

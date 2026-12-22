@@ -2,6 +2,8 @@
 
 #include "vulkan_internal.hpp"
 
+#include <mutex>
+#include <shared_mutex>
 #include <stdexcept>
 #include <string>
 
@@ -98,6 +100,13 @@ std::expected<void, rhi::DeviceRecoveryError> VulkanDevice::recover() {
     if (recovery_attempted_) {
         // D7 is a one-shot policy: a failed recovery leaves the device Lost until a new loss.
         return std::unexpected(rhi::DeviceRecoveryError::AlreadyAttempted);
+    }
+
+    // A worker inside create_pipeline uses the device this would destroy. Never wait for it (this
+    // runs on the UI thread): report its pipeline as outstanding, and the next tick tries again.
+    const std::unique_lock<std::shared_mutex> no_builds(pipeline_builds_, std::try_to_lock);
+    if (!no_builds.owns_lock()) {
+        return std::unexpected(rhi::DeviceRecoveryError::ResourcesOutstanding);
     }
 
     // Release backend-owned state first (it does not belong to the caller and may hold staging
