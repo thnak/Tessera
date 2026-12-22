@@ -43,6 +43,7 @@ set(_tessera_lowering_core_sources
     src/handler_control.cpp
     src/handler_branch.cpp
     src/handler_service.cpp
+    src/handler_setter.cpp
     src/handler_preview.cpp
     src/handler_loop.cpp
     src/hook_lowering.cpp

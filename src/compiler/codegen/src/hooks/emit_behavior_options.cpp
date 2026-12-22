@@ -2,6 +2,7 @@
 
 #include "emit_behavior_options.hpp"
 #include "emit_behaviors.hpp"
+#include "emit_state_set.hpp"
 #include "expr/emit_expr.hpp"
 
 #include <algorithm>
@@ -84,15 +85,17 @@ void emit_behavior_option_update_call(CppWriter& writer, const ir::Component& co
 }
 
 void emit_handler_trailer(CppWriter& writer, const ir::Component& component, bool run_effects) {
-    emit_behavior_option_update_call(writer, component);
+    // Both read the new state, so they wait for the commit.
+    if (has_dynamic_behavior_options(component)) {
+        writer.line(after_commit_line("update_behavior_options"));
+    }
     if (run_effects && !component.effects.empty()) {
-        writer.line("update_effects();");
+        writer.line(after_commit_line("update_effects"));
     }
     // Deferred, not synchronous: apply_state() rebuilds lists, which destroys the very nodes
     // the running dispatch is bubbling through - the handler's own item included - so a
     // synchronous flush reads freed parts in the bubble phase. Scheduling lands the same
-    // update at the next pipeline tick, after dispatch has unwound. update_effects() above
-    // stays synchronous because effect bodies are state writes, not tree rebuilds.
+    // update at the next pipeline tick, after dispatch has unwound.
     writer.line("schedule_update();");
 }
 

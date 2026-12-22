@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -510,6 +511,7 @@ namespace livelist {
     inline void ChipBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Chip_detail;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void ChipBase<Self>::schedule_update() {
@@ -519,12 +521,9 @@ namespace livelist {
     template <class Self>
     inline void ChipBase<Self>::set_count(int value) {
       using namespace Chip_detail;
-      if (state_count_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_count_, std::move(value), dirty_, kBit_state_count_)) {
+        schedule_update();
       }
-      state_count_ = std::move(value);
-      dirty_.set(kBit_state_count_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot ChipBase<Self>::snapshot_state() const {

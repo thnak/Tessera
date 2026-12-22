@@ -61,16 +61,37 @@ public:
     [[nodiscard]] std::expected<Value, EvalError> evaluate(const ir::Expr& expr,
                                                            const Scope& scope);
 
-    // Runs `actions` in order against `scope`, as the generated handler does: each `set` or
-    // `animSet` assigns its target immediately, so a later action reads the earlier one's result.
-    // The target must already exist (a declared state or animated value) and keeps its type; an
-    // `int` may be assigned to a `float`, as C++ converts it. On an error the earlier actions stay
-    // applied. A `break`/`continue`/`return` action (issue #1533) ends the enclosing list like
-    // the generated jump does; a signal no enclosing loop consumes errs
-    // `TESSERA_IR_EVAL_MALFORMED`, because lowering and the validator place jumps only where a
-    // loop (or, for `return`, the handler itself) can absorb them.
+    // Runs `actions` in order against `scope`, as the generated handler does: a `set` takes effect
+    // when the outermost run ends, so later actions read the rendered value and only an updater's
+    // parameter the latest one (state-updates-v1); an `animSet` assigns at once. The target must
+    // already exist (a declared state or animated value) and keeps its type; an `int` may be
+    // assigned to a `float`, as C++ converts it. On an error the earlier actions stay applied; a
+    // nested run (a callback prop) that fails changes nothing. A `break`/`continue`/`return` action
+    // (issue #1533) ends the enclosing list like the generated jump does; a signal no enclosing
+    // loop consumes errs `TESSERA_IR_EVAL_MALFORMED`, because lowering and the validator place
+    // jumps only where a loop (or, for `return`, the handler itself) can absorb them.
     [[nodiscard]] std::expected<void, EvalError> run(std::span<const ir::Action> actions,
                                                      Scope& scope);
+
+    // One handler a host runs in several `run` calls (an effect whose timers the host starts
+    // itself): its state writes commit when the guard ends. The scopes must outlive it.
+    class Batch {
+    public:
+        explicit Batch(Evaluator& evaluator) noexcept
+            : evaluator_(evaluator) {
+            ++evaluator_.run_depth_;
+        }
+        ~Batch() {
+            if (--evaluator_.run_depth_ == 0) {
+                evaluator_.commit_writes();
+            }
+        }
+        Batch(const Batch&) = delete;
+        Batch& operator=(const Batch&) = delete;
+
+    private:
+        Evaluator& evaluator_;
+    };
 
     [[nodiscard]] const std::vector<Diagnostic>& diagnostics() const noexcept {
         return diagnostics_;
@@ -332,7 +353,17 @@ private:
     // The one place a `set` stores: the transition mark, the budget, then the assignment
     // (evaluator_budget.cpp).
     [[nodiscard]] std::expected<void, EvalError> store(const ir::Action& action, Value& slot,
-                                                       Value value, const Scope& scope);
+                                                       Value value, Scope& scope);
+    // The state writes of the running handler, one per cell: the scope keeps the rendered values
+    // until the outermost `run` ends (state-updates-v1, evaluator_flow.cpp).
+    struct StateWrite {
+        Scope* scope;
+        std::string id;
+        Value value;
+    };
+    [[nodiscard]] Value* pending_write(const Scope& scope, std::string_view id) noexcept;
+    void write_state(Scope& scope, const std::string& id, Value value);
+    void commit_writes();
     // Counts one step against the budget; an error once it is spent.
     [[nodiscard]] std::expected<void, EvalError> charge_step();
     [[nodiscard]] std::expected<void, EvalError> charge_steps(std::size_t count);
@@ -345,6 +376,9 @@ private:
     eval_stdlib_call(std::string_view name, std::span<const Value> args, std::size_t depth);
 
     std::vector<Diagnostic> diagnostics_;
+    std::vector<StateWrite> writes_;
+    std::size_t run_writes_ = 0; // where the innermost run's entries start
+    std::size_t run_depth_ = 0;
     std::unordered_set<const ir::Expr*> reported_;
     PendingSession* pending_ = nullptr;
     PropCallSink prop_sink_ = nullptr;

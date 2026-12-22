@@ -169,9 +169,8 @@ void test_click_block_memo_matches_parity_runner() {
         tessera::parity::run_parity(evaluated->module, evaluated->selected(), *script, native);
     expect(report.ok(),
            "scripted clicks match the parity runner:\n" + tessera::parity::format_report(report));
-    // A `set` assigns immediately, so the memo reads the just-set score: click 1 copies "low"
-    // (4 -> doubled 8), click 2 "mid" (8 -> 16), click 3 "high" (12 -> 24), click 4 "high"
-    // (16 -> 32); the score ends at 16.
+    // The handler reads the memo of the rendered score, the one before the click: "low" (0),
+    // "low" (4 -> doubled 8), "mid" (8 -> 16), "high" (12 -> 24); the score ends at 16.
     expect(int_cell(session.state(), "state::score") == "16",
            "four clicks left score at 16, got " + int_cell(session.state(), "state::score"));
     expect(text_cell(session.state(), "state::label") == "high",

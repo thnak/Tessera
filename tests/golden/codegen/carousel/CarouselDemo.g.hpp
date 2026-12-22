@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -253,6 +254,7 @@ namespace carousel_demo {
       using namespace CarouselDemo_detail;
       child_1_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void CarouselDemoBase<Self>::schedule_update() {

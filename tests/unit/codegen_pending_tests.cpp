@@ -165,11 +165,11 @@ void test_generated_shape() {
     // moment the change is applied.
     check(header.find("pending_transition_.begin(pending_resource_.epoch());") != std::string::npos,
           "the marked setter starts the transition");
-    check(header.find("state_query_ = \"next\";") != std::string::npos,
+    check(header.find("set_state(state_query_, \"next\",") != std::string::npos,
           "the marked setter still assigns its value");
     const std::size_t begin_at =
         header.find("pending_transition_.begin(pending_resource_.epoch());");
-    const std::size_t assign_at = header.find("state_query_ = \"next\";");
+    const std::size_t assign_at = header.find("set_state(state_query_, \"next\",");
     check(begin_at != std::string::npos && assign_at != std::string::npos && begin_at < assign_at,
           "the transition starts before the assignment");
 

@@ -104,6 +104,8 @@ void PreviewSession::drive_effect(std::size_t task_index) {
     } else {
         // One budget per drive, reset here as `dispatch()` resets it per event.
         evaluator_.reset_steps();
+        // One resume is one handler: its state writes commit together when it suspends or ends.
+        const eval::Evaluator::Batch batch(evaluator_);
         flow = run_effect_block(handler->actions, task.next, task, error, true);
     }
     in_effect_drive_ = was_driving;

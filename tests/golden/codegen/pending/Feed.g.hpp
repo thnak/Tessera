@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -391,6 +392,7 @@ namespace pending {
     inline void FeedBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Feed_detail;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void FeedBase<Self>::schedule_update() {
@@ -400,12 +402,9 @@ namespace pending {
     template <class Self>
     inline void FeedBase<Self>::set_query(std::string value) {
       using namespace Feed_detail;
-      if (state_query_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_query_, std::move(value), dirty_, kBit_state_query_)) {
+        schedule_update();
       }
-      state_query_ = std::move(value);
-      dirty_.set(kBit_state_query_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot FeedBase<Self>::snapshot_state() const {
@@ -422,8 +421,7 @@ namespace pending {
       pending_transition_.begin(pending_resource_.epoch());
       dirty_.set(kBit_pending_sync_);
       }
-      state_query_ = "next";
-      dirty_.set(kBit_state_query_);
+      tessera::ui::set_state(state_query_, "next", dirty_, kBit_state_query_);
       schedule_update();
     }
   }

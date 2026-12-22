@@ -4,6 +4,7 @@
 #include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 
 #include <array>
 #include <cstddef>
@@ -108,6 +109,9 @@ bool bindings_bubble(EventType type) {
 
 // Capture, target and bubble, until a handler stops the event.
 void propagate(std::span<Node* const> path, Event& event) {
+    // All handlers of one event read the state of the last render, as in React; what they set
+    // commits when the last one returned, before the default action.
+    const StateBatch batch;
     Node& target = *path.back();
     event.phase = EventPhase::Capture;
     for (std::size_t i = 0; i + 1 < path.size(); ++i) {

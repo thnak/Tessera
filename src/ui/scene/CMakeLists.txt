@@ -54,6 +54,7 @@ add_library(tessera_scene STATIC
     scroll_zoom.cpp
     scrollbar.cpp
     text_input_dispatch.cpp
+    state_batch.cpp
     update_scheduler.cpp
     volume_dispatch.cpp
     wheel_dispatch.cpp

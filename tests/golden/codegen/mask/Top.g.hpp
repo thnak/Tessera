@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -255,6 +256,7 @@ namespace demo {
       using namespace Top_detail;
       child_3_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void TopBase<Self>::schedule_update() {
@@ -264,22 +266,16 @@ namespace demo {
     template <class Self>
     inline void TopBase<Self>::set_label(std::string value) {
       using namespace Top_detail;
-      if (state_label_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_label_, std::move(value), dirty_, kBit_state_label_)) {
+        schedule_update();
       }
-      state_label_ = std::move(value);
-      dirty_.set(kBit_state_label_);
-      schedule_update();
     }
     template <class Self>
     inline void TopBase<Self>::set_other(int value) {
       using namespace Top_detail;
-      if (state_other_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_other_, std::move(value), dirty_, kBit_state_other_)) {
+        schedule_update();
       }
-      state_other_ = std::move(value);
-      dirty_.set(kBit_state_other_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot TopBase<Self>::snapshot_state() const {

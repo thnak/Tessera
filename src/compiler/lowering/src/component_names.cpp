@@ -191,16 +191,12 @@ void ComponentNames::add_local(std::string name, std::string type) {
 }
 
 void ComponentNames::add_pattern_alias(std::string source_name, std::string ir_id) {
-    state_aliases_.push_back({std::move(source_name), std::move(ir_id)});
+    pattern_aliases_.push_back({std::move(source_name), std::move(ir_id)});
 }
 
 void ComponentNames::add_index_pattern_alias(std::string source_name, std::string base,
                                              std::vector<PatternAccessStep> path) {
     index_pattern_aliases_.push_back({std::move(source_name), std::move(base), std::move(path)});
-}
-
-void ComponentNames::add_state_alias(std::string source_name, std::string ir_id) {
-    state_aliases_.push_back({std::move(source_name), std::move(ir_id)});
 }
 
 std::optional<PatternAccess> ComponentNames::pattern_access(std::string_view source_name) const {
@@ -254,10 +250,9 @@ std::optional<std::string> ComponentNames::resolve(std::string_view source_name)
             }
         }
     }
-    // A reducer case body's state parameter (ADR-066 item 4) shadows every component declaration
-    // of the same spelling, exactly as a JS parameter shadows an outer binding: the colliding
-    // `useState` cell must not answer `form.count` here. Empty for every other caller.
-    for (const Entry& alias : state_aliases_) {
+    // A name bound by a destructured parameter shadows every component declaration of the same
+    // spelling, as a JS parameter shadows an outer binding.
+    for (const Entry& alias : pattern_aliases_) {
         if (alias.name == source_name) {
             return alias.id;
         }
@@ -282,7 +277,7 @@ std::optional<std::string> ComponentNames::resolve(std::string_view source_name)
         const std::string_view base = source_name.substr(0, dot);
         // The alias's dotted fallback first, for the same shadowing reason as the exact match
         // above: `s.count` is the cell's field, never the colliding binding's.
-        for (const Entry& alias : state_aliases_) {
+        for (const Entry& alias : pattern_aliases_) {
             if (alias.name == base) {
                 return alias.id + std::string(source_name.substr(dot));
             }
@@ -348,11 +343,11 @@ std::optional<LocalBinding> ComponentNames::local_binding(std::string_view sourc
             return std::nullopt;
         }
     }
-    // A reducer state parameter (`add_state_alias`) shadows a `const` local of the same spelling
-    // inside its case body, exactly as it shadows a component entry in `resolve`.
+    // A name bound by a destructured parameter shadows a `const` local of the same spelling, as it
+    // shadows a component entry in `resolve`.
     {
         const std::string_view alias_base = source_name.substr(0, source_name.find('.'));
-        for (const Entry& alias : state_aliases_) {
+        for (const Entry& alias : pattern_aliases_) {
             if (alias.name == alias_base) {
                 return std::nullopt;
             }
@@ -408,7 +403,7 @@ std::optional<std::string> ComponentNames::declared_type(std::string_view source
             return std::nullopt;
         }
     }
-    for (const Entry& alias : state_aliases_) {
+    for (const Entry& alias : pattern_aliases_) {
         if (alias.name == base) {
             return std::nullopt;
         }

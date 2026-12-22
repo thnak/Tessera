@@ -53,8 +53,8 @@ export function Carousel({ label, pageCount = 0, children }: CarouselProps) {
         onScroll={(e: ScrollEvent) => {
           // Guard every setter against the current value: the handler runs on every applied
           // scroll step, and a scroll inside one page or away from an edge must not dirty the
-          // component (no re-render per frame). The generated setters are equality-gated, but the
-          // handler form writes the cell directly, so the guards live here.
+          // component (no re-render per frame). A setter marks the component even when the value is
+          // equal, so the guards live here.
           if (e.viewportWidth !== pageWidth) {
             setPageWidth(e.viewportWidth);
           }

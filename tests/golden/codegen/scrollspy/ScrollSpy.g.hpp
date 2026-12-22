@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -940,6 +941,7 @@ namespace scrollspy_demo {
       }
       scheduler_ = nullptr;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void ScrollSpyBase<Self>::schedule_update() {
@@ -950,12 +952,9 @@ namespace scrollspy_demo {
     inline void ScrollSpyBase<Self>::set_active(std::string value) {
       using namespace ScrollSpy_detail;
       state_active_seeded_ = true;
-      if (state_active_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_active_, std::move(value), dirty_, kBit_state_active_)) {
+        schedule_update();
       }
-      state_active_ = std::move(value);
-      dirty_.set(kBit_state_active_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot ScrollSpyBase<Self>::snapshot_state() const {
@@ -969,8 +968,7 @@ namespace scrollspy_demo {
       using namespace ScrollSpy_detail;
       (void)e;
       if ((((tessera::ui::length_of(tessera::ui::filter_list(tessera::ui::slice_list(prop_sectionTops_, 0, tessera::ui::length_of(prop_sectionIds_)), [&](const auto& top) { return (((e.offset_y + e.viewport_height) >= (e.content_height - 1)) || ((e.offset_y + prop_lead_) >= top)); })) > 0) ? tessera::ui::list_at(prop_sectionIds_, (tessera::ui::length_of(tessera::ui::filter_list(tessera::ui::slice_list(prop_sectionTops_, 0, tessera::ui::length_of(prop_sectionIds_)), [&](const auto& top) { return (((e.offset_y + e.viewport_height) >= (e.content_height - 1)) || ((e.offset_y + prop_lead_) >= top)); })) - 1)) : "") != state_active_)) {
-      state_active_ = ((tessera::ui::length_of(tessera::ui::filter_list(tessera::ui::slice_list(prop_sectionTops_, 0, tessera::ui::length_of(prop_sectionIds_)), [&](const auto& top) { return (((e.offset_y + e.viewport_height) >= (e.content_height - 1)) || ((e.offset_y + prop_lead_) >= top)); })) > 0) ? tessera::ui::list_at(prop_sectionIds_, (tessera::ui::length_of(tessera::ui::filter_list(tessera::ui::slice_list(prop_sectionTops_, 0, tessera::ui::length_of(prop_sectionIds_)), [&](const auto& top) { return (((e.offset_y + e.viewport_height) >= (e.content_height - 1)) || ((e.offset_y + prop_lead_) >= top)); })) - 1)) : "");
-      dirty_.set(kBit_state_active_);
+      tessera::ui::set_state(state_active_, ((tessera::ui::length_of(tessera::ui::filter_list(tessera::ui::slice_list(prop_sectionTops_, 0, tessera::ui::length_of(prop_sectionIds_)), [&](const auto& top) { return (((e.offset_y + e.viewport_height) >= (e.content_height - 1)) || ((e.offset_y + prop_lead_) >= top)); })) > 0) ? tessera::ui::list_at(prop_sectionIds_, (tessera::ui::length_of(tessera::ui::filter_list(tessera::ui::slice_list(prop_sectionTops_, 0, tessera::ui::length_of(prop_sectionIds_)), [&](const auto& top) { return (((e.offset_y + e.viewport_height) >= (e.content_height - 1)) || ((e.offset_y + prop_lead_) >= top)); })) - 1)) : ""), dirty_, kBit_state_active_);
       }
       schedule_update();
     }
@@ -980,8 +978,8 @@ namespace scrollspy_demo {
       (void)id;
       (void)index;
       (void)event;
-      state_active_ = id;
-      dirty_.set(kBit_state_active_);
+      const tessera::ui::StateBatch tessera_batch;
+      tessera::ui::set_state(state_active_, id, dirty_, kBit_state_active_);
       if (ref_scrollerRef_ != nullptr) {
       (void)tessera::ui::scroll_to_programmatic(*ref_scrollerRef_, static_cast<float>(0), static_cast<float>(tessera::ui::list_at(prop_sectionTops_, index)));
       }

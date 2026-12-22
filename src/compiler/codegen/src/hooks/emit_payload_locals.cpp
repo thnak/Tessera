@@ -7,6 +7,7 @@
 
 #include "emit_payload_fields.hpp"
 #include "emit_payload_locals.hpp"
+#include "emit_render_reads.hpp"
 #include "events/emit_events.hpp"
 #include "tessera/compiler/ir/numeric_types.hpp"
 
@@ -59,6 +60,10 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
     LocalBindings locals;
     bool captures = false;
     for (const ir::Param& param : params) {
+        if (is_render_read(param)) {
+            locals.push_back({param.name, render_copy_name(param.name), param.type});
+            continue;
+        }
         if (param.type == kActionCaptureBoundary) {
             captures = true;
             continue;

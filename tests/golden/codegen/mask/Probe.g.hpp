@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -620,6 +621,7 @@ namespace demo {
     inline void ProbeBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Probe_detail;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void ProbeBase<Self>::schedule_update() {
@@ -629,52 +631,37 @@ namespace demo {
     template <class Self>
     inline void ProbeBase<Self>::set_a(int value) {
       using namespace Probe_detail;
-      if (state_a_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_a_, std::move(value), dirty_, kBit_state_a_)) {
+        schedule_update();
       }
-      state_a_ = std::move(value);
-      dirty_.set(kBit_state_a_);
-      schedule_update();
     }
     template <class Self>
     inline void ProbeBase<Self>::set_b(int value) {
       using namespace Probe_detail;
-      if (state_b_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_b_, std::move(value), dirty_, kBit_state_b_)) {
+        schedule_update();
       }
-      state_b_ = std::move(value);
-      dirty_.set(kBit_state_b_);
-      schedule_update();
     }
     template <class Self>
     inline void ProbeBase<Self>::set_tone(std::string value) {
       using namespace Probe_detail;
-      if (state_tone_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_tone_, std::move(value), dirty_, kBit_state_tone_)) {
+        schedule_update();
       }
-      state_tone_ = std::move(value);
-      dirty_.set(kBit_state_tone_);
-      schedule_update();
     }
     template <class Self>
     inline void ProbeBase<Self>::set_flag(bool value) {
       using namespace Probe_detail;
-      if (state_flag_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_flag_, std::move(value), dirty_, kBit_state_flag_)) {
+        schedule_update();
       }
-      state_flag_ = std::move(value);
-      dirty_.set(kBit_state_flag_);
-      schedule_update();
     }
     template <class Self>
     inline void ProbeBase<Self>::set_items(std::vector<std::string> value) {
       using namespace Probe_detail;
-      if (state_items_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_items_, std::move(value), dirty_, kBit_state_items_)) {
+        schedule_update();
       }
-      state_items_ = std::move(value);
-      dirty_.set(kBit_state_items_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot ProbeBase<Self>::snapshot_state() const {

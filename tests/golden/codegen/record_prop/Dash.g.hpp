@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -887,6 +888,7 @@ namespace demo {
       }
       scheduler_ = nullptr;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void DashBase<Self>::schedule_update() {
@@ -896,22 +898,16 @@ namespace demo {
     template <class Self>
     inline void DashBase<Self>::set_log(bool value) {
       using namespace Dash_detail;
-      if (state_log_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_log_, std::move(value), dirty_, kBit_state_log_)) {
+        schedule_update();
       }
-      state_log_ = std::move(value);
-      dirty_.set(kBit_state_log_);
-      schedule_update();
     }
     template <class Self>
     inline void DashBase<Self>::set_blocks(std::vector<Block> value) {
       using namespace Dash_detail;
-      if (state_blocks_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_blocks_, std::move(value), dirty_, kBit_state_blocks_)) {
+        schedule_update();
       }
-      state_blocks_ = std::move(value);
-      dirty_.set(kBit_state_blocks_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot DashBase<Self>::snapshot_state() const {

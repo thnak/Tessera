@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <span>
 
 namespace tessera::ui {
 
@@ -82,6 +83,15 @@ public:
             }
         }
         return false;
+    }
+
+    // The raw words, for a pending state write that raises its bits when it commits
+    // (state_batch.hpp).
+    [[nodiscard]] constexpr std::span<std::uint64_t> words() {
+        return words_;
+    }
+    [[nodiscard]] constexpr std::span<const std::uint64_t> words() const {
+        return words_;
     }
 
 private:

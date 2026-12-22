@@ -109,7 +109,7 @@ void test_dispatch_table_keys() {
 }
 
 // A case body reads the cell it writes, so `{ count: state.count + 1 }` is a record whose one
-// computed field names `state::state.count` — the dotted id an ordinary record read uses.
+// computed field names the reducer's parameter, a local of the action that holds the pending state.
 void test_case_body_reads_the_cell() {
     std::string error;
     const std::optional<lowering::LoweredModule> lowered = lower_module(
@@ -145,7 +145,9 @@ void test_case_body_reads_the_cell() {
         check(false, "the computed value's left operand is a ref");
         return;
     }
-    check_eq(field.operands[0]->id, "state::state.count", "the ref names the cell's field");
+    check_eq(action.item, "state",
+             "the case reads the pending state through the reducer's parameter");
+    check_eq(field.operands[0]->id, "state.count", "the ref names the parameter's field");
 }
 
 void test_dispatch_call_lowers_to_the_action() {
@@ -229,7 +231,7 @@ void test_parameter_spelling_is_bound_by_identity() {
     const ir::Expr* ref = first_computed_ref(*component, 0);
     check(ref != nullptr, "the case field is a computed ref");
     if (ref != nullptr) {
-        check_eq(ref->id, "state::state.count", "the ref names the reducer cell's field");
+        check_eq(ref->id, "s.count", "the ref names the reducer parameter's field");
     }
 }
 
@@ -277,10 +279,12 @@ void test_two_reducers_bind_their_own_parameters() {
     check(ref_a != nullptr, "reducer A's first case reads a ref");
     check(ref_b != nullptr, "reducer B's first case reads a ref");
     if (ref_a != nullptr) {
-        check_eq(ref_a->id, "state::sa.a", "reducer A's case names its own cell");
+        check_eq(ref_a->id, "saParam.a", "reducer A's case reads its own parameter");
+        check_eq(component->handlers[0].actions.front().target, "state::sa", "and sets its cell");
     }
     if (ref_b != nullptr) {
-        check_eq(ref_b->id, "state::sb.b", "reducer B's case names its own cell");
+        check_eq(ref_b->id, "sbParam.b", "reducer B's case reads its own parameter");
+        check_eq(component->handlers[2].actions.front().target, "state::sb", "and sets its cell");
     }
 }
 
@@ -319,8 +323,8 @@ void test_parameter_shadows_a_same_named_state_cell() {
     const ir::Expr* ref = first_computed_ref(*component, 0);
     check(ref != nullptr, "the case field is a computed ref");
     if (ref != nullptr) {
-        check_eq(ref->id, "state::state.count",
-                 "the case reads the reducer cell, not the colliding useState cell");
+        check_eq(ref->id, "form.count",
+                 "the case reads the reducer's parameter, not the colliding useState cell");
     }
 }
 
@@ -359,7 +363,7 @@ void test_spread_case_with_computed_field() {
     if (action.value == nullptr || action.value->kind != ir::ExprKind::RecordUpdate) {
         return;
     }
-    check_eq(action.value->id, "state::state", "the update names the reducer cell as its base");
+    check_eq(action.value->id, "state", "the update names the reducer's parameter as its base");
     check(action.value->fields.size() == 1, "only the written member is present");
     if (action.value->fields.size() == 1 && action.value->fields[0].value) {
         const ir::Expr& field = *action.value->fields[0].value;
@@ -368,8 +372,8 @@ void test_spread_case_with_computed_field() {
               "the computed field reads a ref");
         if (field.kind == ir::ExprKind::Binary && !field.operands.empty() && field.operands[0] &&
             field.operands[0]->kind == ir::ExprKind::Ref) {
-            check_eq(field.operands[0]->id, "state::state.count",
-                     "the computed field reads the cell's count");
+            check_eq(field.operands[0]->id, "state.count",
+                     "the computed field reads the parameter's count");
         }
     }
 }

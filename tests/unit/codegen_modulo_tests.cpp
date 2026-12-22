@@ -81,7 +81,7 @@ void test_double_state() {
     module.components[0].handlers[0].actions.push_back(std::move(set));
     const std::string text = generated_text(module);
     check(has(text, "double state_ratio_ = 0.5;"), "a double state cell is a C++ double");
-    check(has(text, "state_ratio_ = 0.25"), "a double cell takes a numeric literal");
+    check(has(text, "set_state(state_ratio_, 0.25,"), "a double cell takes a numeric literal");
 }
 
 // #1887 slice 5: `int / int` is C++ integer division; any float operand keeps float division.

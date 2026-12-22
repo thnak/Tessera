@@ -2,9 +2,11 @@
 
 #include "emit_async_effects.hpp"
 #include "emit_async_join.hpp"
+#include "emit_async_slots.hpp"
 #include "emit_expr_actions.hpp"
 #include "emit_payload_locals.hpp"
-#include "emit_timers.hpp"
+#include "emit_render_reads.hpp"
+#include "emit_state_set.hpp"
 #include "events/emit_events.hpp"
 #include "expr/emit_expr.hpp"
 
@@ -16,8 +18,6 @@
 namespace tessera::compiler::codegen::internal {
 namespace {
 
-constexpr const char* kHost = "std::get<tessera::appfw::AsyncEffectHost*>(services_)";
-
 std::string effect_id_of(const ir::Component& component, const ir::Handler& handler) {
     for (const ir::Effect& effect : component.effects) {
         if (effect.handler == handler.id) {
@@ -25,10 +25,6 @@ std::string effect_id_of(const ir::Component& component, const ir::Handler& hand
         }
     }
     return handler.id;
-}
-
-std::string slot_name(const ir::Effect& effect) {
-    return member_name(effect.id) + "async_";
 }
 
 // The lines of `text` (a generated statement block) appended to the writer.
@@ -46,28 +42,6 @@ void write_block(CppWriter& writer, std::string_view text) {
     }
 }
 
-// ADR-124 decision 12: a handler replaces its own in-flight run only when every service method it
-// awaits is declared idempotent; one non-idempotent step makes a second start ignored instead.
-bool replaces_run(const std::vector<ir::Action>& actions) {
-    for (const ir::Action& action : actions) {
-        if (action.kind == ir::ActionKind::Await &&
-            (action.method == "call" || action.method == "task") && !action.idempotent) {
-            return false;
-        }
-        bool all = true;
-        ir::for_each_child_list(
-            action, [&](const std::vector<ir::Action>& list) { all = all && replaces_run(list); });
-        if (!all) {
-            return false;
-        }
-    }
-    return true;
-}
-
-std::string handler_slot_name(const ir::Handler& handler) {
-    return member_name(handler.id) + "async_";
-}
-
 } // namespace
 
 bool is_async_event_handler(const ir::Component& component, const ir::Handler& handler) {
@@ -80,94 +54,20 @@ bool is_async_effect_handler(const ir::Component& component, const std::string& 
         [&](const ir::Effect& effect) { return effect.async && effect.handler == handler_id; });
 }
 
-void emit_async_run_declaration(CppWriter& writer, const ir::Component& component,
-                                const ir::Handler& handler) {
-    if (is_async_event_handler(component, handler)) {
-        writer.line("tessera::runtime::Task<void> " + method_name(handler.id) +
-                    "_run(tessera::runtime::TaskContext tessera_context, std::uint32_t "
-                    "tessera_generation);");
-    }
+std::string async_run_signature(const ir::Component& component, const ir::Handler& handler,
+                                std::span<const ir::RecordType> records) {
+    return method_name(handler.id) +
+           (is_async_event_handler(component, handler)
+                ? "_run(tessera::runtime::TaskContext tessera_context, std::uint32_t "
+                  "tessera_generation"
+                : "(tessera::runtime::TaskContext tessera_context") +
+           render_copy_params(render_reads(handler.actions, component), records) + ")";
 }
 
 bool has_async_handlers(const ir::Component& component) {
     return std::ranges::any_of(component.handlers, [&](const ir::Handler& handler) {
         return is_async_event_handler(component, handler);
     });
-}
-
-void emit_async_handler_cancels(CppWriter& writer, const ir::Component& component) {
-    for (const ir::Handler& handler : component.handlers) {
-        if (is_async_event_handler(component, handler)) {
-            writer.line(std::string("if (auto* const tessera_async_host = ") + kHost +
-                        ") { tessera_async_host->cancel(" + handler_slot_name(handler) + "); }");
-        }
-    }
-}
-
-void emit_async_handler_starter(CppWriter& writer, const ir::Component& component,
-                                const ir::Handler& handler) {
-    const std::string slot = handler_slot_name(handler);
-    const std::string run = method_name(handler.id) + "_run";
-    writer.line(std::string("auto* const tessera_async_host = ") + kHost + ";");
-    writer.line("if (tessera_async_host == nullptr) {");
-    writer.line("    return;");
-    writer.line("}");
-    if (!replaces_run(handler.actions)) {
-        writer.line("// ADR-124 decision 12: a non-idempotent call is not replaced while it runs.");
-        writer.line("if (tessera::appfw::AsyncEffectHost::busy(" + slot + ")) {");
-        writer.line("    tessera_async_host->note_ignored();");
-        writer.line("    return;");
-        writer.line("}");
-    }
-    writer.line("const tessera::runtime::TaskContext tessera_context = tessera_async_host->begin(" +
-                slot + ");");
-    writer.line("const std::uint32_t tessera_generation = " + slot + ".generation;");
-    writer.line("if (!tessera_async_host->spawn(" + run +
-                "(tessera_context, tessera_generation))) {");
-    writer.line("    tessera_async_host->refuse(" + slot + ", \"" + handler.id + "\");");
-    writer.line("}");
-    (void)component;
-}
-
-void emit_async_effect_fields(CppWriter& writer, const ir::Component& component) {
-    for (const ir::Handler& handler : component.handlers) {
-        if (is_async_event_handler(component, handler)) {
-            writer.line("// `" + handler.id + "`: the run of an async handler or chain (ADR-124).");
-            writer.line("tessera::appfw::AsyncEffectSlot " + handler_slot_name(handler) + ";");
-        }
-    }
-    for (const ir::Effect& effect : component.effects) {
-        if (effect.async) {
-            writer.line("// `" + effect.id + "`: the run of an async effect (ADR-104).");
-            writer.line("tessera::appfw::AsyncEffectSlot " + slot_name(effect) + ";");
-        }
-    }
-}
-
-std::vector<std::string> async_cancel_lines(const ir::Component& /*component*/,
-                                            const ir::Effect& effect) {
-    std::vector<std::string> lines;
-    if (effect.async) {
-        lines.push_back(std::string("if (auto* const tessera_async_host = ") + kHost +
-                        ") { tessera_async_host->cancel(" + slot_name(effect) + "); }");
-    }
-    return lines;
-}
-
-std::vector<std::string> effect_teardown_lines(const ir::Component& component,
-                                               const ir::Effect& effect) {
-    std::vector<std::string> lines = timer_disarm_lines(component, effect);
-    for (std::string& line : async_cancel_lines(component, effect)) {
-        lines.push_back(std::move(line));
-    }
-    return lines;
-}
-
-std::vector<std::string> async_start_lines(const ir::Effect& effect) {
-    return {std::string("if (auto* const tessera_async_host = ") + kHost + ") {",
-            "    (void)tessera_async_host->spawn(" + method_name(effect.handler) +
-                "(tessera_async_host->begin(" + slot_name(effect) + ")));",
-            "}"};
 }
 
 namespace {
@@ -232,7 +132,20 @@ private:
         if (!body) {
             return false;
         }
+        // One batch, for the parent handlers its callback props call; the block must not close over
+        // a task local a later await names. The handler's own reads are copies either way.
+        const bool batch = needs_state_batch(actions) &&
+                           std::ranges::none_of(actions, [](const ir::Action& action) {
+                               return action.kind == ir::ActionKind::CreateTask;
+                           });
+        if (batch) {
+            writer_.line("{");
+            writer_.line("const tessera::ui::StateBatch tessera_batch;");
+        }
         write_block(writer_, *body);
+        if (batch) {
+            writer_.line("}");
+        }
         if (has_update_) {
             writer_.line("apply_state();");
         }
@@ -388,7 +301,8 @@ private:
         if (!action.has_catch) {
             // No catch clause: the error goes to the host after the finally ran, and the run ends.
             writer_.line("if (" + error_var + ") {");
-            writer_.line("    if (auto* const tessera_async_host = " + std::string(kHost) + ") {");
+            writer_.line("    if (auto* const tessera_async_host = " + std::string(kAsyncHost) +
+                         ") {");
             writer_.line("        tessera_async_host->report_failure(\"" + effect_id_ + "\", *" +
                          error_var + ");");
             writer_.line("    }");
@@ -445,19 +359,22 @@ bool emit_async_handler(CppWriter& writer, const ir::Component& component,
     const bool event_handler = is_async_event_handler(component, handler);
     // An async event handler's body is the `_run` coroutine the starter spawns; it also takes the
     // generation of its run, which frees the slot when the run ends (ADR-124).
-    writer.open("tessera::runtime::Task<void> " + component.name + "::" + method_name(handler.id) +
-                (event_handler ? "_run(tessera::runtime::TaskContext tessera_context, "
-                                 "std::uint32_t tessera_generation)"
-                               : "(tessera::runtime::TaskContext tessera_context)"));
+    writer.open("tessera::runtime::Task<void> " + component.name +
+                "::" + async_run_signature(component, handler, records));
     // An effect with no `await` never reads its context.
     writer.line("(void)tessera_context;");
     const std::string finish_line =
-        event_handler ? std::string("if (auto* const tessera_async_host = ") + kHost +
+        event_handler ? std::string("if (auto* const tessera_async_host = ") + kAsyncHost +
                             ") { tessera_async_host->finish(" + handler_slot_name(handler) +
                             ", tessera_generation); }"
                       : std::string();
     if (event_handler) {
         writer.line("(void)tessera_generation;");
+    }
+    // The run outlives this render: it keeps the values the handler saw.
+    const std::vector<ir::Param> reads = render_reads(handler.actions, component);
+    for (const ir::Param& read : reads) {
+        writer.line("(void)" + render_copy_name(read.name) + ";");
     }
     AsyncBody body(writer, component, records, has_update, error, finish_line);
     for (const ir::Effect& effect : component.effects) {
@@ -472,7 +389,7 @@ bool emit_async_handler(CppWriter& writer, const ir::Component& component,
         writer.line("try {");
         ++writer.indent;
     }
-    if (!body.steps(handler.actions, {})) {
+    if (!body.steps(handler.actions, reads)) {
         return false;
     }
     if (guarded) {
@@ -480,7 +397,7 @@ bool emit_async_handler(CppWriter& writer, const ir::Component& component,
         writer.line("} catch (const tessera::runtime::TaskCancelled&) {");
         writer.line("    throw;");
         writer.line("} catch (const std::exception& tessera_ex) {");
-        writer.line("    if (auto* const tessera_async_host = " + std::string(kHost) + ") {");
+        writer.line("    if (auto* const tessera_async_host = " + std::string(kAsyncHost) + ") {");
         writer.line("        tessera_async_host->report_failure(\"" +
                     effect_id_of(component, handler) + "\", tessera_ex.what());");
         writer.line("    }");

@@ -226,7 +226,9 @@ struct Action {
     // (latest wins); otherwise a second start while it runs is ignored. False is the default and is
     // not written.
     bool idempotent = false;
-    // `ForEach` only: the loop item name. Empty for every other kind.
+    // `ForEach`: the loop item name. `Set` of a state cell: the parameter of a functional updater
+    // (`setN(v => v + 1)`), a local of `value` that holds the cell's latest pending value rather
+    // than the rendered one (state-updates-v1). Empty for every other kind.
     std::string item{};
     // `StartTimer` only: the timer keeps running while its surface is hidden/occluded (ADR-104
     // follow-up 4, issue #1526: the `{ keepAlive: true }` option). False is the default and is

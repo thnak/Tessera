@@ -140,9 +140,9 @@ void test_setters(const std::string& header) {
         const std::size_t next = header.find("::handler_2(", handler);
         const std::string body =
             header.substr(handler, next == std::string::npos ? std::string::npos : next - handler);
-        check(body.find("dirty_.set(kBit_state_form_name_)") != std::string::npos,
+        check(body.find("tessera_changed.set(kBit_state_form_name_)") != std::string::npos,
               "the record update raises the written field's bit");
-        check(body.find("dirty_.set(kBit_state_form_email_)") == std::string::npos,
+        check(body.find("tessera_changed.set(kBit_state_form_email_)") == std::string::npos,
               "the record update never raises an unwritten field's bit");
     }
 }

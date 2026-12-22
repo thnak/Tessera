@@ -22,75 +22,11 @@ constexpr std::string_view kBodyRule =
     "an inline handler body is a sequence of setter calls and animated-value `.set(...)` calls "
     "(jsx-subset-v1.md section 9.2)";
 
-// The `x` of the `useState` statement a setter belongs to.
-const rules::Symbol* state_for_setter(const rules::ComponentAnalysis& analysis,
-                                      const rules::Symbol& setter) {
-    for (const rules::Symbol& symbol : analysis.symbols) {
-        if (symbol.kind == rules::SymbolKind::State && symbol.statement == setter.statement) {
-            return &symbol;
-        }
-    }
-    return nullptr;
-}
-
 } // namespace
 
 // The four call forms a handler body may hold. They are outside the anonymous namespace because the
 // control-flow walk in `handler_control.cpp` reaches them through `lower_call_action`
 // (`handler_control_internal.hpp` declares them).
-// The declared type of a `const [x, setX] = useState<T>(...)` statement, or an empty string when it
-// has none or the type has no IR form. The record table decides whether the type names a record.
-std::string declared_state_type(const jsx::Statement& declaration) {
-    if (declaration.init == nullptr || declaration.init->type_args.empty() ||
-        !declaration.init->type_args[0]) {
-        return {};
-    }
-    const std::optional<std::string> written = lower_written_type(*declaration.init->type_args[0]);
-    return written.value_or(std::string());
-}
-
-std::optional<ir::Action> lower_setter_call(HookState& state, const jsx::Expr& call,
-                                            const jsx::Expr& callee, ComponentNames& names) {
-    const rules::Symbol* setter = state.context.analysis.find(callee.text);
-    const rules::Symbol* target =
-        setter != nullptr ? state_for_setter(state.context.analysis, *setter) : nullptr;
-    if (setter == nullptr || setter->kind != rules::SymbolKind::StateSetter || target == nullptr) {
-        return std::nullopt; // not a setter reference: the caller reports the body rule
-    }
-    if (call.operands.size() != 2) {
-        fail_hook(state, "TESSERA_IR_UNSUPPORTED",
-                  "setter `" + callee.text + "` takes exactly one value", call.span, kBodyRule);
-        return std::nullopt;
-    }
-    // ADR-066 item 3: a record-typed or list-of-record state's setter takes a record value (or a
-    // list of record values), which may be an object literal, a local holding one, a spread update
-    // or an array of record literals and list spreads. The declared `useState<T>` type decides.
-    ir::ExprPtr value;
-    if (state.context.records != nullptr && setter->statement != rules::kNoStatement) {
-        const jsx::Statement& declaration = state.context.component.body[setter->statement];
-        const std::string type = declared_state_type(declaration);
-        std::optional<ir::ExprPtr> lowered =
-            lower_record_state_setter(state, type, *call.operands[1], names);
-        if (state.error) {
-            return std::nullopt;
-        }
-        if (lowered) {
-            value = std::move(*lowered);
-        }
-    }
-    if (!value) {
-        value = lower_component_expression(state, *call.operands[1], names);
-    }
-    if (!value) {
-        return std::nullopt;
-    }
-    ir::Action action;
-    action.kind = ir::ActionKind::Set;
-    action.target = "state::" + target->name;
-    action.value = std::move(value);
-    return action;
-}
-
 // `r.focus()` / `r.blur()` on a `useRef` name (issue #226). The ref has no `.current`: a ref is the
 // node it is attached to.
 std::optional<ir::Action> lower_ref_focus(HookState& state, const jsx::Expr& call,

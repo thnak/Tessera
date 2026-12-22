@@ -72,11 +72,11 @@ bool emit_storage_attach(CppWriter& writer, const ir::Component& component, std:
         } else {
             writer.line("value = std::string(text);");
         }
-        writer.line("if (owner->" + member + " == value) {");
+        writer.line("if (tessera::ui::pending_state(owner->" + member + ") == value) {");
         writer.line("    return;");
         writer.line("}");
-        writer.line("owner->" + member + " = std::move(value);");
-        writer.line("owner->dirty_.set(kBit_" + member + ");");
+        writer.line("tessera::ui::set_state(owner->" + member +
+                    ", std::move(value), owner->dirty_, kBit_" + member + ");");
         writer.line("owner->schedule_update();");
         --writer.indent;
         writer.line("};");
@@ -105,10 +105,10 @@ std::string storage_write_line(const ir::Component& component, const std::string
         if (state.id != target || state.persist_key.empty()) {
             continue;
         }
-        const std::string member = member_name(state.id);
+        const std::string latest = "tessera::ui::pending_state(" + member_name(state.id) + ")";
         return slot_name(state) + ".write(" +
-               (state.persist_json ? "tessera::appfw::state_json_encode(" + member + ")"
-                                   : "std::string(" + member + ")") +
+               (state.persist_json ? "tessera::appfw::state_json_encode(" + latest + ")"
+                                   : "std::string(" + latest + ")") +
                ");\n";
     }
     return {};

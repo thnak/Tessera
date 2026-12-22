@@ -120,8 +120,11 @@ void PreviewSession::run_sync_effect(std::size_t index) {
         return;
     }
     std::string error;
-    if (!run_timer_actions(index, handler->actions, error)) {
-        effect_failures_.push_back(std::move(error));
+    {
+        const eval::Evaluator::Batch batch(evaluator_); // the whole body is one handler
+        if (!run_timer_actions(index, handler->actions, error)) {
+            effect_failures_.push_back(std::move(error));
+        }
     }
     // The run is live whatever the body did after arming: its cleanup and timers are owed a
     // teardown on the next dependency change or unmount, exactly as generated code marks the

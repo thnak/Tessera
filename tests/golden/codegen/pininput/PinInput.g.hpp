@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -1579,13 +1580,16 @@ namespace pininput_demo {
     template <class Self>
     inline void PinInputBase<Self>::update_effects() {
       using namespace PinInput_detail;
-      // effect::inline1 (handler::1)
-      if (tessera::ui::effect_needs_run(effect_inline1_state_, Thunks<Self>::dep_hash_0(*this))) {
-        handler_1(tessera::ui::Event{});
-      }
-      // effect::inline2 (handler::2)
-      if (tessera::ui::effect_needs_run(effect_inline2_state_, Thunks<Self>::dep_hash_1(*this))) {
-        handler_2(tessera::ui::Event{});
+      {
+        const tessera::ui::StateBatch tessera_batch;
+        // effect::inline1 (handler::1)
+        if (tessera::ui::effect_needs_run(effect_inline1_state_, Thunks<Self>::dep_hash_0(*this))) {
+          handler_1(tessera::ui::Event{});
+        }
+        // effect::inline2 (handler::2)
+        if (tessera::ui::effect_needs_run(effect_inline2_state_, Thunks<Self>::dep_hash_1(*this))) {
+          handler_2(tessera::ui::Event{});
+        }
       }
       apply_state();
     }
@@ -1637,6 +1641,7 @@ namespace pininput_demo {
     inline void PinInputBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace PinInput_detail;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void PinInputBase<Self>::schedule_update() {
@@ -1647,117 +1652,84 @@ namespace pininput_demo {
     inline void PinInputBase<Self>::set_c1(std::string value) {
       using namespace PinInput_detail;
       state_c1_seeded_ = true;
-      if (state_c1_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_c1_, std::move(value), dirty_, kBit_state_c1_)) {
+        schedule_update();
       }
-      state_c1_ = std::move(value);
-      dirty_.set(kBit_state_c1_);
-      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::set_c2(std::string value) {
       using namespace PinInput_detail;
       state_c2_seeded_ = true;
-      if (state_c2_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_c2_, std::move(value), dirty_, kBit_state_c2_)) {
+        schedule_update();
       }
-      state_c2_ = std::move(value);
-      dirty_.set(kBit_state_c2_);
-      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::set_c3(std::string value) {
       using namespace PinInput_detail;
       state_c3_seeded_ = true;
-      if (state_c3_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_c3_, std::move(value), dirty_, kBit_state_c3_)) {
+        schedule_update();
       }
-      state_c3_ = std::move(value);
-      dirty_.set(kBit_state_c3_);
-      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::set_c4(std::string value) {
       using namespace PinInput_detail;
       state_c4_seeded_ = true;
-      if (state_c4_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_c4_, std::move(value), dirty_, kBit_state_c4_)) {
+        schedule_update();
       }
-      state_c4_ = std::move(value);
-      dirty_.set(kBit_state_c4_);
-      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::set_c5(std::string value) {
       using namespace PinInput_detail;
       state_c5_seeded_ = true;
-      if (state_c5_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_c5_, std::move(value), dirty_, kBit_state_c5_)) {
+        schedule_update();
       }
-      state_c5_ = std::move(value);
-      dirty_.set(kBit_state_c5_);
-      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::set_c6(std::string value) {
       using namespace PinInput_detail;
       state_c6_seeded_ = true;
-      if (state_c6_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_c6_, std::move(value), dirty_, kBit_state_c6_)) {
+        schedule_update();
       }
-      state_c6_ = std::move(value);
-      dirty_.set(kBit_state_c6_);
-      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::set_pasteActive(bool value) {
       using namespace PinInput_detail;
-      if (state_pasteActive_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_pasteActive_, std::move(value), dirty_, kBit_state_pasteActive_)) {
+        schedule_update();
       }
-      state_pasteActive_ = std::move(value);
-      dirty_.set(kBit_state_pasteActive_);
-      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::set_pasteCell(int value) {
       using namespace PinInput_detail;
-      if (state_pasteCell_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_pasteCell_, std::move(value), dirty_, kBit_state_pasteCell_)) {
+        schedule_update();
       }
-      state_pasteCell_ = std::move(value);
-      dirty_.set(kBit_state_pasteCell_);
-      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::set_distText(std::string value) {
       using namespace PinInput_detail;
-      if (state_distText_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_distText_, std::move(value), dirty_, kBit_state_distText_)) {
+        schedule_update();
       }
-      state_distText_ = std::move(value);
-      dirty_.set(kBit_state_distText_);
-      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::set_distFrom(int value) {
       using namespace PinInput_detail;
-      if (state_distFrom_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_distFrom_, std::move(value), dirty_, kBit_state_distFrom_)) {
+        schedule_update();
       }
-      state_distFrom_ = std::move(value);
-      dirty_.set(kBit_state_distFrom_);
-      schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::set_distDone(bool value) {
       using namespace PinInput_detail;
-      if (state_distDone_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_distDone_, std::move(value), dirty_, kBit_state_distDone_)) {
+        schedule_update();
       }
-      state_distDone_ = std::move(value);
-      dirty_.set(kBit_state_distDone_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot PinInputBase<Self>::snapshot_state() const {
@@ -1876,22 +1848,16 @@ namespace pininput_demo {
     inline void PinInputBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace PinInput_detail;
       (void)event;
+      const tessera::ui::StateBatch tessera_batch;
       if (((state_distText_ != "") || (beh_clip_read() && state_pasteActive_))) {
       if (tessera_expr_67()) {
-      state_c1_ = tessera_expr_68();
-      dirty_.set(kBit_state_c1_);
-      state_c2_ = tessera_expr_72();
-      dirty_.set(kBit_state_c2_);
-      state_c3_ = tessera_expr_78();
-      dirty_.set(kBit_state_c3_);
-      state_c4_ = tessera_expr_86();
-      dirty_.set(kBit_state_c4_);
-      state_c5_ = tessera_expr_97();
-      dirty_.set(kBit_state_c5_);
-      state_c6_ = tessera_expr_110();
-      dirty_.set(kBit_state_c6_);
-      state_distDone_ = true;
-      dirty_.set(kBit_state_distDone_);
+      tessera::ui::set_state(state_c1_, tessera_expr_68(), dirty_, kBit_state_c1_);
+      tessera::ui::set_state(state_c2_, tessera_expr_72(), dirty_, kBit_state_c2_);
+      tessera::ui::set_state(state_c3_, tessera_expr_78(), dirty_, kBit_state_c3_);
+      tessera::ui::set_state(state_c4_, tessera_expr_86(), dirty_, kBit_state_c4_);
+      tessera::ui::set_state(state_c5_, tessera_expr_97(), dirty_, kBit_state_c5_);
+      tessera::ui::set_state(state_c6_, tessera_expr_110(), dirty_, kBit_state_c6_);
+      tessera::ui::set_state(state_distDone_, true, dirty_, kBit_state_distDone_);
       if (tessera_expr_15()) {
       if (focus_manager_ != nullptr && ref_r2_ != nullptr) {
       focus_manager_->request_focus(ref_r2_);
@@ -1928,31 +1894,25 @@ namespace pininput_demo {
       }
       }
       }
-      state_pasteActive_ = false;
-      dirty_.set(kBit_state_pasteActive_);
-      state_pasteCell_ = 1;
-      dirty_.set(kBit_state_pasteCell_);
-      state_distText_ = "";
-      dirty_.set(kBit_state_distText_);
-      state_distFrom_ = 1;
-      dirty_.set(kBit_state_distFrom_);
+      tessera::ui::set_state(state_pasteActive_, false, dirty_, kBit_state_pasteActive_);
+      tessera::ui::set_state(state_pasteCell_, 1, dirty_, kBit_state_pasteCell_);
+      tessera::ui::set_state(state_distText_, "", dirty_, kBit_state_distText_);
+      tessera::ui::set_state(state_distFrom_, 1, dirty_, kBit_state_distFrom_);
       }
       if ((beh_clip_failed() && state_pasteActive_)) {
-      state_pasteActive_ = false;
-      dirty_.set(kBit_state_pasteActive_);
-      state_pasteCell_ = 1;
-      dirty_.set(kBit_state_pasteCell_);
+      tessera::ui::set_state(state_pasteActive_, false, dirty_, kBit_state_pasteActive_);
+      tessera::ui::set_state(state_pasteCell_, 1, dirty_, kBit_state_pasteCell_);
       }
-      update_behavior_options();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
       schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_2(const tessera::ui::Event& event) {
       using namespace PinInput_detail;
       (void)event;
+      const tessera::ui::StateBatch tessera_batch;
       if (state_distDone_) {
-      state_distDone_ = false;
-      dirty_.set(kBit_state_distDone_);
+      tessera::ui::set_state(state_distDone_, false, dirty_, kBit_state_distDone_);
       if (prop_onChange_) {
       prop_onChange_();
       }
@@ -1962,7 +1922,7 @@ namespace pininput_demo {
       }
       }
       }
-      update_behavior_options();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
       schedule_update();
     }
     template <class Self>
@@ -1974,37 +1934,34 @@ namespace pininput_demo {
       focus_manager_->request_focus(ref_r2_);
       }
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_4(const tessera::ui::KeyEventInfo& e) {
       using namespace PinInput_detail;
       (void)e;
+      const tessera::ui::StateBatch tessera_batch;
       if (((((tessera::ui::key_is(e, "v")) && (e.ctrl || e.meta)) && (!prop_disabled_)) && (!prop_readOnly_))) {
       prevent_default_requested_ = true;
-      state_pasteCell_ = 1;
-      dirty_.set(kBit_state_pasteCell_);
-      state_pasteActive_ = true;
-      dirty_.set(kBit_state_pasteActive_);
+      tessera::ui::set_state(state_pasteCell_, 1, dirty_, kBit_state_pasteCell_);
+      tessera::ui::set_state(state_pasteActive_, true, dirty_, kBit_state_pasteActive_);
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_5(const tessera::ui::TextChangeEvent& e) {
       using namespace PinInput_detail;
       (void)e;
+      const tessera::ui::StateBatch tessera_batch;
       if ((tessera::ui::string_slice(std::string(e.value), 1, 2) != "")) {
-      state_distFrom_ = 1;
-      dirty_.set(kBit_state_distFrom_);
-      state_distText_ = std::string(e.value);
-      dirty_.set(kBit_state_distText_);
+      tessera::ui::set_state(state_distFrom_, 1, dirty_, kBit_state_distFrom_);
+      tessera::ui::set_state(state_distText_, std::string(e.value), dirty_, kBit_state_distText_);
       } else {
-      state_c1_ = (((!prop_numeric_) || tessera::ui::string_includes("0123456789", std::string(e.value))) ? std::string(e.value) : state_c1_);
-      dirty_.set(kBit_state_c1_);
+      tessera::ui::set_state(state_c1_, (((!prop_numeric_) || tessera::ui::string_includes("0123456789", std::string(e.value))) ? std::string(e.value) : state_c1_), dirty_, kBit_state_c1_);
       if ((std::string(e.value) != "")) {
       if (focus_manager_ != nullptr && ref_r2_ != nullptr) {
       focus_manager_->request_focus(ref_r2_);
@@ -2019,17 +1976,17 @@ namespace pininput_demo {
       }
       }
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_6(const tessera::ui::KeyEventInfo& e) {
       using namespace PinInput_detail;
       (void)e;
+      const tessera::ui::StateBatch tessera_batch;
       if (((tessera::ui::key_is(e, "Backspace")) && (state_c2_ == ""))) {
-      state_c1_ = "";
-      dirty_.set(kBit_state_c1_);
+      tessera::ui::set_state(state_c1_, "", dirty_, kBit_state_c1_);
       if (focus_manager_ != nullptr && ref_r1_ != nullptr) {
       focus_manager_->request_focus(ref_r1_);
       }
@@ -2044,37 +2001,34 @@ namespace pininput_demo {
       focus_manager_->request_focus(ref_r3_);
       }
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_7(const tessera::ui::KeyEventInfo& e) {
       using namespace PinInput_detail;
       (void)e;
+      const tessera::ui::StateBatch tessera_batch;
       if (((((tessera::ui::key_is(e, "v")) && (e.ctrl || e.meta)) && (!prop_disabled_)) && (!prop_readOnly_))) {
       prevent_default_requested_ = true;
-      state_pasteCell_ = 2;
-      dirty_.set(kBit_state_pasteCell_);
-      state_pasteActive_ = true;
-      dirty_.set(kBit_state_pasteActive_);
+      tessera::ui::set_state(state_pasteCell_, 2, dirty_, kBit_state_pasteCell_);
+      tessera::ui::set_state(state_pasteActive_, true, dirty_, kBit_state_pasteActive_);
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_8(const tessera::ui::TextChangeEvent& e) {
       using namespace PinInput_detail;
       (void)e;
+      const tessera::ui::StateBatch tessera_batch;
       if ((tessera::ui::string_slice(std::string(e.value), 1, 2) != "")) {
-      state_distFrom_ = 2;
-      dirty_.set(kBit_state_distFrom_);
-      state_distText_ = std::string(e.value);
-      dirty_.set(kBit_state_distText_);
+      tessera::ui::set_state(state_distFrom_, 2, dirty_, kBit_state_distFrom_);
+      tessera::ui::set_state(state_distText_, std::string(e.value), dirty_, kBit_state_distText_);
       } else {
-      state_c2_ = (((!prop_numeric_) || tessera::ui::string_includes("0123456789", std::string(e.value))) ? std::string(e.value) : state_c2_);
-      dirty_.set(kBit_state_c2_);
+      tessera::ui::set_state(state_c2_, (((!prop_numeric_) || tessera::ui::string_includes("0123456789", std::string(e.value))) ? std::string(e.value) : state_c2_), dirty_, kBit_state_c2_);
       if ((std::string(e.value) != "")) {
       if (focus_manager_ != nullptr && ref_r3_ != nullptr) {
       focus_manager_->request_focus(ref_r3_);
@@ -2089,17 +2043,17 @@ namespace pininput_demo {
       }
       }
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_9(const tessera::ui::KeyEventInfo& e) {
       using namespace PinInput_detail;
       (void)e;
+      const tessera::ui::StateBatch tessera_batch;
       if (((tessera::ui::key_is(e, "Backspace")) && (state_c3_ == ""))) {
-      state_c2_ = "";
-      dirty_.set(kBit_state_c2_);
+      tessera::ui::set_state(state_c2_, "", dirty_, kBit_state_c2_);
       if (focus_manager_ != nullptr && ref_r2_ != nullptr) {
       focus_manager_->request_focus(ref_r2_);
       }
@@ -2114,37 +2068,34 @@ namespace pininput_demo {
       focus_manager_->request_focus(ref_r4_);
       }
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_10(const tessera::ui::KeyEventInfo& e) {
       using namespace PinInput_detail;
       (void)e;
+      const tessera::ui::StateBatch tessera_batch;
       if (((((tessera::ui::key_is(e, "v")) && (e.ctrl || e.meta)) && (!prop_disabled_)) && (!prop_readOnly_))) {
       prevent_default_requested_ = true;
-      state_pasteCell_ = 3;
-      dirty_.set(kBit_state_pasteCell_);
-      state_pasteActive_ = true;
-      dirty_.set(kBit_state_pasteActive_);
+      tessera::ui::set_state(state_pasteCell_, 3, dirty_, kBit_state_pasteCell_);
+      tessera::ui::set_state(state_pasteActive_, true, dirty_, kBit_state_pasteActive_);
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_11(const tessera::ui::TextChangeEvent& e) {
       using namespace PinInput_detail;
       (void)e;
+      const tessera::ui::StateBatch tessera_batch;
       if ((tessera::ui::string_slice(std::string(e.value), 1, 2) != "")) {
-      state_distFrom_ = 3;
-      dirty_.set(kBit_state_distFrom_);
-      state_distText_ = std::string(e.value);
-      dirty_.set(kBit_state_distText_);
+      tessera::ui::set_state(state_distFrom_, 3, dirty_, kBit_state_distFrom_);
+      tessera::ui::set_state(state_distText_, std::string(e.value), dirty_, kBit_state_distText_);
       } else {
-      state_c3_ = (((!prop_numeric_) || tessera::ui::string_includes("0123456789", std::string(e.value))) ? std::string(e.value) : state_c3_);
-      dirty_.set(kBit_state_c3_);
+      tessera::ui::set_state(state_c3_, (((!prop_numeric_) || tessera::ui::string_includes("0123456789", std::string(e.value))) ? std::string(e.value) : state_c3_), dirty_, kBit_state_c3_);
       if ((std::string(e.value) != "")) {
       if (focus_manager_ != nullptr && ref_r4_ != nullptr) {
       focus_manager_->request_focus(ref_r4_);
@@ -2159,17 +2110,17 @@ namespace pininput_demo {
       }
       }
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_12(const tessera::ui::KeyEventInfo& e) {
       using namespace PinInput_detail;
       (void)e;
+      const tessera::ui::StateBatch tessera_batch;
       if (((tessera::ui::key_is(e, "Backspace")) && (state_c4_ == ""))) {
-      state_c3_ = "";
-      dirty_.set(kBit_state_c3_);
+      tessera::ui::set_state(state_c3_, "", dirty_, kBit_state_c3_);
       if (focus_manager_ != nullptr && ref_r3_ != nullptr) {
       focus_manager_->request_focus(ref_r3_);
       }
@@ -2184,37 +2135,34 @@ namespace pininput_demo {
       focus_manager_->request_focus(ref_r5_);
       }
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_13(const tessera::ui::KeyEventInfo& e) {
       using namespace PinInput_detail;
       (void)e;
+      const tessera::ui::StateBatch tessera_batch;
       if (((((tessera::ui::key_is(e, "v")) && (e.ctrl || e.meta)) && (!prop_disabled_)) && (!prop_readOnly_))) {
       prevent_default_requested_ = true;
-      state_pasteCell_ = 4;
-      dirty_.set(kBit_state_pasteCell_);
-      state_pasteActive_ = true;
-      dirty_.set(kBit_state_pasteActive_);
+      tessera::ui::set_state(state_pasteCell_, 4, dirty_, kBit_state_pasteCell_);
+      tessera::ui::set_state(state_pasteActive_, true, dirty_, kBit_state_pasteActive_);
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_14(const tessera::ui::TextChangeEvent& e) {
       using namespace PinInput_detail;
       (void)e;
+      const tessera::ui::StateBatch tessera_batch;
       if ((tessera::ui::string_slice(std::string(e.value), 1, 2) != "")) {
-      state_distFrom_ = 4;
-      dirty_.set(kBit_state_distFrom_);
-      state_distText_ = std::string(e.value);
-      dirty_.set(kBit_state_distText_);
+      tessera::ui::set_state(state_distFrom_, 4, dirty_, kBit_state_distFrom_);
+      tessera::ui::set_state(state_distText_, std::string(e.value), dirty_, kBit_state_distText_);
       } else {
-      state_c4_ = (((!prop_numeric_) || tessera::ui::string_includes("0123456789", std::string(e.value))) ? std::string(e.value) : state_c4_);
-      dirty_.set(kBit_state_c4_);
+      tessera::ui::set_state(state_c4_, (((!prop_numeric_) || tessera::ui::string_includes("0123456789", std::string(e.value))) ? std::string(e.value) : state_c4_), dirty_, kBit_state_c4_);
       if (((std::string(e.value) != "") && (prop_length_ > 4))) {
       if (focus_manager_ != nullptr && ref_r5_ != nullptr) {
       focus_manager_->request_focus(ref_r5_);
@@ -2229,17 +2177,17 @@ namespace pininput_demo {
       }
       }
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_15(const tessera::ui::KeyEventInfo& e) {
       using namespace PinInput_detail;
       (void)e;
+      const tessera::ui::StateBatch tessera_batch;
       if (((tessera::ui::key_is(e, "Backspace")) && (state_c5_ == ""))) {
-      state_c4_ = "";
-      dirty_.set(kBit_state_c4_);
+      tessera::ui::set_state(state_c4_, "", dirty_, kBit_state_c4_);
       if (focus_manager_ != nullptr && ref_r4_ != nullptr) {
       focus_manager_->request_focus(ref_r4_);
       }
@@ -2254,37 +2202,34 @@ namespace pininput_demo {
       focus_manager_->request_focus(ref_r6_);
       }
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_16(const tessera::ui::KeyEventInfo& e) {
       using namespace PinInput_detail;
       (void)e;
+      const tessera::ui::StateBatch tessera_batch;
       if (((((tessera::ui::key_is(e, "v")) && (e.ctrl || e.meta)) && (!prop_disabled_)) && (!prop_readOnly_))) {
       prevent_default_requested_ = true;
-      state_pasteCell_ = 5;
-      dirty_.set(kBit_state_pasteCell_);
-      state_pasteActive_ = true;
-      dirty_.set(kBit_state_pasteActive_);
+      tessera::ui::set_state(state_pasteCell_, 5, dirty_, kBit_state_pasteCell_);
+      tessera::ui::set_state(state_pasteActive_, true, dirty_, kBit_state_pasteActive_);
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_17(const tessera::ui::TextChangeEvent& e) {
       using namespace PinInput_detail;
       (void)e;
+      const tessera::ui::StateBatch tessera_batch;
       if ((tessera::ui::string_slice(std::string(e.value), 1, 2) != "")) {
-      state_distFrom_ = 5;
-      dirty_.set(kBit_state_distFrom_);
-      state_distText_ = std::string(e.value);
-      dirty_.set(kBit_state_distText_);
+      tessera::ui::set_state(state_distFrom_, 5, dirty_, kBit_state_distFrom_);
+      tessera::ui::set_state(state_distText_, std::string(e.value), dirty_, kBit_state_distText_);
       } else {
-      state_c5_ = (((!prop_numeric_) || tessera::ui::string_includes("0123456789", std::string(e.value))) ? std::string(e.value) : state_c5_);
-      dirty_.set(kBit_state_c5_);
+      tessera::ui::set_state(state_c5_, (((!prop_numeric_) || tessera::ui::string_includes("0123456789", std::string(e.value))) ? std::string(e.value) : state_c5_), dirty_, kBit_state_c5_);
       if (((std::string(e.value) != "") && (prop_length_ > 5))) {
       if (focus_manager_ != nullptr && ref_r6_ != nullptr) {
       focus_manager_->request_focus(ref_r6_);
@@ -2299,17 +2244,17 @@ namespace pininput_demo {
       }
       }
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_18(const tessera::ui::KeyEventInfo& e) {
       using namespace PinInput_detail;
       (void)e;
+      const tessera::ui::StateBatch tessera_batch;
       if (((tessera::ui::key_is(e, "Backspace")) && (state_c6_ == ""))) {
-      state_c5_ = "";
-      dirty_.set(kBit_state_c5_);
+      tessera::ui::set_state(state_c5_, "", dirty_, kBit_state_c5_);
       if (focus_manager_ != nullptr && ref_r5_ != nullptr) {
       focus_manager_->request_focus(ref_r5_);
       }
@@ -2319,37 +2264,34 @@ namespace pininput_demo {
       focus_manager_->request_focus(ref_r5_);
       }
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_19(const tessera::ui::KeyEventInfo& e) {
       using namespace PinInput_detail;
       (void)e;
+      const tessera::ui::StateBatch tessera_batch;
       if (((((tessera::ui::key_is(e, "v")) && (e.ctrl || e.meta)) && (!prop_disabled_)) && (!prop_readOnly_))) {
       prevent_default_requested_ = true;
-      state_pasteCell_ = 6;
-      dirty_.set(kBit_state_pasteCell_);
-      state_pasteActive_ = true;
-      dirty_.set(kBit_state_pasteActive_);
+      tessera::ui::set_state(state_pasteCell_, 6, dirty_, kBit_state_pasteCell_);
+      tessera::ui::set_state(state_pasteActive_, true, dirty_, kBit_state_pasteActive_);
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void PinInputBase<Self>::handler_20(const tessera::ui::TextChangeEvent& e) {
       using namespace PinInput_detail;
       (void)e;
+      const tessera::ui::StateBatch tessera_batch;
       if ((tessera::ui::string_slice(std::string(e.value), 1, 2) != "")) {
-      state_distFrom_ = 6;
-      dirty_.set(kBit_state_distFrom_);
-      state_distText_ = std::string(e.value);
-      dirty_.set(kBit_state_distText_);
+      tessera::ui::set_state(state_distFrom_, 6, dirty_, kBit_state_distFrom_);
+      tessera::ui::set_state(state_distText_, std::string(e.value), dirty_, kBit_state_distText_);
       } else {
-      state_c6_ = (((!prop_numeric_) || tessera::ui::string_includes("0123456789", std::string(e.value))) ? std::string(e.value) : state_c6_);
-      dirty_.set(kBit_state_c6_);
+      tessera::ui::set_state(state_c6_, (((!prop_numeric_) || tessera::ui::string_includes("0123456789", std::string(e.value))) ? std::string(e.value) : state_c6_), dirty_, kBit_state_c6_);
       if (prop_onChange_) {
       prop_onChange_();
       }
@@ -2359,8 +2301,8 @@ namespace pininput_demo {
       }
       }
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).

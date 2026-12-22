@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+// The TSX of the state-update tests, shared by the build-time emitter and the runtime test, which
+// lowers it again to run the same handlers in the IR evaluator (state-updates-v1). The handlers
+// are numbered in source order, so the comment on each names its generated method.
+inline constexpr const char* kStateUpdatesSource = R"tsx(
+import { useState, useEffect, useReducer } from "tessera";
+interface Point { x: int; y: int }
+interface Total { sum: int }
+type TotalAction = { type: "add" } | { type: "double" };
+function totalReducer(s: Total, action: TotalAction): Total {
+  switch (action.type) {
+    case "add": return { sum: s.sum + 1 };
+    case "double": return { sum: s.sum * 2 };
+    default: return { sum: s.sum };
+  }
+}
+export function Updates() {
+  const [n, setN] = useState<int>(0);
+  const [seen, setSeen] = useState<int>(-1);
+  const [names, setNames] = useState<string[]>([]);
+  const [point, setPoint] = useState<Point>({ x: 0, y: 0 });
+  const twice = () => { setN(n + 1); setN(n + 1); setSeen(n); };
+  const twiceUpdater = () => { setN((v) => v + 1); setN((v) => v + 1); setSeen(n); };
+  const mixed = () => { setN(n + 5); setN((v) => { return v * 2; }); setN((v) => v + n); };
+  const append = () => { setNames((l) => [...l, "a"]); setNames((l) => [...l, "bc"]); };
+  const move = () => {
+    setPoint((p) => ({ ...p, x: p.x + 1 }));
+    setPoint((p) => ({ ...p, y: p.x + 10 }));
+  };
+  const replace = () => { setPoint({ ...point, x: 7 }); setPoint({ ...point, y: 8 }); };
+  const branch = () => { setN(0); if (n > 0) { setSeen(100 + n); } };
+  const loop = () => { for (const name of names) { setN((v) => v + 1); setSeen(seen + 1); } };
+  return (
+    <View onClick={() => { setN(n + 1); setSeen(n); }}>
+      <Button onClick={twice}>1</Button>
+      <Button onClick={twiceUpdater}>2</Button>
+      <Button onClick={mixed}>3</Button>
+      <Button onClick={append}>4</Button>
+      <Button onClick={move}>5</Button>
+      <Button onClick={replace}>6</Button>
+      <Button onClick={branch}>7</Button>
+      <Button onClick={loop}>8</Button>
+      <Text>{n}</Text>
+      <Text>{point.x}</Text>
+      <Text>{point.y}</Text>
+      <Text>{length(names)}</Text>
+    </View>
+  );
+}
+export function Reducing() {
+  const [total, dispatch] = useReducer(totalReducer, { sum: 1 });
+  return (
+    <Button onClick={() => {
+      dispatch({ type: "add" }); dispatch({ type: "double" }); dispatch({ type: "add" });
+    }}>{total.sum}</Button>
+  );
+}
+export function Effects() {
+  const [a, setA] = useState<int>(0);
+  const [b, setB] = useState<int>(0);
+  const [stale, setStale] = useState<int>(0);
+  const [live, setLive] = useState<int>(0);
+  const tick = () => { setStale(stale + 1); setLive((v) => v + 1); };
+  useEffect(() => { if (a === 1 && b === 0) { setB(b + 10); } }, [a, b]);
+  useEffect(() => { if (a === 1 && b === 0) { setB(b + 100); } }, [a, b]);
+  useEffect(() => {
+    const id = setInterval(tick, 100);
+    return () => clearInterval(id);
+  }, []);
+  return <Button onClick={() => { setA(1); }}>{b}</Button>;
+}
+)tsx";

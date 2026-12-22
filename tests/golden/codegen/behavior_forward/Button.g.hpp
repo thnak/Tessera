@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -639,6 +640,7 @@ namespace behavior_forward {
       using namespace Button_detail;
       child_5_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void ButtonBase<Self>::schedule_update() {
@@ -649,12 +651,9 @@ namespace behavior_forward {
     inline void ButtonBase<Self>::set_wasLoading(bool value) {
       using namespace Button_detail;
       state_wasLoading_seeded_ = true;
-      if (state_wasLoading_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_wasLoading_, std::move(value), dirty_, kBit_state_wasLoading_)) {
+        schedule_update();
       }
-      state_wasLoading_ = std::move(value);
-      dirty_.set(kBit_state_wasLoading_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot ButtonBase<Self>::snapshot_state() const {
@@ -741,9 +740,8 @@ namespace behavior_forward {
     inline void ButtonBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace Button_detail;
       (void)event;
-      state_wasLoading_ = prop_loading_;
-      dirty_.set(kBit_state_wasLoading_);
-      update_behavior_options();
+      tessera::ui::set_state(state_wasLoading_, prop_loading_, dirty_, kBit_state_wasLoading_);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
       schedule_update();
     }
     template <class Self>
@@ -755,8 +753,8 @@ namespace behavior_forward {
       prop_onPress_();
       }
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
   }

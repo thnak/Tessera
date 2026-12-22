@@ -332,6 +332,10 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
         if (action.transition) {
             json.set("transition", JsonValue::boolean(true));
         }
+        // The functional updater `setN(v => v + 1)`: the parameter its value reads.
+        if (action.kind == ActionKind::Set && !action.item.empty()) {
+            json.set("updater", JsonValue::string(action.item));
+        }
         list.push(std::move(json));
     }
     return list;

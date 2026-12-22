@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -524,6 +525,7 @@ namespace demo {
     inline void PanelBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Panel_detail;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void PanelBase<Self>::schedule_update() {
@@ -533,22 +535,16 @@ namespace demo {
     template <class Self>
     inline void PanelBase<Self>::set_lit(bool value) {
       using namespace Panel_detail;
-      if (state_lit_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_lit_, std::move(value), dirty_, kBit_state_lit_)) {
+        schedule_update();
       }
-      state_lit_ = std::move(value);
-      dirty_.set(kBit_state_lit_);
-      schedule_update();
     }
     template <class Self>
     inline void PanelBase<Self>::set_tags(std::vector<std::string> value) {
       using namespace Panel_detail;
-      if (state_tags_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_tags_, std::move(value), dirty_, kBit_state_tags_)) {
+        schedule_update();
       }
-      state_tags_ = std::move(value);
-      dirty_.set(kBit_state_tags_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot PanelBase<Self>::snapshot_state() const {

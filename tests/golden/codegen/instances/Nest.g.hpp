@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -624,6 +625,7 @@ namespace demo {
       }
       scheduler_ = nullptr;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void NestBase<Self>::schedule_update() {
@@ -633,22 +635,16 @@ namespace demo {
     template <class Self>
     inline void NestBase<Self>::set_names(std::vector<std::string> value) {
       using namespace Nest_detail;
-      if (state_names_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_names_, std::move(value), dirty_, kBit_state_names_)) {
+        schedule_update();
       }
-      state_names_ = std::move(value);
-      dirty_.set(kBit_state_names_);
-      schedule_update();
     }
     template <class Self>
     inline void NestBase<Self>::set_tags(std::vector<std::string> value) {
       using namespace Nest_detail;
-      if (state_tags_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_tags_, std::move(value), dirty_, kBit_state_tags_)) {
+        schedule_update();
       }
-      state_tags_ = std::move(value);
-      dirty_.set(kBit_state_tags_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot NestBase<Self>::snapshot_state() const {

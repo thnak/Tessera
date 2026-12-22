@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -400,6 +401,7 @@ namespace bottomsheet_switcher_demo {
       using namespace BottomSheetSwitcherPage_detail;
       child_6_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void BottomSheetSwitcherPageBase<Self>::schedule_update() {
@@ -409,22 +411,16 @@ namespace bottomsheet_switcher_demo {
     template <class Self>
     inline void BottomSheetSwitcherPageBase<Self>::set_open(bool value) {
       using namespace BottomSheetSwitcherPage_detail;
-      if (state_open_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_open_, std::move(value), dirty_, kBit_state_open_)) {
+        schedule_update();
       }
-      state_open_ = std::move(value);
-      dirty_.set(kBit_state_open_);
-      schedule_update();
     }
     template <class Self>
     inline void BottomSheetSwitcherPageBase<Self>::set_step(int value) {
       using namespace BottomSheetSwitcherPage_detail;
-      if (state_step_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_step_, std::move(value), dirty_, kBit_state_step_)) {
+        schedule_update();
       }
-      state_step_ = std::move(value);
-      dirty_.set(kBit_state_step_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot BottomSheetSwitcherPageBase<Self>::snapshot_state() const {
@@ -458,24 +454,21 @@ namespace bottomsheet_switcher_demo {
     inline void BottomSheetSwitcherPageBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace BottomSheetSwitcherPage_detail;
       (void)event;
-      state_open_ = true;
-      dirty_.set(kBit_state_open_);
+      tessera::ui::set_state(state_open_, true, dirty_, kBit_state_open_);
       schedule_update();
     }
     template <class Self>
     inline void BottomSheetSwitcherPageBase<Self>::handler_2(const tessera::ui::Event& event) {
       using namespace BottomSheetSwitcherPage_detail;
       (void)event;
-      state_step_ = 2;
-      dirty_.set(kBit_state_step_);
+      tessera::ui::set_state(state_step_, 2, dirty_, kBit_state_step_);
       schedule_update();
     }
     template <class Self>
     inline void BottomSheetSwitcherPageBase<Self>::handler_3(const tessera::ui::Event& event) {
       using namespace BottomSheetSwitcherPage_detail;
       (void)event;
-      state_open_ = false;
-      dirty_.set(kBit_state_open_);
+      tessera::ui::set_state(state_open_, false, dirty_, kBit_state_open_);
       schedule_update();
     }
   }

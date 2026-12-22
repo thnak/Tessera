@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -1441,6 +1442,7 @@ namespace topnav_demo {
       }
       scheduler_ = nullptr;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void TopNavBase<Self>::schedule_update() {
@@ -1559,7 +1561,7 @@ namespace topnav_demo {
       prop_onProduct_();
       }
       }
-      update_behavior_options();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
       schedule_update();
     }
     template <class Self>
@@ -1572,7 +1574,7 @@ namespace topnav_demo {
       prop_onSelect_(int{(i + 1)});
       }
       }
-      update_behavior_options();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
       schedule_update();
     }
     template <class Self>
@@ -1585,7 +1587,7 @@ namespace topnav_demo {
       prop_onSelect_(int{((((tessera::ui::length_of(prop_items_) > 0) ? std::clamp(static_cast<int>(beh_overflow_count()), 0, tessera::ui::length_of(prop_items_)) : 0) + i) + 1)});
       }
       }
-      update_behavior_options();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
       schedule_update();
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).

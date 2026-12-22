@@ -20,8 +20,8 @@ export function Control() {
       if (x === 4) {
         break;
       }
-      setSeen(seen + 1);
-      setTotal(total + x);
+      setSeen((s) => s + 1);
+      setTotal((t) => t + x);
     }
     if (total === 0) {
       return;

@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -1802,6 +1803,7 @@ namespace presence {
       using namespace Presence_detail;
       scheduler_ = nullptr;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void PresenceBase<Self>::schedule_update() {
@@ -1811,33 +1813,24 @@ namespace presence {
     template <class Self>
     inline void PresenceBase<Self>::set_open(bool value) {
       using namespace Presence_detail;
-      if (state_open_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_open_, std::move(value), dirty_, kBit_state_open_)) {
+        schedule_update();
       }
-      state_open_ = std::move(value);
-      dirty_.set(kBit_state_open_);
-      schedule_update();
     }
     template <class Self>
     inline void PresenceBase<Self>::set_intro(bool value) {
       using namespace Presence_detail;
-      if (state_intro_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_intro_, std::move(value), dirty_, kBit_state_intro_)) {
+        schedule_update();
       }
-      state_intro_ = std::move(value);
-      dirty_.set(kBit_state_intro_);
-      schedule_update();
     }
     template <class Self>
     inline void PresenceBase<Self>::set_items(std::vector<std::string> value) {
       using namespace Presence_detail;
       state_items_seeded_ = true;
-      if (state_items_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_items_, std::move(value), dirty_, kBit_state_items_)) {
+        schedule_update();
       }
-      state_items_ = std::move(value);
-      dirty_.set(kBit_state_items_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot PresenceBase<Self>::snapshot_state() const {

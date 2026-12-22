@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -857,6 +858,7 @@ namespace demo {
       }
       scheduler_ = nullptr;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void PageBase<Self>::schedule_update() {
@@ -866,32 +868,23 @@ namespace demo {
     template <class Self>
     inline void PageBase<Self>::set_show(bool value) {
       using namespace Page_detail;
-      if (state_show_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_show_, std::move(value), dirty_, kBit_state_show_)) {
+        schedule_update();
       }
-      state_show_ = std::move(value);
-      dirty_.set(kBit_state_show_);
-      schedule_update();
     }
     template <class Self>
     inline void PageBase<Self>::set_entries(std::vector<std::string> value) {
       using namespace Page_detail;
-      if (state_entries_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_entries_, std::move(value), dirty_, kBit_state_entries_)) {
+        schedule_update();
       }
-      state_entries_ = std::move(value);
-      dirty_.set(kBit_state_entries_);
-      schedule_update();
     }
     template <class Self>
     inline void PageBase<Self>::set_nums(std::vector<int> value) {
       using namespace Page_detail;
-      if (state_nums_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_nums_, std::move(value), dirty_, kBit_state_nums_)) {
+        schedule_update();
       }
-      state_nums_ = std::move(value);
-      dirty_.set(kBit_state_nums_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot PageBase<Self>::snapshot_state() const {

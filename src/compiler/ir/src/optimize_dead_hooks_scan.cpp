@@ -154,6 +154,9 @@ void scan_action_into(const Action& action, ScanSink sink) {
         add_state_pin(action.target, sink);
     } else if (action.kind == ActionKind::StartTimer && action.method == "now") {
         add_state_pin(action.result, sink);
+    } else if (action.kind == ActionKind::Set && !action.item.empty()) {
+        // A functional updater reads the cell through its parameter.
+        add_state_read(action.target, sink);
     }
     for_each_child_list(action, [&](const std::vector<Action>& list) {
         for (const Action& nested : list) {

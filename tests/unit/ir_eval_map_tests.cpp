@@ -157,23 +157,25 @@ void test_loop_sources() {
         ir::Action body;
         body.kind = ir::ActionKind::Set;
         body.target = target;
+        body.item = "sum"; // the updater's parameter
         body.value = std::move(value);
         loop.then_actions.push_back(std::move(body));
         return loop;
     };
-    // `for (const k of Object.keys(m)) { n = n + length(k) }`: two 1-character keys.
+    // `for (const k of Object.keys(m)) { setN((sum) => sum + length(k)) }`: two 1-character keys.
     std::vector<ir::Action> keys_loop;
     std::vector<ir::ExprPtr> key_length;
     key_length.push_back(ref("k"));
-    keys_loop.push_back(for_each(
-        "k", call("mapKeys", ref("state::m")), "state::n",
-        ir::make_binary("+", ref("state::n"), ir::make_call("length", std::move(key_length)))));
+    keys_loop.push_back(
+        for_each("k", call("mapKeys", ref("state::m")), "state::n",
+                 ir::make_binary("+", ref("sum"), ir::make_call("length", std::move(key_length)))));
     const auto keys_ran = evaluator.run(keys_loop, scope);
     check(keys_ran.has_value(), "a loop over mapKeys runs");
     check(scope.at("state::n").as_int() != nullptr && *scope.at("state::n").as_int() == 2,
           "the map key loop ran for both keys");
 
-    // `for (const it of [...rows, 5]) { n = n + it }`: the spread is one listConcat source.
+    // `for (const it of [...rows, 5]) { setN((sum) => sum + it) }`: the spread is one listConcat
+    // source.
     scope["state::n"] = int_value(0);
     std::vector<ir::Action> spread_loop;
     std::vector<ir::ExprPtr> parts;
@@ -182,7 +184,7 @@ void test_loop_sources() {
     tail.push_back(lit(5));
     parts.push_back(ir::make_array(std::move(tail)));
     spread_loop.push_back(for_each("it", ir::make_list_concat(std::move(parts)), "state::n",
-                                   ir::make_binary("+", ref("state::n"), ref("it"))));
+                                   ir::make_binary("+", ref("sum"), ref("it"))));
     const auto spread_ran = evaluator.run(spread_loop, scope);
     check(spread_ran.has_value(), "a loop over a listConcat runs");
     check(scope.at("state::n").as_int() != nullptr && *scope.at("state::n").as_int() == 8,

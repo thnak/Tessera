@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -449,6 +450,7 @@ namespace button_demo {
       child_4_.detach_scheduler(scheduler);
       child_2_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void ButtonDemoBase<Self>::schedule_update() {
@@ -458,12 +460,9 @@ namespace button_demo {
     template <class Self>
     inline void ButtonDemoBase<Self>::set_count(int value) {
       using namespace ButtonDemo_detail;
-      if (state_count_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_count_, std::move(value), dirty_, kBit_state_count_)) {
+        schedule_update();
       }
-      state_count_ = std::move(value);
-      dirty_.set(kBit_state_count_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot ButtonDemoBase<Self>::snapshot_state() const {
@@ -525,32 +524,28 @@ namespace button_demo {
     inline void ButtonDemoBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace ButtonDemo_detail;
       (void)event;
-      state_count_ = (state_count_ + 1);
-      dirty_.set(kBit_state_count_);
+      tessera::ui::set_state(state_count_, (state_count_ + 1), dirty_, kBit_state_count_);
       schedule_update();
     }
     template <class Self>
     inline void ButtonDemoBase<Self>::handler_2(const tessera::ui::Event& event) {
       using namespace ButtonDemo_detail;
       (void)event;
-      state_count_ = (state_count_ + 100);
-      dirty_.set(kBit_state_count_);
+      tessera::ui::set_state(state_count_, (state_count_ + 100), dirty_, kBit_state_count_);
       schedule_update();
     }
     template <class Self>
     inline void ButtonDemoBase<Self>::handler_3(const tessera::ui::Event& event) {
       using namespace ButtonDemo_detail;
       (void)event;
-      state_count_ = (state_count_ + 10);
-      dirty_.set(kBit_state_count_);
+      tessera::ui::set_state(state_count_, (state_count_ + 10), dirty_, kBit_state_count_);
       schedule_update();
     }
     template <class Self>
     inline void ButtonDemoBase<Self>::handler_4(const tessera::ui::Event& event) {
       using namespace ButtonDemo_detail;
       (void)event;
-      state_count_ = (state_count_ + 1000);
-      dirty_.set(kBit_state_count_);
+      tessera::ui::set_state(state_count_, (state_count_ + 1000), dirty_, kBit_state_count_);
       schedule_update();
     }
   }

@@ -21,4 +21,12 @@ bool emit_handler_method(CppWriter& writer, const ir::Component& component,
                          std::span<const ir::RecordType> records, bool has_update,
                          std::string& error);
 
+// The statements of a synchronous handler: its actions over `params`, in one `StateBatch` when they
+// need it, then the trailer. `run_effects` is false for a handler that runs inside
+// `update_effects()`. Also the body of a timer closure (emit_timers.cpp).
+bool emit_handler_statements(CppWriter& writer, const ir::Component& component,
+                             const ir::Handler& handler, std::span<const ir::Param> params,
+                             std::span<const ir::RecordType> records, bool has_update,
+                             bool effect_owned, std::string& error);
+
 } // namespace tessera::compiler::codegen::internal

@@ -58,6 +58,14 @@ ir::Action set(const std::string& target, ir::ExprPtr value) {
     return action;
 }
 
+// `setX((v) => v + amount)`: only the updater form accumulates over a loop, because a plain read
+// names the value the handler started with (state-updates-v1).
+ir::Action add(const std::string& target, ir::ExprPtr amount) {
+    ir::Action action = set(target, bin("+", ref("v"), std::move(amount)));
+    action.item = "v";
+    return action;
+}
+
 ir::Action jump(ir::ActionKind kind) {
     ir::Action action;
     action.kind = kind;
@@ -128,7 +136,7 @@ eval::Scope run_ok(const std::vector<ir::Action>& actions, const std::string& wh
 void test_break_skips_remaining_items() {
     std::vector<ir::Action> body;
     body.push_back(if_do(bin("==", ref("x"), lit(3)), one(jump(ir::ActionKind::Break))));
-    body.push_back(set("state::n", bin("+", ref("state::n"), ref("x"))));
+    body.push_back(add("state::n", ref("x")));
     const auto scope =
         run_ok(one(loop("x", ref("state::items"), std::move(body))), "a guarded break runs");
     check(int_cell(scope, "state::n", 3), "break at 3 keeps only 1 + 2");
@@ -137,7 +145,7 @@ void test_break_skips_remaining_items() {
 void test_continue_skips_rest_of_iteration() {
     std::vector<ir::Action> body;
     body.push_back(if_do(bin("==", ref("x"), lit(2)), one(jump(ir::ActionKind::Continue))));
-    body.push_back(set("state::n", bin("+", ref("state::n"), ref("x"))));
+    body.push_back(add("state::n", ref("x")));
     const auto scope =
         run_ok(one(loop("x", ref("state::items"), std::move(body))), "a guarded continue runs");
     check(int_cell(scope, "state::n", 8), "continue at 2 keeps 1 + 3 + 4");
@@ -159,7 +167,7 @@ void test_guarded_jump_action() {
     // The `guard && break`-shaped action: the jump carries its guard and fires only when it holds.
     std::vector<ir::Action> body;
     body.push_back(jump("break", bin(">", ref("x"), lit(2))));
-    body.push_back(set("state::n", bin("+", ref("state::n"), ref("x"))));
+    body.push_back(add("state::n", ref("x")));
     const auto scope =
         run_ok(one(loop("x", ref("state::items"), std::move(body))), "a guarded break action runs");
     check(int_cell(scope, "state::n", 3), "the guarded break fires at 3");
@@ -169,10 +177,10 @@ void test_nested_loops_bind_innermost() {
     // The inner break leaves only the inner loop; the outer iteration continues.
     std::vector<ir::Action> inner;
     inner.push_back(if_do(bin("==", ref("y"), lit(2)), one(jump(ir::ActionKind::Break))));
-    inner.push_back(set("state::n", bin("+", ref("state::n"), lit(1))));
+    inner.push_back(add("state::n", lit(1)));
     std::vector<ir::Action> outer;
     outer.push_back(loop("y", ref("state::items"), std::move(inner)));
-    outer.push_back(set("state::hits", bin("+", ref("state::hits"), lit(1))));
+    outer.push_back(add("state::hits", lit(1)));
     const auto scope =
         run_ok(one(loop("x", ref("state::items"), std::move(outer))), "nested loops run");
     check(int_cell(scope, "state::n", 4), "the inner break fires once per outer item");
@@ -182,7 +190,7 @@ void test_nested_loops_bind_innermost() {
 void test_early_return_stops_handler() {
     std::vector<ir::Action> actions;
     actions.push_back(set("state::n", lit(1)));
-    actions.push_back(if_do(bin("==", ref("state::n"), lit(1)), one(jump(ir::ActionKind::Return))));
+    actions.push_back(if_do(bin("==", ref("state::n"), lit(0)), one(jump(ir::ActionKind::Return))));
     actions.push_back(set("state::n", lit(2)));
     const auto scope = run_ok(actions, "a guarded early return runs");
     check(int_cell(scope, "state::n", 1), "the return kept the first write and skipped the rest");
@@ -191,7 +199,7 @@ void test_early_return_stops_handler() {
 void test_return_inside_loop_leaves_handler() {
     std::vector<ir::Action> body;
     body.push_back(if_do(bin("==", ref("x"), lit(2)), one(jump(ir::ActionKind::Return))));
-    body.push_back(set("state::n", bin("+", ref("state::n"), ref("x"))));
+    body.push_back(add("state::n", ref("x")));
     std::vector<ir::Action> actions;
     actions.push_back(loop("x", ref("state::items"), std::move(body)));
     actions.push_back(set("state::label", text("after")));
@@ -218,7 +226,7 @@ void test_budget_refusal_leaves_no_copy_back() {
     // The session pattern: run against a copied scope, publish only on success. A mid-loop
     // refusal (here the iteration charge spends the last step) discards every write.
     std::vector<ir::Action> body;
-    body.push_back(set("state::n", bin("+", ref("state::n"), ref("x"))));
+    body.push_back(add("state::n", ref("x")));
     eval::Evaluator ev;
     ev.set_budget({0, 3});
     eval::Scope live = base_scope();
@@ -251,7 +259,7 @@ void test_list_source_spot_check() {
     eval::Evaluator ev;
     eval::Scope scope = base_scope();
     std::vector<ir::Action> body;
-    body.push_back(set("state::n", bin("+", ref("state::n"), ref("x"))));
+    body.push_back(add("state::n", ref("x")));
     ir::Action walk =
         loop("x", ir::make_list_filter(ref("state::items"), "x", bin(">", ref("x"), lit(2))),
              std::move(body));

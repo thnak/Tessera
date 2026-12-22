@@ -242,6 +242,15 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
     end_member();
 
     writer.open("void " + component.name + "::update_effects()");
+    // The effects of one pass all read what this pass started from, as in React: a value one of
+    // them sets wakes the others in the next pass, which its handler schedules. A single effect
+    // needs no batch of its own.
+    const bool effect_batch = component.effects.size() > 1;
+    if (effect_batch) {
+        writer.line("{");
+        ++writer.indent;
+        writer.line("const tessera::ui::StateBatch tessera_batch;");
+    }
     for (std::size_t i = 0; i < component.effects.size(); ++i) {
         const ir::Effect& effect = component.effects[i];
         const std::string state = effect_state_name(effect.id);
@@ -272,13 +281,17 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
         ++writer.indent;
         if (effect.async) {
             // ADR-104 decision 2: the run is a task under the host; nothing runs inline.
-            for (const std::string& line : async_start_lines(effect)) {
+            for (const std::string& line : async_start_lines(component, effect)) {
                 writer.line(line);
             }
         } else {
             writer.line(inline_handler ? method_name(effect.handler) + "(tessera::ui::Event{});"
                                        : handler->region + "();");
         }
+        --writer.indent;
+        writer.line("}");
+    }
+    if (effect_batch) {
         --writer.indent;
         writer.line("}");
     }

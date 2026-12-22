@@ -347,7 +347,7 @@ bool actions() {
     std::vector<ir::Action> list;
     list.push_back({ir::ActionKind::Set, "state::count",
                     bin("+", ir::make_ref("state::count"), ir::make_ref("step")), true});
-    // A later action reads the earlier one's result, as the generated handler does.
+    // A later action still reads the rendered value, as the generated handler does.
     list.push_back({ir::ActionKind::Set, "state::ratio",
                     bin("/", ir::make_ref("state::count"), lit(4.0)), true});
     list.push_back({ir::ActionKind::Set, "state::label",
@@ -361,11 +361,25 @@ bool actions() {
     list.push_back({ir::ActionKind::AnimSet, "anim::opacity", lit(0.5), false});
     eval::Evaluator ev;
     bool ok = expect(ev.run(list, scope).has_value(), "the action list runs");
-    ok = expect(*scope["state::count"].as_int() == 2 && *scope["state::ratio"].as_float() == 0.5 &&
-                    *scope["state::label"].as_string() == "n=2" &&
+    ok = expect(*scope["state::count"].as_int() == 2 && *scope["state::ratio"].as_float() == 0.0 &&
+                    *scope["state::label"].as_string() == "n=0" &&
                     *scope["anim::opacity"].as_float() == 0.5,
-                "actions apply in order and see each other") &&
+                "actions read the rendered values and apply together") &&
          ok;
+
+    // Only the parameter of a functional updater reads the pending value.
+    std::vector<ir::Action> updaters;
+    for (int i = 0; i < 2; ++i) {
+        ir::Action next{ir::ActionKind::Set, "state::count",
+                        bin("+", ir::make_ref("v"), ir::make_ref("state::count")), true};
+        next.item = "v";
+        updaters.push_back(std::move(next));
+    }
+    ok = expect(ev.run(updaters, scope).has_value() && *scope["state::count"].as_int() == 6 &&
+                    scope.count("v") == 0,
+                "an updater reads the write before it: 2 + 2 + 2") &&
+         ok;
+    scope["state::count"] = eval::Value::of_int(2);
 
     // An int widens into a float state, as C++ converts it; other type changes are errors.
     std::vector<ir::Action> widen;

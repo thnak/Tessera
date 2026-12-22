@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/animation/animated_scalar.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
@@ -503,6 +504,7 @@ namespace demo {
     inline void SampleBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Sample_detail;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void SampleBase<Self>::schedule_update() {
@@ -550,22 +552,16 @@ namespace demo {
     template <class Self>
     inline void SampleBase<Self>::set_count(int value) {
       using namespace Sample_detail;
-      if (state_count_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_count_, std::move(value), dirty_, kBit_state_count_)) {
+        schedule_update();
       }
-      state_count_ = std::move(value);
-      dirty_.set(kBit_state_count_);
-      schedule_update();
     }
     template <class Self>
     inline void SampleBase<Self>::set_name(std::string value) {
       using namespace Sample_detail;
-      if (state_name_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_name_, std::move(value), dirty_, kBit_state_name_)) {
+        schedule_update();
       }
-      state_name_ = std::move(value);
-      dirty_.set(kBit_state_name_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot SampleBase<Self>::snapshot_state() const {
@@ -598,8 +594,8 @@ namespace demo {
     inline void SampleBase<Self>::handler_1(const tessera::ui::ClickEvent& event) {
       using namespace Sample_detail;
       (void)event;
-      state_count_ = 1;
-      dirty_.set(kBit_state_count_);
+      const tessera::ui::StateBatch tessera_batch;
+      tessera::ui::set_state(state_count_, 1, dirty_, kBit_state_count_);
       {
       anim_opacity_on_complete_ = 0;
       tessera::ui::animation::ScalarOptions options;
@@ -614,15 +610,15 @@ namespace demo {
       schedule_update();
       }
       }
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void SampleBase<Self>::handler_2(const tessera::ui::TextChangeEvent& e) {
       using namespace Sample_detail;
       (void)e;
-      state_name_ = std::string(e.value);
-      dirty_.set(kBit_state_name_);
+      const tessera::ui::StateBatch tessera_batch;
+      tessera::ui::set_state(state_name_, std::string(e.value), dirty_, kBit_state_name_);
       {
       anim_opacity_on_complete_ = 0;
       tessera::ui::animation::ScalarOptions options;
@@ -634,7 +630,7 @@ namespace demo {
       schedule_update();
       }
       }
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
@@ -655,16 +651,15 @@ namespace demo {
       schedule_update();
       }
       }
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void SampleBase<Self>::handler_4(const tessera::ui::Event& event) {
       using namespace Sample_detail;
       (void)event;
-      state_count_ = 7;
-      dirty_.set(kBit_state_count_);
-      update_effects();
+      tessera::ui::set_state(state_count_, 7, dirty_, kBit_state_count_);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
   }

@@ -8,6 +8,8 @@
 #include "emit_control.hpp"
 #include "emit_expr_actions.hpp"
 #include "emit_payload_locals.hpp"
+#include "emit_render_reads.hpp"
+#include "emit_state_set.hpp"
 #include "expr/emit_expr.hpp"
 #include "plan/emit_dynamic_plan_util.hpp"
 
@@ -79,8 +81,16 @@ bool emit_view_transition_action(const ir::Action& action, const ir::Component& 
                                  std::span<const ir::Param> params,
                                  std::span<const ir::RecordType> records, std::string& body,
                                  std::string& error) {
+    // The update runs after this handler's render is gone, over what the handler saw.
+    // An async handler has copied its own reads already; the closure captures those.
+    std::vector<ir::Param> reads = render_reads(action.then_actions, component);
+    std::erase_if(reads, [&](const ir::Param& read) {
+        return std::ranges::find(params, read.name, &ir::Param::name) != params.end();
+    });
+    std::vector<ir::Param> scope(params.begin(), params.end());
+    scope.insert(scope.end(), reads.begin(), reads.end());
     std::optional<std::string> update =
-        emit_actions(action.then_actions, component, params, records, error);
+        emit_actions(action.then_actions, component, scope, records, error);
     if (!update) {
         return false;
     }
@@ -118,7 +128,11 @@ bool emit_view_transition_action(const ir::Action& action, const ir::Component& 
         spec += "tessera_vt_spec.reduced_motion = "
                 "tessera::ui::animation::ViewTransitionReducedMotion::Crossfade;\n";
     }
-    body += "{\nauto tessera_vt_update = " + std::string(kScopeMember) + ".guard([=, this] {\n" +
+    if (needs_state_batch(action.then_actions)) {
+        update->insert(0, "const tessera::ui::StateBatch tessera_batch;\n");
+    }
+    body += "{\n" + render_copy_lines(reads) +
+            "auto tessera_vt_update = " + std::string(kScopeMember) + ".guard([=, this] {\n" +
             *update + "schedule_update();\n});\n" + spec +
             "if (auto* const tessera_vt_host = "
             "std::get<tessera::appfw::ViewTransitionHost*>(services_)) {\n"

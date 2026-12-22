@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -218,6 +219,7 @@ namespace behavior_forward {
     inline void KeysBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Keys_detail;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void KeysBase<Self>::schedule_update() {
@@ -227,12 +229,9 @@ namespace behavior_forward {
     template <class Self>
     inline void KeysBase<Self>::set_saved(int value) {
       using namespace Keys_detail;
-      if (state_saved_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_saved_, std::move(value), dirty_, kBit_state_saved_)) {
+        schedule_update();
       }
-      state_saved_ = std::move(value);
-      dirty_.set(kBit_state_saved_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot KeysBase<Self>::snapshot_state() const {
@@ -309,8 +308,7 @@ namespace behavior_forward {
     inline void KeysBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace Keys_detail;
       (void)event;
-      state_saved_ = (state_saved_ + 1);
-      dirty_.set(kBit_state_saved_);
+      tessera::ui::set_state(state_saved_, (state_saved_ + 1), dirty_, kBit_state_saved_);
       schedule_update();
     }
   }

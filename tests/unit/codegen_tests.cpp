@@ -140,7 +140,7 @@ void test_generated_shape() {
           "controlled field attaches its text input runtime");
     check(contains(text, "tessera::ui::bind_text_change(*node_5, this->input_5_change_binding_);"),
           "onChange binds through TextChangeBinding");
-    check(contains(text, "state_name_ = std::string(e.value);"),
+    check(contains(text, "set_state(state_name_, std::string(e.value),"),
           "inline setter copies the payload value");
     check(contains(text, "input_5_editor_.set_text(text_node_5_value_);"),
           "apply_state syncs the controlled editor buffer");
@@ -152,7 +152,7 @@ void test_generated_shape() {
               "tessera::ui::effect_needs_run(effect_sync_state_, Thunks<Self>::dep_hash_0(*this))"),
           "effects run through the lifecycle seam");
     check(contains(text, "sync_cleanup();"), "effect cleanup is invoked");
-    check(contains(text, "state_count_ = 1;"), "handler setter action");
+    check(contains(text, "set_state(state_count_, 1,"), "handler setter action");
 }
 
 std::string concatenated(const std::vector<codegen::GeneratedFile>& files) {
@@ -260,7 +260,7 @@ void test_text_event_target_value() {
         tessera::testing::err() << "  error: " << result.error().front() << "\n";
         return;
     }
-    check(contains((*result)[0].text, "state_name_ = std::string(e.target_value);"),
+    check(contains((*result)[0].text, "set_state(state_name_, std::string(e.target_value),"),
           "an inline setter copies e.target.value through target_value");
 }
 

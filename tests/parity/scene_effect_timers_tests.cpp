@@ -114,7 +114,7 @@ void test_interval_repeats_clamps_and_clears() {
 import { useState, useEffect } from "tessera";
 export function Ticker(): Node {
   const [ticks, setTicks] = useState<int>(0);
-  const bump = () => setTicks(ticks + 1);
+  const bump = () => setTicks((t) => t + 1);
   useEffect(() => { const t = setInterval(bump, 10); const once = setTimeout(() => setTicks(99), 40); clearTimeout(once); return () => clearInterval(t); }, []);
   return (<View><Text>{ticks}</Text></View>);
 }
@@ -220,7 +220,7 @@ void test_callback_budget_refuses_whole() {
 import { useState, useEffect } from "tessera";
 export function Greedy(): Node {
   const [blob, setBlob] = useState<string>("x");
-  const grow = () => { setBlob(blob + blob); setBlob(blob + blob); setBlob(blob + blob); setBlob(blob + blob); setBlob(blob + blob); setBlob(blob + blob); };
+  const grow = () => { setBlob((b) => b + b); setBlob((b) => b + b); setBlob((b) => b + b); setBlob((b) => b + b); setBlob((b) => b + b); setBlob((b) => b + b); };
   useEffect(() => { const t = setTimeout(grow, 10); return () => clearTimeout(t); }, []);
   return (<View><Text>{blob}</Text></View>);
 }
@@ -281,8 +281,8 @@ import { useState, useEffect } from "tessera";
 export function Pause(): Node {
   const [normal, setNormal] = useState<int>(0);
   const [alive, setAlive] = useState<int>(0);
-  const tickNormal = () => setNormal(normal + 1);
-  const tickAlive = () => setAlive(alive + 1);
+  const tickNormal = () => setNormal((n) => n + 1);
+  const tickAlive = () => setAlive((n) => n + 1);
   useEffect(() => {
     const a = setInterval(tickNormal, 100);
     const b = setInterval(tickAlive, 100, { keepAlive: true });

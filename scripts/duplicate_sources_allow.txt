@@ -34,6 +34,7 @@ tests/unit/codegen_context_handler_runtime_tests.cpp  # default base and core pa
 tests/unit/codegen_list_callback_tests.cpp  # default base and core parity twin
 tests/unit/codegen_behavior_payload_tests.cpp  # default base and core parity twin
 tests/unit/codegen_media_tsx_runtime_tests.cpp  # default base and core parity twin
+tests/unit/codegen_state_updates_tsx_runtime_tests.cpp  # default base and core parity twin
 tests/unit/library_range_controlled_tests.cpp  # default base and core parity twin
 tests/unit/library_toggle_uncontrolled_tests.cpp  # default base and core parity twin
 tests/unit/codegen_base/Sample.cpp  # the developer class of both forms

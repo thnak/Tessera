@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -656,6 +657,7 @@ namespace dynamic {
     inline void DynamicBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Dynamic_detail;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void DynamicBase<Self>::schedule_update() {
@@ -665,23 +667,17 @@ namespace dynamic {
     template <class Self>
     inline void DynamicBase<Self>::set_count(int value) {
       using namespace Dynamic_detail;
-      if (state_count_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_count_, std::move(value), dirty_, kBit_state_count_)) {
+        schedule_update();
       }
-      state_count_ = std::move(value);
-      dirty_.set(kBit_state_count_);
-      schedule_update();
     }
     template <class Self>
     inline void DynamicBase<Self>::set_items(std::vector<std::string> value) {
       using namespace Dynamic_detail;
       state_items_seeded_ = true;
-      if (state_items_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_items_, std::move(value), dirty_, kBit_state_items_)) {
+        schedule_update();
       }
-      state_items_ = std::move(value);
-      dirty_.set(kBit_state_items_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot DynamicBase<Self>::snapshot_state() const {

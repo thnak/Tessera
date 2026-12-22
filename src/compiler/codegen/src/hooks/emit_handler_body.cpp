@@ -7,6 +7,7 @@
 #include "emit_behavior_options.hpp"
 #include "emit_expr_actions.hpp"
 #include "emit_handler_body.hpp"
+#include "emit_state_set.hpp"
 #include "events/emit_handler_captures.hpp"
 
 #include <algorithm>
@@ -40,6 +41,35 @@ bool fail_with(std::string& error, std::string message) {
 
 } // namespace
 
+bool emit_handler_statements(CppWriter& writer, const ir::Component& component,
+                             const ir::Handler& handler, std::span<const ir::Param> params,
+                             std::span<const ir::RecordType> records, bool has_update,
+                             bool effect_owned, std::string& error) {
+    std::string action_error;
+    const std::optional<std::string> body =
+        emit_actions(handler.actions, component, params, records, action_error);
+    if (!body) {
+        return fail_with(error, action_error);
+    }
+    // Issue #1533: an early `return;` action is a `goto` to this label, written only when the
+    // body holds one, so a handler without an early return is byte-identical to before.
+    const bool early_return = body->find("goto tessera_return;") != std::string::npos;
+    if (needs_state_batch(handler.actions)) {
+        writer.line("const tessera::ui::StateBatch tessera_batch;");
+    }
+    write_body(writer, *body);
+    if (early_return) {
+        // The label an early `return;` jumps to (issue #1533): the trailer below runs for it
+        // exactly as it runs for a body that falls through. A label before a statement needs no
+        // `;` because the trailer's first line is one.
+        writer.line("tessera_return:");
+    }
+    if (has_update) {
+        emit_handler_trailer(writer, component, !effect_owned);
+    }
+    return true;
+}
+
 bool emit_handler_method(CppWriter& writer, const ir::Component& component,
                          const ir::Handler& handler, const HandlerCaptureTable& handler_captures,
                          std::span<const ir::RecordType> records, bool has_update,
@@ -71,31 +101,15 @@ bool emit_handler_method(CppWriter& writer, const ir::Component& component,
         }
         return true;
     }
-    std::string action_error;
-    const std::optional<std::string> body =
-        emit_actions(handler.actions, component, handler_action_params(handler, handler_captures),
-                     records, action_error);
-    if (!body) {
-        return fail_with(error, action_error);
-    }
-    // Issue #1533: an early `return;` action is a `goto` to this label, written only when the
-    // body holds one, so a handler without an early return is byte-identical to before.
-    const bool early_return = body->find("goto tessera_return;") != std::string::npos;
-    write_body(writer, *body);
-    if (early_return) {
-        // The label an early `return;` jumps to (issue #1533): the trailer below runs for it
-        // exactly as it runs for a body that falls through. A label before a statement needs no
-        // `;` because the trailer's first line is one.
-        writer.line("tessera_return:");
-    }
-    if (has_update) {
-        // An effect body or cleanup is already inside `update_effects()`; only an ordinary
-        // event/callback handler flushes the effects it woke.
-        const bool effect_owned =
-            std::ranges::any_of(component.effects, [&](const ir::Effect& effect) {
-                return effect.handler == handler.id || effect.cleanup == handler.id;
-            });
-        emit_handler_trailer(writer, component, !effect_owned);
+    // An effect body or cleanup is already inside `update_effects()`; only an ordinary
+    // event/callback handler flushes the effects it woke.
+    const bool effect_owned = std::ranges::any_of(component.effects, [&](const ir::Effect& effect) {
+        return effect.handler == handler.id || effect.cleanup == handler.id;
+    });
+    if (!emit_handler_statements(writer, component, handler,
+                                 handler_action_params(handler, handler_captures), records,
+                                 has_update, effect_owned, error)) {
+        return false;
     }
     writer.close("");
     writer.line("");

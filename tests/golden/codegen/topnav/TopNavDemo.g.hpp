@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -398,6 +399,7 @@ namespace topnav_demo {
       child_3_.detach_scheduler(scheduler);
       child_2_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void TopNavDemoBase<Self>::schedule_update() {
@@ -407,22 +409,16 @@ namespace topnav_demo {
     template <class Self>
     inline void TopNavDemoBase<Self>::set_picked(int value) {
       using namespace TopNavDemo_detail;
-      if (state_picked_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_picked_, std::move(value), dirty_, kBit_state_picked_)) {
+        schedule_update();
       }
-      state_picked_ = std::move(value);
-      dirty_.set(kBit_state_picked_);
-      schedule_update();
     }
     template <class Self>
     inline void TopNavDemoBase<Self>::set_tab(int value) {
       using namespace TopNavDemo_detail;
-      if (state_tab_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_tab_, std::move(value), dirty_, kBit_state_tab_)) {
+        schedule_update();
       }
-      state_tab_ = std::move(value);
-      dirty_.set(kBit_state_tab_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot TopNavDemoBase<Self>::snapshot_state() const {
@@ -471,18 +467,16 @@ namespace topnav_demo {
     inline void TopNavDemoBase<Self>::handler_1(int i) {
       using namespace TopNavDemo_detail;
       (void)i;
-      state_picked_ = i;
-      dirty_.set(kBit_state_picked_);
-      state_tab_ = i;
-      dirty_.set(kBit_state_tab_);
+      const tessera::ui::StateBatch tessera_batch;
+      tessera::ui::set_state(state_picked_, i, dirty_, kBit_state_picked_);
+      tessera::ui::set_state(state_tab_, i, dirty_, kBit_state_tab_);
       schedule_update();
     }
     template <class Self>
     inline void TopNavDemoBase<Self>::handler_2(const tessera::ui::Event& event) {
       using namespace TopNavDemo_detail;
       (void)event;
-      state_picked_ = 1;
-      dirty_.set(kBit_state_picked_);
+      tessera::ui::set_state(state_picked_, 1, dirty_, kBit_state_picked_);
       schedule_update();
     }
   }

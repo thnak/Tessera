@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -332,6 +333,7 @@ namespace demo {
     inline void TurntableBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Turntable_detail;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void TurntableBase<Self>::schedule_update() {
@@ -341,22 +343,16 @@ namespace demo {
     template <class Self>
     inline void TurntableBase<Self>::set_speed(float value) {
       using namespace Turntable_detail;
-      if (state_speed_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_speed_, std::move(value), dirty_, kBit_state_speed_)) {
+        schedule_update();
       }
-      state_speed_ = std::move(value);
-      dirty_.set(kBit_state_speed_);
-      schedule_update();
     }
     template <class Self>
     inline void TurntableBase<Self>::set_lift(int value) {
       using namespace Turntable_detail;
-      if (state_lift_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_lift_, std::move(value), dirty_, kBit_state_lift_)) {
+        schedule_update();
       }
-      state_lift_ = std::move(value);
-      dirty_.set(kBit_state_lift_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot TurntableBase<Self>::snapshot_state() const {
@@ -370,8 +366,7 @@ namespace demo {
     inline void TurntableBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace Turntable_detail;
       (void)event;
-      state_speed_ = static_cast<float>((state_speed_ + 0.1));
-      dirty_.set(kBit_state_speed_);
+      tessera::ui::set_state(state_speed_, static_cast<float>((state_speed_ + 0.1)), dirty_, kBit_state_speed_);
       schedule_update();
     }
   }

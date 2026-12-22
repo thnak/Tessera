@@ -183,7 +183,7 @@ void test_a_growing_handler_hits_the_budget() {
     const std::string grow = "import { useState } from \"tessera\";\nexport function A() {\n  "
                              "const [s, setS] = useState<string>(\"ab\");\n"
                              "  return <View aria-label=\"Grow\" onClick={() => {\n" +
-                             repeat("    setS(s + s);\n", 40) +
+                             repeat("    setS((v) => v + v);\n", 40) +
                              "  }}><Text>{s.length}</Text></View>;\n}\n";
     Sandbox box = make(grow);
     check(box.ok(), "the growing source compiles: " + box.error.code + " " + box.error.detail);
@@ -209,7 +209,7 @@ void test_a_growing_handler_hits_the_budget() {
                                "]);\n  const [n, setN] = useState<int>(0);\n"
                                "  return <View aria-label=\"Spin\" onClick={() => {\n"
                                "    for (const a of xs) {\n      for (const b of xs) {\n        "
-                               "setN(n + 1);\n      }\n    }\n"
+                               "setN((v) => v + 1);\n      }\n    }\n"
                                "  }}><Text>{n}</Text></View>;\n}\n";
     Sandbox spin = make(nested);
     check(spin.ok(), "the nested loop compiles: " + spin.error.code + " " + spin.error.detail);
@@ -226,7 +226,7 @@ void test_the_evaluator_budget_is_a_contract_by_default() {
     auto unit = gs::compile("import { useState } from \"tessera\";\nexport function A() {\n  const "
                             "[s, setS] = useState<string>(\"ab\");\n"
                             "  return <View aria-label=\"Grow\" onClick={() => {\n" +
-                                repeat("    setS(s + s);\n", 16) +
+                                repeat("    setS((v) => v + v);\n", 16) +
                                 "  }}><Text>{s.length}</Text></View>;\n}\n",
                             gs::repository_package(), {});
     check(unit.has_value(), "the doubling source compiles");

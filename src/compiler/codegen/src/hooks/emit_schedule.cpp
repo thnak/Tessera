@@ -215,6 +215,8 @@ bool emit_schedule_definitions(CppWriter& writer, const ir::IrModule& module,
         writer.line("scheduler_ = nullptr;");
     }
     writer.line("scheduler.detach(update_ticket_);");
+    // An unmount inside a handler: the open batch must not commit into a destroyed component.
+    writer.line("tessera::ui::forget_state(this, sizeof(*this));");
     writer.close("");
     writer.line("");
 
@@ -304,12 +306,10 @@ bool emit_schedule_definitions(CppWriter& writer, const ir::IrModule& module,
         // therefore always schedules, which is the safe direction. A record now has generated
         // equality (ADR-051 implementation note #834), so its whole-record setter is gated too.
         if (!is_record_state(state, module)) {
-            writer.open("if (" + member_name(state.id) + " == value)");
-            writer.line("return;");
-            writer.close("");
-            writer.line(member_name(state.id) + " = std::move(value);");
-            writer.line("dirty_.set(" + dirty_bit_name(state.id) + ");");
+            writer.open("if (tessera::ui::assign_state(" + member_name(state.id) +
+                        ", std::move(value), dirty_, " + dirty_bit_name(state.id) + "))");
             writer.line("schedule_update();");
+            writer.close("");
             writer.close("");
             writer.line("");
             continue;
@@ -320,6 +320,7 @@ bool emit_schedule_definitions(CppWriter& writer, const ir::IrModule& module,
         // only when some bit was raised, so an equal record still schedules nothing.
         const ir::RecordType* record = find_record_type(module, state.type);
         const std::string mask = member_name(state.id);
+        writer.line("tessera::ui::forget_state(&" + mask + ", sizeof(" + mask + "));");
         writer.line("bool tessera_changed = false;");
         for (const ir::RecordMember& member : record->members) {
             const std::string field = mask + "." + member.name;

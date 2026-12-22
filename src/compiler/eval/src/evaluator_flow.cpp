@@ -22,7 +22,18 @@ constexpr std::string_view kAnim = "anim::";
 
 std::expected<void, EvalError> Evaluator::run(std::span<const ir::Action> actions, Scope& scope) {
     Flow flow = Flow::None;
+    const std::size_t outer = run_writes_;
+    run_writes_ = writes_.size();
+    ++run_depth_;
     auto done = run_flow(actions, scope, flow);
+    --run_depth_;
+    if (!done && run_depth_ > 0) {
+        writes_.resize(run_writes_); // a refused callback leaves its owner's state alone
+    }
+    run_writes_ = outer;
+    if (run_depth_ == 0) {
+        commit_writes();
+    }
     if (!done) {
         return done;
     }
@@ -34,6 +45,34 @@ std::expected<void, EvalError> Evaluator::run(std::span<const ir::Action> action
                                                      : "a `continue` action has no enclosing loop");
     }
     return {};
+}
+
+Value* Evaluator::pending_write(const Scope& scope, std::string_view id) noexcept {
+    for (std::size_t i = writes_.size(); i-- > 0;) {
+        if (writes_[i].scope == &scope && writes_[i].id == id) {
+            return &writes_[i].value;
+        }
+    }
+    return nullptr;
+}
+
+void Evaluator::write_state(Scope& scope, const std::string& id, Value value) {
+    // Replaced in place, so a loop over a setter stays one entry; an entry of an enclosing run is
+    // left alone, because a refused run drops only its own.
+    for (std::size_t i = run_writes_; i < writes_.size(); ++i) {
+        if (writes_[i].scope == &scope && writes_[i].id == id) {
+            writes_[i].value = std::move(value);
+            return;
+        }
+    }
+    writes_.push_back({&scope, id, std::move(value)});
+}
+
+void Evaluator::commit_writes() {
+    for (StateWrite& write : writes_) {
+        write.scope->insert_or_assign(std::move(write.id), std::move(write.value));
+    }
+    writes_.clear();
 }
 
 std::expected<void, EvalError> Evaluator::run_flow(std::span<const ir::Action> actions,
@@ -145,12 +184,22 @@ std::expected<void, EvalError> Evaluator::run_flow(std::span<const ir::Action> a
             return fail("TESSERA_IR_EVAL_UNKNOWN_REF",
                         "`" + action.target + "` is not declared in scope");
         }
-        auto value = eval(*action.value, scope, 0);
+        const Value* const pending = state_target ? pending_write(scope, action.target) : nullptr;
+        const Value latest = pending != nullptr ? *pending : target->second;
+        auto value = [&] {
+            if (!state_target || action.item.empty()) {
+                return eval(*action.value, scope, 0);
+            }
+            // The updater `setN(v => v + 1)` reads the latest value, everything else the rendered.
+            Scope inner = copy_scope(scope);
+            inner.insert_or_assign(action.item, latest);
+            return eval(*action.value, inner, 0);
+        }();
         if (!value) {
             return std::unexpected(std::move(value.error()));
         }
         // ADR-140 section 3.1 (#1797): the functional setter form `setX(previous => next)` reads
-        // the cell's current value. A function value stored into a cell is not a state value, so
+        // the cell's latest value. A function value stored into a cell is not a state value, so
         // only a Set action applies it as an updater.
         if (state_target) {
             if (const FunctionValue* updater = value->as_function();
@@ -161,7 +210,7 @@ std::expected<void, EvalError> Evaluator::run_flow(std::span<const ir::Action> a
                 }
                 std::vector<Value> update_args;
                 if (updater->params.size() == 1) {
-                    update_args.push_back(target->second);
+                    update_args.push_back(latest);
                 }
                 auto applied = apply_function(*updater, update_args, 0);
                 if (!applied) {

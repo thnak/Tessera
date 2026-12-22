@@ -80,6 +80,8 @@ void Instance::drive(std::size_t task_index) {
         error = "the effect has no handler";
     } else {
         evaluator_.reset_steps();
+        // One resume is one handler: its state writes commit together when it suspends or ends.
+        const eval::Evaluator::Batch batch(evaluator_);
         flow = run_block(handler->actions, task.next, task, error, true);
     }
     if (flow == Flow::Suspended) {

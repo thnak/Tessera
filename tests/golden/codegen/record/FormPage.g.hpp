@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -461,6 +462,7 @@ namespace demo {
     inline void FormPageBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace FormPage_detail;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void FormPageBase<Self>::schedule_update() {
@@ -470,6 +472,7 @@ namespace demo {
     template <class Self>
     inline void FormPageBase<Self>::set_form(Form value) {
       using namespace FormPage_detail;
+      tessera::ui::forget_state(&state_form_, sizeof(state_form_));
       bool tessera_changed = false;
       if (!(state_form_.name == value.name)) {
         tessera_changed = true;
@@ -492,12 +495,9 @@ namespace demo {
     inline void FormPageBase<Self>::set_rows(std::vector<Entry> value) {
       using namespace FormPage_detail;
       state_rows_seeded_ = true;
-      if (state_rows_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_rows_, std::move(value), dirty_, kBit_state_rows_)) {
+        schedule_update();
       }
-      state_rows_ = std::move(value);
-      dirty_.set(kBit_state_rows_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot FormPageBase<Self>::snapshot_state() const {
@@ -510,11 +510,12 @@ namespace demo {
       using namespace FormPage_detail;
       (void)event;
       {
-      const Form tessera_next = ([&] { auto updated = state_form_; updated.name = "Bob"; return updated; }());
+      Form tessera_next = ([&] { auto updated = state_form_; updated.name = "Bob"; return updated; }());
+      decltype(dirty_) tessera_changed;
       if (!(state_form_.name == tessera_next.name)) {
-      dirty_.set(kBit_state_form_name_);
+      tessera_changed.set(kBit_state_form_name_);
       }
-      state_form_ = std::move(tessera_next);
+      tessera::ui::set_state(state_form_, std::move(tessera_next), dirty_, tessera_changed);
       }
       schedule_update();
     }
@@ -523,17 +524,18 @@ namespace demo {
       using namespace FormPage_detail;
       (void)event;
       {
-      const Form tessera_next = Form{.name = "Cid", .email = "cid@example.com", .age = 41};
+      Form tessera_next = Form{.name = "Cid", .email = "cid@example.com", .age = 41};
+      decltype(dirty_) tessera_changed;
       if (!(state_form_.name == tessera_next.name)) {
-      dirty_.set(kBit_state_form_name_);
+      tessera_changed.set(kBit_state_form_name_);
       }
       if (!(state_form_.email == tessera_next.email)) {
-      dirty_.set(kBit_state_form_email_);
+      tessera_changed.set(kBit_state_form_email_);
       }
       if (!(state_form_.age == tessera_next.age)) {
-      dirty_.set(kBit_state_form_age_);
+      tessera_changed.set(kBit_state_form_age_);
       }
-      state_form_ = std::move(tessera_next);
+      tessera::ui::set_state(state_form_, std::move(tessera_next), dirty_, tessera_changed);
       }
       schedule_update();
     }

@@ -41,7 +41,8 @@ void emit_effect_teardown(CppWriter& writer, const std::string& condition, const
 // the inline handler and then asks for an update, so an effect that depends on what the callback
 // wrote re-runs. A bare harness that never attached a `TimerHost` runs no timer.
 [[nodiscard]] bool emit_timer_action(const ir::Action& action, const ir::Component& component,
-                                     std::span<const ir::Param> params, std::string& body,
+                                     std::span<const ir::Param> params,
+                                     std::span<const ir::RecordType> records, std::string& body,
                                      std::string& error);
 
 } // namespace tessera::compiler::codegen::internal

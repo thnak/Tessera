@@ -265,6 +265,9 @@ void NumericWalker::check_store(const ir::Expr& value, std::string_view target_t
 void NumericWalker::walk_actions(const std::vector<ir::Action>& actions, const ir::SourceSpan& at) {
     for (const ir::Action& action : actions) {
         const std::size_t scope = locals_.size();
+        if (action.kind == ir::ActionKind::Set && !action.item.empty()) {
+            locals_.emplace_back(action.item, declared_type(action.target)); // the updater's param
+        }
         for (const ir::ExprPtr* expr : {&action.value, &action.guard}) {
             if (*expr) {
                 visit(**expr, at);

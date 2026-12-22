@@ -16,9 +16,10 @@ namespace tessera::compiler::codegen::internal {
 // changed, then assign. `value` is the C++ text of an expression of exactly this record type.
 //
 //   Form tessera_next = <value>;
-//   if (!(state_form_.name == tessera_next.name)) { dirty_.set(kBit_state_form_name_); }
+//   decltype(dirty_) tessera_changed;
+//   if (!(state_form_.name == tessera_next.name)) { tessera_changed.set(kBit_state_form_name_); }
 //   ... (one guarded set per member)
-//   state_form_ = std::move(tessera_next);
+//   tessera::ui::set_state(state_form_, std::move(tessera_next), dirty_, tessera_changed);
 //
 // A `recordUpdate` writes exactly the fields it lists, so only those are compared: an unwritten
 // field is copied from the current value and can never differ, and emitting its compare would be
@@ -30,7 +31,7 @@ void emit_record_set(std::string_view cell_id, const ir::RecordType& record,
     const std::string member = member_name(cell_id);
     const std::vector<std::string> bits = cell_bit_ids(cell_id, record.name, records);
     body += "{\n";
-    body += "const " + record.name + " tessera_next = " + value + ";\n";
+    body += record.name + " tessera_next = " + value + ";\ndecltype(dirty_) tessera_changed;\n";
     for (const ir::RecordMember& field : record.members) {
         if (!written.empty()) {
             bool is_written = false;
@@ -50,12 +51,13 @@ void emit_record_set(std::string_view cell_id, const ir::RecordType& record,
         const std::string prefix = std::string(cell_id) + "." + field.name;
         for (const std::string& bit : bits) {
             if (bit == prefix || bit.rfind(prefix + ".", 0) == 0) {
-                body += "dirty_.set(" + dirty_bit_name(bit) + ");\n";
+                body += "tessera_changed.set(" + dirty_bit_name(bit) + ");\n";
             }
         }
         body += "}\n";
     }
-    body += member + " = std::move(tessera_next);\n";
+    body += "tessera::ui::set_state(" + member +
+            ", std::move(tessera_next), dirty_, tessera_changed);\n";
     body += "}\n";
 }
 

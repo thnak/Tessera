@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -202,6 +203,7 @@ namespace forward {
     inline void ForwardCounterBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace ForwardCounter_detail;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void ForwardCounterBase<Self>::schedule_update() {
@@ -211,12 +213,9 @@ namespace forward {
     template <class Self>
     inline void ForwardCounterBase<Self>::set_n(int value) {
       using namespace ForwardCounter_detail;
-      if (state_n_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_n_, std::move(value), dirty_, kBit_state_n_)) {
+        schedule_update();
       }
-      state_n_ = std::move(value);
-      dirty_.set(kBit_state_n_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot ForwardCounterBase<Self>::snapshot_state() const {
@@ -247,8 +246,8 @@ namespace forward {
     inline void ForwardCounterBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace ForwardCounter_detail;
       (void)event;
-      state_n_ = (state_n_ + 1);
-      dirty_.set(kBit_state_n_);
+      const tessera::ui::StateBatch tessera_batch;
+      tessera::ui::set_state(state_n_, (state_n_ + 1), dirty_, kBit_state_n_);
       if (prop_onChanged_) {
       prop_onChanged_();
       }

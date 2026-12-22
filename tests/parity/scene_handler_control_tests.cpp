@@ -55,8 +55,8 @@ export function Control(): Node {
         for (const x of items) {
           if (x === 2) { continue; }
           if (x === 4) { break; }
-          setSeen(seen + 1);
-          setTotal(total + x);
+          setSeen((s) => s + 1);
+          setTotal((t) => t + x);
         }
         if (total === 0) { return; }
         setLabel("done");
@@ -164,11 +164,9 @@ void test_click_handler_control_matches_parity_runner() {
         tessera::parity::run_parity(evaluated->module, evaluated->selected(), *script, native);
     expect(report.ok(),
            "scripted clicks match the parity runner:\n" + tessera::parity::format_report(report));
-    // Click 1: skip 2, break at 4 -> seen 2 (1,3), total 4 (1+3), label done (total was 0 at
-    // the guard only before the loop wrote it... the guard reads the pre-click total, so the
-    // first click still returns early after the loop and the label stays "running").
-    // Click 2: total is 4 at the guard... the loop runs first: seen 4, total 8, then the guard
-    // reads 8 and the label becomes "done".
+    // Click 1: skip 2, break at 4 -> seen 2 (1,3), total 4 (1+3); the guard reads the total the
+    // handler rendered with, 0, so it returns early and the label stays "running".
+    // Click 2: seen 4, total 8; the guard reads 4 and the label becomes "done".
     expect(int_cell(session.state(), "state::total") == "8",
            "two clicks left total at 8, got " + int_cell(session.state(), "state::total"));
     expect(int_cell(session.state(), "state::seen") == "4",

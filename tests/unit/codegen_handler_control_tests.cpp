@@ -112,8 +112,8 @@ void test_if_else_emits_a_cpp_if() {
     // Both branches assign the same state, so the two assignments are what proves both were
     // emitted rather than one being dropped.
     std::size_t assignments = 0;
-    for (std::size_t at = text.find("state_busy_ = "); at != std::string::npos;
-         at = text.find("state_busy_ = ", at + 1)) {
+    for (std::size_t at = text.find("set_state(state_busy_, "); at != std::string::npos;
+         at = text.find("set_state(state_busy_, ", at + 1)) {
         ++assignments;
     }
     check(assignments >= 2, "both branches assign the state");

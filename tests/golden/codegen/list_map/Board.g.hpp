@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -301,6 +302,7 @@ namespace list_map {
     inline void BoardBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Board_detail;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void BoardBase<Self>::schedule_update() {
@@ -310,32 +312,23 @@ namespace list_map {
     template <class Self>
     inline void BoardBase<Self>::set_rows(std::vector<Row> value) {
       using namespace Board_detail;
-      if (state_rows_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_rows_, std::move(value), dirty_, kBit_state_rows_)) {
+        schedule_update();
       }
-      state_rows_ = std::move(value);
-      dirty_.set(kBit_state_rows_);
-      schedule_update();
     }
     template <class Self>
     inline void BoardBase<Self>::set_ids(std::vector<int> value) {
       using namespace Board_detail;
-      if (state_ids_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_ids_, std::move(value), dirty_, kBit_state_ids_)) {
+        schedule_update();
       }
-      state_ids_ = std::move(value);
-      dirty_.set(kBit_state_ids_);
-      schedule_update();
     }
     template <class Self>
     inline void BoardBase<Self>::set_total(int value) {
       using namespace Board_detail;
-      if (state_total_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_total_, std::move(value), dirty_, kBit_state_total_)) {
+        schedule_update();
       }
-      state_total_ = std::move(value);
-      dirty_.set(kBit_state_total_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot BoardBase<Self>::snapshot_state() const {
@@ -349,10 +342,9 @@ namespace list_map {
     inline void BoardBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace Board_detail;
       (void)event;
-      state_ids_ = tessera::ui::map_list(state_rows_, [&](const auto& r) { return r.id; });
-      dirty_.set(kBit_state_ids_);
-      state_total_ = tessera::ui::reduce_list(state_rows_, 0, [&](auto acc, const auto& r) { return (acc + r.id); });
-      dirty_.set(kBit_state_total_);
+      const tessera::ui::StateBatch tessera_batch;
+      tessera::ui::set_state(state_ids_, tessera::ui::map_list(state_rows_, [&](const auto& r) { return r.id; }), dirty_, kBit_state_ids_);
+      tessera::ui::set_state(state_total_, tessera::ui::reduce_list(state_rows_, 0, [&](auto acc, const auto& r) { return (acc + r.id); }), dirty_, kBit_state_total_);
       schedule_update();
     }
   }

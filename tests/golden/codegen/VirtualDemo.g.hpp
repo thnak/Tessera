@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -1099,6 +1100,7 @@ namespace vlist {
     inline void VirtualDemoBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace VirtualDemo_detail;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void VirtualDemoBase<Self>::schedule_update() {
@@ -1108,53 +1110,38 @@ namespace vlist {
     template <class Self>
     inline void VirtualDemoBase<Self>::set_count(int value) {
       using namespace VirtualDemo_detail;
-      if (state_count_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_count_, std::move(value), dirty_, kBit_state_count_)) {
+        schedule_update();
       }
-      state_count_ = std::move(value);
-      dirty_.set(kBit_state_count_);
-      schedule_update();
     }
     template <class Self>
     inline void VirtualDemoBase<Self>::set_items(std::vector<std::string> value) {
       using namespace VirtualDemo_detail;
       state_items_seeded_ = true;
-      if (state_items_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_items_, std::move(value), dirty_, kBit_state_items_)) {
+        schedule_update();
       }
-      state_items_ = std::move(value);
-      dirty_.set(kBit_state_items_);
-      schedule_update();
     }
     template <class Self>
     inline void VirtualDemoBase<Self>::set_row_extent(int value) {
       using namespace VirtualDemo_detail;
-      if (state_row_extent_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_row_extent_, std::move(value), dirty_, kBit_state_row_extent_)) {
+        schedule_update();
       }
-      state_row_extent_ = std::move(value);
-      dirty_.set(kBit_state_row_extent_);
-      schedule_update();
     }
     template <class Self>
     inline void VirtualDemoBase<Self>::set_row_gap(int value) {
       using namespace VirtualDemo_detail;
-      if (state_row_gap_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_row_gap_, std::move(value), dirty_, kBit_state_row_gap_)) {
+        schedule_update();
       }
-      state_row_gap_ = std::move(value);
-      dirty_.set(kBit_state_row_gap_);
-      schedule_update();
     }
     template <class Self>
     inline void VirtualDemoBase<Self>::set_grid_row(int value) {
       using namespace VirtualDemo_detail;
-      if (state_grid_row_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_grid_row_, std::move(value), dirty_, kBit_state_grid_row_)) {
+        schedule_update();
       }
-      state_grid_row_ = std::move(value);
-      dirty_.set(kBit_state_grid_row_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot VirtualDemoBase<Self>::snapshot_state() const {
@@ -1171,8 +1158,7 @@ namespace vlist {
     inline void VirtualDemoBase<Self>::handler_on_end_reached(const tessera::ui::Event& event) {
       using namespace VirtualDemo_detail;
       (void)event;
-      state_count_ = 1;
-      dirty_.set(kBit_state_count_);
+      tessera::ui::set_state(state_count_, 1, dirty_, kBit_state_count_);
     }
   }
 }

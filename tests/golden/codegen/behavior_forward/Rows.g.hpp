@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -516,6 +517,7 @@ namespace behavior_forward {
       }
       scheduler_ = nullptr;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void RowsBase<Self>::schedule_update() {
@@ -525,22 +527,16 @@ namespace behavior_forward {
     template <class Self>
     inline void RowsBase<Self>::set_labels(std::vector<std::string> value) {
       using namespace Rows_detail;
-      if (state_labels_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_labels_, std::move(value), dirty_, kBit_state_labels_)) {
+        schedule_update();
       }
-      state_labels_ = std::move(value);
-      dirty_.set(kBit_state_labels_);
-      schedule_update();
     }
     template <class Self>
     inline void RowsBase<Self>::set_presses(int value) {
       using namespace Rows_detail;
-      if (state_presses_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_presses_, std::move(value), dirty_, kBit_state_presses_)) {
+        schedule_update();
       }
-      state_presses_ = std::move(value);
-      dirty_.set(kBit_state_presses_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot RowsBase<Self>::snapshot_state() const {
@@ -612,8 +608,7 @@ namespace behavior_forward {
     inline void RowsBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace Rows_detail;
       (void)event;
-      state_presses_ = (state_presses_ + 1);
-      dirty_.set(kBit_state_presses_);
+      tessera::ui::set_state(state_presses_, (state_presses_ + 1), dirty_, kBit_state_presses_);
       schedule_update();
     }
   }

@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -896,6 +897,7 @@ namespace topnav_demo {
     inline void MenuItemBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace MenuItem_detail;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void MenuItemBase<Self>::schedule_update() {
@@ -905,22 +907,16 @@ namespace topnav_demo {
     template <class Self>
     inline void MenuItemBase<Self>::set_subOpen(bool value) {
       using namespace MenuItem_detail;
-      if (state_subOpen_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_subOpen_, std::move(value), dirty_, kBit_state_subOpen_)) {
+        schedule_update();
       }
-      state_subOpen_ = std::move(value);
-      dirty_.set(kBit_state_subOpen_);
-      schedule_update();
     }
     template <class Self>
     inline void MenuItemBase<Self>::set_hoverOpen(bool value) {
       using namespace MenuItem_detail;
-      if (state_hoverOpen_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_hoverOpen_, std::move(value), dirty_, kBit_state_hoverOpen_)) {
+        schedule_update();
       }
-      state_hoverOpen_ = std::move(value);
-      dirty_.set(kBit_state_hoverOpen_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot MenuItemBase<Self>::snapshot_state() const {
@@ -1001,93 +997,87 @@ namespace topnav_demo {
     inline void MenuItemBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace MenuItem_detail;
       (void)event;
+      const tessera::ui::StateBatch tessera_batch;
       if ((((prop_submenu_ && (!prop_disabled_)) && beh_aim_hovered()) && (!beh_aim_blocked()))) {
-      state_hoverOpen_ = true;
-      dirty_.set(kBit_state_hoverOpen_);
+      tessera::ui::set_state(state_hoverOpen_, true, dirty_, kBit_state_hoverOpen_);
       }
       if ((beh_aim_leaving() || beh_aim_idle())) {
-      state_hoverOpen_ = false;
-      dirty_.set(kBit_state_hoverOpen_);
+      tessera::ui::set_state(state_hoverOpen_, false, dirty_, kBit_state_hoverOpen_);
       }
-      update_behavior_options();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
       schedule_update();
     }
     template <class Self>
     inline void MenuItemBase<Self>::handler_2(const tessera::ui::ClickEvent& e) {
       using namespace MenuItem_detail;
       (void)e;
+      const tessera::ui::StateBatch tessera_batch;
       if ((prop_disabled_ || prop_submenu_)) {
       stop_propagation_requested_ = true;
       }
       if (((!prop_disabled_) && prop_submenu_)) {
-      state_subOpen_ = (!state_subOpen_);
-      dirty_.set(kBit_state_subOpen_);
+      tessera::ui::set_state(state_subOpen_, (!state_subOpen_), dirty_, kBit_state_subOpen_);
       }
       if (((!prop_disabled_) && prop_submenu_)) {
-      state_hoverOpen_ = false;
-      dirty_.set(kBit_state_hoverOpen_);
+      tessera::ui::set_state(state_hoverOpen_, false, dirty_, kBit_state_hoverOpen_);
       }
       if ((((!prop_disabled_) && (!prop_submenu_)) && prop_onSelect_)) {
       if (prop_onSelect_) {
       prop_onSelect_();
       }
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void MenuItemBase<Self>::handler_3(const tessera::ui::KeyEventInfo& e) {
       using namespace MenuItem_detail;
       (void)e;
+      const tessera::ui::StateBatch tessera_batch;
       if ((((tessera::ui::key_is(e, "ArrowRight")) && (!prop_disabled_)) && prop_submenu_)) {
-      state_subOpen_ = true;
-      dirty_.set(kBit_state_subOpen_);
+      tessera::ui::set_state(state_subOpen_, true, dirty_, kBit_state_subOpen_);
       }
       if ((((tessera::ui::key_is(e, "ArrowRight")) && (!prop_disabled_)) && prop_submenu_)) {
-      state_hoverOpen_ = false;
-      dirty_.set(kBit_state_hoverOpen_);
+      tessera::ui::set_state(state_hoverOpen_, false, dirty_, kBit_state_hoverOpen_);
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void MenuItemBase<Self>::handler_4(const tessera::ui::Event& event) {
       using namespace MenuItem_detail;
       (void)event;
-      state_subOpen_ = false;
-      dirty_.set(kBit_state_subOpen_);
-      state_hoverOpen_ = false;
-      dirty_.set(kBit_state_hoverOpen_);
-      update_behavior_options();
-      update_effects();
+      const tessera::ui::StateBatch tessera_batch;
+      tessera::ui::set_state(state_subOpen_, false, dirty_, kBit_state_subOpen_);
+      tessera::ui::set_state(state_hoverOpen_, false, dirty_, kBit_state_hoverOpen_);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void MenuItemBase<Self>::handler_5(const tessera::ui::Event& event) {
       using namespace MenuItem_detail;
       (void)event;
-      state_subOpen_ = false;
-      dirty_.set(kBit_state_subOpen_);
-      state_hoverOpen_ = false;
-      dirty_.set(kBit_state_hoverOpen_);
-      update_behavior_options();
-      update_effects();
+      const tessera::ui::StateBatch tessera_batch;
+      tessera::ui::set_state(state_subOpen_, false, dirty_, kBit_state_subOpen_);
+      tessera::ui::set_state(state_hoverOpen_, false, dirty_, kBit_state_hoverOpen_);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
     inline void MenuItemBase<Self>::handler_6(const tessera::ui::KeyEventInfo& e) {
       using namespace MenuItem_detail;
       (void)e;
+      const tessera::ui::StateBatch tessera_batch;
       if (tessera::ui::key_is(e, "ArrowLeft")) {
-      state_subOpen_ = false;
-      dirty_.set(kBit_state_subOpen_);
-      state_hoverOpen_ = false;
-      dirty_.set(kBit_state_hoverOpen_);
+      tessera::ui::set_state(state_subOpen_, false, dirty_, kBit_state_subOpen_);
+      tessera::ui::set_state(state_hoverOpen_, false, dirty_, kBit_state_hoverOpen_);
       }
-      update_behavior_options();
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_behavior_options>(this);
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
   }

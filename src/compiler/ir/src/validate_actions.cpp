@@ -447,7 +447,12 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
             action.kind == ActionKind::Set && declared != scope.declared_types.end() &&
             record_detail::find_declared_type(
                 context, record_detail::innermost_type(declared->second)) != nullptr;
-        require_expr(context, scope, visible, action.value.get(), where, "an action value",
+        LocalNames value_locals = visible;
+        if (action.kind == ActionKind::Set && !action.item.empty()) {
+            // The updater's parameter shadows an outer name, as a JS parameter does.
+            value_locals.push_back(action.item);
+        }
+        require_expr(context, scope, value_locals, action.value.get(), where, "an action value",
                      record_target);
         validate_animation_options(context, action, where);
         validate_on_complete(context, scope, action, where);

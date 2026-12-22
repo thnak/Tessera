@@ -129,7 +129,7 @@ std::expected<void, EvalError> Evaluator::check_value_budget(std::string_view wh
 }
 
 std::expected<void, EvalError> Evaluator::store(const ir::Action& action, Value& slot, Value value,
-                                                const Scope& scope) {
+                                                Scope& scope) {
     if (auto charged = charge_step(); !charged) {
         return charged;
     }
@@ -158,7 +158,11 @@ std::expected<void, EvalError> Evaluator::store(const ir::Action& action, Value&
             value = Value::of_map(std::move(copy));
         }
     }
-    slot = std::move(value);
+    if (action.kind == ir::ActionKind::Set) {
+        write_state(scope, action.target, std::move(value)); // commits when the handler ends
+    } else {
+        slot = std::move(value);
+    }
     return {};
 }
 

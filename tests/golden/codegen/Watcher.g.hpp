@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -185,6 +186,7 @@ namespace watch {
     inline void WatcherBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Watcher_detail;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void WatcherBase<Self>::schedule_update() {
@@ -194,22 +196,16 @@ namespace watch {
     template <class Self>
     inline void WatcherBase<Self>::set_wide(bool value) {
       using namespace Watcher_detail;
-      if (state_wide_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_wide_, std::move(value), dirty_, kBit_state_wide_)) {
+        schedule_update();
       }
-      state_wide_ = std::move(value);
-      dirty_.set(kBit_state_wide_);
-      schedule_update();
     }
     template <class Self>
     inline void WatcherBase<Self>::set_resized(int value) {
       using namespace Watcher_detail;
-      if (state_resized_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_resized_, std::move(value), dirty_, kBit_state_resized_)) {
+        schedule_update();
       }
-      state_resized_ = std::move(value);
-      dirty_.set(kBit_state_resized_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot WatcherBase<Self>::snapshot_state() const {
@@ -245,15 +241,13 @@ namespace watch {
     inline void WatcherBase<Self>::handler_1(const tessera::ui::SizeChangeEvent& e) {
       using namespace Watcher_detail;
       (void)e;
-      state_wide_ = (e.width >= 600.0);
-      dirty_.set(kBit_state_wide_);
+      tessera::ui::set_state(state_wide_, (e.width >= 600.0), dirty_, kBit_state_wide_);
     }
     template <class Self>
     inline void WatcherBase<Self>::handler_2(const tessera::ui::Event& event) {
       using namespace Watcher_detail;
       (void)event;
-      state_resized_ = 1;
-      dirty_.set(kBit_state_resized_);
+      tessera::ui::set_state(state_resized_, 1, dirty_, kBit_state_resized_);
     }
   }
 }

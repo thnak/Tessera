@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -325,6 +326,7 @@ namespace livelist {
       child_3_.detach_scheduler(scheduler);
       child_2_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void ShellBase<Self>::schedule_update() {
@@ -334,12 +336,9 @@ namespace livelist {
     template <class Self>
     inline void ShellBase<Self>::set_open(bool value) {
       using namespace Shell_detail;
-      if (state_open_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_open_, std::move(value), dirty_, kBit_state_open_)) {
+        schedule_update();
       }
-      state_open_ = std::move(value);
-      dirty_.set(kBit_state_open_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot ShellBase<Self>::snapshot_state() const {

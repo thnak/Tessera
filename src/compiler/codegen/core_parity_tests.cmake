@@ -104,6 +104,30 @@ tessera_add_test_executable(codegen_media_tsx_core_tests
     INCLUDES ${_tessera_core_dir}/media ${_tessera_core_tests} ${_tessera_core_dev}/fixtures
     FEATURES cxx_std_23)
 
+# Render-time state reads and updaters (ADR-153): the emitter is the one of
+# codegen_state_updates_tsx_runtime.
+set(_tessera_core_state_files)
+foreach (_component IN ITEMS Updates Reducing Effects)
+    list(APPEND _tessera_core_state_files
+        ${_tessera_core_dir}/state_updates/${_component}.g.hpp
+        ${_tessera_core_dir}/state_updates/${_component}.g.cpp)
+endforeach ()
+add_custom_command(
+    OUTPUT ${_tessera_core_state_files}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_core_dir}/state_updates
+    COMMAND codegen_state_updates_tsx_emit ${_tessera_core_dir}/state_updates --data-driven-template
+    DEPENDS codegen_state_updates_tsx_emit
+    VERBATIM)
+tessera_add_test_executable(codegen_state_updates_tsx_core_tests
+    TEST codegen_state_updates_tsx_core
+    SOURCES ${_tessera_core_tests}/codegen_state_updates_tsx_runtime_tests.cpp
+            ${_tessera_core_state_files}
+    LIBS tessera_scene tessera_appfw_core tessera_ir_eval tessera_lowering tessera_jsx_frontend
+         tessera_react_rules
+    INCLUDES ${_tessera_core_dir}/state_updates ${_tessera_core_tests}
+             ${_tessera_core_dev}/state_updates_tsx
+    FEATURES cxx_std_23)
+
 # The ADR-040 contract holds for the core too: a developer class without a `bind::` member, or with
 # another signature, fails to compile with the message that names it.
 foreach (_variant IN ITEMS missing_member wrong_signature private_field)

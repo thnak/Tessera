@@ -49,14 +49,8 @@ public:
     // source), so a spread or member read can name its record members.
     void add_local(std::string name, std::string type);
 
-    // ADR-066 item 4: binds a case body's state-parameter spelling (`s`) to the reducer cell's IR
-    // id (`state::state`). The alias is checked before `entries_`, so — exactly as a JS parameter
-    // shadows an outer binding — it wins over a component declaration of the same name (a
-    // `useState` called `form` cannot steal a reducer whose parameter is also `form`). An empty
-    // alias list (every other caller) leaves resolution unchanged.
-    void add_state_alias(std::string source_name, std::string ir_id);
     // ADR-140 section 3.3 (#1798): a local bound by a destructured handler parameter (`({ detail
-    // }) => ...`) resolves to a dotted action-local id (`@p0.detail`). Like a state alias it
+    // }) => ...`) resolves to a dotted action-local id (`@p0.detail`). It
     // shadows declarations and `const` locals of the same name.
     void add_pattern_alias(std::string source_name, std::string ir_id);
     // ADR-140 section 3.3 (#1798): a handler parameter local bound through an array pattern
@@ -151,9 +145,9 @@ private:
     std::vector<Entry> entries_; // declarations, in analysis order
     // State-parameter aliases (`s` -> `state::state`), checked before `entries_` (and inside the
     // dotted fallback below) so the parameter shadows a same-spelled component binding.
-    std::vector<Entry> state_aliases_;
+    std::vector<Entry> pattern_aliases_;
     // Array-destructured handler-parameter locals (`[a, b]`), which have no dotted id. Checked
-    // with `state_aliases_` for shadowing; `pattern_access` answers the value.
+    // with `pattern_aliases_` for shadowing; `pattern_access` answers the value.
     struct IndexPatternAlias {
         std::string name;
         std::string base;

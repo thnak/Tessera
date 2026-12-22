@@ -30,10 +30,11 @@ namespace tessera::compiler::codegen::internal {
 // starter with the usual handler signature, which spawns the `_run` coroutine under the host.
 [[nodiscard]] bool is_async_event_handler(const ir::Component& component,
                                           const ir::Handler& handler);
-// The declaration of the `_run` coroutine next to an async event handler's starter (nothing for any
-// other handler).
-void emit_async_run_declaration(CppWriter& writer, const ir::Component& component,
-                                const ir::Handler& handler);
+// Name and parameters of an async handler's coroutine: `handler_1_run(...)` of an event handler,
+// `handler_1(...)` of an effect body. The render-time copies of what it reads come last.
+[[nodiscard]] std::string async_run_signature(const ir::Component& component,
+                                              const ir::Handler& handler,
+                                              std::span<const ir::RecordType> records);
 // Whether the component has an async event handler (so it owns slots to cancel at unmount).
 [[nodiscard]] bool has_async_handlers(const ir::Component& component);
 // The statements that cancel the run of every async event handler; emitted at unmount, so a late
@@ -58,7 +59,8 @@ void emit_async_effect_fields(CppWriter& writer, const ir::Component& component)
 
 // The statement block that starts a run of `effect`: begin a run on its slot and spawn the
 // coroutine under the host. A bare harness that never attached an `AsyncEffectHost` runs nothing.
-[[nodiscard]] std::vector<std::string> async_start_lines(const ir::Effect& effect);
+[[nodiscard]] std::vector<std::string> async_start_lines(const ir::Component& component,
+                                                         const ir::Effect& effect);
 
 // The coroutine definition of an async effect's handler.
 [[nodiscard]] bool emit_async_handler(CppWriter& writer, const ir::Component& component,

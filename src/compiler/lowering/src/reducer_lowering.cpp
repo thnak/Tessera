@@ -12,11 +12,9 @@
 // and the literal, and the generated listener indexes the table.
 //
 // A case body is `return { count: s.count + 1 }`, with whatever spelling the helper's state
-// parameter has. Its field values are read from the cell the handler is about to assign, so the
-// recorded expression is a record whose computed field is `state::state.count` — the same dotted
-// id an ordinary record read uses. The reducer's state parameter is therefore not a local: it
-// *is* the cell, bound by identity (`add_state_alias`) rather than by spelling, which is what
-// makes the reducer a pure function of `(state, action)` with no second storage.
+// parameter has. React runs a reducer over the latest state, so the case lowers like the
+// functional updater `setState(s => ({ count: s.count + 1 }))`: the parameter is a local of the
+// `set` action's value (`Action::item`).
 
 #include "hook_lowering_internal.hpp"
 #include "record_internal.hpp"
@@ -112,13 +110,14 @@ void lower_reducer_hook(HookState& state, std::size_t index, LoweredHooks& out,
         }
         // A case body reads its own state through the helper's parameter spelling, which is
         // independent of the component binding: `s.count` (parameter `s`, binding `state`) must
-        // resolve to `state::state.count`, the field the handler is about to write. The alias
-        // binds that spelling to this reducer's cell by identity and shadows any component
-        // binding of the same name (JS parameter semantics). Each case gets its own resolver, so
-        // two reducers never share an alias. The initial value above keeps the plain component
-        // resolver: it is written in the component body, not in the helper.
+        // resolve to the field of the state the reducer receives. That is the latest pending
+        // state, so two dispatches in one handler both count: the parameter lowers like the
+        // parameter of a functional updater, a local that shadows any component binding of the
+        // same name. Each case gets its own resolver, so two reducers never share a local. The
+        // initial value above keeps the plain component resolver: it is written in the component
+        // body, not in the helper.
         ComponentNames case_names(context.analysis);
-        case_names.add_state_alias(info->state_param, state_id);
+        case_names.add_local(info->state_param, info->state_type);
         RecordLoweringState case_state{context.source_map, context.file, std::nullopt, &case_names};
         ir::ExprPtr value =
             lower_record_value(case_state, *reducer_case.body, *record, *context.records);
@@ -132,6 +131,7 @@ void lower_reducer_hook(HookState& state, std::size_t index, LoweredHooks& out,
         action.kind = ir::ActionKind::Set;
         action.target = state_id;
         action.value = std::move(value);
+        action.item = info->state_param;
         std::vector<ir::Action> actions;
         actions.push_back(std::move(action));
         const std::string handler_id =

@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -649,6 +650,7 @@ namespace slots {
       child_7_.detach_scheduler(scheduler);
       child_2_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void PageBase<Self>::schedule_update() {
@@ -658,42 +660,30 @@ namespace slots {
     template <class Self>
     inline void PageBase<Self>::set_showHeader(bool value) {
       using namespace Page_detail;
-      if (state_showHeader_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_showHeader_, std::move(value), dirty_, kBit_state_showHeader_)) {
+        schedule_update();
       }
-      state_showHeader_ = std::move(value);
-      dirty_.set(kBit_state_showHeader_);
-      schedule_update();
     }
     template <class Self>
     inline void PageBase<Self>::set_alt(bool value) {
       using namespace Page_detail;
-      if (state_alt_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_alt_, std::move(value), dirty_, kBit_state_alt_)) {
+        schedule_update();
       }
-      state_alt_ = std::move(value);
-      dirty_.set(kBit_state_alt_);
-      schedule_update();
     }
     template <class Self>
     inline void PageBase<Self>::set_tab(int value) {
       using namespace Page_detail;
-      if (state_tab_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_tab_, std::move(value), dirty_, kBit_state_tab_)) {
+        schedule_update();
       }
-      state_tab_ = std::move(value);
-      dirty_.set(kBit_state_tab_);
-      schedule_update();
     }
     template <class Self>
     inline void PageBase<Self>::set_label(std::string value) {
       using namespace Page_detail;
-      if (state_label_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_label_, std::move(value), dirty_, kBit_state_label_)) {
+        schedule_update();
       }
-      state_label_ = std::move(value);
-      dirty_.set(kBit_state_label_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot PageBase<Self>::snapshot_state() const {

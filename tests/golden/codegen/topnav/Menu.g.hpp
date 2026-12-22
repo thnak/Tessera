@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -639,6 +640,7 @@ namespace topnav_demo {
     inline void MenuBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Menu_detail;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void MenuBase<Self>::schedule_update() {
@@ -648,12 +650,9 @@ namespace topnav_demo {
     template <class Self>
     inline void MenuBase<Self>::set_open(bool value) {
       using namespace Menu_detail;
-      if (state_open_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_open_, std::move(value), dirty_, kBit_state_open_)) {
+        schedule_update();
       }
-      state_open_ = std::move(value);
-      dirty_.set(kBit_state_open_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot MenuBase<Self>::snapshot_state() const {
@@ -667,8 +666,7 @@ namespace topnav_demo {
       using namespace Menu_detail;
       (void)event;
       if ((!prop_disabled_)) {
-      state_open_ = (!state_open_);
-      dirty_.set(kBit_state_open_);
+      tessera::ui::set_state(state_open_, (!state_open_), dirty_, kBit_state_open_);
       }
       schedule_update();
     }
@@ -677,8 +675,7 @@ namespace topnav_demo {
       using namespace Menu_detail;
       (void)e;
       if (((tessera::ui::key_is(e, "ArrowDown")) && (!prop_disabled_))) {
-      state_open_ = true;
-      dirty_.set(kBit_state_open_);
+      tessera::ui::set_state(state_open_, true, dirty_, kBit_state_open_);
       }
       schedule_update();
     }
@@ -686,16 +683,14 @@ namespace topnav_demo {
     inline void MenuBase<Self>::handler_3(const tessera::ui::Event& event) {
       using namespace Menu_detail;
       (void)event;
-      state_open_ = false;
-      dirty_.set(kBit_state_open_);
+      tessera::ui::set_state(state_open_, false, dirty_, kBit_state_open_);
       schedule_update();
     }
     template <class Self>
     inline void MenuBase<Self>::handler_4(const tessera::ui::Event& event) {
       using namespace Menu_detail;
       (void)event;
-      state_open_ = false;
-      dirty_.set(kBit_state_open_);
+      tessera::ui::set_state(state_open_, false, dirty_, kBit_state_open_);
       schedule_update();
     }
   }

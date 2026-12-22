@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -412,6 +413,7 @@ namespace list_index {
       child_5_.detach_scheduler(scheduler);
       child_4_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void BoardBase<Self>::schedule_update() {
@@ -421,32 +423,23 @@ namespace list_index {
     template <class Self>
     inline void BoardBase<Self>::set_rows(std::vector<Row> value) {
       using namespace Board_detail;
-      if (state_rows_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_rows_, std::move(value), dirty_, kBit_state_rows_)) {
+        schedule_update();
       }
-      state_rows_ = std::move(value);
-      dirty_.set(kBit_state_rows_);
-      schedule_update();
     }
     template <class Self>
     inline void BoardBase<Self>::set_names(std::vector<std::string> value) {
       using namespace Board_detail;
-      if (state_names_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_names_, std::move(value), dirty_, kBit_state_names_)) {
+        schedule_update();
       }
-      state_names_ = std::move(value);
-      dirty_.set(kBit_state_names_);
-      schedule_update();
     }
     template <class Self>
     inline void BoardBase<Self>::set_at(int value) {
       using namespace Board_detail;
-      if (state_at_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_at_, std::move(value), dirty_, kBit_state_at_)) {
+        schedule_update();
       }
-      state_at_ = std::move(value);
-      dirty_.set(kBit_state_at_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot BoardBase<Self>::snapshot_state() const {

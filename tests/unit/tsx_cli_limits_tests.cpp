@@ -70,7 +70,7 @@ void budget_and_text(const fs::path& cli, const fs::path& dir) {
                               "  const [s, setS] = useState<string>(\"ab\");\n"
                               "  const go = (): void => {\n";
     for (int line = 0; line < 40; ++line) {
-        grow_source += "    setS(s + s);\n";
+        grow_source += "    setS((v) => v + v);\n";
     }
     grow_source += "  };\n"
                    "  return (<View><Button onClick={go}>Grow</Button><Text>{s}</Text></View>);\n"
@@ -95,7 +95,7 @@ void budget_and_text(const fs::path& cli, const fs::path& dir) {
     write_file(small_source,
                "export function GrowSmall(): Node {\n"
                "  const [s, setS] = useState<string>(\"ab\");\n"
-               "  const go = (): void => { setS(s + s); setS(s + s); };\n"
+               "  const go = (): void => { setS((v) => v + v); setS((v) => v + v); };\n"
                "  return (<View><Button onClick={go}>Grow</Button><Text>{s}</Text></View>);\n"
                "}\n");
     const std::optional<harness::JsonValue> small_scene =

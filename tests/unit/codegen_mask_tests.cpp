@@ -82,7 +82,7 @@ void test_shape(const std::string& text) {
           "a style binding is keyed by its property");
     check(contains(text, "kDirty_cond_6 = tessera::ui::DirtyMask<7>::of({3, 6});"),
           "a conditional binding reads its condition");
-    check(contains(text, "dirty_.set(kBit_state_a_);"), "a setter sets its cell's bit");
+    check(contains(text, "dirty_, kBit_state_a_)"), "a setter sets its cell's bit");
     check(contains(text, "const auto consumed_dirty = dirty_;") &&
               contains(text, "dirty_.clear(consumed_dirty);"),
           "apply_state() consumes only the bits it saw");

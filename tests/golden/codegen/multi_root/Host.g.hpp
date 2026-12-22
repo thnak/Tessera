@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -1035,6 +1036,7 @@ namespace multi_root {
       }
       scheduler_ = nullptr;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void HostBase<Self>::schedule_update() {
@@ -1044,42 +1046,30 @@ namespace multi_root {
     template <class Self>
     inline void HostBase<Self>::set_show(bool value) {
       using namespace Host_detail;
-      if (state_show_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_show_, std::move(value), dirty_, kBit_state_show_)) {
+        schedule_update();
       }
-      state_show_ = std::move(value);
-      dirty_.set(kBit_state_show_);
-      schedule_update();
     }
     template <class Self>
     inline void HostBase<Self>::set_first(std::string value) {
       using namespace Host_detail;
-      if (state_first_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_first_, std::move(value), dirty_, kBit_state_first_)) {
+        schedule_update();
       }
-      state_first_ = std::move(value);
-      dirty_.set(kBit_state_first_);
-      schedule_update();
     }
     template <class Self>
     inline void HostBase<Self>::set_tags(std::vector<std::string> value) {
       using namespace Host_detail;
-      if (state_tags_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_tags_, std::move(value), dirty_, kBit_state_tags_)) {
+        schedule_update();
       }
-      state_tags_ = std::move(value);
-      dirty_.set(kBit_state_tags_);
-      schedule_update();
     }
     template <class Self>
     inline void HostBase<Self>::set_rows(std::vector<std::string> value) {
       using namespace Host_detail;
-      if (state_rows_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_rows_, std::move(value), dirty_, kBit_state_rows_)) {
+        schedule_update();
       }
-      state_rows_ = std::move(value);
-      dirty_.set(kBit_state_rows_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot HostBase<Self>::snapshot_state() const {

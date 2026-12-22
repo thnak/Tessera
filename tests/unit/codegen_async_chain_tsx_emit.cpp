@@ -44,7 +44,7 @@ constexpr const char* kReader = "import { useState, useService } from \"tessera\
                                 "  return (\n"
                                 "    <View onClick={() => {\n"
                                 "      setId(id + 1);\n"
-                                "      api.load(id)\n"
+                                "      api.load(id + 1)\n"
                                 "        .then(name => api.count(name))\n"
                                 "        .then(n => { setSize(n); setStatus(\"ok\"); })\n"
                                 "        .catch(e => setStatus(e.message))\n"

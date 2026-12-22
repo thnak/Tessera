@@ -2,6 +2,7 @@
 
 #include "emit_mutations.hpp"
 #include "emit_payload_locals.hpp"
+#include "emit_state_set.hpp"
 #include "events/emit_events.hpp"
 #include "expr/emit_expr.hpp"
 
@@ -24,11 +25,6 @@ const ir::Service* find_service(const ir::Component& component, const std::strin
         }
     }
     return nullptr;
-}
-
-// A write to a state cell, marked dirty like any handler write (ADR-056).
-std::string set_state(const std::string& id, const std::string& value) {
-    return member_name(id) + " = " + value + ";\ndirty_.set(kBit_" + member_name(id) + ");\n";
 }
 
 std::string service_pointer(const ir::Service& service) {
@@ -80,9 +76,12 @@ bool emit_mutation_sources(CppWriter& writer, const ir::Component& component, st
         writer.open("void " + component.name + "::" + mutation_stem(mutation) +
                     "finish(bool mutation_ok, std::string_view mutation_error)");
         const auto write_state = [&writer](const std::string& id, const std::string& value) {
-            writer.line(member_name(id) + " = " + value + ";");
-            writer.line("dirty_.set(kBit_" + member_name(id) + ");");
+            std::string line = state_set_line(id, value);
+            line.pop_back(); // the writer ends the line
+            writer.line(line);
         };
+        // One batch, so the declared handlers read what the last render showed.
+        writer.line("const tessera::ui::StateBatch tessera_batch;");
         write_state(mutation.pending_state, "false");
         write_state(mutation.failed_state, "!mutation_ok");
         write_state(mutation.error_state,
@@ -143,9 +142,9 @@ bool emit_mutate_action(const ir::Action& action, const ir::Component& component
     }
     const std::string stem = mutation_stem(*mutation);
     body += "if (!" + stem + ".in_flight()) {\n";
-    body += set_state(mutation->pending_state, "true");
-    body += set_state(mutation->failed_state, "false");
-    body += set_state(mutation->error_state, "std::string()");
+    body += state_set_line(mutation->pending_state, "true");
+    body += state_set_line(mutation->failed_state, "false");
+    body += state_set_line(mutation->error_state, "std::string()");
     body += "tessera::ui::pending::ResourceKey mutation_args;\n";
     for (std::size_t index = 0; index < action.args.size(); ++index) {
         const ExprEmission argument =

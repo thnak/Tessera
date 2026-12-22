@@ -38,7 +38,8 @@ ir::Action for_each(const std::string& item, ir::ExprPtr source) {
     ir::Action body;
     body.kind = ir::ActionKind::Set;
     body.target = "state::n";
-    body.value = ir::make_binary("+", ref("state::n"), ref(item));
+    body.item = "before"; // `setN((before) => before + item)`
+    body.value = ir::make_binary("+", ref("before"), ref(item));
     loop.then_actions.push_back(std::move(body));
     return loop;
 }
@@ -289,8 +290,9 @@ void test_evaluator() {
     // A body that writes the walked list does not change what the loop walks.
     ir::Action self = for_each("it", ref("state::rows"));
     self.then_actions[0].target = "state::rows";
+    self.then_actions[0].item = "grown";
     std::vector<ir::ExprPtr> grown;
-    grown.push_back(ref("state::rows"));
+    grown.push_back(ref("grown"));
     grown.push_back(ints({0}));
     self.then_actions[0].value = ir::make_list_concat(std::move(grown));
     std::vector<ir::Action> grow;

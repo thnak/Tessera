@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -238,6 +239,7 @@ namespace list_map {
     inline void EchoBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Echo_detail;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void EchoBase<Self>::schedule_update() {
@@ -247,12 +249,9 @@ namespace list_map {
     template <class Self>
     inline void EchoBase<Self>::set_total(int value) {
       using namespace Echo_detail;
-      if (state_total_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_total_, std::move(value), dirty_, kBit_state_total_)) {
+        schedule_update();
       }
-      state_total_ = std::move(value);
-      dirty_.set(kBit_state_total_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot EchoBase<Self>::snapshot_state() const {
@@ -265,8 +264,7 @@ namespace list_map {
     inline void EchoBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace Echo_detail;
       (void)event;
-      state_total_ = tessera::ui::reduce_list(tessera::ui::map_list(tessera::ui::filter_list(prop_rows_, [&](const auto& r) { return (r > 1); }), [&](const auto& r) { return (r * 2); }), 0, [&](auto acc, const auto& r) { return (acc + r); });
-      dirty_.set(kBit_state_total_);
+      tessera::ui::set_state(state_total_, tessera::ui::reduce_list(tessera::ui::map_list(tessera::ui::filter_list(prop_rows_, [&](const auto& r) { return (r > 1); }), [&](const auto& r) { return (r * 2); }), 0, [&](auto acc, const auto& r) { return (acc + r); }), dirty_, kBit_state_total_);
       schedule_update();
     }
   }

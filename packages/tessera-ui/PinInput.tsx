@@ -213,8 +213,6 @@ export function PinInput({
           r6.focus();
         }
       }
-      // Cleared last: handler locals inline at each use, so a clear above the cell writes would
-      // make every `raw`/`start` read below it see the cleared state and distribute nothing.
       setPasteActive(false);
       setPasteCell(1);
       setDistText("");

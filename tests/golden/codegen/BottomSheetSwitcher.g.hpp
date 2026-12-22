@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -689,6 +690,7 @@ namespace bottomsheet_switcher_demo {
     inline void BottomSheetSwitcherBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace BottomSheetSwitcher_detail;
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void BottomSheetSwitcherBase<Self>::schedule_update() {
@@ -699,12 +701,9 @@ namespace bottomsheet_switcher_demo {
     inline void BottomSheetSwitcherBase<Self>::set_wasActive(int value) {
       using namespace BottomSheetSwitcher_detail;
       state_wasActive_seeded_ = true;
-      if (state_wasActive_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_wasActive_, std::move(value), dirty_, kBit_state_wasActive_)) {
+        schedule_update();
       }
-      state_wasActive_ = std::move(value);
-      dirty_.set(kBit_state_wasActive_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot BottomSheetSwitcherBase<Self>::snapshot_state() const {
@@ -735,11 +734,11 @@ namespace bottomsheet_switcher_demo {
     inline void BottomSheetSwitcherBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace BottomSheetSwitcher_detail;
       (void)event;
+      const tessera::ui::StateBatch tessera_batch;
       if ((prop_open_ && (prop_active_ != state_wasActive_))) {
       (void)overlay_focus_first_node__2();
       }
-      state_wasActive_ = prop_active_;
-      dirty_.set(kBit_state_wasActive_);
+      tessera::ui::set_state(state_wasActive_, prop_active_, dirty_, kBit_state_wasActive_);
       schedule_update();
     }
     template <class Self>
@@ -751,7 +750,7 @@ namespace bottomsheet_switcher_demo {
       prop_onClose_();
       }
       }
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
     template <class Self>
@@ -763,7 +762,7 @@ namespace bottomsheet_switcher_demo {
       prop_onClose_();
       }
       }
-      update_effects();
+      tessera::ui::after_commit_call<&std::remove_pointer_t<decltype(this)>::update_effects>(this);
       schedule_update();
     }
   }

@@ -837,6 +837,10 @@ target_compile_features(scroll_registry_tests PRIVATE cxx_std_23)
 
 add_test(NAME scroll_registry COMMAND scroll_registry_tests)
 
+tessera_add_test_executable(state_batch_tests TEST state_batch
+    SOURCES state_batch_tests.cpp
+    LIBS tessera_scene)
+
 tessera_add_test_executable(update_scheduler_tests TEST update_scheduler
     SOURCES update_scheduler_tests.cpp
     LIBS tessera_scene)

@@ -138,6 +138,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     writer.line("");
     writer.line("#include \"tessera/ui/scene/component_lifecycle.hpp\"");
     writer.line("#include \"tessera/ui/scene/update_scheduler.hpp\"");
+    writer.line("#include \"tessera/ui/scene/state_batch.hpp\"");
     writer.line("#include \"tessera/ui/scene/dirty_mask.hpp\"");
     if (!component.animated_values.empty()) {
         writer.line("#include \"tessera/ui/animation/animated_scalar.hpp\"");
@@ -449,8 +450,8 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         // ADR-104 decision 2: the body of an async effect is a coroutine, spawned by the effect
         // host, so it returns the task and takes the run's context.
         if (is_async_effect_handler(component, handler.id)) {
-            writer.line("tessera::runtime::Task<void> " + method_name(handler.id) +
-                        "(tessera::runtime::TaskContext tessera_context);");
+            writer.line("tessera::runtime::Task<void> " +
+                        async_run_signature(component, handler, module.types) + ";");
             continue;
         }
         const std::optional<PayloadParams> params =
@@ -459,7 +460,10 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
             return fail(error, "handler `" + handler.id + "` has an unsupported payload record");
         }
         writer.line("void " + method_name(handler.id) + "(" + params->decl + ");");
-        emit_async_run_declaration(writer, component, handler);
+        if (is_async_event_handler(component, handler)) {
+            writer.line("tessera::runtime::Task<void> " +
+                        async_run_signature(component, handler, module.types) + ";");
+        }
     }
     // ADR-040: the bindings are dispatch thunks into the developer class, not declarations.
     if (!emit_base_members(writer, module, component, bindings, instances, error)) {

@@ -185,7 +185,8 @@ int main() {
     ok = expect(has_preview, "bind::run has a preview body") && ok;
 
     // Clicks on the Run button (`bind::run`): the walk skips 2, breaks at 4, so total/seen
-    // accumulate 1, 3 / 1, 2 per click and the label reaches "done" on the first click.
+    // grow by 4 / 2 per click. The first click returns early, because the total it rendered with
+    // is 0, and the label reaches "done" on the second one.
     const ir::Node* run_button = node_with_click(component->root, "bind::run");
     if (!expect(run_button != nullptr && !run_button->ui_id.empty(), "the Run button has a uiId")) {
         return 1;

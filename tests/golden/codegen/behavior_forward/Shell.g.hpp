@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -270,6 +271,7 @@ namespace behavior_forward {
       child_4_.detach_scheduler(scheduler);
       child_2_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void ShellBase<Self>::schedule_update() {
@@ -279,12 +281,9 @@ namespace behavior_forward {
     template <class Self>
     inline void ShellBase<Self>::set_count(int value) {
       using namespace Shell_detail;
-      if (state_count_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_count_, std::move(value), dirty_, kBit_state_count_)) {
+        schedule_update();
       }
-      state_count_ = std::move(value);
-      dirty_.set(kBit_state_count_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot ShellBase<Self>::snapshot_state() const {
@@ -339,8 +338,7 @@ namespace behavior_forward {
     inline void ShellBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace Shell_detail;
       (void)event;
-      state_count_ = (state_count_ + 1);
-      dirty_.set(kBit_state_count_);
+      tessera::ui::set_state(state_count_, (state_count_ + 1), dirty_, kBit_state_count_);
       schedule_update();
     }
   }

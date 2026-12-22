@@ -189,9 +189,9 @@ int main() {
                 "bind::bump's preview reads the folded memo as one conditional") &&
          ok;
 
-    // Clicks on the Bump button (`bind::bump`): a `set` assigns immediately, so the memo is
-    // read for the just-set score each click — labels "low" (4: doubled 8), "mid" (8: 16),
-    // "high" (12: 24), "high" (16: 32) — while the score climbs by four each click.
+    // Clicks on the Bump button (`bind::bump`): the handler reads the memo of the
+    // rendered score, the one before the click: labels "low" (0), "low" (4: doubled 8), "mid"
+    // (8: 16), "high" (12: 24), while the score climbs by four each click.
     const ir::Node* bump_button = node_with_click(component->root, "bind::bump");
     if (!expect(bump_button != nullptr && !bump_button->ui_id.empty(),
                 "the Bump button has a uiId")) {

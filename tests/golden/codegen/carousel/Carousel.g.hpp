@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/component_lifecycle.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/scene/state_batch.hpp"
 #include "tessera/ui/scene/dirty_mask.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
@@ -900,6 +901,7 @@ namespace carousel_demo {
       using namespace Carousel_detail;
       child_10_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
+      tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
     inline void CarouselBase<Self>::schedule_update() {
@@ -909,42 +911,30 @@ namespace carousel_demo {
     template <class Self>
     inline void CarouselBase<Self>::set_atStart(bool value) {
       using namespace Carousel_detail;
-      if (state_atStart_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_atStart_, std::move(value), dirty_, kBit_state_atStart_)) {
+        schedule_update();
       }
-      state_atStart_ = std::move(value);
-      dirty_.set(kBit_state_atStart_);
-      schedule_update();
     }
     template <class Self>
     inline void CarouselBase<Self>::set_atEnd(bool value) {
       using namespace Carousel_detail;
-      if (state_atEnd_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_atEnd_, std::move(value), dirty_, kBit_state_atEnd_)) {
+        schedule_update();
       }
-      state_atEnd_ = std::move(value);
-      dirty_.set(kBit_state_atEnd_);
-      schedule_update();
     }
     template <class Self>
     inline void CarouselBase<Self>::set_pageWidth(double value) {
       using namespace Carousel_detail;
-      if (state_pageWidth_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_pageWidth_, std::move(value), dirty_, kBit_state_pageWidth_)) {
+        schedule_update();
       }
-      state_pageWidth_ = std::move(value);
-      dirty_.set(kBit_state_pageWidth_);
-      schedule_update();
     }
     template <class Self>
     inline void CarouselBase<Self>::set_activePage(int value) {
       using namespace Carousel_detail;
-      if (state_activePage_ == value) {
-        return;
+      if (tessera::ui::assign_state(state_activePage_, std::move(value), dirty_, kBit_state_activePage_)) {
+        schedule_update();
       }
-      state_activePage_ = std::move(value);
-      dirty_.set(kBit_state_activePage_);
-      schedule_update();
     }
     template <class Self>
     inline tessera::ui::StateSnapshot CarouselBase<Self>::snapshot_state() const {
@@ -1016,22 +1006,19 @@ namespace carousel_demo {
     inline void CarouselBase<Self>::handler_2(const tessera::ui::ScrollEventInfo& e) {
       using namespace Carousel_detail;
       (void)e;
+      const tessera::ui::StateBatch tessera_batch;
       if ((e.viewport_width != state_pageWidth_)) {
-      state_pageWidth_ = e.viewport_width;
-      dirty_.set(kBit_state_pageWidth_);
+      tessera::ui::set_state(state_pageWidth_, e.viewport_width, dirty_, kBit_state_pageWidth_);
       }
       if (((e.offset_x <= 0) != state_atStart_)) {
-      state_atStart_ = (e.offset_x <= 0);
-      dirty_.set(kBit_state_atStart_);
+      tessera::ui::set_state(state_atStart_, (e.offset_x <= 0), dirty_, kBit_state_atStart_);
       }
       if ((((e.offset_x + e.viewport_width) >= (e.content_width - 1)) != state_atEnd_)) {
-      state_atEnd_ = ((e.offset_x + e.viewport_width) >= (e.content_width - 1));
-      dirty_.set(kBit_state_atEnd_);
+      tessera::ui::set_state(state_atEnd_, ((e.offset_x + e.viewport_width) >= (e.content_width - 1)), dirty_, kBit_state_atEnd_);
       }
       if ((std::clamp(prop_pageCount_, 0, 9) > 0)) {
       if ((((((e.viewport_width > 0) ? e.viewport_width : ((state_pageWidth_ > 0) ? state_pageWidth_ : beh_viewport_width())) > 0) ? std::clamp((static_cast<int>(std::floor((static_cast<double>(e.offset_x) / static_cast<double>(((e.viewport_width > 0) ? e.viewport_width : ((state_pageWidth_ > 0) ? state_pageWidth_ : beh_viewport_width())))))) + 1), 1, std::clamp(prop_pageCount_, 0, 9)) : 1) != state_activePage_)) {
-      state_activePage_ = ((((e.viewport_width > 0) ? e.viewport_width : ((state_pageWidth_ > 0) ? state_pageWidth_ : beh_viewport_width())) > 0) ? std::clamp((static_cast<int>(std::floor((static_cast<double>(e.offset_x) / static_cast<double>(((e.viewport_width > 0) ? e.viewport_width : ((state_pageWidth_ > 0) ? state_pageWidth_ : beh_viewport_width())))))) + 1), 1, std::clamp(prop_pageCount_, 0, 9)) : 1);
-      dirty_.set(kBit_state_activePage_);
+      tessera::ui::set_state(state_activePage_, ((((e.viewport_width > 0) ? e.viewport_width : ((state_pageWidth_ > 0) ? state_pageWidth_ : beh_viewport_width())) > 0) ? std::clamp((static_cast<int>(std::floor((static_cast<double>(e.offset_x) / static_cast<double>(((e.viewport_width > 0) ? e.viewport_width : ((state_pageWidth_ > 0) ? state_pageWidth_ : beh_viewport_width())))))) + 1), 1, std::clamp(prop_pageCount_, 0, 9)) : 1), dirty_, kBit_state_activePage_);
       }
       }
       schedule_update();
@@ -1051,8 +1038,8 @@ namespace carousel_demo {
     inline void CarouselBase<Self>::handler_4(int p) {
       using namespace Carousel_detail;
       (void)p;
-      state_activePage_ = p;
-      dirty_.set(kBit_state_activePage_);
+      const tessera::ui::StateBatch tessera_batch;
+      tessera::ui::set_state(state_activePage_, p, dirty_, kBit_state_activePage_);
       if (ref_scrollerRef_ != nullptr) {
       (void)tessera::ui::scroll_to_programmatic(*ref_scrollerRef_, static_cast<float>(((p - 1) * ((state_pageWidth_ > 0) ? state_pageWidth_ : beh_viewport_width()))), static_cast<float>(0));
       }

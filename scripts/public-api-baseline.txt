@@ -7260,6 +7260,25 @@ constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarThumbWidt
 header include/tessera/ui/scene/slot_index.hpp
 class include/tessera/ui/scene/slot_index.hpp tessera::ui::style::SlotIndex
 
+header include/tessera/ui/scene/state_batch.hpp
+class include/tessera/ui/scene/state_batch.hpp tessera::ui::StateBatch
+struct include/tessera/ui/scene/state_batch.hpp tessera::ui::detail::PendingSlot
+alias include/tessera/ui/scene/state_batch.hpp tessera::ui::StateHook
+alias include/tessera/ui/scene/state_batch.hpp tessera::ui::detail::StateCommit
+function include/tessera/ui/scene/state_batch.hpp tessera::ui::after_commit
+function include/tessera/ui/scene/state_batch.hpp tessera::ui::after_commit_call
+function include/tessera/ui/scene/state_batch.hpp tessera::ui::assign_state
+function include/tessera/ui/scene/state_batch.hpp tessera::ui::detail::commit_state
+function include/tessera/ui/scene/state_batch.hpp tessera::ui::detail::find_pending
+function include/tessera/ui/scene/state_batch.hpp tessera::ui::detail::pending_slot
+function include/tessera/ui/scene/state_batch.hpp tessera::ui::detail::store_scalar
+function include/tessera/ui/scene/state_batch.hpp tessera::ui::detail::store_state
+function include/tessera/ui/scene/state_batch.hpp tessera::ui::forget_state
+function include/tessera/ui/scene/state_batch.hpp tessera::ui::pending_state
+function include/tessera/ui/scene/state_batch.hpp tessera::ui::set_state
+function include/tessera/ui/scene/state_batch.hpp tessera::ui::state_batch_open
+constant include/tessera/ui/scene/state_batch.hpp tessera::ui::detail::kScalarCell
+
 header include/tessera/ui/scene/state_snapshot.hpp
 struct include/tessera/ui/scene/state_snapshot.hpp tessera::ui::StateCell
 alias include/tessera/ui/scene/state_snapshot.hpp tessera::ui::StateScalar
