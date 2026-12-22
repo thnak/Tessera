@@ -3,7 +3,7 @@
 // The legacy header/source texts of one component, taken apart once for the two generated shapes:
 // the CRTP base of ADR-040 (`emit_base.cpp`) and the non-template core of ADR-149
 // (`emit_core.cpp`). Both reshape the same parts and differ only in the class the bodies belong to
-// (`XBase<Self>` or `XCore`), so the parsing and the per-line rewriting live here.
+// (`XBase<Self>` or `XBaseCore`), so the parsing and the per-line rewriting live here.
 
 #pragma once
 
@@ -19,7 +19,7 @@ namespace tessera::compiler::codegen::internal {
 
 struct BaseParts {
     std::string name;   // `X`
-    std::string type;   // the class the bodies belong to: `XBase<Self>` or `XCore`
+    std::string type;   // the class the bodies belong to: `XBase<Self>` or `XBaseCore`
     std::string thunks; // how a body names the helper struct: `Thunks<Self>` or `Thunks`
     std::string detail; // `X_detail`
 

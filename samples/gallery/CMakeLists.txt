@@ -181,19 +181,7 @@ set(_gallery_outputs
     ${_gallery_gen}/gallery_types.hpp ${_gallery_gen}/gallery_style_tables.hpp
     ${_gallery_gen}/gallery_vector_assets.hpp ${_gallery_gen}/automation.manifest.json
     ${_gallery_widget_outputs})
-# ADR-149 (issue #1893): the gallery from the data-driven generator, to compare its goldens and build
-# time with the default output. Off by default; the generated bodies are the `.g.cpp` files.
-option(TESSERA_GALLERY_DATA_DRIVEN "Generate the gallery with --data-driven-template (ADR-149)" OFF)
-set(_gallery_codegen_flags)
-if (TESSERA_GALLERY_DATA_DRIVEN)
-    set(_gallery_codegen_flags --data-driven-template)
-    foreach (_output IN LISTS _gallery_outputs)
-        if (_output MATCHES "\\.g\\.hpp$")
-            string(REGEX REPLACE "\\.hpp$" ".cpp" _output "${_output}")
-            list(APPEND _gallery_outputs ${_output})
-        endif ()
-    endforeach ()
-endif ()
+include(${CMAKE_CURRENT_LIST_DIR}/data_driven.cmake)
 add_custom_command(
     OUTPUT ${_gallery_outputs}
     COMMAND ${CMAKE_COMMAND} -E make_directory ${_gallery_gen}/src

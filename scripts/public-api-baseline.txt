@@ -6749,6 +6749,9 @@ class include/tessera/ui/scene/component_template.hpp tessera::ui::Node
 struct include/tessera/ui/scene/component_template.hpp tessera::ui::ComponentTemplateNode
 function include/tessera/ui/scene/component_template.hpp tessera::ui::instantiate_component
 
+header include/tessera/ui/scene/constant_props.hpp
+function include/tessera/ui/scene/constant_props.hpp tessera::ui::assign_constant
+
 header include/tessera/ui/scene/dirty_mask.hpp
 class include/tessera/ui/scene/dirty_mask.hpp tessera::ui::DirtyMask
 alias include/tessera/ui/scene/dirty_mask.hpp tessera::ui::BindingTraceHook

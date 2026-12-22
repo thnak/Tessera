@@ -63,6 +63,20 @@ behaviour (no hidden allocation on the hot path, the 40-byte `InlineStyleDeclara
   assert the table form; the runtime tests keep asserting behaviour.
 - Web and Wasm are out of scope for this decision; the native pipeline is the target.
 
+## Result of the second slice (2026-12-22)
+
+Behind `--data-driven-template`; numbers and method in
+[data-driven-components.md](../docs/design/data-driven-components.md#measurements).
+
+- **Item 2 is implemented.** The slot table has one function pointer per `bind::` id and is passed to the
+  core's constructor. The layout is not frozen until this ADR is accepted.
+- **Item 1's prop rows are implemented as direct assignments**, one block per component, because a
+  `constexpr` table with an applier was not smaller. Static node rows are no longer a goal (owner, 2026-12-21).
+- **Item 5 was prototyped and is not kept**: the gallery objects grew by 3% with no compile-time gain.
+- **Item 3 is reduced** to `<Name>.g.hpp` and `<Name>.g.cpp`; there is no table to put in a data unit.
+- The default output's bodies are `inline`, which defeats its `extern template`. Removing the word gives
+  most of the WaveCPage gain without this ADR; whether to do so is open.
+
 ## Phases and gates
 
 - **Phase 0 (measure):** done 2026-12-20: the row runtime, the `--data-driven-template` emitter and
