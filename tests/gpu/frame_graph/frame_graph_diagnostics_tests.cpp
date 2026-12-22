@@ -17,6 +17,7 @@
 #include "tessera/testing/err_stream.hpp"
 
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -56,6 +57,11 @@ struct Probe {
 
 void record_probe(void* user, const fg::FrameGraphPassContext&) {
     ++static_cast<Probe*>(user)->marker;
+    // Outlast one clock tick: four empty passes can all measure 0 ns where the steady clock
+    // ticks every 100 ns (Windows), and the accumulated-timing check would fail.
+    const auto entered = std::chrono::steady_clock::now();
+    while (std::chrono::steady_clock::now() == entered) {
+    }
 }
 
 std::size_t id_of(const diag::MetricsRegistry& metrics, std::string_view name) {
