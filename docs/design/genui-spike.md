@@ -512,7 +512,8 @@ the front end's size. `tests/unit/genui_component_tests.cpp` drives it over `Tes
   `set_source` / `set_source_streaming` take the complete source seen so far; `build(parent)` adds
   the host node; `attach_scheduler` makes a handler's state change rebuild on the app's next frame;
   `update()` and `press(automation_id)` are the explicit forms. `last_error()` is a named `GENUI_*`
-  diagnostic and the previous tree stays on any failure. An empty source clears the tree.
+  diagnostic and the previous tree stays on any failure. An empty source clears the tree. A press
+  whose handler fails keeps the tree and exactly one click binding per handler node.
 - **Host action.** `onAction(name, payload)` lowers to the one synthetic service target
   `svc::genui.onAction` only for a source the host marked as a sandbox unit
   (`ModuleSource::host_actions`), independent of the language tier; a compiled unit keeps the

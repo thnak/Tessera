@@ -194,8 +194,24 @@ struct GenUi::Impl {
         return true;
     }
 
-    void bind_clicks() {
+    // Takes this component's click bindings off the live tree. A press that rebuilt nothing (a
+    // handler over its budget, a rejected rebuild) keeps the old nodes, whose bindings still point
+    // at `slots`: freeing the slots first would leave them dangling, and binding again would make
+    // one click count twice. The nodes are found by id, never through a kept pointer, because a
+    // rebuild destroys them.
+    void unbind_clicks() {
+        if (host != nullptr) {
+            for (ClickSlot& slot : slots) {
+                if (ui::Node* node = find_automation_id(*host, slot.automation_id)) {
+                    (void)node->unbind_event(ui::EventType::Click, &slot);
+                }
+            }
+        }
         slots.clear();
+    }
+
+    void bind_clicks() {
+        unbind_clicks();
         if (instance == nullptr || host == nullptr) {
             return;
         }
@@ -251,13 +267,14 @@ struct GenUi::Impl {
                     error = from_spike(*result.error);
                 }
             }
-            bind_clicks();
         }
         if (instance != nullptr) {
             if (auto failed = instance->flush()) {
                 error = from_spike(*failed);
             }
         }
+        // After the flush: it can replace the nodes too.
+        bind_clicks();
         deliver_actions();
         if (pending_source) {
             std::string next = std::move(*pending_source);

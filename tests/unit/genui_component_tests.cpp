@@ -219,6 +219,53 @@ void test_on_action_reaches_the_host_with_the_payload() {
           "the payload is the evaluated argument");
 }
 
+// A handler that fails keeps the tree, so its nodes keep their click binding. Each further click
+// must still reach the handler exactly once (the binding is replaced, not added beside).
+void test_a_failing_handler_keeps_one_click_binding() {
+    constexpr std::string_view kFailing = R"tsx(export function App() {
+  const [s, setS] = useState("0123456789012345678901234567890123456789");
+  return (
+    <View role="button" onClick={() => { onAction("tap", 1); setS(s + s); }}>
+      <Text>Grow</Text>
+    </View>
+  );
+}
+)tsx";
+    Fixture app;
+    app.options.limits.max_value_bytes = 64; // the state fits, its doubled value does not
+    int calls = 0;
+    app.options.on_action = [&](std::string_view, const eval::Value&) { ++calls; };
+    app.build();
+    const bool accepted = app.genui->set_source(kFailing);
+    check(accepted, "the source with the failing handler builds");
+    if (!accepted) {
+        tessera::testing::err() << "  " << app.genui->last_error()->code << ": "
+                                << app.genui->last_error()->detail << "\n";
+        return;
+    }
+    app.settle_frame();
+    ui::Node* button = find_role(app.root(), "button");
+    check(button != nullptr, "the source's button is in the scene");
+    if (button == nullptr) {
+        return;
+    }
+    const std::uint64_t id = button->automation_id();
+    for (int tap = 1; tap <= 4; ++tap) {
+        check(app.tap(id), "the button is tapped");
+        app.settle_frame();
+        check(find_role(app.root(), "button") == button, "the failed handler kept the old tree");
+        check(calls == tap, "tap " + std::to_string(tap) + " runs the handler once, total calls " +
+                                std::to_string(calls));
+    }
+    check(app.genui->last_error().has_value() && app.genui->last_error()->code == "GENUI_HANDLER",
+          "the handler failure is reported");
+    const int before = calls;
+    check(app.genui->press(id), "a programmatic press finds the handler");
+    check(app.tap(id), "the button is tapped after the press");
+    app.settle_frame();
+    check(calls == before + 2, "the press and the tap run the handler once each");
+}
+
 void test_named_limits_trip_and_keep_the_previous_tree() {
     {
         Fixture app;
@@ -297,6 +344,7 @@ int main() {
     test_the_allow_list_denies_a_component();
     test_an_unregistered_component_is_refused();
     test_on_action_reaches_the_host_with_the_payload();
+    test_a_failing_handler_keeps_one_click_binding();
     test_named_limits_trip_and_keep_the_previous_tree();
     test_a_static_genui_idles_at_zero_presents();
     if (failures != 0) {
