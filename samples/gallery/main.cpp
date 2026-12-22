@@ -28,7 +28,7 @@
 //                      wavec (the overlay and date components; click a trigger with --click) or
 //                      datagrid (DataGrid; #1531) or instrument (the Instrument material layer and
 //                      the Controls screen; #1885) or one of the catalogue pages, which show
-//                      components the pages above do not: content
+//                      components the pages above do not: content, layout
 //   --device D         none (default), notch, gesture, keyboard or fold: scripts the window metrics
 //                      a SafeArea reads (insets, cutout, keyboard, hinge) and, unless --width and
 //                      --height are given, the window size of that device
@@ -46,6 +46,7 @@
 //   initial state
 
 #include "args.hpp"
+#include "capture_behaviors.hpp"
 #include "capture_state.hpp"
 #include "charts_host.hpp"
 #include "form_module.hpp"
@@ -180,11 +181,16 @@ int run_capture(const Args& args, const Resources& resources, Scene& scene) {
     const tessera::ui::assets::AssetBundle image_bundle = gallery_images::bundle();
     options.image_assets = &image_bundle;
     tessera::app::AppHost* chart_host = nullptr;
+    using Page = std::remove_cvref_t<decltype(scene.page)>;
+    std::unique_ptr<gallery::CaptureBehaviors<Page>> behaviors;
     options.configure_host = [&](tessera::app::AppHost& host) {
         chart_host = &host;
         configure(host, resources, args);
         // An overlay page (wavec) mounts over the host's overlay layer; other pages ignore it.
         scene.mount_overlays(host.overlays());
+        if constexpr (gallery::kMeasuresItself<Page>) {
+            behaviors = std::make_unique<gallery::CaptureBehaviors<Page>>(host, scene.page);
+        }
     };
     options.lend_device =
         [&]([[maybe_unused]] tessera::rendering::rhi::Device& device,
@@ -200,6 +206,7 @@ int run_capture(const Args& args, const Resources& resources, Scene& scene) {
             }
         };
     options.before_teardown = [&](tessera::app::AppHost& host) {
+        behaviors.reset();
         scene.unmount_overlays();
         if (charts != nullptr) {
             (void)host.remove_node_paint_hook(*charts->paint_hook());
@@ -303,7 +310,7 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
            "display|"
            "wavea|wavec|waved|wavee|datagrid|"
            "charts|foundations|widgets|inputs|hotkeys|chart-options|chart-maps|"
-           "content] "
+           "content|layout] "
            "[--device "
            "none|notch|gesture|keyboard|fold]\n"
            "               [--click CLASS[:N]] [--advance-ms N]\n"

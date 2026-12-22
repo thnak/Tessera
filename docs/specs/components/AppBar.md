@@ -79,7 +79,7 @@ section 8.1) and reads the safe area like [BottomNavigation](BottomNavigation.md
 
 Evidence: the TSX compiles through the genui coverage set (`tools/poc/genui_spike/genui_coverage_expected.txt`),
 `app-bar.css` is covered by `library_controls_style`; the headless expectations are registered in
-`packages/tessera-ui/_registration/AppBar.txt`. A gallery page and a golden are not part of this slice.
+`packages/tessera-ui/_registration/AppBar.txt`. Shown on the gallery Layout page (goldens `layout_light` and `layout_dark`), with a runtime check in `gallery_catalogue_runtime`.
 
 ## 9. Current state
 

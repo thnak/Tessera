@@ -110,8 +110,8 @@ Gaps against sections 3 to 6:
   `minmax()`) is written by the caller. The JSX subset does not compute a track list from props.
 - **No responsive count.** `repeat(auto-fill, …)` is out of scope for V1 (grid-v1.md section 7),
   and a `@media`/`@container` rule cannot change an inline declaration.
-- **No gallery page or golden.** The test proves lowering, identity, validation, the inline
-  declaration and the sheet; there is no rendered page yet.
+- **No runtime check.** Shown on the gallery Layout page (goldens `layout_light` and `layout_dark`); the unit test
+  proves lowering, identity, validation, the inline declaration and the sheet.
 
 ## 10. Decisions and open questions
 

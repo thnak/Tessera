@@ -120,8 +120,8 @@ Gaps against sections 3 to 6:
   that touches their goldens, so it is its own slice.
 - **No themed mark colour of its own.** `FR3` relies on the control setting `color`; there is no
   golden proving the mark reads on an accent box in every theme.
-- **No gallery page.** The Display page does not show the marks; an Indicator is visible only inside
-  a control. That is a rendering test for the follow-up that makes Checkbox/Radio delegate.
+- **Marks alone.** Shown on the gallery Layout page (goldens `layout_light` and `layout_dark`). The rendering inside a
+  control is for the follow-up that makes Checkbox/Radio delegate.
 
 ## 10. Decisions and open questions
 

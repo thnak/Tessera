@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// Catalogue runtime tests, part 1: the content pages through the
+// Catalogue runtime tests, part 1: the content, layout pages through the
 // generated components, with real input, layout and overlays (wavec_fixture.hpp). Each check is
 // what a person using the page would notice; the component contracts have their own library tests.
 
@@ -8,6 +8,8 @@
 
 namespace catalogue {
 namespace {
+
+namespace key = tessera::ui::key;
 
 template<typename Page> using Fixture = wavec::PageFixture<Page>;
 
@@ -38,11 +40,46 @@ void test_content() {
     check(f.by_role("group", "January") == nullptr, "thumbnail: remove takes it away");
 }
 
+void test_layout() {
+    Fixture<gallery::LayoutPage> f;
+    if (!f.ok()) {
+        check(false, "layout: the page builds");
+        return;
+    }
+    ui::Node* back = f.by_role("button", "Back");
+    check(f.by_class("ticon-path", back) != nullptr, "app bar: the back button draws its icon");
+    f.click(*back);
+    check(f.page().backs() == 1, "app bar: back reports");
+
+    f.frame();
+    f.frame();
+    ui::Node* labels = f.by_role("list", "Labels");
+    ui::Node* more = f.by_role("status", "3 more", labels);
+    check(more != nullptr && more->world_bounds().width > 0.0f,
+          "overflow list: counts the items that do not fit: " +
+              aria(*f.by_class("tofl-more", labels), "aria-label"));
+
+    ui::Node* handle = f.by_role("slider", "Panel width");
+    f.focus(*handle);
+    f.key(key::kArrowRight);
+    check(aria(*handle, "aria-valuenow") == "176" && f.page().width() == 176,
+          "resizable: ArrowRight grows by one step: " + aria(*handle, "aria-valuenow"));
+    f.key(key::kHome);
+    check(aria(*handle, "aria-valuenow") == "80", "resizable: Home goes to the minimum");
+
+    f.click(*f.by_role("option", "Drafts"));
+    check(f.page().item() == 2 && aria(*f.by_role("option", "Drafts"), "aria-selected") == "true",
+          "item: a press selects the option");
+    f.click(*f.by_role("option", "Archive"));
+    check(f.page().item() == 2, "item: a disabled option does nothing");
+}
+
 } // namespace
 } // namespace catalogue
 
 int main() {
     catalogue::test_content();
+    catalogue::test_layout();
     catalogue::test_range_calendar();
     catalogue::test_banner_calendar();
     return wavec::failures == 0 ? 0 : 1;

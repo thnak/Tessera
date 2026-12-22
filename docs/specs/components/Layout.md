@@ -88,11 +88,11 @@ FR4 reads each slot's presence (`{header && ...}`): a region whose prop the call
 |---|---|---|---|
 | FR4, AR1 | `library_slots` (three named Slots; each landmark region except `main` is conditional on its presence) | static | a region drawn without content |
 | FR1 to FR3 | `library_slots` (every class is styled by `page-layout.css` with theme tokens) | static | unstyled part |
-| Runtime FR1 to FR4 | Evidence gap: no gallery page or golden yet | n/a | n/a |
+| Runtime FR1 to FR4 | Shown on the gallery Layout page (goldens `layout_light` and `layout_dark`); no runtime check | n/a | n/a |
 
 ## 9. Current state
 
-Built on named slots (ADR-131). The slot machinery has its own runtime proof (`codegen_slots_runtime`: a named slot's wrapper appears and disappears with the caller's content). Not yet covered: a gallery page, a pixel golden, and a headless landmark check.
+Built on named slots (ADR-131). The slot machinery has its own runtime proof (`codegen_slots_runtime`: a named slot's wrapper appears and disappears with the caller's content). Not yet covered: a headless landmark check.
 
 ## 10. Decisions and open questions
 

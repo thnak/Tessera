@@ -57,14 +57,18 @@ set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptySta
 # The catalogue pages (every library component no other page shows), one file per theme. A page named here
 # is copied, generated and compiled; its components and sheets go in the two lists below, its row in
 # page_table.hpp. scripts/check_sample_outputs.py reads the same lists.
-set(_gallery_catalogue_page_names ContentPage)
+set(_gallery_catalogue_page_names ContentPage LayoutPage)
 set(_gallery_catalogue_components
     AspectRatio AvatarGroup Blockquote Citation Code CodeBlock HoverCard Kbd Label LineClamp
-    MediaTheme MetadataItem MetadataList SyntaxTheme Thumbnail Timer Timestamp)
+    MediaTheme MetadataItem MetadataList SyntaxTheme Thumbnail Timer Timestamp AppBar ButtonGroup
+    Center CircleCheckIndicator Grid Indicator Item Layout OverflowList Resizable ScrollableArea
+    ToggleButton TwoPane)
 set(_gallery_catalogue_css
     aspect-ratio.css avatar-group.css blockquote.css citation.css code.css codeblock.css
     hovercard.css kbd.css label.css line-clamp.css media-theme.css metadata-list.css
-    syntax-theme.css thumbnail.css timer.css timestamp.css)
+    syntax-theme.css thumbnail.css timer.css timestamp.css app-bar.css button-group.css center.css
+    circle-check.css grid.css indicator.css item.css page-layout.css overflow-list.css resizable.css
+    scrollable-area.css two-pane.css)
 list(APPEND _gallery_widget_names ${_gallery_catalogue_components})
 set(_gallery_catalogue_pages)
 set(_gallery_catalogue_srcs)
@@ -906,7 +910,11 @@ if (TESSERA_BUILD_TESTS)
     # The catalogue pages: light and dark, plus the states a click or a device shows.
     list(APPEND _gallery_cases
         "content_light|--page content --theme instrument-light --width 640 --height 900"
-        "content_dark|--page content --theme instrument-dark --width 640 --height 900")
+        "content_dark|--page content --theme instrument-dark --width 640 --height 900"
+        "layout_light|--page layout --theme instrument-light --width 640 --height 1060"
+        "layout_dark|--page layout --theme instrument-dark --width 640 --height 1060"
+        "layout_rtl|--page layout --rtl --width 640 --height 1060"
+        "layout_fold|--page layout --device fold --width 720 --height 1060")
     foreach (_case IN LISTS _gallery_cases)
         string(REPLACE "|" ";" _parts "${_case}")
         list(GET _parts 0 _name)

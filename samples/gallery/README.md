@@ -7,6 +7,7 @@ and copies `packages/tessera-ui/Button.tsx` next to them the way `CMakeLists.txt
 The catalogue pages show library components the pages above do not, by theme:
 
 - `ContentPage` (`--page content`): Code, Kbd, Label, Citation, LineClamp, Blockquote, MetadataList, CodeBlock, Timestamp, Timer, Thumbnail, AspectRatio, AvatarGroup and the MediaTheme and SyntaxTheme scopes.
+- `LayoutPage` (`--page layout`): AppBar, Layout, Grid, Center, TwoPane, Resizable, ScrollableArea, OverflowList, ButtonGroup, Item, Indicator and CircleCheckIndicator.
 
 Adding one is a name in `_gallery_catalogue_page_names` (`CMakeLists.txt`), its components and sheets in the two lists
 under it, the sheets in `resources.cpp` and a row in `page_table.hpp`. `gallery_catalogue_runtime` drives them headless

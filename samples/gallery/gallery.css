@@ -149,7 +149,7 @@ DataGridEditRow {
   flex-basis: 180px;
   flex-grow: 0;
 }
-/* The catalogue pages (content): a row of equal columns, a
+/* The catalogue pages (content, layout): a row of equal columns, a
    bordered frame for components that fill their parent, and the few boxes a demo needs. */
 .g-columns {
   display: flex;
@@ -193,4 +193,53 @@ DataGridEditRow {
   padding: var(--space-2) var(--space-3);
   background-color: var(--media-scrim);
   color: var(--media-on-scrim);
+}
+
+/* Layout page. */
+.g-frame {
+  display: flex;
+  flex-direction: column;
+  height: 88px;
+  overflow: hidden;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-md);
+}
+
+.g-frame.g-frame-tall {
+  height: 160px;
+}
+
+/* TwoPane sizes its panes to the window's segments, so its frame spans the window like an app's would. */
+.g-frame.g-bleed {
+  margin-left: calc(var(--space-6) * -1);
+  margin-right: calc(var(--space-6) * -1);
+}
+
+/* A mark is drawn in the color for an accent fill, so it needs the filled box of a control. */
+.g-mark-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent);
+}
+
+.g-cell {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-2);
+  background-color: var(--surface-sunken);
+}
+
+.g-narrow {
+  width: 320px;
+}
+
+.g-stack {
+  display: flex;
+  flex-direction: column;
 }

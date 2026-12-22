@@ -107,7 +107,19 @@ std::optional<Resources> load_resources() {
                              "syntax-theme.css",
                              "thumbnail.css",
                              "timer.css",
-                             "timestamp.css"}) {
+                             "timestamp.css",
+                             "app-bar.css",
+                             "button-group.css",
+                             "center.css",
+                             "circle-check.css",
+                             "grid.css",
+                             "indicator.css",
+                             "item.css",
+                             "page-layout.css",
+                             "overflow-list.css",
+                             "resizable.css",
+                             "scrollable-area.css",
+                             "two-pane.css"}) {
         const auto sheet =
             read_file((std::string(TESSERA_GALLERY_WIDGETS_DIR) + "/" + name).c_str());
         if (!sheet) {

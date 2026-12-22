@@ -182,9 +182,8 @@ Gaps against sections 3 to 6:
 - **Disabled items are skipped by roving.** `FocusManager::collect_items` excludes
   `aria-disabled="true"`, so a disabled Item is unreachable by the arrow keys even though AR2 makes
   it focusable. The engine and the rule disagree (open question).
-- **No gallery page or golden.** The test proves lowering, identity, validation, the role/state
-  attributes, the handlers and the sheet; there is no rendered page, theme golden or accessibility
-  snapshot yet.
+- **No accessibility snapshot.** Shown on the gallery Layout page (goldens `layout_light` and `layout_dark`), with a runtime check in `gallery_catalogue_runtime`
+  (selection and the disabled option); the unit test proves the rest of the contract.
 
 ## 10. Decisions and open questions
 

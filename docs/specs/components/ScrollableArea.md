@@ -124,8 +124,7 @@ Gaps against sections 3 to 6:
   subset's rule, not a ScrollableArea choice, and it is recorded here rather than worked around.
 - **No `useScrollableArea` hook.** ADR-064 item 7 names it; the engine owns the scroll state, so a
   hook would need an engine API to script the offset, which does not exist yet.
-- **No gallery page or golden.** The test proves lowering, identity, validation, the part and the
-  sheet; there is no rendered page, theme golden or accessibility snapshot yet.
+- **No runtime check or accessibility snapshot.** Shown on the gallery Layout page (goldens `layout_light` and `layout_dark`).
 - **No `aria-label` passthrough.** A caller that needs the box named has to set the attribute on its
   own content; a `label` prop is an open question.
 
