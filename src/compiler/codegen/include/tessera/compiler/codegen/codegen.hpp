@@ -139,10 +139,10 @@ struct CodegenOptions {
     // prop typing inferred from the IR expression; generated mounting/event adapters still work for
     // the manifest ids recorded in the IR.
     std::vector<CustomElementSchema> custom_elements;
-    // ADR-149 Phase 0 (issue #1893): emit a fully static View/Text subtree as one constexpr
-    // ComponentTemplateNode table and one instantiate_component() call instead of per-node
-    // construction. Off by default so every existing golden keeps its bytes; the Phase 0 spike
-    // measures the flag's effect on generated-header compile time.
+    // ADR-149 (issue #1893, docs/design/data-driven-components.md): the bodies leave the header for
+    // a non-template core in `<Component>.g.cpp`, reached from the developer class through a slot
+    // table, and a fully static View/Text subtree is one constexpr ComponentTemplateNode table. Off
+    // by default so every existing golden keeps its bytes.
     bool data_driven_template = false;
 };
 

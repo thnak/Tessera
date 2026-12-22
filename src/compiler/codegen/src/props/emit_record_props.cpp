@@ -4,6 +4,7 @@
 // literal, a list of them or an optional one). Split from emit_props.cpp, which owns the value and
 // callback guards, so each file stays one responsibility.
 
+#include "core/data_driven_scope.hpp"
 #include "core/emit_common.hpp"
 #include "emit_props.hpp"
 
@@ -52,6 +53,11 @@ bool expr_is_constant(const ir::Expr& expr) {
 
 void emit_prop_guard_member(CppWriter& writer, const ComponentInstance& instance,
                             const PropBinding& binding, std::span<const ir::RecordType> records) {
+    if (data_driven_template_enabled() && is_record_valued_prop(binding.type, records) &&
+        !expr_is_constant(*binding.value) && !instance.lazy) {
+        return; // compared in place, so no guard is read; an unused private field of the
+                // non-template core is a warning
+    }
     if (binding.is_callback()) {
         writer.line("bool " + prop_bound_member(instance.ordinal, binding.name) + " = false;");
     } else if (is_record_valued_prop(binding.type, records) || expr_is_constant(*binding.value)) {

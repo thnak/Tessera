@@ -111,7 +111,12 @@ std::string generated(const codegen::CodegenOptions& options) {
         check(false, "the sample generates");
         return {};
     }
-    return result->front().text;
+    // The data-driven output is a header and the core's bodies; the checks below read both.
+    std::string text;
+    for (const codegen::GeneratedFile& file : *result) {
+        text += file.text;
+    }
+    return text;
 }
 
 // The default output is what every committed golden was generated from: no table, no call, and the
@@ -188,9 +193,58 @@ void test_source_include_is_switch_gated() {
     check(!contains(off, "component_template.hpp"), "the default base keeps its include list");
 }
 
+// ADR-149 decision item 2: the bodies are members of a non-template core in `<Name>.g.cpp`, the
+// header only declares them, and the CRTP layer adds one slot per binding.
+void test_bodies_leave_the_header() {
+    const auto on = codegen::generate(make_module(), {}, std::nullopt, template_options());
+    const auto off = codegen::generate(make_module(), {}, std::nullopt, codegen::CodegenOptions{});
+    if (!on || !off || on->size() != 2 || off->size() != 1) {
+        check(false, "the core is two files, the default base one");
+        return;
+    }
+    const std::string& header = (*on)[0].text;
+    const std::string& bodies = (*on)[1].text;
+    check((*on)[0].path == "Sample.g.hpp" && (*on)[1].path == "Sample.g.cpp", "the file names");
+    check(contains(header, "struct SampleBaseCore {"), "the header declares the core");
+    check(contains(header, "template <class Self>\n    struct SampleBase : SampleBaseCore {"),
+          "the developer class still derives from SampleBase<Self>");
+    check(contains(header, "void (*on_click)(SampleBaseCore& core, const "
+                           "tessera::ui::ClickEvent& event);"),
+          "the binding is a slot");
+    check(contains(header, "return tessera_slots_->on_click(*this, event); }"),
+          "the core calls the developer through the slot");
+    check(contains(header, "TESSERA_CG_MISSING_BINDING"), "the contract stays in the header");
+    check(!contains(header, "SampleBaseCore::"), "the header defines no member body");
+    check(contains(bodies, "#include \"Sample.g.hpp\""), "the bodies need no developer header");
+    check(contains(bodies, "void SampleBaseCore::build(tessera::ui::Node& parent) {"),
+          "build() is an ordinary function");
+    check(!contains(bodies, "template <class Self>") && !contains(bodies, "<Self>"),
+          "no body depends on the developer class");
+}
+
+// `#line` mapping: the contract is in the header, so the header carries the TSX position and the
+// directive that resumes on its own line; the bodies carry none of the header's markers.
+void test_line_map_stays_in_the_header() {
+    codegen::CodegenOptions options = template_options();
+    options.line_directives = true;
+    const auto result = codegen::generate(make_module(), {}, std::nullopt, options);
+    if (!result || result->size() != 2) {
+        check(false, "the mapped core generates");
+        return;
+    }
+    const std::string& header = (*result)[0].text;
+    check(contains(header, "#line 4 \""), "the contract maps to the TSX line of the binding");
+    check(contains(header, " \"Sample.g.hpp\"\n"), "the header resumes on its own line");
+    for (const codegen::GeneratedFile& file : *result) {
+        check(!contains(file.text, "//@tessera-line"), "no marker survives in " + file.path);
+    }
+}
+
 } // namespace
 
 int main() {
+    test_bodies_leave_the_header();
+    test_line_map_stays_in_the_header();
     test_default_is_unchanged();
     test_static_pair_is_one_table();
     test_ineligible_nodes_keep_the_old_path();

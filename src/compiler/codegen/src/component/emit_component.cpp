@@ -10,8 +10,10 @@
 
 #include "children/emit_lazy_branches.hpp"
 #include "children/emit_virtual.hpp"
+#include "core/data_driven_scope.hpp"
 #include "emit_base.hpp"
 #include "emit_component.hpp"
+#include "emit_core.hpp"
 #include "emit_header.hpp"
 #include "emit_source.hpp"
 #include "expr/expr_hoist.hpp"
@@ -147,6 +149,16 @@ bool emit_component(const ir::Component& component, const ir::IrModule& module,
     }
     declare_hoisted_expressions(hoister, header.text);
     GeneratedFile generated;
+    if (data_driven_template_enabled()) {
+        GeneratedFile bodies;
+        if (!emit_generated_core(component, owned, header.text, source.text, generated, bodies,
+                                 error, options.line_directives ? &markers : nullptr)) {
+            return false;
+        }
+        files.push_back(std::move(generated));
+        files.push_back(std::move(bodies));
+        return true;
+    }
     if (!emit_generated_base(component, owned, header.text, source.text, generated, error,
                              options.line_directives ? &markers : nullptr)) {
         return false;

@@ -2015,6 +2015,9 @@ if (TESSERA_BUILD_TESTS)
     endif ()
 
     include(${CMAKE_CURRENT_SOURCE_DIR}/scene_tests.cmake)
+    if (NOT CMAKE_CROSSCOMPILING)
+        include(${CMAKE_CURRENT_SOURCE_DIR}/core_parity_tests.cmake)
+    endif ()
 
     tessera_add_test_executable(codegen_layering_tests
         TEST codegen_layering

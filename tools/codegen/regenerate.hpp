@@ -64,9 +64,8 @@ struct Options {
     // passes `on` for Debug and `off` for Release. `--no-line-directives` is the explicit off
     // spelling.
     bool line_directives = false;
-    // --data-driven-template: ADR-149 Phase 0 (issue #1893). Emit a fully static View/Text subtree
-    // as one constexpr ComponentTemplateNode table. Off by default: it is a measurement switch for
-    // generated-header compile time, not yet a production default.
+    // --data-driven-template: ADR-149 (issue #1893). Non-template cores in `<Component>.g.cpp` and
+    // constexpr tables for static subtrees. Off by default: opt-in until the ADR is accepted.
     bool data_driven_template = false;
     // --embed-blobs: also write the serialized stylesheet blobs (`<module>_stylesheets.hpp`) for
     // design-time and hot-reload loading (ADR-048). Production embeds the constexpr tables of

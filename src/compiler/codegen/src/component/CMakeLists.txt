@@ -6,9 +6,11 @@
 # (AREAS); see docs/architecture/codegen-areas.md.
 
 add_library(tessera_codegen_component STATIC
+    base_parts.cpp
     emit_base.cpp
     emit_base_accessors.cpp
     emit_component.cpp
+    emit_core.cpp
     emit_effect_deps.cpp
     emit_header.cpp
     emit_header_members.cpp

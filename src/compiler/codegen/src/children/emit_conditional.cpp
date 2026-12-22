@@ -5,6 +5,7 @@
 // 11). Static children are attached by build() and only advance the position; a list template
 // advances it by its current item count.
 
+#include "core/data_driven_scope.hpp"
 #include "core/emit_common.hpp"
 #include "emit_conditional.hpp"
 #include "emit_presence.hpp"
@@ -395,7 +396,7 @@ bool emit_apply_children(CppWriter& writer, const ir::Component& component,
     target.parent = "*children_parent_" + ordinal + "_";
     target.branch_prefix = "branch_";
     target.field_suffix = "_";
-    target.refresh = component.name + "Base*>(owner)->apply_children_" + ordinal;
+    target.refresh = generated_owner_class(component.name) + "*>(owner)->apply_children_" + ordinal;
     if (group.parent_ordinal == 1 && component.root.kind == ir::NodeKind::Fragment) {
         // ADR-133: the roots start where the caller put them, refreshed from the caller's walk.
         target.start = "this->roots_index_";

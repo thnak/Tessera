@@ -472,7 +472,7 @@ Emptying single generated functions in a copy of the header measured `build` 2.4
 floor plus instantiating the component. With an average cost of 8.3 s per page TU and a 7.5 s floor,
 the shared include set — not any one function — is the broad lever for typical components.
 
-The Phase 0 data-driven emitter (`--data-driven-template`, ADR-149) replaces a fully static
+The Phase 0 data-driven emitter (ADR-149; now [data-driven-components.md](data-driven-components.md)) replaces a static
 View/Text subtree with one constexpr row table: on the gallery closure that is 6 nodes in 4 of 42
 components (WaveCPage 1 of 88, Countdown 0 of 29), with TU time and object size unchanged. Static
 node construction cannot reach `build`'s child calls or `apply_props`, where the seconds are.

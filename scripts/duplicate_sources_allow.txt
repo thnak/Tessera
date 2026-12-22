@@ -27,6 +27,16 @@ cmake/tessera_std_pch.cpp  # tessera_std_pch_* targets, one per flag group
 # Fixtures compiled against different generated headers or flags per test.
 tests/fixtures/codegen-line-map/instantiate.cpp  # with and without #line mapping (the test compares them)
 tests/unit/codegen_base/pending/*.cpp  # parity and runtime builds use different generated bases
+# *_core twins of the runtime tests: the default base and the ADR-149 core (core_parity_tests.cmake)
+tests/unit/codegen_base_runtime_tests.cpp  # default base and core parity twin
+tests/unit/codegen_schedule_runtime_tests.cpp  # default base and core parity twin
+tests/unit/codegen_context_handler_runtime_tests.cpp  # default base and core parity twin
+tests/unit/codegen_list_callback_tests.cpp  # default base and core parity twin
+tests/unit/codegen_behavior_payload_tests.cpp  # default base and core parity twin
+tests/unit/library_range_controlled_tests.cpp  # default base and core parity twin
+tests/unit/library_toggle_uncontrolled_tests.cpp  # default base and core parity twin
+tests/unit/codegen_base/Sample.cpp  # the developer class of both forms
+tests/unit/codegen_base/core/instantiate.cpp  # compile-fail fixture, one target per developer class
 tests/unit/layout_gate_scene.cpp  # three layout gate tests, different include sets
 tools/codegen/wasm_project_exports.cpp  # each Wasm entry's host type-check library defines its module's exports
 
