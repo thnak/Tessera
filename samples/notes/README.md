@@ -24,7 +24,7 @@ notes/
 |   `-- *.hpp/.cpp      one developer class per component (ADR-040)
 |-- tests/              model, TestApp and persistence tests (registered from tests/notes/)
 |-- locales/            en.json, vi.json
-`-- ui/                 App, Shell, Sidebar, ListPane, NoteEditor, TrashDetail, SettingsPage, ... .tsx; app.css
+`-- ui/                 App, Shell, NotesNav, ListPane, NoteEditor, TrashDetail, SettingsPage, ... .tsx; app.css
 ```
 
 `generated/` and `build/` are build output: `tessera_codegen` writes `App.g.hpp` there and

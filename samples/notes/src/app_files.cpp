@@ -19,8 +19,9 @@ constexpr const char* kFontCandidates[] = {
     "assets/fonts/NotoSans-Regular.ttf",
 };
 constexpr const char* kLibrarySheets[] = {
-    "button.css",    "switch.css", "radio.css", "divider.css", "layout.css",     "card.css",
-    "textfield.css", "banner.css", "chip.css",  "tabs.css",    "alertdialog.css"};
+    "button.css",      "switch.css",    "radio.css",  "divider.css", "layout.css",
+    "card.css",        "textfield.css", "banner.css", "chip.css",    "tabs.css",
+    "alertdialog.css", "icon.css",      "sidebar.css"};
 
 } // namespace
 

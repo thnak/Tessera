@@ -129,7 +129,7 @@ void NotesService::build_sidebar() {
         folder.active = view_ == View::Notebook && filter_.notebook == nb.id;
         Filter all;
         all.notebook = nb.id;
-        folder.count = static_cast<int>(select_entries(lib_, all).size());
+        folder.count = std::to_string(select_entries(lib_, all).size());
         folders.push_back(std::move(folder));
     }
     folders_.set(std::move(folders));
@@ -149,7 +149,7 @@ void NotesService::build_sidebar() {
     for (const auto& [name, count] : ordered) {
         TagItem item;
         item.name = name;
-        item.count = count;
+        item.count = std::to_string(count);
         item.active = name == filter_.tag;
         tags.push_back(std::move(item));
     }

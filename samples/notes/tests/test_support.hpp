@@ -41,9 +41,9 @@ inline std::string read_text(const std::string& path) {
 
 inline std::string stylesheet() {
     std::string css;
-    for (const char* sheet :
-         {"button.css", "switch.css", "radio.css", "divider.css", "layout.css", "card.css",
-          "textfield.css", "banner.css", "chip.css", "tabs.css", "alertdialog.css"}) {
+    for (const char* sheet : {"button.css", "switch.css", "radio.css", "divider.css", "layout.css",
+                              "card.css", "textfield.css", "banner.css", "chip.css", "tabs.css",
+                              "alertdialog.css", "icon.css", "sidebar.css"}) {
         css += read_text(std::string("packages/tessera-ui/") + sheet) + "\n";
     }
     for (const char* sheet : {"ui/app.css", "ui/detail.css", "ui/narrow.css"}) {

@@ -78,6 +78,7 @@ Each gap has an issue with a minimal repro; the sample carries a workaround and 
 | No zustand `persist` adapter | [#1227](https://github.com/thnak/Tessera/issues/1227) |
 | Automation ids repeat across list rows that hold components | [#1241](https://github.com/thnak/Tessera/issues/1241) |
 | `t()` arguments cannot read record fields | [#1245](https://github.com/thnak/Tessera/issues/1245) |
+| A template in a component prop cannot read a record field (`` count={`${f.count}`} ``): the service publishes `Folder.count` and `TagItem.count` as text | none filed |
 | No `onSubmit` on a controlled text field | [#1246](https://github.com/thnak/Tessera/issues/1246) |
 | String `+` and `.length` are not lowered | [#1250](https://github.com/thnak/Tessera/issues/1250) |
 

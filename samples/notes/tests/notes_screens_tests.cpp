@@ -175,6 +175,55 @@ void test_every_control_has_a_name() {
                     "landmarks and buttons carry their names");
 }
 
+// The notebooks and tags are library SidebarItems: a nested notebook is indented, the count is text
+// and the description, and the open notebook is the current destination.
+void test_sidebar_items() {
+    NotesApp app;
+    app.build();
+    seed_into(app, 14);
+    app.go("/notebook/0");
+    const Node* pane = find_class(app.root(), "sidebar");
+    if (!testing::expect(pane != nullptr, "the navigation pane exists")) {
+        return;
+    }
+    const Node* all = find_role(*pane, "button", "All notes");
+    const Node* work = find_role(*pane, "button", "Work");
+    const Node* plans = find_role(*pane, "button", "Plans");
+    if (!testing::expect(all != nullptr && work != nullptr && plans != nullptr,
+                         "the notebooks are buttons named by their titles")) {
+        return;
+    }
+    testing::expect(find_role(*pane, "group", "Notebooks") != nullptr &&
+                        find_role(*pane, "group", "Tags") != nullptr,
+                    "the notebooks and the tags are named groups");
+    testing::expect(aria(*all, "aria-current") == "page" && aria(*work, "aria-current") == "false",
+                    "All notes is the current destination");
+    // One of the seeded notes is in the trash, so 14 notes count 13.
+    const Node* count = find_class(*all, "tsbi-count");
+    testing::expect(count != nullptr && has_text(*count, "13") && !count->element_id().empty() &&
+                        aria(*all, "aria-describedby") == count->element_id(),
+                    "the note count is shown and described: " + joined(*all));
+    seed_into(app, 20);
+    app.settle_frame();
+    testing::expect(has_text(*all, "19") && !has_text(*all, "13"),
+                    "the count follows the library: " + joined(*all));
+    work = find_role(*pane, "button", "Work");
+    plans = find_role(*pane, "button", "Plans");
+    if (!testing::expect(work != nullptr && plans != nullptr, "the notebooks are still listed")) {
+        return;
+    }
+    const Node* work_label = find_text_node(*work, "Work");
+    const Node* plans_label = find_text_node(*plans, "Plans");
+    testing::expect(
+        work_label != nullptr && plans_label != nullptr &&
+            std::abs(plans_label->world_bounds().x - work_label->world_bounds().x - 12.0f) < 0.5f,
+        "the nested notebook is indented by one step");
+    testing::expect(app.tap_in("sidebar", "Plans"), "the nested notebook is tappable");
+    plans = find_role(*find_class(app.root(), "sidebar"), "button", "Plans");
+    testing::expect(plans != nullptr && aria(*plans, "aria-current") == "page",
+                    "the opened notebook becomes the current destination");
+}
+
 void test_top_bar_is_one_control_height() {
     NotesApp app;
     app.build();
@@ -258,6 +307,7 @@ int main() {
     test_settings_and_scale();
     test_every_catalog_key_exists_in_both_languages();
     test_every_control_has_a_name();
+    test_sidebar_items();
     test_top_bar_is_one_control_height();
     test_narrow_and_tiny_windows_never_crash();
     return testing::failures();

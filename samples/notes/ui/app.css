@@ -2,9 +2,9 @@
 
 /* Notes: the frame, the app bar, the three panes, the editor, the preview and the status bar.
    Controls are styled by the library sheets (button, chip, banner, tabs, switch, radio, divider,
-   layout, card, textfield); everything here reads theme tokens, so the light and dark themes restyle
-   it without a rule of their own. detail.css holds the detail pane and the settings page; below 760px
-   narrow.css makes the layout one pane at a time. */
+   layout, card, textfield, sidebar); everything here reads theme tokens, so the light and dark
+   themes restyle it without a rule of their own. detail.css holds the detail pane and the settings
+   page; below 760px narrow.css makes the layout one pane at a time. */
 
 /* A component's host box would shrink-wrap its content and hide the flex sizing of what it holds.
    The component-host default (ADR-136) already makes every host `display: contents`; this rule
@@ -13,14 +13,13 @@
    measurement (`produce_scroll_content` reads the Scroll's direct children's bounds, so a
    zero-size host would zero the extent and the card below the fold would be unreachable). */
 Shell,
-Sidebar,
+NotesNav,
 ListPane,
 StatusBar,
 NotebookFrame,
 EditorPlaceholder,
 NoteEditor,
 TrashDetail,
-SideRow,
 MdRun,
 ListRow {
   display: contents;
@@ -170,17 +169,42 @@ SettingsPage {
   flex-direction: column;
   flex-shrink: 0;
   overflow-y: auto;
-  width: 220px;
-  gap: var(--space-1);
-  padding: var(--space-3);
+  width: 244px;
   background-color: var(--surface-raised);
   border-right-width: 1px;
   border-right-style: solid;
   border-right-color: var(--border);
 }
 
-.side-title,
-.srow,
+/* The library Sidebar fills the pane, which carries the width, the edge and the scrolling. */
+.sidebar .tsb {
+  flex-shrink: 0;
+  width: auto;
+  padding: var(--space-3);
+  border-inline-end-width: 0px;
+  line-height: normal;
+}
+
+.sidebar .tsbg-caption {
+  padding: 0px;
+  font-weight: 600;
+  line-height: normal;
+}
+
+.sidebar .tsbi {
+  min-height: 28px;
+  transition: background-color 200ms ease-out, color 200ms ease-out;
+}
+
+.sidebar .tsbi-off {
+  color: var(--on-surface);
+}
+
+.sidebar .tsbi-on {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
 .side-add,
 .side-delete,
 .side-link {
@@ -191,50 +215,6 @@ SettingsPage {
   display: flex;
   flex-direction: row;
   margin-top: var(--space-1);
-}
-
-.side-title {
-  margin-top: var(--space-2);
-  color: var(--on-surface-muted);
-  font-size: var(--font-size-label);
-  font-weight: 600;
-}
-
-.srow {
-  transition: background-color 200ms ease-out, color 200ms ease-out;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  min-height: 28px;
-  padding: 0px var(--space-2);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
-
-.srow-on {
-  background-color: var(--accent);
-  color: var(--on-accent);
-}
-
-.srow-off {
-  color: var(--on-surface);
-}
-
-.srow-d1 {
-  padding-left: var(--space-5);
-}
-
-.srow-d2 {
-  padding-left: var(--space-6);
-}
-
-.srow-text {
-  flex-grow: 1;
-  font-size: var(--font-size-body);
-}
-
-.srow-count {
-  font-size: var(--font-size-label);
 }
 
 .side-add {

@@ -76,11 +76,13 @@ endif ()
 # its outputs at configure time, which the CLI cannot give before it is built, so the list of
 # generated files is kept by hand (`--list-outputs` writes the real one for a check:
 # docs/guides/native-app.md, "Gaps").
-set(NOTES_LIBRARY_COMPONENTS Button Spinner Card Chip Divider Heading Radio RadioGroup Spacer Stack Switch Tab Tabs AlertDialog)
-set(NOTES_COMPONENTS App Shell Sidebar ListPane StatusBar NotebookFrame EditorPlaceholder NoteEditor TrashDetail
-    SettingsPage SideRow MdRun ListRow)
+set(NOTES_LIBRARY_COMPONENTS Button Spinner Card Chip Divider Heading Radio RadioGroup Spacer Stack Switch Tab Tabs AlertDialog
+    Sidebar SidebarGroup SidebarItem Icon IconGlyph)
+set(NOTES_COMPONENTS App Shell NotesNav ListPane StatusBar NotebookFrame EditorPlaceholder NoteEditor TrashDetail
+    SettingsPage MdRun ListRow)
 set(GENERATED_OUTPUTS ${GENERATED_DIR}/NotesUiStore.store.hpp ${GENERATED_DIR}/notes_types.hpp
-    ${GENERATED_DIR}/notes_locales.hpp ${GENERATED_DIR}/automation.manifest.json
+    ${GENERATED_DIR}/notes_locales.hpp ${GENERATED_DIR}/notes_vector_assets.hpp
+    ${GENERATED_DIR}/automation.manifest.json
     ${GENERATED_DIR}/services.d.ts ${GENERATED_DIR}/elements.g.hpp
     ${GENERATED_DIR}/elements.g.cpp ${GENERATED_DIR}/elements.d.ts)
 set(GENERATED_SOURCES "${GENERATED_DIR}/elements.g.cpp")

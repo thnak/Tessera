@@ -323,7 +323,7 @@ void test_notebooks_and_nesting() {
                         has_text(app.root(), "Plans") && has_text(app.root(), "Personal") &&
                         has_text(app.root(), "Recipes"),
                     "the sidebar lists the notebooks: " + joined(app.root()));
-    testing::expect(count_class(app.root(), "srow-d1") >= 2, "nested notebooks are indented");
+    testing::expect(count_class(app.root(), "tsbi-level-1") >= 2, "nested notebooks are indented");
     testing::expect(app.tap_in("sidebar", "Work"), "a notebook row is tappable");
     testing::expect(app.path() == "/notebook/2" && has_text(app.root(), "Work"),
                     "the notebook route: " + app.path());

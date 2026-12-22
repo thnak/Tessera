@@ -40,10 +40,11 @@ export type Row = {
   post: string;
 };
 
-// A notebook of the sidebar, in tree order (depth 0 is top level).
-export type Folder = { id: int; name: string; count: int; depth: int; active: bool };
+// A notebook of the sidebar, in tree order (depth 0 is top level). `count` is the number of notes as
+// text, ready for `SidebarItem`: a prop template cannot read a record field yet.
+export type Folder = { id: int; name: string; count: string; depth: int; active: bool };
 
-export type TagItem = { name: string; count: int; active: bool };
+export type TagItem = { name: string; count: string; active: bool };
 
 // A run of the markdown-lite preview: kind 0 plain, 1-3 heading, 4 bullet, 5 bold, 6 line break.
 export type Block = { kind: int; text: string };
