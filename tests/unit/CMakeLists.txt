@@ -5585,6 +5585,25 @@ tessera_add_test_executable(media_sync_tests TEST media_sync
     SOURCES media_sync_tests.cpp
     LIBS tessera_media tessera_hal_audio tessera_diagnostics)
 
+# The buffer and clock of a device stream (#1303); the test plays the device.
+tessera_add_test_executable(audio_stream_queue_tests TEST audio_stream_queue
+    SOURCES audio_stream_queue_tests.cpp
+    LIBS tessera_hal_audio
+    INCLUDES ${PROJECT_SOURCE_DIR}/src/hal/audio)
+
+if (WIN32)
+    # The default audio device, at 1% of full scale; skips without one.
+    tessera_add_test_executable(wasapi_output_tests TEST wasapi_output
+        SOURCES windows/wasapi_output_tests.cpp
+        LIBS tessera_hal_audio
+        INCLUDES ${PROJECT_SOURCE_DIR}/src/platform/windows/audio
+                 ${PROJECT_SOURCE_DIR}/src/hal/audio)
+    # Real-time and audible: alone, so a busy machine does not starve it.
+    set_tests_properties(wasapi_output PROPERTIES
+        SKIP_REGULAR_EXPRESSION "wasapi_output: skipped"
+        RUN_SERIAL TRUE)
+endif ()
+
 tessera_add_test_executable(media_binding_tests TEST media_binding
     SOURCES media_binding_tests.cpp
     LIBS tessera_media_view tessera_hal_audio tessera_diagnostics tessera_rhi_null)
