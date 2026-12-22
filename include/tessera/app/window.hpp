@@ -332,8 +332,8 @@ public:
     using InputHook = void (*)(void* user, ui::InputRouter&, std::span<const ui::BindingId> fired);
     void set_input_hook(InputHook hook, void* user = nullptr);
 
-    // The frame-boundary hook (#1225): once per driver iteration, after input dispatch and before
-    // the frame decision, UI thread, must not block. Null clears it; clear before `user` dies.
+    void wake() noexcept; // ends this window's idle park; any thread, any rate
+    // The frame-boundary hook (#1225): once per driver iteration, before the frame decision.
     using FrameHook = void (*)(void* user);
     void set_frame_hook(FrameHook hook, void* user = nullptr);
 

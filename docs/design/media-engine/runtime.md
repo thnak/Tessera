@@ -1,7 +1,8 @@
 # Media Engine: runtime and provider seams
 
 Status: implemented for progressive playback with fakes (ADR-138 step 1 and the portable part of
-step 2; issues [#1301](https://github.com/thnak/Tessera/issues/1301) and
+step 2; issues [#1301](https://github.com/thnak/Tessera/issues/1301),
+[#1302](https://github.com/thnak/Tessera/issues/1302) and
 [#1303](https://github.com/thnak/Tessera/issues/1303)). No platform provider or audio device exists
 yet: Windows Media Foundation and WASAPI are the next step.
 
@@ -20,6 +21,9 @@ describes the code. The component contract is
 | `VideoFrameQueue`, `VideoFrameScheduler` | `media_frame.hpp` | Decoded pictures and the choice of the current one |
 | `AudioTrack`, `MediaClock` | `media_audio.hpp` | Decoded sound and the position |
 | `AudioOutput`, `AudioStream` | `hal/audio_output.hpp` | The audio device |
+| `MediaHost` | `media_host.hpp` | What a window lends to its scene: device, wake, fullscreen, chrome words |
+| `MediaBinding` | `media_binding.hpp` | One `Video` or `AudioPlayer` of a component: player, surface, chrome, events |
+| `WindowMedia` | `app/window_media.hpp` | Connects a `MediaService` to a `WindowHost` |
 
 Two fakes make all of it deterministic: `FakeMediaProvider` (its `pump()` is the decode thread) and
 `hal::ManualAudioOutput` (its `advance()` is the device clock).
@@ -58,13 +62,17 @@ through `take_released()` with the fence value the provider's GPU waits on befor
 
 Rules for a provider:
 
-- one shared timeline fence per slot. The renderer signals the last value it acquired plus one for
-  every display frame that samples the picture, so the values of two slots must not share a fence.
+- one shared timeline fence per slot. Every quad that samples the picture waits for the last value on
+  that fence and signals one more, so two slots must not share a fence.
 - `ready_value` is higher than the `fence_value` the slot came back with.
 - at most `VideoFrameQueue::kMaxSlots` slots per player; 8 is enough for the queue of 4, the picture
   on screen and the decoder.
 - a new `pool` number whenever the textures are recreated.
 - `visible_width` and `visible_height` when the coded size is padded (1920x1088 for 1080p H.264).
+
+On Windows the textures are `ID3D11Texture2D` with `SHARED | SHARED_NTHANDLE`, no keyed mutex and
+`ArraySize` 1: a decoder's array slice is copied into them on the GPU. The D3D11 device must be on the
+renderer's adapter.
 
 ## 6. The clock
 
@@ -90,3 +98,44 @@ frame. A full queue stops the decoder, and a stopped audio stream lets the devic
 Only 1x (owner, 2026-12-22). Another rate would need a time-stretch that keeps the pitch.
 `set_rate` refuses it with one `TESSERA_MEDIA_RATE_UNSUPPORTED` per player and the rate menu, which
 would have one entry, is not shown.
+
+## 8. In a scene
+
+```cpp
+tessera::ui::media::MediaService service({.audio = &audio_output});
+(void)service.add_provider("media-foundation", std::move(provider));
+tessera::app::WindowHost window(root, sheet, options, &scheduler);
+tessera::app::WindowMedia media(window, service);
+auto behaviors = tessera::app::bind_behaviors(window, app, media.host());
+```
+
+A generated component owns one `MediaBinding` per `Video` or `AudioPlayer` and drives it through the
+behavior seam ([behavior hooks](../../specs/behavior-hooks-v1.md) section 9), so nested components and
+list items forward it like any behavior:
+
+- `build()` makes the parts of section 8 of the component contract as scene nodes under the
+  element. `apply_state()` writes every prop each time; only a changed value does something.
+- `attach_behaviors` creates the player from `Services::media`. A window without a `MediaHost` shows
+  the poster and an error, and reports `unsupported_format` once.
+- `tick_behaviors` runs the player, takes the picture, updates the chrome and then runs the
+  handlers. Handlers run nowhere else: a press on the chrome or a prop that changed asks for a tick
+  at once.
+- The deadline of a binding is the player's `next_wake()`. A wake from a decode thread sets a flag in
+  the `MediaHost` and ends the window's park; the flag makes the next deadline query answer "now".
+- A binding whose nodes are gone (a removed branch) closes its player from the destructor of its
+  first node. A parked or hidden element hides the player: a video stops, sound goes on.
+
+**Controlled props.** With `playing` the chrome only asks: `onPlayingChange` runs and the player
+follows when the prop comes back. `onPlayingChange` reports each change the application did not make
+itself, once. A `position` that equals the last one reported is not a seek, so
+`position={t} onTimeUpdate={e => setT(e.position)}` plays on.
+
+**The surface.** `MediaHost` is a paint hook. The surface draws one `TextureDraw` whose `external` is
+the surface itself, not a texture: the paint cache replays it and gets the picture of that moment. It
+is imported once per slot, waited for and released around each recorded quad, and marked for repaint
+only when the picture changed. The renderer half is
+`Batched2DRenderer::push_external_texture`; a renderer without it draws nothing.
+
+**Device loss.** Paint hooks get `on_device_lost()` before the recovery starts. The surface drops its
+imports there and the poster shows until a picture is imported on the recovered device. A device that
+cannot sample the decoder's format keeps the poster, with one `TESSERA_MEDIA_PICTURE_UNSUPPORTED`.

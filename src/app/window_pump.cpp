@@ -108,6 +108,12 @@ bool WindowHost::run_once(double timeout_seconds) {
     return impl.pump_once(true);
 }
 
+void WindowHost::wake() noexcept {
+    if (hal::Platform* const platform = impl_->group->platform(); platform != nullptr) {
+        platform->wake();
+    }
+}
+
 hal::WakeHandle WindowHost::wake_handle() const {
     if (impl_ == nullptr || impl_->group == nullptr) {
         return hal::WakeHandle{};

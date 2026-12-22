@@ -176,6 +176,9 @@ public:
     // `opacity` is the effective opacity. Must be a no-op for a node it does not host.
     virtual void paint_node_content(const Node& node, const rendering::rhi::Rect& border_box,
                                     float opacity, PaintSink& sink) const = 0;
+    // The device is lost: drop every RHI object made on it now, before recovery can start. UI
+    // thread, outside a frame.
+    virtual void on_device_lost() {}
 };
 
 // Optional per-paint context. Both caches are caller-owned (paint frame/sink) and deliberately not

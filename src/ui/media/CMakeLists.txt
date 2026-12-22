@@ -26,3 +26,5 @@ target_compile_features(tessera_media PUBLIC cxx_std_23)
 
 target_link_libraries(tessera_media
     PUBLIC tessera_runtime tessera_diagnostics)
+
+add_subdirectory(view)

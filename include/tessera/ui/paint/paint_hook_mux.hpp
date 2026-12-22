@@ -72,6 +72,13 @@ public:
         }
     }
 
+    // Reaches the registered hooks; the direct hook's owner releases its own objects.
+    void on_device_lost() override {
+        for (NodePaintHook* hook : hooks_) {
+            hook->on_device_lost();
+        }
+    }
+
 private:
     std::vector<NodePaintHook*> hooks_;
     const NodePaintHook* direct_ = nullptr;

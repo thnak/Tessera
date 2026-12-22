@@ -133,6 +133,10 @@ bool AppHost::remove_node_paint_hook(const ui::paint::NodePaintHook& hook) noexc
     return impl_->pipeline->remove_node_paint_hook(hook);
 }
 
+void AppHost::notify_device_lost() {
+    impl_->pipeline->notify_device_lost();
+}
+
 void AppHost::set_node_paint_hook(ui::paint::NodePaintHook* hook) {
     impl_->pipeline->set_node_paint_hook(hook);
 }

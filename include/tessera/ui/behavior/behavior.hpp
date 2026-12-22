@@ -23,6 +23,9 @@ namespace behavior {
 class WindowTitleSink;
 class MenuAimArbiter;
 } // namespace behavior
+namespace media {
+class MediaHost;
+} // namespace media
 namespace layout {
 class LayoutReadModel;
 }
@@ -110,6 +113,9 @@ struct Services {
     // The per-window sibling-aim table (`MenuAimArbiter`) the host supplies for `useMenuAim`; null
     // in a scene with no menu-aim coordination, in which case each behavior still runs standalone.
     MenuAimArbiter* menu_aim = nullptr;
+    // What the window lends to `Video` and `AudioPlayer` (`media::MediaHost`). Null in a window
+    // without one: a media element then shows its poster and an error.
+    media::MediaHost* media = nullptr;
 };
 
 // One evaluated option value. The manifest declares each field's type, so a behavior reads the

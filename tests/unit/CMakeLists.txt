@@ -5573,6 +5573,14 @@ tessera_add_test_executable(media_sync_tests TEST media_sync
     SOURCES media_sync_tests.cpp
     LIBS tessera_media tessera_hal_audio tessera_diagnostics)
 
+tessera_add_test_executable(media_binding_tests TEST media_binding
+    SOURCES media_binding_tests.cpp
+    LIBS tessera_media_view tessera_hal_audio tessera_diagnostics tessera_rhi_null)
+
+tessera_add_test_executable(media_surface_tests TEST media_surface
+    SOURCES media_surface_tests.cpp
+    LIBS tessera_media_view tessera_hal_audio tessera_diagnostics tessera_rhi_null)
+
 # Markdown runtime parser (docs/specs/components/Markdown.md): bounded CommonMark subset and
 # diagnostics.
 tessera_add_test_executable(markdown_parser_tests TEST markdown_parser

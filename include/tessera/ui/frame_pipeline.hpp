@@ -301,15 +301,16 @@ public:
     }
 
     // Registers an additional borrowed content hook, painted in registration order before the
-    // direct hook (see set_node_paint_hook). Returns false if already registered (pointer
-    // identity). Like hosting any node, the owner marks the node paint-dirty when its content
-    // changes; removing a hook before destroying it is the caller's responsibility.
+    // direct hook. False if already registered. Remove it before destroying it.
     [[nodiscard]] bool add_node_paint_hook(paint::NodePaintHook& hook) {
         return node_hook_mux_.add(hook);
     }
     // Returns false if not registered.
     [[nodiscard]] bool remove_node_paint_hook(const paint::NodePaintHook& hook) noexcept {
         return node_hook_mux_.remove(hook);
+    }
+    void notify_device_lost() { // NodePaintHook::on_device_lost, every registered hook
+        node_hook_mux_.on_device_lost();
     }
     // The effective hook every paint of this pipeline hands to its PaintContext, or null when none
     // is installed. Exposed so a driver that builds its own context (AppHost::paint_scene) forwards

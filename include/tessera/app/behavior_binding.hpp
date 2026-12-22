@@ -25,6 +25,7 @@
 #include "tessera/ui/behavior/window_event.hpp"
 #include "tessera/ui/behavior/window_title.hpp"
 #include "tessera/ui/input/key_bindings.hpp"
+#include "tessera/ui/media/media_host.hpp"
 #include "tessera/ui/scene/behavior_forward.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 
@@ -58,9 +59,12 @@ private:
 // without one leaves that `Services` field null and the behavior treats it as unavailable.
 template<class Component, class Host> class HostBehaviorBinding {
 public:
-    HostBehaviorBinding(Host& host, Component& component)
+    // `media` is what the scene's `Video` and `AudioPlayer` nodes play through (`WindowMedia`);
+    // it must outlive this binding.
+    HostBehaviorBinding(Host& host, Component& component, ui::media::MediaHost* media = nullptr)
         : host_(&host),
           component_(&component) {
+        services_.media = media;
         if constexpr (requires { host.layout_read_model(); }) {
             services_.layout = &host.layout_read_model();
         }
@@ -159,6 +163,9 @@ private:
     static void on_frame_tick(void* user, double now_s) {
         auto& self = *static_cast<HostBehaviorBinding*>(user);
         self.last_now_s_ = now_s;
+        if (self.services_.media != nullptr) {
+            self.services_.media->begin_tick();
+        }
         ui::tick_behaviors_of(*self.component_, now_s);
     }
 
@@ -177,7 +184,11 @@ private:
     }
 
     static double on_deadline_query(void* user) {
-        return static_cast<HostBehaviorBinding*>(user)->deadlines_.next_deadline_s();
+        const auto& self = *static_cast<HostBehaviorBinding*>(user);
+        // A provider's wake from a decode thread is due at once.
+        return self.services_.media != nullptr && self.services_.media->wake_pending()
+                   ? self.last_now_s_
+                   : self.deadlines_.next_deadline_s();
     }
 
     Host* host_;

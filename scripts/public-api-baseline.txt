@@ -225,6 +225,9 @@ struct include/tessera/app/window_frame_stats.hpp tessera::app::WindowFrameStats
 enum include/tessera/app/window_frame_stats.hpp tessera::app::WindowDeviceState
 constant include/tessera/app/window_frame_stats.hpp tessera::app::kWindowFrameMaxPassTimings
 
+header include/tessera/app/window_media.hpp
+class include/tessera/app/window_media.hpp tessera::app::WindowMedia
+
 header include/tessera/app/window_notice.hpp
 enum include/tessera/app/window_notice.hpp tessera::app::WindowNotice
 alias include/tessera/app/window_notice.hpp tessera::app::WindowNoticeHook
@@ -4410,6 +4413,7 @@ class include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::Behavior
 class include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::MenuAimArbiter
 class include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::WindowTitleSink
 class include/tessera/ui/behavior/behavior.hpp tessera::ui::layout::LayoutReadModel
+class include/tessera/ui/behavior/behavior.hpp tessera::ui::media::MediaHost
 struct include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::ArgValue
 struct include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::ArgsView
 struct include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::CallbackPayload
@@ -6194,6 +6198,14 @@ struct include/tessera/ui/media/media_audio.hpp tessera::ui::media::AudioBlock
 struct include/tessera/ui/media/media_audio.hpp tessera::ui::media::AudioWriteResult
 constant include/tessera/ui/media/media_audio.hpp tessera::ui::media::kAudioBufferSeconds
 
+header include/tessera/ui/media/media_binding.hpp
+class include/tessera/ui/media/media_binding.hpp tessera::ui::Node
+class include/tessera/ui/media/media_binding.hpp tessera::ui::media::MediaBinding
+class include/tessera/ui/media/media_binding.hpp tessera::ui::media::MediaPlayer
+
+header include/tessera/ui/media/media_event_info.hpp
+struct include/tessera/ui/media/media_event_info.hpp tessera::ui::media::MediaEventInfo
+
 header include/tessera/ui/media/media_fake.hpp
 class include/tessera/ui/media/media_fake.hpp tessera::ui::media::FakeMediaProvider
 struct include/tessera/ui/media/media_fake.hpp tessera::ui::media::FakeAbrChange
@@ -6211,6 +6223,14 @@ alias include/tessera/ui/media/media_frame.hpp tessera::ui::media::MediaEpoch
 
 header include/tessera/ui/media/media_governor.hpp
 class include/tessera/ui/media/media_governor.hpp tessera::ui::media::MediaResourceGovernor
+
+header include/tessera/ui/media/media_host.hpp
+class include/tessera/ui/media/media_host.hpp tessera::rendering::rhi::Device
+class include/tessera/ui/media/media_host.hpp tessera::runtime::Clock
+class include/tessera/ui/media/media_host.hpp tessera::ui::media::MediaHost
+class include/tessera/ui/media/media_host.hpp tessera::ui::media::MediaSurface
+struct include/tessera/ui/media/media_host.hpp tessera::ui::media::MediaChromeStrings
+struct include/tessera/ui/media/media_host.hpp tessera::ui::media::MediaHostConfig
 
 header include/tessera/ui/media/media_player.hpp
 class include/tessera/ui/media/media_player.hpp tessera::diagnostics::Logger
@@ -6327,6 +6347,10 @@ alias include/tessera/ui/paint/clipped_paint_sink.hpp tessera::ui::paint::rhi
 function include/tessera/ui/paint/clipped_paint_sink.hpp tessera::ui::paint::detail::clipped_rect
 function include/tessera/ui/paint/clipped_paint_sink.hpp tessera::ui::paint::detail::covers
 function include/tessera/ui/paint/clipped_paint_sink.hpp tessera::ui::paint::detail::region_rect
+
+header include/tessera/ui/paint/external_texture_source.hpp
+class include/tessera/ui/paint/external_texture_source.hpp tessera::rendering::rhi::ExternalTexture
+class include/tessera/ui/paint/external_texture_source.hpp tessera::ui::paint::ExternalTextureSource
 
 header include/tessera/ui/paint/gradient_fill.hpp
 class include/tessera/ui/paint/gradient_fill.hpp tessera::ui::paint::FillStops
@@ -6537,6 +6561,7 @@ struct include/tessera/ui/paint/text_layout_cache.hpp tessera::ui::paint::TextLa
 
 header include/tessera/ui/paint/texture_draw.hpp
 class include/tessera/ui/paint/texture_draw.hpp tessera::rendering::rhi::Texture
+class include/tessera/ui/paint/texture_draw.hpp tessera::ui::paint::ExternalTextureSource
 struct include/tessera/ui/paint/texture_draw.hpp tessera::ui::paint::TextureDraw
 
 header include/tessera/ui/paint/vector_draw.hpp

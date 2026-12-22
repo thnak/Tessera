@@ -349,8 +349,8 @@ public:
     [[nodiscard]] bool add_node_paint_hook(ui::paint::NodePaintHook& hook);
     // Removes a registered paint hook; false when it was not registered.
     [[nodiscard]] bool remove_node_paint_hook(const ui::paint::NodePaintHook& hook) noexcept;
-    // The one direct paint hook, painted after every registered hook. Null clears it; clear it
-    // before the hook dies. (forwards FramePipeline::set_node_paint_hook)
+    void notify_device_lost(); // NodePaintHook::on_device_lost, every registered hook
+    // The one direct paint hook, painted after every registered hook. Null clears it.
     void set_node_paint_hook(ui::paint::NodePaintHook* hook);
 
     // The window's layout-observation set (ADR-041, issue #693). Generated components attach their

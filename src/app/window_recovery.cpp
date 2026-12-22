@@ -267,6 +267,9 @@ bool WindowHost::Impl::service_device_loss(const runtime::RuntimeTick& tick, Rec
         // the run gives up on its first attempt. `release_presentation` is idempotent, so a second
         // window reaching this branch costs nothing.
         release_in_flight(detail::kRecoveryDrainBudgetSeconds);
+        if (host != nullptr) {
+            host->notify_device_lost(); // textures the paint hooks own (video imports)
+        }
         release_presentation();
         if (group != nullptr) {
             group->release_presentation();

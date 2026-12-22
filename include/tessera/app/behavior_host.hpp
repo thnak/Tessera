@@ -26,13 +26,14 @@ namespace tessera::app {
 template<class Component>
 class BehaviorBinding : public HostBehaviorBinding<Component, WindowHost> {
 public:
-    BehaviorBinding(WindowHost& host, Component& component)
-        : HostBehaviorBinding<Component, WindowHost>(host, component) {}
+    BehaviorBinding(WindowHost& host, Component& component, ui::media::MediaHost* media = nullptr)
+        : HostBehaviorBinding<Component, WindowHost>(host, component, media) {}
 };
 
 template<class Component>
-[[nodiscard]] BehaviorBinding<Component> bind_behaviors(WindowHost& host, Component& component) {
-    return BehaviorBinding<Component>(host, component);
+[[nodiscard]] BehaviorBinding<Component> bind_behaviors(WindowHost& host, Component& component,
+                                                        ui::media::MediaHost* media = nullptr) {
+    return BehaviorBinding<Component>(host, component, media);
 }
 
 } // namespace tessera::app
