@@ -319,6 +319,16 @@ target_link_libraries(tessera_appfw_net_image
     PUBLIC tessera_appfw_net tessera_appfw_storage tessera_image
     PRIVATE tessera_hal_filesystem)
 
+# Progressive media over the HTTP service (issue #1303): ranged block requests behind the media
+# engine's byte-source seam. Its own library, so an app without network video links none of it.
+add_library(tessera_appfw_media STATIC
+    http_media_blocks.cpp
+    http_media_source.cpp)
+target_include_directories(tessera_appfw_media PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(tessera_appfw_media PUBLIC cxx_std_23)
+target_link_libraries(tessera_appfw_media
+    PUBLIC tessera_media tessera_appfw_net tessera_runtime)
+
 # ADR-050 layer 1 module: `tessera_appfw_live` (issue #1535, ADR-112). The live connection service:
 # a transport seam (no socket anywhere in it), two wire dialects, reconnect/polling, topic observables
 # and invalidation into `QueryClient`. A separate library so an app without live data links none of
@@ -938,6 +948,14 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(appfw_net_image_host_tests PRIVATE tessera_appfw_net_image tessera_paint
                                                              tessera_scene tessera_runtime)
     add_test(NAME appfw_net_image_host COMMAND appfw_net_image_host_tests)
+
+    # Progressive media (#1303): an in-memory server with `Range` support and a hand-drained queue.
+    add_executable(appfw_http_media_source_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_http_media_source_tests.cpp)
+    target_include_directories(appfw_http_media_source_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit ${PROJECT_SOURCE_DIR}/src/appfw)
+    target_link_libraries(appfw_http_media_source_tests PRIVATE tessera_appfw_media)
+    add_test(NAME appfw_http_media_source COMMAND appfw_http_media_source_tests)
 
     # The real-back-end lane (issues #835 and #836, networking-v1 section 5): one contract file, run
     # against whichever OS back end this build has (WinHTTP on Windows, libcurl on Linux) and an

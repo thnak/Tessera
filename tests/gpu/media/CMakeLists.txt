@@ -20,6 +20,13 @@ tessera_add_test_executable(media_foundation_decode_tests TEST media_foundation_
 set_tests_properties(media_foundation_decode PROPERTIES
     SKIP_REGULAR_EXPRESSION "media_foundation: skipped")
 
+tessera_add_test_executable(media_network_tests TEST media_network
+    SOURCES media_network_tests.cpp
+    LIBS tessera_media_test_support tessera_appfw_media)
+target_include_directories(media_network_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+set_tests_properties(media_network PROPERTIES
+    SKIP_REGULAR_EXPRESSION "media_network: skipped")
+
 # Audible, at 2% volume, and in real time: alone, so a busy machine does not starve it.
 tessera_add_test_executable(media_playback_tests TEST media_playback
     SOURCES media_playback_tests.cpp
