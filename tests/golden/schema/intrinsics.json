@@ -5533,47 +5533,58 @@
       "events": [
         {
           "name": "onReady",
-          "note": "once per opened source: duration, size, live and renditions"
+          "note": "once per opened source: duration, size, live and renditions",
+          "payload": "MediaEvent"
         },
         {
           "name": "onPlayingChange",
-          "note": "playing state, including platform interruptions"
+          "note": "playing state, including platform interruptions",
+          "payload": "MediaEvent"
         },
         {
           "name": "onTimeUpdate",
-          "note": "at most 4/s while playing: position, duration, buffered, seekable, latency"
+          "note": "at most 4/s while playing: position, duration, buffered, seekable, latency",
+          "payload": "MediaEvent"
         },
         {
           "name": "onBuffering",
-          "note": "playback waits for data"
+          "note": "playback waits for data",
+          "payload": "MediaEvent"
         },
         {
           "name": "onStalled",
-          "note": "network made no progress past a threshold; distinct from onBuffering"
+          "note": "network made no progress past a threshold; distinct from onBuffering",
+          "payload": "MediaEvent"
         },
         {
           "name": "onProgress",
-          "note": "download progress, at most 4/s"
+          "note": "download progress, at most 4/s",
+          "payload": "MediaEvent"
         },
         {
           "name": "onSeeking",
-          "note": "start of one seek"
+          "note": "start of one seek",
+          "payload": "MediaEvent"
         },
         {
           "name": "onSeeked",
-          "note": "end of one seek"
+          "note": "end of one seek",
+          "payload": "MediaEvent"
         },
         {
           "name": "onRateChange",
-          "note": "the playback rate changed"
+          "note": "the playback rate changed",
+          "payload": "MediaEvent"
         },
         {
           "name": "onQualityChange",
-          "note": "requested quality or ABR variant changed"
+          "note": "requested quality or ABR variant changed",
+          "payload": "MediaEvent"
         },
         {
           "name": "onAudioTrackChange",
-          "note": "the active audio rendition changed"
+          "note": "the active audio rendition changed",
+          "payload": "MediaEvent"
         },
         {
           "name": "onEnded",
@@ -5581,11 +5592,13 @@
         },
         {
           "name": "onVolumeChange",
-          "note": "volume or mute changed"
+          "note": "volume or mute changed",
+          "payload": "MediaEvent"
         },
         {
           "name": "onError",
-          "note": "every declared source failed"
+          "note": "every declared source failed",
+          "payload": "MediaEvent"
         },
         {
           "name": "onAnimationStart",
@@ -5706,7 +5719,7 @@
           "default": "1",
           "lowersTo": "props.rate",
           "name": "rate",
-          "note": "0.5..2; audio pitch is kept",
+          "note": "only 1 in the first release; another value keeps 1x and logs a diagnostic (decision 14)",
           "type": "number",
           "value": "expr"
         },
@@ -5775,47 +5788,58 @@
       "events": [
         {
           "name": "onReady",
-          "note": "once per opened source: duration, size, live and renditions"
+          "note": "once per opened source: duration, size, live and renditions",
+          "payload": "MediaEvent"
         },
         {
           "name": "onPlayingChange",
-          "note": "playing state, including platform interruptions"
+          "note": "playing state, including platform interruptions",
+          "payload": "MediaEvent"
         },
         {
           "name": "onTimeUpdate",
-          "note": "at most 4/s while playing: position, duration, buffered, seekable, latency"
+          "note": "at most 4/s while playing: position, duration, buffered, seekable, latency",
+          "payload": "MediaEvent"
         },
         {
           "name": "onBuffering",
-          "note": "playback waits for data"
+          "note": "playback waits for data",
+          "payload": "MediaEvent"
         },
         {
           "name": "onStalled",
-          "note": "network made no progress past a threshold; distinct from onBuffering"
+          "note": "network made no progress past a threshold; distinct from onBuffering",
+          "payload": "MediaEvent"
         },
         {
           "name": "onProgress",
-          "note": "download progress, at most 4/s"
+          "note": "download progress, at most 4/s",
+          "payload": "MediaEvent"
         },
         {
           "name": "onSeeking",
-          "note": "start of one seek"
+          "note": "start of one seek",
+          "payload": "MediaEvent"
         },
         {
           "name": "onSeeked",
-          "note": "end of one seek"
+          "note": "end of one seek",
+          "payload": "MediaEvent"
         },
         {
           "name": "onRateChange",
-          "note": "the playback rate changed"
+          "note": "the playback rate changed",
+          "payload": "MediaEvent"
         },
         {
           "name": "onQualityChange",
-          "note": "requested quality or ABR variant changed"
+          "note": "requested quality or ABR variant changed",
+          "payload": "MediaEvent"
         },
         {
           "name": "onAudioTrackChange",
-          "note": "the active audio rendition changed"
+          "note": "the active audio rendition changed",
+          "payload": "MediaEvent"
         },
         {
           "name": "onEnded",
@@ -5823,11 +5847,13 @@
         },
         {
           "name": "onVolumeChange",
-          "note": "volume or mute changed"
+          "note": "volume or mute changed",
+          "payload": "MediaEvent"
         },
         {
           "name": "onError",
-          "note": "every declared source failed"
+          "note": "every declared source failed",
+          "payload": "MediaEvent"
         },
         {
           "name": "onAnimationStart",
@@ -5947,7 +5973,7 @@
           "default": "1",
           "lowersTo": "props.rate",
           "name": "rate",
-          "note": "0.5..2; audio pitch is kept",
+          "note": "only 1 in the first release; another value keeps 1x and logs a diagnostic (decision 14)",
           "type": "number",
           "value": "expr"
         },
@@ -7605,6 +7631,92 @@
       ],
       "name": "ErrorInfo",
       "note": "The safe subset of the runtime Error record."
+    },
+    {
+      "fields": [
+        {
+          "name": "position",
+          "type": "double"
+        },
+        {
+          "name": "duration",
+          "type": "double"
+        },
+        {
+          "name": "buffered",
+          "type": "double"
+        },
+        {
+          "name": "seekableStart",
+          "type": "double"
+        },
+        {
+          "name": "seekableEnd",
+          "type": "double"
+        },
+        {
+          "name": "liveLatency",
+          "type": "double"
+        },
+        {
+          "name": "rate",
+          "type": "double"
+        },
+        {
+          "name": "volume",
+          "type": "double"
+        },
+        {
+          "name": "width",
+          "type": "int"
+        },
+        {
+          "name": "height",
+          "type": "int"
+        },
+        {
+          "name": "isLive",
+          "type": "bool"
+        },
+        {
+          "name": "playing",
+          "type": "bool"
+        },
+        {
+          "name": "buffering",
+          "type": "bool"
+        },
+        {
+          "name": "stalled",
+          "type": "bool"
+        },
+        {
+          "name": "muted",
+          "type": "bool"
+        },
+        {
+          "name": "quality",
+          "type": "string"
+        },
+        {
+          "name": "variant",
+          "type": "string"
+        },
+        {
+          "name": "audioTrack",
+          "type": "string"
+        },
+        {
+          "name": "code",
+          "type": "string"
+        },
+        {
+          "name": "message",
+          "type": "string"
+        }
+      ],
+      "name": "MediaEvent",
+      "note": "Every Video/AudioPlayer event; times in seconds, duration is infinite for a live source (media-components-v1.md section 4)."
     }
   ]
 }

@@ -3,8 +3,9 @@
 Status: proposed for V1 (component library stage 5, [`component-library.md`](../design/component-library.md)
 section 8; [ADR-138](../../decisions/ADR-138-media-engine.md), Accepted 2026-12-15, moves these
 components into V1 and supersedes decision 2: HLS and DASH with ABR are in V1). The component state
-machine and the HTML lowering are in-tree (`include/tessera/ui/media/`,
-`src/compiler/lowering/src/node_media.cpp`); platform providers and the streaming engine follow
+machine, the HTML lowering, code generation and the library chrome are in-tree
+(`include/tessera/ui/media/`, `src/compiler/lowering/src/node_media.cpp`,
+`src/compiler/codegen/src/nodes/emit_media.cpp`, `src/ui/media/view/`); platform providers and the streaming engine follow
 ADR-138 section 11. Builds on the ownership table and `MediaService` contract of
 [`media-and-export.md`](../design/media-and-export.md) section 6.1, on
 [`custom-elements-v1.md`](custom-elements-v1.md) (the video surface),
@@ -62,6 +63,11 @@ custom element rules; after device loss the surface shows the poster until the n
 | `controls` | bool | `true` | Library chrome built from parts (below); `false` for custom controls |
 | `label` | string (i18n key) | required | Accessible name |
 
+`sources` is an array literal of `{ src, type }` string literals; one source that changes at run time
+is `src={url}`. A literal `playing` or `position` cannot follow the element, so it is the initial
+value: the chrome can still pause a `playing={true}`. A `Video` or `AudioPlayer` directly inside a
+`.map` template is a build error; render a component that holds it per item.
+
 `autoplay` is not a prop: starting playback is `playing`. A source with an audio track never
 starts by itself; set `muted` first (the same rule as browsers) so a screen never makes sound
 without user intent ([`media-and-export.md`](../design/media-and-export.md) audio focus rule).
@@ -87,7 +93,7 @@ diagnostic naming the player and the reason. `play()` always opens whatever is s
 | Attribute | Lowers to |
 |---|---|
 | `src`, `<source>` | `sources` |
-| `controls`, `loop`, `muted`, `poster`, `preload` | the prop of the same name |
+| `controls`, `loop`, `muted`, `poster`, `preload` | the prop of the same name; without `controls` no chrome is drawn, as in HTML |
 | `defaultMuted` | uncontrolled `muted` |
 | `currentTime` | `position` |
 | `width`, `height` | layout size |
@@ -113,12 +119,19 @@ diagnostic naming the player and the reason. `play()` always opens whatever is s
 | `onVolumeChange` | `{volume, muted}` | |
 | `onError` | `MediaError` | Section 7 |
 
+Every event but `onEnded` passes one record, `MediaEvent`. The table names the fields each event
+fills; the others keep their defaults. Two names differ from the table: `seekable` is the pair
+`seekableStart`/`seekableEnd`, and `MediaError` is `code` and `message`. `liveLatency` is 0 for a source
+that is not live. The lists `qualities` and `audioTracks` of `onReady` are not in the record yet; they
+come with the streaming round.
+
 Events are asynchronous completions drained by the runtime loop; none runs on a decoder thread.
 
 ## 5. Ref
 
 `play()`, `pause()`, `seek(seconds)` return the `Task<Status>` of `MediaService`. They are the
-only imperative surface; every other state is a prop.
+only imperative surface; every other state is a prop. The C++ side exists on `MediaBinding`; a TSX
+`ref` does not reach it yet.
 
 ## 6. Lifecycle, threading, power
 
@@ -143,7 +156,9 @@ an explicit error state with a retry button, not a blank surface.
 Parts ([ADR-047](../../decisions/ADR-047-component-library-layers-and-design-language.md)):
 `surface`, `poster`, `controls`, `play-button`, `seek-bar`, `seek-thumb`, `time`, `volume`,
 `fullscreen-button`, `error`, `rate-menu`, `quality-menu`, `audio-track-menu`, `live-button`,
-`live-latency`. Part names are public API. The quality and audio-track menus are shown only when the
+`live-latency`. Part names are public API. The look is `packages/tessera-ui/media.css`, which reads the
+[MediaTheme](components/MediaTheme.md) variables; `rate-menu`, `quality-menu` and `audio-track-menu`
+are not built yet. The quality and audio-track menus are shown only when the
 source offers more than one choice; the live parts only for a live source.
 
 - The component has role `group` with the `label`; the controls follow the toggle/slider

@@ -27,6 +27,8 @@ void emit_event_adapters(CppWriter& writer, std::string_view component_name,
             thunk_params = "(void* context)";
         } else if (adapter.markdown_link) {
             thunk_params = "(void* context, const std::string& url)";
+        } else if (adapter.media) {
+            thunk_params = "(void* context, const tessera::ui::media::MediaEventInfo& event)";
         }
         writer.open("void " + adapter.function + thunk_params);
         writer.line("auto* component = static_cast<" + std::string(component_name) +
@@ -39,6 +41,9 @@ void emit_event_adapters(CppWriter& writer, std::string_view component_name,
         }
         if (adapter.markdown_link && !adapter.markdown_link_typed) {
             writer.line("(void)url; // the handler takes no destination");
+        }
+        if (adapter.media && !adapter.media_typed) {
+            writer.line("(void)event; // the handler takes no payload");
         }
         writer.line(adapter.call);
         writer.close("");

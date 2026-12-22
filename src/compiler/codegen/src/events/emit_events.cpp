@@ -5,6 +5,7 @@
 #include "emit_event_flow.hpp"
 #include "emit_events.hpp"
 #include "emit_handler_captures.hpp"
+#include "plan/media_sites.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -146,17 +147,21 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
         const bool image_load = image_node && jsx_name == "onLoad";
         const bool image_load_error = image_node && jsx_name == "onError";
         const bool markdown_link = node.kind == ir::NodeKind::Markdown && jsx_name == "onLink";
-        if ((size_change || image_load || image_load_error || markdown_link) && in_item_template) {
+        // Every event of a media node that is not a scene event comes from its MediaBinding.
+        const bool media =
+            is_media_node(node) && find_event_type(jsx_name) == nullptr && !size_change;
+        if ((size_change || image_load || image_load_error || markdown_link || media) &&
+            in_item_template) {
             return fail(error, "`" + jsx_name +
                                    "` inside a virtual item template is not "
                                    "supported yet (a realized row would need its own observation)");
         }
         const EventTypeMapping* mapping =
-            (size_change || image_load || image_load_error || markdown_link)
+            (size_change || image_load || image_load_error || markdown_link || media)
                 ? nullptr
                 : find_event_type(jsx_name);
         if (mapping == nullptr && !size_change && !image_load && !image_load_error &&
-            !markdown_link) {
+            !markdown_link && !media) {
             return fail(error, "event `" + jsx_name + "` has no scene EventType in this slice");
         }
         const std::vector<ir::Param>* params = nullptr;
@@ -244,6 +249,19 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
             adapter.method = method;
             adapter.call = "component->" + method + "(" +
                            (adapter.markdown_link_typed ? "url" : "tessera::ui::Event{}") + ");";
+            adapters.push_back(std::move(adapter));
+            continue;
+        }
+        if (media) {
+            if (typed && params->front().type != "MediaEvent") {
+                return fail(error, "`" + jsx_name + "` handler parameter must be a MediaEvent");
+            }
+            adapter.media = true;
+            adapter.media_typed = typed;
+            adapter.function = "media_" + jsx_name.substr(2) + "_" + std::to_string(ordinal);
+            adapter.method = method;
+            adapter.call =
+                "component->" + method + "(" + (typed ? "event" : "tessera::ui::Event{}") + ");";
             adapters.push_back(std::move(adapter));
             continue;
         }

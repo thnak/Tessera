@@ -10,6 +10,7 @@
 #include "emit_virtual_geometry.hpp"
 #include "expr/emit_expr.hpp"
 #include "expr/value_ops.hpp"
+#include "media_sites.hpp"
 
 #include <algorithm>
 #include <array>
@@ -47,6 +48,12 @@ bool PlanWalk::validate_template_node(const ir::Node& node, unsigned node_ordina
         return fail(error, "`Markdown` inside a list template (" + node.id +
                                ") is deferred until a per-item Markdown binding lands; render the "
                                "document through a Markdown node outside the list");
+    }
+    if (is_media_node(node)) {
+        return fail(error, "`" + std::string(ir::node_kind_name(node.kind)) +
+                               "` inside a list template (" + node.id +
+                               ") is deferred: a per-item player needs per-item storage; put it in "
+                               "a component and render that component per item");
     }
     if (node.condition && current_list < plan.lists.size() && plan.lists[current_list].is_virtual) {
         // A virtual collection recycles item records by absolute index, so per-item presence inside

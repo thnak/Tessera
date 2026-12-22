@@ -22,7 +22,7 @@ implemented feature. In the Status columns, B1, B2, and B3 are the phases of [Bi
 | `src/ui/input/` | normalized input event, bounded queue, move coalescing | B2 core |
 | `src/foundation/value/` | foundation value layer (`tessera_value`): property ids, interned names, the eight-byte typed value and its tables, aggregate value types, colour value, the small functions a reader of a computed style calls; std-only, see [foundation-value.md](foundation-value.md) | ADR-148 |
 | `src/ui/style/` | CSS tokenizer, parser, selectors, cascade, media queries, `@supports`, keyframes, property registry; fifteen area folders/libraries (`color` ... `theme`), see [style-areas.md](style-areas.md) | B2 core |
-| `src/ui/media/` | `MediaProvider` seam, deterministic `FakeMediaProvider`, `MediaResourceGovernor`, `MediaPlayer` (Video/AudioPlayer state machine, preload, streaming controls, events) | #1793 component logic; platform providers and streaming engine follow ADR-138 |
+| `src/ui/media/` | `MediaProvider` seam, deterministic `FakeMediaProvider`, `MediaResourceGovernor`, `MediaPlayer` (Video/AudioPlayer state machine, preload, streaming controls, events), `MediaService` and provider registry; `view/` is the scene half (`MediaBinding`, `MediaHost`, chrome) | #1793 component logic; platform providers and streaming engine follow ADR-138 |
 | `src/app/` | app host (`tessera_app`) + window driver (`tessera_app_window`: window, Vulkan swapchain, renderer, text, capture) | implemented; input polish next |
 | `src/rendering/rhi/` | thin RHI (render hardware interface) interfaces | B1; swapchain seam B3 |
 | `src/rendering/gpu/` | batched 2D renderer | B1 |

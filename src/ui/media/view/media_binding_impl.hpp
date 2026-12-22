@@ -39,7 +39,6 @@ struct MediaBinding::Impl final : MediaChromeActions {
         std::string fit = "contain";
         std::string poster;
         bool controls = true;
-        std::unique_ptr<std::string> label;
     };
 
     explicit Impl(MediaElementKind element);
@@ -63,7 +62,9 @@ struct MediaBinding::Impl final : MediaChromeActions {
     void check_surface();
     // The nodes are on screen: in the scene, not parked and not hidden.
     [[nodiscard]] bool shown() const;
-    void apply_label();
+    // Under the root of the window. A conditional branch is built before it is ever shown; its
+    // source opens, and its decoder starts, only when it joins the tree.
+    [[nodiscard]] bool in_scene() const;
 
     // --- MediaChromeActions --------------------------------------------------------------------
     void toggle_playing() override;

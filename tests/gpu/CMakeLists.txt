@@ -2177,6 +2177,35 @@ if (TARGET tessera_app_window)
         endif()
     endif()
 
+    # Lavapipe golden of the `Video`/`AudioPlayer` chrome (#1301): the generated MediaProbe fixture
+    # with media.css and the generated icons. Lavapipe lane only, like the sheet above.
+    if (TARGET codegen_media_tsx_headers)
+        add_executable(media_chrome_golden_tests media_chrome_golden_tests.cpp)
+        target_compile_definitions(media_chrome_golden_tests PRIVATE
+            TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf"
+            TESSERA_MEDIA_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/media.css"
+            TESSERA_MEDIA_CHROME_GOLDEN_PATH="${PROJECT_SOURCE_DIR}/tests/golden/gpu/media_chrome.png")
+        target_include_directories(media_chrome_golden_tests PRIVATE
+            ${PROJECT_BINARY_DIR}/src/compiler/codegen/codegen_media_tsx
+            ${PROJECT_SOURCE_DIR}/tests/unit
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
+        add_dependencies(media_chrome_golden_tests codegen_media_tsx_headers)
+        target_link_libraries(media_chrome_golden_tests PRIVATE
+            tessera_app_window tessera_golden tessera_stb tessera_rhi_vulkan
+            tessera_media_view tessera_hal_audio tessera_rhi_null)
+        if (UNIX)
+            find_file(TESSERA_MEDIA_CHROME_LAVAPIPE_ICD
+                NAMES lvp_icd.x86_64.json lvp_icd.json
+                PATHS /usr/share/vulkan/icd.d /etc/vulkan/icd.d)
+            if (TESSERA_MEDIA_CHROME_LAVAPIPE_ICD)
+                add_test(NAME media_chrome_golden COMMAND media_chrome_golden_tests)
+                set_tests_properties(media_chrome_golden PROPERTIES
+                    ENVIRONMENT "VK_ICD_FILENAMES=${TESSERA_MEDIA_CHROME_LAVAPIPE_ICD}"
+                    SKIP_REGULAR_EXPRESSION "skipped")
+            endif()
+        endif()
+    endif()
+
     # Lavapipe contact sheets for CSS animation of SVG presentation properties (#1322): a line-draw
     # (`stroke-dashoffset`) and an equal-command `d` morph, each at five fixed instants through the
     # real capture path. Registered on the lavapipe lane only; the test skips on a hardware device

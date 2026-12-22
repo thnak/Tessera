@@ -17,6 +17,7 @@
 
 #include "core/codegen_internal.hpp"
 #include "plan/emit_dynamic.hpp"
+#include "plan/media_sites.hpp"
 
 #include <set>
 #include <string>
@@ -30,6 +31,12 @@ namespace tessera::compiler::codegen::internal {
 
 // True when the component declares at least one behavior.
 [[nodiscard]] bool uses_behaviors(const ir::Component& component);
+
+// True when the component itself drives something through the behavior seam: a behavior or the
+// player of a `Video`/`AudioPlayer`.
+[[nodiscard]] inline bool has_own_instances(const ir::Component& component) {
+    return uses_behaviors(component) || !collect_media_sites(component.root).empty();
+}
 
 // True when a component instance in the subtree of `node` references a component that declares a
 // behavior, directly or through its own instances. `depth` only bounds the walk (a reference cycle

@@ -50,7 +50,10 @@ std::set<std::string> var_names(const std::string& css) {
     for (std::size_t at = css.find("var(--"); at != std::string::npos;
          at = css.find("var(--", at + 1)) {
         const std::size_t start = at + 4;
-        const std::string name = css.substr(start, css.find(')', start) - start);
+        const std::string name = css.substr(start, css.find_first_of("),", start) - start);
+        if (css[start + name.size()] == ',') {
+            continue; // a variable with a fallback is optional
+        }
         // `--tessera-*` signals are published by the engine (like `--tessera-dir-sign`), not theme
         // tokens, so they are not required in every theme.
         if (name.rfind("--tessera-", 0) != 0) {
@@ -162,6 +165,10 @@ int main() {
         {"markdown.css",
          {".tmd ", ".tmd-flow", ".tmd .thd-4", ".tmd-list", ".tmd-list-item", ".tmd-marker",
           ".tmd-strong", ".tmd-em", ".tmd-link", ".tmd-image"}},
+        {"media.css",
+         {".tmed ", ".tmed-video", ".tmed-surface", ".tmed-poster", ".tmed-error", ".tmed-controls",
+          ".tmed-over", ".tmed-playing", ".tmed-btn", ".tmed-icon", ".tmed-seek", ".tmed-track",
+          ".tmed-buffered", ".tmed-fill", ".tmed-thumb", ".tmed-time", ".tmed-volume-bar"}},
     };
     for (const Sheet& entry : sheets) {
         const std::string name = entry.file;

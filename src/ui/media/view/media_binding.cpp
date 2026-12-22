@@ -19,18 +19,16 @@ MediaBinding::MediaBinding(MediaElementKind kind)
 
 MediaBinding::~MediaBinding() {
     impl_->detach();
-    if (impl_->chrome.host() != nullptr && impl_->props.label != nullptr) {
-        (void)impl_->chrome.host()->remove_aria(AriaKey::Label);
-    }
 }
 
 void MediaBinding::build(Node& host) {
     Impl& impl = *impl_;
-    host.set_role(AriaRole::Group);
+    if (host.role_kind() == AriaRole::Generic) {
+        host.set_role(AriaRole::Group); // an own `role` of the element stays
+    }
     impl.chrome.build(host);
     impl.surface.set_node(impl.chrome.surface());
     impl.chrome.set_poster(impl.props.poster, impl.props.fit);
-    impl.apply_label();
     impl.create_player();
     impl.sync_chrome();
 }
@@ -99,7 +97,7 @@ void MediaBinding::Impl::detach() {
 }
 
 void MediaBinding::Impl::create_player() {
-    if (player != nullptr || media == nullptr || chrome.host() == nullptr) {
+    if (player != nullptr || media == nullptr || chrome.host() == nullptr || !in_scene()) {
         return;
     }
     MediaService& service = media->service();
@@ -172,7 +170,16 @@ bool MediaBinding::Impl::shown() const {
             return false;
         }
     }
-    return true;
+    return in_scene();
+}
+
+bool MediaBinding::Impl::in_scene() const {
+    const auto& root = media->config().root;
+    const Node* top = chrome.host();
+    while (top != nullptr && top->parent() != nullptr) {
+        top = top->parent();
+    }
+    return !root || top == root();
 }
 
 void MediaBinding::Impl::tick(double now_s) {
@@ -182,6 +189,13 @@ void MediaBinding::Impl::tick(double now_s) {
         event.kind = MediaEventKind::Error;
         event.error = {MediaErrorCode::UnsupportedFormat, "the window has no media host"};
         events.push_back(std::move(event));
+    }
+    if (player == nullptr) {
+        create_player(); // the element may have come into the scene
+    } else if (!in_scene()) {
+        drop_player(); // unmounted: coming back starts over
+        events.clear();
+        chrome_dirty = true;
     }
     if (player != nullptr) {
         if (const bool hidden = !shown(); hidden != player->hidden()) {

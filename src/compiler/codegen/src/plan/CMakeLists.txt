@@ -18,7 +18,8 @@ add_library(tessera_codegen_plan STATIC
     emit_metadata.cpp
     emit_multi_root.cpp
     emit_static_names.cpp
-    emit_virtual_geometry.cpp)
+    emit_virtual_geometry.cpp
+    media_sites.cpp)
 
 target_include_directories(tessera_codegen_plan
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)

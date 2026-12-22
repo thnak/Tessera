@@ -26,6 +26,7 @@
 #include "media/emit_image_load.hpp"
 #include "nodes/emit_composition.hpp"
 #include "nodes/emit_markdown.hpp"
+#include "nodes/emit_media.hpp"
 #include "nodes/emit_suspense.hpp"
 #include "plan/emit_dynamic_plan_query.hpp"
 #include "plan/emit_metadata.hpp"
@@ -167,6 +168,8 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     writer.line("#include \"tessera/ui/scene/paint_data.hpp\"");
     const std::vector<MarkdownSite> markdown_sites = collect_markdown_sites(component.root);
     emit_markdown_header_include(writer, markdown_sites);
+    const std::vector<MediaSite> media_sites = collect_media_sites(component.root);
+    emit_media_header_include(writer, media_sites);
     if (!slot_ctx.empty() || !forwarded_ctx.empty()) {
         writer.line("#include <functional>");
         writer.line("#include <vector>");
@@ -338,6 +341,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         writer.line("bool " + base + "_set_ = false;");
     }
     emit_markdown_declarations(writer, markdown_sites);
+    emit_media_declarations(writer, media_sites);
     emit_controlled_fields(writer, controlled_inputs);
     for (const ir::Effect& effect : component.effects) {
         writer.line("// useEffect `" + effect.id +

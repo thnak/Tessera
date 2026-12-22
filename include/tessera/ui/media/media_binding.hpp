@@ -64,7 +64,6 @@ public:
     void set_fit(std::string_view fit);
     void set_poster(std::string_view src);
     void set_controls(bool controls);
-    void set_label(std::string_view label);
 
     // --- behavior seam -------------------------------------------------------------------------
     void attach(const behavior::Services& services);

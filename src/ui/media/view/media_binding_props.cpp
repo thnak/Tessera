@@ -193,19 +193,4 @@ void MediaBinding::set_controls(bool controls) {
     }
 }
 
-void MediaBinding::set_label(std::string_view label) {
-    if (impl_->props.label == nullptr || *impl_->props.label != label) {
-        // The node borrows the text: the old one goes after the new one is in place.
-        const std::unique_ptr<std::string> old =
-            std::exchange(impl_->props.label, std::make_unique<std::string>(label));
-        impl_->apply_label();
-    }
-}
-
-void MediaBinding::Impl::apply_label() {
-    if (chrome.host() != nullptr && props.label != nullptr) {
-        (void)chrome.host()->set_aria(AriaKey::Label, *props.label);
-    }
-}
-
 } // namespace tessera::ui::media

@@ -1,0 +1,182 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The chrome of the `Video` and `AudioPlayer` intrinsics (docs/specs/media-components-v1.md). Over
+   a picture the controls read the MediaTheme variables, and are light on dark without one, because
+   they must not follow the page. `tmed-over` hides them while the picture plays and nobody points
+   at or focuses the element. The engine sets widths, `left` and the picture's `aspect-ratio`. */
+
+.tmed {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface);
+}
+
+.tmed-video {
+  overflow: hidden;
+  color: var(--media-on-scrim, rgba(255, 255, 255, 1));
+}
+
+.tmed-surface {
+  width: 100%;
+  flex-grow: 1;
+  aspect-ratio: 16 / 9;
+}
+
+.tmed-poster {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  right: 0px;
+  bottom: 0px;
+}
+
+.tmed-error {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  right: 0px;
+  bottom: 0px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  background-color: var(--media-scrim, rgba(0, 0, 0, 0.6));
+}
+
+.tmed-audio .tmed-error {
+  position: static;
+  flex-direction: row;
+  justify-content: flex-start;
+  background-color: transparent;
+}
+
+.tmed-controls {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+}
+
+.tmed-over {
+  position: absolute;
+  left: 0px;
+  right: 0px;
+  bottom: 0px;
+  background-color: var(--media-scrim, rgba(0, 0, 0, 0.6));
+}
+
+.tmed-over.tmed-playing {
+  opacity: 0;
+}
+
+.tmed:hover .tmed-over.tmed-playing,
+.tmed:focus-within .tmed-over.tmed-playing {
+  opacity: 1;
+}
+
+.tmed-btn {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: var(--control-height);
+  height: var(--control-height);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.tmed-retry {
+  padding: 0px var(--space-3);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: currentColor;
+}
+
+.tmed-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.tmed-slider {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: var(--control-height);
+  cursor: pointer;
+}
+
+.tmed-seek {
+  flex-grow: 1;
+}
+
+.tmed-volume {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.tmed-volume-bar {
+  width: 64px;
+}
+
+.tmed-track {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--border);
+}
+
+.tmed-video .tmed-track,
+.tmed-video .tmed-buffered {
+  background-color: rgba(255, 255, 255, 0.3);
+}
+
+.tmed-buffered {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  bottom: 0px;
+  background-color: var(--border-strong);
+}
+
+.tmed-fill {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  bottom: 0px;
+  background-color: currentColor;
+}
+
+.tmed-thumb {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  margin-left: -6px;
+  border-radius: 999px;
+  background-color: currentColor;
+}
+
+.tmed-time {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.tmed:focus-visible,
+.tmed-btn:focus-visible,
+.tmed-slider:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}

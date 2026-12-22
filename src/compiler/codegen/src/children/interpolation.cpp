@@ -10,6 +10,7 @@
 #include "forms/emit_forms.hpp"
 #include "interpolation.hpp"
 #include "nodes/emit_markdown.hpp"
+#include "nodes/emit_media.hpp"
 #include "nodes/emit_overlay.hpp"
 #include "nodes/emit_stage.hpp"
 #include "plan/emit_metadata.hpp"
@@ -186,6 +187,7 @@ bool emit_apply_state(CppWriter& writer, const ir::Component& component,
     }
     // ADR-126: each Stage is rebuilt from the current state when its element tree changed.
     emit_stage_update(writer, plan);
+    emit_media_update(writer, collect_media_sites(component.root));
     // Issue #1432: forward the current prop expressions to every mounted CustomElement after the
     // state/metadata pass refreshed; pre-mount this is a no-op (`element_host_` is null).
     if (has_custom_elements) {

@@ -213,11 +213,8 @@ std::optional<bool> lower_alias_attribute(NodeState& state, const ElementInfo& e
     if (reject_popover_family_attribute(state, attribute)) {
         return false;
     }
-    if (!element.alias_tag.empty()) {
-        if (std::optional<bool> media = lower_media_attribute(state, element, attribute, node);
-            media) {
-            return media;
-        }
+    if (std::optional<bool> media = lower_media_attribute(state, element, attribute, node); media) {
+        return media;
     }
     if (element.alias_tag.empty()) {
         return std::nullopt;

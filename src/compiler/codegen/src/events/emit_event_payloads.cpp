@@ -38,6 +38,8 @@ constexpr PayloadRecord kPayloads[] = {
     {"AnimationEvent", "AnimationEventInfo", "animation_event_info"},
     {"TransitionEvent", "TransitionEventInfo", "transition_event_info"},
     {"ErrorInfo", "ErrorInfo", "error_info"},
+    // Delivered by MediaBinding, not a scene Event (#1301).
+    {"MediaEvent", "media::MediaEventInfo", ""},
 };
 
 // The JSX event names the scene can dispatch today. onClick maps to the synthesized Click event

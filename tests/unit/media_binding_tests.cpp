@@ -16,9 +16,7 @@ void plays_from_the_chrome() {
     Scene s;
     s.mount();
     expect(s.take_log() == Log{"ready 640"}, "metadata is read on mount");
-    expect(s.element->role_kind() == ui::AriaRole::Group &&
-               Scene::aria(*s.element, "aria-label") == "Trailer",
-           "the element is a group with the label");
+    expect(s.element->role_kind() == ui::AriaRole::Group, "the element is a group");
     expect(!std::isfinite(s.deadline()), "a player that was never started asks for nothing");
     expect(Scene::aria(s.part("play-button"), "aria-pressed") == "false", "not pressed");
     expect(Scene::aria(s.part("seek-bar"), "aria-valuetext") == "0:00 of 3:20", "the value text");

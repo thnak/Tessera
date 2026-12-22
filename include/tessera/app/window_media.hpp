@@ -47,6 +47,7 @@ private:
         ui::media::MediaHostConfig config;
         config.device = [&window] { return window.device(); };
         config.wake = [&window] { window.wake(); };
+        config.root = [&window] { return &window.host().root_node(); };
         if (window.fullscreen_supported()) {
             config.set_fullscreen = [&window](bool on) { window.set_fullscreen(on); };
             config.fullscreen = [&window] { return window.fullscreen(); };

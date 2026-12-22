@@ -80,7 +80,7 @@ bool collect_instances(const ir::IrModule& module, const ir::Component& owner, c
         ComponentInstance entry{self, node.component, target->name, takes, {}};
         entry.template_ordinal = template_ordinal;
         entry.behaviors =
-            uses_behaviors(*target) || node_instances_use_behaviors(module, target->root, 1);
+            has_own_instances(*target) || node_instances_use_behaviors(module, target->root, 1);
         entry.services =
             uses_services(*target) || node_instances_use_services(module, target->root, 1);
         entry.focus = component_uses_focus_actions(*target) ||

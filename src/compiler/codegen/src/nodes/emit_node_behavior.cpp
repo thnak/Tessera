@@ -94,6 +94,9 @@ bool emit_event_bindings(NodeEmitContext& context) {
             // Installed by the MarkdownBinding set_link_callback wiring (issue #1615).
             continue;
         }
+        if (adapter->media) {
+            continue; // MediaBinding::on (emit_media.cpp)
+        }
         context.writer.line(context.variable +
                             (adapter->capture ? "->bind_capture_event(" : "->bind_event(") +
                             adapter->event_type + ", &" + adapter->function + ", this);");

@@ -14,6 +14,7 @@
 #include "emit_vector.hpp"
 #include "emit_vector_gradient.hpp"
 #include "emit_vector_stroke.hpp"
+#include "plan/media_sites.hpp"
 
 #include <algorithm>
 #include <array>
@@ -371,6 +372,34 @@ bool collect_walk(const ir::Component& component, const ir::Node& node, unsigned
     return true;
 }
 
+// The icons of the `Video`/`AudioPlayer` chrome (src/ui/media/view/media_chrome.cpp names them).
+// They join the bundle of a module that plays something and are painted in the button's `color`.
+constexpr std::pair<std::string_view, std::string_view> kMediaIcons[] = {
+    {"fullscreen", "M4 9V4h5v2H6v3zM15 4h5v5h-2V6h-3zM4 15h2v3h3v2H4zM18 15h2v5h-5v-2h3z"},
+    {"muted", "M4 9v6h4l5 5V4L8 9zM15.9 8.5L14.5 9.9 16.6 12l-2.1 2.1 1.4 1.4 2.1-2.1 2.1 2.1 "
+              "1.4-1.4-2.1-2.1 2.1-2.1-1.4-1.4-2.1 2.1z"},
+    {"pause", "M6 5h4v14H6zM14 5h4v14h-4z"},
+    {"play", "M8 5v14l11-7z"},
+    {"volume", "M4 9v6h4l5 5V4L8 9zM15 8.5c1.2.7 2 2 2 3.5s-.8 2.8-2 3.5z"},
+};
+
+void add_media_icons(const ir::IrModule& module, std::vector<VectorAsset>& assets) {
+    const bool plays = std::any_of(module.components.begin(), module.components.end(),
+                                   [](const ir::Component& component) {
+                                       return !collect_media_sites(component.root).empty();
+                                   });
+    if (!plays) {
+        return;
+    }
+    for (const auto& [name, path] : kMediaIcons) {
+        assets.push_back(VectorAsset{"vector/tmed/" + std::string(name) + ".svg",
+                                     "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 "
+                                     "24\"><path fill=\"#ffffff\" "
+                                     "d=\"" +
+                                         std::string(path) + "\"/></svg>"});
+    }
+}
+
 } // namespace
 
 bool collect_vector_assets(const ir::IrModule& module, std::vector<VectorAsset>& assets,
@@ -390,6 +419,7 @@ bool collect_vector_assets(const ir::IrModule& module, std::vector<VectorAsset>&
             return false;
         }
     }
+    add_media_icons(module, assets);
     // The bundle's lookup invariant is a table sorted by normalized name, so this order is part of
     // the emitted bytes. A duplicate name would mean two documents claim one asset; reject it
     // instead of silently dropping one.

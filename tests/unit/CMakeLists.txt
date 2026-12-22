@@ -2934,6 +2934,10 @@ tessera_add_test_executable(lowering_media_html_tests TEST lowering_media_html
     SOURCES lowering_media_html_tests.cpp
     LIBS tessera_lowering)
 
+tessera_add_test_executable(lowering_media_props_tests TEST lowering_media_props
+    SOURCES lowering_media_props_tests.cpp
+    LIBS tessera_lowering)
+
 tessera_add_test_executable(lowering_canvas_tests TEST lowering_canvas
     SOURCES lowering_canvas_tests.cpp
     LIBS tessera_lowering)

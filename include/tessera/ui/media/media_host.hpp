@@ -51,6 +51,9 @@ struct MediaHostConfig {
     std::function<rendering::rhi::Device*()> device = nullptr;
     // Ends the window's idle park from any thread. Must be cheap.
     std::function<void()> wake = nullptr;
+    // The root of the window's scene. An element that is not under it (a conditional branch out of
+    // the tree) has no player. Empty takes every element as in the scene.
+    std::function<const Node*()> root = nullptr;
     // The window's fullscreen operation; empty hides the button.
     std::function<void(bool)> set_fullscreen = nullptr;
     std::function<bool()> fullscreen = nullptr;

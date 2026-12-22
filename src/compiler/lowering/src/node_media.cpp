@@ -7,6 +7,7 @@
 // stay inside the size limit.
 
 #include "node_lowering_internal.hpp"
+#include "node_media_props.hpp"
 
 #include <charconv>
 #include <cmath>
@@ -26,6 +27,10 @@ constexpr std::string_view kAutoplayUnmutedCode = "TESSERA_JSX_MEDIA_AUTOPLAY_UN
 
 bool is_media_tag(std::string_view tag) {
     return tag == "video" || tag == "audio";
+}
+
+bool is_media_kind(ir::NodeKind kind) {
+    return kind == ir::NodeKind::Video || kind == ir::NodeKind::AudioPlayer;
 }
 
 bool is_ignored_media_attribute(std::string_view name) {
@@ -200,10 +205,13 @@ bool lower_media_src(NodeState& state, const jsx::JsxAttribute& attribute, ir::N
 
 std::optional<bool> lower_media_attribute(NodeState& state, const ElementInfo& element,
                                           const jsx::JsxAttribute& attribute, ir::Node& node) {
+    const std::string_view name = attribute.name;
+    if (is_media_kind(element.kind) && name == "sources") {
+        return lower_media_sources(state, attribute, node);
+    }
     if (!is_media_tag(element.alias_tag)) {
         return std::nullopt;
     }
-    const std::string_view name = attribute.name;
     if (name == "src") {
         return lower_media_src(state, attribute, node);
     }
@@ -280,7 +288,7 @@ bool check_media_attributes(NodeState& state, const jsx::JsxNode& element,
 
 bool lower_media_children(NodeState& state, const jsx::JsxNode& element, const ElementInfo& info,
                           const std::vector<ChildItem>& items, ir::Node& node) {
-    if (info.kind != ir::NodeKind::Video && info.kind != ir::NodeKind::AudioPlayer) {
+    if (!is_media_kind(info.kind)) {
         return false;
     }
     const bool has_src_attribute = has_attribute(element, "src");

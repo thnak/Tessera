@@ -113,7 +113,6 @@ struct Scene {
 
     void mount(bool with_host = true) {
         binding.set_src("movie.mp4");
-        binding.set_label("Trailer");
         binding.build(*element);
         attach(with_host);
         run_due();

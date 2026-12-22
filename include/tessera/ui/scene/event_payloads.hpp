@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/ui/key_code.hpp"
+#include "tessera/ui/media/media_event_info.hpp"
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/gesture_event_payload.hpp"
 
@@ -33,6 +34,7 @@ namespace tessera::ui {
 //   AnimationEvent   -> AnimationEventInfo   (EventType::Animation*, name in Event::text)
 //   TransitionEvent  -> TransitionEventInfo  (EventType::Transition*, name in Event::text)
 //   ErrorInfo        -> ErrorInfo
+//   MediaEvent       -> media::MediaEventInfo (delivered by MediaBinding, not an Event)
 //
 // Everything here is trivially copyable and allocation-free. String fields are borrowed views into
 // the `Event`'s storage (or empty), so a payload is only valid for the duration of the dispatch.

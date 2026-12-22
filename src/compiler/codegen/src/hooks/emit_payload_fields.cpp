@@ -48,6 +48,26 @@ void add_modifiers(LocalBindings& locals, std::string_view name) {
     locals.push_back({param + ".meta", param + ".meta", "bool"});
 }
 
+// JSX field, MediaEventInfo member.
+constexpr std::pair<std::string_view, std::string_view> kMediaNumbers[] = {
+    {"position", "position"},
+    {"duration", "duration"},
+    {"buffered", "buffered"},
+    {"seekableStart", "seekable_start"},
+    {"seekableEnd", "seekable_end"},
+    {"liveLatency", "live_latency"},
+    {"rate", "rate"},
+    {"volume", "volume"},
+};
+constexpr std::pair<std::string_view, std::string_view> kMediaFlags[] = {
+    {"isLive", "is_live"},  {"playing", "playing"}, {"buffering", "buffering"},
+    {"stalled", "stalled"}, {"muted", "muted"},
+};
+constexpr std::pair<std::string_view, std::string_view> kMediaTexts[] = {
+    {"quality", "quality"}, {"variant", "variant"}, {"audioTrack", "audio_track"},
+    {"code", "code"},       {"message", "message"},
+};
+
 } // namespace
 
 void append_payload_record_locals(std::string_view record, std::string_view name,
@@ -169,6 +189,20 @@ void append_payload_record_locals(std::string_view record, std::string_view name
         field("height", param + ".height", "float");
         field("contentWidth", param + ".content_width", "float");
         field("contentHeight", param + ".content_height", "float");
+        return;
+    }
+    if (record == "MediaEvent") {
+        for (const auto& [jsx_name, member] : kMediaNumbers) {
+            field(jsx_name, param + "." + std::string(member), "double");
+        }
+        field("width", "static_cast<int>(" + param + ".width)", "int");
+        field("height", "static_cast<int>(" + param + ".height)", "int");
+        for (const auto& [jsx_name, member] : kMediaFlags) {
+            field(jsx_name, param + "." + std::string(member), "bool");
+        }
+        for (const auto& [jsx_name, member] : kMediaTexts) {
+            field(jsx_name, "std::string(" + param + "." + std::string(member) + ")", "string");
+        }
         return;
     }
     if (record == "ErrorInfo") {

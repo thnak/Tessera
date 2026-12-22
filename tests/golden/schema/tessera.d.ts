@@ -239,6 +239,29 @@ export interface ErrorInfo {
   message: string;
 }
 
+export interface MediaEvent {
+  position: double;
+  duration: double;
+  buffered: double;
+  seekableStart: double;
+  seekableEnd: double;
+  liveLatency: double;
+  rate: double;
+  volume: double;
+  width: number;
+  height: number;
+  isLive: boolean;
+  playing: boolean;
+  buffering: boolean;
+  stalled: boolean;
+  muted: boolean;
+  quality: string;
+  variant: string;
+  audioTrack: string;
+  code: string;
+  message: string;
+}
+
 export interface CommonProps {
   key?: string | number;
   className?: string;
@@ -751,20 +774,20 @@ export interface VideoProps extends CommonProps {
   poster?: string;
   controls?: boolean;
   label?: string;
-  onReady?: (e: unknown) => void;
-  onPlayingChange?: (e: unknown) => void;
-  onTimeUpdate?: (e: unknown) => void;
-  onBuffering?: (e: unknown) => void;
-  onStalled?: (e: unknown) => void;
-  onProgress?: (e: unknown) => void;
-  onSeeking?: (e: unknown) => void;
-  onSeeked?: (e: unknown) => void;
-  onRateChange?: (e: unknown) => void;
-  onQualityChange?: (e: unknown) => void;
-  onAudioTrackChange?: (e: unknown) => void;
+  onReady?: (e: MediaEvent) => void;
+  onPlayingChange?: (e: MediaEvent) => void;
+  onTimeUpdate?: (e: MediaEvent) => void;
+  onBuffering?: (e: MediaEvent) => void;
+  onStalled?: (e: MediaEvent) => void;
+  onProgress?: (e: MediaEvent) => void;
+  onSeeking?: (e: MediaEvent) => void;
+  onSeeked?: (e: MediaEvent) => void;
+  onRateChange?: (e: MediaEvent) => void;
+  onQualityChange?: (e: MediaEvent) => void;
+  onAudioTrackChange?: (e: MediaEvent) => void;
   onEnded?: (e: unknown) => void;
-  onVolumeChange?: (e: unknown) => void;
-  onError?: (e: unknown) => void;
+  onVolumeChange?: (e: MediaEvent) => void;
+  onError?: (e: MediaEvent) => void;
   onAnimationStart?: (e: AnimationEvent) => void;
   onAnimationIteration?: (e: AnimationEvent) => void;
   onAnimationEnd?: (e: AnimationEvent) => void;
@@ -794,20 +817,20 @@ export interface AudioPlayerProps extends CommonProps {
   poster?: string;
   controls?: boolean;
   label?: string;
-  onReady?: (e: unknown) => void;
-  onPlayingChange?: (e: unknown) => void;
-  onTimeUpdate?: (e: unknown) => void;
-  onBuffering?: (e: unknown) => void;
-  onStalled?: (e: unknown) => void;
-  onProgress?: (e: unknown) => void;
-  onSeeking?: (e: unknown) => void;
-  onSeeked?: (e: unknown) => void;
-  onRateChange?: (e: unknown) => void;
-  onQualityChange?: (e: unknown) => void;
-  onAudioTrackChange?: (e: unknown) => void;
+  onReady?: (e: MediaEvent) => void;
+  onPlayingChange?: (e: MediaEvent) => void;
+  onTimeUpdate?: (e: MediaEvent) => void;
+  onBuffering?: (e: MediaEvent) => void;
+  onStalled?: (e: MediaEvent) => void;
+  onProgress?: (e: MediaEvent) => void;
+  onSeeking?: (e: MediaEvent) => void;
+  onSeeked?: (e: MediaEvent) => void;
+  onRateChange?: (e: MediaEvent) => void;
+  onQualityChange?: (e: MediaEvent) => void;
+  onAudioTrackChange?: (e: MediaEvent) => void;
   onEnded?: (e: unknown) => void;
-  onVolumeChange?: (e: unknown) => void;
-  onError?: (e: unknown) => void;
+  onVolumeChange?: (e: MediaEvent) => void;
+  onError?: (e: MediaEvent) => void;
   onAnimationStart?: (e: AnimationEvent) => void;
   onAnimationIteration?: (e: AnimationEvent) => void;
   onAnimationEnd?: (e: AnimationEvent) => void;

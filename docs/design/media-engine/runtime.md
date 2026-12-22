@@ -72,7 +72,9 @@ Rules for a provider:
 
 On Windows the textures are `ID3D11Texture2D` with `SHARED | SHARED_NTHANDLE`, no keyed mutex and
 `ArraySize` 1: a decoder's array slice is copied into them on the GPU. The D3D11 device must be on the
-renderer's adapter.
+renderer's adapter (`external_texture_caps().adapter_luid`). Queue `Signal(ready_value)` and `Flush`
+before pushing the frame: once the renderer's own signal of the next value is queued, D3D11 rejects
+the lower one. The GPU need not have finished the write.
 
 ## 6. The clock
 
@@ -122,6 +124,9 @@ list items forward it like any behavior:
   at once.
 - The deadline of a binding is the player's `next_wake()`. A wake from a decode thread sets a flag in
   the `MediaHost` and ends the window's park; the flag makes the next deadline query answer "now".
+- A conditional branch is built before it is shown. Its player is created by the first tick that finds
+  the element under the window's root, so nothing opens or decodes for a branch nobody sees. A
+  branch taken out of the tree closes its player; when it comes back, playback starts over.
 - A binding whose nodes are gone (a removed branch) closes its player from the destructor of its
   first node. A parked or hidden element hides the player: a video stops, sound goes on.
 
@@ -135,6 +140,9 @@ the surface itself, not a texture: the paint cache replays it and gets the pictu
 is imported once per slot, waited for and released around each recorded quad, and marked for repaint
 only when the picture changed. The renderer half is
 `Batched2DRenderer::push_external_texture`; a renderer without it draws nothing.
+
+The chrome icons are five small SVG documents (`vector/tmed/*.svg`) that codegen adds to the asset
+bundle of a module with a media element.
 
 **Device loss.** Paint hooks get `on_device_lost()` before the recovery starts. The surface drops its
 imports there and the poster shows until a picture is imported on the recovered device. A device that

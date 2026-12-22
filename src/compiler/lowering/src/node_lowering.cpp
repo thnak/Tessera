@@ -5,6 +5,7 @@
 
 #include "node_attribute_checks.hpp"
 #include "node_lowering_internal.hpp"
+#include "node_media_props.hpp"
 #include "record_internal.hpp"
 #include "tessera/compiler/ir/handler_type.hpp"
 #include "tessera/compiler/lowering/source_span.hpp"
@@ -250,6 +251,9 @@ std::optional<ir::Node> make_node(NodeState& state, const jsx::JsxNode& element)
         return std::nullopt;
     }
     if (info->kind == ir::NodeKind::Markdown && !apply_markdown_node(state, element, node)) {
+        return std::nullopt;
+    }
+    if (!apply_media_node(state, element, *info, node)) {
         return std::nullopt;
     }
     if (!check_reserved_class(state, node, element.span)) {

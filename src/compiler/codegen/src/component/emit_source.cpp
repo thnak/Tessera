@@ -26,6 +26,7 @@
 #include "media/emit_image_load.hpp"
 #include "nodes/emit_flow_figure.hpp"
 #include "nodes/emit_item_captures.hpp"
+#include "nodes/emit_media.hpp"
 #include "nodes/emit_stage.hpp"
 #include "nodes/emit_suspense.hpp"
 #include "props/emit_props.hpp"
@@ -114,9 +115,10 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
             has_callbacks = has_callbacks || binding.is_callback();
         }
     }
+    const std::vector<MediaSite> media_sites = collect_media_sites(component.root);
     const bool has_update = has_interpolation || !plan.groups.empty() || has_props ||
                             !plan.overlays.empty() || !plan.stages.empty() ||
-                            !custom_elements.empty();
+                            !custom_elements.empty() || !media_sites.empty();
     const bool takes_children = component_takes_slots(component);
     // ADR-131: a component with named or indexed slots takes one vector per slot; one with only
     // `children` keeps the single-vector signature it always had.
@@ -309,6 +311,9 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         return false;
     }
     if (!emit_stage_sources(writer, component, module, plan, error)) {
+        return false;
+    }
+    if (!emit_media_sources(writer, component, module.types, media_sites, error)) {
         return false;
     }
     if (!emit_flow_figure_sources(writer, component, plan, error)) {

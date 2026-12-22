@@ -100,6 +100,7 @@ The field lists are the proposal of this spec; the normative event model is
 | `AnimationEvent` | `animationName: string` (the `@keyframes` name), `elapsedTime: float` (seconds, section 5) | `onAnimationStart/Iteration/End/Cancel` |
 | `TransitionEvent` | `propertyName: string` (the CSS property, kebab-case), `elapsedTime: float` (seconds, section 5) | `onTransitionRun/Start/End/Cancel` |
 | `ErrorInfo` | `code: string`, `message: string` | `onError` of `ErrorBoundary` ([`error-model-v1.md`](../error-model-v1.md) `Error`, reduced to the two fields that are safe to show) |
+| `MediaEvent` | `position`, `duration`, `buffered`, `seekableStart`, `seekableEnd`, `liveLatency`, `rate`, `volume`: double; `width`, `height`: int; `isLive`, `playing`, `buffering`, `stalled`, `muted`: bool; `quality`, `variant`, `audioTrack`, `code`, `message`: string | every `Video`/`AudioPlayer` event except `onEnded`; each fills the fields named in [`media-components-v1.md`](../media-components-v1.md) section 4 |
 
 `value` and `target.value` of `TextChangeEvent` are always equal; `value` is the Tessera form and
 `target.value` the React form ([`react-compat.md`](react-compat.md) section 2, [Q1]). A payload

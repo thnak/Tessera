@@ -22,11 +22,9 @@ constexpr double kVolumeStep = 0.1;
 
 // A percentage in steps of 0.1, so a playing seek bar restyles only when it moves by something a
 // screen can show.
-std::string percent_text(double fraction) {
-    char buffer[16];
+style::ComputedValue percent_of(double fraction) {
     const double tenths = std::round(std::clamp(fraction, 0.0, 1.0) * 1000.0) / 10.0;
-    (void)std::snprintf(buffer, sizeof buffer, "%.1f%%", tenths);
-    return buffer;
+    return style::ComputedValue::percent(static_cast<float>(tenths));
 }
 
 double fraction_of(double value, double start, double end) {
@@ -104,8 +102,10 @@ void MediaChrome::sync(const MediaChromeState& state, const MediaChromeStrings& 
         strings_ = strings;
     }
     if (surface_ != nullptr && state.width > 0 && state.height > 0) {
-        (void)surface_->set_inline_style_text("aspect-ratio", std::to_string(state.width) + " / " +
-                                                                  std::to_string(state.height));
+        (void)surface_->set_inline_style(
+            style::PropertyId::AspectRatio,
+            style::ComputedValue::number(static_cast<float>(state.width) /
+                                         static_cast<float>(state.height)));
     }
     show(poster_, !state.picture && !poster_src_.empty());
     show(error_, state.failed);
@@ -146,11 +146,13 @@ void MediaChrome::sync(const MediaChromeState& state, const MediaChromeStrings& 
 
 void MediaChrome::sync_seek_bar(const MediaChromeState& state, const MediaChromeStrings& strings) {
     const double position = drag_ == Drag::Seek ? drag_position_ : state.position;
-    const std::string left = percent_text(fraction_of(position, state.seek_start, state.seek_end));
-    (void)seek_fill_->set_inline_style_text("width", left);
-    (void)seek_thumb_->set_inline_style_text("left", left);
-    (void)seek_buffered_->set_inline_style_text(
-        "width", percent_text(fraction_of(state.buffered, state.seek_start, state.seek_end)));
+    const style::ComputedValue left =
+        percent_of(fraction_of(position, state.seek_start, state.seek_end));
+    (void)seek_fill_->set_inline_style(style::PropertyId::Width, left);
+    (void)seek_thumb_->set_inline_style(style::PropertyId::Left, left);
+    (void)seek_buffered_->set_inline_style(
+        style::PropertyId::Width,
+        percent_of(fraction_of(state.buffered, state.seek_start, state.seek_end)));
     seek_label_.set(*seek_, AriaKey::Label, strings.seek);
     seek_min_.set(*seek_, AriaKey::ValueMin, whole(state.seek_start));
     seek_max_.set(*seek_, AriaKey::ValueMax, whole(state.seek_end));
@@ -169,7 +171,7 @@ void MediaChrome::sync_volume(const MediaChromeState& state, const MediaChromeSt
     set_icon(*mute_, state.muted ? "vector/tmed/muted.svg" : "vector/tmed/volume.svg");
     volume_label_.set(*volume_, AriaKey::Label, strings.volume);
     volume_now_.set(*volume_, AriaKey::ValueNow, whole(heard * 100.0));
-    (void)volume_fill_->set_inline_style_text("width", percent_text(heard));
+    (void)volume_fill_->set_inline_style(style::PropertyId::Width, percent_of(heard));
 }
 
 void MediaChrome::on_seek_pointer(void* self, const Event& event) {

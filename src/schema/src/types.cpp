@@ -125,6 +125,18 @@ constexpr TypeField kErrorFields[] = {
     {"message", "string"},
 };
 
+// One record for every `Video`/`AudioPlayer` event (media-components-v1.md section 4): the event's
+// table row names the fields it fills, the others keep their defaults.
+constexpr TypeField kMediaFields[] = {
+    {"position", "double"},      {"duration", "double"},    {"buffered", "double"},
+    {"seekableStart", "double"}, {"seekableEnd", "double"}, {"liveLatency", "double"},
+    {"rate", "double"},          {"volume", "double"},      {"width", "int"},
+    {"height", "int"},           {"isLive", "bool"},        {"playing", "bool"},
+    {"buffering", "bool"},       {"stalled", "bool"},       {"muted", "bool"},
+    {"quality", "string"},       {"variant", "string"},     {"audioTrack", "string"},
+    {"code", "string"},          {"message", "string"},
+};
+
 constexpr TypeField kTextTargetFields[] = {
     {"value", "string"},
 };
@@ -133,7 +145,7 @@ template<std::size_t N> constexpr std::span<const TypeField> fields(const TypeFi
     return std::span<const TypeField>(list, N);
 }
 
-constexpr std::array<TypeRecord, 19> kTypeRecords{{
+constexpr std::array<TypeRecord, 20> kTypeRecords{{
     {"PointerEvent", fields(kPointerFields), "",
      "Node-local logical pixels; width/height are the bound node's border box (issue #1729), "
      "so e.x / e.width is a 0..1 fraction; button 0 left, 1 middle, 2 right."},
@@ -172,6 +184,9 @@ constexpr std::array<TypeRecord, 19> kTypeRecords{{
     {"TransitionEvent", fields(kTransitionFields), "",
      "Seconds in elapsedTime; delivered from the animation runtime at a tick boundary."},
     {"ErrorInfo", fields(kErrorFields), "", "The safe subset of the runtime Error record."},
+    {"MediaEvent", fields(kMediaFields), "",
+     "Every Video/AudioPlayer event; times in seconds, duration is infinite for a live source "
+     "(media-components-v1.md section 4)."},
 }};
 
 constexpr std::array<DomType, 14> kDomTypes{{

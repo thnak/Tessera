@@ -244,6 +244,7 @@ Values are integers (the primitives are `int`): `progress` and `meter` have no f
 | `src` | the shorthand for one `sources` entry: non-empty string literal |
 | `<source src type>` children | one `sources` entry each, in order; `src` is required, other attributes are `TESSERA_JSX_SUBSET_HTML_ATTR` |
 | `poster`, `controls`, `loop`, `muted`, `preload` | the prop of the same name (`preload` is `none`, `metadata` or `auto`; another value is `TESSERA_JSX_SUBSET_HTML_ATTR`) |
+| no `controls` | `controls={false}`: HTML draws no controls unless asked to |
 | `defaultMuted` | uncontrolled `muted`; with `muted` on the same element it is `TESSERA_JSX_PROP_CONFLICT` |
 | `currentTime` | `position` (seconds; a number literal, numeric string or expression) |
 | `width`, `height` | becomes `style.width` / `style.height` like `img` (a number or numeric string is dp); with the same key in `style` it is `TESSERA_JSX_PROP_CONFLICT` |

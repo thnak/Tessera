@@ -9,6 +9,7 @@
 #include "emit_item_instances.hpp"
 #include "emit_transition.hpp"
 #include "expr/emit_expr.hpp"
+#include "plan/media_sites.hpp"
 #include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <algorithm>
@@ -76,7 +77,7 @@ bool node_instances_use_behaviors(const ir::IrModule& module, const ir::Node& no
         const ir::Component* target = find_module_component(module, node.component);
         // A reference cycle is rejected elsewhere; the depth bound only keeps this walk finite.
         if (target != nullptr && depth < 64 &&
-            (uses_behaviors(*target) ||
+            (has_own_instances(*target) ||
              node_instances_use_behaviors(module, target->root, depth + 1))) {
             return true;
         }
@@ -94,7 +95,7 @@ bool node_instances_use_behaviors(const ir::IrModule& module, const ir::Node& no
 
 bool has_behavior_seam(const ir::Component& component,
                        const std::vector<ComponentInstance>& instances) {
-    if (uses_behaviors(component) || component_uses_focus_actions(component)) {
+    if (has_own_instances(component) || component_uses_focus_actions(component)) {
         return true;
     }
     return std::any_of(instances.begin(), instances.end(), [](const ComponentInstance& instance) {
@@ -247,6 +248,7 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
     }
     const bool own = uses_behaviors(component);
     const bool own_focus = component_uses_focus_actions(component);
+    const std::vector<MediaSite> media = collect_media_sites(component.root);
     bool item_behaviors = false;
     // Static instances forward in declaration order; per-item instances through the item tables.
     // A focus-only instance joins the same lists: attach_behaviors lends it the FocusManager.
@@ -272,7 +274,7 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
         // one owner-driven moment that knows it, so lend it here (and clear it at detach).
         writer.line("focus_manager_ = &router.focus_manager();");
     }
-    if (own) {
+    if (own || !media.empty()) {
         writer.line("const tessera::ui::behavior::Services services = "
                     "tessera::ui::behavior::make_services(router);");
     }
@@ -319,6 +321,9 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
         writer.line("this->" + member + ".attach(" + factory +
                     ", tessera::ui::behavior::Targets{targets_" + member +
                     "}, services, tessera::ui::behavior::ArgsView{args_" + member + "});");
+    }
+    for (const MediaSite& site : media) {
+        writer.line("this->" + media_member(site.ordinal) + ".attach(services);");
     }
     for (const ComponentInstance* instance : forwarded) {
         writer.line(instance_member(instance->ordinal) + ".attach_behaviors(router);");
@@ -446,6 +451,9 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
     for (std::size_t i = forwarded.size(); i-- > 0;) {
         writer.line(instance_member(forwarded[i]->ordinal) + ".detach_behaviors();");
     }
+    for (std::size_t i = media.size(); i-- > 0;) {
+        writer.line("this->" + media_member(media[i].ordinal) + ".detach();");
+    }
     for (std::size_t index = component.behaviors.size(); index-- > 0;) {
         if (!model_backed_behavior(component.behaviors[index])) {
             writer.line("this->" + behavior_member(component.behaviors[index]) + ".detach();");
@@ -461,7 +469,7 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
     // The deadline seam (behavior-hooks-v1.md section 8, `tick`; #1376).
     // A focus-only seam has no deadlines of its own or below: naming the parameter would trip
     // -Werror unused-parameter, so the tick body is only emitted when it does work.
-    const bool tick_works = own || !forwarded.empty() || item_behaviors;
+    const bool tick_works = own || !media.empty() || !forwarded.empty() || item_behaviors;
     writer.open("void " + component.name +
                 (tick_works ? "::tick_behaviors(double now_s)" : "::tick_behaviors(double)"));
     emit_output_hash(writer, output_reads, "outputs_before");
@@ -472,6 +480,9 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
         writer.line("this->" + behavior_member(behavior) + ".tick(now_s);");
     }
     emit_output_change_check(writer, output_reads);
+    for (const MediaSite& site : media) {
+        writer.line("this->" + media_member(site.ordinal) + ".tick(now_s);");
+    }
     for (const ComponentInstance* instance : forwarded) {
         writer.line(instance_member(instance->ordinal) + ".tick_behaviors(now_s);");
     }

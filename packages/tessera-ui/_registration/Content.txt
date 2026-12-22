@@ -13,6 +13,9 @@ AvatarGroup, Blockquote, Citation, CodeBlock, Thumbnail, Timer, Timestamp
     Markdown.tsx component: the generated base owns a MarkdownBinding that parses the source and
     builds the block children directly in the library looks. Tests: markdown_parser, markdown_binding,
     lowering_markdown, codegen_markdown_runtime.
+    Video and AudioPlayer (issue #1301): the runtime intrinsics plus packages/tessera-ui/media.css.
+    There is no .tsx component: the generated base owns a MediaBinding that builds the chrome.
+    Tests: media_binding, media_surface, codegen_media_tsx_runtime, media_chrome_golden. No gallery page yet.
 (b) Gallery page "Content":
   import { AvatarGroup } from "tessera-ui/AvatarGroup"; import { Avatar } from "tessera-ui/Avatar";
   <AvatarGroup label="Reviewers" overflow={3}><Avatar label="Ada" initials="AL" /><Avatar label="Grace" initials="GH" /></AvatarGroup>

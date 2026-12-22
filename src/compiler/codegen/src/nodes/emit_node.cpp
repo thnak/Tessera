@@ -31,6 +31,7 @@
 
 #include "core/emit_common.hpp"
 #include "emit_markdown.hpp"
+#include "emit_media.hpp"
 #include "emit_node.hpp"
 #include "emit_overlay.hpp"
 #include "emit_stage.hpp"
@@ -137,6 +138,7 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
     if (node.kind == ir::NodeKind::Markdown && !emit_markdown_node(context)) {
         return false;
     }
+    emit_media_node(context);
     emit_dynamic_group_parent(context);
     // ADR-067 item 2: a Suspense boundary is a static node whose own child set swaps between two
     // subtrees, so it emits both into their ownership slots instead of the normal child loop.
