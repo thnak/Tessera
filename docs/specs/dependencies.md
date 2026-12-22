@@ -197,7 +197,7 @@ checks could move to server rendering without a jsdom (or any other) dependency.
 
 | Library / API | Status | License | Module | Role in Tessera |
 |---|---|---|---|---|
-| Win32 API | V1 (Windows) | System | `platform/windows` | Window, input, lifecycle |
+| Win32 API | V1 (Windows) | System | `platform/windows` | Window, input, lifecycle; playback through Media Foundation, D3D11/DXGI, WASAPI and MMCSS, all loaded at run time ([windows.md](../design/media-engine/windows.md)) |
 | X11 (`libX11`) | V1 (Linux, B3 window/present; linked dynamically) | MIT/X11 | `platform/linux`, `rendering/backend/vulkan` | Window, Xlib `VkSurfaceKHR` |
 | Wayland (`libwayland-client`, `wayland-protocols`) | V1 (Linux, B3 window/present; linked dynamically, optional at build time) | MIT | `platform/linux`, `rendering/backend/vulkan` | Window (xdg-shell), `VK_KHR_wayland_surface`, IME (`text-input-unstable-v3` XML, #1088; no new package) |
 | libxkbcommon | V1 (Linux, Wayland keyboard, #1075; linked dynamically, optional at build time) | MIT (X11-style) | `platform/linux` | Compiles the `wl_keyboard` keymap: layout-aware logical keys, typed text, dead keys and Compose; a system component like libwayland, so dynamic and allowlisted, not vendored ([ADR-012](../../decisions/ADR-012-static-linking.md)); without it the seat falls back to evdev scancodes |

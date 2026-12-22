@@ -2,7 +2,8 @@
 
 Status: implemented (RHI 1.35 seam, RHI 1.37 NV12 sampling and list use, RHI 1.38 colour description;
 issues #1302 and #1902, V1-M3). The Windows Vulkan and D3D12 interop is runtime-verified with a D3D11 producer (section 8). The `surface` of a `Video` is the caller
-([`media-engine/runtime.md`](../media-engine/runtime.md)); no platform decoder feeds it yet.
+([`media-engine/runtime.md`](../media-engine/runtime.md)) and Media Foundation feeds it
+([`media-engine/windows.md`](../media-engine/windows.md)).
 
 Companion to [`rhi.md`](rhi.md) section 5.8, which states the contract. This note explains the
 design and records what is deliberately absent.
@@ -228,5 +229,5 @@ BT.601-era primaries (SMPTE 170M, EBU) are shown as BT.709. HDR output is out of
 Verified on 2026-12-22, with at most one step of channel difference to the CPU conversion: Vulkan and
 D3D12 on an AMD Radeon RX 5300M and on the AMD integrated GPU. (WARP opened the same handles and
 passed before it was made to report empty when chosen by index too.) **Not verified:**
-Intel and NVIDIA drivers, a real decoder's texture, an `ID3D12Resource` handle, and the
-pixels of a windowed frame (`window_video` checks that the picture is drawn, not its colours).
+Intel and NVIDIA drivers and an `ID3D12Resource` handle. `media_window` checks a decoder's pictures in the
+pixels of a windowed frame.

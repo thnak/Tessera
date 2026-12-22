@@ -113,6 +113,10 @@ header include/tessera/app/navigation_transition.hpp
 class include/tessera/app/navigation_transition.hpp tessera::app::AppHost
 class include/tessera/app/navigation_transition.hpp tessera::app::NavViewTransitionBridge
 
+header include/tessera/app/platform_media.hpp
+class include/tessera/app/platform_media.hpp tessera::app::PlatformMedia
+struct include/tessera/app/platform_media.hpp tessera::app::PlatformMediaOptions
+
 header include/tessera/app/recovery_policy.hpp
 class include/tessera/app/recovery_policy.hpp tessera::app::RecoveryPolicy
 enum include/tessera/app/recovery_policy.hpp tessera::app::RecoveryAction
@@ -380,6 +384,12 @@ class include/tessera/appfw/http_interceptors.hpp tessera::appfw::InterceptedHtt
 class include/tessera/appfw/http_interceptors.hpp tessera::appfw::detail::InterceptCore
 struct include/tessera/appfw/http_interceptors.hpp tessera::appfw::InterceptStats
 struct include/tessera/appfw/http_interceptors.hpp tessera::appfw::InterceptorConfig
+
+header include/tessera/appfw/http_media_source.hpp
+class include/tessera/appfw/http_media_source.hpp tessera::appfw::HttpService
+class include/tessera/appfw/http_media_source.hpp tessera::runtime::CompletionQueue
+struct include/tessera/appfw/http_media_source.hpp tessera::appfw::HttpMediaOptions
+function include/tessera/appfw/http_media_source.hpp tessera::appfw::http_media_sources
 
 header include/tessera/appfw/http_service.hpp
 class include/tessera/appfw/http_service.hpp tessera::appfw::HttpService
@@ -2186,6 +2196,9 @@ header include/tessera/hal/platform.hpp
 class include/tessera/hal/platform.hpp tessera::hal::Compositor
 class include/tessera/hal/platform.hpp tessera::hal::Platform
 function include/tessera/hal/platform.hpp tessera::hal::create_platform
+
+header include/tessera/hal/platform_audio_output.hpp
+function include/tessera/hal/platform_audio_output.hpp tessera::hal::create_audio_output
 
 header include/tessera/hal/platform_desc.hpp
 struct include/tessera/hal/platform_desc.hpp tessera::hal::PlatformDesc
@@ -6224,6 +6237,10 @@ class include/tessera/ui/media/media_binding.hpp tessera::ui::Node
 class include/tessera/ui/media/media_binding.hpp tessera::ui::media::MediaBinding
 class include/tessera/ui/media/media_binding.hpp tessera::ui::media::MediaPlayer
 
+header include/tessera/ui/media/media_byte_source.hpp
+class include/tessera/ui/media/media_byte_source.hpp tessera::ui::media::MediaByteSource
+alias include/tessera/ui/media/media_byte_source.hpp tessera::ui::media::MediaByteSourceFactory
+
 header include/tessera/ui/media/media_event_info.hpp
 struct include/tessera/ui/media/media_event_info.hpp tessera::ui::media::MediaEventInfo
 
@@ -6249,6 +6266,7 @@ header include/tessera/ui/media/media_host.hpp
 class include/tessera/ui/media/media_host.hpp tessera::rendering::rhi::Device
 class include/tessera/ui/media/media_host.hpp tessera::runtime::Clock
 class include/tessera/ui/media/media_host.hpp tessera::ui::media::MediaHost
+class include/tessera/ui/media/media_host.hpp tessera::ui::media::MediaPlayer
 class include/tessera/ui/media/media_host.hpp tessera::ui::media::MediaSurface
 struct include/tessera/ui/media/media_host.hpp tessera::ui::media::MediaChromeStrings
 struct include/tessera/ui/media/media_host.hpp tessera::ui::media::MediaHostConfig
@@ -6302,6 +6320,11 @@ function include/tessera/ui/media/media_types.hpp tessera::ui::media::playback_r
 function include/tessera/ui/media/media_types.hpp tessera::ui::media::preload_downgrade_reason_name
 function include/tessera/ui/media/media_types.hpp tessera::ui::media::preload_mode_name
 constant include/tessera/ui/media/media_types.hpp tessera::ui::media::kInfiniteDuration
+
+header include/tessera/ui/media/platform_media.hpp
+struct include/tessera/ui/media/platform_media.hpp tessera::ui::media::PlatformMediaConfig
+function include/tessera/ui/media/platform_media.hpp tessera::ui::media::create_platform_media_provider
+function include/tessera/ui/media/platform_media.hpp tessera::ui::media::platform_media_provider_id
 
 header include/tessera/ui/overlay/overlay.hpp
 class include/tessera/ui/overlay/overlay.hpp tessera::ui::FocusManager

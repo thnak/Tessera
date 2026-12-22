@@ -5,7 +5,7 @@
 - Area: media
 - Issues: #1299, #1301, #1302, #1303, #1359, #1787, #1788, #1789, #1790, #1791, #1793
 - Amends: ADR-050
-- Evidence: Accepted (owner, 2026-12-15); sections 2-10 are not implemented yet, the reused pieces are [media-engine design](../docs/design/media-engine/README.md), [image-decoders.md](../docs/design/image-decoders.md) and the media components in `src/ui/media/`.
+- Evidence: Accepted (owner, 2026-12-15); steps 1 and 2 of section 11 are implemented ([runtime.md](../docs/design/media-engine/runtime.md), [windows.md](../docs/design/media-engine/windows.md)), the other sections are not yet; the reused pieces are [media-engine design](../docs/design/media-engine/README.md), [image-decoders.md](../docs/design/image-decoders.md) and the media components in `src/ui/media/`.
 - Related: issue #1303 (video engine per platform; this ADR is its deliverable and widens it),
   #1301 (source lists and `can_decode`), #1302 (external texture import), #1299 and #1359 (image
   sources and per-target formats), #1787, #1788, #1789, #1790, #1791 (the decisions of sections 8

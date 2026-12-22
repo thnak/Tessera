@@ -5,8 +5,9 @@ section 8; [ADR-138](../../decisions/ADR-138-media-engine.md), Accepted 2026-12-
 components into V1 and supersedes decision 2: HLS and DASH with ABR are in V1). The component state
 machine, the HTML lowering, code generation and the library chrome are in-tree
 (`include/tessera/ui/media/`, `src/compiler/lowering/src/node_media.cpp`,
-`src/compiler/codegen/src/nodes/emit_media.cpp`, `src/ui/media/view/`); platform providers and the streaming engine follow
-ADR-138 section 11. Builds on the ownership table and `MediaService` contract of
+`src/compiler/codegen/src/nodes/emit_media.cpp`, `src/ui/media/view/`), and Windows plays files and
+progressive `https` sources ([`windows.md`](../design/media-engine/windows.md)). The other platforms and
+the streaming engine follow ADR-138 section 11. Builds on the ownership table and `MediaService` contract of
 [`media-and-export.md`](../design/media-and-export.md) section 6.1, on
 [`custom-elements-v1.md`](custom-elements-v1.md) (the video surface),
 [`resource-lifecycle-v1.md`](resource-lifecycle-v1.md) and

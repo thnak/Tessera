@@ -1,10 +1,9 @@
 # Media Engine: runtime and provider seams
 
-Status: implemented for progressive playback with fakes (ADR-138 step 1 and the portable part of
-step 2; issues [#1301](https://github.com/thnak/Tessera/issues/1301),
+Status: implemented for progressive playback (ADR-138 steps 1 and 2; issues [#1301](https://github.com/thnak/Tessera/issues/1301),
 [#1302](https://github.com/thnak/Tessera/issues/1302) and
-[#1303](https://github.com/thnak/Tessera/issues/1303)). No platform provider or audio device exists
-yet: Windows Media Foundation and WASAPI are the next step.
+[#1303](https://github.com/thnak/Tessera/issues/1303)). Windows has a provider and an audio device
+([`windows.md`](windows.md)); the other platforms have none yet.
 
 Part of [`README.md`](README.md). The other parts of this folder are the proposal; this one
 describes the code. The component contract is
@@ -24,6 +23,7 @@ describes the code. The component contract is
 | `MediaHost` | `media_host.hpp` | What a window lends to its scene: device, wake, fullscreen, chrome words |
 | `MediaBinding` | `media_binding.hpp` | One `Video` or `AudioPlayer` of a component: player, surface, chrome, events |
 | `WindowMedia` | `app/window_media.hpp` | Connects a `MediaService` to a `WindowHost` |
+| `PlatformMedia` | `app/platform_media.hpp` | All of the above with the platform's provider and audio device |
 
 Two fakes make all of it deterministic: `FakeMediaProvider` (its `pump()` is the decode thread) and
 `hal::ManualAudioOutput` (its `advance()` is the device clock).
@@ -85,7 +85,10 @@ starved, and `onBuffering` follows after 0.1 s.
 
 The pacer clock drives the position instead when there is no sound to follow: the source has no audio
 track, no device could be opened, the device was lost, or the sound ended before the picture. A muted
-player keeps its device running with a gain of 0, because the device is still the clock.
+player keeps its device running with a gain of 0, because the device is still the clock. After a lost or
+missing device the next `play()` tries again; the provider sees a new epoch, because it dropped the sound
+in between (`AudioTrack::discarding()`). `AudioTrack::playing()` tells it whether the device takes sound:
+a paused one takes none and starting it notifies.
 
 At each tick the scheduler takes the newest picture whose time has come. Older due ones are dropped
 (`dropped_late`), early ones wait in the queue. The first picture of an epoch does not wait, so a
@@ -103,9 +106,12 @@ would have one entry, is not shown.
 
 ## 8. In a scene
 
+With the platform's own codecs, `app::PlatformMedia media(window)` replaces the service, the provider
+and `WindowMedia` ([`windows.md`](windows.md) section 1). With other providers:
+
 ```cpp
 tessera::ui::media::MediaService service({.audio = &audio_output});
-(void)service.add_provider("media-foundation", std::move(provider));
+(void)service.add_provider("my-provider", std::move(provider));
 tessera::app::WindowHost window(root, sheet, options, &scheduler);
 tessera::app::WindowMedia media(window, service);
 auto behaviors = tessera::app::bind_behaviors(window, app, media.host());
