@@ -264,6 +264,10 @@ std::string_view input_kind_name(InputKind kind) {
         return "text";
     case InputKind::Gamepad:
         return "gamepad";
+    case InputKind::Pinch:
+        return "pinch";
+    case InputKind::Rotate:
+        return "rotate";
     }
     return {};
 }
@@ -283,6 +287,12 @@ std::optional<InputKind> input_kind_from_name(std::string_view name) {
     }
     if (name == "gamepad") {
         return InputKind::Gamepad;
+    }
+    if (name == "pinch") {
+        return InputKind::Pinch;
+    }
+    if (name == "rotate") {
+        return InputKind::Rotate;
     }
     return std::nullopt;
 }

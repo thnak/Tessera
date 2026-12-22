@@ -89,6 +89,10 @@ public:
     // Drive `on_event` with a fresh recorder; `Ignored` while parked.
     [[nodiscard]] std::expected<EventResult, ui::boundary::Error>
     dispatch_event(const ElementEvent& event);
+    // `dispatch_event` for a pinch or rotate: drives `on_gesture` with the same recorder, park
+    // suppression and exception handling.
+    [[nodiscard]] std::expected<EventResult, ui::boundary::Error>
+    dispatch_gesture(const ElementGestureEvent& event);
     [[nodiscard]] const CustomEventDispatch& dispatch() const {
         return dispatch_;
     }
@@ -174,6 +178,9 @@ public:
     }
 
 private:
+    template<typename Deliver>
+    [[nodiscard]] std::expected<EventResult, ui::boundary::Error>
+    deliver_input(std::uint64_t frame_index, Deliver&& deliver);
     [[nodiscard]] std::expected<void, ui::boundary::Error>
     gate_live(std::string_view operation) const;
     void disable(ui::boundary::Error error);

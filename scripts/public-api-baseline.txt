@@ -1602,6 +1602,7 @@ class include/tessera/element/element_host.hpp tessera::element::ElementHost
 header include/tessera/element/event.hpp
 class include/tessera/element/event.hpp tessera::element::CustomEventDispatch
 struct include/tessera/element/event.hpp tessera::element::ElementEvent
+struct include/tessera/element/event.hpp tessera::element::ElementGestureEvent
 struct include/tessera/element/event.hpp tessera::element::EmittedEvent
 enum include/tessera/element/event.hpp tessera::element::EventResult
 alias include/tessera/element/event.hpp tessera::element::TestArgs

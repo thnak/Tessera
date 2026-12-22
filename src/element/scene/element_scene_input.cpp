@@ -35,23 +35,25 @@ namespace {
 // The forwarding table (spec section 8): one row per scene event type the element can
 // receive, in install-priority order. The binding table filters by exact event type (the
 // CanvasHost precedent binds Down/Move/Up/Cancel separately), and the node's shared
-// `kMaxEventBindings` cap is eight - so the table fills the cap exactly: the pointer stream
-// first (the primary contract), then wheel, key-down, text, and key-up last (the first row
-// starved under cap pressure). Composition/EditText install no row in slice 3 (named
-// limitation, spec §8): they share the Text kind's focus gate and normalized rebuild, so a
-// later slice adds them without new machinery. Gamepad declares no row: the normalized input
-// vocabulary has no gamepad event yet (named limitation, spec §8).
+// `kMaxEventBindings` cap is eight - so an element declaring more rows loses the tail: the
+// pointer stream comes first (the primary contract), then wheel, pinch and rotate (issue #1861),
+// key-down, text, and key-up last (the first row starved under cap pressure). Composition/EditText
+// install no row in slice 3 (named limitation, spec §8): they share the Text kind's focus gate and
+// normalized rebuild, so a later slice adds them without new machinery. Gamepad declares no row:
+// the normalized input vocabulary has no gamepad event yet (named limitation, spec §8).
 struct ForwardedRow {
     ui::EventType type;
     InputKind kind;
 };
 
-constexpr std::array<ForwardedRow, 8> kForwardedRows = {{
+constexpr std::array<ForwardedRow, 10> kForwardedRows = {{
     {ui::EventType::PointerDown, InputKind::Pointer},
     {ui::EventType::PointerMove, InputKind::Pointer},
     {ui::EventType::PointerUp, InputKind::Pointer},
     {ui::EventType::PointerCancel, InputKind::Pointer},
     {ui::EventType::Wheel, InputKind::Wheel},
+    {ui::EventType::Pinch, InputKind::Pinch},
+    {ui::EventType::Rotate, InputKind::Rotate},
     {ui::EventType::KeyDown, InputKind::Key},
     {ui::EventType::Text, InputKind::Text},
     {ui::EventType::KeyUp, InputKind::Key},
@@ -212,6 +214,23 @@ void dequeue_request(std::vector<std::uint32_t>& requests, std::uint32_t pointer
     }
 }
 
+// The element-facing gesture of a scene Pinch/Rotate event: x/y are already element-local (the
+// binding copy), the rest comes from the borrowed arena payload.
+[[nodiscard]] ElementGestureEvent gesture_input(const ui::Event& event,
+                                                const ui::GestureEvent& gesture) {
+    ElementGestureEvent out;
+    out.kind = gesture.kind;
+    out.phase = gesture.phase;
+    out.local_x = event.x;
+    out.local_y = event.y;
+    out.velocity_x = gesture.velocity_x;
+    out.velocity_y = gesture.velocity_y;
+    out.scale = gesture.scale;
+    out.rotation = gesture.rotation;
+    out.pointer_kind = gesture.pointer_kind;
+    return out;
+}
+
 } // namespace
 
 void ElementSceneHost::install_input_forwarding(Entry& entry) {
@@ -362,6 +381,11 @@ void ElementSceneHost::forward_input_event(void* context, const ui::Event& event
     }
     bridge.flush_pending_requests(*entry);
 
+    if (event.type == ui::EventType::Pinch || event.type == ui::EventType::Rotate) {
+        bridge.forward_gesture(*entry, event);
+        return;
+    }
+
     // Element-local coordinates: pointer bindings already carry the node-space copy; wheel
     // bindings receive scene coordinates (it is not a pointer-position type), so map here.
     float local_x = event.x;
@@ -393,23 +417,45 @@ void ElementSceneHost::forward_input_event(void* context, const ui::Event& event
     if (!result) {
         return; // the element threw and is disabled now: no requests, no events, no stop
     }
-    const CustomEventDispatch& dispatch = entry->host->dispatch();
-    entry->last_default_prevented = dispatch.default_prevented();
-    bridge.apply_requests(*entry, dispatch);
+    bridge.finish_dispatch(*entry, event, *result);
+    if (bridge.input_event_sink_) {
+        bridge.input_event_sink_(bridge, node, element_event);
+    }
+}
+
+void ElementSceneHost::forward_gesture(Entry& entry, const ui::Event& event) {
+    if (event.gesture == nullptr) {
+        return; // only the gesture pipeline carries the payload
+    }
+    ElementGestureEvent gesture = gesture_input(event, *event.gesture);
+    const auto part = entry.host->hit_test_part(gesture.local_x, gesture.local_y);
+    if (!part) {
+        return;
+    }
+    gesture.part_id = *part;
+    gesture.frame = entry.frame;
+    const auto result = entry.host->dispatch_gesture(gesture);
+    if (!result) {
+        return;
+    }
+    finish_dispatch(entry, event, *result);
+}
+
+void ElementSceneHost::finish_dispatch(Entry& entry, const ui::Event& event, EventResult result) {
+    const CustomEventDispatch& dispatch = entry.host->dispatch();
+    entry.last_default_prevented = dispatch.default_prevented();
+    apply_requests(entry, dispatch);
     if (dispatch.default_prevented()) {
         // The codegen adapter pattern (#1327): the request rides back on the event copy's
         // mutable flag, so the router's default actions (Tab traversal, wheel scroll) see it.
         event.prevent_default = true;
     }
-    if (*result == EventResult::HandledAndStop) {
+    if (result == EventResult::HandledAndStop) {
         // `stopped` is mutable precisely so this binding-copy write reaches the dispatch
         // (ADR-100); `run_bindings_in_node_space` carries it back for pointer-position types.
         event.stop_propagation();
     }
-    bridge.deliver_custom_events(*entry);
-    if (bridge.input_event_sink_) {
-        bridge.input_event_sink_(bridge, node, element_event);
-    }
+    deliver_custom_events(entry);
 }
 
 } // namespace tessera::element

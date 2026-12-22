@@ -20,9 +20,9 @@ namespace {
 
 namespace json = tessera::harness;
 
-constexpr std::array<std::string_view, 5> kInputKinds = {"pointer", "wheel", "key", "text",
-                                                         "gamepad"};
-constexpr std::size_t kMaxInputs = 5;
+constexpr std::array<std::string_view, 7> kInputKinds = {"pointer", "wheel", "key",   "text",
+                                                         "gamepad", "pinch", "rotate"};
+constexpr std::size_t kMaxInputs = 7;
 constexpr std::size_t kMaxShaders = 64;
 constexpr std::size_t kMaxPlatforms = 16;
 
@@ -75,9 +75,9 @@ std::expected<void, ElementsError> read_input(const json::JsonValue& node, Eleme
     for (const json::JsonValue& item : *node.as_array()) {
         const std::optional<std::string_view> text = item.as_string();
         if (!text || std::ranges::find(kInputKinds, *text) == kInputKinds.end()) {
-            return std::unexpected(
-                fail("TESSERA_ELEMENT_MANIFEST_TYPE",
-                     where + ": an `input` entry must be pointer, wheel, key, text or gamepad"));
+            return std::unexpected(fail("TESSERA_ELEMENT_MANIFEST_TYPE",
+                                        where + ": an `input` entry must be pointer, wheel, key, "
+                                                "text, gamepad, pinch or rotate"));
         }
         if (std::ranges::find(entry.input, *text) != entry.input.end()) {
             return std::unexpected(

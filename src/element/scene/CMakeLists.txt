@@ -56,6 +56,14 @@ if (TESSERA_BUILD_TESTS)
         tessera_element_scene tessera_element tessera_runtime)
     add_test(NAME custom_element_input COMMAND custom_element_input_tests)
 
+    # Raw pinch/rotate through the manifest input categories (issue #1861): real InputPump.
+    add_executable(custom_element_gesture_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/custom_element_gesture_tests.cpp)
+    target_include_directories(custom_element_gesture_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(custom_element_gesture_tests PRIVATE
+        tessera_element_scene tessera_element tessera_runtime tessera_input_pump)
+    add_test(NAME custom_element_gesture COMMAND custom_element_gesture_tests)
+
     # Typed custom events out (slice 3): manifest-schema validation (unknown name, wrong
     # count/kind, array traversal), drop counting, sink ordering vs capture/stop.
     add_executable(custom_element_events_tests

@@ -245,6 +245,9 @@ export function WaterfallPanel() {
   - payload `{ id: int, position: vec3 }` -> typed event object
 - No global event bus and no direct access to JSX state.
 - Keyboard/text requires `focusable` and focus; declare `input` categories.
+- For two-finger gestures declare `pinch` and/or `rotate` and override `on_gesture`: it gets the
+  element-local midpoint, the cumulative `scale`/`rotation` and the phase. `prevent_default` there
+  keeps an ancestor zoomable `Scroll` still ([spec section 8](../specs/custom-elements-v1.md)).
 - Generated bindings: a `<CustomElement>` (static, inside a conditional branch, or in a list
   template) gets `mount_elements(ElementSceneHost&, const ElementRegistry&,
   span<const ElementManifest>, FrameInfo)`, `update_elements(FrameInfo)`, `unmount_elements()` and

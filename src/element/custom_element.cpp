@@ -42,4 +42,8 @@ std::uint32_t CustomElement::hit_test_part(float, float) const {
     return 0;
 }
 
+EventResult CustomElement::on_gesture(const ElementGestureEvent&, CustomEventDispatch&) {
+    return EventResult::Ignored;
+}
+
 } // namespace tessera::element

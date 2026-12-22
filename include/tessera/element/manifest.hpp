@@ -63,6 +63,8 @@ enum class InputKind : std::uint8_t {
     Key,
     Text,
     Gamepad,
+    Pinch,
+    Rotate,
 };
 
 [[nodiscard]] std::string_view input_kind_name(InputKind kind);

@@ -82,27 +82,14 @@ contract; the C++ class is the implementation.
       "semantics": { "role": "image", "name": "Waterfall 3D" },
       "shaders": ["waterfall3d"],
       "pipeline": {
-        "shader": "waterfall3d",
-        "topology": "triangle_list",
-        "depthTest": true,
-        "depthWrite": true,
-        "depthCompare": "less",
-        "cull": "back",
-        "blend": "opaque"
+        "shader": "waterfall3d", "topology": "triangle_list", "depthTest": true,
+        "depthWrite": true, "depthCompare": "less", "cull": "back", "blend": "opaque"
       },
       "render": {
-        "composition": "offscreen",
-        "mode": "onDemand",
-        "colorFormat": "rgba8_unorm",
-        "depthFormat": "d32_float",
-        "samples": 1,
-        "maxPixelSize": [4096, 4096]
+        "composition": "offscreen", "mode": "onDemand", "colorFormat": "rgba8_unorm",
+        "depthFormat": "d32_float", "samples": 1, "maxPixelSize": [4096, 4096]
       },
-      "test": {
-        "unit": true,
-        "headless": ["structural", "golden"],
-        "snapshot": true
-      }
+      "test": { "unit": true, "headless": ["structural", "golden"], "snapshot": true }
     }
   ]
 }
@@ -117,7 +104,7 @@ Fields:
 | `source` | yes | Project-relative path, inside `ui/`; no traversal, no absolute form, no quote, backslash or newline |
 | `props` | no | Typed primitive/vector/resource props |
 | `events` | no | Custom event name -> typed payload |
-| `input` | no | `pointer`, `wheel`, `key`, `text`, `gamepad` |
+| `input` | no | `pointer`, `wheel`, `key`, `text`, `gamepad`, `pinch`, `rotate` |
 | `focusable` | no | Keyboard/focus participation; default `false` |
 | `semantics` | no | Static accessibility defaults |
 | `shaders` | yes | Manifest shader names; a reverse-DNS id names an add-on shader resolved at compile time (shader-manifest-v1 section 7) |
@@ -385,9 +372,19 @@ first and the pointer stream - the primary contract - survives:
 | 3 | `PointerUp` | `pointer` |
 | 4 | `PointerCancel` | `pointer` |
 | 5 | `Wheel` | `wheel` |
-| 6 | `KeyDown` | `key` |
-| 7 | `Text` | `text` |
-| 8 | `KeyUp` | `key` |
+| 6 | `Pinch` | `pinch` |
+| 7 | `Rotate` | `rotate` |
+| 8 | `KeyDown` | `key` |
+| 9 | `Text` | `text` |
+| 10 | `KeyUp` | `key` |
+
+The table is longer than the cap of 8, so a manifest declaring every kind loses its last rows.
+**Pinch and rotate (issue #1861)** reach `on_gesture(const ElementGestureEvent&, ...)` (default:
+`Ignored`), not `on_event`: kind, phase, element-local midpoint, velocity, cumulative `scale` and
+`rotation` (radians), pointer kind, part id and frame. They need the gesture pipeline, and
+`touch-action` without `pinch-zoom` delivers nothing. `prevent_default` keeps an ancestor zoomable
+`Scroll` still; `HandledAndStop` claims the gesture. No JSX prop mirrors them
+(`custom_element_gesture`).
 
 Named slice-3 limitations, not silent gaps: **composition/EditText install no rows** (they share
 the `text` kind's focus gate and normalized rebuild, so a later slice adds them without new

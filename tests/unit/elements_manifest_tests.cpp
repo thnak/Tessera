@@ -59,7 +59,7 @@ constexpr std::string_view kFull =
     R"({"name":"count","type":"int","min":1},)"
     R"({"name":"mesh","type":"buffer","default":7}],)"
     R"("events":[{"name":"select","payload":{"id":"int","position":"vec3"}}],)"
-    R"("input":["pointer","wheel","key","text","gamepad"],"focusable":true,)"
+    R"("input":["pointer","wheel","key","text","gamepad","pinch","rotate"],"focusable":true,)"
     R"("semantics":{"role":"image","name":"Waterfall 3D","value":"0","description":"a 3D view"},)"
     R"("shaders":["water","water2"],)"
     R"("pipeline":{"shader":"water","topology":"triangle_list","depthTest":true,)"
@@ -103,7 +103,7 @@ int main() {
     check(full && full->size() == 1, "the full manifest schema parses");
     if (full && full->size() == 1) {
         const cli::ElementEntry& e = full->front();
-        check(e.input.size() == 5 && e.focusable && e.semantics_role == "image" &&
+        check(e.input.size() == 7 && e.focusable && e.semantics_role == "image" &&
                   e.semantics_name == "Waterfall 3D" && e.semantics_value == "0" &&
                   e.semantics_description == "a 3D view" && e.shaders.size() == 2 &&
                   e.pipeline_shader == "water" && e.pipeline_depth_test && e.pipeline_depth_write &&
@@ -301,6 +301,10 @@ int main() {
                     source.find("\"acme.Waterfall\"") != std::string::npos &&
                     source.find("element.semantics.role") != std::string::npos &&
                     source.find("element.input.push_back(tessera::element::InputKind::Gamepad)") !=
+                        std::string::npos &&
+                    source.find("element.input.push_back(tessera::element::InputKind::Rotate)") !=
+                        std::string::npos &&
+                    source.find("element.input.push_back(tessera::element::InputKind::Pinch)") !=
                         std::string::npos &&
                     source.find("kFactories") != std::string::npos &&
                     source.find("element.samples = 4U;") != std::string::npos &&

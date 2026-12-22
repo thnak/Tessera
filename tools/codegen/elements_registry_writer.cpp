@@ -90,6 +90,12 @@ std::string input_enum(std::string_view input) {
     if (input == "gamepad") {
         return "tessera::element::InputKind::Gamepad";
     }
+    if (input == "pinch") {
+        return "tessera::element::InputKind::Pinch";
+    }
+    if (input == "rotate") {
+        return "tessera::element::InputKind::Rotate";
+    }
     return "tessera::element::InputKind::Pointer";
 }
 

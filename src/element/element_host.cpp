@@ -217,10 +217,11 @@ std::expected<void, ui::boundary::Error> ElementHost::resize(rendering::rhi::Ext
     return {};
 }
 
+template<typename Deliver>
 std::expected<EventResult, ui::boundary::Error>
-ElementHost::dispatch_event(const ElementEvent& event) {
+ElementHost::deliver_input(std::uint64_t frame_index, Deliver&& deliver) {
     const ElementSpan span(trace_recorder_, "element.event", ui::perf::Counter::ElementEvent,
-                           event.frame.frame_index);
+                           frame_index);
     if (auto gated = gate_live("event"); !gated) {
         return std::unexpected(gated.error());
     }
@@ -230,7 +231,7 @@ ElementHost::dispatch_event(const ElementEvent& event) {
     }
     EventResult result = EventResult::Ignored;
     try {
-        result = instance_->on_event(event, dispatch_);
+        result = deliver(*instance_);
     } catch (const std::exception& exception) {
         disable(make_error("TESSERA_ELEMENT_EXCEPTION",
                            "event: element `" + manifest_->id +
@@ -248,6 +249,20 @@ ElementHost::dispatch_event(const ElementEvent& event) {
         return EventResult::HandledAndStop;
     }
     return result;
+}
+
+std::expected<EventResult, ui::boundary::Error>
+ElementHost::dispatch_event(const ElementEvent& event) {
+    return deliver_input(event.frame.frame_index, [&](CustomElement& element) {
+        return element.on_event(event, dispatch_);
+    });
+}
+
+std::expected<EventResult, ui::boundary::Error>
+ElementHost::dispatch_gesture(const ElementGestureEvent& event) {
+    return deliver_input(event.frame.frame_index, [&](CustomElement& element) {
+        return element.on_gesture(event, dispatch_);
+    });
 }
 
 std::expected<std::uint32_t, ui::boundary::Error> ElementHost::hit_test_part(float local_x,

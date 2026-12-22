@@ -109,6 +109,12 @@ public:
     [[nodiscard]] virtual std::expected<void, ui::boundary::Error>
     on_render(CustomElementRenderContext& context) = 0;
 
+    // A recognized pinch or rotate over the element (section 8, issue #1861), delivered only when
+    // the manifest `input` declares it. Appended after `on_render`; the default ignores it.
+    // `dispatch` works like in `on_event`: `prevent_default` keeps an ancestor `Scroll` from
+    // zooming, `stop_propagation` claims the gesture.
+    virtual EventResult on_gesture(const ElementGestureEvent& event, CustomEventDispatch& dispatch);
+
 protected:
     friend class ElementHost;
 

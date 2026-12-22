@@ -438,8 +438,7 @@ private:
         ThunkDepth(const ThunkDepth&) = delete;
         ThunkDepth& operator=(const ThunkDepth&) = delete;
     };
-    // Frees tokens retired by mid-loop detaches. Runs at the start of every thunk: the loop
-    // that held the retired token has returned by then. Also runs at host destruction.
+    // Frees tokens retired by mid-loop detaches: each thunk start and host destruction.
     void retire_forwarder_tokens() noexcept {
         retired_forwarders_.clear();
     }
@@ -463,6 +462,8 @@ private:
     // Drains the host recorder's emitted events: schema-validate each against the manifest,
     // deliver valid ones to the sink in order, count the rest as dropped.
     void deliver_custom_events(Entry& entry);
+    void forward_gesture(Entry& entry, const ui::Event& event);
+    void finish_dispatch(Entry& entry, const ui::Event& event, EventResult result);
 
     std::vector<Entry> entries_;
     // Tokens of entries erased by an id-change re-attach while a binding loop was in flight:
@@ -485,9 +486,8 @@ private:
     // The borrowed render device (slice 5): set once, cleared before the device dies.
     rendering::rhi::Device* render_device_ = nullptr;
     // Rejects bridge mutation from inside `on_render` (see `ElementHost::in_render`):
-    // `update`, `resize` and `detach` count a reentrant and refuse with
-    // `kRenderReentrantCode`, without disabling the element. `request_render` is the
-    // idempotent exception.
+    // `update`, `resize` and `detach` count a reentrant and refuse with `kRenderReentrantCode`,
+    // without disabling the element. `request_render` is the idempotent exception.
     [[nodiscard]] bool refuse_if_rendering(Entry& entry, std::string_view operation,
                                            ui::boundary::Error& error) const;
     // Renders one entry's offscreen target and uploads it for the composite (slice 5 worker).

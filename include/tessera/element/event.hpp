@@ -13,6 +13,7 @@
 
 #include "tessera/element/frame_info.hpp"
 #include "tessera/element/property_value.hpp"
+#include "tessera/ui/gesture.hpp"
 #include "tessera/ui/input.hpp"
 
 #include <cstdint>
@@ -36,6 +37,25 @@ struct ElementEvent {
     ui::InputEvent event;
     float local_x = 0.0f;
     float local_y = 0.0f;
+    std::uint32_t part_id = 0;
+    FrameInfo frame;
+};
+
+// A recognized two-finger gesture handed to `CustomElement::on_gesture` (spec section 8, issue
+// #1861): only `GestureKind::Pinch` and `Rotate`, for an element whose manifest declares that
+// input. The midpoint is in element-local coordinates; `scale` and `rotation` are cumulative from
+// the start of the gesture (distance / start distance, radians) and the velocity is the midpoint's,
+// in logical px/s. A `Canceled` phase ends the gesture like `Ended`, without committing it.
+struct ElementGestureEvent {
+    ui::GestureKind kind = ui::GestureKind::Pinch;
+    ui::GesturePhase phase = ui::GesturePhase::Began;
+    float local_x = 0.0f;
+    float local_y = 0.0f;
+    float velocity_x = 0.0f;
+    float velocity_y = 0.0f;
+    float scale = 1.0f;
+    float rotation = 0.0f;
+    ui::PointerKind pointer_kind = ui::PointerKind::Touch;
     std::uint32_t part_id = 0;
     FrameInfo frame;
 };
