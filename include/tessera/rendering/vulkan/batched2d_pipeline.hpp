@@ -39,4 +39,13 @@ batched2d_lcd_pipeline_desc(rhi::TextureFormat color_format = rhi::TextureFormat
 batched2d_array_pipeline_desc(rhi::TextureFormat color_format = rhi::TextureFormat::R8G8B8A8Unorm,
                               std::uint32_t sample_count = 1);
 
+// Pipeline identity for the NV12 variant of the batched2d program (RHI 1.37, issue #1302): the same
+// vertex layout and clip records, the `Nv12PushConstants` block, and a fragment shader that
+// converts an external texture's two planes. D3D12 resolves the same descriptor by its shader id.
+// Create it only when `external_texture_caps().nv12_sampling` is true, and hand it to
+// `Batched2DRenderer::set_nv12_pipeline`.
+[[nodiscard]] rhi::PipelineDesc
+batched2d_nv12_pipeline_desc(rhi::TextureFormat color_format = rhi::TextureFormat::R8G8B8A8Unorm,
+                             std::uint32_t sample_count = 1);
+
 } // namespace tessera::rendering::vulkan

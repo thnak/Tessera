@@ -184,6 +184,7 @@ consumers:
 | `glass_blur` | vertex, fragment | `fullscreen.vert`, `glass_blur.frag` | `glass_blur.wgsl` | `gpu::kGlassBlurShaderId` | `vulkan::glass_blur_pipeline_desc()`; `webgpu::builtin_shader_registry()` | `Batched2DRenderer::draw_backdrop` (glass, `docs/specs/glass-v1.md` section 5) |
 | `batched2d_lcd` | vertex, fragment | `batched2d.vert`, `batched2d_lcd.frag` | *(none: `element` with Vulkan sources only, section 3)* | `gpu::kBatched2dLcdShaderId` | `vulkan::batched2d_lcd_pipeline_desc()` (`BlendMode::DualSource`) | none yet: no frame path creates it (issue #471 slice 1, `docs/design/display-aware-rendering.md` section 3.4) |
 | `batched2d_array` | vertex, fragment | `batched2d.vert`, `batched2d.frag` (`-DTESSERA_TEXTURE_ARRAY=1`) | *(none: `element` with Vulkan sources only, section 3)* | `gpu::kBatched2dArrayShaderId` | `vulkan::batched2d_array_pipeline_desc()` (`PipelineDesc::texture_array`) | `Batched2DRenderer` when `Device::texture_array_capacity()` is non-zero (RHI 1.7, issue #480 part 2) |
+| `batched2d_nv12` | vertex, fragment | `batched2d.vert`, `batched2d.frag` (`-DTESSERA_NV12=1`) | *(none: `element` with Vulkan sources only, section 3)* | `gpu::kBatched2dNv12ShaderId` | `vulkan::batched2d_nv12_pipeline_desc()` (`PipelineDesc::nv12_sampled`); D3D12 table | `Batched2DRenderer::push_external_texture` (RHI 1.37, issue #1302) |
 
 `fullscreen.vert` is a fullscreen triangle from `gl_VertexIndex` with no vertex buffer, so the
 manifest's `vertexLayout` is empty; it is a shared source for `glass_blur` only (the Vulkan

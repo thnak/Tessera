@@ -47,9 +47,10 @@ int main() {
     // `rhi/geometry.hpp` (header layout only, no ABI change); 1.33 added `Backend::D3D11`
     // (ADR-150); 1.34 added per-pass GPU timestamp commands (ADR-146); 1.35 added external texture
     // import (issue #1302); 1.36 added the null device's `wait_idle_calls()` test seam (ADR-145,
-    // issue #1860). All are additive.
-    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 36 ||
-        rhi::kRhiVersion != ((1u << 16) | 36u)) {
+    // issue #1860); 1.37 added NV12 sampling and list use of external textures (issue #1302). All
+    // are additive.
+    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 37 ||
+        rhi::kRhiVersion != ((1u << 16) | 37u)) {
         tessera::testing::err() << "unexpected RHI version constants\n";
         return 1;
     }

@@ -25,6 +25,9 @@ inline constexpr std::string_view kBatched2dLcdShaderId = "batched2d_lcd";
 // image samplers indexed by the per-vertex texture index. Vulkan-only by construction: WebGPU has
 // no descriptor indexing, so no backend resolves this id against a WGSL program.
 inline constexpr std::string_view kBatched2dArrayShaderId = "batched2d_array";
+// NV12 variant of the batched2d program (RHI 1.37, issue #1302): the two planes of an external
+// video texture, converted to RGB. Vulkan and D3D12; no other backend samples an NV12 import.
+inline constexpr std::string_view kBatched2dNv12ShaderId = "batched2d_nv12";
 // `mix-blend-mode` composite (Compositing 1 section 5): blends an isolated layer into a backdrop
 // copy, reading two sampled targets. Vulkan-only by contract for now: the manifest entry has no
 // WebGPU source because no other backend declares a second sampled set yet (RHI 1.27), so those

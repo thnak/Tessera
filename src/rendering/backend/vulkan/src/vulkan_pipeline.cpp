@@ -100,8 +100,9 @@ std::unique_ptr<rhi::Pipeline> VulkanDevice::create_pipeline(const rhi::Pipeline
     // the `mix-blend-mode` composite reads the layer and the backdrop in one draw. A pipeline
     // that declares it without the storage-buffer set still needs sets 0..2 present in the
     // layout (Vulkan layouts are prefix-ordered), so the storage set is declared alongside, as
-    // the glass pipelines already do, and costs nothing unused.
-    if (desc.second_sampled) {
+    // the glass pipelines already do, and costs nothing unused. An NV12 program reads its chroma
+    // plane there (RHI 1.37).
+    if (desc.second_sampled || desc.nv12_sampled) {
         if (second_sampled_layout_ == VK_NULL_HANDLE) {
             throw std::runtime_error(
                 "create_pipeline: a second sampled image is not supported on this device");
@@ -284,7 +285,7 @@ std::unique_ptr<rhi::Pipeline> VulkanDevice::create_pipeline(const rhi::Pipeline
     resource_created();
     auto result = std::make_unique<VulkanPipeline>(this, epoch_, device_, pipeline, pipeline_layout,
                                                    sample_count, desc.storage_buffer, desc.depth,
-                                                   desc.topology);
+                                                   desc.topology, desc.nv12_sampled);
     pipeline_guard.dismiss();
     layout_guard.dismiss();
     return result;

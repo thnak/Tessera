@@ -51,6 +51,12 @@ inline void check_hr(HRESULT result, const char* what) {
 inline constexpr D3D12_RESOURCE_STATES kReadable =
     D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_COPY_SOURCE;
 
+// An adapter LUID as one integer, the form `ExternalTextureCaps::adapter_luid` documents.
+[[nodiscard]] inline std::uint64_t luid_value(const LUID& luid) {
+    return (static_cast<std::uint64_t>(static_cast<std::uint32_t>(luid.HighPart)) << 32U) |
+           luid.LowPart;
+}
+
 // Maximum bytes of root constants a pipeline may declare (32 dwords).
 inline constexpr std::uint32_t kMaxPushConstantBytes = 128;
 
@@ -169,8 +175,8 @@ public:
         return sampler_heap_.Get();
     }
 
-    [[nodiscard]] ComPtr<ID3D12RootSignature> root_signature(std::uint32_t push_constant_bytes,
-                                                             bool texture, bool storage);
+    [[nodiscard]] ComPtr<ID3D12RootSignature>
+    root_signature(std::uint32_t push_constant_bytes, bool texture, bool storage, bool chroma);
 
     void account(rhi::MemoryCategory category, std::int64_t delta);
 

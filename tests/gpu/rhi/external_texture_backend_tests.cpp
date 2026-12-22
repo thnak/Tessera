@@ -3,7 +3,8 @@
 // RHI 1.35 (issue #1302) on a real Vulkan device. The interop extensions are Windows-only, so on
 // this host the device reports the empty capability set and refuses an import cleanly (the issue's
 // "no-extension run: caps report unsupported, nothing crashes"). The Windows lane compiles the
-// interop path and this test then accepts the reported capability and a rejected fake handle.
+// interop path and this test then accepts the reported capability and a rejected fake handle;
+// external_interop_tests.cpp imports real ones.
 
 #include "tessera/rendering/null/null_device.hpp"
 #include "tessera/testing/err_stream.hpp"
@@ -21,11 +22,13 @@ namespace {
 
 using namespace tessera::rendering;
 
-bool expect(bool condition, const char* message) {
+int failures = 0;
+
+void expect(bool condition, const char* message) {
     if (!condition) {
         tessera::testing::err() << "external_texture_backend: " << message << "\n";
+        ++failures;
     }
-    return condition;
 }
 
 #if !defined(_WIN32)
@@ -59,7 +62,8 @@ int main() {
     // The Windows lane: the extensions may or may not be present, and either answer is valid. A
     // reported capability must reject a fake handle as Backend; an absent one as Unsupported.
     if (caps.d3d11_texture) {
-        expect(!caps.nv12_sampling, "NV12 sampling is not claimed before its shader path");
+        expect(caps.nv12 || !caps.nv12_sampling, "sampling is claimed only for an importable NV12");
+        expect(caps.adapter_luid != 0, "an importing device names its adapter");
         const auto imported = device->import_external_texture(desc);
         expect(!imported.has_value() && imported.error() == rhi::ExternalTextureError::Backend,
                "a fake shared handle is refused as Backend");
@@ -82,6 +86,9 @@ int main() {
     expect(!refused.has_value() && refused.error() == rhi::ExternalTextureError::SampledOnly,
            "a render-target import is refused as sampled-only");
 
+    if (failures != 0) {
+        return 1;
+    }
     tessera::testing::out() << "external_texture_backend: ok\n";
     return 0;
 #else

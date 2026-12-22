@@ -90,6 +90,18 @@ add_custom_command(
     DEPENDS ${TESSERA_SHADER_DIR}/batched2d.frag ${TESSERA_SHADER_MANIFEST} ${TESSERA_SHADER_MANIFEST_CHECK_DEP}
     COMMENT "validate shader manifest; glslc batched2d.frag (texture array) -> ${TESSERA_BATCHED2D_ARRAY_FRAG_SPV}"
     VERBATIM)
+# NV12 variant (RHI 1.37, issue #1302): the same source with TESSERA_NV12, so an external video quad
+# keeps the clip and blend logic of every other quad; only the sampling differs.
+set(TESSERA_BATCHED2D_NV12_FRAG_SPV
+    ${TESSERA_SHADER_GEN_DIR}/batched2d_nv12_frag_spv.h)
+add_custom_command(
+    OUTPUT ${TESSERA_BATCHED2D_NV12_FRAG_SPV}
+    COMMAND ${TESSERA_SHADER_MANIFEST_CHECK} ${TESSERA_SHADER_MANIFEST}
+    COMMAND ${TESSERA_GLSLC} -mfmt=c --target-env=vulkan1.3 -DTESSERA_NV12=1
+            ${TESSERA_SHADER_DIR}/batched2d.frag -o ${TESSERA_BATCHED2D_NV12_FRAG_SPV}
+    DEPENDS ${TESSERA_SHADER_DIR}/batched2d.frag ${TESSERA_SHADER_MANIFEST} ${TESSERA_SHADER_MANIFEST_CHECK_DEP}
+    COMMENT "validate shader manifest; glslc batched2d.frag (NV12) -> ${TESSERA_BATCHED2D_NV12_FRAG_SPV}"
+    VERBATIM)
 # Glass two-pass Gaussian (issue #244, docs/specs/glass-v1.md section 5): the fragment pass pairs
 # with fullscreen.vert (gl_VertexIndex triangle, no vertex buffer). Compiled here so glslc and the
 # manifest check validate it in every Vulkan build, and embedded by glass_blur_pipeline_desc() -
@@ -153,6 +165,7 @@ add_custom_target(tessera_batched2d_shaders
     DEPENDS ${TESSERA_BATCHED2D_VERT_SPV} ${TESSERA_BATCHED2D_FRAG_SPV}
             ${TESSERA_BATCHED2D_LCD_FRAG_SPV} ${TESSERA_BATCHED2D_LCD_VERT_SPV}
             ${TESSERA_BATCHED2D_ARRAY_FRAG_SPV}
+            ${TESSERA_BATCHED2D_NV12_FRAG_SPV}
             ${TESSERA_GLASS_BLUR_FRAG_SPV}
             ${TESSERA_BLEND_COMPOSITE_FRAG_SPV}
             ${TESSERA_VIEW_TRANSITION_FRAG_SPV}
@@ -187,6 +200,7 @@ set(TESSERA_VULKAN_RHI_SOURCES
     src/vulkan_buffer_texture_copy.cpp
     src/vulkan_resource_state.cpp
     src/vulkan_external_texture.cpp
+    src/vulkan_external_import.cpp
     src/vulkan_mipmaps.cpp
     src/vulkan_pipeline.cpp
     src/vulkan_pipeline_cache.cpp
@@ -208,6 +222,7 @@ set(TESSERA_VULKAN_RHI_SOURCES
     ${TESSERA_BATCHED2D_LCD_FRAG_SPV}
     ${TESSERA_BATCHED2D_LCD_VERT_SPV}
     ${TESSERA_BATCHED2D_ARRAY_FRAG_SPV}
+    ${TESSERA_BATCHED2D_NV12_FRAG_SPV}
     ${TESSERA_VERT_SPV}
     ${TESSERA_GLASS_BLUR_FRAG_SPV}
     ${TESSERA_DRAW3D_PROBE_VERT_SPV}

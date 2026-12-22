@@ -82,6 +82,7 @@ struct NullResourceStateTransition {
     const rhi::Buffer* buffer = nullptr;
     rhi::ResourceState before = rhi::ResourceState::Undefined;
     rhi::ResourceState after = rhi::ResourceState::Undefined;
+    const rhi::ExternalTexture* external = nullptr;
 };
 
 // One bind_external_texture() request (RHI 1.35, issue #1302), as validated. The null backend
@@ -191,6 +192,8 @@ struct NullCommandStats {
     // the refusals (a slot other than 0, a missing pipeline, or NV12 without the sampling path).
     std::uint32_t external_texture_binds = 0;
     std::uint32_t external_texture_refusals = 0;
+    // The distinct external textures the list declared (RHI 1.37), by bind, use or transition.
+    std::vector<const rhi::ExternalTexture*> external_textures_used;
     std::vector<NullExternalTextureBind> external_texture_records;
     // Ordered log of everything the list recorded.
     std::vector<NullCommandKind> command_order;
@@ -271,6 +274,9 @@ public:
     [[nodiscard]] bool declares_storage_buffer() const override {
         return desc_.storage_buffer;
     }
+    [[nodiscard]] bool samples_nv12() const override {
+        return desc_.nv12_sampled;
+    }
     // The depth/cull/winding/topology state (RHI 1.28): what a creation request asked for, so a
     // structural test can assert the state a real backend would have had to honour.
     [[nodiscard]] const rhi::DepthState& depth_state() const {
@@ -321,7 +327,8 @@ public:
     void bind_texture_array(std::uint32_t slot,
                             const std::vector<const rhi::Texture*>& textures) override;
     void bind_sampled_target(std::uint32_t slot, const rhi::RenderTarget& target) override;
-    // RHI 1.35: validated (capability, slot 0, pipeline, an NV12 sampling path) and recorded.
+    // RHI 1.35/1.37: validated (capability, slot 0, pipeline, NV12 pairing) and recorded.
+    void use_external_texture(const rhi::ExternalTexture& texture) override;
     void bind_external_texture(std::uint32_t slot, const rhi::ExternalTexture& texture) override;
     void bind_storage_buffer(std::uint32_t slot, const rhi::Buffer& buffer) override;
     void set_viewport(const rhi::Viewport& viewport) override;

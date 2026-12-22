@@ -5,6 +5,7 @@
 // was at its size ceiling. The swapchain frame-pacing waits/signals are derived from the target
 // the list wrote, exactly as the recording path published them.
 
+#include "vulkan_external_texture.hpp"
 #include "vulkan_internal.hpp"
 #include "vulkan_swapchain.hpp"
 
@@ -45,6 +46,9 @@ void VulkanCommandList::submit_async() {
         return;
     }
 
+    if (external_count_ > 0) {
+        record_external_ownership();
+    }
     const VkResult end_result = vkEndCommandBuffer(buffer_);
     if (end_result == VK_ERROR_DEVICE_LOST) {
         owner_.mark_device_lost();
@@ -55,8 +59,10 @@ void VulkanCommandList::submit_async() {
 
     VkSubmitInfo submit_info{};
     submit_info.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-    submit_info.commandBufferCount = 1;
-    submit_info.pCommandBuffers = &buffer_;
+    // The external-texture prologue, when there is one, executes ahead of the list.
+    const std::array<VkCommandBuffer, 2> command_buffers{resources_.prologue, buffer_};
+    submit_info.commandBufferCount = external_count_ > 0 ? 2 : 1;
+    submit_info.pCommandBuffers = &command_buffers[external_count_ > 0 ? 0 : 1];
 
     // Rendering to a swapchain image participates in the swapchain's frame pacing: the submission
     // waits on the slot's binary acquire semaphore (image acquisition never blocks the CPU) and
@@ -64,8 +70,8 @@ void VulkanCommandList::submit_async() {
     // (docs/design/gpu/frames.md section 5.1). Offscreen targets publish no binding and keep the
     // blocking fence path.
     const bool presentable = current_target_ != nullptr && current_target_->presentable();
-    // Acquire + render-finished, plus the bounded external-texture fence edges (RHI 1.35).
-    constexpr std::size_t kSyncCapacity = 2 + VulkanExternalSyncQueue::kMaxEdges;
+    // Acquire + render-finished, plus one fence edge per external texture (RHI 1.35).
+    constexpr std::size_t kSyncCapacity = 2 + rhi::kMaxExternalTexturesPerList;
     std::array<VkSemaphore, kSyncCapacity> wait_semaphores{};
     std::array<VkPipelineStageFlags, kSyncCapacity> wait_stages{};
     std::array<std::uint64_t, kSyncCapacity> wait_values{};
@@ -103,25 +109,26 @@ void VulkanCommandList::submit_async() {
         signal_semaphores[signal_count++] = render_finished;
     }
     // External texture fence edges (RHI 1.35, issue #1302): acquire() queued a wait on the
-    // producer's timeline value, release() a signal for the renderer's value. They ride this
-    // submission and are consumed once; the arrays are bounded where the edges were queued.
-    const std::span<const VulkanExternalSyncEdge> external_waits = owner_.external_sync().waits();
-    const std::span<const VulkanExternalSyncEdge> external_signals =
-        owner_.external_sync().signals();
-    for (const VulkanExternalSyncEdge& edge : external_waits) {
-        wait_stages[wait_count] = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
-        wait_semaphores[wait_count] = edge.semaphore;
-        wait_values[wait_count] = edge.value;
-        ++wait_count;
+    // producer's timeline value, release() a signal for the renderer's value. They ride the
+    // submission of the list that uses the texture and are consumed once.
+    bool timeline_edges = timeline_signaled;
+    for (std::uint32_t index = 0; index < external_count_; ++index) {
+        const rhi::ExternalFenceEdges::Pending edges = externals_[index]->take_edges();
+        const VkSemaphore fence = externals_[index]->image()->fence;
+        if (edges.wait) {
+            wait_stages[wait_count] = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+            wait_semaphores[wait_count] = fence;
+            wait_values[wait_count] = *edges.wait;
+            ++wait_count;
+            timeline_edges = true;
+        }
+        if (edges.signal) {
+            signal_semaphores[signal_count] = fence;
+            signal_values[signal_count] = *edges.signal;
+            ++signal_count;
+            timeline_edges = true;
+        }
     }
-    for (const VulkanExternalSyncEdge& edge : external_signals) {
-        signal_semaphores[signal_count] = edge.semaphore;
-        signal_values[signal_count] = edge.value;
-        ++signal_count;
-    }
-    const bool timeline_edges =
-        timeline_signaled || !external_waits.empty() || !external_signals.empty();
-    owner_.external_sync().clear();
 
     VkTimelineSemaphoreSubmitInfo timeline_info{};
     if (timeline_edges) {

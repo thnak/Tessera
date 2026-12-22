@@ -5,6 +5,7 @@
 #pragma once
 
 #include "d3d12_internal.hpp"
+#include "tessera/rendering/rhi/external_fence_edges.hpp"
 
 namespace tessera::rendering::d3d12 {
 
@@ -160,8 +161,8 @@ private:
 
 // An imported external texture (RHI 1.35, issue #1302): the D3D12 resource opened from the
 // producer's shared NT handle, one SRV for BGRA/RGBA or two plane SRVs for NV12, and the imported
-// shared fence. The acquire/release handshake is queue-side (ID3D12CommandQueue::Wait/Signal), so
-// it never blocks the CPU.
+// shared fence. The acquire/release handshake is queue-side (ID3D12CommandQueue::Wait/Signal around
+// the submission that uses the texture), so it never blocks the CPU.
 class D3d12ExternalTexture final : public rhi::ExternalTexture {
 public:
     D3d12ExternalTexture(D3d12Device& device, rhi::ExternalTextureDesc desc,
@@ -182,9 +183,21 @@ public:
     void acquire(std::uint64_t producer_value) override;
     [[nodiscard]] std::uint64_t release() override;
 
-    // The single-plane SRV `bind_external_texture` copies into the shader-visible ring.
+    // The SRVs `bind_external_texture` copies into the shader-visible ring: the colour or luma
+    // view, and the NV12 chroma view.
     [[nodiscard]] D3D12_CPU_DESCRIPTOR_HANDLE srv() const {
         return srvs_[0];
+    }
+    [[nodiscard]] D3D12_CPU_DESCRIPTOR_HANDLE chroma_srv() const {
+        return srvs_[1];
+    }
+    [[nodiscard]] ID3D12Fence* fence() const {
+        return fence_.Get();
+    }
+
+    // The edges queued since the last submission that used the texture; taking them clears them.
+    [[nodiscard]] rhi::ExternalFenceEdges::Pending take_edges() const {
+        return edges_.take();
     }
 
 private:
@@ -194,8 +207,8 @@ private:
     std::array<D3D12_CPU_DESCRIPTOR_HANDLE, 2> srvs_{};
     std::uint32_t srv_count_ = 0;
     ComPtr<ID3D12Fence> fence_;
-    std::uint64_t acquired_value_ = 0;
-    bool acquired_ = false;
+    // Consumed by a command list, which holds the texture const like every other bound resource.
+    mutable rhi::ExternalFenceEdges edges_;
 };
 
 class D3d12Pipeline final : public rhi::Pipeline {
@@ -207,6 +220,9 @@ public:
     }
     [[nodiscard]] bool declares_storage_buffer() const override {
         return storage_declared_;
+    }
+    [[nodiscard]] bool samples_nv12() const override {
+        return nv12_;
     }
     // The program reads the record buffer, whether or not the caller declared it.
     [[nodiscard]] bool needs_storage() const {
@@ -233,6 +249,7 @@ public:
     UINT constants_index = kNoRoot;
     UINT texture_index = kNoRoot;
     UINT sampler_index = kNoRoot;
+    UINT chroma_index = kNoRoot;
     UINT storage_index = kNoRoot;
 
 private:
@@ -244,6 +261,7 @@ private:
     bool texture_;
     bool storage_;
     bool storage_declared_;
+    bool nv12_;
 };
 
 } // namespace tessera::rendering::d3d12

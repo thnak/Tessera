@@ -41,9 +41,7 @@ rhi::DeviceIdentity D3d12Device::device_identity() const {
     identity.device_id = desc.DeviceId;
     // DXGI identifies an adapter by its LUID rather than a UUID; its 8 bytes fill the device UUID
     // prefix so two adapters of the same model differ.
-    const std::uint64_t luid =
-        (static_cast<std::uint64_t>(static_cast<std::uint32_t>(desc.AdapterLuid.HighPart)) << 32U) |
-        desc.AdapterLuid.LowPart;
+    const std::uint64_t luid = luid_value(desc.AdapterLuid);
     for (std::size_t index = 0; index < 8; ++index) {
         identity.device_uuid[index] = static_cast<std::uint8_t>((luid >> (index * 8U)) & 0xFFU);
     }

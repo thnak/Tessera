@@ -3,17 +3,18 @@
 // RHI 1.35 (issue #1302): external texture import for the D3D12 backend. A shared NT handle from a
 // D3D11 (or D3D12) producer is opened with ID3D12Device::OpenSharedHandle, sampled through an SRV
 // (two plane SRVs for NV12), and synchronized with the producer's shared fence through the command
-// queue's Wait/Signal, which is GPU-side and never blocks the CPU.
-//
-// The NV12 import and its plane views are compiled by the Windows lane; the Y/UV shader conversion
-// that would make `nv12_sampling` true is the remaining slice, so bind_external_texture refuses an
-// NV12 texture with a named error rather than sampling one plane as if it were RGB.
+// queue's Wait/Signal around the submission that uses it, which is GPU-side and never blocks the
+// CPU. The resource rests in COMMON between submissions and is promoted to a shader resource by the
+// first sample, so a use records no barrier.
 
 #include "d3d12_command_list.hpp"
 #include "d3d12_resources.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
+#include <span>
+#include <stdexcept>
 #include <utility>
 
 namespace tessera::rendering::d3d12 {
@@ -64,24 +65,19 @@ D3d12ExternalTexture::~D3d12ExternalTexture() {
     for (std::uint32_t index = 0; index < srv_count_; ++index) {
         device_.cpu_srv_pool().release(srvs_[index]);
     }
+    // A submission may still sample the resource; the bound descriptors are copies in the ring.
+    device_.retire(std::move(resource_));
+    device_.retire(std::move(fence_));
 }
 
 void D3d12ExternalTexture::acquire(std::uint64_t producer_value) {
-    acquired_ = true;
-    acquired_value_ = producer_value;
     if (fence_ != nullptr) {
-        check_hr(device_.queue()->Wait(fence_.Get(), producer_value),
-                 "ID3D12CommandQueue::Wait(external)");
+        edges_.acquire(producer_value);
     }
 }
 
 std::uint64_t D3d12ExternalTexture::release() {
-    if (fence_ == nullptr || !acquired_) {
-        return 0;
-    }
-    const std::uint64_t value = acquired_value_ + 1;
-    check_hr(device_.queue()->Signal(fence_.Get(), value), "ID3D12CommandQueue::Signal(external)");
-    return value;
+    return edges_.release(); // 0 without a fence: nothing was acquired
 }
 
 std::expected<std::unique_ptr<rhi::ExternalTexture>, rhi::ExternalTextureError>
@@ -154,6 +150,20 @@ D3d12Device::import_external_texture(const rhi::ExternalTextureDesc& desc) {
                                                   std::move(fence));
 }
 
+void D3d12CommandList::use_external_texture(const rhi::ExternalTexture& texture) {
+    require_recording("use_external_texture");
+    const auto& external = static_cast<const D3d12ExternalTexture&>(texture);
+    const auto used = std::span(externals_).first(external_count_);
+    if (std::ranges::find(used, &external) != used.end()) {
+        return;
+    }
+    if (external_count_ == externals_.size()) {
+        throw std::runtime_error("use_external_texture: more than 16 external textures in one "
+                                 "command list");
+    }
+    externals_[external_count_++] = &external;
+}
+
 void D3d12CommandList::bind_external_texture(std::uint32_t slot,
                                              const rhi::ExternalTexture& texture) {
     require_recording("bind_external_texture");
@@ -165,9 +175,15 @@ void D3d12CommandList::bind_external_texture(std::uint32_t slot,
             "bind_external_texture: the layout declares the sampled image at slot 0 only");
     }
     const auto& external = static_cast<const D3d12ExternalTexture&>(texture);
-    if (external.format() == rhi::ExternalTextureFormat::Nv12) {
-        throw std::runtime_error("bind_external_texture: NV12 sampling needs the Y/UV conversion "
-                                 "pipeline (ExternalTextureCaps::nv12_sampling is false)");
+    const bool nv12 = external.format() == rhi::ExternalTextureFormat::Nv12;
+    if (nv12 != pipeline_->samples_nv12()) {
+        throw std::logic_error("bind_external_texture: an NV12 texture and a pipeline created with "
+                               "nv12_sampled need each other");
+    }
+    use_external_texture(texture);
+    if (nv12) {
+        chroma_gpu_ = device_.allocate_srv(external.chroma_srv());
+        chroma_bound_ = true;
     }
     // The video sampler the import chose: linear filtering, clamp-to-edge.
     set_sampled(external.srv(), rhi::Filter::Linear, rhi::AddressMode::ClampToEdge);

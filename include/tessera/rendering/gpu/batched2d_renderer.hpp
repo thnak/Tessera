@@ -8,6 +8,7 @@
 #include "tessera/rendering/gpu/clip.hpp"
 #include "tessera/rendering/gpu/clip_buffer.hpp"
 #include "tessera/rendering/gpu/clip_state_table.hpp"
+#include "tessera/rendering/gpu/external_quads.hpp"
 #include "tessera/rendering/gpu/glass_blur.hpp"
 #include "tessera/rendering/gpu/glass_compositor.hpp"
 #include "tessera/rendering/gpu/layer_filter.hpp"
@@ -254,6 +255,14 @@ public:
     // is ignored, except under a rotated, skewed or mirrored transform: that has no integer device
     // rectangle, so the quad falls back to `push_texture` with the texture's sampler.
     void push_texture_exact(const rhi::Rect& rect, rhi::Texture& texture, rhi::Color color);
+    // Draws an imported texture (RHI 1.37, #1302); `uv` crops decoder padding. True: this list uses
+    // the texture, so call its acquire()/release() before the submission. False: nothing was
+    // recorded (culled, or NV12 without a pipeline); do not call them.
+    [[nodiscard]] bool push_external_texture(const rhi::Rect& rect,
+                                             const rhi::ExternalTexture& texture,
+                                             const rhi::Rect& uv, rhi::Color color);
+    // `vulkan::batched2d_nv12_pipeline_desc` with the frame's format and samples; between frames.
+    void set_nv12_pipeline(rhi::Pipeline* pipeline);
 
     // --- Per-fragment gradients (docs/design/gpu/gradients.md, ADR-076) -------------------------
     // A gradient layer is ONE quad: the fragment shader evaluates the linear, radial or conic ramp
@@ -279,34 +288,23 @@ public:
     }
 
     // --- LCD text (docs/design/display-aware-rendering.md section 3.4.1, step 3) ----------------
-    // Supplies the dual-source pipeline LCD glyph quads are drawn with. It must be created from
-    // `vulkan::batched2d_lcd_pipeline_desc` with the frame's format and sample count, and only on a
-    // device whose `supports_dual_source_blend()` is true. Null (the default) means "no LCD": every
-    // run composites through the grayscale pipeline. Set between frames, like the other policy.
+    // The `vulkan::batched2d_lcd_pipeline_desc` pipeline (needs `supports_dual_source_blend()`);
+    // null (the default) composites every run through the grayscale pipeline. Set between frames.
     void set_lcd_pipeline(rhi::Pipeline* pipeline);
     [[nodiscard]] bool lcd_supported() const {
         return lcd_pipeline_ != nullptr;
     }
-    // A glyph quad over an LCD atlas page, drawn with the LCD pipeline. An LCD page keeps coverage
-    // in RGB (and the strongest channel in alpha), so the ordinary pipeline - which multiplies the
-    // ink by the texel's RGB - cannot draw it: every glyph of an LCD atlas goes through here.
-    // `per_channel` composites each channel with its own coverage (an eligible run); false reads
-    // the page's alpha as one coverage for all three, which is what a grayscale run, and a glyph
-    // FreeType could only render grayscale, need. The quad is its own batch identity: it never
-    // merges with a grayscale quad over the same texture. Without an LCD pipeline this is
-    // `push_texture`, correct only for a grayscale page; an LCD atlas exists only where the
-    // pipeline does.
+    // A glyph quad over an LCD atlas page (coverage in RGB, the strongest channel in alpha), which
+    // the ordinary pipeline cannot draw. `per_channel` composites each channel with its own
+    // coverage; false reads the page's alpha for all three (a grayscale run or glyph). Its own
+    // batch identity. Without an LCD pipeline this is `push_texture`.
     void push_texture_lcd(const rhi::Rect& rect, rhi::Texture& texture, const rhi::Rect& uv,
                           rhi::Color color, float coverage_boost = 1.0f, bool per_channel = true);
 
     // --- 4x presentation (docs/design/display-aware-rendering.md section 4, S8) ----------------
-    // Draws `source`'s readable image into `destination` as one full-target textured quad with
-    // `pipeline`, the GPU-only way to present a multisampled frame (`blit_target` takes 1-sample
-    // sources only). The quad stretches the source with its own sampler state, which also covers
-    // an adaptive-scale downgrade. Call after end() (RHI 1.3: the sampled bind is outside a pass).
-    // `pipeline` must be single-sampled and match `destination`/`destination_desc`, which carries
-    // the frame's clear color; `source` must be non-presentable and hold rendered content.
-    // Contract violations throw (std::logic_error/std::invalid_argument), like begin().
+    // Presents a multisampled or downscaled frame: `source`'s readable image as one full-target
+    // quad in `destination`. Call after end(). `pipeline` is single-sampled and matches the
+    // destination; `source` is a rendered, non-presentable target. Violations throw.
     void present_target(rhi::CommandList& commands, const rhi::RenderTarget& destination,
                         const rhi::RenderTargetDesc& destination_desc,
                         const rhi::RenderTarget& source, rhi::Pipeline& pipeline);
@@ -342,6 +340,7 @@ private:
         // True when this batch's vertices carry a frame-array index (RHI 1.7, issue #480 part 2),
         // so the flush binds the frame's array instead of this batch's single texture.
         bool texture_array = false;
+        std::uint32_t external = kNoExternalQuad; // the external_ entry it draws, alone
     };
 
     void begin_frame(rhi::CommandList& commands, const rhi::RenderTarget& target,
@@ -362,6 +361,9 @@ private:
     // True when the quad's device-space bounds cannot touch any pixel the frame will draw.
     [[nodiscard]] bool cull_quad(const rhi::Rect& rect);
     void update_push_constants(std::uint32_t state_index);
+    [[nodiscard]] float aa_radius() const;
+    void begin_external_batch();
+    void bind_external_batch(const Batch& batch);
     // Binds the batch's pipeline when it differs from the one bound (`bound` tracks it across a
     // replay); flush() restores the frame pipeline at the end so later passes see it unchanged.
     void bind_batch_pipeline(const Batch& batch, rhi::Pipeline*& bound);
@@ -424,6 +426,7 @@ private:
     rhi::Pipeline* array_pipeline_ = nullptr;
     // Pipeline the next emit_quad() belongs to (null = frame pipeline); set around LCD quads only.
     rhi::Pipeline* quad_pipeline_ = nullptr;
+    ExternalQuadState external_;
     rhi::Texture* white_texture_ = nullptr;
     rhi::CommandList* commands_ = nullptr;
 
@@ -486,11 +489,8 @@ private:
     Batch current_batch_;
     rhi::Texture* current_texture_ = nullptr;
     // The frame's texture-array slots (RHI 1.7, issue #480 part 2): every distinct texture the
-    // frame draws, in first-use order, and the index each vertex carries. The array is bound ONCE
-    // per flush, because a descriptor set is read when the GPU executes the draw, not when it is
-    // recorded - rewriting one set per batch would make every draw read the last write. Empty on
-    // the one-set-per-texture path, and when the frame uses more textures than the device's array
-    // holds.
+    // frame draws, in first-use order. Bound once per flush (bind_batch_textures says why). Empty
+    // on the one-set-per-texture path.
     std::vector<rhi::Texture*> frame_textures_;
 
     std::uint32_t draw_calls_ = 0;

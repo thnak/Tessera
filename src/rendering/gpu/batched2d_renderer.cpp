@@ -153,6 +153,7 @@ void Batched2DRenderer::begin_frame(rhi::CommandList& commands, const rhi::Rende
     content_scale_y_ = 1.0f;
     batches_.clear();
     frame_textures_.clear();
+    external_.quads.clear();
     current_texture_ = white_texture_;
     current_batch_ = Batch{scissor_, current_texture_, clips_.index(), 0, 0};
     draw_calls_ = 0;
@@ -337,6 +338,7 @@ void Batched2DRenderer::flush_batch(BatchSplitReason reason) {
     current_batch_.texture = current_texture_;
     current_batch_.clip_state = clips_.index();
     current_batch_.pipeline = nullptr;
+    current_batch_.external = kNoExternalQuad;
 }
 
 void Batched2DRenderer::emit_quad(const rhi::Rect& rect, const rhi::Rect& uv, rhi::Color color,
@@ -418,14 +420,17 @@ void Batched2DRenderer::apply_clip_state(const ClipStateTable::Update& update) {
     current_batch_.clip_state = update.set;
 }
 
-void Batched2DRenderer::update_push_constants(std::uint32_t state_index) {
-    Batched2DPushConstants push;
+float Batched2DRenderer::aa_radius() const {
     // The shaders blend over [-aa_radius, +aa_radius] around the edge. Half a pixel is the exact
     // one-pixel box coverage: a pixel-aligned edge fills its inside pixels completely (a 1.0
     // radius left them 16 % transparent, so a 1 px border or a 2 px ring read lighter than a
     // browser's).
-    const float aa_radius = (config_.enable_aa && !config_.golden_mode) ? 0.5f : 0.0f;
-    clips_.pack_push_constants(state_index, extent_, aa_radius, push);
+    return (config_.enable_aa && !config_.golden_mode) ? 0.5f : 0.0f;
+}
+
+void Batched2DRenderer::update_push_constants(std::uint32_t state_index) {
+    Batched2DPushConstants push;
+    clips_.pack_push_constants(state_index, extent_, aa_radius(), push);
     commands_->push_constants(&push, sizeof(push));
     // The clip records reach the shader through the storage buffer, not the push-constant block
     // (ADR-068 slice 3). The upload is incremental, so a batch that changed only its scissor writes

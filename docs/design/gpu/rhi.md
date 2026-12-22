@@ -128,7 +128,7 @@ RHI versioning and capabilities (ADR-049):
   1.35 adds external texture import (issue #1302, [`external-textures.md`](external-textures.md)): the
   `external_texture.hpp` types, `Device::external_texture_caps()`/`import_external_texture()` and
   `CommandList::bind_external_texture`, all defaulted so existing backends and callers are unchanged.
-  1.36 adds `null::NullDeviceControl::wait_idle_calls()` (issue #1860), a test-only counter proving the pipeline-cache teardown never calls `Device::wait_idle()`.
+  1.36 adds `null::NullDeviceControl::wait_idle_calls()` (issue #1860), a test-only counter proving the pipeline-cache teardown never calls `Device::wait_idle()`. 1.37 adds NV12 sampling and list use of external textures (issue #1302, section 5.8): `CommandList::use_external_texture`, `PipelineDesc::nv12_sampled`, `Pipeline::samples_nv12()`, `ExternalTextureCaps::adapter_luid` and `ResourceStateTransition::external`; a bind becomes legal inside a render pass. All defaulted.
   1.25 adds `Swapchain::supports_copy_present()` ([ADR-083](../../../decisions/ADR-083-persistent-frame-target.md)):
   when true, `copy_target_region` may write an acquired swapchain image, so a window can paint into a
   persistent frame target and copy it into the image. Vulkan answers it from `TRANSFER_DST` usage; WebGPU
@@ -536,7 +536,7 @@ texture a draw samples with no CPU round trip and no extra submission
 `Device::import_external_texture` samples a producer's texture without a CPU copy. The contract is
 `external_texture.hpp`: the capability struct is the only authority (a missing one answers
 `Unsupported`, never a copy), the texture is sampled only, and `bind_external_texture` samples
-BGRA8/RGBA8 now; NV12 import is validated but its Y/UV conversion (`nv12_sampling`) remains. See
+BGRA8/RGBA8, or NV12 through a pipeline created with `nv12_sampled` (RHI 1.37). See
 [`external-textures.md`](external-textures.md).
 
 ## 6. Lifetime and threading

@@ -36,7 +36,10 @@ void Batched2DRenderer::flush() {
         for (const Batch& batch : batches_) {
             rhi::Pipeline* const before = bound_pipeline;
             bind_batch_pipeline(batch, bound_pipeline);
-            if (bound_pipeline != before) {
+            // An external quad pushes its own constants and takes the texture slot, so nothing the
+            // batches around it set is shared with it.
+            const bool external = batch.external != kNoExternalQuad;
+            if (bound_pipeline != before || external) {
                 state.invalidate();
             }
             if (state.scissor_changed(batch.scissor)) {
@@ -55,6 +58,9 @@ void Batched2DRenderer::flush() {
                 ++split_stats_.state_skipped;
             }
             state.note(batch.scissor, batch.clip_state, batch.texture, batch.texture_array);
+            if (external) {
+                state.invalidate();
+            }
             commands_->draw(batch.vertex_count, base + batch.first_vertex);
             ++emitted_draws;
         }

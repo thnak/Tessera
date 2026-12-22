@@ -52,6 +52,10 @@ void D3d12CommandList::transition_resources(
             transition, transition.target != nullptr ? transition.target->presentable() : false);
     }
     for (const rhi::ResourceStateTransition& entry : transitions) {
+        if (entry.external != nullptr) {
+            use_external_texture(*entry.external); // implicit promotion from COMMON, no barrier
+            continue;
+        }
         if (entry.before == entry.after) {
             continue;
         }

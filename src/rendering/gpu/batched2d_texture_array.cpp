@@ -53,6 +53,10 @@ void Batched2DRenderer::set_texture_array_pipeline(rhi::Pipeline* pipeline) {
 // bound pipeline and the descriptor layout.
 std::uint32_t Batched2DRenderer::begin_quad_batch(rhi::Texture* texture) {
     std::uint32_t texture_index = 0;
+    if (external_.emitting != kNoExternalQuad) {
+        begin_external_batch();
+        return texture_index;
+    }
     if (quad_pipeline_ != current_batch_.pipeline) {
         flush_batch(BatchSplitReason::Pipeline);
         current_batch_.pipeline = quad_pipeline_;
@@ -92,6 +96,10 @@ bool Batched2DRenderer::frame_texture_slot(rhi::Texture* texture, std::uint32_t&
 // set is read when the GPU executes the draw, so rewriting one set per batch would make every draw
 // read the last write.
 void Batched2DRenderer::bind_batch_textures(const Batch& batch) {
+    if (batch.external != kNoExternalQuad) {
+        bind_external_batch(batch);
+        return;
+    }
     if (!batch.texture_array) {
         commands_->bind_texture(0, *batch.texture);
         return;

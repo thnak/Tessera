@@ -111,6 +111,7 @@ std::wstring pipeline_cache_name(const rhi::PipelineDesc& desc) {
     mix(static_cast<std::uint64_t>(desc.texture_array));
     mix(static_cast<std::uint64_t>(desc.storage_buffer));
     mix(static_cast<std::uint64_t>(desc.second_sampled));
+    mix(static_cast<std::uint64_t>(desc.nv12_sampled));
     mix(static_cast<std::uint64_t>(desc.depth.test));
     mix(static_cast<std::uint64_t>(desc.depth.write));
     mix(static_cast<std::uint64_t>(desc.depth.compare));
@@ -218,7 +219,8 @@ D3d12Pipeline::D3d12Pipeline(D3d12Device& device, const rhi::PipelineDesc& desc)
       push_size_(desc.push_constant_size),
       texture_(false),
       storage_(false),
-      storage_declared_(desc.storage_buffer) {
+      storage_declared_(desc.storage_buffer),
+      nv12_(desc.nv12_sampled) {
     if (desc.shader_id.empty()) {
         throw std::invalid_argument(
             "create_pipeline: the D3D12 backend resolves programs by PipelineDesc::shader_id");
@@ -265,8 +267,12 @@ D3d12Pipeline::D3d12Pipeline(D3d12Device& device, const rhi::PipelineDesc& desc)
     // share the batched2d layout on Vulkan); the flag then only permits the bind.
     texture_ = program->texture;
     storage_ = program->storage;
+    if (nv12_ != program->chroma) {
+        throw std::invalid_argument("create_pipeline: nv12_sampled does not match the program '" +
+                                    std::string(desc.shader_id) + "'");
+    }
 
-    root_ = device.root_signature(push_size_, texture_, storage_);
+    root_ = device.root_signature(push_size_, texture_, storage_, nv12_);
     UINT next = 0;
     if (push_size_ > 0) {
         constants_index = next++;
@@ -277,6 +283,9 @@ D3d12Pipeline::D3d12Pipeline(D3d12Device& device, const rhi::PipelineDesc& desc)
     }
     if (storage_) {
         storage_index = next++;
+    }
+    if (nv12_) {
+        chroma_index = next++;
     }
 
     std::vector<D3D12_INPUT_ELEMENT_DESC> elements;

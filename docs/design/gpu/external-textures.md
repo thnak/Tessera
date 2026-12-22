@@ -1,8 +1,8 @@
 # External texture import
 
-Status: RHI 1.35 seam implemented (issue #1302, V1-M3). The null backend and the capability/refusal
-paths are tested on every host; the Windows Vulkan/D3D12 interop compiles there and is the follow-up
-to runtime-verify; the NV12 sampler path remains (section 7).
+Status: implemented (RHI 1.35 seam, RHI 1.37 NV12 sampling and list use; issue #1302, V1-M3). The
+Windows Vulkan and D3D12 interop is runtime-verified with a D3D11 producer (section 8). The `surface` of a `Video` is the caller
+([`media-engine/runtime.md`](../media-engine/runtime.md)); no platform decoder feeds it yet.
 
 Companion to [`rhi.md`](rhi.md) section 5.8, which states the contract. This note explains the
 design and records what is deliberately absent.
@@ -29,13 +29,14 @@ same surface and neither ADR gates the other.
 
 ## 2. The seam
 
-`include/tessera/rendering/rhi/external_texture.hpp` holds the types; `device.hpp` adds three
+`include/tessera/rendering/rhi/external_texture.hpp` holds the types; `device.hpp` adds four
 defaulted virtuals:
 
 ```cpp
 Device::external_texture_caps() -> ExternalTextureCaps
 Device::import_external_texture(const ExternalTextureDesc&)
     -> std::expected<std::unique_ptr<ExternalTexture>, ExternalTextureError>
+CommandList::use_external_texture(const ExternalTexture&)
 CommandList::bind_external_texture(slot, const ExternalTexture&)
 ```
 
@@ -52,6 +53,11 @@ CommandList::bind_external_texture(slot, const ExternalTexture&)
   every backend runs before device support: a named handle type, a non-zero handle and extent, a
   fence handle exactly when a fence type is named, and an even NV12 extent.
 
+- `use_external_texture` declares that the list samples the texture and so carries its fence edges;
+  a bind implies it. A list holds at most `kMaxExternalTexturesPerList` (16) and throws beyond.
+- `bind_external_texture` is legal inside a render pass. An NV12 texture and a pipeline created with
+  `PipelineDesc::nv12_sampled` need each other; any other pairing is a `std::logic_error`.
+
 Error order is the contract's: `InvalidArgument` (malformed), `SampledOnly` (`usage ==
 RenderTarget`), `Unsupported` (the capability says no), `DeviceLost`, `Backend` (the platform API
 rejected the handle). There is **no fallback copy**: the issue's acceptance rule and ADR-137's
@@ -61,12 +67,15 @@ capability rule both forbid an import that quietly degrades. The caller keeps it
 
 | Backend | Capability | Notes |
 |---|---|---|
-| Vulkan, Windows | `d3d11_texture`, `bgra8`, `rgba8`, NV12 import when `VK_KHR_external_memory_win32` is enabled; `fence_sync` too when `VK_KHR_external_semaphore_win32` is | The extensions are enabled at device creation only when the driver advertises them; a device without them answers empty. Sections 4-5. |
+| Vulkan, Windows | `d3d11_texture` with each format the driver says it can import; `nv12_sampling` when NV12 imports and the second sampled set exists; `fence_sync` with `VK_KHR_external_semaphore_win32` | Each format is asked through `vkGetPhysicalDeviceImageFormatProperties2` with the handle type, not assumed from the extension. Sections 4-5. |
 | Vulkan, other hosts | empty | The Win32 handle types do not exist off Windows; the RHI must not fake them. |
-| D3D12 | all handle families and formats, `fence_sync`; `nv12_sampling` false | Sections 4-5. A WARP adapter reports empty (the issue's WARP acceptance). |
+| D3D12 | all handle families and formats, `fence_sync`; `nv12_sampling` when the `batched2d_nv12` DXIL is in the build | Sections 4-5. The software adapter (WARP) reports empty, the issue's acceptance rule. |
 | WebGPU | empty | `importExternalTexture` takes an `HTMLVideoElement`/`VideoFrame`, not an opaque native handle. The answer lives in the host-tested `webgpu::external_texture_import_caps()`. |
 | Metal, D3D11 | empty | `CVMetalTextureCache` and a D3D11 import are their own follow-ups; the defaults are the honest answer. |
 | null | all-true behind `create_null_external_texture_device` | Records import/acquire/release/bind and counts the refusals; the default null device reports empty and counts an unsupported import. |
+
+`adapter_luid` names the device's DXGI adapter. A shared handle opens only on the adapter that made
+it, so a producer creates its D3D11 device there; on a two-GPU machine the default adapter can differ.
 
 `sandbox`/no-extension runs are therefore the same code path as a supported device's refusal: empty
 caps, `Unsupported`, no crash.
@@ -76,16 +85,25 @@ caps, `Unsupported`, no crash.
 The producer writes a frame, signals a timeline fence value, and Tessera samples only after that
 value. The renderer then signals the next value for the producer to reuse the texture.
 
-- `ExternalTexture::acquire(producer_value)` records a GPU wait on the next submission that samples
-  the texture. It never blocks the CPU (ADR-021).
-- `ExternalTexture::release()` records the renderer's signal and returns the value the producer waits
-  on (the acquired value plus one). It returns 0 when the import named no fence; the caller then
-  synchronizes CPU-side.
+- `ExternalTexture::acquire(producer_value)` queues a GPU wait on the texture. It never blocks the
+  CPU (ADR-021).
+- `ExternalTexture::release()` queues the renderer's signal and returns the value the producer waits
+  on (the acquired value plus one). It returns 0 when the import named no fence, or without an
+  acquire; the caller then synchronizes CPU-side.
+- The edges belong to the texture. The next submitted list that **uses** it carries them, once: the
+  wait before the list's commands, the signal after them. A list that does not use the texture never
+  consumes them, so a second window's frame cannot release a picture early.
+- An edge no list carries is never signalled, and the producer then waits forever. Call the pair only
+  for a frame whose list uses the texture (`Batched2DRenderer::push_external_texture` answers that).
+- **The producer queues the signal for N before the renderer submits.** D3D11 refuses
+  `Signal(N)` with `E_INVALIDARG` while a Vulkan submission holding the N+1 release is queued
+  (observed on the AMD driver; D3D12 accepted it). A decoder does this naturally: write, signal,
+  flush, then publish the frame. Publishing before the GPU has finished the write is fine.
+- A picture shown for several frames repeats the pair with the last released value. So does each quad
+  when one list shows it several times; `ExternalFenceEdges` merges those pairs into one wait for the
+  first value and one signal of the last, or the list would wait for a value only it signals.
 - An import naming no fence is legal: `fence_sync` says whether a shared fence can be imported at
   all, and `acquire`/`release` become no-ops.
-- The edge is one frame: acquire queues a wait, release queues a signal, and the next command-list
-  submission consumes both and clears them. A backend bounds the number of edges per frame and
-  throws rather than dropping one.
 
 D3D12 uses `ID3D12CommandQueue::Wait`/`Signal` on the imported `ID3D12Fence` - a queue-side wait, not
 a CPU wait. Vulkan imports the fence as a `VK_SEMAPHORE_TYPE_TIMELINE` semaphore
@@ -98,16 +116,22 @@ and signal arrays next to the swapchain's acquire/present edges.
 `VkExternalMemoryImageCreateInfo` with `VK_EXTERNAL_MEMORY_HANDLE_TYPE_D3D11_TEXTURE_BIT`, optimal
 tiling, sampled usage, then `vkGetMemoryWin32HandlePropertiesKHR` picks a memory type compatible with
 `vkGetImageMemoryRequirements`, a dedicated `VkImportMemoryWin32HandleInfoKHR` allocation binds it.
-BGRA8/RGBA8 get one color view and the device's sampled-image descriptor set; NV12 gets an R8 plane-0
-view and an R8G8 plane-1 view of `VK_FORMAT_G8_B8R8_2PLANE_420_UNORM` (section 7). The first
-`bind_external_texture` records the `UNDEFINED -> SHADER_READ_ONLY_OPTIMAL` transition outside the
-render pass, in the same submission as the acquire wait. The extension names are enabled only when
-advertised, so capability reporting is the same fact the device was created with.
+BGRA8/RGBA8 get one color view and the device's sampled-image descriptor set. An NV12 image is
+`VK_FORMAT_G8_B8R8_2PLANE_420_UNORM` with `VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT`, an R8 plane-0 view at
+set 0 and an R8G8 plane-1 view at set 2 (the second sampled set of RHI 1.27).
+
+Between submissions the image belongs to `VK_QUEUE_FAMILY_EXTERNAL` in `GENERAL` layout. A list that
+uses it is submitted behind a one-off **prologue command buffer** with the acquire barrier, and records
+the release barrier at its end. The prologue is what makes a bind inside a render pass legal: the
+barrier need not be in the list. The API objects sit behind a shared pointer the list keeps until its
+fence completes, so the import may be destroyed as soon as its last list is submitted.
 
 **D3D12.** `ID3D12Device::OpenSharedHandle` opens the texture and the optional fence; a single-plane
 format gets one SRV, NV12 gets an `R8_UNORM` plane-0 SRV and an `R8G8_UNORM` plane-1 SRV
-(`PlaneSlice`). `bind_external_texture` copies the single-plane SRV into the shader-visible ring,
-like `bind_texture`, with the video sampler (linear, clamp-to-edge). WARP reports empty.
+(`PlaneSlice`). `bind_external_texture` copies the SRVs into the shader-visible ring, like `bind_texture`, with the
+video sampler (linear, clamp-to-edge); chroma has its own root table (t3). The queue `Wait` goes before
+and the `Signal` after `ExecuteCommandLists`. Destruction retires the resource behind the device's
+frame fence.
 
 **Null.** `create_null_external_texture_device` reports the full set; a valid import returns a
 `NullExternalTexture` whose `acquire`/`release` record the values, and a command list records
@@ -126,36 +150,56 @@ its poster while it has no import, per `media-components-v1.md` section 2. The e
 as a live resource, so `recover()` reports `ResourcesOutstanding` until it is destroyed (the same
 rule as a texture or target).
 
-## 7. NV12 sampling: precisely what remains
+## 7. NV12 sampling and the renderer
 
-The import, plane views, capability bit (`nv12`) and refusal are in place. What is not is the
-sampler path that turns two planes into RGB in the batched2D draw. It is a contained but real
-pipeline addition, not a one-line branch:
+`Batched2DRenderer::push_external_texture(rect, texture, uv, color)` draws the texture with the clip,
+transform, opacity and blend rules of every other quad. It returns false, and records nothing, when
+the quad is culled, no frame is open, or the texture is NV12 and no NV12 pipeline is set; a caller
+queues the fence pair only on true. Each external quad is its own batch, because it takes the texture
+slot (and, for NV12, the pipeline and push constants).
 
-1. A fragment variant (Vulkan and D3D12) that declares the R8 Y sampler and the R8G8 UV sampler at
-   two bindings, and the push-constant block carrying the BT.601/709/2020 matrix and limited/full
-   range (the descriptor already carries `YuvColorInfo`).
-2. A pipeline layout with those two samplers; `ExternalTextureCaps::nv12_sampling` stays false until
-   it exists, so a caller never binds one that would throw at draw time.
-3. `bind_external_texture` accepting the two-plane case, and the batched2D renderer choosing the
-   variant for an external quad (it currently batches one sampled image per draw).
-4. The conformance cases on both backends: a BGRA import and an NV12 import from a D3D11 producer,
-   drawn and read back within a tolerance of a CPU conversion for BT.601/709 and both ranges, plus
-   the frame-N+1/frame-N fence test on D3D11/D3D12 where a producer exists.
+- **Program.** `batched2d_nv12` is `batched2d.frag` compiled with `TESSERA_NV12`, so clips and
+  antialiasing cannot drift. It samples luma and chroma, applies the conversion and multiplies by the
+  vertex color.
+- **Conversion.** `gpu::yuv_to_rgb(YuvColorInfo)` (`yuv_conversion.hpp`) derives the coefficients of
+  BT.601, BT.709 or BT.2020 with limited or full range from Kr/Kb. They travel in the push constants
+  with the `uv` bounds; the 80-byte block fits the shared range.
+- **Crop.** A decoder's coded size is often larger than the picture (1088 rows for 1080). Pass the
+  visible part as `uv`: each plane is clamped half a texel of its own inside, so linear filtering
+  never pulls the padding in.
+- **Pipeline.** `vulkan::batched2d_nv12_pipeline_desc()` serves both backends (D3D12 resolves the
+  shader id). In a window, `WindowHost::video_device()` hands out the device for importing pictures and
+  creates the pipeline (`WindowDevice::ensure_nv12_pipeline()`). `WindowMedia` asks it every tick, so
+  the pipeline exists before the first picture and again after a device loss.
+- **Frame graph.** An import is an `ExternalTexture` resource: `FrameGraphResourceBinding::external`
+  binds it, a pass declares a `ShaderRead`, and the executor's transition calls `use_external_texture`
+  on the list. No other state is accepted, so a graph cannot write one.
 
-The RHI surface does not change for that work: it is a shader/pipeline and renderer slice.
+Limits, on purpose: chroma is treated as centre-sited (4:2:0 video is usually left-sited, a
+half-luma-texel shift); BT.2020 values are not gamut-mapped to sRGB; PQ and HLG are not expressible;
+4x MSAA works through the pipeline's sample count but has no interop test.
 
 ## 8. Tests
 
-- `rhi_null` pins RHI 1.35.
-- `rhi_external_texture_null` covers the descriptor shape matrix, capability honesty (empty device
-  refused and counted, opt-in device full), the sampled-only refusal, the acquire/release values and
-  the recorded bind (BGRA and NV12).
-- `external_texture_backend` creates a real Vulkan device, asserts the empty capability set and a
-  clean `Unsupported` import on a non-Windows host, and accepts the Windows lane's reported answer
-  with a fake handle refused as `Backend`.
-- `webgpu_mapping` pins the host-built WebGPU answer (empty).
+- `rhi_null` pins the RHI version; `webgpu_mapping` pins the empty WebGPU answer.
+- `rhi_external_texture_null` covers the descriptor shape matrix, capability honesty, the sampled-only
+  refusal, the acquire/release values and the bind rules.
+- `batched2d_external_null` covers the renderer's refusals, batching and rebinding, damage, and the
+  frame-graph read.
+- `external_fence_edges` covers the merged fence pairs; `media_surface_renderer` draws a `Video`
+  surface through the real sink and renderer.
+- `yuv_conversion` checks the coefficients against an independent CPU conversion.
+- `nv12_shader_gpu` runs the shader on any Vulkan device, lavapipe included, with two render targets as
+  the planes: every matrix and range, and the crop clamp.
+- `external_texture_backend` checks a real device's capability answer and a refused fake handle.
+- `external_interop` (Windows) runs a D3D11 producer against Vulkan and D3D12: BGRA and NV12 for every
+  matrix and range, the crop, the paint sink with one picture twice in a list, and the fence in both directions with the producer's queue held. It
+  fails on any Vulkan validation message. Its optional argument is a device index.
+- `window_video` (Windows, Vulkan with test hooks) draws a producer's NV12 picture in a hidden window,
+  before and after an injected device loss.
 
-The Windows interop itself is compiled by the Windows lane but not runtime-verified on this host;
-that verification, the D3D11 producer and the NV12 conformance cases are the follow-up slice with
-issue #1303.
+Verified on 2026-12-22, with at most one step of channel difference to the CPU conversion: Vulkan and
+D3D12 on an AMD Radeon RX 5300M and on the AMD integrated GPU. (WARP opened the same handles and
+passed before it was made to report empty when chosen by index too.) **Not verified:**
+Intel and NVIDIA drivers, a real decoder's texture, an `ID3D12Resource` handle, and the
+pixels of a windowed frame (`window_video` checks that the picture is drawn, not its colours).

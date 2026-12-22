@@ -19,7 +19,27 @@ layout(location = 7) flat in uint v_texture_index;
 // `v_texture_index`. It is a separate compilation of this same source, so the two variants cannot
 // drift in their clip/SDF/shadow logic - only the sampling line differs. `nonuniformEXT` is
 // required because the index is per-vertex data, not a uniform.
+//
+// TESSERA_NV12 selects the external-video variant (RHI 1.37, issue #1302): the sampled image is two
+// planes, R8 luma and R8G8 chroma, converted to RGB with the coefficients in the push constants. The
+// chroma image is the second sampled set on Vulkan and binding 3 on the portable interface.
+#ifdef TESSERA_NV12
 #ifdef TESSERA_SHADER_PORTABLE
+layout(set = 0, binding = 1) uniform texture2D u_luma;
+layout(set = 0, binding = 2) uniform sampler u_sampler;
+layout(set = 0, binding = 3) uniform texture2D u_chroma;
+#define TESSERA_LUMA sampler2D(u_luma, u_sampler)
+#define TESSERA_CHROMA sampler2D(u_chroma, u_sampler)
+#else
+layout(set = 0, binding = 0) uniform sampler2D u_luma;
+layout(set = 2, binding = 0) uniform sampler2D u_chroma;
+#define TESSERA_LUMA u_luma
+#define TESSERA_CHROMA u_chroma
+#endif
+#define TESSERA_SAMPLE(uv) nv12_sample(uv)
+#define TESSERA_TEXTURE_SIZE textureSize(TESSERA_LUMA, 0)
+#define TESSERA_FETCH(p) nv12_convert(texelFetch(TESSERA_LUMA, (p), 0).r, texelFetch(TESSERA_CHROMA, (p) / 2, 0).rg)
+#elif defined(TESSERA_SHADER_PORTABLE)
 #ifdef TESSERA_TEXTURE_ARRAY
 // The portable array variant (Metal): separate texture and sampler arrays at bindings 1 and 2, the
 // split every cross target uses, indexed by the per-vertex slot. Each texture keeps its own sampler
@@ -134,7 +154,32 @@ layout(push_constant) uniform PushConstants {
     vec2 viewport;
     float aa_radius;
     uint clip_set;
+#ifdef TESSERA_NV12
+    // Must match Nv12PushConstants (yuv_conversion.hpp, 80 bytes).
+    vec4 yuv_red;
+    vec4 yuv_green;
+    vec4 yuv_blue;
+    vec4 uv_bounds; // min u, min v, max u, max v
+#endif
 } pc;
+
+#ifdef TESSERA_NV12
+vec4 nv12_convert(float luma, vec2 chroma) {
+    vec4 yuv = vec4(luma, chroma, 1.0);
+    vec3 rgb = vec3(dot(pc.yuv_red, yuv), dot(pc.yuv_green, yuv), dot(pc.yuv_blue, yuv));
+    return vec4(clamp(rgb, 0.0, 1.0), 1.0);
+}
+
+// Each plane is clamped half of its own texel inside the shown rectangle, so linear filtering never
+// reads a texel outside it. Both planes are read at the same uv (centre-sited chroma).
+vec4 nv12_sample(vec2 uv) {
+    vec2 luma_inset = 0.5 / vec2(textureSize(TESSERA_LUMA, 0));
+    vec2 chroma_inset = 0.5 / vec2(textureSize(TESSERA_CHROMA, 0));
+    vec2 luma_uv = min(max(uv, pc.uv_bounds.xy + luma_inset), pc.uv_bounds.zw - luma_inset);
+    vec2 chroma_uv = min(max(uv, pc.uv_bounds.xy + chroma_inset), pc.uv_bounds.zw - chroma_inset);
+    return nv12_convert(texture(TESSERA_LUMA, luma_uv).r, texture(TESSERA_CHROMA, chroma_uv).rg);
+}
+#endif
 
 layout(location = 0) out vec4 out_color;
 

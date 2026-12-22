@@ -3,7 +3,9 @@
 #include "d3d12_command_list.hpp"
 #include "d3d12_internal.hpp"
 #include "d3d12_resources.hpp"
+#include "d3d12_shader_registry.hpp"
 #include "d3d12_swapchain.hpp"
+#include "tessera/rendering/gpu/shader_ids.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -104,8 +106,11 @@ Opened open_device(const rhi::DeviceDesc& desc) {
         ComPtr<IDXGIAdapter1> adapter;
         if (SUCCEEDED(opened.factory->EnumAdapters1(static_cast<UINT>(wanted), &adapter))) {
             if (ComPtr<ID3D12Device> device = try_create(adapter.Get())) {
+                DXGI_ADAPTER_DESC1 info{};
+                adapter->GetDesc1(&info);
                 opened.adapter = adapter;
                 opened.device = device;
+                opened.software = (info.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) != 0;
                 return opened;
             }
         }
@@ -269,10 +274,13 @@ rhi::ExternalTextureCaps D3d12Device::external_texture_caps() const {
     caps.bgra8 = true;
     caps.rgba8 = true;
     caps.nv12 = true;
-    // NV12 is imported and its planes are viewable, but the batched2D Y/UV conversion pipeline is
-    // the remaining slice (issue #1302 item 4), so no sampling claim is made.
-    caps.nv12_sampling = false;
+    // Feature level 11_0 guarantees the NV12 plane views; the program is in the DXIL table.
+    caps.nv12_sampling = find_dxil_program(rendering::gpu::kBatched2dNv12ShaderId) != nullptr;
     caps.fence_sync = true;
+    DXGI_ADAPTER_DESC1 desc{};
+    if (adapter_ != nullptr && SUCCEEDED(adapter_->GetDesc1(&desc))) {
+        caps.adapter_luid = luid_value(desc.AdapterLuid);
+    }
     return caps;
 }
 

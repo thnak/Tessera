@@ -37,7 +37,7 @@ constexpr rhi::ResourceState to_rhi_state(ResourceState state) {
 
 bool binding_matches(const FrameGraphResourceBinding& binding, const ResourceDesc& desc) {
     const int set = (binding.target != nullptr ? 1 : 0) + (binding.texture != nullptr ? 1 : 0) +
-                    (binding.buffer != nullptr ? 1 : 0);
+                    (binding.buffer != nullptr ? 1 : 0) + (binding.external != nullptr ? 1 : 0);
     if (set != 1) {
         return false;
     }
@@ -52,8 +52,13 @@ bool binding_matches(const FrameGraphResourceBinding& binding, const ResourceDes
                binding.target->format() == desc.format &&
                binding.target->sample_count() == desc.sample_count;
     }
-    case ResourceKind::Texture:
-    case ResourceKind::ExternalTexture: {
+    case ResourceKind::ExternalTexture:
+        if (binding.external != nullptr) {
+            const rhi::Extent2D extent = binding.external->extent();
+            return extent.width == desc.extent.width && extent.height == desc.extent.height;
+        }
+        [[fallthrough]];
+    case ResourceKind::Texture: {
         if (binding.texture == nullptr) {
             return false;
         }
@@ -73,6 +78,7 @@ bool fill_transition(rhi::ResourceStateTransition& out, const FrameGraphResource
     out.target = binding.target;
     out.texture = binding.texture;
     out.buffer = binding.buffer;
+    out.external = binding.external;
     out.before = to_rhi_state(transition.before);
     out.after = to_rhi_state(transition.after);
     try {

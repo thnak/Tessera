@@ -25,6 +25,9 @@ struct FrameGraphResourceBinding {
     const rhi::RenderTarget* target = nullptr;
     const rhi::Texture* texture = nullptr;
     const rhi::Buffer* buffer = nullptr;
+    // An import (RHI 1.37), for a ResourceKind::ExternalTexture resource only. Its descriptor's
+    // extent must match; `format` and `sample_count` describe ordinary textures and are ignored.
+    const rhi::ExternalTexture* external = nullptr;
 };
 
 struct FrameGraphPassContext {

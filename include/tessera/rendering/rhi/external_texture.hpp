@@ -104,7 +104,15 @@ struct ExternalTextureCaps {
     // The shared-fence acquire/release handshake works. False means the caller synchronizes
     // CPU-side and acquire/release are no-ops.
     bool fence_sync = false;
+    // The DXGI adapter LUID (`HighPart << 32 | LowPart`) of this device, 0 when it has none (RHI
+    // 1.37). A shared handle opens only on the adapter that made it, so a producer creates its
+    // D3D11/D3D12 device on this adapter; on a machine with two GPUs the default one can differ.
+    std::uint64_t adapter_luid = 0;
 };
+
+// External textures one command list may use (RHI 1.37); a list over it throws, never drops an
+// edge.
+inline constexpr std::uint32_t kMaxExternalTexturesPerList = 16;
 
 enum class ExternalTextureError : std::uint8_t {
     Unsupported,     // the device does not import this handle type or format
@@ -117,7 +125,8 @@ enum class ExternalTextureError : std::uint8_t {
 // An imported texture, sampled by the draws that follow `CommandList::bind_external_texture`. It is
 // not a `Texture` and not a `RenderTarget`: an upload or a render pass cannot name it, which is the
 // structural half of the sampled-only rule. It owns the import for its lifetime; destroying it
-// releases the API object, not the producer's memory.
+// releases the API object, not the producer's memory. It must outlive the submission call of every
+// list that uses it; from then on the backend keeps the API object until the GPU is done.
 class ExternalTexture {
 public:
     virtual ~ExternalTexture() = default;
@@ -125,13 +134,20 @@ public:
     [[nodiscard]] virtual ExternalTextureFormat format() const = 0;
     [[nodiscard]] virtual YuvColorInfo color() const = 0;
 
-    // Per-frame handshake with the producer's timeline fence, when the import named one. The
-    // producer signals `producer_value` when its frame is complete; this records a GPU wait on that
-    // value in the next submission that samples the texture. It never blocks the CPU (ADR-021).
+    // Per-frame handshake with the producer's timeline fence, when the import named one. Both calls
+    // queue a GPU edge on this texture; the next submitted command list that uses the texture
+    // (`CommandList::use_external_texture`, implied by a bind) carries them. Call both before that
+    // list is submitted, in either order relative to recording. Neither blocks the CPU (ADR-021).
+    //
+    // The producer signals `producer_value` when its frame is complete; the list waits for it. The
+    // producer must have queued that signal before the list is submitted: D3D11 refuses to signal a
+    // value once a queue holds a signal for a later one, which is what release() adds. A picture
+    // shown for several frames, or by several quads of one list, repeats the pair with the last
+    // released value; the list then waits once and signals the last value.
     virtual void acquire(std::uint64_t producer_value) = 0;
-    // Records a GPU signal of the renderer's fence value once the sampling submission completes,
-    // and returns that value for the producer to wait on before it rewrites the texture. Call after
-    // recording the submission that sampled it. Returns 0 when the import named no fence.
+    // The list signals the returned value (the acquired one plus 1) when it completes; the producer
+    // waits for it before it rewrites the texture. Call it only for a frame whose list uses the
+    // texture: an edge no list carries is never signalled. Returns 0 without a fence or an acquire.
     [[nodiscard]] virtual std::uint64_t release() = 0;
 };
 

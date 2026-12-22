@@ -69,6 +69,8 @@ endfunction()
 
 tessera_embed_dxil(batched2d vert vs_6_0 kBatched2dVert TESSERA_DXIL_BATCHED2D_VERT)
 tessera_embed_dxil(batched2d frag ps_6_0 kBatched2dFrag TESSERA_DXIL_BATCHED2D_FRAG)
+tessera_embed_dxil(batched2d_nv12 vert vs_6_0 kBatched2dNv12Vert TESSERA_DXIL_BATCHED2D_NV12_VERT)
+tessera_embed_dxil(batched2d_nv12 frag ps_6_0 kBatched2dNv12Frag TESSERA_DXIL_BATCHED2D_NV12_FRAG)
 tessera_embed_dxil(glass_blur vert vs_6_0 kGlassBlurVert TESSERA_DXIL_GLASS_BLUR_VERT)
 tessera_embed_dxil(glass_blur frag ps_6_0 kGlassBlurFrag TESSERA_DXIL_GLASS_BLUR_FRAG)
 tessera_embed_dxil(storage_probe vert vs_6_0 kStorageProbeVert TESSERA_DXIL_STORAGE_PROBE_VERT)
@@ -89,6 +91,8 @@ add_library(tessera_rhi_d3d12 STATIC
     src/d3d12_target_pipeline.cpp
     ${TESSERA_DXIL_BATCHED2D_VERT}
     ${TESSERA_DXIL_BATCHED2D_FRAG}
+    ${TESSERA_DXIL_BATCHED2D_NV12_VERT}
+    ${TESSERA_DXIL_BATCHED2D_NV12_FRAG}
     ${TESSERA_DXIL_GLASS_BLUR_VERT}
     ${TESSERA_DXIL_GLASS_BLUR_FRAG}
     ${TESSERA_DXIL_STORAGE_PROBE_VERT}
@@ -102,5 +106,6 @@ target_compile_features(tessera_rhi_d3d12 PUBLIC cxx_std_23)
 target_compile_definitions(tessera_rhi_d3d12 PRIVATE TESSERA_D3D12_HAS_DXIL=1)
 add_dependencies(tessera_rhi_d3d12
     tessera_shader_cross_batched2d
+    tessera_shader_cross_batched2d_nv12
     tessera_shader_cross_glass_blur
     tessera_shader_cross_storage_probe)

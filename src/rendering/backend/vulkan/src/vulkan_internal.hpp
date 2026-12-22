@@ -9,6 +9,7 @@
 #include "vulkan_texture_math.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
@@ -295,12 +296,19 @@ private:
 // The pipeline wrapper lives in vulkan_device_internal.hpp, which is included at the end of this
 // file: it grew a storage-buffer flag (ADR-068 slice 3) and this header is at its size baseline.
 
+struct VulkanExternalImage;
+class VulkanExternalTexture;
+
 // Command pool, buffer and completion fence for one submission. The device recycles these instead
 // of creating and destroying them for every frame.
 struct CommandResources {
     VkCommandPool pool = VK_NULL_HANDLE;
     VkCommandBuffer buffer = VK_NULL_HANDLE;
     VkFence fence = VK_NULL_HANDLE;
+    // Runs before `buffer` when the list uses external textures (RHI 1.37); allocated on first use.
+    VkCommandBuffer prologue = VK_NULL_HANDLE;
+    // The imports the submission reads, kept until its fence signals.
+    std::vector<std::shared_ptr<VulkanExternalImage>> externals;
 };
 
 class VulkanCommandList final : public rhi::CommandList {
@@ -329,9 +337,8 @@ public:
     void bind_texture_array(std::uint32_t slot,
                             const std::vector<const rhi::Texture*>& textures) override;
     void bind_sampled_target(std::uint32_t slot, const rhi::RenderTarget& target) override;
-    // RHI 1.35 (vulkan_external_texture.cpp): binds an imported external texture's descriptor set
-    // at slot 0 and records the layout transition the first bind needs. Refuses NV12 until the
-    // Y/UV conversion pipeline exists (`ExternalTextureCaps::nv12_sampling` is false).
+    // RHI 1.35/1.37 external textures (vulkan_external_texture.cpp).
+    void use_external_texture(const rhi::ExternalTexture& texture) override;
     void bind_external_texture(std::uint32_t slot, const rhi::ExternalTexture& texture) override;
     void bind_storage_buffer(std::uint32_t slot, const rhi::Buffer& buffer) override;
     // RHI 1.16 compute (vulkan_compute.cpp).
@@ -387,6 +394,10 @@ private:
     void record_timestamp_begin();
     // Begins the command buffer when nothing has yet (compute is the first command of a list).
     void ensure_recording(const char* what);
+    // The same without the outside-a-pass rule of the commands above.
+    void ensure_begun(const char* what);
+    // Records both ownership halves around the list and keeps the imports with the submission.
+    void record_external_ownership();
     // The barriers and vkCmdCopyImage calls of copy_target_region(s)
     // (vulkan_command_list_copy.cpp): `regions` go to `offset` when one is given (a single region),
     // else each to its own position.
@@ -421,6 +432,9 @@ private:
     // express; begin_render_pass rejects it instead of leaving a descriptor pointing at a
     // transitioned-away layout.
     const VulkanRenderTarget* sampled_target_ = nullptr;
+    // External textures this list uses, in first-use order (RHI 1.37).
+    std::array<const VulkanExternalTexture*, rhi::kMaxExternalTexturesPerList> externals_{};
+    std::uint32_t external_count_ = 0;
     // True when the submission's presentable target was written by blit_target() rather than a
     // render pass: the acquire semaphore wait must then be scoped to the transfer stage.
     bool present_written_by_transfer_ = false;

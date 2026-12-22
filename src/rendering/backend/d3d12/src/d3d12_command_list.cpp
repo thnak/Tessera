@@ -265,6 +265,13 @@ void D3d12CommandList::flush_bindings() {
         }
         list_->SetGraphicsRootDescriptorTable(pipeline_->texture_index, srv_gpu_);
         list_->SetGraphicsRootDescriptorTable(pipeline_->sampler_index, sampler_gpu_);
+        if (pipeline_->chroma_index != D3d12Pipeline::kNoRoot) {
+            if (!chroma_bound_) {
+                throw std::runtime_error("draw: the pipeline samples NV12 and no NV12 external "
+                                         "texture is bound");
+            }
+            list_->SetGraphicsRootDescriptorTable(pipeline_->chroma_index, chroma_gpu_);
+        }
     }
     texture_dirty_ = false;
     if (storage_dirty_ && pipeline_->storage_index != D3d12Pipeline::kNoRoot) {
@@ -303,8 +310,24 @@ void D3d12CommandList::submit_async() {
         throw std::runtime_error("submit: render pass is still active");
     }
     check_hr(list_->Close(), "ID3D12GraphicsCommandList::Close");
+    // The producers' fence edges bracket this submission on the queue: the waits go in front of it
+    // and the signals behind it, so a released texture is never handed back before it was sampled.
+    std::array<rhi::ExternalFenceEdges::Pending, rhi::kMaxExternalTexturesPerList> edges{};
+    for (std::uint32_t index = 0; index < external_count_; ++index) {
+        edges[index] = externals_[index]->take_edges();
+        if (edges[index].wait) {
+            check_hr(device_.queue()->Wait(externals_[index]->fence(), *edges[index].wait),
+                     "ID3D12CommandQueue::Wait(external)");
+        }
+    }
     fence_value_ = device_.execute(list_.Get());
     submitted_ = true;
+    for (std::uint32_t index = 0; index < external_count_; ++index) {
+        if (edges[index].signal) {
+            check_hr(device_.queue()->Signal(externals_[index]->fence(), *edges[index].signal),
+                     "ID3D12CommandQueue::Signal(external)");
+        }
+    }
     // Temporary buffers of readback copies live until this submission has finished.
     for (ComPtr<IUnknown>& object : transient_) {
         device_.retire(std::move(object));

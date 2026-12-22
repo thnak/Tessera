@@ -5,7 +5,6 @@
 // Internal Vulkan device definition, included at the end of vulkan_internal.hpp (which supplies the
 // RHI wrapper classes, CommandResources, and InjectedDeviceFault). Do not include it directly.
 
-#include "vulkan_external_sync.hpp"
 #include "vulkan_pipeline_wrapper.hpp"
 #include "vulkan_texture_timer.hpp"
 
@@ -113,13 +112,14 @@ public:
     [[nodiscard]] bool supports_buffer_texture_copy() const override {
         return true;
     }
-    // RHI 1.35 (issue #1302): the external-texture interop this generation enabled. Empty unless a
-    // Windows build found VK_KHR_external_memory_win32/VK_KHR_external_semaphore_win32 at device
-    // creation, so every other host reports "nothing" rather than a capability it cannot honour.
+    // RHI 1.35 (issue #1302): the external-texture interop this generation enabled; empty without
+    // the Win32 extensions. The chroma plane is the second sampled set, created after the probe.
     [[nodiscard]] rhi::ExternalTextureCaps external_texture_caps() const override {
-        return external_caps_;
+        rhi::ExternalTextureCaps caps = external_caps_;
+        caps.nv12_sampling = caps.nv12_sampling && supports_second_sampled_target();
+        return caps;
     }
-    // Imports a shared NT handle (vulkan_external_texture.cpp). Unsupported without the extensions;
+    // Imports a shared NT handle (vulkan_external_import.cpp). Unsupported without the extensions;
     // never a fallback copy.
     std::expected<std::unique_ptr<rhi::ExternalTexture>, rhi::ExternalTextureError>
     import_external_texture(const rhi::ExternalTextureDesc& desc) override;
@@ -289,18 +289,12 @@ public:
         return texture_array_set_;
     }
 
-    // The sampled-image layout (set 0, RHI 1.35): an imported external texture allocates its one
-    // descriptor set from it, exactly as a created texture does.
-    [[nodiscard]] VkDescriptorSetLayout sampled_descriptor_layout() const {
-        return descriptor_set_layout_;
+    // What an imported external texture's barriers and destruction need (RHI 1.35).
+    [[nodiscard]] VkDevice device() const {
+        return device_;
     }
-
-    // RHI 1.35: the per-frame external-fence edges the next submission consumes.
-    [[nodiscard]] VulkanExternalSyncQueue& external_sync() {
-        return external_sync_;
-    }
-    [[nodiscard]] const VulkanExternalSyncQueue& external_sync() const {
-        return external_sync_;
+    [[nodiscard]] std::uint32_t queue_family() const {
+        return queue_family_;
     }
 
     // The storage-buffer layout and its one set, for a command list's bind_storage_buffer (RHI
@@ -331,7 +325,7 @@ private:
     // RHI 1.28 (vulkan_draw3d.cpp): fills `draw3d_caps_` from the physical device's format
     // features and sample counts.
     void probe_draw3d_capabilities();
-    // RHI 1.35 (vulkan_external_texture.cpp): fills `external_caps_` from the interop extensions
+    // RHI 1.35 (vulkan_external_import.cpp): fills `external_caps_` from the interop extensions
     // the device generation enabled and the NV12 format's sampled feature.
     void probe_external_texture_capabilities();
     void create_allocator();
@@ -482,7 +476,6 @@ private:
     bool external_memory_win32_enabled_ = false;
     bool external_semaphore_win32_enabled_ = false;
     rhi::ExternalTextureCaps external_caps_{};
-    VulkanExternalSyncQueue external_sync_;
 
     void account(std::int64_t& counter, std::int64_t delta, std::uint32_t epoch) {
         if (epoch == epoch_) {

@@ -5,6 +5,8 @@
 #if defined(TESSERA_D3D12_HAS_DXIL)
 namespace {
 #include "batched2d_frag_dxil.inc"
+#include "batched2d_nv12_frag_dxil.inc"
+#include "batched2d_nv12_vert_dxil.inc"
 #include "batched2d_vert_dxil.inc"
 #include "glass_blur_frag_dxil.inc"
 #include "glass_blur_vert_dxil.inc"
@@ -25,6 +27,9 @@ struct Entry {
 const Entry kTable[] = {
     {"batched2d",
      {kBatched2dVert, sizeof(kBatched2dVert), kBatched2dFrag, sizeof(kBatched2dFrag), true, true}},
+    {"batched2d_nv12",
+     {kBatched2dNv12Vert, sizeof(kBatched2dNv12Vert), kBatched2dNv12Frag,
+      sizeof(kBatched2dNv12Frag), true, true, true}},
     {"glass_blur",
      {kGlassBlurVert, sizeof(kGlassBlurVert), kGlassBlurFrag, sizeof(kGlassBlurFrag), true, false}},
     {"storage_probe",

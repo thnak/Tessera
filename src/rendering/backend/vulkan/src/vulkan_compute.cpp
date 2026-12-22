@@ -194,11 +194,15 @@ void VulkanCommandList::ensure_recording(const char* what) {
     if (render_pass_active_) {
         throw std::logic_error(std::string(what) + ": compute is recorded outside a render pass");
     }
+    ensure_begun("vkBeginCommandBuffer(compute)");
+}
+
+void VulkanCommandList::ensure_begun(const char* what) {
     if (!recording_) {
         VkCommandBufferBeginInfo begin_info{};
         begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
         begin_info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-        check_vk(vkBeginCommandBuffer(buffer_, &begin_info), "vkBeginCommandBuffer(compute)");
+        check_vk(vkBeginCommandBuffer(buffer_, &begin_info), what);
         recording_ = true;
         record_timestamp_begin();
     }

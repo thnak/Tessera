@@ -49,19 +49,21 @@ D3D12_GPU_DESCRIPTOR_HANDLE D3d12Device::sampler(rhi::Filter filter,
 }
 
 ComPtr<ID3D12RootSignature> D3d12Device::root_signature(std::uint32_t push_constant_bytes,
-                                                        bool texture, bool storage) {
-    const std::uint32_t key =
-        push_constant_bytes | (texture ? 0x100U : 0U) | (storage ? 0x200U : 0U);
+                                                        bool texture, bool storage, bool chroma) {
+    const std::uint32_t key = push_constant_bytes | (texture ? 0x100U : 0U) |
+                              (storage ? 0x200U : 0U) | (chroma ? 0x400U : 0U);
     const std::lock_guard<std::mutex> lock(mutex_);
     if (const auto found = root_signatures_.find(key); found != root_signatures_.end()) {
         return found->second;
     }
 
     // The order is part of the contract with D3d12Pipeline: constants, SRV table, sampler table,
-    // storage root SRV. Registers are the portable interface of ADR-049: b0 (constants), t1 and
-    // s2 (texture and sampler, space 0), and the storage buffer at t0 in space 1.
-    D3D12_ROOT_PARAMETER params[4]{};
+    // storage root SRV, chroma SRV table. Registers are the portable interface of ADR-049: b0
+    // (constants), t1 and s2 (texture and sampler, space 0), the storage buffer at t0 in space 1,
+    // and the NV12 chroma plane at t3 (space 0).
+    D3D12_ROOT_PARAMETER params[5]{};
     D3D12_DESCRIPTOR_RANGE srv_range{};
+    D3D12_DESCRIPTOR_RANGE chroma_range{};
     D3D12_DESCRIPTOR_RANGE sampler_range{};
     UINT count = 0;
     if (push_constant_bytes > 0) {
@@ -91,6 +93,17 @@ ComPtr<ID3D12RootSignature> D3d12Device::root_signature(std::uint32_t push_const
     if (storage) {
         params[count].ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV;
         params[count].Descriptor = {0, 1};
+        params[count].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+        ++count;
+    }
+    if (chroma) {
+        chroma_range.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+        chroma_range.NumDescriptors = 1;
+        chroma_range.BaseShaderRegister = 3;
+        chroma_range.RegisterSpace = 0;
+        chroma_range.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
+        params[count].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+        params[count].DescriptorTable = {1, &chroma_range};
         params[count].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
         ++count;
     }

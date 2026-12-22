@@ -47,25 +47,54 @@ void expect(bool condition, const std::string& message) {
     }
 }
 
+// One open preprocessor conditional: whether its lines are kept, and whether a branch was taken.
+struct Conditional {
+    bool enclosing = true;
+    bool taken = false;
+    bool active = true;
+
+    void branch(bool condition) {
+        active = enclosing && !taken && condition;
+        taken = taken || condition;
+    }
+};
+
+// Applies a conditional directive with TESSERA_SHADER_PORTABLE as the only defined macro, so the
+// variants of the shared source (texture array, NV12) stay out. False for any other line.
+bool apply_conditional(const std::string& line, std::vector<Conditional>& open) {
+    const bool portable = line.find("TESSERA_SHADER_PORTABLE") != std::string::npos;
+    const bool negated = line.starts_with("#ifndef");
+    if (line.starts_with("#ifdef") || negated) {
+        open.push_back(Conditional{open.back().active, false, false});
+        open.back().branch(portable != negated);
+    } else if (line.starts_with("#elif defined(") && open.size() > 1) {
+        open.back().branch(portable);
+    } else if (line.starts_with("#else") && open.size() > 1) {
+        open.back().branch(true);
+    } else if (line.starts_with("#endif") && open.size() > 1) {
+        open.pop_back();
+    } else {
+        return false;
+    }
+    return true;
+}
+
 // Lines without `//` comments; GLSL lines are filtered through the TESSERA_SHADER_PORTABLE branch.
 // Splits on '\n' with std::getline semantics: a trailing '\n' ends the last line, it does not
 // add an empty one, and '\r' before '\n' stays part of the line (the embedded sources are LF).
 std::vector<std::string> code_lines(const std::string& text, bool glsl) {
     std::vector<std::string> lines;
-    std::vector<bool> active{true};
+    std::vector<Conditional> open(1);
     std::string_view remaining(text);
     while (!remaining.empty()) {
         const std::size_t newline = remaining.find('\n');
         std::string line(remaining.substr(0, newline));
         remaining.remove_prefix(newline == std::string_view::npos ? remaining.size() : newline + 1);
         line = line.substr(0, line.find("//"));
-        if (glsl && line.starts_with("#ifdef TESSERA_SHADER_PORTABLE")) {
-            active.push_back(active.back());
-        } else if (glsl && line.starts_with("#else") && active.size() > 1) {
-            active.back() = !active.back() && active[active.size() - 2];
-        } else if (glsl && line.starts_with("#endif") && active.size() > 1) {
-            active.pop_back();
-        } else if (active.back()) {
+        if (glsl && apply_conditional(line, open)) {
+            continue;
+        }
+        if (open.back().active) {
             lines.push_back(line);
         }
     }

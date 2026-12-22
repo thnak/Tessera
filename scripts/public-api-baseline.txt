@@ -2762,6 +2762,11 @@ constant include/tessera/rendering/gpu/color_filter.hpp tessera::rendering::gpu:
 constant include/tessera/rendering/gpu/color_filter.hpp tessera::rendering::gpu::color_filter_detail::kLumaG
 constant include/tessera/rendering/gpu/color_filter.hpp tessera::rendering::gpu::color_filter_detail::kLumaR
 
+header include/tessera/rendering/gpu/external_quads.hpp
+struct include/tessera/rendering/gpu/external_quads.hpp tessera::rendering::gpu::ExternalQuad
+struct include/tessera/rendering/gpu/external_quads.hpp tessera::rendering::gpu::ExternalQuadState
+constant include/tessera/rendering/gpu/external_quads.hpp tessera::rendering::gpu::kNoExternalQuad
+
 header include/tessera/rendering/gpu/glass_blur.hpp
 struct include/tessera/rendering/gpu/glass_blur.hpp tessera::rendering::gpu::GlassBackdropDraw
 struct include/tessera/rendering/gpu/glass_blur.hpp tessera::rendering::gpu::GlassBackdropPlan
@@ -2834,6 +2839,7 @@ struct include/tessera/rendering/gpu/offscreen_target_pool.hpp tessera::renderin
 header include/tessera/rendering/gpu/shader_ids.hpp
 constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kBatched2dArrayShaderId
 constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kBatched2dLcdShaderId
+constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kBatched2dNv12ShaderId
 constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kBatched2dShaderId
 constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kBlendCompositeShaderId
 constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kGlassBlurShaderId
@@ -2880,6 +2886,11 @@ enum include/tessera/rendering/gpu/view_transition_compose.hpp tessera::renderin
 
 header include/tessera/rendering/gpu/view_transition_images.hpp
 class include/tessera/rendering/gpu/view_transition_images.hpp tessera::rendering::gpu::ViewTransitionImages
+
+header include/tessera/rendering/gpu/yuv_conversion.hpp
+struct include/tessera/rendering/gpu/yuv_conversion.hpp tessera::rendering::gpu::Nv12PushConstants
+struct include/tessera/rendering/gpu/yuv_conversion.hpp tessera::rendering::gpu::YuvToRgb
+function include/tessera/rendering/gpu/yuv_conversion.hpp tessera::rendering::gpu::yuv_to_rgb
 
 header include/tessera/rendering/image/image_animation.hpp
 class include/tessera/rendering/image/image_animation.hpp tessera::rendering::image::ImageAnimationPlayer
@@ -3136,6 +3147,9 @@ function include/tessera/rendering/rhi/draw3d.hpp tessera::rendering::rhi::index
 function include/tessera/rendering/rhi/draw3d.hpp tessera::rendering::rhi::indexed_draw_fits
 function include/tessera/rendering/rhi/draw3d.hpp tessera::rendering::rhi::valid_vertex_offset
 
+header include/tessera/rendering/rhi/external_fence_edges.hpp
+class include/tessera/rendering/rhi/external_fence_edges.hpp tessera::rendering::rhi::ExternalFenceEdges
+
 header include/tessera/rendering/rhi/external_texture.hpp
 class include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::ExternalTexture
 struct include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::ExternalTextureCaps
@@ -3149,6 +3163,7 @@ enum include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi:
 enum include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::YuvMatrix
 enum include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::YuvRange
 function include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::valid_external_texture_desc
+constant include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::kMaxExternalTexturesPerList
 
 header include/tessera/rendering/rhi/geometry.hpp
 struct include/tessera/rendering/rhi/geometry.hpp tessera::rendering::rhi::Color
@@ -3171,6 +3186,7 @@ struct include/tessera/rendering/rhi/pipeline_cache.hpp tessera::rendering::rhi:
 
 header include/tessera/rendering/rhi/resource_state.hpp
 class include/tessera/rendering/rhi/resource_state.hpp tessera::rendering::rhi::Buffer
+class include/tessera/rendering/rhi/resource_state.hpp tessera::rendering::rhi::ExternalTexture
 class include/tessera/rendering/rhi/resource_state.hpp tessera::rendering::rhi::RenderTarget
 class include/tessera/rendering/rhi/resource_state.hpp tessera::rendering::rhi::Texture
 struct include/tessera/rendering/rhi/resource_state.hpp tessera::rendering::rhi::ResourceStateTransition
@@ -3268,6 +3284,7 @@ function include/tessera/rendering/software/cpu_layer.hpp tessera::rendering::so
 header include/tessera/rendering/vulkan/batched2d_pipeline.hpp
 function include/tessera/rendering/vulkan/batched2d_pipeline.hpp tessera::rendering::vulkan::batched2d_array_pipeline_desc
 function include/tessera/rendering/vulkan/batched2d_pipeline.hpp tessera::rendering::vulkan::batched2d_lcd_pipeline_desc
+function include/tessera/rendering/vulkan/batched2d_pipeline.hpp tessera::rendering::vulkan::batched2d_nv12_pipeline_desc
 function include/tessera/rendering/vulkan/batched2d_pipeline.hpp tessera::rendering::vulkan::batched2d_pipeline_desc
 
 header include/tessera/rendering/vulkan/blend_composite_pipeline.hpp

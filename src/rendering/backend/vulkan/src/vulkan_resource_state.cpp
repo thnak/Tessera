@@ -129,6 +129,12 @@ void VulkanCommandList::transition_resources(
     }
     ensure_recording("transition_resources");
     for (const rhi::ResourceStateTransition& transition : transitions) {
+        if (transition.external != nullptr) {
+            // Its barriers bracket the whole list (vulkan_external_texture.cpp); a declared read
+            // that is already ShaderRead still has to take the texture from its producer.
+            use_external_texture(*transition.external);
+            continue;
+        }
         if (transition.before == transition.after) {
             continue;
         }

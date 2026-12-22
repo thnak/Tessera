@@ -65,6 +65,11 @@ public:
     [[nodiscard]] virtual bool declares_storage_buffer() const {
         return false;
     }
+    // True when the program converts an NV12 external texture (`PipelineDesc::nv12_sampled`, RHI
+    // 1.37); only such a pipeline can have one bound, and it can have nothing else bound.
+    [[nodiscard]] virtual bool samples_nv12() const {
+        return false;
+    }
 };
 
 // A compiled compute pipeline plus the one descriptor set its buffers are bound through (RHI 1.16).

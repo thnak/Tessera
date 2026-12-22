@@ -319,6 +319,9 @@ struct PipelineDesc {
     CullMode cull = CullMode::None;
     FrontFace front_face = FrontFace::CounterClockwise;
     PrimitiveTopology topology = PrimitiveTopology::TriangleList;
+    // The program reads the two planes of an NV12 external texture (RHI 1.37): luma where the
+    // primary sampled image is, chroma at the second. Backends without such a program throw.
+    bool nv12_sampled = false;
 };
 
 // What a device can do for mesh draws (RHI 1.28, ADR-099 section 4.2), answered only by

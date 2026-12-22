@@ -19,8 +19,8 @@ public:
     void bind_texture(std::uint32_t slot, const rhi::Texture& texture) override;
     void bind_storage_buffer(std::uint32_t slot, const rhi::Buffer& buffer) override;
     void bind_sampled_target(std::uint32_t slot, const rhi::RenderTarget& target) override;
-    // RHI 1.35: the import's single-plane SRV into the pipeline's sampled slot. NV12 refuses until
-    // the Y/UV conversion pipeline exists (`nv12_sampling` is false).
+    // RHI 1.35/1.37 external textures (d3d12_external_texture.cpp).
+    void use_external_texture(const rhi::ExternalTexture& texture) override;
     void bind_external_texture(std::uint32_t slot, const rhi::ExternalTexture& texture) override;
     void set_viewport(const rhi::Viewport& viewport) override;
     void set_scissor(const rhi::Scissor& scissor) override;
@@ -57,13 +57,19 @@ private:
     const D3d12Pipeline* pipeline_ = nullptr;
     ID3D12RootSignature* root_ = nullptr;
     const D3d12Buffer* vertex_buffer_ = nullptr;
+    // External textures this list uses, in first-use order (RHI 1.37).
+    std::array<const D3d12ExternalTexture*, rhi::kMaxExternalTexturesPerList> externals_{};
+    std::uint32_t external_count_ = 0;
 
     // Root arguments are replayed from these before a draw, because a root signature change
     // discards them and a pipeline may be bound before the texture it samples.
     std::array<std::uint8_t, kMaxPushConstantBytes> constants_{};
     D3D12_GPU_DESCRIPTOR_HANDLE srv_gpu_{};
     D3D12_GPU_DESCRIPTOR_HANDLE sampler_gpu_{};
+    // The chroma plane's ring slot; read only by a pipeline with a chroma table (RHI 1.37).
+    D3D12_GPU_DESCRIPTOR_HANDLE chroma_gpu_{};
     bool texture_bound_ = false;
+    bool chroma_bound_ = false;
     D3D12_CPU_DESCRIPTOR_HANDLE last_srv_{};
     D3D12_GPU_VIRTUAL_ADDRESS storage_address_ = 0;
     bool constants_dirty_ = true;

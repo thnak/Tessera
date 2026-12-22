@@ -12,6 +12,7 @@
 namespace tessera::rendering::rhi {
 
 class Buffer;
+class ExternalTexture;
 class RenderTarget;
 class Texture;
 
@@ -29,16 +30,18 @@ enum class ResourceState : std::uint8_t {
     Present,
 };
 
-// One batched state transition for one resource. Exactly one of `target`, `texture` or `buffer`
-// is non-null. `before` is the state the caller last left the resource in (Undefined for a fresh
-// resource); `after` is the required state and must not be Undefined. A transition with
-// before == after is a legal no-op.
+// One batched state transition for one resource. Exactly one of `target`, `texture`, `buffer` or
+// `external` is non-null. An external texture (RHI 1.37) can only become `ShaderRead`: the entry
+// declares that the list samples it (`CommandList::use_external_texture`). `before` is the state
+// the caller last left the resource in (Undefined for a fresh resource); `after` is the required
+// state and must not be Undefined. A transition with before == after is a legal no-op.
 struct ResourceStateTransition {
     const RenderTarget* target = nullptr;
     const Texture* texture = nullptr;
     const Buffer* buffer = nullptr;
     ResourceState before = ResourceState::Undefined;
     ResourceState after = ResourceState::Undefined;
+    const ExternalTexture* external = nullptr;
 };
 
 // Validates one transition's shape and states. `target_presentable` is whether a RenderTarget
@@ -46,9 +49,9 @@ struct ResourceStateTransition {
 // Throws std::invalid_argument on a violation, matching the RHI's validation convention.
 inline void validate_resource_state_transition(const ResourceStateTransition& transition,
                                                bool target_presentable) {
-    const int resources = (transition.target != nullptr ? 1 : 0) +
-                          (transition.texture != nullptr ? 1 : 0) +
-                          (transition.buffer != nullptr ? 1 : 0);
+    const int resources =
+        (transition.target != nullptr ? 1 : 0) + (transition.texture != nullptr ? 1 : 0) +
+        (transition.buffer != nullptr ? 1 : 0) + (transition.external != nullptr ? 1 : 0);
     if (resources != 1) {
         throw std::invalid_argument(
             "transition_resources: a transition must name exactly one resource");
@@ -73,6 +76,11 @@ inline void validate_resource_state_transition(const ResourceStateTransition& tr
     }
     if (transition.after == ResourceState::Undefined) {
         throw std::invalid_argument("transition_resources: the after state must be defined");
+    }
+    if (transition.external != nullptr && ((transition.before != ResourceState::Undefined &&
+                                            transition.before != ResourceState::ShaderRead) ||
+                                           transition.after != ResourceState::ShaderRead)) {
+        throw std::invalid_argument("transition_resources: an external texture is sampled only");
     }
     const auto attachment_or_present = [](ResourceState state) {
         return state == ResourceState::ColorAttachment || state == ResourceState::DepthAttachment ||

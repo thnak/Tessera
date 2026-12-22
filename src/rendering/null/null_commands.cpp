@@ -8,6 +8,7 @@
 #include "null_targets.hpp"
 #include "tessera/rendering/null/null_device.hpp"
 
+#include <algorithm>
 #include <stdexcept>
 #include <vector>
 
@@ -93,6 +94,26 @@ void NullCommandList::bind_texture(std::uint32_t, const rhi::Texture&) {
     stats_.command_order.push_back(NullCommandKind::BindTexture);
 }
 
+void NullCommandList::use_external_texture(const rhi::ExternalTexture& texture) {
+    if (!external_enabled_) {
+        ++stats_.external_texture_refusals;
+        throw std::runtime_error("use_external_texture: this device has no external textures "
+                                 "(external_texture_caps() is empty)");
+    }
+    if (submitted_) {
+        throw std::logic_error("use_external_texture: the command list was already submitted");
+    }
+    auto& used = stats_.external_textures_used;
+    if (std::ranges::find(used, &texture) != used.end()) {
+        return;
+    }
+    if (used.size() == rhi::kMaxExternalTexturesPerList) {
+        throw std::runtime_error("use_external_texture: more than 16 external textures in one "
+                                 "command list");
+    }
+    used.push_back(&texture);
+}
+
 void NullCommandList::bind_external_texture(std::uint32_t slot,
                                             const rhi::ExternalTexture& texture) {
     // Validating-backend parity (RHI 1.35): a list from a device without the capability refuses the
@@ -118,9 +139,13 @@ void NullCommandList::bind_external_texture(std::uint32_t slot,
         throw std::invalid_argument(
             "null bind_external_texture: not an external texture imported by this backend");
     }
-    // The null external-texture device reports NV12 sampling, so there is no conversion path to
-    // refuse: the bind is recorded like any other. A real backend with `nv12_sampling` false
-    // refuses it at this point instead.
+    if ((external->format() == rhi::ExternalTextureFormat::Nv12) !=
+        current_pipeline_->samples_nv12()) {
+        ++stats_.external_texture_refusals;
+        throw std::logic_error("null bind_external_texture: an NV12 texture and a pipeline created "
+                               "with nv12_sampled need each other");
+    }
+    use_external_texture(texture);
     ++stats_.external_texture_binds;
     stats_.external_texture_records.push_back(
         NullExternalTextureBind{slot, external->extent(), external->format(), external->color()});
@@ -292,7 +317,10 @@ void NullCommandList::transition_resources(
         ++stats_.transitions;
         stats_.resource_state_transitions.push_back(
             NullResourceStateTransition{transition.target, transition.texture, transition.buffer,
-                                        transition.before, transition.after});
+                                        transition.before, transition.after, transition.external});
+        if (transition.external != nullptr) {
+            use_external_texture(*transition.external);
+        }
     }
 }
 

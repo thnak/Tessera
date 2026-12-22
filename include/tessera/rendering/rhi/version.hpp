@@ -187,7 +187,13 @@ inline constexpr std::uint32_t kRhiVersionMajor = 1;
 // `null::NullDeviceControl::wait_idle_calls()` records device-wide waits so the teardown test can
 // prove the pipeline-cache path never calls `Device::wait_idle()`. A test-only seam: no production
 // contract, default or behaviour changes, and every backend compiles unchanged.
-inline constexpr std::uint32_t kRhiVersionMinor = 36;
+// 1.37 (2026-12-22): additive NV12 sampling and per-list external-texture use (issue #1302):
+// `PipelineDesc::nv12_sampled`, `Pipeline::samples_nv12()`, `CommandList::use_external_texture`,
+// `ResourceStateTransition::external`, `ExternalTextureCaps::adapter_luid` and
+// `kMaxExternalTexturesPerList`. All appended with defaults (false, null, 0, throws). The contract
+// of `bind_external_texture` is relaxed (legal inside a render pass), and the acquire/release edges
+// belong to the list that uses the texture, applied at its submission on every backend.
+inline constexpr std::uint32_t kRhiVersionMinor = 37;
 inline constexpr std::uint32_t kRhiVersion = (kRhiVersionMajor << 16) | kRhiVersionMinor;
 
 } // namespace tessera::rendering::rhi

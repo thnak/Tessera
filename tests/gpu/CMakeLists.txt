@@ -98,6 +98,45 @@ add_test(NAME external_texture_backend COMMAND external_texture_backend_tests)
 set_tests_properties(external_texture_backend PROPERTIES
     SKIP_REGULAR_EXPRESSION "external_texture_backend: skipped")
 
+# NV12 sampling and the external-texture quad (RHI 1.37, issue #1302). The conversion coefficients
+# and the renderer's recording run everywhere; the shader runs on any Vulkan device (lavapipe) with
+# render targets standing in for the planes; the interop test needs a real Windows adapter with a
+# D3D11 producer and prints a skip line without one.
+tessera_add_test_executable(yuv_conversion_tests TEST yuv_conversion
+    SOURCES external/yuv_conversion_tests.cpp
+    LIBS tessera_gpu)
+tessera_add_test_executable(external_fence_edges_tests TEST external_fence_edges
+    SOURCES external/external_fence_edges_tests.cpp
+    LIBS tessera_rhi_null)
+tessera_add_test_executable(batched2d_external_null_tests TEST batched2d_external_null
+    SOURCES external/batched2d_external_null_tests.cpp
+    LIBS tessera_gpu tessera_frame_graph tessera_rhi_null)
+if (TARGET tessera_rhi_vulkan)
+    tessera_add_test_executable(nv12_shader_gpu_tests TEST nv12_shader_gpu
+        SOURCES external/nv12_shader_gpu_tests.cpp
+        LIBS tessera_gpu tessera_rhi_vulkan)
+    set_tests_properties(nv12_shader_gpu PROPERTIES
+        SKIP_REGULAR_EXPRESSION "nv12_shader: skipped"
+        FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+    if (WIN32)
+        add_library(tessera_d3d11_test_producer STATIC
+            external/d3d11_producer.cpp)
+        target_include_directories(tessera_d3d11_test_producer PUBLIC ${PROJECT_SOURCE_DIR}/include)
+        target_compile_features(tessera_d3d11_test_producer PUBLIC cxx_std_23)
+        target_link_libraries(tessera_d3d11_test_producer PUBLIC d3d11 dxgi)
+        tessera_add_test_executable(external_interop_tests TEST external_interop
+            SOURCES external/external_interop_tests.cpp
+            LIBS tessera_gpu tessera_paint tessera_rhi_vulkan tessera_d3d11_test_producer)
+        if (TARGET tessera_rhi_d3d12)
+            target_link_libraries(external_interop_tests PRIVATE tessera_rhi_d3d12)
+            target_compile_definitions(external_interop_tests PRIVATE TESSERA_TEST_HAS_D3D12)
+        endif()
+        set_tests_properties(external_interop PROPERTIES
+            SKIP_REGULAR_EXPRESSION "external_interop: skipped"
+            FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+    endif()
+endif()
+
 # RHI 1.5 dual-source blend contract (issue #471 slice 1): `BlendMode::DualSource` plus
 # `Device::supports_dual_source_blend()`. The null half runs everywhere and asserts the recorded
 # blend mode; the Vulkan half creates a DualSource pipeline on a device that reports the feature and
@@ -2377,6 +2416,28 @@ if (TARGET tessera_app_window)
         set_tests_properties(app_window_recovery PROPERTIES
             SKIP_REGULAR_EXPRESSION "skipped"
             FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+
+        # A D3D11 producer's NV12 picture drawn by a window, before and after a device loss (#1302).
+        if (WIN32)
+            add_executable(window_video_tests
+                external/window_video_tests.cpp)
+            target_include_directories(window_video_tests PRIVATE
+                ${PROJECT_SOURCE_DIR}/src/rendering/backend/vulkan/src
+                ${PROJECT_SOURCE_DIR}/third_party/volk
+                ${PROJECT_SOURCE_DIR}/third_party/vma)
+            target_compile_definitions(window_video_tests PRIVATE
+                VK_NO_PROTOTYPES
+                VK_USE_PLATFORM_WIN32_KHR
+                TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+            target_link_libraries(window_video_tests PRIVATE
+                tessera_app_window
+                tessera_rhi_vulkan
+                tessera_d3d11_test_producer)
+            add_test(NAME window_video COMMAND window_video_tests)
+            set_tests_properties(window_video PROPERTIES
+                SKIP_REGULAR_EXPRESSION "window_video: skipped"
+                FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+        endif()
     endif()
 endif()
 

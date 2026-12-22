@@ -3,6 +3,7 @@
 #include "tessera/rendering/gpu/glass_blur.hpp"
 #include "tessera/rendering/gpu/shader_ids.hpp"
 #include "tessera/rendering/gpu/vertex2d.hpp"
+#include "tessera/rendering/gpu/yuv_conversion.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 
 #include <algorithm>
@@ -33,6 +34,11 @@ alignas(4) const std::uint32_t kLcdFragSpv[] =
 // with TESSERA_TEXTURE_ARRAY, so its clip/SDF/shadow logic cannot drift from the default variant.
 alignas(4) const std::uint32_t kArrayFragSpv[] =
 #include "batched2d_array_frag_spv.h"
+    ;
+
+// The external-video variety (RHI 1.37, issue #1302): the same source with TESSERA_NV12.
+alignas(4) const std::uint32_t kNv12FragSpv[] =
+#include "batched2d_nv12_frag_spv.h"
     ;
 
 } // namespace
@@ -106,6 +112,19 @@ rhi::PipelineDesc batched2d_array_pipeline_desc(rhi::TextureFormat color_format,
     desc.blend = rhi::BlendMode::Alpha;
     desc.shader_id = gpu::kBatched2dArrayShaderId;
     desc.texture_array = true;
+    return desc;
+}
+
+rhi::PipelineDesc batched2d_nv12_pipeline_desc(rhi::TextureFormat color_format,
+                                               std::uint32_t sample_count) {
+    static_assert(sizeof(gpu::Nv12PushConstants) <= sizeof(gpu::GlassPushConstants),
+                  "the shared push-constant range must cover the NV12 block");
+    rhi::PipelineDesc desc = batched2d_common_desc(color_format, sample_count);
+    desc.fragment_spirv = kNv12FragSpv;
+    desc.fragment_spirv_size = sizeof(kNv12FragSpv);
+    desc.blend = rhi::BlendMode::Alpha;
+    desc.shader_id = gpu::kBatched2dNv12ShaderId;
+    desc.nv12_sampled = true;
     return desc;
 }
 

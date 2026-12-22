@@ -72,6 +72,8 @@ void VulkanDevice::release_command_resources(const CommandResources& resources, 
         return;
     }
     free_commands_.push_back(resources);
+    // Nothing reads the imports any more; an import whose RHI object is gone is destroyed here.
+    free_commands_.back().externals.clear();
 }
 
 void VulkanDevice::reap_command_resources() {

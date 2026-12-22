@@ -22,6 +22,13 @@ tessera_cross_compile_shader(batched2d_array
     DEFINES TESSERA_TEXTURE_ARRAY=1 TESSERA_TEXTURE_ARRAY_SIZE=16
     MSL_ONLY)
 
+# The NV12 external-video variant (RHI 1.37, issue #1302): chroma at binding 3. D3D12 consumes it.
+tessera_cross_compile_shader(batched2d_nv12
+    SOURCE_DIR ${PROJECT_SOURCE_DIR}/src/rendering/backend/vulkan/shaders
+    VERTEX batched2d.vert
+    FRAGMENT batched2d.frag
+    DEFINES TESSERA_NV12=1)
+
 # The storage-buffer conformance probe (RHI 1.12). Not a manifest program: its only consumer is the
 # conformance suite on backends that cross-compile (Metal).
 tessera_cross_compile_shader(storage_probe

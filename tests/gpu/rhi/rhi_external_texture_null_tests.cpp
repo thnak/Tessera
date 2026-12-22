@@ -211,7 +211,7 @@ int main() {
         return 23;
     }
 
-    // Binding: outside a render pass, after a pipeline, at the sampled-image slot. Every refusal is
+    // Binding: after a pipeline, at the sampled-image slot. Every refusal is
     // counted, so the null backend catches a contract error without a GPU.
     auto pipeline = device->create_pipeline(rhi::PipelineDesc{});
     auto commands = device->create_command_list();
@@ -242,6 +242,20 @@ int main() {
         return 26;
     }
     commands->bind_external_texture(0, **imported);
+    bool wrong_program = false;
+    try {
+        commands->bind_external_texture(0, **nv12_texture);
+    } catch (const std::logic_error&) {
+        wrong_program = true;
+    }
+    if (!wrong_program || null_commands->stats().external_texture_refusals != 3) {
+        tessera::testing::err() << "NV12 needs a pipeline that samples it\n";
+        return 32;
+    }
+    rhi::PipelineDesc nv12_desc;
+    nv12_desc.nv12_sampled = true;
+    auto nv12_pipeline = device->create_pipeline(nv12_desc);
+    commands->bind_pipeline(*nv12_pipeline);
     commands->bind_external_texture(0, **nv12_texture);
     const null::NullCommandStats& bind_stats = null_commands->stats();
     if (bind_stats.external_texture_binds != 2 || bind_stats.external_texture_records.size() != 2) {

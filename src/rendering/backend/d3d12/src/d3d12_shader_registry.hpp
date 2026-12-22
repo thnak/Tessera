@@ -21,6 +21,8 @@ struct DxilProgram {
     bool texture = false;
     // The pixel stage reads the read-only record buffer at t0 in space 1.
     bool storage = false;
+    // The pixel stage reads an NV12 chroma plane at t3 (space 0, RHI 1.37).
+    bool chroma = false;
 };
 
 // Null for an id this build has no DXIL for.

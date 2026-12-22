@@ -24,7 +24,8 @@ public:
                    VkPipelineLayout layout, std::uint32_t sample_count,
                    bool declares_storage_buffer = false,
                    rhi::DepthState depth_state = rhi::DepthState{},
-                   rhi::PrimitiveTopology topology = rhi::PrimitiveTopology::TriangleList)
+                   rhi::PrimitiveTopology topology = rhi::PrimitiveTopology::TriangleList,
+                   bool samples_nv12 = false)
         : owner_(owner),
           epoch_(epoch),
           device_(device),
@@ -33,7 +34,8 @@ public:
           sample_count_(sample_count),
           declares_storage_buffer_(declares_storage_buffer),
           depth_state_(depth_state),
-          topology_(topology) {}
+          topology_(topology),
+          samples_nv12_(samples_nv12) {}
 
     ~VulkanPipeline() override;
 
@@ -53,6 +55,9 @@ public:
     // a caller can ask before binding one.
     [[nodiscard]] bool declares_storage_buffer() const override {
         return declares_storage_buffer_;
+    }
+    [[nodiscard]] bool samples_nv12() const override {
+        return samples_nv12_;
     }
     // Draw-3D state the command list validates a draw against (RHI 1.28, slice 3): the depth
     // test/write pair decides whether the pass target must own depth, and the topology decides
@@ -74,6 +79,7 @@ private:
     bool declares_storage_buffer_ = false;
     rhi::DepthState depth_state_{};
     rhi::PrimitiveTopology topology_ = rhi::PrimitiveTopology::TriangleList;
+    bool samples_nv12_ = false;
 };
 
 } // namespace tessera::rendering::vulkan

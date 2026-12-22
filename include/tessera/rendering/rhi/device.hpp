@@ -56,10 +56,20 @@ public:
     // only: it is not a `Texture` and not a `RenderTarget`, so no call here can upload into it or
     // open a render pass on it. Slot 0 is the one sampled-image slot this layout declares, as for
     // `bind_texture`; another slot is `std::invalid_argument`. A backend without the capability
-    // throws `std::runtime_error`; an NV12 texture throws when `nv12_sampling` is false. Record it
-    // outside a render pass, after `bind_pipeline`.
+    // throws `std::runtime_error`. The pipeline must match the format: `Pipeline::samples_nv12()`
+    // exactly for an NV12 texture, else `std::logic_error`. Legal inside and outside a render pass,
+    // after `bind_pipeline`; it implies `use_external_texture`.
     virtual void bind_external_texture(std::uint32_t /*slot*/, const ExternalTexture& /*texture*/) {
         throw std::runtime_error("bind_external_texture: this backend has no external textures "
+                                 "(external_texture_caps() is empty)");
+    }
+
+    // Declares that this list samples `texture` (RHI 1.37): the list takes the texture from its
+    // producer before its first command, hands it back after its last one, and carries the
+    // `acquire`/`release` edges queued by the time it is submitted. Legal anywhere before the
+    // submission and idempotent. `transition_resources` with an `external` entry does the same.
+    virtual void use_external_texture(const ExternalTexture& /*texture*/) {
+        throw std::runtime_error("use_external_texture: this backend has no external textures "
                                  "(external_texture_caps() is empty)");
     }
 
