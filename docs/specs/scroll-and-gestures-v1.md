@@ -438,7 +438,7 @@ one `scroll_zoom_about` and repeated clamping cannot drift it. Reduced motion ap
 The zoom cancels a fling on the ancestor chain and a pending smooth move, and is a no-op when not
 zoomable or already at the target. A scene `onPinch`/`onDoubleTap` `preventDefault` and
 `touch-action` without `pinch-zoom` suppress the default; a mouse double-click stays selection/edit
-behavior, and custom-element pinch/rotate stays open. Determinism: `tests/unit/scroll_zoom_tests.cpp`.
+behavior; custom elements get raw pinch/rotate ([section 8](custom-elements-v1.md)). Determinism: `tests/unit/scroll_zoom_tests.cpp`.
 
 ## 6. Sticky, anchoring, and focus
 
@@ -591,10 +591,10 @@ Gap-closure decisions:
 ## 10. Deferred/open questions
 
 Gesture props, momentum handoff, physics profiles, anchoring and Scroll pinch/double-tap zoom
-(sections 5.3, 5.4, 4, 3 and 6, issue #1861) are implemented; the items below stay open.
+(sections 5.3, 5.4, 4, 3 and 6) and custom-element pinch/rotate are implemented (issue #1861; see
+[`samples/photo-viewer`](../../samples/photo-viewer/README.md)). The items below stay open.
 
 - Scrollbar timing and overlay-vs-gutter are decided once for every platform (hold 800 ms, fade 150 ms, overlay; [`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7.4); the thumb, its hold timer and its style properties are implemented (#1274, #1404, #1405).
 - Pull-to-refresh/custom overscroll effects (library, not core).
 - Scroll anchoring heuristics tuned for virtualized lists (the base `overflow-anchor` behavior is
   implemented; a windowed list's realized-row placeholders still use `Dormancy::anchor_woken`).
-- Pinch/rotate for custom-element content.

@@ -1,0 +1,44 @@
+.viewer {
+  display: flex;
+  flex-direction: column;
+  width: 360px;
+  height: 424px;
+  background-color: #111318;
+  color: #e8eaf0;
+}
+
+.stage {
+  width: 360px;
+  height: 360px;
+}
+
+.photo {
+  flex-shrink: 0;
+  width: 360px;
+  height: 360px;
+}
+
+.aurora {
+  background-image: linear-gradient(135deg, #0f766e, #4ade80);
+}
+
+.sunset {
+  background-image: linear-gradient(135deg, #ea580c, #f472b6);
+}
+
+.harbor {
+  background-image: linear-gradient(135deg, #1d4ed8, #64748b);
+}
+
+.strip {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  padding: 0 12px;
+}
+
+.step {
+  height: 40px;
+}

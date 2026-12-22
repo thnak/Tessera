@@ -15,6 +15,7 @@ ADR-063 decision 5: a sample exists to prove Tessera carries a complex UI stack 
 | Grid areas, `@container` (columns follow the container, not the window) | Grid (`samples/grid`) | shown |
 | `transition`, `@keyframes`, `prefers-reduced-motion` | Motion (`samples/motion`), Counter, Demo | shown (the Studio plays them, #603) |
 | Springs, `useAnimatedValue` | none | TODO(#603): do not play in the Studio yet; not faked |
+| Touch gestures: `zoomable` Scroll, `onSwipe` | Photo viewer (`samples/photo-viewer`, no browser twin) | shown (ctest `photo_viewer`) |
 | Keyed `.map` over a list state cell, conditional child (a loop item inside a handler is `TESSERA_IR_UNRESOLVED` today) | Lists (`samples/lists`) | shown |
 | Custom components with props and children | none | the preview CLI cannot take a second component per file |
 | Theme dark/light | Gallery, SafeAreaPage | partly |

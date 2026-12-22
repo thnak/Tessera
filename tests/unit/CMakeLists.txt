@@ -3838,6 +3838,31 @@ endif ()
 # the single index while the slice owns its own registrations.
 add_subdirectory(testing)
 add_subdirectory(forms_rhf)
+
+# The photo-viewer sample (issue #1861): its base is generated from the shipped TSX by the host CLI.
+if (TARGET tessera_codegen_cli AND TARGET tessera_testing AND NOT CMAKE_CROSSCOMPILING)
+    set(_photo_viewer_dir ${PROJECT_SOURCE_DIR}/samples/photo-viewer)
+    set(_photo_viewer_gen ${CMAKE_CURRENT_BINARY_DIR}/photo_viewer)
+    add_custom_command(
+        OUTPUT ${_photo_viewer_gen}/PhotoViewer.g.hpp ${_photo_viewer_gen}/PhotoViewer.hpp
+               ${_photo_viewer_gen}/PhotoViewer.cpp
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${_photo_viewer_gen}
+        COMMAND $<TARGET_FILE:tessera_codegen_cli> --write
+                --out ${_photo_viewer_gen} --namespace photo_viewer
+                ${_photo_viewer_dir}/PhotoViewer.tsx
+        DEPENDS tessera_codegen_cli ${_photo_viewer_dir}/PhotoViewer.tsx
+                ${_photo_viewer_dir}/photo-viewer.css
+        COMMENT "Generating the photo-viewer sample base"
+        VERBATIM)
+    tessera_add_test_executable(photo_viewer_tests TEST photo_viewer
+        SOURCES photo_viewer_tests.cpp ${_photo_viewer_gen}/PhotoViewer.cpp
+                ${_photo_viewer_gen}/PhotoViewer.g.hpp
+        LIBS tessera_testing tessera_scene tessera_input_pump
+        INCLUDES ${_photo_viewer_gen}
+        FEATURES cxx_std_23)
+    target_compile_definitions(photo_viewer_tests PRIVATE
+        TESSERA_PHOTO_VIEWER_CSS="${_photo_viewer_dir}/photo-viewer.css")
+endif ()
 add_subdirectory(dom_tsx)
 # Build-time names and style tables from TSX (ADR-120): generated component under TestApp.
 add_subdirectory(static_style)
