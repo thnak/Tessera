@@ -76,7 +76,7 @@ private:
     std::unique_ptr<MfReader> reader_;
     ui::media::MediaInfo info_;
     std::shared_ptr<DecodeDevice> device_;
-    std::uint64_t adapter_ = 0;
+    PictureTarget target_;
 
     std::unique_ptr<SharedPictures> pictures_;
     // Earlier pools whose textures the player still has.

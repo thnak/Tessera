@@ -82,7 +82,7 @@ public:
         config.source = source;
         config.devices = devices_;
         config.wake = wake_;
-        config.adapter = adapter();
+        config.target = target();
         config.decoding = mode == ui::media::PreloadMode::Auto;
         if (is_network_source(source.src)) {
             config.bytes = config_.open_url ? config_.open_url(source.src) : nullptr;
@@ -125,7 +125,7 @@ public:
         if (session == nullptr) {
             return std::unexpected(unknown_handle());
         }
-        session->set_adapter(adapter());
+        session->set_target(target());
         session->set_decoding(true);
         return {};
     }
@@ -161,7 +161,7 @@ public:
         if (session == nullptr) {
             return {};
         }
-        session->set_adapter(adapter()); // follows a window whose device was replaced
+        session->set_target(target()); // follows a window whose device was replaced
         return session->sample();
     }
 
@@ -170,8 +170,8 @@ private:
         const auto found = sessions_.find(handle);
         return found != sessions_.end() ? found->second.get() : nullptr;
     }
-    [[nodiscard]] std::uint64_t adapter() const {
-        return config_.adapter_luid ? config_.adapter_luid() : 0;
+    [[nodiscard]] PictureTarget target() const {
+        return config_.texture_caps ? picture_target(config_.texture_caps()) : PictureTarget{};
     }
 
     ui::media::PlatformMediaConfig config_;

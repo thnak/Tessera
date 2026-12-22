@@ -29,6 +29,8 @@ struct ClipSpec {
     bool audio = true;
     // HEVC Main 10, which needs an encoder few machines have.
     bool ten_bit = false;
+    // With `ten_bit`: the stream says BT.2020 and PQ. The numbers in it stay the same.
+    bool pq = false;
 };
 
 inline constexpr std::uint32_t kClipSampleRate = 48000;

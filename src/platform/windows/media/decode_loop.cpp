@@ -57,10 +57,10 @@ void DecodeLoop::run() {
         if (commands.seek) {
             begin_epoch(*commands.seek);
         }
-        if (decoding_ && device_ != nullptr && commands.adapter != device_->requested_luid()) {
+        if (decoding_ && device_ != nullptr && commands.target != target_) {
             stop_decoder(); // the window moved to another adapter
         }
-        adapter_ = commands.adapter;
+        target_ = commands.target;
         if (!commands.decoding) {
             if (decoding_) {
                 stop_decoder();
@@ -253,7 +253,8 @@ HRESULT DecodeLoop::store_picture(IMFSample& sample, double pts, double duration
             if (result = reader_->picture_layout(layout); FAILED(result)) {
                 return result;
             }
-            pictures_ = std::make_unique<SharedPictures>(device_, next_pool_id(), layout);
+            pictures_ =
+                std::make_unique<SharedPictures>(device_, next_pool_id(), layout, target_.split);
         }
         result = pictures_->write(sample, frame);
         if (result != HRESULT_FROM_WIN32(ERROR_TIMEOUT)) {

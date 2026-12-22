@@ -202,6 +202,18 @@ private:
         if (SUCCEEDED(result)) {
             result = type->SetUINT32(MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive);
         }
+        struct Tag {
+            const GUID& key;
+            UINT32 value;
+        };
+        for (const Tag& tag : {Tag{MF_MT_VIDEO_PRIMARIES, MFVideoPrimaries_BT2020},
+                               Tag{MF_MT_TRANSFER_FUNCTION, MFVideoTransFunc_2084},
+                               Tag{MF_MT_YUV_MATRIX, MFVideoTransferMatrix_BT2020_10},
+                               Tag{MF_MT_VIDEO_NOMINAL_RANGE, MFNominalRange_16_235}}) {
+            if (SUCCEEDED(result) && spec_.pq) {
+                result = type->SetUINT32(tag.key, tag.value);
+            }
+        }
         return result;
     }
 

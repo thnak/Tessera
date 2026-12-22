@@ -7,6 +7,7 @@
 #pragma once
 
 #include "mf_api.hpp"
+#include "tessera/rendering/rhi/external_texture.hpp"
 
 #include <cstdint>
 #include <expected>
@@ -15,6 +16,18 @@
 #include <wrl/client.h>
 
 namespace tessera::platform::windows {
+
+// What the renderer's device takes: its adapter and the form of a picture
+// (`rhi::ExternalTextureCaps`).
+struct PictureTarget {
+    std::uint64_t adapter = 0; // 0 is the default one
+    bool split = false;        // the planes as two textures
+    bool deep = false;         // P010 too
+
+    [[nodiscard]] bool operator==(const PictureTarget&) const = default;
+};
+[[nodiscard]] PictureTarget
+picture_target(const rendering::rhi::ExternalTextureCaps& caps) noexcept;
 
 class DecodeDevice {
 public:

@@ -20,7 +20,6 @@
 #include "tessera/ui/media/media_service.hpp"
 #include "tessera/ui/media/platform_media.hpp"
 
-#include <cstdint>
 #include <memory>
 #include <string>
 #include <utility>
@@ -54,14 +53,16 @@ public:
 
 private:
     // The pictures are decoded on the adapter the window draws with: a shared texture opens nowhere
-    // else, and on a machine with two GPUs the default one can be the other.
+    // else, and on a machine with two GPUs the default one can be the other. They come in a form
+    // its driver imports.
     static ui::media::MediaService& with_provider(ui::media::MediaService& service,
                                                   WindowHost& window,
                                                   ui::media::MediaByteSourceFactory open_url) {
         ui::media::PlatformMediaConfig config;
-        config.adapter_luid = [&window]() -> std::uint64_t {
+        config.texture_caps = [&window]() -> rendering::rhi::ExternalTextureCaps {
             const rendering::rhi::Device* const device = window.device();
-            return device != nullptr ? device->external_texture_caps().adapter_luid : 0;
+            return device != nullptr ? device->external_texture_caps()
+                                     : rendering::rhi::ExternalTextureCaps{};
         };
         config.open_url = std::move(open_url);
         if (std::unique_ptr<ui::media::MediaProvider> provider =

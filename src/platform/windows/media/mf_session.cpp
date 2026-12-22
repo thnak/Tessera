@@ -8,7 +8,7 @@ namespace tessera::platform::windows {
 
 MfSession::MfSession(MfSessionConfig config)
     : config_(std::move(config)) {
-    commands_.adapter = config_.adapter;
+    commands_.target = config_.target;
     commands_.decoding = config_.decoding;
 }
 
@@ -48,14 +48,14 @@ void MfSession::seek(double position, ui::media::MediaEpoch epoch) {
     notify();
 }
 
-void MfSession::set_adapter(std::uint64_t luid) {
+void MfSession::set_target(const PictureTarget& target) {
     {
         const std::lock_guard lock(mutex_);
-        // 0 is a device on its way back; keep decoding on the one it had.
-        if (luid == 0 || luid == commands_.adapter) {
+        // 0 is a device on its way back; keep decoding for the one it had.
+        if (target.adapter == 0 || target == commands_.target) {
             return;
         }
-        commands_.adapter = luid;
+        commands_.target = target;
     }
     notify();
 }

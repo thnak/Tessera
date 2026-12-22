@@ -26,6 +26,12 @@ tessera_add_test_executable(media_rotation_tests TEST media_rotation
 set_tests_properties(media_rotation PROPERTIES
     SKIP_REGULAR_EXPRESSION "media_rotation: skipped")
 
+tessera_add_test_executable(media_deep_tests TEST media_deep
+    SOURCES media_deep_tests.cpp
+    LIBS tessera_media_test_support)
+set_tests_properties(media_deep PROPERTIES
+    SKIP_REGULAR_EXPRESSION "media_deep: skipped")
+
 tessera_add_test_executable(media_network_tests TEST media_network
     SOURCES media_network_tests.cpp
     LIBS tessera_media_test_support tessera_appfw_media)
@@ -38,6 +44,7 @@ if (TARGET tessera_app_window AND TARGET tessera_rhi_vulkan AND TESSERA_VULKAN_T
     tessera_add_test_executable(media_window_tests TEST media_window
         SOURCES media_window_tests.cpp
         INCLUDES
+            ${PROJECT_SOURCE_DIR}/tests/gpu
             ${PROJECT_SOURCE_DIR}/src/rendering/backend/vulkan/src
             ${PROJECT_SOURCE_DIR}/third_party/volk
             ${PROJECT_SOURCE_DIR}/third_party/vma

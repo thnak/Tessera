@@ -74,8 +74,9 @@ Rules for a provider:
   and `Batched2DRenderer::push_external_texture` turns the texture coordinates, so a turn costs nothing.
 
 On Windows the textures are `ID3D11Texture2D` with `SHARED | SHARED_NTHANDLE`, no keyed mutex and
-`ArraySize` 1: a decoder's array slice is copied into them on the GPU. The D3D11 device must be on the
-renderer's adapter (`external_texture_caps().adapter_luid`). Queue `Signal(ready_value)` and `Flush`
+`ArraySize` 1: a decoder's array slice is copied into them on the GPU. The renderer's
+`external_texture_caps()` say on which adapter the D3D11 device must be (`adapter_luid`) and whether NV12
+and P010 pictures are one texture or two (`imports(format, split)`). Queue `Signal(ready_value)` and `Flush`
 before pushing the frame: once the renderer's own signal of the next value is queued, D3D11 rejects
 the lower one. The GPU need not have finished the write.
 

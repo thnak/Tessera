@@ -2,7 +2,7 @@
 
 #include "playback_support.hpp"
 
-#include <cstring>
+#include <cstddef>
 
 namespace tessera::testing::media {
 
@@ -20,18 +20,21 @@ std::unique_ptr<PictureReader> PictureReader::create(std::uint64_t luid) {
     return reader;
 }
 
-std::optional<Pixels> PictureReader::read(const VideoFrame& frame) {
-    const auto handle = [](std::uint64_t value) {
-        return reinterpret_cast<HANDLE>(static_cast<std::uintptr_t>(value));
-    };
-    ID3D11Device5& device = device_->device();
-    ID3D11DeviceContext4& context = device_->context();
+namespace {
+
+HANDLE handle_of(std::uint64_t value) {
+    return reinterpret_cast<HANDLE>(static_cast<std::uintptr_t>(value));
+}
+
+// Appends the rows of a shared texture, `rows` of `row_bytes` each: both planes of a two-plane one.
+bool append_rows(const DecodeDevice& owner, std::uint64_t shared, std::size_t row_bytes,
+                 std::size_t rows, std::vector<std::uint8_t>& out) {
+    ID3D11Device5& device = owner.device();
+    ID3D11DeviceContext4& context = owner.context();
     ComPtr<ID3D11Texture2D> texture;
-    ComPtr<ID3D11Fence> fence;
     ComPtr<ID3D11Texture2D> staging;
-    if (FAILED(device.OpenSharedResource1(handle(frame.texture.handle), IID_PPV_ARGS(&texture))) ||
-        FAILED(device.OpenSharedFence(handle(frame.texture.fence_handle), IID_PPV_ARGS(&fence)))) {
-        return std::nullopt;
+    if (FAILED(device.OpenSharedResource1(handle_of(shared), IID_PPV_ARGS(&texture)))) {
+        return false;
     }
     D3D11_TEXTURE2D_DESC desc{};
     texture->GetDesc(&desc);
@@ -39,22 +42,55 @@ std::optional<Pixels> PictureReader::read(const VideoFrame& frame) {
     desc.BindFlags = 0;
     desc.MiscFlags = 0;
     desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-    if (FAILED(device.CreateTexture2D(&desc, nullptr, &staging)) ||
-        FAILED(context.Wait(fence.Get(), frame.ready_value))) {
-        return std::nullopt;
+    if (FAILED(device.CreateTexture2D(&desc, nullptr, &staging))) {
+        return false;
     }
     context.CopyResource(staging.Get(), texture.Get());
     D3D11_MAPPED_SUBRESOURCE mapped{};
     if (FAILED(context.Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped))) {
+        return false;
+    }
+    const auto* const from = static_cast<const std::uint8_t*>(mapped.pData);
+    for (std::size_t row = 0; row < rows; ++row) {
+        out.insert(out.end(), from + row * mapped.RowPitch,
+                   from + row * mapped.RowPitch + row_bytes);
+    }
+    context.Unmap(staging.Get(), 0);
+    return true;
+}
+
+} // namespace
+
+std::optional<Pixels> PictureReader::read(const VideoFrame& frame) {
+    ComPtr<ID3D11Fence> fence;
+    if (FAILED(device_->device().OpenSharedFence(handle_of(frame.texture.fence_handle),
+                                                 IID_PPV_ARGS(&fence))) ||
+        FAILED(device_->context().Wait(fence.Get(), frame.ready_value))) {
         return std::nullopt;
     }
+    const bool deep = frame.texture.format == rendering::rhi::ExternalTextureFormat::P010;
     Pixels pixels;
-    pixels.pitch = mapped.RowPitch;
-    pixels.width = desc.Width;
-    pixels.height = desc.Height;
-    pixels.bytes.resize(static_cast<std::size_t>(mapped.RowPitch) * desc.Height * 3 / 2);
-    std::memcpy(pixels.bytes.data(), mapped.pData, pixels.bytes.size());
-    context.Unmap(staging.Get(), 0);
+    pixels.width = frame.texture.extent.width;
+    pixels.height = frame.texture.extent.height;
+    pixels.pitch = pixels.width;
+    const std::size_t row_bytes = static_cast<std::size_t>(pixels.width) * (deep ? 2 : 1);
+    const std::size_t rows = pixels.height;
+    const bool split = frame.texture.chroma_handle != 0;
+    if (!append_rows(*device_, frame.texture.handle, row_bytes, split ? rows : rows * 3 / 2,
+                     pixels.bytes) ||
+        (split &&
+         !append_rows(*device_, frame.texture.chroma_handle, row_bytes, rows / 2, pixels.bytes))) {
+        return std::nullopt;
+    }
+    if (deep) {
+        pixels.deep.resize(pixels.bytes.size() / 2);
+        for (std::size_t i = 0; i < pixels.deep.size(); ++i) {
+            const unsigned sample = pixels.bytes[i * 2] | pixels.bytes[i * 2 + 1] << 8U;
+            pixels.deep[i] = static_cast<std::uint16_t>(sample >> 6U);
+            pixels.bytes[i] = pixels.bytes[i * 2 + 1];
+        }
+        pixels.bytes.resize(pixels.deep.size());
+    }
     return pixels;
 }
 

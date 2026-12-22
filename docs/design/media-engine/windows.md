@@ -1,7 +1,7 @@
 # Media Engine: playback on Windows
 
 Status: implemented for local files and progressive `https` sources with sound (ADR-138 step 2,
-issue [#1303](https://github.com/thnak/Tessera/issues/1303)). Verified on two AMD GPUs; section 8 lists
+issue [#1303](https://github.com/thnak/Tessera/issues/1303)). Verified on two AMD GPUs and an NVIDIA one; section 8 lists
 what is not.
 
 Part of [`README.md`](README.md). [`runtime.md`](runtime.md) describes the seams this implements.
@@ -49,26 +49,40 @@ why once.
 ## 3. Pictures
 
 The source reader decodes on the GPU (DXVA) into slices of its own texture array. Each picture is
-copied on the GPU, cropped to its visible size, into one of at most eight shared NV12 textures. They are
+copied on the GPU, cropped to its visible size, into one of at most eight shared textures. They are
 made when they are first needed. The stream's colour tags (matrix, range, primaries, transfer, chroma
-siting) go with every picture; an untagged stream is BT.709 from 720 rows up and BT.601 below. They describe the picture the reader
+siting) go with every picture; an untagged stream is BT.709 from 720 rows up and BT.601 below, and
+BT.2020 when its primaries or transfer say HDR. A PQ stream's peak is its MaxCLL
+(`MF_MT_MAX_LUMINANCE_LEVEL`), else its mastering display's (`MF_MT_MAX_MASTERING_LUMINANCE`). They describe the picture the reader
 delivers, after a conversion of its own. A stream that changes them gets a new pool, because an import
 keeps the colours it was made with. The loop queues `Signal(ready_value)`, flushes, and only then
 pushes the frame ([external textures](../gpu/external-textures.md)). Where the decoder gives pictures in
 CPU memory (no hardware decoder, the software adapter), the picture is uploaded into the same textures.
 
+**The form of a picture is the renderer's choice.** `PlatformMediaConfig::texture_caps` hands the provider
+the capabilities of the window's device. A driver that takes an NV12 texture as it is gets one. One that
+does not (Vulkan on NVIDIA, and on Intel until it is tried;
+[external textures](../gpu/external-textures.md) section 3.1) gets the luma and the chroma as two textures:
+the picture is copied once more, by a small compute shader (`plane_splitter.cpp`), because a decoder's own
+texture cannot be read by one. The shader is compiled by the `fxc` of the Windows SDK when Tessera is
+built; without it CMake warns, and video ends in `decode_failed` on such a device.
+
+A 10-bit stream (HEVC Main 10, VP9 and AV1 with 10 bits) is delivered as P010 when the renderer imports
+it, so none of its bits is lost before the tone mapping. The stream is known by its profile, or by an HDR
+transfer when the container names no profile.
+
 A phone held upright stores its pictures lying on their side and writes the turn into the file
 (`MF_MT_VIDEO_ROTATION`: 90, 180 or 270 degrees). The textures stay as they were decoded; the turn goes
 with every picture and the renderer turns the quad ([`runtime.md`](runtime.md) section 5). The size the
-player reports is the upright one. A 10-bit stream goes through the video processor to become NV12, and
+player reports is the upright one. Where a 10-bit stream has to become NV12 it goes through the video processor, and
 that one turns the pictures itself without saying so; the reader looks whether it is there.
 
 Before it writes a slot again the thread waits for the renderer's fence, at most half a second. A
 renderer that never signals costs one pool: the loop makes a new one, and the old textures go when their
 last slot is back.
 
-The device must be on the adapter the window draws with. `PlatformMedia` asks the window for the
-adapter whenever the provider needs it, so a window that comes back on another GPU gets its next pictures
+The device must be on the adapter the window draws with. `PlatformMedia` asks the window for its
+device's capabilities, the adapter among them, whenever the provider needs it, so a window that comes back on another GPU gets its next pictures
 from there. The decoder then starts again at the current position. A removed device (`DXGI_ERROR_DEVICE_REMOVED`)
 takes the same path, three times in a row at most before it is a `decode_failed`.
 
@@ -127,6 +141,7 @@ yet: pixels that are not square, and a mirrored picture.
 | `media_foundation_support` | The `can_decode` table |
 | `wasapi_output` | A quiet tone on the default device: clock, starve, stop, flush, an announced device change, no device and back |
 | `media_foundation_decode` | A generated H.264 + AAC clip on every adapter: picture numbers, times, sound, seeks, errors |
+| `media_deep` | A 10-bit HEVC clip, SDR and PQ, for renderers that take P010 or NV12, whole or split: the form, the picture numbers, the 10 bits, the tags |
 | `media_rotation` | Clips with the display matrix of a phone, all four turns: hardware and CPU decoder, with and without the video processor |
 | `media_network` | The same clip over an in-memory HTTP server |
 | `media_playback` | The clip through `MediaPlayer` in real time with sound: pace, end, pause, seek, loop, the audio device pulled and plugged in |
@@ -140,5 +155,5 @@ The tests pull the audio device in software. To check the system's notification 
 `media_player_demo clip.mp4 --play` with a long clip and unplug the headphones, plug them in again,
 choose another output in the Windows sound settings, and disable the last one.
 
-**Not verified:** a device unplugged by hand, a clip from a real phone, Intel and NVIDIA drivers, a real GPU reset, HEVC beyond short 10-bit SDR clips, VP9, AV1, HDR streams, HE-AAC, more than two
+**Not verified:** a device unplugged by hand, a clip from a real phone, Intel drivers, a real GPU reset, HEVC beyond short generated 10-bit clips, VP9, AV1, an HDR stream with luminance metadata, HE-AAC, more than two
 channels, a Windows N edition.

@@ -22,8 +22,32 @@ if (WIN32)
         ${_tessera_mf_dir}/mf_provider.cpp
         ${_tessera_mf_dir}/mf_reader.cpp
         ${_tessera_mf_dir}/mf_session.cpp
+        ${_tessera_mf_dir}/plane_splitter.cpp
         ${_tessera_mf_dir}/shared_pictures.cpp)
     target_link_libraries(tessera_media_platform PUBLIC mfuuid ole32)
+
+    # The shader that splits a picture into its planes, HLSL -> DXBC -> an embedded byte array.
+    include(${PROJECT_SOURCE_DIR}/cmake/TesseraFxc.cmake)
+    if (TESSERA_D3D11_FXC)
+        set(_tessera_split ${CMAKE_CURRENT_BINARY_DIR}/generated/plane_split)
+        file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/generated)
+        add_custom_command(OUTPUT ${_tessera_split}_dxbc.inc
+            COMMAND ${TESSERA_D3D11_FXC} -nologo -T cs_5_0 -E main -Fo ${_tessera_split}.dxbc
+                    ${_tessera_mf_dir}/plane_split.hlsl
+            COMMAND ${CMAKE_COMMAND} -DBIN_SOURCE=${_tessera_split}.dxbc
+                    -DBIN_OUTPUT=${_tessera_split}_dxbc.inc -DBIN_SYMBOL=kPlaneSplit
+                    -P ${TESSERA_EMBED_BYTES_SCRIPT}
+            DEPENDS ${_tessera_mf_dir}/plane_split.hlsl
+            COMMENT "fxc plane_split -> DXBC (shader model 5.0)"
+            VERBATIM)
+        target_sources(tessera_media_platform PRIVATE ${_tessera_split}_dxbc.inc)
+        target_include_directories(tessera_media_platform PRIVATE
+            ${CMAKE_CURRENT_BINARY_DIR}/generated)
+        target_compile_definitions(tessera_media_platform PRIVATE TESSERA_HAS_PLANE_SPLIT=1)
+    else ()
+        message(WARNING "No fxc.exe found: video will not play in a Vulkan window on NVIDIA and "
+            "Intel GPUs (set -DTESSERA_D3D11_FXC=)")
+    endif ()
 else ()
     target_sources(tessera_media_platform PRIVATE platform_media_none.cpp)
 endif ()

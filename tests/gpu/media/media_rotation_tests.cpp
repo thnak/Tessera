@@ -204,7 +204,7 @@ int run() {
                 continue; // an adapter without Direct3D 11.1
             }
             const auto provider = create_platform_media_provider(
-                {.adapter_luid = [luid] { return luid; }, .open_url = nullptr});
+                {.texture_caps = [luid] { return caps_on(luid); }, .open_url = nullptr});
             provider_names_the_turn(*provider, *reader, clip, turn, false);
             if (has_deep && can_play(*provider, deep)) {
                 provider_names_the_turn(*provider, *reader, deep, turn, true);

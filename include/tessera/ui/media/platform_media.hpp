@@ -5,10 +5,10 @@
 
 #pragma once
 
+#include "tessera/rendering/rhi/external_texture.hpp"
 #include "tessera/ui/media/media_byte_source.hpp"
 #include "tessera/ui/media/media_provider.hpp"
 
-#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string_view>
@@ -16,10 +16,11 @@
 namespace tessera::ui::media {
 
 struct PlatformMediaConfig {
-    // `ExternalTextureCaps::adapter_luid` of the device that draws the pictures, 0 while there is
-    // none. Asked on the UI thread, again and again, because a recovery can change the adapter.
-    // Empty or 0 decodes on the default adapter.
-    std::function<std::uint64_t()> adapter_luid = nullptr;
+    // `Device::external_texture_caps()` of the device that draws the pictures, or the default value
+    // while there is none: the pictures are decoded on its adapter and shared in a form it imports.
+    // Asked on the UI thread, again and again, because a recovery can change the device. Empty
+    // decodes NV12 on the default adapter.
+    std::function<rendering::rhi::ExternalTextureCaps()> texture_caps = nullptr;
     // Opens `https` sources. Empty refuses them with `network`.
     MediaByteSourceFactory open_url = nullptr;
 };

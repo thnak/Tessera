@@ -171,7 +171,7 @@ void follows_the_adapter(const std::vector<std::uint64_t>& adapters, const std::
     }
     std::uint64_t current = adapters[0];
     const auto provider = create_platform_media_provider(
-        {.adapter_luid = [&current] { return current; }, .open_url = nullptr});
+        {.texture_caps = [&current] { return caps_on(current); }, .open_url = nullptr});
     Session session(*provider, clip, PreloadMode::Auto);
     if (!expect(session.opened(), "open on the first adapter")) {
         return;
@@ -222,7 +222,8 @@ void crops_the_padding(MediaProvider& provider, PictureReader& reader, const std
 
 // A machine whose decoder leaves the pictures in system memory: the same clip read without the
 // Direct3D manager, then uploaded into the shared textures.
-void uploads_from_memory(PictureReader& reader, std::uint64_t luid, const Files& files) {
+void uploads_from_memory(PictureReader& reader, std::uint64_t luid, const Files& files,
+                         bool split) {
     namespace windows = tessera::platform::windows;
     const windows::MfApi& api = *windows::media_foundation();
     const windows::ComApartment apartment;
@@ -253,7 +254,7 @@ void uploads_from_memory(PictureReader& reader, std::uint64_t luid, const Files&
             if (pictures == nullptr) {
                 windows::PictureLayout layout;
                 expect(SUCCEEDED((*opened)->picture_layout(layout)), "the layout");
-                pictures = std::make_unique<windows::SharedPictures>(*device, 1, layout);
+                pictures = std::make_unique<windows::SharedPictures>(*device, 1, layout, split);
             }
             VideoFrame frame;
             expect(SUCCEEDED(pictures->write(*read.sample.Get(), frame)), "the upload");
@@ -338,8 +339,17 @@ void keeps_the_color_tags() {
            "MPEG-2 chroma sits on the left column");
     const YuvColorInfo hlg = windows::color_info(
         MfColorTags{.primaries = MFVideoPrimaries_BT2020, .transfer = MFVideoTransFunc_HLG}, 2160);
-    expect(hlg.transfer == YuvTransfer::Hlg && hlg.siting == ChromaSiting::TopLeft,
-           "BT.2020 without a siting is cosited both ways");
+    expect(hlg.transfer == YuvTransfer::Hlg && hlg.siting == ChromaSiting::TopLeft &&
+               hlg.matrix == YuvMatrix::Bt2020,
+           "BT.2020 without a siting is cosited both ways, and without a matrix has its own");
+    const auto peak = [](MfColorTags tags) { return windows::color_info(tags, 2160).peak_nits; };
+    expect(peak({.transfer = MFVideoTransFunc_2084}) == 0.0f &&
+               peak({.transfer = MFVideoTransFunc_2084, .mastering_peak = 4000}) == 4000.0f &&
+               peak({.transfer = MFVideoTransFunc_2084,
+                     .content_peak = 1200,
+                     .mastering_peak = 4000}) == 1200.0f &&
+               peak({.transfer = MFVideoTransFunc_HLG, .content_peak = 1200}) == 0.0f,
+           "a PQ stream's peak is its content's, then its mastering display's");
 }
 
 int run() {
@@ -375,14 +385,19 @@ int run() {
         if (reader == nullptr) {
             continue; // an adapter without Direct3D 11.1
         }
-        tessera::testing::out() << "media_foundation: adapter " << luid << "\n";
-        const auto provider = create_platform_media_provider(
-            {.adapter_luid = [luid] { return luid; }, .open_url = nullptr});
-        expect(provider->availability().available, "the provider is available");
-        plays_every_picture(*provider, *reader, files.clip);
-        seeks(*provider, *reader, files.clip);
-        crops_the_padding(*provider, *reader, files.large);
-        uploads_from_memory(*reader, luid, files);
+        // Both forms a renderer may ask for: one texture, or one per plane.
+        for (const bool split : {false, true}) {
+            tessera::testing::out()
+                << "media_foundation: adapter " << luid << (split ? ", split" : "") << "\n";
+            const auto provider = create_platform_media_provider(
+                {.texture_caps = [luid, split] { return caps_on(luid, split); },
+                 .open_url = nullptr});
+            expect(provider->availability().available, "the provider is available");
+            plays_every_picture(*provider, *reader, files.clip);
+            seeks(*provider, *reader, files.clip);
+            crops_the_padding(*provider, *reader, files.large);
+            uploads_from_memory(*reader, luid, files, split);
+        }
     }
     const auto provider = create_platform_media_provider();
     survives_a_renderer_that_forgets(*provider, files.clip);

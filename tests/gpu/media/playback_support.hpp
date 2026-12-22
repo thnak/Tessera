@@ -52,8 +52,22 @@ inline bool wait_until(const std::function<bool()>& reached, double seconds = 10
     return true;
 }
 
+// The capabilities of a renderer on an adapter that takes pictures in one form.
+inline rendering::rhi::ExternalTextureCaps caps_on(std::uint64_t luid, bool split = false,
+                                                   bool deep = false) {
+    rendering::rhi::ExternalTextureCaps caps;
+    caps.adapter_luid = luid;
+    caps.nv12 = !split;
+    caps.nv12_split = split;
+    caps.p010 = deep && !split;
+    caps.p010_split = deep && split;
+    return caps;
+}
+
 struct Pixels {
-    std::vector<std::uint8_t> bytes; // luma rows, then chroma rows
+    // Luma rows, then chroma rows; the upper 8 bits of a P010 picture.
+    std::vector<std::uint8_t> bytes;
+    std::vector<std::uint16_t> deep; // the same as 10-bit codes, of a P010 picture
     std::size_t pitch = 0;
     std::uint32_t width = 0;
     std::uint32_t height = 0;

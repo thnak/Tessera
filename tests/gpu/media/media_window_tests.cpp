@@ -15,6 +15,7 @@
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 #include "test_clip.hpp"
 #include "vulkan_internal.hpp"
+#include "window_frame_pixels.hpp"
 
 #include <cmath>
 #include <exception>
@@ -60,23 +61,29 @@ public:
     ui::media::MediaBinding binding{ui::media::MediaElementKind::Video};
 };
 
-// The number the presented frame shows, from the bars of the clip.
-std::uint32_t shown_number(app::WindowHost& window) {
+// The number the presented frame shows, from the bars of a clip that fills `width` x `height` CSS
+// pixels in the window's corner. The frame may be larger: a scaled display, an oversized swapchain
+// or the least size Windows gives a window.
+std::uint32_t shown_number(app::WindowHost& window, std::uint32_t width, std::uint32_t height) {
     const auto frame = window.capture_frame_target();
     if (!frame) {
         return ~0U;
     }
-    std::vector<std::uint8_t> green(static_cast<std::size_t>(frame->width) * frame->height);
-    for (std::size_t i = 0; i < green.size(); ++i) {
-        green[i] = frame->rgba[i * 4 + 1];
+    std::vector<std::uint8_t> green(static_cast<std::size_t>(width) * height);
+    for (std::uint32_t y = 0; y < height; ++y) {
+        for (std::uint32_t x = 0; x < width; ++x) {
+            green[static_cast<std::size_t>(y) * width + x] = tessera::testing::pixel_at(
+                window, *frame, static_cast<float>(x) + 0.5F, static_cast<float>(y) + 0.5F)[1];
+        }
     }
-    return picture_number(green.data(), frame->width, frame->width, frame->height);
+    return picture_number(green.data(), width, width, height);
 }
 
-bool shows_its_picture(app::WindowHost& window, VideoComponent& video) {
+bool shows_its_picture(app::WindowHost& window, VideoComponent& video, std::uint32_t width = kWidth,
+                       std::uint32_t height = kHeight) {
     const VideoFrame* const frame = video.binding.player()->current_frame();
-    return frame != nullptr &&
-           shown_number(window) == static_cast<std::uint32_t>(std::lround(frame->pts * 30.0));
+    return frame != nullptr && shown_number(window, width, height) ==
+                                   static_cast<std::uint32_t>(std::lround(frame->pts * 30.0));
 }
 
 // A portrait clip in a window of its shape. The surface has only a width: the clip gives the
@@ -96,6 +103,8 @@ void shows_a_turned_clip(const std::filesystem::path& folder,
     options.width = swapped ? kHeight : kWidth;
     options.height = swapped ? kWidth : kHeight;
     options.visible = false;
+    // What the test reads; by default a window keeps one only where that is the cheaper way.
+    options.runtime.frame_target = tessera::FrameTargetMode::Always;
     options.font_path = TESSERA_TEST_FONT;
     const std::string width = std::to_string(options.width) + "px";
     ui::Node root(1);
@@ -119,10 +128,11 @@ void shows_a_turned_clip(const std::filesystem::path& folder,
     }
     video.binding.pause();
     (void)window.run(2);
-    const auto frame = window.capture_frame_target();
-    // In device pixels, so the display's scale is in it.
-    expect(frame && (frame->width < frame->height) == swapped, "the window has the upright shape");
-    expect(shows_its_picture(window, video), "the picture is upright and fills it");
+    const tessera::rendering::rhi::Rect& bounds = root.children().front()->bounds();
+    expect(std::fabs(bounds.height - static_cast<float>(options.height)) < 1.0F,
+           "the element has the upright shape");
+    expect(shows_its_picture(window, video, options.width, options.height),
+           "the picture is upright and fills it");
 }
 
 int run() {
@@ -143,6 +153,8 @@ int run() {
     options.width = kWidth;
     options.height = kHeight;
     options.visible = false;
+    // What the test reads; by default a window keeps one only where that is the cheaper way.
+    options.runtime.frame_target = tessera::FrameTargetMode::Always;
     options.font_path = TESSERA_TEST_FONT;
     app::WindowHost window(
         root,

@@ -74,14 +74,14 @@ HRESULT DecodeLoop::start_decoder() {
     const bool wants_video = outputs_.video != nullptr;
     if (wants_video && (!announced_ || info_.width > 0)) {
         std::expected<std::shared_ptr<DecodeDevice>, HRESULT> device =
-            session_.config().devices->get(api_, adapter_);
+            session_.config().devices->get(api_, target_.adapter);
         if (!device) {
             return device.error();
         }
         device_ = std::move(*device);
     }
-    // A decoder that cannot write NV12 gets the video processor behind it; it is not the default,
-    // because it costs a second pass on the GPU.
+    // A decoder that can write neither P010 for this renderer nor NV12 gets the video processor
+    // behind it; it is not the default, because it costs a second pass on the GPU.
     HRESULT video = S_OK;
     for (const bool processing : {false, true}) {
         if (const HRESULT result =
@@ -92,7 +92,7 @@ HRESULT DecodeLoop::start_decoder() {
         if (!wants_video || !reader_->has_video()) {
             break;
         }
-        video = reader_->start_video();
+        video = reader_->start_video(target_.deep);
         video_track_.active = SUCCEEDED(video);
         if (video_track_.active || is_device_loss(video)) {
             break;

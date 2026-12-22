@@ -17,6 +17,8 @@ MfColorTags color_tags(IMFMediaType& type) {
     tags.primaries = MFGetAttributeUINT32(&type, MF_MT_VIDEO_PRIMARIES, tags.primaries);
     tags.transfer = MFGetAttributeUINT32(&type, MF_MT_TRANSFER_FUNCTION, tags.transfer);
     tags.siting = MFGetAttributeUINT32(&type, MF_MT_VIDEO_CHROMA_SITING, tags.siting);
+    tags.content_peak = MFGetAttributeUINT32(&type, MF_MT_MAX_LUMINANCE_LEVEL, 0);
+    tags.mastering_peak = MFGetAttributeUINT32(&type, MF_MT_MAX_MASTERING_LUMINANCE, 0);
     return tags;
 }
 
@@ -35,8 +37,14 @@ rendering::rhi::YuvColorInfo color_info(const MfColorTags& tags, std::uint32_t h
         color.matrix = YuvMatrix::Bt2020;
         break;
     default:
-        // An untagged stream: high definition is BT.709, anything smaller BT.601.
-        color.matrix = height >= 720 ? YuvMatrix::Bt709 : YuvMatrix::Bt601;
+        // An untagged stream: BT.2020 when the rest says so, else high definition is BT.709 and
+        // anything smaller BT.601.
+        color.matrix = tags.primaries == MFVideoPrimaries_BT2020 ||
+                               tags.transfer == MFVideoTransFunc_2084 ||
+                               tags.transfer == MFVideoTransFunc_HLG
+                           ? YuvMatrix::Bt2020
+                       : height >= 720 ? YuvMatrix::Bt709
+                                       : YuvMatrix::Bt601;
         break;
     }
     color.range = tags.range == MFNominalRange_0_255 ? YuvRange::Full : YuvRange::Limited;
@@ -47,6 +55,9 @@ rendering::rhi::YuvColorInfo color_info(const MfColorTags& tags, std::uint32_t h
     }
     if (tags.transfer == MFVideoTransFunc_2084) {
         color.transfer = YuvTransfer::Pq;
+        // The content's own peak is the tighter bound; both are optional.
+        color.peak_nits =
+            static_cast<float>(tags.content_peak != 0 ? tags.content_peak : tags.mastering_peak);
     } else if (tags.transfer == MFVideoTransFunc_HLG) {
         color.transfer = YuvTransfer::Hlg;
     }

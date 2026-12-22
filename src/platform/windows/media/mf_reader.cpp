@@ -4,6 +4,7 @@
 #include "mf_reader.hpp"
 
 #include <algorithm>
+#include <codecapi.h>
 #include <mferror.h>
 #include <propidl.h>
 
@@ -42,6 +43,22 @@ constexpr DWORD kFirstAudio = static_cast<DWORD>(MF_SOURCE_READER_FIRST_AUDIO_ST
     default:
         return rendering::gpu::QuarterTurn::None;
     }
+}
+
+// Whether the coded samples have 10 bits.
+[[nodiscard]] bool is_ten_bit(IMFMediaType& type) {
+    GUID codec{};
+    if (FAILED(type.GetGUID(MF_MT_SUBTYPE, &codec))) {
+        return false;
+    }
+    const UINT32 profile = MFGetAttributeUINT32(&type, MF_MT_VIDEO_PROFILE, 0);
+    const bool named = (codec == MFVideoFormat_HEVC && profile == eAVEncH265VProfile_Main_420_10) ||
+                       (codec == MFVideoFormat_VP90 && profile == eAVEncVP9VProfile_420_10) ||
+                       (codec == MFVideoFormat_AV1 && profile == eAVEncAV1VProfile_Main_420_10);
+    // A container may not know the profile; HDR streams have 10 bits or more.
+    const UINT32 transfer = color_tags(type).transfer;
+    return named || (profile == 0 &&
+                     (transfer == MFVideoTransFunc_2084 || transfer == MFVideoTransFunc_HLG));
 }
 
 } // namespace
@@ -130,6 +147,7 @@ void MfReader::describe_video(IMFMediaType& type) {
         height = std::min(height, static_cast<UINT32>(area.Area.cy));
     }
     turn_ = upright_turn(type);
+    ten_bit_ = is_ten_bit(type);
     const bool swapped = rendering::gpu::swaps_axes(turn_);
     info_.width = static_cast<int>(swapped ? height : width);
     info_.height = static_cast<int>(swapped ? width : height);
@@ -154,14 +172,21 @@ void MfReader::describe_audio(IMFMediaType& type) {
     info_.audio = format;
 }
 
-HRESULT MfReader::start_video() {
+HRESULT MfReader::start_video(bool deep) {
+    if (deep && ten_bit_ && SUCCEEDED(decode_video_to(MFVideoFormat_P010))) {
+        return S_OK;
+    }
+    return decode_video_to(MFVideoFormat_NV12);
+}
+
+HRESULT MfReader::decode_video_to(const GUID& format) {
     ComPtr<IMFMediaType> type;
     HRESULT result = api_->create_media_type(&type);
     if (SUCCEEDED(result)) {
         result = type->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
     }
     if (SUCCEEDED(result)) {
-        result = type->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_NV12);
+        result = type->SetGUID(MF_MT_SUBTYPE, format);
     }
     if (SUCCEEDED(result)) {
         result = reader_->SetCurrentMediaType(kFirstVideo, nullptr, type.Get());
@@ -236,8 +261,10 @@ HRESULT MfReader::picture_layout(PictureLayout& layout) const {
         layout.visible_width = std::min<std::uint32_t>(area.Area.cx, width - layout.left);
         layout.visible_height = std::min<std::uint32_t>(area.Area.cy, height - layout.top);
     }
-    layout.stride =
-        static_cast<std::int32_t>(MFGetAttributeUINT32(type.Get(), MF_MT_DEFAULT_STRIDE, width));
+    GUID format{};
+    layout.deep = SUCCEEDED(type->GetGUID(MF_MT_SUBTYPE, &format)) && format == MFVideoFormat_P010;
+    layout.stride = static_cast<std::int32_t>(
+        MFGetAttributeUINT32(type.Get(), MF_MT_DEFAULT_STRIDE, width * (layout.deep ? 2U : 1U)));
     layout.turn =
         processor_turns_pictures(*reader_.Get()) ? rendering::gpu::QuarterTurn::None : turn_;
     layout.color = color_info(color_tags(*type.Get()), layout.visible_height);

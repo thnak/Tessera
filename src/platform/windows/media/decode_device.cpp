@@ -23,6 +23,13 @@ using Microsoft::WRL::ComPtr;
 
 } // namespace
 
+PictureTarget picture_target(const rendering::rhi::ExternalTextureCaps& caps) noexcept {
+    // One texture when the device takes it: the split form costs a second pass over the picture.
+    const bool split = !caps.nv12 && caps.nv12_split;
+    return {caps.adapter_luid, split,
+            caps.imports(rendering::rhi::ExternalTextureFormat::P010, split)};
+}
+
 std::expected<std::shared_ptr<DecodeDevice>, HRESULT> DecodeDevice::create(const MfApi& api,
                                                                            std::uint64_t luid) {
     ComPtr<IDXGIAdapter> adapter;

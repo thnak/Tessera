@@ -20,7 +20,7 @@ enum class MfStream : std::uint8_t { Video, Audio };
 
 struct MfReaderOptions {
     IMFDXGIDeviceManager* manager = nullptr; // hardware decoding; null decodes on the CPU
-    // Lets the reader convert what the decoder cannot deliver as NV12 (10-bit video).
+    // Lets the reader convert what the decoder cannot deliver as asked (10-bit video as NV12).
     bool video_processing = false;
 };
 
@@ -52,8 +52,9 @@ public:
         return info_.audio.has_value();
     }
 
-    // Selects the stream and creates its decoder: NV12, or 32-bit float in `info().audio`.
-    [[nodiscard]] HRESULT start_video();
+    // Selects the stream and creates its decoder: NV12, or P010 for a 10-bit stream when `deep`
+    // pictures are wanted, or 32-bit float in `info().audio`.
+    [[nodiscard]] HRESULT start_video(bool deep = false);
     [[nodiscard]] HRESULT start_audio();
     // Of the current output type; changes after a read with `type_changed`.
     [[nodiscard]] HRESULT picture_layout(PictureLayout& layout) const;
@@ -66,11 +67,13 @@ private:
     [[nodiscard]] HRESULT describe();
     void describe_video(IMFMediaType& type);
     void describe_audio(IMFMediaType& type);
+    [[nodiscard]] HRESULT decode_video_to(const GUID& format);
 
     const MfApi* api_ = nullptr;
     Microsoft::WRL::ComPtr<IMFSourceReader> reader_;
     ui::media::MediaInfo info_;
     double frame_duration_ = 0.0;
+    bool ten_bit_ = false;
     rendering::gpu::QuarterTurn turn_ = rendering::gpu::QuarterTurn::None;
 };
 

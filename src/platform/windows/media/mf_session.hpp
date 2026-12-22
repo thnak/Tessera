@@ -27,7 +27,7 @@ struct MfSessionConfig {
     std::shared_ptr<ui::media::MediaByteSource> bytes; // null for a local file
     std::shared_ptr<DecodeDeviceCache> devices;
     std::function<void()> wake; // may be empty
-    std::uint64_t adapter = 0;
+    PictureTarget target;
     bool decoding = false; // an `Auto` open
 };
 
@@ -41,7 +41,7 @@ public:
     void attach(const ui::media::MediaOutputs& outputs);
     void set_decoding(bool decoding);
     void seek(double position, ui::media::MediaEpoch epoch);
-    void set_adapter(std::uint64_t luid);
+    void set_target(const PictureTarget& target);
     void close();
     [[nodiscard]] std::optional<OpenResult> take_open_result();
     [[nodiscard]] ui::media::MediaSample sample() const;
@@ -54,7 +54,7 @@ public:
     struct Commands {
         ui::media::MediaOutputs outputs; // empty until attached
         std::optional<Seek> seek;
-        std::uint64_t adapter = 0;
+        PictureTarget target;
         bool decoding = false;
         bool closed = false;
     };
