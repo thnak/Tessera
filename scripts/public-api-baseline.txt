@@ -7792,6 +7792,7 @@ function include/tessera/ui/style/var/property_registration.hpp tessera::ui::sty
 
 header include/tessera/ui/style_apply/interaction_style_sync.hpp
 struct include/tessera/ui/style_apply/interaction_style_sync.hpp tessera::ui::style_apply::InteractionStyleSyncResult
+struct include/tessera/ui/style_apply/interaction_style_sync.hpp tessera::ui::style_apply::VisibilityHold
 alias include/tessera/ui/style_apply/interaction_style_sync.hpp tessera::ui::style_apply::InteractionStyleFn
 function include/tessera/ui/style_apply/interaction_style_sync.hpp tessera::ui::style_apply::sync_interaction_style
 function include/tessera/ui/style_apply/interaction_style_sync.hpp tessera::ui::style_apply::sync_interaction_style_scoped

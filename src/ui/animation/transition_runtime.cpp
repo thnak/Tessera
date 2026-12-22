@@ -169,7 +169,8 @@ AnimationId start_transition_values(AnimationRuntime& runtime, std::uint64_t tar
     timing.duration = transition.duration;
     timing.delay = transition.delay;
     timing.iterations = 1.0;
-    timing.fill = FillMode::Forwards;
+    // Both: CSS shows the before-change value for the whole delay, then holds the end value.
+    timing.fill = FillMode::Both;
     timing.easing = transition.easing;
 
     AnimationInput input;
@@ -296,7 +297,10 @@ std::vector<AnimationId> start_style_transitions(AnimationRuntime& runtime, std:
                 if (!transition->allow_discrete) {
                     continue;
                 }
-            } else if (!transition->allow_discrete && is_discrete_change(from, to)) {
+            } else if (!transition->allow_discrete && property != "visibility" &&
+                       is_discrete_change(from, to)) {
+                // `visibility` is exempt: CSS interpolates it (visible for the whole run when
+                // either end is), so it needs no `allow-discrete`.
                 continue;
             }
         }

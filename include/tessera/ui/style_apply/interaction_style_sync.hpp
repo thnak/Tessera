@@ -17,6 +17,15 @@ namespace tessera::ui::style_apply {
 // must stay valid until the next call.
 using InteractionStyleFn = const style::ComputedStyle& (*)(void* context, const Node& node);
 
+// Asked when a rendered node's style turns `visibility: hidden`: true keeps the node (and its
+// subtree) rendered for now, because a `visibility` transition is running or about to start (CSS
+// Transitions 2: `visibility` stays `visible` for the whole run when either end is). The owner
+// must get the node restyled once that transition finishes. `display: none` is never held.
+struct VisibilityHold {
+    bool (*holds)(void* context, const Node& node, const style::ComputedStyle& after) = nullptr;
+    void* context = nullptr;
+};
+
 struct InteractionStyleSyncResult {
     std::size_t nodes = 0;                  // visible nodes whose style was inspected
     std::size_t changed_pointer_events = 0; // nodes whose hit-test participation changed
@@ -60,7 +69,8 @@ struct InteractionStyleSyncResult {
 // an unrecognised keyword or an unsupported `url()` list to `auto`, so V1 never hands the platform
 // a shape it did not implement.
 InteractionStyleSyncResult sync_interaction_style(Node& root, InteractionStyleFn compute,
-                                                  void* context, style::SyncMemo* memo = nullptr);
+                                                  void* context, style::SyncMemo* memo = nullptr,
+                                                  VisibilityHold hold = {});
 // With a `memo` a node whose style is unchanged since the last call is not re-read; its hidden
 // state decides whether the walk goes on below it.
 
@@ -70,6 +80,7 @@ InteractionStyleSyncResult sync_interaction_style(Node& root, InteractionStyleFn
 // left alone survive.
 InteractionStyleSyncResult sync_interaction_style_scoped(std::span<const Node* const> roots,
                                                          InteractionStyleFn compute, void* context,
-                                                         style::SyncMemo* memo = nullptr);
+                                                         style::SyncMemo* memo = nullptr,
+                                                         VisibilityHold hold = {});
 
 } // namespace tessera::ui::style_apply

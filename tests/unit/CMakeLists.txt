@@ -2736,6 +2736,11 @@ tessera_add_test_executable(transition_wiring_tests TEST transition_wiring
     SOURCES transition_wiring_tests.cpp
     LIBS tessera_scene_style tessera_frame tessera_runtime)
 
+# `visibility` transitions hold a node rendered until they finish, through the frame pipeline.
+tessera_add_test_executable(visibility_transition_tests TEST visibility_transition
+    SOURCES visibility_transition_tests.cpp
+    LIBS tessera_scene_style tessera_frame tessera_runtime)
+
 # `@starting-style` entry transitions (issue #1313): prepare/cascade/blob/static and the pipeline
 # path from a node entering the rendered tree to the running transition.
 tessera_add_test_executable(starting_style_tests TEST starting_style

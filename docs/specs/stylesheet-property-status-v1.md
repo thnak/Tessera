@@ -243,7 +243,7 @@ property that is *documented* as applied and is not, which is what the cross-che
 |---|---|---|
 | `pointer-events` | applied | `interaction_style.cpp` → `Node::set_pointer_events`, read by `hit_test_deep`; `interaction_style` |
 | `user-select` | applied | `interaction_style.cpp` → `Node::set_user_select`, read by `text_selection_allowed`; `interaction_style` |
-| `visibility` | applied | `interaction_style.cpp` → `Node::set_style_hidden`; `Node::rendered()` then gates `paint_pass.cpp`, `hit_test`/`hit_test_deep`, `a11y_tree.cpp` and the focus walks. The layout box is kept, so unlike `display: none` the parent does not reflow. `property_effects` |
+| `visibility` | applied | `interaction_style.cpp` → `Node::set_style_hidden`; `Node::rendered()` then gates `paint_pass.cpp`, `hit_test`/`hit_test_deep`, `a11y_tree.cpp` and the focus walks. The layout box is kept, so unlike `display: none` the parent does not reflow. A `visibility` transition keeps the node rendered until it finishes; `property_effects`, `visibility_transition` |
 | `cursor` | applied | `cursor_value.cpp` is the shared keyword grammar; `interaction_style.cpp` → `Node::set_cursor` (inherited); the app maps the hovered node's kind with `app/window_cursor.cpp` `to_hal_cursor` and requests `hal::Window::set_cursor`, resolved by `src/platform/windows/window_cursor_win.*` (`WM_SETCURSOR`, stock cursors) and `src/platform/linux/window_cursor_x11.*` (`XCreateFontCursor`/`XDefineCursor`), reported as `WindowMetrics::cursor`. `url()` lists are `UnsupportedValue` and fall back to `auto`. Contract in [`window-chrome-v1.md`](window-chrome-v1.md) section 8.5; `window_cursor`, `window_cursor_fake`, `window_win32`, `window_x11` |
 | `scrollbar-width` | applied | `auto` (8 px thumb, 24 px hit target), `thin` (4 px, 16 px) or `none` (no thumb, no hit target); the overlay scrollbar's thumb and its `scrollbar-gutter: stable` reservation both follow it, and it is a layout input (in the layout signature), so changing it reflows; `scrollbar.cpp` `scrollbar_thumb_width`, `scroll_style_sync.cpp` `scrollbar_look_value`, `layout_style.cpp` `scrollbar_gutter_width`; `scrollbar_look`, `ui_misc_style` |
 | `scrollbar-color` | applied | `auto` or two colours (thumb, then track), inherited; the two-colour value paints the thumb and, when the track has alpha, a lane behind it; `scroll_style_sync.cpp` `scrollbar_look_value`, `paint_scrollbar.cpp` `thumb_color`; `scrollbar_look` |
@@ -521,7 +521,7 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `font-family` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `pointer-events` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `user-select` | discrete | - | CSS discrete: keyword flips at 50% | - |
-| `visibility` | no | - | CSS interpolates `visible` against `hidden` (visible for 0 < t < 1); here `visibility: hidden` leaves the rendered tree and `StyleBridge` re-baselines instead of animating | - |
+| `visibility` | discrete | - | Keywords flip at 50%, except that a sample with `visible` at one end stays `visible` for the whole run, as CSS does. A transition keeps the node rendered until an exit finishes; `@keyframes` values do not change what is rendered | - |
 | `cursor` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `scroll-behavior` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `overscroll-behavior` | discrete | - | CSS discrete: keyword flips at 50% | - |

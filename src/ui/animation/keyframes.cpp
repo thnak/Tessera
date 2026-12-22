@@ -440,8 +440,12 @@ void sample_keyframes_into(std::vector<style::Declaration>& out,
             out.resize(0);
             return;
         }
-        sample_at_into(out, keyframes, eased_progress(timing, 0.0, 0.0), registrations,
-                       out_transform, out_paint, out_raw);
+        // CSS Easing "before flag": a step function has not taken its first jump before the
+        // animation starts, so `step-start` shows the first keyframe for the whole delay.
+        const bool before_first_step = timing.easing.kind == EasingKind::Steps &&
+                                       directed_progress(0.0, 0.0, timing.direction) == 0.0;
+        sample_at_into(out, keyframes, before_first_step ? 0.0 : eased_progress(timing, 0.0, 0.0),
+                       registrations, out_transform, out_paint, out_raw);
         return;
     }
 

@@ -43,6 +43,7 @@ add_library(tessera_animation STATIC
     composition.cpp
     animation_style.cpp
     style_bridge.cpp
+    style_bridge_visibility.cpp
     transition_runtime.cpp
     shared_element.cpp
     shared_element_capture.cpp

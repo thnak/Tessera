@@ -56,12 +56,19 @@ UsedBoxSize used_box_size(const Node& node) {
                        bounds.height};
 }
 
-// True when the declaration list actually animates something. A zero duration completes on the same
-// tick, so the new computed value already applies and starting an entry would only leave a settled
-// fill behind; CSS gives a zero-duration transition no run either.
+// True when the declaration list actually animates something. CSS runs a transition only when
+// duration plus delay is positive; a delayed zero-duration one (`visibility 0s 200ms`) switches
+// after the delay.
 bool has_duration(const std::vector<TransitionSpec>& transitions) {
-    return std::any_of(transitions.begin(), transitions.end(),
-                       [](const TransitionSpec& spec) { return spec.duration > 0.0f; });
+    return std::any_of(transitions.begin(), transitions.end(), [](const TransitionSpec& spec) {
+        return spec.duration + spec.delay > 0.0f;
+    });
+}
+
+// `display: none` takes a node out of CSS transitions; `visibility: hidden` does not.
+bool is_display_none(const style::ComputedStyle& style) {
+    const style::StyleValue value = style.find(style::PropertyId::Display);
+    return value != nullptr && *value == "none";
 }
 
 } // namespace
@@ -71,11 +78,16 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
                             const AnimationCallback& on_complete, std::uint64_t generation,
                             StyleBridgeResult& result, TimelineBinding timelines,
                             ViewTimelineFn resolve_view, void* view_context, bool suppress_presence,
-                            StartingStyleFn starting_style, void* starting_context) {
-    if (!node.rendered()) {
-        // A node outside the rendered tree is not animated: leaving or entering it re-establishes
-        // the baseline rather than animating the change, which is what CSS does for `display: none`
-        // and matches the paint / hit-test / a11y gate.
+                            StartingStyleFn starting_style, void* starting_context, bool hidden) {
+    // A program-hidden or `display: none` subtree is not animated: leaving or entering it
+    // re-establishes the baseline rather than animating the change. A `visibility: hidden` one is
+    // still in CSS's rendered tree, so it keeps its baseline and runs transitions, which is what
+    // lets it fade in when it is shown again (issue #1313). Keyframe animations stay off there.
+    if (!node.visible()) {
+        return;
+    }
+    hidden = hidden || node.style_hidden();
+    if (node.style_hidden() && is_display_none(compute(context, node))) {
         return;
     }
     // A node entering the rendered tree has no before-change style: CSS Transitions 2 uses its
@@ -129,28 +141,42 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
             }
         } else {
             if (transitions) {
+                // Running transitions whose new target is the value on screen: nothing to run.
+                std::vector<std::string> arrived;
                 // The "from" side: a property with a running transition continues from the value it
                 // is displaying; every other property uses its previous computed value. The stored
                 // snapshot stays the computed style, so the next diff still compares computed
                 // values.
                 style::ComputedStyle before = found->second.style;
-                for (const TransitionSpec& spec : parsed.transitions) {
+                // The running entries rather than the declared specs, so a `transition: all`
+                // retargets from what is on screen too.
+                for (const AnimationEntry& entry : runtime.entries()) {
+                    if (entry.target != node.id() || entry.kind != AnimationKind::Transition) {
+                        continue;
+                    }
                     // Only a property whose computed value changed is retargeted. A running
                     // transition whose target did not move must be left alone: continuing "from
                     // what is shown to the unchanged target" restarts it on every style stage, and
                     // a transition then converges geometrically (about 63 percent of the way after
                     // the first 200 ms of a 200 ms transition, still short of the end after twice
                     // that) instead of finishing.
-                    const style::PropertyId id = style::property_id(spec.property);
-                    const bool changed = id != style::PropertyId::Count &&
-                                         value_changed(found->second.style, current, id);
-                    if (!changed) {
+                    const style::PropertyId id = style::property_id(entry.property);
+                    if (id == style::PropertyId::Count ||
+                        !value_changed(found->second.style, current, id)) {
                         continue;
                     }
-                    const std::string shown = displayed_value(runtime, node.id(), spec.property);
-                    if (!shown.empty()) {
-                        before.set(spec.property, shown);
+                    const std::string shown = displayed_value(runtime, node.id(), entry.property);
+                    if (shown.empty()) {
+                        continue;
                     }
+                    if (shown == current.value_text(id)) {
+                        arrived.push_back(entry.property);
+                    } else {
+                        before.set(entry.property, shown);
+                    }
+                }
+                for (const std::string& property : arrived) {
+                    runtime.stop_target_property(node.id(), property);
                 }
                 // The measured endpoints: the snapshot's used box is the before-change style's
                 // (the previous frame's layout), the node's is the after-change style's.
@@ -182,7 +208,7 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
         // every rendered node on every style stage and stops the names the current style no longer
         // declares. `animation-name` has an empty registry initial value, so a node without a
         // declaration parses to an empty desired list and this is a no-op in the common case.
-        if (!keyframes.empty() && !presence_suppressed) {
+        if (!keyframes.empty() && !presence_suppressed && !hidden) {
             TimelineBinding binding = timelines;
             if (binding.view.x == nullptr && binding.view.y == nullptr && resolve_view != nullptr) {
                 // The per-node owner answers this node's axis pair (creating it on first ask, so
@@ -208,7 +234,7 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
     for (const auto& child : node.live_children()) {
         sync_node(runtime, *child, compute, context, keyframes, on_complete, generation, result,
                   timelines, resolve_view, view_context, suppress_presence, starting_style,
-                  starting_context);
+                  starting_context, hidden);
     }
 }
 
@@ -228,16 +254,19 @@ StyleBridgeResult StyleBridge::sync_scoped(AnimationRuntime& runtime,
     idle_memo_.begin();
     for (const Node* root : roots) {
         bool reachable = true;
+        bool hidden = false;
         for (const Node* parent = root->parent(); parent != nullptr; parent = parent->parent()) {
-            if (!parent->rendered()) {
+            if (!parent->visible() ||
+                (parent->style_hidden() && is_display_none(compute(context, *parent)))) {
                 reachable = false;
                 break;
             }
+            hidden = hidden || parent->style_hidden();
         }
         if (reachable) {
             sync_node(runtime, *root, compute, context, keyframes, on_complete, generation, result,
                       timelines, resolve_view, view_context, suppress_presence, starting_style,
-                      starting_context);
+                      starting_context, hidden);
         }
     }
     return result;
@@ -253,13 +282,13 @@ StyleBridge::sync(AnimationRuntime& runtime, const Node& root, StyleBridgeFn com
         return result;
     }
     // Each snapshot touched by this walk is stamped with the sync's generation, so a node that left
-    // the rendered tree (removed, `display: none`, `visibility: hidden`) is dropped afterwards
+    // the rendered tree (removed, `display: none`) is dropped afterwards
     // instead of being diffed against a stale style when it comes back.
     const std::uint64_t generation = ++generation_;
     idle_memo_.begin();
     sync_node(runtime, root, compute, context, keyframes, on_complete, generation, result,
               timelines, resolve_view, view_context, suppress_presence, starting_style,
-              starting_context);
+              starting_context, false);
     idle_memo_.sweep();
     for (auto it = previous_.begin(); it != previous_.end();) {
         if (it->second.generation != generation) {

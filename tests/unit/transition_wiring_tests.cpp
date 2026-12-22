@@ -420,7 +420,7 @@ int main() {
         }
     }
 
-    // --- a `visibility: hidden` node leaves the walk and drops its snapshot ---------------------
+    // --- a `visibility: hidden` node stays in the walk and keeps its transitions -----------------
     {
         const CompiledStyleSheet sheet =
             compile_stylesheet(".box { opacity: 1; }"
@@ -436,9 +436,11 @@ int main() {
 
         fixture.set_classes(box, "box dim t hide");
         fixture.frame(1.0 / 60.0);
-        if (!expect(fixture.pipeline().style_bridge().nodes == 1,
-                    "a hidden node leaves the walk") ||
-            !expect(fixture.animations().empty(), "hiding it starts no transition")) {
+        // Hidden at once (no `visibility` transition), but CSS still runs the other properties.
+        if (!expect(box.style_hidden(), "the node hides at once") ||
+            !expect(fixture.pipeline().style_bridge().nodes == 2, "a hidden node stays walked") ||
+            !expect(fixture.pipeline().style_bridge().transitions_started == 1,
+                    "its opacity still transitions")) {
             return 21;
         }
     }

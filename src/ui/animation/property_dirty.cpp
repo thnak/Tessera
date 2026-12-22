@@ -63,8 +63,10 @@ bool is_layout_property(std::string_view property) {
 }
 
 bool is_essential_animation_property(std::string_view property) {
+    // `visibility` gates hit testing and focus, so freezing it would leave a hidden node live.
     return is_layout_property(property) || property == "transform" || property == "translate" ||
-           property == "rotate" || property == "scale" || property == "opacity";
+           property == "rotate" || property == "scale" || property == "opacity" ||
+           property == "visibility";
 }
 
 bool is_non_essential_animation(const style::KeyframeBlock& block) {
@@ -87,6 +89,11 @@ Dirty dirty_for_property(std::string_view property) {
         // consumer may be `width`, `color` or anything between. Marking the full chain is the only
         // sound answer without walking the declaration graph per frame.
         return Dirty::Style | Dirty::Layout | Dirty::Paint | Dirty::Render;
+    }
+    if (property == "visibility") {
+        // The scene's hidden flag comes from the style stage, which must run when a held exit
+        // transition finishes (issue #1313).
+        return Dirty::Style | Dirty::Paint | Dirty::Render;
     }
     if (is_layout_property(property)) {
         return Dirty::Layout | Dirty::Paint | Dirty::Render;

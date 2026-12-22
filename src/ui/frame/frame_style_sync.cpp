@@ -60,6 +60,19 @@ animation::ViewTimelinePair view_timeline_thunk(void* view_context, std::uint64_
     return static_cast<FramePipeline*>(view_context)->view_pair_for(node_id);
 }
 
+// The exit hold of a `visibility` transition: the bridge knows what is running and what the sync
+// that follows will start.
+struct HoldContext {
+    const animation::StyleBridge* bridge;
+    const animation::AnimationRuntime* runtime;
+    bool suppress_presence;
+};
+
+bool visibility_hold_thunk(void* context, const Node& node, const style::ComputedStyle& after) {
+    const auto& hold = *static_cast<const HoldContext*>(context);
+    return hold.bridge->holds_visibility(*hold.runtime, node, after, hold.suppress_presence);
+}
+
 // An empty `@keyframes` table for a sheet without animations or a pipeline with no keyframes
 // installed. A namespace-scope object rather than a function-local static, so the style stage does
 // not pay a thread-safe-init guard per frame.
@@ -115,16 +128,19 @@ paint::SceneStyleSyncResult FramePipeline::sync_style_scoped(Node& root,
     const animation::StyleBridge::StartingStyleFn starting_style =
         styles.has_starting_style() ? &starting_style_thunk : nullptr;
     ui::perf::bump(scoped_walks ? ui::perf::Counter::ScopedSync : ui::perf::Counter::WholeWalkSync);
+    HoldContext hold{&style_bridge_state_, animations_, suppress_presence_};
     if (scoped_walks) {
         style_apply::sync_interaction_style_scoped(roots, &interaction_style_thunk, &styles,
-                                                   &interaction_sync_memo_);
+                                                   &interaction_sync_memo_,
+                                                   {&visibility_hold_thunk, &hold});
         style_bridge_snapshot_ = style_bridge_state_.sync_scoped(
             *animations_, roots, &interaction_style_thunk, &styles, keyframes, {},
             timeline_binding(), &view_timeline_thunk, const_cast<FramePipeline*>(this),
             suppress_presence_, starting_style, &styles);
     } else {
         style_apply::sync_interaction_style(root, &interaction_style_thunk, &styles,
-                                            &interaction_sync_memo_);
+                                            &interaction_sync_memo_,
+                                            {&visibility_hold_thunk, &hold});
         style_bridge_snapshot_ = style_bridge_state_.sync(
             *animations_, root, &interaction_style_thunk, &styles, keyframes, {},
             timeline_binding(), &view_timeline_thunk, const_cast<FramePipeline*>(this),
@@ -172,8 +188,9 @@ paint::SceneStyleSyncResult FramePipeline::sync_style(Node& root, paint::StylePr
     }
     // Interaction state the scene consumes (`pointer-events`, `user-select`; stylesheet-v1 section
     // 11, issue #247), same seam and frame so the halves never disagree about a restyled node.
+    HoldContext hold{&style_bridge_state_, animations_, suppress_presence_};
     style_apply::sync_interaction_style(root, &interaction_style_thunk, &styles,
-                                        &interaction_sync_memo_);
+                                        &interaction_sync_memo_, {&visibility_hold_thunk, &hold});
     // Transition and animation declarations become real here (issue #271): the diff against the
     // previous style starts the transitions the new style declares, and the animation sync
     // reconciles the running set against `animation-*`. Both feed the runtime the next tick

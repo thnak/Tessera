@@ -90,6 +90,13 @@ public:
                                   StartingStyleFn starting_style = nullptr,
                                   void* starting_context = nullptr);
 
+    // Whether a node whose computed style (`after`) just turned `visibility: hidden` must stay
+    // rendered: a `visibility` transition is running on it or an ancestor, or the next sync will
+    // start one. Answered before that sync, for `style_apply::VisibilityHold` (issue #1313).
+    [[nodiscard]] bool holds_visibility(const AnimationRuntime& runtime, const Node& node,
+                                        const style::ComputedStyle& after,
+                                        bool suppress_presence) const;
+
     // Drops every snapshot: the next sync re-establishes the baseline and starts nothing.
     void clear() {
         previous_.clear();
@@ -118,7 +125,7 @@ private:
                    const AnimationCallback& on_complete, std::uint64_t generation,
                    StyleBridgeResult& result, TimelineBinding timelines,
                    ViewTimelineFn resolve_view, void* view_context, bool suppress_presence,
-                   StartingStyleFn starting_style, void* starting_context);
+                   StartingStyleFn starting_style, void* starting_context, bool hidden);
 
     std::unordered_map<NodeId, TrackedStyle> previous_;
     // Nodes observed in the rendered tree since they last left it, stamped per sync generation.

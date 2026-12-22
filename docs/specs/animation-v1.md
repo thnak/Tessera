@@ -22,7 +22,7 @@ and properties without an animated declaration are preserved. `transition` short
 comma lists outside functional parentheses and accepts property/duration/delay/easing in any order,
 `ms`/`s` units, `cubic-bezier()`, `steps()`, `linear()`, `none`, and empty lists. Exact-property transitions win
 over `all`; starting one builds 0→1 keyframes and runs through `AnimationRuntime` with the parsed
-delay/easing and forwards fill. Diffing two `ComputedStyle` snapshots starts transitions only for
+delay/easing and a fill in both directions (the before-change value shows during the delay). Diffing two `ComputedStyle` snapshots starts transitions only for
 properties present in both and changed, preserving original units and color values. Longhand
 expansion accepts `transition-property`, `transition-duration`, `transition-delay`, and
 `transition-timing-function` comma lists, cycling shorter lists and defaulting omitted values.

@@ -122,8 +122,10 @@ const InteractionFacts& interaction_facts(const ComputedStyle& style) {
         });
 }
 
+// `held` is true below a node whose exit is being held: its descendants inherit `hidden` but stay
+// rendered with it.
 void sync_node(Node& node, InteractionStyleFn compute, void* context, SyncMemo* memo,
-               InteractionStyleSyncResult& result) {
+               const VisibilityHold& hold, bool held, InteractionStyleSyncResult& result) {
     if (!node.visible()) {
         // Invisible subtrees are neither painted nor hit tested, so their policy is irrelevant and
         // walking them would only cost style computations.
@@ -134,7 +136,7 @@ void sync_node(Node& node, InteractionStyleFn compute, void* context, SyncMemo* 
     if (memo != nullptr && memo->hit(node.id(), style)) {
         if (!node.style_hidden()) {
             for (const auto& child : node.live_children()) {
-                sync_node(*child, compute, context, memo, result);
+                sync_node(*child, compute, context, memo, hold, held, result);
             }
         }
         return;
@@ -168,12 +170,19 @@ void sync_node(Node& node, InteractionStyleFn compute, void* context, SyncMemo* 
     // `visibility` is inherited, so the computed value already carries the ancestor resolution.
     // V1 hides the whole subtree (a descendant cannot re-enable with `visibility: visible`), which
     // is why the walk stops here instead of descending into a hidden node.
-    const bool style_hidden = facts.style_hidden;
+    bool style_hidden = facts.style_hidden;
+    if (style_hidden && !node.style_hidden() && hold.holds != nullptr &&
+        !display_none_value(style.find("display")) &&
+        (held || hold.holds(hold.context, node, style))) {
+        style_hidden = false;
+        held = true;
+    }
     if (style_hidden != node.style_hidden()) {
         node.set_style_hidden(style_hidden);
         ++result.changed_visibility;
     }
-    if (memo != nullptr) {
+    // A held node is re-read every sync until its transition ends.
+    if (memo != nullptr && !(held && facts.style_hidden)) {
         memo->put(node.id(), style);
     }
     if (style_hidden) {
@@ -181,7 +190,7 @@ void sync_node(Node& node, InteractionStyleFn compute, void* context, SyncMemo* 
     }
 
     for (const auto& child : node.live_children()) {
-        sync_node(*child, compute, context, memo, result);
+        sync_node(*child, compute, context, memo, hold, held, result);
     }
 }
 
@@ -199,7 +208,7 @@ bool reachable_from_root(const Node& node) {
 
 InteractionStyleSyncResult sync_interaction_style_scoped(std::span<const Node* const> roots,
                                                          InteractionStyleFn compute, void* context,
-                                                         SyncMemo* memo) {
+                                                         SyncMemo* memo, VisibilityHold hold) {
     InteractionStyleSyncResult result;
     if (compute == nullptr) {
         return result;
@@ -209,7 +218,7 @@ InteractionStyleSyncResult sync_interaction_style_scoped(std::span<const Node* c
     }
     for (const Node* root : roots) {
         if (reachable_from_root(*root)) {
-            sync_node(const_cast<Node&>(*root), compute, context, memo, result);
+            sync_node(const_cast<Node&>(*root), compute, context, memo, hold, false, result);
         }
     }
     // No `sweep()`: it drops every entry this walk did not touch, and a scoped walk touches only
@@ -218,7 +227,8 @@ InteractionStyleSyncResult sync_interaction_style_scoped(std::span<const Node* c
 }
 
 InteractionStyleSyncResult sync_interaction_style(Node& root, InteractionStyleFn compute,
-                                                  void* context, SyncMemo* memo) {
+                                                  void* context, SyncMemo* memo,
+                                                  VisibilityHold hold) {
     InteractionStyleSyncResult result;
     if (compute == nullptr) {
         return result;
@@ -226,7 +236,7 @@ InteractionStyleSyncResult sync_interaction_style(Node& root, InteractionStyleFn
     if (memo != nullptr) {
         memo->begin();
     }
-    sync_node(root, compute, context, memo, result);
+    sync_node(root, compute, context, memo, hold, false, result);
     if (memo != nullptr) {
         memo->sweep();
     }

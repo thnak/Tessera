@@ -80,6 +80,26 @@ every other uninterpolable value. Values the interpolator does not handle yet bu
 50% flip (issue #1317). A `visibility` sample stays `visible` for the whole run when either end is
 visible. Tests: `transition_behavior`.
 
+**`visibility`** (issue #1313) needs no `allow-discrete`: it interpolates, `visible` for the whole
+run when either end is. The style stage hides a node as soon as its computed style says so, so it
+asks first (`style_apply::VisibilityHold`, answered by `StyleBridge::holds_visibility`): the node
+and its descendants stay rendered while a `visibility` transition is running or about to start, and
+the finishing sample dirties `Style` so the next style stage hides it. A `visibility: hidden` node
+stays in the bridge walk (only `display: none` and program-hidden subtrees leave it), so it keeps a
+before-change style and fades in when shown; keyframe animations still do not start there.
+Readings:
+
+- A descendant's own `visibility` transition does not hold it: V1 hides a whole subtree.
+- A delayed `visibility` transition into `visible` shows the node at once.
+- Under reduced motion `visibility` keeps the short duration of an opacity fade.
+
+Tests: `visibility_transition`.
+
+**Delay and retargeting.** A transition fills backwards as well as forwards, so it shows the
+before-change value for the whole `transition-delay` (a step function has not jumped yet). A change
+back to the value on screen stops the running transition, and `transition: all` retargets from the
+displayed value like a named property.
+
 **`interpolate-size`** (`numeric-only` initial, inherited; issue #1313). With `allow-keywords`, an
 intrinsic sizing keyword endpoint of `width`/`height` (`auto`, `content`, `min-content`,
 `max-content`, `fit-content`) resolves to the element's used value and the transition blends it with
@@ -141,9 +161,8 @@ blend in (`display-p3`, `xyz`, ...) falls back to `oklab`, not sRGB. Tests: `col
 
 **Not implemented, and why**
 
-- `display` and `visibility` transitions: `StyleBridge` skips nodes outside the rendered tree, so
-  a node that hides stops being tracked before an exit transition could run. Allow-discrete on those
-  two needs a retention rule in the scene (keep the node rendered until its transitions settle).
+- `display` transitions: layout reads `display` from the computed style, so keeping a node laid out
+  until its exit finishes needs a layout-side overlay, not only the scene flag `visibility` uses.
 - `calc-size()` arithmetic (for example `calc-size(auto, size * 2)`): only the identity form
   resolves (see `interpolate-size` above); evaluating `size` inside a calculation needs used-value
   arithmetic the engine does not model.
