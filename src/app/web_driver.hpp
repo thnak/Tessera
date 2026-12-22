@@ -92,6 +92,11 @@ public:
     // behavior needs ticking, or infinity. Joined into the frame result's timer wait.
     using BehaviorDeadlineHook = double (*)(void* user);
     void set_behavior_deadline_hook(BehaviorDeadlineHook hook, void* user = nullptr);
+    // The committed layout and the hook run after it, for behaviors that measure (`useOverflow`,
+    // `useElementSize`), as in `WindowHost`. Use `bind_behaviors`.
+    [[nodiscard]] const ui::layout::LayoutReadModel& layout_read_model() const;
+    using PostLayoutHook = void (*)(void* user);
+    void set_post_layout_hook(PostLayoutHook hook, void* user = nullptr);
 
 private:
     struct Impl;

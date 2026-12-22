@@ -55,7 +55,7 @@ private:
 };
 
 // Host services a behavior reads are optional capabilities of the host, detected here so the Wasm
-// `WebAppDriver` (no layout publication hook, no window title) keeps using this binding: a host
+// `WebAppDriver` (no window title, no clipboard) keeps using this binding: a host
 // without one leaves that `Services` field null and the behavior treats it as unavailable.
 template<class Component, class Host> class HostBehaviorBinding {
 public:

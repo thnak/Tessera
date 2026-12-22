@@ -273,4 +273,12 @@ void WebAppDriver::set_behavior_deadline_hook(BehaviorDeadlineHook hook, void* u
     impl_->behavior_deadline_hook = {hook, user};
 }
 
+const ui::layout::LayoutReadModel& WebAppDriver::layout_read_model() const {
+    return impl_->host->layout_read_model();
+}
+
+void WebAppDriver::set_post_layout_hook(PostLayoutHook hook, void* user) {
+    impl_->host->set_post_layout_hook(hook, user);
+}
+
 } // namespace tessera::app
