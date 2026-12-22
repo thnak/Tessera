@@ -32,9 +32,15 @@ void paint_borders(const style::ComputedStyle& style, const rhi::Rect& rect, flo
 // border-box corner clip (mapped through `frame`, like a gradient) trims the outer edge. Mixed
 // sides keep rectangular strips, and a rotation or skew that a rounded clip cannot represent falls
 // back to square corners. A solid side on the same node still paints as one piece.
-void paint_dashed_borders(const style::ComputedStyle& style, const rhi::Rect& rect,
-                          const Frame& frame, float opacity, const rhi::Color& current,
-                          float device_scale, PaintSink& sink, PaintStats& stats);
+//
+// `cull` is `PaintContext::cull` (world space) or null. On a border with many dashes the ones that
+// cannot reach it are not emitted, so a tall box in a scroller costs what is visible; the pattern
+// keeps its phase. Returns true when dashes were dropped: such an emission is only valid for this
+// cull rect, so the caller must not keep it in the per-node paint cache.
+[[nodiscard]] bool paint_dashed_borders(const style::ComputedStyle& style, const rhi::Rect& rect,
+                                        const Frame& frame, float opacity,
+                                        const rhi::Color& current, float device_scale,
+                                        const rhi::Rect* cull, PaintSink& sink, PaintStats& stats);
 
 [[nodiscard]] std::optional<RingBorder> rounded_ring(const style::ComputedStyle& style,
                                                      const rhi::Rect& rect, float opacity,

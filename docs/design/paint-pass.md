@@ -124,7 +124,8 @@ ring support, keep the square strips.
 - No isolated-layer group opacity; effective opacity is multiplied per primitive (§14.1), so
   overlapping siblings composite separately and a group cannot fade as one layer.
 - No percentage/`em`/`rem`/viewport units and no non-pixel radii; border styles other than
-  `none`/`hidden` are painted solid (no dashed/dotted patterns).
+  `none`/`hidden`/`dashed`/`dotted` are painted solid. A long dashed or dotted side emits only the
+  dashes inside `PaintContext::cull` (same phase), and that emission is not cached per node.
 - Transform composition beyond the `world_bounds()` AABB is out of scope.
 - `SceneStyleProvider` computes a `ComputedStyle` (a `std::map`) per visible node; retained style
   caching and allocation-free hot paths are a later slice.

@@ -63,11 +63,12 @@ void paint_backdrop(const style::ComputedStyle& style, const rhi::Rect& rect, co
 // The node's own box visuals in paint order: background, gradient, border, then the inset shadows.
 // CSS paints an inset shadow above the background and below the content (CSS Backgrounds 3 section
 // 7.1.1), which is why the outer shadows are emitted before this call and the inset ones inside it.
-void paint_box_and_border(const Node& node, const style::ComputedStyle& style,
+bool paint_box_and_border(const Node& node, const style::ComputedStyle& style,
                           const rhi::Rect& rect, const Frame& frame, float opacity,
                           const rhi::Color& current, float device_scale, PaintSink& sink,
                           PaintStats& stats, bool reduce_effects,
-                          BackgroundLayerCache* const layer_cache) {
+                          BackgroundLayerCache* const layer_cache, const rhi::Rect* cull) {
+    bool trimmed = false;
     paint_background(style, rect, opacity, current, sink, stats);
     paint_gradient(node, style, rect, frame, opacity, sink, stats, layer_cache);
     // A collapsed table and its cells give their borders to the table's resolved lines, which
@@ -76,7 +77,8 @@ void paint_box_and_border(const Node& node, const style::ComputedStyle& style,
         // nothing here
     } else if (has_dashed_or_dotted_border(style)) {
         // Dashed/dotted sides need segments; the ring and strip paths below cannot carry them.
-        paint_dashed_borders(style, rect, frame, opacity, current, device_scale, sink, stats);
+        trimmed = paint_dashed_borders(style, rect, frame, opacity, current, device_scale, cull,
+                                       sink, stats);
     } else if (const std::optional<RingBorder> ring =
                    rounded_ring(style, rect, opacity, current, device_scale)) {
         sink.fill_rounded_ring(rect, ring->color, ring->radius, ring->width);
@@ -87,6 +89,7 @@ void paint_box_and_border(const Node& node, const style::ComputedStyle& style,
     // The inset shadows sit above the background and border, below the content.
     paint_box_shadows(style, rect, uniform_radius(style).value_or(0.0f), opacity, current, sink,
                       stats, ShadowLayer::Inset, reduce_effects);
+    return trimmed;
 }
 
 } // namespace tessera::ui::paint::detail

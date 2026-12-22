@@ -15,10 +15,12 @@ namespace tessera::ui::paint::detail {
 void paint_backdrop(const style::ComputedStyle& style, const rhi::Rect& rect, const Frame& frame,
                     float opacity, const PaintContext& context, PaintSink& sink, PaintStats& stats);
 
-void paint_box_and_border(const Node& node, const style::ComputedStyle& style,
-                          const rhi::Rect& rect, const Frame& frame, float opacity,
-                          const rhi::Color& current, float device_scale, PaintSink& sink,
-                          PaintStats& stats, bool reduce_effects,
-                          BackgroundLayerCache* layer_cache);
+// `cull` trims a long dashed border (paint_dashed_borders); true means it did, and the emission
+// must not be recorded for replay under another cull rect.
+[[nodiscard]] bool paint_box_and_border(const Node& node, const style::ComputedStyle& style,
+                                        const rhi::Rect& rect, const Frame& frame, float opacity,
+                                        const rhi::Color& current, float device_scale,
+                                        PaintSink& sink, PaintStats& stats, bool reduce_effects,
+                                        BackgroundLayerCache* layer_cache, const rhi::Rect* cull);
 
 } // namespace tessera::ui::paint::detail

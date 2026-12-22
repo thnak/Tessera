@@ -335,6 +335,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
         ++stats.clips;
     }
 
+    bool cull_bound = false; // the emission was trimmed to this paint's cull rect
     if (rect.width > 0.0f && rect.height > 0.0f) {
         const rhi::Color current = detail::current_color(style);
         // The backdrop sits beneath everything the node paints, including its box shadow.
@@ -344,9 +345,11 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
         detail::paint_box_shadows(style, rect, shadow_radius.value_or(0.0f), effective_opacity,
                                   current, *own, stats, detail::ShadowLayer::Outer,
                                   context.reduce_effects);
-        paint_box_and_border(node, style, rect, painted_frame, effective_opacity, current,
-                             context.device_scale, *own, stats, context.reduce_effects,
-                             context.background_layers);
+        // Inside a layer nothing is trimmed: its pixels may be filtered or kept past this cull.
+        cull_bound = paint_box_and_border(node, style, rect, painted_frame, effective_opacity,
+                                          current, context.device_scale, *own, stats,
+                                          context.reduce_effects, context.background_layers,
+                                          child_scope.in_layer ? nullptr : pass.cull);
     }
 
     // Overflow clips children only; a scroll container clips to its scrollport.
@@ -405,7 +408,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     if (recording.has_value()) {
         detail::commit_paint_record(*pass.cache, *recording, std::move(*signature), node,
                                     detail::paint_counts_since(stats, before), pushed_clip,
-                                    pushed_clip_value, effective_opacity);
+                                    pushed_clip_value, effective_opacity, cull_bound);
         signature.reset();
     }
 

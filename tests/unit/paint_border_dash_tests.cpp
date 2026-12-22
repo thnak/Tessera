@@ -4,16 +4,20 @@
 // runs are checked in CSS pixels against Chromium's measured pattern (3 on / 2 off for a 1-2 px
 // dashed border, one width on and one width off for dotted), a solid side on the same node stays
 // one piece, a rounded uniform border carries the dashes around its corner arcs like Chromium and
-// clips their outer edge, and a transformed node maps that clip into device space.
+// clips their outer edge, and a transformed node maps that clip into device space. A long border
+// emits only the dashes that reach the cull rect, each at the position of the unculled pattern.
 
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/dirty.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -210,10 +214,94 @@ bool transformed_border_maps_clip() {
     return ok;
 }
 
+// A 1 px dashed box 4000 px tall, painted with an optional cull rect and cache.
+RectSink paint_tall(bool rounded, const Mat3& transform, const std::optional<Rect>& cull,
+                    tessera::ui::paint::PaintCache* cache = nullptr) {
+    Node root(1);
+    root.set_bounds({0.0f, 0.0f, 40.0f, 4000.0f});
+    root.set_transform(transform);
+    root.clear_dirty(tessera::ui::Dirty::All);
+    StubStyles styles;
+    styles.set(1, dashed_box("dashed", "1px", rounded));
+    RectSink sink;
+    PaintContext context;
+    context.cull = cull;
+    context.paint_cache = cache;
+    paint_scene(root, styles, sink, context);
+    return sink;
+}
+
+bool same_rects(const std::vector<Rect>& lhs, const std::vector<Rect>& rhs) {
+    return std::equal(
+        lhs.begin(), lhs.end(), rhs.begin(), rhs.end(), [](const Rect& a, const Rect& b) {
+            return a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height;
+        });
+}
+
+// The pieces of an unculled paint that touch `local` (the cull rect in the node's paint space).
+std::vector<Rect> reaching(const std::vector<Rect>& rects, const Rect& local) {
+    std::vector<Rect> kept;
+    for (const Rect& rect : rects) {
+        if (rect.right() > local.x && rect.x < local.right() && rect.bottom() > local.y &&
+            rect.y < local.bottom()) {
+            kept.push_back(rect);
+        }
+    }
+    return kept;
+}
+
+bool culled_dashes_keep_their_phase() {
+    bool ok = true;
+    for (const bool rounded : {false, true}) {
+        const RectSink whole = paint_tall(rounded, Mat3{}, std::nullopt);
+        const RectSink culled = paint_tall(rounded, Mat3{}, Rect{0.0f, 1002.0f, 40.0f, 200.0f});
+        ok = expect(whole.rects.size() > 1500, "the whole border is one quad per dash") && ok;
+        ok = expect(culled.rects.size() <= 2 * 42, "only the visible dashes are emitted") && ok;
+        // One pixel of slack on each side of the cull rect.
+        ok = expect(same_rects(culled.rects,
+                               reaching(whole.rects, Rect{-1.0f, 1001.0f, 42.0f, 202.0f})),
+                    "the kept dashes sit exactly where the unculled pattern puts them") &&
+             ok;
+        const RectSink all = paint_tall(rounded, Mat3{}, Rect{0.0f, 0.0f, 40.0f, 4000.0f});
+        ok = expect(same_rects(all.rects, whole.rects), "a covering cull rect drops nothing") && ok;
+    }
+    // A transformed node paints in its own frame: the world cull rect maps into it.
+    const Mat3 moved = Mat3::translation(0.0f, -1000.0f);
+    const RectSink whole = paint_tall(false, moved, std::nullopt);
+    const RectSink culled = paint_tall(false, moved, Rect{0.0f, 0.0f, 40.0f, 200.0f});
+    ok = expect(
+             same_rects(culled.rects, reaching(whole.rects, Rect{-1.0f, 999.0f, 42.0f, 202.0f})) &&
+                 !culled.rects.empty(),
+             "a transformed border is culled in its local frame") &&
+         ok;
+    return ok;
+}
+
+// A trimmed emission holds only one cull rect's dashes, so another rect must not replay it.
+bool culled_dashes_are_not_replayed_elsewhere() {
+    tessera::ui::paint::PaintCache cache;
+    const Rect first{0.0f, 0.0f, 40.0f, 200.0f};
+    const Rect second{0.0f, 2000.0f, 40.0f, 200.0f};
+    (void)paint_tall(false, Mat3{}, first, &cache);
+    const RectSink cached = paint_tall(false, Mat3{}, second, &cache);
+    const RectSink live = paint_tall(false, Mat3{}, second);
+    bool ok = expect(!live.rects.empty() && same_rects(cached.rects, live.rects),
+                     "a new cull rect repaints the dashes it shows");
+    // An untrimmed border is still recorded and replayed.
+    (void)paint_tall(false, Mat3{}, std::nullopt, &cache);
+    const std::uint64_t hits = cache.stats().hits;
+    (void)paint_tall(false, Mat3{}, std::nullopt, &cache);
+    ok =
+        expect(cache.stats().hits == hits + 1, "a whole border still replays from the cache") && ok;
+    return ok;
+}
+
 } // namespace
 
 int main() {
     bool ok = dashed_runs();
+    ok = culled_dashes_keep_their_phase() && ok;
+    ok = culled_dashes_are_not_replayed_elsewhere() && ok;
     ok = dotted_runs() && ok;
     ok = solid_side_stays_one_piece() && ok;
     ok = rounded_border_clips_segments() && ok;
