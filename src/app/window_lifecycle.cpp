@@ -399,7 +399,7 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
     // Caret tick before the frame decision; an inactive blink is skipped, a flip marks it dirty.
     tick_caret();
     tick_text_scale();
-    // Behavior versions of the same prompt wake (#1890): a due deadline ticks and marks it dirty.
+    // Behavior versions of the same prompt wake (#1890): a due deadline ticks and paints now.
     const bool behavior_ticked = service_behavior_deadline(caret_now_seconds());
     // A hook's wants_frame request paints this iteration; mere registration never does (#1850).
     // OS-compositor layers are folded into the frame shape below, not into a UI repaint.
@@ -407,7 +407,8 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
 
     const bool view_transition_due = view_transition != nullptr && view_transition->due();
     const detail::LayerFramePlan frame_plan = detail::plan_layer_frame(
-        tick.should_render || hook_requested || view_transition_due, layers.registry.wants_frame());
+        tick.should_render || hook_requested || view_transition_due || behavior_ticked,
+        layers.registry.wants_frame());
     // Startup is a frame cause, exactly like run(), but it must not key off `stats.frames`: a
     // window whose only activity is OS-compositor layers presents no UI frames and would then
     // force a UI repaint on every iteration.

@@ -95,6 +95,7 @@ bool pump_until_presented(WindowHost& host) {
 struct BehaviorDeadline {
     double at_seconds = 0.0;
     int ticks = 0;
+    Node* changes = nullptr; // a tick gives this Text new words
 };
 
 double behavior_deadline(void* user) {
@@ -106,6 +107,12 @@ void frame_tick(void* user, double) {
     BehaviorDeadline& deadline = *static_cast<BehaviorDeadline*>(user);
     ++deadline.ticks;
     deadline.at_seconds = std::numeric_limits<double>::infinity();
+    if (deadline.changes != nullptr) {
+        PaintData data;
+        data.kind = tessera::ui::PaintKind::Text;
+        data.text = "Tick " + std::to_string(deadline.ticks);
+        deadline.changes->set_paint_data(std::move(data));
+    }
 }
 
 // The group form (#1852): a multi-window or tray app drives `WindowDevice::run_once`, not one
@@ -275,6 +282,16 @@ int main() {
                 "a due behavior deadline with no visible change presents nothing") ||
         !expect(behavior.ticks == 1, "the due behavior deadline ticked once")) {
         return 7;
+    }
+    // What a due tick changed is in the frame of that same iteration. One iteration later is one
+    // deadline later, so a video would show every second picture.
+    behavior.changes = root->children().front().get();
+    for (int step = 0; step < 3; ++step) {
+        behavior.at_seconds = clock.now_seconds();
+        if (!expect(host.run_once(0.0), "a due deadline's change presents at once")) {
+            return 13;
+        }
+        (void)host.run_once(0.0);
     }
     host.set_behavior_deadline_hook(nullptr, nullptr);
     host.set_frame_tick_hook(nullptr, nullptr);

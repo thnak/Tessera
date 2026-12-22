@@ -187,9 +187,10 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
 
     tick_caret();
     tick_text_scale();
-    // A behavior wake deadline due this iteration (#1890): tick the behaviors and mark the loop
-    // so the changed output can be flushed into a frame; an idle scene with no deadline pays one
-    // table read and wakes nothing.
+    // A behavior wake deadline due this iteration (#1890): tick the behaviors and paint what they
+    // changed in this same iteration, whose `tick` was taken before. Waiting for the next one
+    // would park until the next deadline: a video would show every second picture, one late. An
+    // idle scene with no deadline pays one table read and wakes nothing.
     const bool behavior_ticked = service_behavior_deadline(caret_now_seconds());
     // Underlay/overlay hooks (ADR-146 landing 4, #1850): a hook that asks for a frame requests a
     // repaint before this iteration's decision, so it paints now. A hook that does not ask leaves
@@ -197,7 +198,7 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
     // layers are not a UI cause: their dirty state is folded into the frame shape below.
     const bool hook_requested = poll_layer_hooks();
     const detail::LayerFramePlan frame_plan = detail::plan_layer_frame(
-        tick.should_render || hook_requested, layers.registry.wants_frame());
+        tick.should_render || hook_requested || behavior_ticked, layers.registry.wants_frame());
 
     if (tick.device_blocked || tick.device_failed) {
         if (!service_device_loss(tick, run_state.recovery, run_state.failures)) {
