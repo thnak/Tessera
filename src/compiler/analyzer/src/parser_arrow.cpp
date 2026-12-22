@@ -76,8 +76,9 @@ ExprPtr Parser::parse_parenthesized_or_arrow() {
     advance(LexMode::Code);
     const bool allow_pattern = std::exchange(allow_param_pattern_, false);
     const bool allow_array = std::exchange(allow_array_param_, false);
+    const bool entry_param = std::exchange(allow_entry_param_, false);
     bool params_ok = true;
-    if (tier_ == Tier::Interpreted) {
+    if (tier_ == Tier::Interpreted || entry_param) {
         // ADR-140 section 3.3 (#1798): the interpreted tier parses object/array parameter
         // destructuring in any position, with plain parameters around it. The compiled tier
         // keeps the two legacy shapes its shims consume.

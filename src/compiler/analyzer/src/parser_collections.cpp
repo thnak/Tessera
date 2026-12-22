@@ -41,14 +41,25 @@ ExprPtr Parser::parse_for_of_statement() {
         return nullptr;
     }
     advance(LexMode::Code); // past `const`
-    if (cur_.kind != TokenKind::Identifier) {
+    // Issue #1533: `for (const [k, v] of Object.entries(m))` is the one destructured head.
+    const Span item_span = cur_.span;
+    const bool entries = tier_ != Tier::Interpreted && at_punct("[");
+    EntryNames names;
+    if (!entries && cur_.kind != TokenKind::Identifier) {
         fail("TESSERA_JSX_SUBSET_STATEMENT", "a destructured loop item is not supported", cur_.span,
              "name the item and read its fields: `for (const row of rows) { ... row.id ... }`");
         return nullptr;
     }
     ExprPtr loop = make_expr(ExprKind::ForOf, begin);
-    loop->text = std::string(cur_.text);
-    advance(LexMode::Code);
+    if (entries) {
+        if (!parse_entry_pattern(names)) {
+            return nullptr;
+        }
+        loop->text = names.key;
+    } else {
+        loop->text = std::string(cur_.text);
+        advance(LexMode::Code);
+    }
     if (cur_.kind != TokenKind::Identifier || cur_.text != "of") {
         fail("TESSERA_JSX_SUBSET_STATEMENT",
              "`for...in` and a loop head without `of` are not supported", cur_.span,
@@ -60,9 +71,15 @@ ExprPtr Parser::parse_for_of_statement() {
     if (!source || !expect_punct(")", LexMode::Code)) {
         return nullptr;
     }
+    if (entries && !is_object_entries(*source)) {
+        fail("TESSERA_JSX_SUBSET_STATEMENT",
+             "a destructured loop item is only supported over `Object.entries(map)`", item_span,
+             "name the item and read its fields: `for (const row of rows) { ... row.id ... }`");
+        return nullptr;
+    }
     const LoopScope loop_scope(*this);
     ExprPtr body = parse_branch_block();
-    if (!body) {
+    if (!body || (entries && !bind_loop_entry(*source, *body, names, item_span.offset))) {
         return nullptr;
     }
     loop->operands.push_back(std::move(source));

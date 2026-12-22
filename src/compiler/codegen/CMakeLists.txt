@@ -1225,7 +1225,7 @@ if (TESSERA_BUILD_TESTS)
                     TEST codegen_map_state_runtime
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_map_state_runtime_tests.cpp
                             ${_tessera_map_state_dir}/Board.g.hpp
-                    LIBS tessera_scene tessera_appfw_core
+                    LIBS tessera_scene tessera_appfw_core tessera_virtual
                     INCLUDES ${_tessera_map_state_dir} ${_tessera_codegen_base_dev_dir}/map_state
                     FEATURES cxx_std_23)
 

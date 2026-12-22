@@ -42,7 +42,10 @@ FileIndex index_file(FileId file, std::string_view text, bool is_source) {
     if (!is_source) {
         return empty;
     }
-    const jsx::ModuleParseResult parsed = jsx::parse_module(text);
+    // Every name stays where it is written, so a rewrite that renames or inlines one is off.
+    jsx::FrontEndOptions options;
+    options.keep_entry_patterns = true;
+    const jsx::ModuleParseResult parsed = jsx::parse_module(text, {}, options);
     const Utf16Map map(text);
     std::vector<Diagnostic> diagnostics;
     for (const jsx::Diagnostic& found : parsed.diagnostics) {

@@ -90,7 +90,11 @@ void FileIndexer::walk(const jsx::Expr* expr) {
 void FileIndexer::walk_arrow(const jsx::Expr& arrow) {
     push_scope(anonymous_label());
     std::uint32_t cursor = arrow.span.offset;
-    for (std::size_t i = 0; i < arrow.params.size(); ++i) {
+    // A destructured parameter list declares its locals, not the `{}`/`[]` placeholders.
+    for (const jsx::ParamPatternBinding& binding : arrow.param_bindings) {
+        declare(binding.local, SymbolKind::Param, next_name(binding.local, arrow.span, &cursor));
+    }
+    for (std::size_t i = 0; arrow.param_bindings.empty() && i < arrow.params.size(); ++i) {
         declare(arrow.params[i], SymbolKind::Param,
                 next_name(arrow.params[i], arrow.span, &cursor));
         if (i < arrow.param_types.size()) {

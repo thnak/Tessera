@@ -77,6 +77,20 @@ void test_map_values_and_direct_loop() {
     check(rig.board.key() == "direct-ok", "the direct loop walked the map's keys");
 }
 
+void test_object_entries() {
+    // Issue #1533: the destructured entry forms of `Object.entries`, and `.size` on a map.
+    Rig rig;
+    check(rig.click(10), "the entries loop view has a click binding");
+    check(rig.board.key() == "a", "the loop read the key and its value");
+    check(rig.click(11), "the accumulating entries view has a click binding");
+    check(rig.board.key() == "sum-size-ok", "the value sum plus `.size` is 2");
+    check(rig.click(12), "the entries map view has a click binding");
+    check(rig.board.key() == "map-ok", "`.map` over entries bound value and index");
+    check(rig.root.children()[0]->children().size() == 14, "one row per entry is mounted");
+    check(rig.click(0), "adding an entry runs");
+    check(rig.root.children()[0]->children().size() == 15, "the new entry mounts a row");
+}
+
 void test_map_set_has_get_delete() {
     Rig rig;
     check(!rig.board.names().has("k"), "new Map() starts empty");
@@ -95,6 +109,7 @@ int main() {
     test_map_keys_loop();
     test_map_values_and_direct_loop();
     test_map_set_has_get_delete();
+    test_object_entries();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;

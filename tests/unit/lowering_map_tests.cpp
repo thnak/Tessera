@@ -149,6 +149,40 @@ void test_object_entries_keeps_a_named_rejection() {
           "the rejection names Object.entries and the Object.keys alternative: " + errors);
 }
 
+// Issue #1533: the destructured entry forms are the key walk plus `m[k]` reads.
+void test_object_entries_destructured_forms() {
+    const auto fixture = parse(component_with(
+        "    for (const [key, value] of Object.entries(m)) { setN(value + length(key)); }\n"
+        "    setN(Object.entries(m).map(([key, v], i) => v + i).reduce((t, x) => t + x, 0));\n"
+        "    setN(m.size + names.size);\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "destructured entries lower: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(text.find("forEach key of {\"kind\":\"call\",\"callee\":\"mapKeys\"") !=
+              std::string::npos,
+          "the loop walks the keys: " + text);
+    check(contains(text, "\"callee\":\"mapGet\""), "the value reads the entry: " + text);
+    check(contains(text, "\"callee\":\"length\""), "`.size` is a length: " + text);
+}
+
+void test_entry_forms_that_stay_rejected() {
+    const char* bodies[] = {
+        "    for (const [a, b] of m) { setN(1); }\n",
+        "    for (const [a, b, c] of Object.entries(m)) { setN(1); }\n",
+        "    for (const [, b] of Object.entries(m)) { setN(b); }\n",
+        "    setN(Object.entries(m).map(([, b]) => b).length);\n",
+        "    setN(Object.entries(m).map(([a, b]) => [1].map(b => b)).length);\n",
+        "    setN(Object.entries(m).map(([a, { b }]) => 1).length);\n",
+    };
+    for (const char* body : bodies) {
+        const auto parsed = jsx::parse_module(component_with(body));
+        check(!parsed.ok(), std::string("rejected at parse: ") + body);
+    }
+}
+
 void test_string_literal_union_key() {
     const auto fixture = parse("type Trend = \"up\" | \"down\";\n"
                                "function A() {\n"
@@ -190,6 +224,8 @@ int main() {
     test_map_keys_loop_source();
     test_object_values_and_map_loop_sources();
     test_object_entries_keeps_a_named_rejection();
+    test_object_entries_destructured_forms();
+    test_entry_forms_that_stay_rejected();
     test_string_literal_union_key();
     test_unsupported_forms_stay_rejected();
     return finish("lowering map tests");

@@ -339,12 +339,16 @@ ExprPtr Parser::parse_postfix() {
             const bool effect_callee =
                 expr->kind == ExprKind::Identifier && expr->text == "useEffect";
             const bool then_callee = expr->kind == ExprKind::Member && expr->text == "then";
+            const bool entries_map = tier_ != Tier::Interpreted && expr->kind == ExprKind::Member &&
+                                     expr->text == "map" && expr->operands.size() == 1 &&
+                                     expr->operands[0] && is_object_entries(*expr->operands[0]);
             operands.push_back(std::move(expr));
             advance(LexMode::Code);
             while (!fatal_ && !at_punct(")")) {
                 async_arrow_allowed_ = async_callee && operands.size() == 1;
                 effect_body_allowed_ = effect_callee && operands.size() == 1;
                 allow_array_param_ = then_callee && operands.size() == 1 && at_punct("(");
+                allow_entry_param_ = entries_map && operands.size() == 1 && at_punct("(");
                 ExprPtr argument;
                 if (at_punct("...")) {
                     // Issue #1884: `Math.max(...values)` keeps the spread as an argument node;
@@ -365,6 +369,7 @@ ExprPtr Parser::parse_postfix() {
                 async_arrow_allowed_ = false;
                 effect_body_allowed_ = false;
                 allow_array_param_ = false;
+                allow_entry_param_ = false;
                 if (!argument) {
                     return nullptr;
                 }
@@ -375,6 +380,9 @@ ExprPtr Parser::parse_postfix() {
                 advance(LexMode::Code);
             }
             if (!expect_punct(")", LexMode::Code)) {
+                return nullptr;
+            }
+            if (entries_map && !rewrite_entries_map(operands)) {
                 return nullptr;
             }
             expr = make_operator(ExprKind::Call, begin, {}, std::move(operands));

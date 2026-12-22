@@ -105,6 +105,17 @@ std::string_view expr_ir_type(const ir::Expr& expr, const ir::Component& compone
     if (expr.kind == ir::ExprKind::Call && expr.id == "mapKeys") {
         return "list<string>";
     }
+    // Issue #1533: `m[k]` has the map's value type, so it prints in a template or a text child.
+    if (expr.kind == ir::ExprKind::Call && expr.id == "mapGet" && expr.operands.size() == 2 &&
+        expr.operands[0]) {
+        const std::string_view map = expr_ir_type(*expr.operands[0], component, records, locals);
+        constexpr std::string_view kMap = "map<string,";
+        if (map.size() > kMap.size() + 1 && map.substr(0, kMap.size()) == kMap &&
+            map.back() == '>') {
+            return map.substr(kMap.size(), map.size() - kMap.size() - 1);
+        }
+        return {};
+    }
     if (expr.kind == ir::ExprKind::Call && expr.id == "unique" && expr.operands.size() == 1 &&
         expr.operands[0]) {
         return expr_ir_type(*expr.operands[0], component, records, locals);
@@ -330,6 +341,10 @@ std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Componen
         }
         if (expr.id == "regexTest") {
             return TextValueType::Bool;
+        }
+        if (expr.id == "mapGet") {
+            const std::string_view value = expr_ir_type(expr, component, records, locals);
+            return value.empty() ? std::nullopt : text_value_type(value);
         }
         if (expr.id == "maxOf" || expr.id == "minOf") {
             // Issue #1884: the extremum of a list is its element type (for text interpolation).

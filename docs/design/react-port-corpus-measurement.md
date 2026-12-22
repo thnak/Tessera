@@ -181,6 +181,13 @@ parse-gap rows above plus the explicitly rejected `Object.entries` / `Set` key-i
 ADR-111. No new native-handler share can be claimed for the private app until its sources are run
 through `tessera_corpus_measure` locally.
 
+## ADR-111 follow-up 3 (map entries and `.size`, 2026-12-22)
+
+`for (const [k, v] of Object.entries(m))`, `Object.entries(m).map(([k, v]) => ...)` and `.size` on a map or set are
+accepted. The golden corpus gained `handlers/handler-map-entries.tsx` (accepted end to end): 63 files, front end 52
+(82.5%), pipeline 45 (71.4%). `rejected/object-entries.tsx` stays rejected, because it uses the entry list as a value.
+The `react-port` corpus was not re-measured.
+
 ## Limits of this measurement
 
 - 43 files, written by the author of the measurement from memory of common idioms. It is not a sample of

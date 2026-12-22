@@ -332,11 +332,12 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
         if (receiver.kind == jsx::ExprKind::Identifier && receiver.text == "Object" &&
             callee.text == "entries") {
             fail(state, kUnsupported,
-                 "`Object.entries` has no key/value pair list in V1; walk the keys with "
-                 "`Object.keys(m)` and read `m[k]`",
+                 "`Object.entries` has no key/value pair list value in V1; only `for (const [k, v] "
+                 "of Object.entries(m))` and `Object.entries(m).map(([k, v]) => ...)` over a "
+                 "reference are read; `Object.keys` walks the keys",
                  callee.span,
-                 "write `for (const k of Object.keys(m)) { ... m[k] ... }` or "
-                 "`Object.keys(m).map(k => ...)`");
+                 "destructure the entry in one of those forms, or walk `Object.keys(m)` and read "
+                 "`m[k]`");
             return nullptr;
         }
         // ADR-111 item 4: `map.get(k)`; `map.has(k)` is the `includes` call below, which codegen

@@ -32,6 +32,11 @@ struct FrontEndOptions {
     // record.
     bool custom_hooks = true;
 
+    // Leave `Object.entries(m).map(([k, v]) => ...)` as written (issue #1533) instead of rewriting
+    // it to the key walk. For the source analysis, which needs every name where the user wrote it;
+    // the result does not lower.
+    bool keep_entry_patterns = false;
+
     // The key set of the default locale's catalog (i18n-v1.md section 8.1), owned by the caller, or
     // null when the build has no catalog input. With it, `t("key")` of the i18n shim must name a
     // key of the set; without it the key is only checked to be a literal.

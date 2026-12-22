@@ -71,8 +71,9 @@ per gap. Reading the code first changed the picture: three of the five items wer
    new call `unique(list)` (first of each equal member, in order; `==`, numbers by value, like `includes`), and
    `set.has(x)` is the list `includes` built earlier. Mutation is written immutably, as React state is:
    `setSel(new Set([...sel, id]))`, `setSel(new Set(sel.filter(v => v !== id)))`; `.add`/`.delete`/`.clear` are
-   rejected with that form named. `.size` is **not** mapped: a record field named `size` is common, and the
-   front end has no types to tell them apart, so write `sel.length` on the list. Design question settled for the
+   rejected with that form named. `.size` was not mapped at first, because a record field named `size` is common and
+   the front end has no types to tell them apart; lowering has the declared types, so it is mapped there (see
+   "Entries and size" below). Design question settled for the
    owner: a set is a list rather than a new IR type, because insertion order then makes iteration deterministic
    and the list loop, filter and `includes` apply unchanged; the cost is that `has`/`unique` are linear, fine for
    selection sets, and a large keyed lookup is what `map<K, V>` is for. `Record<string, V>`, `Map<string, V>` and
@@ -98,7 +99,8 @@ per gap. Reading the code first changed the picture: three of the five items wer
   `handler-loop.tsx` to accepted: 62 files, 51 accepted by the front end and 44 by the pipeline; the 43-file
   react-port corpus stays 17/7 (26/13 with `--number-as-int`). The ten probes went from 3 to 4 accepted. These are
   small numbers; the issue's 10 percent target can only be measured on the private app (not in this repository);
-  `Object.entries`, `.size` and the `Set` key index remain unbuilt, and `number` stays an explicit hint.
+  the entry-pattern follow-up adds `handler-map-entries.tsx` (63 files, 52 and 45);
+  a pair-valued `Object.entries` and the `Set` key index remain unbuilt, and `number` stays an explicit hint.
 - The first slice (items 2, 5) was a front-end rewrite. The second adds IR additively: action `forEach`, expression `listConcat` and the pure function `unique`; a module that writes none is byte-identical to before, so `irVersion` stays 1.
 - A folded memo moves the expression into each use, so a local used three times is evaluated three times. That matches the
   expression-body form and the component-level `const`.
@@ -149,8 +151,22 @@ type is a new spelling later and not a change to this one), `V` any IR type exce
   order, evaluator and generated `StringMap::values()`), a direct `for...of` or render `.map` over a map-typed
   reference (walks keys, lowered to `mapKeys(m)` for the IR), and `Object.entries` has an explicit
   `TESSERA_IR_UNSUPPORTED` naming `Object.keys(m)` and `m[k]`.
-- **Not built:** `.size` (same ambiguity as `Set`; use `Object.keys(m).length`), `Object.entries` (no pair
-  type), numeric or enum key types, maps of maps, and sharing the key index with `Set`.
+- **Not built:** a pair type (so `Object.entries` as a value), numeric or enum key types, maps of maps, and
+  sharing the key index with `Set`.
+
+### Entries and size
+
+- `for (const [k, v] of Object.entries(m))` and `Object.entries(m).map(([k, v], i) => ...)` are a compiled-tier
+  parser rewrite to `Object.keys(m)`, so there is no new IR and no pair type. The loop body opens with
+  `const v = m[k]` (a handler local is inlined at each use); a `.map` callback, which has no statement to hold
+  one, has its reads of `v` replaced by `m[k]`, and an inner binding that reuses `k` or `v` is rejected. `m` must
+  be a plain reference because it is read once per use, and a handler that writes `m` inside the loop sees what
+  `m[k]` sees, not a snapshot. The source analysis keeps the `.map` pattern as written
+  (`FrontEndOptions::keep_entry_patterns`), so rename and go-to-definition see `k` and `v`. The key is
+  required (`[, v]` is `Object.values`), and the accumulating form takes no pattern for the same reason. The
+  interpreted tier keeps its `objectEntries`.
+- `x.size` lowers to `length(x)` (`length(mapKeys(x))` for a map) when `x` is a reference whose declared type is
+  `map<string,V>` or a list, which includes every `Set`. Any other receiver keeps `size` as a field name.
 
 ## Follow-up note (2026-12-14, issue #1533 slice D)
 
@@ -166,8 +182,8 @@ statement is the subset spec section 7 Memo row and react-compat section 4.2; th
 ## Follow-up (status)
 
 1. Map iteration: `Object.values(m)` (`mapValues`) and a direct loop over a map reference (keys, `mapKeys`) are
-   built (above). Still open: `Object.entries` (no pair type; named rejection points to `Object.keys` and `m[k]`)
-   and `Set` sharing the key index.
+   built (above), as are the destructured `Object.entries` forms and `.size`. Still open: `Object.entries` as a
+   value (no pair type; named rejection) and `Set` sharing the key index.
 2. Accumulating loops: `.reduce((acc, item) => <value>, init)` is built as the value expression (`listReduce`,
    issue #1533), and the constrained handler form `let acc = init; for (const x of item) { acc = ... / acc += ... }`
    (optionally under pure `if`/`else`) lowers in the parser to that `reduce` call, so `let` stays
@@ -188,7 +204,7 @@ statement is the subset spec section 7 Memo row and react-compat section 4.2; th
 compiles a TSX component through the real front end, builds the generated C++ and clicks it. The keyed collections add
 `ir_eval_map` (the evaluator's map value, copy writes, map values and loop sources), `lowering_map` (types, calls,
 literal folding, loop roots, direct map iteration, `Object.values` and the `Object.entries` rejection),
-`lowering_control` (map render loop sources) and `codegen_map_state_runtime` (the same real-front-end round trip
+`lowering_control` (map render loop sources), the entry forms and `.size` in `lowering_map`, and `codegen_map_state_runtime` (the same real-front-end round trip
 over `Record<string, int>` and `Map<string, string>` state, including `Object.values` and a direct map loop).
 The accumulating loop adds parser cases in `jsx_language_gap`, lowering in `lowering_handler_lang` and a generated
 C++ click in `codegen_handler_lang_runtime`.

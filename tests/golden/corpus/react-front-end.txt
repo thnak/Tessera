@@ -1,7 +1,7 @@
-corpus: 62 file(s)
-front end accepted: 51 (82.3%), 11 rejected
-front end accepted with a component declaration: 51 (82.3%)
-pipeline accepted: 44 (71.0%)
+corpus: 63 file(s)
+front end accepted: 52 (82.5%), 11 rejected
+front end accepted with a component declaration: 52 (82.5%)
+pipeline accepted: 45 (71.4%)
 warnings: 2
 
 front-end rejections (code, occurrences, files):
@@ -70,6 +70,7 @@ files:
   accepted react/handlers/handler-for-of.tsx components=1 pipeline=ok
   accepted react/handlers/handler-loop-derived.tsx components=1 pipeline=ok
   accepted react/handlers/handler-loop.tsx components=1 pipeline=ok
+  accepted react/handlers/handler-map-entries.tsx components=1 pipeline=ok
   accepted react/handlers/handler-map-iteration.tsx components=1 pipeline=ok
   rejected react/hooks/hook-order.tsx components=1: TESSERA_REACT_HOOK_ORDER pipeline=TESSERA_REACT_HOOK_ORDER
   accepted react/hooks/map-state.tsx components=1 pipeline=ok

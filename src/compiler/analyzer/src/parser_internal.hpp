@@ -39,6 +39,16 @@ namespace tessera::compiler::jsx {
                                              const std::vector<TypeParam>& params,
                                              const std::vector<TypePtr>& args, Span call_span);
 
+// parser_entries.cpp (issue #1533): whether `expr` is `Object.entries(<reference>)`.
+[[nodiscard]] bool is_object_entries(const Expr& expr);
+
+// The locals of a `[key, value]` entry pattern; `value` is empty when only the key is bound.
+struct EntryNames {
+    std::string key;
+    std::string value;
+    Span key_span;
+};
+
 // Recursive-descent parser over the parser-driven Lexer. It holds one token of lookahead (`cur_`)
 // that was lexed in the mode the previous advance() asked for, so every consumption site states
 // the mode of the token that follows (see LexMode).
@@ -203,6 +213,13 @@ private:
     // NavLink state, router-shim-v1.md section 4.2); the shim consumes it, any other use is
     // an unresolved name downstream. Set by the attribute parser, taken by the first paren.
     bool allow_param_pattern_ = false;
+    // Issue #1533: the callback of `Object.entries(m).map(...)` destructures `[key, value]`, with
+    // an optional index after it. Set by the call parser, taken by the first paren.
+    bool allow_entry_param_ = false;
+    bool parse_entry_pattern(EntryNames& names);
+    bool bind_loop_entry(Expr& source, Expr& body, const EntryNames& names,
+                         std::uint32_t pattern_begin);
+    bool rewrite_entries_map(std::vector<ExprPtr>& operands);
     // ADR-124 slice 6: `.then(([a, b]) => ...)` takes one array-pattern parameter. Set by the call
     // parser for the first argument of a `.then`, taken by the first paren.
     bool allow_array_param_ = false;
@@ -414,6 +431,7 @@ private:
     bool custom_hooks_ = false;
     // ADR-140 section 1: the tier of the unit being parsed and the dynamic features it used.
     Tier tier_ = Tier::Compiled;
+    bool keep_entry_patterns_ = false;
     std::set<std::string> dynamic_features_;
     bool fatal_ = false;
     // ADR-111 item 5: the member or variable a type is being written for, so a bare `number` can

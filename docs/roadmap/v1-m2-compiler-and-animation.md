@@ -278,8 +278,9 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       a direct map loop (keys, `mapKeys`), and a named `Object.entries` rejection pointing at
       `Object.keys`/`m[k]`. Golden corpus 60→62 files, front end 48→51 (82.3%), pipeline 42→44
       (71.0%); react-port 43-file corpus unchanged at 17/7 (26/13 with `--number-as-int`); measurements
-      in `docs/design/react-port-corpus-measurement.md`. Remaining: `Object.entries` (no pair type),
-      `.size`, sharing the `Set` key index, the explicit `number` hint (stays by decision: `int`/
+      in `docs/design/react-port-corpus-measurement.md`. Follow-up 3 adds the destructured entry forms
+      (`for (const [k, v] of Object.entries(m))`, `Object.entries(m).map(([k, v]) => ...)`) and `.size`
+      on maps and sets. Remaining: `Object.entries` as a value (no pair type), sharing the `Set` key index, the explicit `number` hint (stays by decision: `int`/
       `float` codemod hint), and the private-app measurement (the app is not in this repository;
       measured the available corpora instead).
 

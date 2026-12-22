@@ -315,6 +315,28 @@ ir::ExprPtr lower_reference(LoweringState& state, const jsx::Expr& expr) {
         args.push_back(std::move(base));
         return ir::make_call("length", std::move(args));
     }
+    // Issue #1533: `map.size` and `set.size` (a set is a list) are the count of the collection.
+    // Only a reference declared as a map or a list is read this way, so a record field named
+    // `size` keeps its meaning.
+    if (expr.kind == jsx::ExprKind::Member && expr.text == "size" && expr.operands.size() == 1 &&
+        expr.operands[0]) {
+        const jsx::Expr& receiver = *expr.operands[0];
+        const NameResolver* resolver = resolver_of(state);
+        const std::string base_chain = reference_chain(receiver);
+        const std::optional<std::string> type = resolver != nullptr && !base_chain.empty()
+                                                    ? resolver->declared_type(base_chain)
+                                                    : std::nullopt;
+        if (type && (type->starts_with("map<") || type->starts_with("list<"))) {
+            ir::ExprPtr base = lower_expr(state, receiver);
+            if (!base) {
+                return nullptr;
+            }
+            base = wrap_map_loop_source(receiver, std::move(base), *resolver);
+            std::vector<ir::ExprPtr> args;
+            args.push_back(std::move(base));
+            return ir::make_call("length", std::move(args));
+        }
+    }
     std::string chain;
     const ChainStatus status = append_chain(expr, chain);
     // Issue #1610 (ADR-134): `list[i]` (and a member path over it) is a list read, and
