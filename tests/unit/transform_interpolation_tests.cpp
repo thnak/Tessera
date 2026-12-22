@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "../../src/ui/animation/transform_interpolation.hpp"
+#include "../../src/ui/animation/transform_typed.hpp"
 #include "tessera/testing/err_stream.hpp"
 
 #include <string>
@@ -20,9 +21,40 @@ bool is(const std::optional<std::string>& value, const char* want) {
     return value.has_value() && *value == want;
 }
 
+// The typed path keeps `scale(s)` as one authored argument; both axes must still move.
+bool uniform_scale_blends_both_axes() {
+    using tessera::ui::style::TransformOp;
+    using tessera::ui::style::TransformValue;
+    TransformValue from;
+    from.count = 1;
+    from.ops[0].kind = TransformOp::Kind::Scale;
+    from.ops[0].form = TransformOp::Form::Default;
+    from.ops[0].argc = 1;
+    from.ops[0].args[0] = 1.0f;
+    from.ops[0].args[1] = 1.0f;
+    TransformValue to = from;
+    to.ops[0].args[0] = 2.0f;
+    to.ops[0].args[1] = 2.0f;
+    const auto blended = tessera::ui::animation::interpolate_transform_typed(from, to, 0.5);
+    const auto from_none =
+        tessera::ui::animation::interpolate_transform_typed(TransformValue{}, to, 0.5);
+    const auto to_none =
+        tessera::ui::animation::interpolate_transform_typed(to, TransformValue{}, 0.5);
+    for (const auto* value : {&blended, &from_none, &to_none}) {
+        if (!value->has_value() || (*value)->ops[0].args[0] != 1.5f ||
+            (*value)->ops[0].args[1] != 1.5f) {
+            return false;
+        }
+    }
+    return true;
+}
+
 } // namespace
 
 int main() {
+    if (!expect(uniform_scale_blends_both_axes(), "uniform scale blends x and y")) {
+        return 5;
+    }
     // A rotation turns through the circle (it used to hold the first value until the half-way
     // mark).
     if (!expect(is(interpolate_transform("rotate(0deg)", "rotate(360deg)", 0.25), "rotate(90deg)"),

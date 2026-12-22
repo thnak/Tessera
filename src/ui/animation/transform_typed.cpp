@@ -67,6 +67,13 @@ std::string_view function_name(style::TransformOp::Kind kind, style::TransformOp
     return "";
 }
 
+// `scale(s)` is stored with one authored argument and both axes filled, so both must be blended.
+std::size_t blended_arguments(const style::TransformOp& op) {
+    const bool uniform_scale =
+        op.kind == style::TransformOp::Kind::Scale && op.form == style::TransformOp::Form::Default;
+    return uniform_scale ? 2 : op.argc;
+}
+
 bool can_interpolate(const style::TransformValue& from, const style::TransformValue& to,
                      style::TransformValue& out, bool& swapped_identity) {
     swapped_identity = false;
@@ -140,7 +147,7 @@ std::optional<style::TransformValue> interpolate_transform_typed(const style::Tr
                 const style::TransformOp& a = out.ops[i];
                 const style::TransformOp& b = id;
                 style::TransformOp blended = a;
-                for (std::size_t j = 0; j < a.argc; ++j) {
+                for (std::size_t j = 0; j < blended_arguments(a); ++j) {
                     const double value = static_cast<double>(a.args[j]) +
                                          (static_cast<double>(b.args[j]) - a.args[j]) * t;
                     blended.args[j] = round_argument(value);
@@ -155,7 +162,7 @@ std::optional<style::TransformValue> interpolate_transform_typed(const style::Tr
         const style::TransformOp& a = from.count != 0 ? from.ops[i] : out.ops[i];
         const style::TransformOp& b = to.count != 0 ? to.ops[i] : out.ops[i];
         style::TransformOp blended = a;
-        for (std::size_t j = 0; j < a.argc; ++j) {
+        for (std::size_t j = 0; j < blended_arguments(a); ++j) {
             const double value =
                 static_cast<double>(a.args[j]) +
                 (static_cast<double>(b.args[j]) - static_cast<double>(a.args[j])) * t;
