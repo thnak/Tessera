@@ -73,7 +73,7 @@ int main() {
         {"LineClamp", "line-clamp.css", {".tlc-1", ".tlc-3", ".tlc-6"}},
         {"MetadataList", "metadata-list.css", {".tml-title", ".tml-disclosure", ".tml-body"}},
         {"MetadataItem", "metadata-list.css", {".tml-item", ".tml-label", ".tml-value"}},
-        {"OverflowList", "overflow-list.css", {".tol-items", ".tol-more", ".tol-more-label"}},
+        {"OverflowList", "overflow-list.css", {".tofl-items", ".tofl-more", ".tofl-more-label"}},
         {"Resizable",
          "resizable.css",
          {".tres-handle", ".tres-grab", ".tres-grip", ".tres-edge-start"}},
@@ -81,7 +81,7 @@ int main() {
         {"SyntaxTheme", "syntax-theme.css", {".tsyn-light", ".tsyn-dark", "--syntax-keyword"}},
         {"TwoPane",
          "two-pane.css",
-         {".ttp", ".ttp-pane", ".ttp-pane-first", ".ttp-pane-second",
+         {".ttwo", ".ttwo-pane", ".ttwo-pane-first", ".ttwo-pane-second",
           "horizontal-viewport-segments: 2", "vertical-viewport-segments: 2"}},
     };
     for (const Case& c : cases) {

@@ -45,14 +45,14 @@ struct Fixture {
           loop(clock) {
         auto two = std::make_unique<ui::Node>(2);
         two->set_element_kind("View");
-        two->set_class_name("ttp");
+        two->set_class_name("ttwo");
         two_ = two.get();
         pane1_ = &two->add_child(std::make_unique<ui::Node>(3));
         pane1_->set_element_kind("View");
-        pane1_->set_class_name("ttp-pane ttp-pane-first");
+        pane1_->set_class_name("ttwo-pane ttwo-pane-first");
         pane2_ = &two->add_child(std::make_unique<ui::Node>(4));
         pane2_->set_element_kind("View");
-        pane2_->set_class_name("ttp-pane ttp-pane-second");
+        pane2_->set_class_name("ttwo-pane ttwo-pane-second");
         root.add_child(std::move(two));
         std::ifstream file(TESSERA_TWO_PANE_CSS, std::ios::binary);
         const std::string css((std::istreambuf_iterator<char>(file)),

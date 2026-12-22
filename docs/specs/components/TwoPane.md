@@ -57,7 +57,7 @@ enough.
 
 | State | Carried by | Painted by |
 |---|---|---|
-| single pane | base `.ttp` column | `.ttp-pane` |
+| single pane | base `.ttwo` column | `.ttwo-pane` |
 | book fold | `@media (horizontal-viewport-segments: 2)` row | segment widths |
 | tabletop fold | `@media (vertical-viewport-segments: 2)` column | segment heights |
 
@@ -75,9 +75,9 @@ does not re-resolve the sheet.
 
 | Part | Mapping | Notes |
 |---|---|---|
-| `TwoPane` / `.ttp` | target | The flex container filling its parent |
-| `ttp-pane` | target | One pane, a flex column |
-| `ttp-pane-first`, `ttp-pane-second` | target | Segment-specific sizes on a folded display |
+| `TwoPane` / `.ttwo` | target | The flex container filling its parent |
+| `ttwo-pane` | target | One pane, a flex column |
+| `ttwo-pane-first`, `ttwo-pane-second` | target | Segment-specific sizes on a folded display |
 
 - **Attributes:** none.
 - **Variables:** reads `env(viewport-segment-width ...)`, `env(viewport-segment-height ...)`, and
@@ -102,8 +102,9 @@ Implemented in `packages/tessera-ui/TwoPane.tsx` and `two-pane.css`. The flat st
 column with both panes visible (the component does not hide `second`), which is the conservative
 V1 reading of "one pane": content is never dropped by a fold change. Folded states use the
 viewport-segment environment and media features the host and preview share, so the native app,
-the preview and the test see the same segments. Not covered yet: a gallery page or pixel golden,
-and a pane switcher (tabs) for a device that shows one pane at a time.
+the preview and the test see the same segments. The gallery's `layout` page shows both states
+(goldens `layout_light` and `layout_fold`). Not covered yet: a pane switcher (tabs) for a device that
+shows one pane at a time.
 
 ## 10. Decisions and open questions
 

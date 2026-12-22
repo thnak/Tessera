@@ -124,8 +124,8 @@ export function MonthPicker({
             max={max}
             disabled={disabled}
             onSelect={(k: int) => {
-              !disabled && setOwn(k);
               !disabled && k !== current && onChange(k);
+              !disabled && setOwn(k);
               !disabled && onPick(k);
             }}
           />

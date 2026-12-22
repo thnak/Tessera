@@ -66,11 +66,12 @@ export function NumberInput({
       onKeyDown={(e: KeyEvent) => {
         if (e.key === "Enter") {
           const next = clamp(parseIntOr(draft, current), min, max);
-          setEditing(false);
-          setValue(next);
           if (next !== current) {
             onChange(next);
           }
+          setValue(next);
+          setEditing(false);
+          setDraft("");
         }
       }}
     >
@@ -83,9 +84,9 @@ export function NumberInput({
           aria-disabled={disabled || atMin}
           className={`tni-step ${disabled || atMin ? "tni-step-off" : "tni-step-on"}`}
           onClick={() => {
+            !disabled && !atMin && onChange(current - step);
             !disabled && !atMin && setEditing(false);
             !disabled && !atMin && setValue(current - step);
-            !disabled && !atMin && onChange(current - step);
           }}
         >
           <Text className="tni-step-glyph">-</Text>
@@ -105,11 +106,12 @@ export function NumberInput({
           }}
           onBlur={() => {
             const next = clamp(parseIntOr(draft, current), min, max);
-            setEditing(false);
-            setValue(next);
             if (next !== current) {
               onChange(next);
             }
+            setValue(next);
+            setEditing(false);
+            setDraft("");
           }}
         />
         <View
@@ -119,9 +121,9 @@ export function NumberInput({
           aria-disabled={disabled || atMax}
           className={`tni-step ${disabled || atMax ? "tni-step-off" : "tni-step-on"}`}
           onClick={() => {
+            !disabled && !atMax && onChange(current + step);
             !disabled && !atMax && setEditing(false);
             !disabled && !atMax && setValue(current + step);
-            !disabled && !atMax && onChange(current + step);
           }}
         >
           <Text className="tni-step-glyph">+</Text>

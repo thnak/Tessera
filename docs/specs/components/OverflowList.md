@@ -65,9 +65,9 @@ Tag rows, avatar stacks and breadcrumbs often exceed their width; a counted chip
 
 | Part | Mapping | Notes |
 |---|---|---|
-| List | target | `tol` |
-| Items | target | `tol-items` row |
-| Overflow indicator | target | `tol-more` and `tol-more-label` |
+| List | target | `tofl` |
+| Items | target | `tofl-items` row |
+| Overflow indicator | target | `tofl-more` and `tofl-more-label` |
 
 - **Attributes:** none.
 - **Variables:** none.

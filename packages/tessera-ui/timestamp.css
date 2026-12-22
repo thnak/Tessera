@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 
-/* The Timestamp look (docs/specs/components/Timestamp.md): inline body text pieces in a row with a small
-   gap (day, month name, year, time), the time muted, and an optional copy button after them. Theme
+/* The Timestamp look (docs/specs/components/Timestamp.md): one inline body text (the trigger of the
+   hover card, in the text color: a date is not a link) and an optional copy button after it. Theme
    tokens only. */
 
 .tts {
@@ -16,15 +16,11 @@
   color: var(--on-surface);
 }
 
-.tts-text {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: var(--space-1);
+.tts-filled .thc-trigger {
+  color: var(--on-surface);
 }
 
-.tts-time,
-.tts-empty {
+.tts-empty .thc-trigger {
   color: var(--on-surface-muted);
 }
 

@@ -54,7 +54,7 @@ export function ToastCard({
       onAnimationEnd={() => onDismiss(1)}
     >
       <Text aria-hidden={true} className="ttst-icon">
-        {variant === "success" ? "✓" : variant === "warning" ? "!" : variant === "danger" ? "✕" : "i"}
+        {variant === "success" ? "✓" : variant === "warning" ? "!" : variant === "danger" ? "×" : "i"}
       </Text>
       <View className="ttst-body">
         <Text className="ttst-title">{title}</Text>
@@ -70,7 +70,7 @@ export function ToastCard({
       {closable && (
         <View className="ttst-close">
           <Button label={closeLabel} variant="ghost" size="sm" onPress={() => onDismiss(2)}>
-            <Text aria-hidden={true}>✕</Text>
+            <Text aria-hidden={true}>×</Text>
           </Button>
         </View>
       )}

@@ -7,7 +7,7 @@
    band itself empty. Theme tokens only. */
 
 TwoPane,
-.ttp {
+.ttwo {
   display: flex;
   flex-direction: column;
   flex-grow: 1;
@@ -15,7 +15,7 @@ TwoPane,
   min-width: 0;
 }
 
-.ttp-pane {
+.ttwo-pane {
   display: flex;
   flex-direction: column;
   flex-grow: 1;
@@ -26,44 +26,44 @@ TwoPane,
 
 /* A vertical hinge splits the width: the panes are side by side, each as wide as its segment. */
 @media (horizontal-viewport-segments: 2) {
-  .ttp {
+  .ttwo {
     flex-direction: row;
     justify-content: space-between;
   }
 
-  .ttp-pane {
+  .ttwo-pane {
     flex-basis: auto;
     flex-grow: 0;
     flex-shrink: 0;
   }
 
-  .ttp-pane-first {
+  .ttwo-pane-first {
     width: env(viewport-segment-width 0 0, 0px);
   }
 
-  .ttp-pane-second {
+  .ttwo-pane-second {
     width: env(viewport-segment-width 1 0, 0px);
   }
 }
 
 /* A horizontal hinge splits the height: the panes are top and bottom, each as tall as its segment. */
 @media (vertical-viewport-segments: 2) {
-  .ttp {
+  .ttwo {
     flex-direction: column;
     justify-content: space-between;
   }
 
-  .ttp-pane {
+  .ttwo-pane {
     flex-basis: auto;
     flex-grow: 0;
     flex-shrink: 0;
   }
 
-  .ttp-pane-first {
+  .ttwo-pane-first {
     height: env(viewport-segment-height 0 0, 0px);
   }
 
-  .ttp-pane-second {
+  .ttwo-pane-second {
     height: env(viewport-segment-height 0 1, 0px);
   }
 }

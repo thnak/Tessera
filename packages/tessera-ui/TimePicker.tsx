@@ -109,8 +109,8 @@ export function TimePicker({
           secondLabel={secondLabel}
           disabled={disabled}
           onChange={(k: int) => {
-            setOwn(k);
             k !== current && onChange(k);
+            setOwn(k);
           }}
         />
       )}
@@ -142,8 +142,8 @@ export function TimePicker({
             secondLabel={secondLabel}
             disabled={disabled}
             onChange={(k: int) => {
-              setOwn(k);
               k !== current && onChange(k);
+              setOwn(k);
             }}
           />
           <View

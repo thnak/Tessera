@@ -7,7 +7,7 @@
 // past `count` from the tree; it clips them (`overflow: hidden`, no wrap) and the indicator reports
 // how many are cut. `total` is the number of children the caller passes, `reserved` the indicator
 // width in px and `gap` the item gap in px. Before the first layout `count` is 0, so the first
-// frame shows the indicator alone. Parts: `tol`, `tol-items`, `tol-more` and `tol-more-label`, from
+// frame shows the indicator alone. Parts: `tofl`, `tofl-items`, `tofl-more` and `tofl-more-label`, from
 // `overflow-list.css`.
 //
 // Accessibility: a `list` named by `label`; the indicator is a `status` read as "N more".
@@ -31,17 +31,17 @@ export function OverflowList({
 }: OverflowListProps) {
   const row = useRef<View>(null);
   const overflow = useOverflow(row, { reserved: reserved, gap: gap });
-  const hidden = clamp(total - overflow.count, 0, total);
+  const hidden = clamp(total - toInt(overflow.count), 0, total);
   return (
-    <View role="list" aria-label={label} className="tol">
-      <View ref={row} className="tol-items">{children}</View>
+    <View role="list" aria-label={label} className="tofl">
+      <View ref={row} className="tofl-items">{children}</View>
       <View
         role="status"
         aria-label={`${hidden} more`}
-        className="tol-more"
+        className="tofl-more"
         style={{ display: overflow.overflowing && hidden > 0 ? "flex" : "none" }}
       >
-        <Text className="tol-more-label">{`+${hidden}`}</Text>
+        <Text className="tofl-more-label">{`+${hidden}`}</Text>
       </View>
     </View>
   );

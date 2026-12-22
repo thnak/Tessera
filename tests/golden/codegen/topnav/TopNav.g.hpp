@@ -45,10 +45,11 @@ namespace topnav_demo::gen::static_names_TopNav {
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens0 = {tessera::ui::style::kSymbol<"ttn">};
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens1 = {tessera::ui::style::kSymbol<"ttn-items">};
   inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens2 = {tessera::ui::style::kSymbol<"ttn-measure">};
-  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens3 = {tessera::ui::style::kSymbol<"ttn-product">};
-  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens4 = {tessera::ui::style::kSymbol<"ttn-product-icon">};
-  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens5 = {tessera::ui::style::kSymbol<"ttn-product-name">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 11> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens3 = {tessera::ui::style::kSymbol<"ttn-more">};
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens4 = {tessera::ui::style::kSymbol<"ttn-product">};
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens5 = {tessera::ui::style::kSymbol<"ttn-product-icon">};
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens6 = {tessera::ui::style::kSymbol<"ttn-product-name">};
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 12> kSymbols = {{
     {"Icon", tessera::ui::style::kSymbol<"Icon">},
     {"Menu", tessera::ui::style::kSymbol<"Menu">},
     {"MenuItem", tessera::ui::style::kSymbol<"MenuItem">},
@@ -57,17 +58,19 @@ namespace topnav_demo::gen::static_names_TopNav {
     {"ttn", tessera::ui::style::kSymbol<"ttn">},
     {"ttn-items", tessera::ui::style::kSymbol<"ttn-items">},
     {"ttn-measure", tessera::ui::style::kSymbol<"ttn-measure">},
+    {"ttn-more", tessera::ui::style::kSymbol<"ttn-more">},
     {"ttn-product", tessera::ui::style::kSymbol<"ttn-product">},
     {"ttn-product-icon", tessera::ui::style::kSymbol<"ttn-product-icon">},
     {"ttn-product-name", tessera::ui::style::kSymbol<"ttn-product-name">},
   }};
-  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 6> kClassLists = {{
+  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 7> kClassLists = {{
     {"ttn", tessera::ui::style::kClassList<"ttn">, kTokens0},
     {"ttn-items", tessera::ui::style::kClassList<"ttn-items">, kTokens1},
     {"ttn-measure", tessera::ui::style::kClassList<"ttn-measure">, kTokens2},
-    {"ttn-product", tessera::ui::style::kClassList<"ttn-product">, kTokens3},
-    {"ttn-product-icon", tessera::ui::style::kClassList<"ttn-product-icon">, kTokens4},
-    {"ttn-product-name", tessera::ui::style::kClassList<"ttn-product-name">, kTokens5},
+    {"ttn-more", tessera::ui::style::kClassList<"ttn-more">, kTokens3},
+    {"ttn-product", tessera::ui::style::kClassList<"ttn-product">, kTokens4},
+    {"ttn-product-icon", tessera::ui::style::kClassList<"ttn-product-icon">, kTokens5},
+    {"ttn-product-name", tessera::ui::style::kClassList<"ttn-product-name">, kTokens6},
   }};
   inline const bool kInstalled =
       tessera::ui::style::install_static_names_or_terminate(kSymbols, kClassLists);
@@ -104,20 +107,20 @@ namespace topnav_demo {
         bool set = false;
       };
       
-      // Generated nodes of one `node::12` item (0 interpolated text node(s), template order).
-      struct Item_12 {
+      // Generated nodes of one `node::13` item (0 interpolated text node(s), template order).
+      struct Item_13 {
         tessera::ui::Node* root = nullptr;
         std::size_t id_slot = 0; // NodeId offset slot; stable while the item lives
         std::array<tessera::ui::Node*, 0> texts{};
-        // Per-item `comp::MenuItem` instance (pre-order index 12); the item key owns its state.
-        std::unique_ptr<MenuItem> child_12;
-        std::uint64_t child_12_prop_label_hash_ = 0;
-        std::uint64_t child_12_prop_onSelect_hash_ = 0;
+        // Per-item `comp::MenuItem` instance (pre-order index 13); the item key owns its state.
+        std::unique_ptr<MenuItem> child_13;
+        std::uint64_t child_13_prop_label_hash_ = 0;
+        std::uint64_t child_13_prop_onSelect_hash_ = 0;
       };
       // A row the list removed, kept for its key's return (issue #1450). The node is declared first so the item (and its instance) is destroyed before it.
-      struct Parked_12 {
+      struct Parked_13 {
         std::unique_ptr<tessera::ui::Node> node;
-        Item_12 item{};
+        Item_13 item{};
         std::uint64_t hash = 0;
         bool set = false;
       };
@@ -230,8 +233,8 @@ namespace topnav_demo {
       tessera::ui::Node* children_parent_8_ = nullptr;
       // Dynamic child set of `node::9`.
       tessera::ui::Node* children_parent_9_ = nullptr;
-      // Dynamic child set of `node::11`.
-      tessera::ui::Node* children_parent_11_ = nullptr;
+      // Dynamic child set of `node::12`.
+      tessera::ui::Node* children_parent_12_ = nullptr;
       // `node::10` keyed list over `string` items (bounded item table; reused by key).
       std::vector<TopNav_detail::Item_10> list_10_items_{};
       std::vector<std::uint64_t> list_10_hashes_{};
@@ -242,19 +245,19 @@ namespace topnav_demo {
       bool list_10_order_set_ = false;
       // Rows the filter removed, kept (unmounted) until their key returns.
       tessera::ui::ParkedRows<TopNav_detail::Parked_10> list_10_parked_;
-      // `node::12` keyed list over `string` items (bounded item table; reused by key).
-      std::vector<TopNav_detail::Item_12> list_12_items_{};
-      std::vector<std::uint64_t> list_12_hashes_{};
-      std::vector<bool> list_12_set_{};
-      std::vector<std::string> list_12_keys_{};
-      std::size_t list_12_count_ = 0;
-      std::uint64_t list_12_order_hash_ = 0;
-      bool list_12_order_set_ = false;
+      // `node::13` keyed list over `string` items (bounded item table; reused by key).
+      std::vector<TopNav_detail::Item_13> list_13_items_{};
+      std::vector<std::uint64_t> list_13_hashes_{};
+      std::vector<bool> list_13_set_{};
+      std::vector<std::string> list_13_keys_{};
+      std::size_t list_13_count_ = 0;
+      std::uint64_t list_13_order_hash_ = 0;
+      bool list_13_order_set_ = false;
       // Rows the filter removed, kept (unmounted) until their key returns.
-      tessera::ui::ParkedRows<TopNav_detail::Parked_12> list_12_parked_;
-      // `node::12` cached derived source; recomputed only when an input cell is dirty.
-      std::vector<std::string> list_12_src_{};
-      bool list_12_src_set_ = false;
+      tessera::ui::ParkedRows<TopNav_detail::Parked_13> list_13_parked_;
+      // `node::13` cached derived source; recomputed only when an input cell is dirty.
+      std::vector<std::string> list_13_src_{};
+      bool list_13_src_set_ = false;
       // The owner's lifecycle and scheduler, so an item created later joins them.
       bool mounted_ = false;
       // The owner's scheduler, so late items and presence transitions join it.
@@ -332,13 +335,13 @@ namespace topnav_demo {
       void apply_children_2();
       void apply_children_8();
       void apply_children_9();
-      void apply_children_11();
+      void apply_children_12();
       std::unique_ptr<tessera::ui::Node> build_item_10(const std::string& name, std::size_t tessera_index, std::size_t tessera_id_slot, TopNav_detail::Item_10& tessera_out);
       void apply_item_10(std::size_t tessera_slot, const std::string& name, std::size_t tessera_index);
       void apply_list_10(tessera::ui::Node& parent, std::size_t insert_at);
-      std::unique_ptr<tessera::ui::Node> build_item_12(const std::string& name, std::size_t tessera_index, std::size_t tessera_id_slot, TopNav_detail::Item_12& tessera_out);
-      void apply_item_12(std::size_t tessera_slot, const std::string& name, std::size_t tessera_index);
-      void apply_list_12(tessera::ui::Node& parent, std::size_t insert_at);
+      std::unique_ptr<tessera::ui::Node> build_item_13(const std::string& name, std::size_t tessera_index, std::size_t tessera_id_slot, TopNav_detail::Item_13& tessera_out);
+      void apply_item_13(std::size_t tessera_slot, const std::string& name, std::size_t tessera_index);
+      void apply_list_13(tessera::ui::Node& parent, std::size_t insert_at);
       void handler_1(const tessera::ui::Event& event);
       void handler_2(int i, const tessera::ui::Event& event);
       void handler_3(int i, const tessera::ui::Event& event);
@@ -410,7 +413,7 @@ namespace topnav_demo {
         return std::string(value);
       }
       // Item nodes of a list template use `template id + item index * kItemIdStride`.
-      constexpr std::uint64_t kItemIdStride = 13ull;
+      constexpr std::uint64_t kItemIdStride = 14ull;
       // Attach (or reposition) a conditional branch at its deterministic child position.
       inline void attach_child_at(tessera::ui::Node& parent, std::size_t index,
                            std::unique_ptr<tessera::ui::Node>& slot,
@@ -465,6 +468,8 @@ namespace topnav_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<12> kDirty_meta_8_className = tessera::ui::DirtyMask<12>::of({11});
       // meta binding of node::9 `className` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<12> kDirty_meta_9_className = tessera::ui::DirtyMask<12>::of({11});
+      // meta binding of node::12 `className` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<12> kDirty_meta_12_className = tessera::ui::DirtyMask<12>::of({11});
       // cond binding of node::2 reads: prop::productIcon prop::productName.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<12> kDirty_cond_2 = tessera::ui::DirtyMask<12>::of({8, 9, 11});
       // cond binding of node::3 reads: prop::productIcon.
@@ -479,12 +484,12 @@ namespace topnav_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<12> kDirty_cond_11 = tessera::ui::DirtyMask<12>::of({0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11});
       // source binding of node::10 reads: prop::items.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<12> kDirty_source_10 = tessera::ui::DirtyMask<12>::of({1, 11});
-      // source binding of node::12 reads: prop::children prop::items prop::label prop::moreGap prop::moreLabel prop::moreReserved prop::onProduct prop::onSelect prop::productIcon prop::productName prop::selectedItem (unbounded).
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<12> kDirty_source_12 = tessera::ui::DirtyMask<12>::of({0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11});
+      // source binding of node::13 reads: prop::children prop::items prop::label prop::moreGap prop::moreLabel prop::moreReserved prop::onProduct prop::onSelect prop::productIcon prop::productName prop::selectedItem (unbounded).
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<12> kDirty_source_13 = tessera::ui::DirtyMask<12>::of({0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11});
       // list binding of node::10 reads: prop::children prop::items prop::label prop::moreGap prop::moreLabel prop::moreReserved prop::onProduct prop::onSelect prop::productIcon prop::productName prop::selectedItem (unbounded).
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<12> kDirty_list_10 = tessera::ui::DirtyMask<12>::of({0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11});
-      // list binding of node::12 reads: prop::children prop::items prop::label prop::moreGap prop::moreLabel prop::moreReserved prop::onProduct prop::onSelect prop::productIcon prop::productName prop::selectedItem (unbounded).
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<12> kDirty_list_12 = tessera::ui::DirtyMask<12>::of({0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11});
+      // list binding of node::13 reads: prop::children prop::items prop::label prop::moreGap prop::moreLabel prop::moreReserved prop::onProduct prop::onSelect prop::productIcon prop::productName prop::selectedItem (unbounded).
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<12> kDirty_list_13 = tessera::ui::DirtyMask<12>::of({0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11});
       // prop binding of node::4 `name` reads: prop::productIcon.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<12> kDirty_prop_4_name = tessera::ui::DirtyMask<12>::of({8, 11});
       // prop binding of node::11 `align` reads: nothing.
@@ -581,10 +586,16 @@ namespace topnav_demo {
       node_11->set_component_name(tessera::ui::style::kSymbol<"Menu">);
       node_11->set_automation_id(13011098601068526476ull);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_11;
-      // node::12 is a list template in slot content: apply_list_12() attaches its items inside the callee
+      // node::12
+      auto node_12 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(14606337252255990505ull + node_id_base_));
+      node_12->set_element_kind("View");
+      node_12->set_class_name(tessera::ui::style::kClassList<"ttn-more">);
+      node_12->set_automation_id(14606337252255990505ull);
+      this->children_parent_12_ = node_12.get();
+      // node::13 is a list template: its items are built by build_item_13() (bounded item table)
+      slot_11.push_back(std::move(node_12));
       this->child_11_.node_id_base_ = static_cast<tessera::ui::NodeId>(13011098601068526476ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_11_.build(*node_11, std::move(slot_11));
-      this->children_parent_11_ = this->child_11_.slot_parent();
       this->branch_11_owned_ = std::move(node_11);
       this->branch_8_owned_ = std::move(node_8);
       parent.add_child(std::move(node_1));
@@ -644,16 +655,16 @@ namespace topnav_demo {
       using namespace TopNav_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
-      if (dirty_.intersects(kDirty_source_12)) {
-        TESSERA_BINDING_RAN(this, "source:12");
-        list_12_src_ = tessera::ui::slice_list(prop_items_, ((tessera::ui::length_of(prop_items_) > 0) ? std::clamp(static_cast<int>(beh_overflow_count()), 0, tessera::ui::length_of(prop_items_)) : 0), tessera::ui::length_of(prop_items_));
-        list_12_src_set_ = true;
+      if (dirty_.intersects(kDirty_source_13)) {
+        TESSERA_BINDING_RAN(this, "source:13");
+        list_13_src_ = tessera::ui::slice_list(prop_items_, ((tessera::ui::length_of(prop_items_) > 0) ? std::clamp(static_cast<int>(beh_overflow_count()), 0, tessera::ui::length_of(prop_items_)) : 0), tessera::ui::length_of(prop_items_));
+        list_13_src_set_ = true;
       }
       apply_children_1();
       apply_children_2();
       apply_children_8();
       apply_children_9();
-      apply_children_11();
+      apply_children_12();
       if (dirty_.intersects(kDirty_text_5)) {
         TESSERA_BINDING_RAN(this, "text:5");
         std::uint64_t hash_5 = tessera::ui::kEffectHashSeed;
@@ -886,18 +897,16 @@ namespace topnav_demo {
       position += list_10_count_;
     }
     template <class Self>
-    inline void TopNavBase<Self>::apply_children_11() {
+    inline void TopNavBase<Self>::apply_children_12() {
       using namespace TopNav_detail;
-      if (children_parent_11_ == nullptr) { return; }
-      tessera::ui::Node& parent = *children_parent_11_;
-      const std::size_t slot_start = this->child_11_.slot_index();
-      std::size_t position = slot_start;
-      if (dirty_.intersects(kDirty_list_12)) {
-        TESSERA_BINDING_RAN(this, "list:12");
-        apply_list_12(parent, position);
+      if (children_parent_12_ == nullptr) { return; }
+      tessera::ui::Node& parent = *children_parent_12_;
+      std::size_t position = 0;
+      if (dirty_.intersects(kDirty_list_13)) {
+        TESSERA_BINDING_RAN(this, "list:13");
+        apply_list_13(parent, position);
       }
-      position += list_12_count_;
-      this->child_11_.set_slot_count(position - slot_start);
+      position += list_13_count_;
     }
     template <class Self>
     inline std::unique_ptr<tessera::ui::Node> TopNavBase<Self>::build_item_10(const std::string& name, std::size_t tessera_index, std::size_t tessera_id_slot, TopNav_detail::Item_10& tessera_out) {
@@ -1114,88 +1123,88 @@ namespace topnav_demo {
       }
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> TopNavBase<Self>::build_item_12(const std::string& name, std::size_t tessera_index, std::size_t tessera_id_slot, TopNav_detail::Item_12& tessera_out) {
+    inline std::unique_ptr<tessera::ui::Node> TopNavBase<Self>::build_item_13(const std::string& name, std::size_t tessera_index, std::size_t tessera_id_slot, TopNav_detail::Item_13& tessera_out) {
       using namespace TopNav_detail;
       (void)name;
       (void)tessera_index;
       (void)tessera_out;
       tessera_out.id_slot = tessera_id_slot;
-      // node::12 ("comp::MenuItem" instance, slot children: 0)
-      auto node_12 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(14869320854421080802ull + node_id_base_ + tessera_id_slot * kItemIdStride));
-      node_12->set_element_kind("Component");
-      node_12->set_component_name(tessera::ui::style::kSymbol<"MenuItem">);
-      node_12->set_automation_id(14869320854421080802ull);
-      tessera_out.child_12 = std::make_unique<MenuItem>();
-      tessera_out.child_12->prop_label_ = name;
-      tessera_out.child_12->prop_onSelect_ = [this, tessera_cap_0 = static_cast<int>(tessera_index)]() {
+      // node::13 ("comp::MenuItem" instance, slot children: 0)
+      auto node_13 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(5743500026732962731ull + node_id_base_ + tessera_id_slot * kItemIdStride));
+      node_13->set_element_kind("Component");
+      node_13->set_component_name(tessera::ui::style::kSymbol<"MenuItem">);
+      node_13->set_automation_id(5743500026732962731ull);
+      tessera_out.child_13 = std::make_unique<MenuItem>();
+      tessera_out.child_13->prop_label_ = name;
+      tessera_out.child_13->prop_onSelect_ = [this, tessera_cap_0 = static_cast<int>(tessera_index)]() {
         this->handler_3(tessera_cap_0, tessera::ui::Event{});
       };
-      tessera_out.child_12->node_id_base_ = static_cast<tessera::ui::NodeId>(14869320854421080802ull + node_id_base_ + tessera_id_slot * kItemIdStride) * tessera::ui::kNodeIdBaseStride;
-      std::vector<std::unique_ptr<tessera::ui::Node>> slot_12;
-      tessera_out.child_12->build(*node_12, std::move(slot_12));
+      tessera_out.child_13->node_id_base_ = static_cast<tessera::ui::NodeId>(5743500026732962731ull + node_id_base_ + tessera_id_slot * kItemIdStride) * tessera::ui::kNodeIdBaseStride;
+      std::vector<std::unique_ptr<tessera::ui::Node>> slot_13;
+      tessera_out.child_13->build(*node_13, std::move(slot_13));
       if (this->mounted_) {
-        tessera::appfw::mount_child(*tessera_out.child_12, this->mount_context_);
+        tessera::appfw::mount_child(*tessera_out.child_13, this->mount_context_);
       }
       if (this->scheduler_ != nullptr) {
-        tessera_out.child_12->attach_scheduler(*this->scheduler_);
+        tessera_out.child_13->attach_scheduler(*this->scheduler_);
       }
       if (this->behavior_router_ != nullptr) {
-        tessera_out.child_12->attach_behaviors(*this->behavior_router_);
+        tessera_out.child_13->attach_behaviors(*this->behavior_router_);
       }
-      node_12->set_item_key(static_cast<std::uint64_t>(static_cast<int>(tessera_index)));
-      return node_12;
+      node_13->set_item_key(static_cast<std::uint64_t>(static_cast<int>(tessera_index)));
+      return node_13;
     }
     template <class Self>
-    inline void TopNavBase<Self>::apply_item_12(std::size_t tessera_slot, const std::string& name, std::size_t tessera_index) {
+    inline void TopNavBase<Self>::apply_item_13(std::size_t tessera_slot, const std::string& name, std::size_t tessera_index) {
       using namespace TopNav_detail;
       (void)name;
       (void)tessera_index;
       // `comp::MenuItem` instance props of this item.
-      std::uint64_t item_prop_12_label_hash = tessera::ui::kEffectHashSeed;
-      item_prop_12_label_hash = tessera::ui::effect_hash(item_prop_12_label_hash, std::string_view(name));
-      if (item_prop_12_label_hash != list_12_items_[tessera_slot].child_12_prop_label_hash_) {
-        list_12_items_[tessera_slot].child_12_prop_label_hash_ = item_prop_12_label_hash;
-        list_12_items_[tessera_slot].child_12->prop_label_ = name;
-        list_12_items_[tessera_slot].child_12->note_dirty(MenuItem::kBit_prop_label_);
-        list_12_items_[tessera_slot].child_12->schedule_update();
+      std::uint64_t item_prop_13_label_hash = tessera::ui::kEffectHashSeed;
+      item_prop_13_label_hash = tessera::ui::effect_hash(item_prop_13_label_hash, std::string_view(name));
+      if (item_prop_13_label_hash != list_13_items_[tessera_slot].child_13_prop_label_hash_) {
+        list_13_items_[tessera_slot].child_13_prop_label_hash_ = item_prop_13_label_hash;
+        list_13_items_[tessera_slot].child_13->prop_label_ = name;
+        list_13_items_[tessera_slot].child_13->note_dirty(MenuItem::kBit_prop_label_);
+        list_13_items_[tessera_slot].child_13->schedule_update();
       }
-      std::uint64_t item_cb_12_onSelect_hash = tessera::ui::kEffectHashSeed;
-      item_cb_12_onSelect_hash = tessera::ui::effect_hash(item_cb_12_onSelect_hash, static_cast<int>(tessera_index));
-      if (item_cb_12_onSelect_hash != list_12_items_[tessera_slot].child_12_prop_onSelect_hash_) {
-        list_12_items_[tessera_slot].child_12_prop_onSelect_hash_ = item_cb_12_onSelect_hash;
-        list_12_items_[tessera_slot].child_12->prop_onSelect_ = [this, tessera_cap_0 = static_cast<int>(tessera_index)]() {
+      std::uint64_t item_cb_13_onSelect_hash = tessera::ui::kEffectHashSeed;
+      item_cb_13_onSelect_hash = tessera::ui::effect_hash(item_cb_13_onSelect_hash, static_cast<int>(tessera_index));
+      if (item_cb_13_onSelect_hash != list_13_items_[tessera_slot].child_13_prop_onSelect_hash_) {
+        list_13_items_[tessera_slot].child_13_prop_onSelect_hash_ = item_cb_13_onSelect_hash;
+        list_13_items_[tessera_slot].child_13->prop_onSelect_ = [this, tessera_cap_0 = static_cast<int>(tessera_index)]() {
           this->handler_3(tessera_cap_0, tessera::ui::Event{});
         };
       }
       std::uint64_t tessera_hash = tessera::ui::kEffectHashSeed;
-      if (!list_12_set_[tessera_slot] || tessera_hash != list_12_hashes_[tessera_slot]) {
-        list_12_set_[tessera_slot] = true;
-        list_12_hashes_[tessera_slot] = tessera_hash;
+      if (!list_13_set_[tessera_slot] || tessera_hash != list_13_hashes_[tessera_slot]) {
+        list_13_set_[tessera_slot] = true;
+        list_13_hashes_[tessera_slot] = tessera_hash;
       }
     }
     template <class Self>
-    inline void TopNavBase<Self>::apply_list_12(tessera::ui::Node& parent, std::size_t insert_at) {
+    inline void TopNavBase<Self>::apply_list_13(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace TopNav_detail;
       // Key/order hash first: an unchanged key list allocates nothing and touches no node.
       std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;
       std::size_t tessera_position = 0;
-      for (const std::string& name : list_12_src_) {
+      for (const std::string& name : list_13_src_) {
         (void)name;
         tessera_order = tessera::ui::effect_hash(tessera_order, static_cast<int>(tessera_position));
         ++tessera_position;
       }
       tessera_order = tessera::ui::effect_hash(tessera_order, static_cast<int>(tessera_position));
-      if (!list_12_order_set_ || tessera_order != list_12_order_hash_) {
-        list_12_order_set_ = true;
-        list_12_order_hash_ = tessera_order;
+      if (!list_13_order_set_ || tessera_order != list_13_order_hash_) {
+        list_13_order_set_ = true;
+        list_13_order_hash_ = tessera_order;
         // Detach the current items, keeping their subtrees and per-item content state.
         // Take over the previous table: its items, hashes and keys become the reuse pool.
-        const std::size_t tessera_old_count = list_12_count_;
+        const std::size_t tessera_old_count = list_13_count_;
         std::vector<std::unique_ptr<tessera::ui::Node>> tessera_old_nodes(tessera_old_count);
-        std::vector<TopNav_detail::Item_12> tessera_old_items = std::move(list_12_items_);
-        std::vector<std::uint64_t> tessera_old_hashes = std::move(list_12_hashes_);
-        std::vector<bool> tessera_old_set = std::move(list_12_set_);
-        std::vector<std::string> tessera_old_keys = std::move(list_12_keys_);
+        std::vector<TopNav_detail::Item_13> tessera_old_items = std::move(list_13_items_);
+        std::vector<std::uint64_t> tessera_old_hashes = std::move(list_13_hashes_);
+        std::vector<bool> tessera_old_set = std::move(list_13_set_);
+        std::vector<std::string> tessera_old_keys = std::move(list_13_keys_);
         for (std::size_t tessera_slot = tessera_old_count; tessera_slot-- > 0;) {
           tessera_old_nodes[tessera_slot] = parent.remove_child(*tessera_old_items[tessera_slot].root);
         }
@@ -1205,18 +1214,18 @@ namespace topnav_demo {
         // The new table is sized to the source: there is no item cap.
         std::vector<bool> tessera_reused(tessera_old_count);
         std::vector<std::string> tessera_next_keys(tessera_position);
-        std::vector<TopNav_detail::Item_12> tessera_next_items(tessera_position);
+        std::vector<TopNav_detail::Item_13> tessera_next_items(tessera_position);
         std::vector<std::uint64_t> tessera_next_hashes(tessera_position);
         std::vector<bool> tessera_next_set(tessera_position);
         std::size_t tessera_next = 0;
         // Id slots held by any item of the previous table; a new item takes a free one. A surviving item keeps its slot when the table shrinks, so the bound follows the highest slot in use, not the item count.
-        std::size_t tessera_id_bound = tessera_old_count + list_12_parked_.size() + tessera_position + 1;
+        std::size_t tessera_id_bound = tessera_old_count + list_13_parked_.size() + tessera_position + 1;
         for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; ++tessera_slot) {
           if (tessera_old_items[tessera_slot].id_slot >= tessera_id_bound) {
             tessera_id_bound = tessera_old_items[tessera_slot].id_slot + 1;
           }
         }
-        list_12_parked_.for_each([&](const TopNav_detail::Parked_12& tessera_row) {
+        list_13_parked_.for_each([&](const TopNav_detail::Parked_13& tessera_row) {
             if (tessera_row.item.id_slot >= tessera_id_bound) {
                 tessera_id_bound = tessera_row.item.id_slot + 1;
             }
@@ -1225,10 +1234,10 @@ namespace topnav_demo {
         for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; ++tessera_slot) {
           tessera_id_used[tessera_old_items[tessera_slot].id_slot] = true;
         }
-        list_12_parked_.for_each([&](const TopNav_detail::Parked_12& tessera_row) { tessera_id_used[tessera_row.item.id_slot] = true; });
-        TopNav_detail::Parked_12 tessera_revived;
+        list_13_parked_.for_each([&](const TopNav_detail::Parked_13& tessera_row) { tessera_id_used[tessera_row.item.id_slot] = true; });
+        TopNav_detail::Parked_13 tessera_revived;
         std::size_t tessera_id_cursor = 0;
-        for (const std::string& name : list_12_src_) {
+        for (const std::string& name : list_13_src_) {
           std::string tessera_key = format_value(static_cast<int>(tessera_next));
           std::size_t tessera_match = tessera_old_count;
           if (const std::size_t tessera_claimed = tessera_old_index.take(tessera_key); tessera_claimed != tessera::ui::ListKeyIndex::kNone) {
@@ -1236,7 +1245,7 @@ namespace topnav_demo {
             tessera_match = tessera_claimed;
           }
           if (tessera_seen_keys.contains(tessera_key)) {
-            TESSERA_LIST_DUPLICATE_KEY(this, "node::12", tessera_key);
+            TESSERA_LIST_DUPLICATE_KEY(this, "node::13", tessera_key);
             tessera_key += "#" + std::to_string(tessera_next);
           }
           if (tessera_match != tessera_old_count) {
@@ -1246,15 +1255,15 @@ namespace topnav_demo {
             tessera_next_set[tessera_next] = tessera_old_set[tessera_match];
             parent.insert_child(insert_at + tessera_next, std::move(tessera_old_nodes[tessera_match]));
           }
-          else if (list_12_parked_.take(tessera_key, tessera_revived)) {
+          else if (list_13_parked_.take(tessera_key, tessera_revived)) {
             // Revive: the row the filter removed returns with its subtree, its instance state and its content hashes; the content pass below applies any changed value.
             tessera_next_items[tessera_next] = std::move(tessera_revived.item);
             tessera_next_hashes[tessera_next] = tessera_revived.hash;
             tessera_next_set[tessera_next] = tessera_revived.set;
-            if (tessera_next_items[tessera_next].child_12 != nullptr) {
-              if (this->mounted_) { tessera::appfw::mount_child(*tessera_next_items[tessera_next].child_12, this->mount_context_); }
-              if (this->scheduler_ != nullptr) { tessera_next_items[tessera_next].child_12->attach_scheduler(*this->scheduler_); }
-              if (this->behavior_router_ != nullptr) { tessera_next_items[tessera_next].child_12->attach_behaviors(*this->behavior_router_); }
+            if (tessera_next_items[tessera_next].child_13 != nullptr) {
+              if (this->mounted_) { tessera::appfw::mount_child(*tessera_next_items[tessera_next].child_13, this->mount_context_); }
+              if (this->scheduler_ != nullptr) { tessera_next_items[tessera_next].child_13->attach_scheduler(*this->scheduler_); }
+              if (this->behavior_router_ != nullptr) { tessera_next_items[tessera_next].child_13->attach_behaviors(*this->behavior_router_); }
             }
             parent.insert_child(insert_at + tessera_next, std::move(tessera_revived.node));
           }
@@ -1265,7 +1274,7 @@ namespace topnav_demo {
             }
             tessera_id_used[tessera_id_slot] = true;
             tessera_id_cursor = tessera_id_slot + 1;
-            std::unique_ptr<tessera::ui::Node> tessera_built = build_item_12(name, tessera_next, tessera_id_slot, tessera_next_items[tessera_next]);
+            std::unique_ptr<tessera::ui::Node> tessera_built = build_item_13(name, tessera_next, tessera_id_slot, tessera_next_items[tessera_next]);
             tessera_next_items[tessera_next].root = tessera_built.get();
             tessera_next_hashes[tessera_next] = 0;
             tessera_next_set[tessera_next] = false;
@@ -1279,39 +1288,39 @@ namespace topnav_demo {
           if (tessera_reused[tessera_slot]) {
             continue;
           }
-          if (tessera_old_items[tessera_slot].child_12 != nullptr) {
-            if (behavior_router_ != nullptr) { tessera_old_items[tessera_slot].child_12->detach_behaviors(); }
-            if (mounted_) { tessera_old_items[tessera_slot].child_12->unmount(); }
-            if (scheduler_ != nullptr) { tessera_old_items[tessera_slot].child_12->detach_scheduler(*scheduler_); }
+          if (tessera_old_items[tessera_slot].child_13 != nullptr) {
+            if (behavior_router_ != nullptr) { tessera_old_items[tessera_slot].child_13->detach_behaviors(); }
+            if (mounted_) { tessera_old_items[tessera_slot].child_13->unmount(); }
+            if (scheduler_ != nullptr) { tessera_old_items[tessera_slot].child_13->detach_scheduler(*scheduler_); }
           }
         }
-        list_12_parked_.begin_pass(tessera_old_count, tessera_next);
+        list_13_parked_.begin_pass(tessera_old_count, tessera_next);
         // A removed row is kept, already unmounted, for its key's return.
         for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; ++tessera_slot) {
           if (tessera_reused[tessera_slot]) {
             continue;
           }
-          TopNav_detail::Parked_12 tessera_parked;
+          TopNav_detail::Parked_13 tessera_parked;
           tessera_parked.node = std::move(tessera_old_nodes[tessera_slot]);
           tessera_parked.item = std::move(tessera_old_items[tessera_slot]);
           tessera_parked.hash = tessera_old_hashes[tessera_slot];
           tessera_parked.set = tessera_old_set[tessera_slot];
-          list_12_parked_.park(std::move(tessera_old_keys[tessera_slot]), std::move(tessera_parked));
+          list_13_parked_.park(std::move(tessera_old_keys[tessera_slot]), std::move(tessera_parked));
         }
         // Publish the new table; vector sizes track the live count, so no stale slot can match a removed key.
-        list_12_items_ = std::move(tessera_next_items);
-        list_12_hashes_ = std::move(tessera_next_hashes);
-        list_12_set_ = std::move(tessera_next_set);
-        list_12_keys_ = std::move(tessera_next_keys);
-        list_12_count_ = tessera_next;
+        list_13_items_ = std::move(tessera_next_items);
+        list_13_hashes_ = std::move(tessera_next_hashes);
+        list_13_set_ = std::move(tessera_next_set);
+        list_13_keys_ = std::move(tessera_next_keys);
+        list_13_count_ = tessera_next;
       }
       // Content pass: hash-compared per item, so an unchanged item marks nothing dirty.
       std::size_t tessera_slot = 0;
-      for (const std::string& name : list_12_src_) {
-        if (tessera_slot == list_12_count_) {
+      for (const std::string& name : list_13_src_) {
+        if (tessera_slot == list_13_count_) {
           break;
         }
-        apply_item_12(tessera_slot, name, tessera_slot);
+        apply_item_13(tessera_slot, name, tessera_slot);
         ++tessera_slot;
       }
     }
@@ -1327,12 +1336,12 @@ namespace topnav_demo {
         }
         tessera_slot.child_10->mount();
       }
-      for (std::size_t tessera_item = 0; tessera_item < list_12_items_.size(); ++tessera_item) {
-        auto& tessera_slot = list_12_items_[tessera_item];
-        if (tessera_slot.child_12 == nullptr) {
+      for (std::size_t tessera_item = 0; tessera_item < list_13_items_.size(); ++tessera_item) {
+        auto& tessera_slot = list_13_items_[tessera_item];
+        if (tessera_slot.child_13 == nullptr) {
           continue;
         }
-        tessera::appfw::mount_child(*tessera_slot.child_12, mount_context_);
+        tessera::appfw::mount_child(*tessera_slot.child_13, mount_context_);
       }
       mounted_ = true;
     }
@@ -1351,12 +1360,12 @@ namespace topnav_demo {
         }
         tessera_slot.child_10->unmount();
       }
-      for (std::size_t tessera_item = list_12_items_.size(); tessera_item-- > 0;) {
-        auto& tessera_slot = list_12_items_[tessera_item];
-        if (tessera_slot.child_12 == nullptr) {
+      for (std::size_t tessera_item = list_13_items_.size(); tessera_item-- > 0;) {
+        auto& tessera_slot = list_13_items_[tessera_item];
+        if (tessera_slot.child_13 == nullptr) {
           continue;
         }
-        tessera_slot.child_12->unmount();
+        tessera_slot.child_13->unmount();
       }
       child_11_.unmount();
       child_4_.unmount();
@@ -1403,12 +1412,12 @@ namespace topnav_demo {
         }
         tessera_slot.child_10->attach_scheduler(scheduler);
       }
-      for (std::size_t tessera_item = 0; tessera_item < list_12_items_.size(); ++tessera_item) {
-        auto& tessera_slot = list_12_items_[tessera_item];
-        if (tessera_slot.child_12 == nullptr) {
+      for (std::size_t tessera_item = 0; tessera_item < list_13_items_.size(); ++tessera_item) {
+        auto& tessera_slot = list_13_items_[tessera_item];
+        if (tessera_slot.child_13 == nullptr) {
           continue;
         }
-        tessera_slot.child_12->attach_scheduler(scheduler);
+        tessera_slot.child_13->attach_scheduler(scheduler);
       }
     }
     template <class Self>
@@ -1423,12 +1432,12 @@ namespace topnav_demo {
         }
         tessera_slot.child_10->detach_scheduler(scheduler);
       }
-      for (std::size_t tessera_item = list_12_items_.size(); tessera_item-- > 0;) {
-        auto& tessera_slot = list_12_items_[tessera_item];
-        if (tessera_slot.child_12 == nullptr) {
+      for (std::size_t tessera_item = list_13_items_.size(); tessera_item-- > 0;) {
+        auto& tessera_slot = list_13_items_[tessera_item];
+        if (tessera_slot.child_13 == nullptr) {
           continue;
         }
-        tessera_slot.child_12->detach_scheduler(scheduler);
+        tessera_slot.child_13->detach_scheduler(scheduler);
       }
       scheduler_ = nullptr;
       scheduler.detach(update_ticket_);
@@ -1454,12 +1463,12 @@ namespace topnav_demo {
       args_beh_overflow_.push_back(tessera::ui::behavior::make_arg(prop_moreGap_));
       this->beh_overflow_.attach(&tessera::ui::behavior::create_overflow, tessera::ui::behavior::Targets{targets_beh_overflow_}, services, tessera::ui::behavior::ArgsView{args_beh_overflow_});
       behavior_router_ = &router;
-      for (std::size_t tessera_item = 0; tessera_item < list_12_items_.size(); ++tessera_item) {
-        auto& tessera_slot = list_12_items_[tessera_item];
-        if (tessera_slot.child_12 == nullptr) {
+      for (std::size_t tessera_item = 0; tessera_item < list_13_items_.size(); ++tessera_item) {
+        auto& tessera_slot = list_13_items_[tessera_item];
+        if (tessera_slot.child_13 == nullptr) {
           continue;
         }
-        tessera_slot.child_12->attach_behaviors(router);
+        tessera_slot.child_13->attach_behaviors(router);
       }
     }
     template <class Self>
@@ -1478,21 +1487,21 @@ namespace topnav_demo {
           this->mark_all_dirty();
           this->schedule_update();
       }
-      for (std::size_t tessera_item = 0; tessera_item < list_12_items_.size(); ++tessera_item) {
-        auto& tessera_slot = list_12_items_[tessera_item];
-        if (tessera_slot.child_12 == nullptr) {
+      for (std::size_t tessera_item = 0; tessera_item < list_13_items_.size(); ++tessera_item) {
+        auto& tessera_slot = list_13_items_[tessera_item];
+        if (tessera_slot.child_13 == nullptr) {
           continue;
         }
-        tessera_slot.child_12->refresh_behaviors();
+        tessera_slot.child_13->refresh_behaviors();
       }
     }
     template <class Self>
     inline bool TopNavBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
       using namespace TopNav_detail;
-      for (std::size_t tessera_item = 0; tessera_item < list_12_items_.size(); ++tessera_item) {
-        auto& tessera_slot = list_12_items_[tessera_item];
-        if (tessera_slot.child_12 != nullptr &&
-            tessera::ui::dispatch_behavior_accelerator_of(*tessera_slot.child_12, fired)) {
+      for (std::size_t tessera_item = 0; tessera_item < list_13_items_.size(); ++tessera_item) {
+        auto& tessera_slot = list_13_items_[tessera_item];
+        if (tessera_slot.child_13 != nullptr &&
+            tessera::ui::dispatch_behavior_accelerator_of(*tessera_slot.child_13, fired)) {
             return true;
         }
       }
@@ -1501,12 +1510,12 @@ namespace topnav_demo {
     template <class Self>
     inline void TopNavBase<Self>::detach_behaviors() {
       using namespace TopNav_detail;
-      for (std::size_t tessera_item = list_12_items_.size(); tessera_item-- > 0;) {
-        auto& tessera_slot = list_12_items_[tessera_item];
-        if (tessera_slot.child_12 == nullptr) {
+      for (std::size_t tessera_item = list_13_items_.size(); tessera_item-- > 0;) {
+        auto& tessera_slot = list_13_items_[tessera_item];
+        if (tessera_slot.child_13 == nullptr) {
           continue;
         }
-        tessera_slot.child_12->detach_behaviors();
+        tessera_slot.child_13->detach_behaviors();
       }
       behavior_router_ = nullptr;
       this->beh_overflow_.detach();
@@ -1525,12 +1534,12 @@ namespace topnav_demo {
           this->mark_all_dirty();
           this->schedule_update();
       }
-      for (std::size_t tessera_item = 0; tessera_item < list_12_items_.size(); ++tessera_item) {
-        auto& tessera_slot = list_12_items_[tessera_item];
-        if (tessera_slot.child_12 == nullptr) {
+      for (std::size_t tessera_item = 0; tessera_item < list_13_items_.size(); ++tessera_item) {
+        auto& tessera_slot = list_13_items_[tessera_item];
+        if (tessera_slot.child_13 == nullptr) {
           continue;
         }
-        tessera_slot.child_12->tick_behaviors(now_s);
+        tessera_slot.child_13->tick_behaviors(now_s);
       }
     }
     template <class Self>
@@ -1608,5 +1617,6 @@ namespace topnav_demo {
     inline constexpr std::uint64_t view_5 = 3745269019074357817ull;
     inline constexpr std::uint64_t view_6 = 4804867091070670555ull;
     inline constexpr std::uint64_t component_2 = 13011098601068526476ull;
+    inline constexpr std::uint64_t view_7 = 14606337252255990505ull;
   }
 }

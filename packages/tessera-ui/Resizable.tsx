@@ -68,9 +68,9 @@ export function Resizable({
         }}
         onPointerUp={() => setDragging(false)}
         onKeyDown={(e: KeyEvent) => {
-          const grow = orientation === "vertical" ? "ArrowDown" : "ArrowRight";
-          const shrink = orientation === "vertical" ? "ArrowUp" : "ArrowLeft";
-          const towardEnd = e.key === grow ? step : e.key === shrink ? -step : 0;
+          const grow = orientation === "vertical" ? e.key === "ArrowDown" : e.key === "ArrowRight";
+          const shrink = orientation === "vertical" ? e.key === "ArrowUp" : e.key === "ArrowLeft";
+          const towardEnd = grow ? step : shrink ? -step : 0;
           const next = e.key === "Home" ? min : e.key === "End" ? max : clamp(
             current + sign * towardEnd,
             min,

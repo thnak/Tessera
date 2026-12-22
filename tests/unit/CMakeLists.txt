@@ -4539,6 +4539,14 @@ target_compile_definitions(library_layout_utility_tests PRIVATE
     TESSERA_UI_PACKAGE_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
 add_test(NAME library_layout_utility COMMAND library_layout_utility_tests)
 
+# Cross-file contracts of packages/tessera-ui: no class styled by two sheets (they share one layer), and
+# every icon a component draws itself is in the shipped set.
+tessera_add_test_executable(library_sheet_contract_tests
+    TEST library_sheet_contract
+    SOURCES library_sheet_contract_tests.cpp
+    DEFS TESSERA_UI_PACKAGE_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui"
+    FEATURES cxx_std_23)
+
 # ADR-064 tier 3 (docs/specs/components/SegmentedControl.md): a controlled one-of-many control with a
 # handler, so it lowers as a project, and segmented.css styles the rail and the chosen segment.
 add_executable(library_segmented_control_tests

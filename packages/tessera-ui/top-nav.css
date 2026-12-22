@@ -85,6 +85,12 @@ TopNavItem {
   column-gap: var(--space-1);
 }
 
+/* The destinations in the More menu. Its rows keep state (MenuItem), so the list is not windowed. */
+.ttn-more {
+  display: flex;
+  flex-direction: column;
+}
+
 .ttn-flex {
   flex-grow: 1;
 }

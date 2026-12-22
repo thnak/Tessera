@@ -25,11 +25,17 @@ struct IconRef {
 inline constexpr IconRef kIcons[] = {
     {"mdi:account", "icons/mdi/account.svg", 24, 24, false},
     {"mdi:house", "icons/mdi/house.svg", 24, 24, false},
+    {"tabler:arrow-left", "icons/tabler/arrow-left.svg", 24, 24, false},
     {"tabler:check", "icons/tabler/check.svg", 24, 24, false},
     {"tabler:chevron-right", "icons/tabler/chevron-right.svg", 24, 24, false},
     {"tabler:home", "icons/tabler/home.svg", 24, 24, false},
+    {"tabler:info-circle", "icons/tabler/info-circle.svg", 24, 24, false},
+    {"tabler:menu-2", "icons/tabler/menu-2.svg", 24, 24, false},
+    {"tabler:photo", "icons/tabler/photo.svg", 24, 24, false},
     {"tabler:search", "icons/tabler/search.svg", 24, 24, false},
     {"tabler:trash", "icons/tabler/trash.svg", 24, 24, false},
+    {"tabler:upload", "icons/tabler/upload.svg", 24, 24, false},
+    {"tabler:x", "icons/tabler/x.svg", 24, 24, false},
 };
 
 [[nodiscard]] constexpr std::span<const IconRef> icons() noexcept {

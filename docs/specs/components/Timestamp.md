@@ -18,7 +18,7 @@ verified_by: [library_content, codegen_clock_tsx_runtime]
 | Props | `label`, `date`, `time`, `format`, `showTime`, `months`, `emptyLabel`, `copyable`, `copyLabel`, `copied`, `failed`, `onCopy`, `relative`, `utcOffset`, `nowLabel`, `agoLabel`, `inLabel`, `minuteLabel`, `hourLabel`, `dayLabel` | section 3 |
 | Behavior | Day, month name, year (and time) from `yyyymmdd`/`hhmm`, or the relative time to the app clock | FR1 to FR7 |
 | Accessibility | `group`; tooltip describes only | AR1, AR2 |
-| Theming | Targets `text`, `day`, `month`, `year`, `time`, `copy` | section 6 |
+| Theming | Targets `text`, `copy`, hover card rows | section 6 |
 
 ## 2. Intent and ownership
 
@@ -59,7 +59,7 @@ Lists and logs show when something happened. The component formats a calendar ke
 
 | State | Carried by | Painted by |
 |---|---|---|
-| empty / filled | style display on the pieces | muted empty text |
+| empty / filled | `tts-empty` / `tts-filled` | muted empty text |
 
 ORD1: `date` 0 wins over `showTime` and `format`.
 
@@ -74,7 +74,7 @@ ORD1: `date` 0 wins over `showTime` and `format`.
 
 | Part | Mapping | Notes |
 |---|---|---|
-| Formatted text | target | `tts-text` with `tts-day`, `tts-month`, `tts-year`, `tts-iso`, `tts-time`, `tts-empty`, `tts-relative`. |
+| Formatted text | delegatesTo | The HoverCard trigger (`thc-trigger`) under `tts-filled` or `tts-empty`: one text in the asked format. |
 | Hover card | delegatesTo | `HoverCard` (rich card with label/value rows). |
 | Hover card row | none | target: `tts-card-row` (label muted, value beside it). |
 | Copy button | delegatesTo | `CopyButton` |
@@ -92,7 +92,7 @@ Composes `HoverCard` (an `Overlay`), `CopyButton`, `View`, `Text`; uses `useNow`
 
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
-| FR1 to FR5, AR1 | `library_content` (lowers with HoverCard and CopyButton) | empty, filled | Lowering error |
+| FR1 to FR5, AR1 | `library_content` (lowers with HoverCard and CopyButton), `codegen_clock_tsx_runtime` (each format, with and without the time, empty) | empty, filled | Lowering error, wrong text |
 | FR6, FR7 | `codegen_clock_tsx_runtime` (generated Timestamp on a `ManualClock`: minutes, hours, days ago, ahead, just now, `utcOffset`, absolute arms nothing, unmount) | relative, absolute | Wrong text or a queued deadline |
 | AR2, AV1, PR1 | Evidence gap: no headless test | all | Missing date text |
 

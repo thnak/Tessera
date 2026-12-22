@@ -20,9 +20,9 @@ export type TwoPaneProps = { first?: ReactNode; second?: ReactNode };
 
 export function TwoPane({ first, second }: TwoPaneProps) {
   return (
-    <View className="ttp">
-      {first && <View className="ttp-pane ttp-pane-first">{first}</View>}
-      {second && <View className="ttp-pane ttp-pane-second">{second}</View>}
+    <View className="ttwo">
+      {first && <View className="ttwo-pane ttwo-pane-first">{first}</View>}
+      {second && <View className="ttwo-pane ttwo-pane-second">{second}</View>}
     </View>
   );
 }

@@ -105,7 +105,8 @@ namespace scrollspy_demo {
       double prop_lead_ = {0};
     private:
       // useState `active`.
-      std::string state_active_ = "";
+      std::string state_active_ = (((tessera::ui::length_of(prop_sectionTops_) > 0) && (tessera::ui::list_at(prop_sectionTops_, 0) <= prop_lead_)) ? tessera::ui::list_at(prop_sectionIds_, 0) : "");
+      bool state_active_seeded_ = false;
       // useRef `scrollerRef` (assigned in build() to its target node).
       tessera::ui::Node* ref_scrollerRef_ = nullptr;
       // Component instance `comp::Outline` for the node with pre-order index 3 (the instance owns its own state).
@@ -351,6 +352,10 @@ namespace scrollspy_demo {
     template <class Self>
     inline void ScrollSpyBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
       using namespace ScrollSpy_detail;
+      if (!state_active_seeded_) {
+        state_active_seeded_ = true;
+        state_active_ = (((tessera::ui::length_of(prop_sectionTops_) > 0) && (tessera::ui::list_at(prop_sectionTops_, 0) <= prop_lead_)) ? tessera::ui::list_at(prop_sectionIds_, 0) : "");
+      }
       apply_props();
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(8940486109664959469ull + node_id_base_));
@@ -944,6 +949,7 @@ namespace scrollspy_demo {
     template <class Self>
     inline void ScrollSpyBase<Self>::set_active(std::string value) {
       using namespace ScrollSpy_detail;
+      state_active_seeded_ = true;
       if (state_active_ == value) {
         return;
       }

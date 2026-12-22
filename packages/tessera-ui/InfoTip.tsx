@@ -61,7 +61,7 @@ export function InfoTip({
           setOwn(!own);
         }}
       >
-        <Icon name="lucide:info" size="sm" />
+        <Icon name="tabler:info-circle" size="sm" />
       </View>
       <Overlay
         open={current}

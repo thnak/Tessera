@@ -8,14 +8,12 @@
 // "in 2 h", "just now"), read with `useNow` and refreshed every 30 s on a timer deadline; the date
 // and time are local at `utcOffset` minutes east of UTC and the words are props (`nowLabel`,
 // `agoLabel`, `inLabel`, `minuteLabel`, `hourLabel`, `dayLabel`). Without `relative` it arms
-// nothing. No zone database or locale logic: the owner passes the offset and the words. Hovering
-// the text shows the rich hover card (`HoverCard`, the #1611 follow-up): the full ISO date and time
-// with the group label, and in `relative` mode also the distance to now; the trigger carries the
-// same words as its accessible name, so the card stays supplementary. `copyable` adds a `CopyButton`
-// (`onCopy`, `copied`, `failed` as in CopyButton: the owner performs the copy). Parts: `tts`,
-// `tts-text`, `tts-day`, `tts-month`, `tts-year`, `tts-iso`, `tts-time`, `tts-empty` and `tts-copy`, from
-// `timestamp.css`, plus `tts-relative` for the relative text, and `tts-card`, `tts-card-row`,
-// `tts-card-label` for the hover-card rows.
+// nothing. No zone database or locale logic: the owner passes the offset and the words. The text is
+// the trigger of a rich hover card (`HoverCard`, the #1611 follow-up): the full ISO date and time
+// with the group label, and in `relative` mode also the distance to now, so the card stays
+// supplementary. `copyable` adds a `CopyButton` (`onCopy`, `copied`, `failed` as in CopyButton: the
+// owner performs the copy). Parts: `tts`, `tts-filled`/`tts-empty` and `tts-copy`, from
+// `timestamp.css`, plus `tts-card`, `tts-card-row`, `tts-card-label` for the hover-card rows.
 //
 // Accessibility: a `group` named by `label` ("Created") whose text reads in order; the hover card is
 // a description (HoverCard's contract), never the only place the date appears. The copy button is a
@@ -97,10 +95,13 @@ export function Timestamp({
   const unit = minutes < 60 ? minuteLabel : hours < 24 ? hourLabel : dayLabel;
   const spoken = future ? `${inLabel} ${count} ${unit}` : `${count} ${unit} ${agoLabel}`;
   const ago = minutes < 1 ? nowLabel : spoken;
-  const absolute = has && !relative;
-  const shown = has && relative ? ago : has ? iso : emptyLabel;
+  // What the page shows: the trigger of the hover card, in the asked format.
+  const month = months[m - 1];
+  const day = format === "iso" ? `${y}-${m < 10 ? "0" : ""}${m}-${d < 10 ? "0" : ""}${d}` : format === "short" ? `${d} ${month}` : `${d} ${month} ${y}`;
+  const stamp = showTime ? `${day} ${clock}` : day;
+  const shown = !has ? emptyLabel : relative ? ago : stamp;
   return (
-    <View role="group" aria-label={label} className="tts">
+    <View role="group" aria-label={label} className={`tts ${has ? "tts-filled" : "tts-empty"}`}>
       <HoverCard triggerLabel={shown}>
         <View className="tts-card">
           <View className="tts-card-row" style={{ display: has ? "flex" : "none" }}>
@@ -115,36 +116,6 @@ export function Timestamp({
             <Text className="tts-card-label">{label}</Text>
             <Text>{emptyLabel}</Text>
           </View>
-        </View>
-        <View className="tts-text">
-          <Text className="tts-empty" style={{ display: has ? "none" : "flex" }}>{emptyLabel}</Text>
-          <Text
-            className="tts-iso"
-            style={{ display: absolute && format === "iso" ? "flex" : "none" }}
-          >
-            {`${y}-${m < 10 ? "0" : ""}${m}-${d < 10 ? "0" : ""}${d}`}
-          </Text>
-          <Text
-            className="tts-day"
-            style={{ display: absolute && format !== "iso" ? "flex" : "none" }}
-          >
-            {d}
-          </Text>
-          {months.slice(m - 1, absolute && format !== "iso" ? m : m - 1).map((name) => (
-            <Text key={name} className="tts-month">{name}</Text>
-          ))}
-          <Text
-            className="tts-year"
-            style={{ display: absolute && format === "date" ? "flex" : "none" }}
-          >
-            {y}
-          </Text>
-          <Text className="tts-time" style={{ display: absolute && showTime ? "flex" : "none" }}>
-            {clock}
-          </Text>
-          <Text className="tts-relative" style={{ display: has && relative ? "flex" : "none" }}>
-            {ago}
-          </Text>
         </View>
       </HoverCard>
       {copyable && (

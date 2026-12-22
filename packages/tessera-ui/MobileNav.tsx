@@ -61,7 +61,7 @@ export function MobileNav({
           setOwn(!own);
         }}
       >
-        <Icon name="lucide:menu" />
+        <Icon name="tabler:menu-2" />
       </View>
       <Overlay
         open={current}
@@ -94,7 +94,7 @@ export function MobileNav({
                 setOwn(false);
               }}
             >
-              <Icon name="lucide:x" />
+              <Icon name="tabler:x" />
             </View>
           </View>
           <View

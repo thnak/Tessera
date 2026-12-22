@@ -5,8 +5,8 @@
 // `fit="cover"` and `loading="lazy"` so a grid of thumbnails fetches only what comes near the
 // viewport; `onLoad`/`onError` report the outcome. The Children slot still takes an owner's
 // `<Image />` (or anything else) for a picture `src` cannot express. States: `loading`
-// shows a `Skeleton` instead of the image, `empty` shows the placeholder glyph (`placeholder`, default a
-// picture mark), `uploading` dims the frame under an overlay with `progress` (0 to 100), and
+// shows a `Skeleton` instead of the image, `empty` shows the placeholder (the `placeholder` text, default a
+// picture icon), `uploading` dims the frame under an overlay with `progress` (0 to 100), and
 // `removable` adds a remove button that calls `onRemove`. `size` is `sm` (48 px), `md` (default,
 // 72 px) or `lg` (120 px). Parts: `tth`, `tth-<size>`, `tth-image`, `tth-placeholder`, `tth-skeleton`,
 // `tth-upload`, `tth-upload-text` and `tth-remove`, from `thumbnail.css`.
@@ -17,6 +17,7 @@
 // glyph are decorative.
 
 import { Children } from "tessera";
+import { Icon } from "./Icon";
 import { Skeleton } from "./Skeleton";
 
 export type ThumbnailProps = {
@@ -51,7 +52,7 @@ export function Thumbnail({
   removable = false,
   removeLabel = "Remove",
   uploadingLabel = "Uploading",
-  placeholder = "▣",
+  placeholder = "",
   onRemove,
 }: ThumbnailProps) {
   const pct = clamp(progress, 0, 100);
@@ -78,7 +79,8 @@ export function Thumbnail({
         className="tth-placeholder"
         style={{ display: empty && !loading ? "flex" : "none" }}
       >
-        <Text className="tth-placeholder-text">{placeholder}</Text>
+        {placeholder === "" && <Icon name="tabler:photo" />}
+        {placeholder !== "" && <Text className="tth-placeholder-text">{placeholder}</Text>}
       </View>
       <View
         aria-hidden={true}

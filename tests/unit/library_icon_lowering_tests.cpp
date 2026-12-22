@@ -114,10 +114,10 @@ int main(int argc, char** argv) {
     // The glyph table: one currentColor Path per path or basic shape of every representable icon
     // (the real pinned tabler:home wraps two paths in a <g> that the importer inherits from, and
     // tabler:search is one path).
-    check(count_of(glyph_source, "<Path") == 8, "the glyph table holds eight Path nodes");
+    check(count_of(glyph_source, "<Path") == 17, "the glyph table holds seventeen Path nodes");
     check(count_of(glyph_source, "fill=\"currentColor\"") +
                   count_of(glyph_source, "stroke=\"currentColor\"") ==
-              8,
+              17,
           "every glyph path paints with currentColor");
     check(count_of(glyph_source, "name === \"tabler:home\"") == 2,
           "the grouped home icon is in the table as two paths");

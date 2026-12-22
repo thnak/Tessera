@@ -39,7 +39,7 @@ Attachments and galleries need a uniform small picture with all its transient st
 | `loading`, `empty` | bool | false | Skeleton / placeholder instead of the image | `loading` wins over `empty` |
 | `uploading`, `progress` | bool, int | false, 0 | Overlay and percent; progress clamped 0 to 100 | none |
 | `removable`, `removeLabel`, `onRemove` | bool, text, () => void | false, "Remove", none | Remove button | none |
-| `placeholder`, `uploadingLabel` | text | "▣", "Uploading" | Placeholder glyph and overlay name | none |
+| `placeholder`, `uploadingLabel` | text | "", "Uploading" | Placeholder text (empty draws the `tabler:photo` icon) and overlay name | none |
 
 ## 4. Behavior rules
 

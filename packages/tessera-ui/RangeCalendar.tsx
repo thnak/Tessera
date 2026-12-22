@@ -157,15 +157,20 @@ export function RangeCalendar({
           onSelect={(k: int) => {
             const lo = anchor > 0 && k < anchor ? k : anchor > 0 ? anchor : k;
             const hi = anchor > 0 && k < anchor ? anchor : k;
-            anchor === 0 && !disabled && setAnchor(k);
-            anchor === 0 && !disabled && setHover(k);
-            anchor > 0 && !disabled && setOwnS(lo);
-            anchor > 0 && !disabled && setOwnE(hi);
-            anchor > 0 && !disabled && lo !== curS && onStartChange(lo);
-            anchor > 0 && !disabled && hi !== curE && onEndChange(hi);
-            anchor > 0 && !disabled && onComplete();
-            anchor > 0 && !disabled && setAnchor(0);
-            anchor > 0 && !disabled && setHover(0);
+            if (!disabled) {
+              if (anchor === 0) {
+                setAnchor(k);
+                setHover(k);
+              } else {
+                lo !== curS && onStartChange(lo);
+                hi !== curE && onEndChange(hi);
+                onComplete();
+                setOwnS(lo);
+                setOwnE(hi);
+                setAnchor(0);
+                setHover(0);
+              }
+            }
           }}
           onHover={(k: int) => anchor > 0 && k !== hover && setHover(k)}
         />
@@ -209,15 +214,20 @@ export function RangeCalendar({
             onSelect={(k: int) => {
               const lo = anchor > 0 && k < anchor ? k : anchor > 0 ? anchor : k;
               const hi = anchor > 0 && k < anchor ? anchor : k;
-              anchor === 0 && !disabled && setAnchor(k);
-              anchor === 0 && !disabled && setHover(k);
-              anchor > 0 && !disabled && setOwnS(lo);
-              anchor > 0 && !disabled && setOwnE(hi);
-              anchor > 0 && !disabled && lo !== curS && onStartChange(lo);
-              anchor > 0 && !disabled && hi !== curE && onEndChange(hi);
-              anchor > 0 && !disabled && onComplete();
-              anchor > 0 && !disabled && setAnchor(0);
-              anchor > 0 && !disabled && setHover(0);
+              if (!disabled) {
+                if (anchor === 0) {
+                  setAnchor(k);
+                  setHover(k);
+                } else {
+                  lo !== curS && onStartChange(lo);
+                  hi !== curE && onEndChange(hi);
+                  onComplete();
+                  setOwnS(lo);
+                  setOwnE(hi);
+                  setAnchor(0);
+                  setHover(0);
+                }
+              }
             }}
             onHover={(k: int) => anchor > 0 && k !== hover && setHover(k)}
           />

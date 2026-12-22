@@ -154,8 +154,8 @@ export function WeekStrip({
                 weekdays={weekdays}
                 disabled={disabled}
                 onSelect={(v: int) => {
-                  !disabled && setOwn(v);
                   !disabled && v !== current && onChange(v);
+                  !disabled && setOwn(v);
                   !disabled && onPick(v);
                 }}
               />

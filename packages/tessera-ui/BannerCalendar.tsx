@@ -10,8 +10,8 @@
 // the caption of the shown month is drawn under the picture (the pictures carry their own `alt`).
 // A month change swaps the stage between two alternating classes whose same-named-but-distinct @keyframes make the new banner fade and rise in (removed under reduced motion).
 // The month grid composes `CalendarRow` and `CalendarDay` with their public props (their `tcal-*`
-// parts come from calendar.css) and the header and weekday parts are `Calendar`'s. Own parts: `tbc`,
-// `tbc-stage`, `tbc-caption`, `tbc-body`, from `banner-calendar.css`.
+// parts come from calendar.css) and the header and weekday parts are `Calendar`'s. Own parts: `tbnc`,
+// `tbnc-stage`, `tbnc-caption`, `tbnc-body`, from `banner-calendar.css`.
 
 import { KeyEvent, useState } from "tessera";
 import { CalendarRow } from "./CalendarRow";
@@ -103,14 +103,14 @@ export function BannerCalendar({
   const prevOff = min > 0 && ym <= toInt(floor(min / 100));
   const nextOff = max > 0 && ym >= toInt(floor(max / 100));
   return (
-    <View role="group" aria-label={label} className="tbc">
-      <View className={`tbc-stage ${viewM - 2 * toInt(floor(viewM / 2)) === 0 ? "tbc-stage-a" : "tbc-stage-b"}`}>
+    <View role="group" aria-label={label} className="tbnc">
+      <View className={`tbnc-stage ${viewM - 2 * toInt(floor(viewM / 2)) === 0 ? "tbnc-stage-a" : "tbnc-stage-b"}`}>
         {children}
         {bannerCaptions.slice(viewM - 1, viewM).map((c) => (
-          <Text key={c} className="tbc-caption">{c}</Text>
+          <Text key={c} className="tbnc-caption">{c}</Text>
         ))}
       </View>
-      <View className="tbc-body">
+      <View className="tbnc-body">
         <View className="tcal-head">
           <View
             role="button"
@@ -119,10 +119,10 @@ export function BannerCalendar({
             aria-disabled={prevOff}
             className={`tcal-nav ${prevOff ? "tcal-nav-disabled" : "tcal-nav-enabled"}`}
             onClick={() => {
-              !prevOff && setViewY(viewM === 1 ? viewY - 1 : viewY);
-              !prevOff && setViewM(viewM === 1 ? 12 : viewM - 1);
               !prevOff &&
                 onMonthChange(viewM === 1 ? (viewY - 1) * 100 + 12 : viewY * 100 + viewM - 1);
+              !prevOff && setViewY(viewM === 1 ? viewY - 1 : viewY);
+              !prevOff && setViewM(viewM === 1 ? 12 : viewM - 1);
             }}
           >
             <Text aria-hidden={true}>‹</Text>
@@ -140,10 +140,10 @@ export function BannerCalendar({
             aria-disabled={nextOff}
             className={`tcal-nav ${nextOff ? "tcal-nav-disabled" : "tcal-nav-enabled"}`}
             onClick={() => {
-              !nextOff && setViewY(viewM === 12 ? viewY + 1 : viewY);
-              !nextOff && setViewM(viewM === 12 ? 1 : viewM + 1);
               !nextOff &&
                 onMonthChange(viewM === 12 ? (viewY + 1) * 100 + 1 : viewY * 100 + viewM + 1);
+              !nextOff && setViewY(viewM === 12 ? viewY + 1 : viewY);
+              !nextOff && setViewM(viewM === 12 ? 1 : viewM + 1);
             }}
           >
             <Text aria-hidden={true}>›</Text>
@@ -156,16 +156,16 @@ export function BannerCalendar({
           windowing="off"
           className="tcal-grid"
           onKeyDown={(e: KeyEvent) => {
-            e.key === "PageUp" && !prevOff && setViewY(viewM === 1 ? viewY - 1 : viewY);
-            e.key === "PageUp" && !prevOff && setViewM(viewM === 1 ? 12 : viewM - 1);
             e.key === "PageUp" &&
               !prevOff &&
               onMonthChange(viewM === 1 ? (viewY - 1) * 100 + 12 : viewY * 100 + viewM - 1);
-            e.key === "PageDown" && !nextOff && setViewY(viewM === 12 ? viewY + 1 : viewY);
-            e.key === "PageDown" && !nextOff && setViewM(viewM === 12 ? 1 : viewM + 1);
+            e.key === "PageUp" && !prevOff && setViewY(viewM === 1 ? viewY - 1 : viewY);
+            e.key === "PageUp" && !prevOff && setViewM(viewM === 1 ? 12 : viewM - 1);
             e.key === "PageDown" &&
               !nextOff &&
               onMonthChange(viewM === 12 ? (viewY + 1) * 100 + 1 : viewY * 100 + viewM + 1);
+            e.key === "PageDown" && !nextOff && setViewY(viewM === 12 ? viewY + 1 : viewY);
+            e.key === "PageDown" && !nextOff && setViewM(viewM === 12 ? 1 : viewM + 1);
           }}
         >
           <View role="row" className="tcal-row tcal-weekdays">
@@ -194,8 +194,8 @@ export function BannerCalendar({
               max={max}
               disabled={disabled}
               onSelect={(k: int) => {
-                !disabled && setOwn(k);
                 !disabled && k !== current && onChange(k);
+                !disabled && setOwn(k);
                 !disabled && onPick(k);
               }}
             />

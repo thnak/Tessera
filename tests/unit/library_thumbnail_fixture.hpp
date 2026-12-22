@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-// The fixture of the `library_thumbnail_states` test: the real library Thumbnail and the Skeleton
-// it composes (packages/tessera-ui, text passed in by the emit tool) under a parent that renders
-// every frame state. The emit tool compiles it to `*.g.hpp` at build time.
+// The fixture of the `library_thumbnail_states` test: the real library Thumbnail with the Skeleton
+// and Icon it composes (packages/tessera-ui, text passed in by the emit tool) under a parent that
+// renders every frame state. The emit tool compiles it to `*.g.hpp` at build time.
 
 #pragma once
 

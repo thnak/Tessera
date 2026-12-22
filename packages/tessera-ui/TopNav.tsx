@@ -104,9 +104,15 @@ export function TopNav({
           </View>
           {(overflow.overflowing || hidden > 0) && (
             <Menu label={moreName} align="end">
-              {items.slice(cut, length(items)).map((name, i) => (
-                <MenuItem key={i} label={name} onSelect={() => onSelect && onSelect(cut + i + 1)} />
-              ))}
+              <View windowing="off" className="ttn-more">
+                {items.slice(cut, length(items)).map((name, i) => (
+                  <MenuItem
+                    key={i}
+                    label={name}
+                    onSelect={() => onSelect && onSelect(cut + i + 1)}
+                  />
+                ))}
+              </View>
             </Menu>
           )}
         </View>

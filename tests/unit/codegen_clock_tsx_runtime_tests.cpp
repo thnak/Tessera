@@ -209,8 +209,31 @@ void test_absolute_timestamp_arms_nothing() {
     stamp.attach_scheduler(rig.scheduler);
     stamp.mount(rig.services);
     check(rig.queue.size() == 0, "an absolute timestamp schedules no deadline");
-    check_has(texts(root), "10:30", "it still shows its date and time");
+    check_has(texts(root), "8 Dec 2026 10:30", "it still shows its date and time");
     stamp.unmount();
+}
+
+// The text on the page is the asked format; the full ISO value belongs to the hover card.
+void test_timestamp_formats() {
+    const auto shown = [](std::string_view format, bool show_time, int date) {
+        Rig rig(0.0);
+        demo::Timestamp stamp = make_stamp(date, 905);
+        stamp.prop_relative_ = false;
+        stamp.prop_format_ = format;
+        stamp.prop_showTime_ = show_time;
+        ui::Node root(900);
+        stamp.build(root);
+        stamp.attach_scheduler(rig.scheduler);
+        stamp.mount(rig.services);
+        const std::string text = texts(root);
+        stamp.unmount();
+        return text;
+    };
+    check(shown("date", false, 20261208) == "8 Dec 2026", "date format");
+    check(shown("short", false, 20261208) == "8 Dec", "short format omits the year");
+    check(shown("iso", false, 20261208) == "2026-12-08", "iso format");
+    check(shown("iso", true, 20261208) == "2026-12-08 09:05", "showTime pads both fields");
+    check(shown("date", true, 0) == "—", "no date shows the empty label only");
 }
 
 } // namespace
@@ -221,6 +244,7 @@ int main() {
     test_timestamp_relative_time();
     test_timestamp_future_now_and_zone();
     test_absolute_timestamp_arms_nothing();
+    test_timestamp_formats();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;

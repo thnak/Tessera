@@ -146,10 +146,10 @@ export function DateTimePicker({
                 aria-label={nowLabel}
                 className="tdt-preset"
                 onClick={() => {
-                  setOwnD(today);
-                  setOwnT(now);
                   today !== curD && onDateChange(today);
                   now !== curT && onTimeChange(now);
+                  setOwnD(today);
+                  setOwnT(now);
                 }}
               >
                 <Text>{nowLabel}</Text>
@@ -161,10 +161,10 @@ export function DateTimePicker({
               aria-label={clearLabel}
               className="tdt-preset"
               onClick={() => {
-                setOwnD(0);
-                setOwnT(999999);
                 curD !== 0 && onDateChange(0);
                 curT !== 999999 && onTimeChange(999999);
+                setOwnD(0);
+                setOwnT(999999);
               }}
             >
               <Text>{clearLabel}</Text>
@@ -183,8 +183,8 @@ export function DateTimePicker({
               weekdays={weekdays}
               monthNames={monthNames}
               onPick={(k: int) => {
-                setOwnD(k);
                 k !== curD && onDateChange(k);
+                setOwnD(k);
               }}
             />
             <TimePanel
@@ -203,8 +203,8 @@ export function DateTimePicker({
               secondLabel="Second"
               disabled={disabled}
               onChange={(k: int) => {
-                setOwnT(k);
                 k !== curT && onTimeChange(k);
+                setOwnT(k);
               }}
             />
           </View>

@@ -49,7 +49,9 @@ export function ScrollSpy({
   children,
 }: ScrollSpyProps) {
   const scrollerRef = useRef<Scroll>(null);
-  const [active, setActive] = useState<string>("");
+  const [active, setActive] = useState<string>(
+    length(sectionTops) > 0 && sectionTops[0] <= lead ? sectionIds[0] : ""
+  );
   const spy = (e: ScrollEvent) => {
     const atEnd = e.offsetY + e.viewportHeight >= e.contentHeight - 1;
     const reached = sectionTops.slice(0, length(sectionIds)).filter((top) =>

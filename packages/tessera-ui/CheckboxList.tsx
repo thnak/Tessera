@@ -33,7 +33,7 @@ export function CheckboxList({
   disabled = false,
 }: CheckboxListProps) {
   return (
-    <View role="group" aria-label={label} className="tcl">
+    <View role="group" aria-label={label} windowing="off" className="tcl">
       {options.map((option, i) => (
         <Checkbox
           key={i}

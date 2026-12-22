@@ -142,23 +142,6 @@ namespace topnav_demo {
       // Callee side of the static children slot: `slot` is the caller's content and
       // is attached where this component places its Slot (ir-v1.md section 3.4).
       void build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot);
-    private:
-      // A caller puts a conditional or list directly in the slot (#1171, #1179), or
-      // the Slot has dynamic siblings (#1180): where the Slot sits and how many
-      // nodes it holds, so the caller attaches in place and this walk skips it.
-      tessera::ui::Node* slot_parent_ = nullptr;
-      std::size_t slot_index_ = 0;
-      std::size_t slot_count_ = 0;
-    public:
-      tessera::ui::Node* slot_parent() const {
-          return slot_parent_;
-      }
-      std::size_t slot_index() const {
-          return slot_index_;
-      }
-      void set_slot_count(std::size_t count) {
-          slot_count_ = count;
-      }
       // Lifecycle: mount() runs effects once; update_effects() re-runs changed deps;
       // unmount() runs cleanups in reverse declaration order.
       void mount();
@@ -398,9 +381,6 @@ namespace topnav_demo {
       node_6->set_typeahead(true);
       node_6->set_focus_group(tessera::ui::Node::FocusGroup::Vertical);
       // node::7 (the caller's slot content attaches here)
-      this->slot_parent_ = node_6.get();
-      this->slot_index_ = node_6->children().size();
-      this->slot_count_ = slot.size();
       for (auto& slot_node : slot) {
         node_6->add_child(std::move(slot_node));
       }

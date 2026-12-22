@@ -84,6 +84,10 @@ bool has_text(const ui::Node& node, std::string_view text) {
     return false;
 }
 
+bool has_path(ui::Node& node) {
+    return find_by_class(node, "ticon-path") != nullptr;
+}
+
 std::string display_of(const ui::Node* node) {
     if (node == nullptr) {
         return "<missing>";
@@ -141,7 +145,13 @@ int main() {
           "empty shows the placeholder layer");
     check(display_of(find_by_class(*empty, "tth-image")) == "none",
           "empty hides the picture layer");
-    check(has_text(*empty, "blank"), "empty shows the placeholder glyph");
+    check(has_text(*empty, "blank"), "empty shows the placeholder text");
+    ui::Node* text_frame = find_by_class(*empty, "tth-placeholder");
+    ui::Node* icon_frame = find_by_class(*both, "tth-placeholder");
+    check(text_frame != nullptr && find_by_role(*text_frame, "img") == nullptr,
+          "a placeholder text replaces the icon");
+    check(icon_frame != nullptr && !has_text(*icon_frame, "blank") && has_path(*icon_frame),
+          "without a text the placeholder is an icon");
 
     // Both set: loading wins over empty (ORD1).
     check(display_of(find_by_class(*both, "tth-skeleton")) == "flex",

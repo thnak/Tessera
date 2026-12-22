@@ -54,7 +54,7 @@ verified_by: [library_date_creative (pending registration), banner_calendar_head
 | State | Carried by | Painted by |
 |---|---|---|
 | selected, today, disabled, outside | as Calendar | accent fill, ring, dim, empty |
-| stage swap | `tbc-stage-a` / `tbc-stage-b` by month parity | fade and rise (vertical, direction-neutral) |
+| stage swap | `tbnc-stage-a` / `tbnc-stage-b` by month parity | fade and rise (vertical, direction-neutral) |
 
 
 
@@ -69,7 +69,7 @@ verified_by: [library_date_creative (pending registration), banner_calendar_head
 
 ## 6. Anatomy, parts and theming
 
-`tbc`, `tbc-stage` (`-a`/`-b`), `tbc-slide`, `tbc-caption`, `tbc-body`; the header, weekday and day parts are
+`tbnc`, `tbnc-stage` (`-a`/`-b`), `tbnc-slide`, `tbnc-caption`, `tbnc-body`; the header, weekday and day parts are
 Calendar's `tcal-*`, so calendar.css must be in the same sheet list. Tokens: surface, surface-raised,
 surface-sunken, border, radius-lg, space-1 to 4, control-height, motion-slow, motion-easing-decelerate, font tokens.
 
@@ -99,7 +99,7 @@ Implemented, pending verification. Limits:
 - Banner files must be PNG, JPEG or WebP (not SVG). `fit` is `contain` only, so size the pictures at the stage's aspect.
 - Hidden slides stay in the tree with their `Image`s; that they are neither painted nor decoded while `display: none` is expected, not measured. The slot cannot be gated with `&&`.
 - The transition is the incoming banner fading in; the outgoing one is hidden at once (no true crossfade, which would paint two images).
-- The `tbc-*` and Calendar's `tcal-*` parts duplicate the header markup of Calendar (the subset has no shared hook); a Calendar header change must be mirrored.
+- The `tbnc-*` and Calendar's `tcal-*` parts duplicate the header markup of Calendar (the subset has no shared hook); a Calendar header change must be mirrored.
 - `bannerCaptions` entries must be unique (they are list keys). Dates are `yyyymmdd` ints; no typed input, one date only.
 - The `@keyframes` restart on a class swap depends on the animation runtime treating a changed `animation-name` as a new start (unverified at runtime).
 

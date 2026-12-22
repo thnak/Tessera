@@ -84,7 +84,7 @@ ORD1: disabled and loading both stop the press; disabled additionally dims.
 | `label` | target | Shared `field-label` part |
 | `description` | target | Shared `field-status` part: `tfin-description` |
 | `dropZone` | target | `tfin-zone` |
-| `uploadIcon` | delegatesTo Icon | `tabler:upload`, which the app imports |
+| `uploadIcon` | delegatesTo Icon | `tabler:upload`, shipped with the library |
 | `placeholder` | target | `tfin-placeholder` |
 | `fileNameDisplay` | target | `tfin-name` |
 | `clearButton` | target | `tfin-clear` |
@@ -114,7 +114,7 @@ ORD1: disabled and loading both stop the press; disabled additionally dims.
 
 The shell is implemented.
 
-**Blocked capabilities.** (1) Wiring the component to the OS file picker (`ShellService` open/save dialogs exist, #1247, but no hook/browse action reads them here yet). (2) Drag-and-drop of files onto the zone: no file-drop event in the input layer. (3) The `tabler:upload` icon is not in the checked-in icon set; the app imports it with `tessera icons add`, and an unimported name draws an empty box.
+**Blocked capabilities.** (1) Wiring the component to the OS file picker (`ShellService` open/save dialogs exist, #1247, but no hook/browse action reads them here yet). (2) Drag-and-drop of files onto the zone: no file-drop event in the input layer.
 
 ## 10. Decisions and open questions
 

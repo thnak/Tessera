@@ -1961,11 +1961,35 @@ ir::Node component_14_node_4() {
     node.id = "node::4";
     node.ui_id = "9597628976746126273";
     node.source.file = "packages/tessera-ui/icons/IconGlyph.tsx";
-    node.source.offset = 1034;
-    node.source.length = 253;
+    node.source.offset = 1039;
+    node.source.length = 265;
     node.source.line = 34;
     node.source.column = 9;
     node.source.end_line = 43;
+    node.source.end_column = 11;
+    node.props.emplace("className", ir::make_literal(std::string("ticon-path")));
+    node.props.emplace("d", ir::make_literal(std::string("M5 12h14M5 12l6 6m-6-6l6-6")));
+    node.props.emplace("fill", ir::make_literal(std::string("none")));
+    node.props.emplace("stroke", ir::make_literal(std::string("currentColor")));
+    node.props.emplace("strokeLinecap", ir::make_literal(std::string("round")));
+    node.props.emplace("strokeLinejoin", ir::make_literal(std::string("round")));
+    node.props.emplace("strokeWidth", ir::make_literal(std::int64_t{2}));
+    node.props.emplace("viewBox", ir::make_literal(std::string("0 0 24 24")));
+    node.condition = ir::make_binary("==", ir::make_ref("prop::name"), ir::make_literal(std::string("tabler:arrow-left")));
+    return node;
+}
+
+ir::Node component_14_node_5() {
+    ir::Node node;
+    node.kind = ir::NodeKind::Path;
+    node.id = "node::5";
+    node.ui_id = "18387690345201577169";
+    node.source.file = "packages/tessera-ui/icons/IconGlyph.tsx";
+    node.source.offset = 1358;
+    node.source.length = 253;
+    node.source.line = 46;
+    node.source.column = 9;
+    node.source.end_line = 55;
     node.source.end_column = 11;
     node.props.emplace("className", ir::make_literal(std::string("ticon-path")));
     node.props.emplace("d", ir::make_literal(std::string("m5 12l5 5L20 7")));
@@ -1979,17 +2003,17 @@ ir::Node component_14_node_4() {
     return node;
 }
 
-ir::Node component_14_node_5() {
+ir::Node component_14_node_6() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
-    node.id = "node::5";
-    node.ui_id = "18387690345201577169";
+    node.id = "node::6";
+    node.ui_id = "7741855730567554951";
     node.source.file = "packages/tessera-ui/icons/IconGlyph.tsx";
-    node.source.offset = 1349;
+    node.source.offset = 1673;
     node.source.length = 252;
-    node.source.line = 46;
+    node.source.line = 58;
     node.source.column = 9;
-    node.source.end_line = 55;
+    node.source.end_line = 67;
     node.source.end_column = 11;
     node.props.emplace("className", ir::make_literal(std::string("ticon-path")));
     node.props.emplace("d", ir::make_literal(std::string("m9 6l6 6l-6 6")));
@@ -2003,44 +2027,20 @@ ir::Node component_14_node_5() {
     return node;
 }
 
-ir::Node component_14_node_6() {
-    ir::Node node;
-    node.kind = ir::NodeKind::Path;
-    node.id = "node::6";
-    node.ui_id = "7741855730567554951";
-    node.source.file = "packages/tessera-ui/icons/IconGlyph.tsx";
-    node.source.offset = 1654;
-    node.source.length = 298;
-    node.source.line = 58;
-    node.source.column = 9;
-    node.source.end_line = 67;
-    node.source.end_column = 11;
-    node.props.emplace("className", ir::make_literal(std::string("ticon-path")));
-    node.props.emplace("d", ir::make_literal(std::string("M5 12H3l9-9l9 9h-2M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7")));
-    node.props.emplace("fill", ir::make_literal(std::string("none")));
-    node.props.emplace("stroke", ir::make_literal(std::string("currentColor")));
-    node.props.emplace("strokeLinecap", ir::make_literal(std::string("round")));
-    node.props.emplace("strokeLinejoin", ir::make_literal(std::string("round")));
-    node.props.emplace("strokeWidth", ir::make_literal(std::int64_t{2}));
-    node.props.emplace("viewBox", ir::make_literal(std::string("0 0 24 24")));
-    node.condition = ir::make_binary("==", ir::make_ref("prop::name"), ir::make_literal(std::string("tabler:home")));
-    return node;
-}
-
 ir::Node component_14_node_7() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::7";
     node.ui_id = "12315218801179333057";
     node.source.file = "packages/tessera-ui/icons/IconGlyph.tsx";
-    node.source.offset = 2005;
-    node.source.length = 279;
+    node.source.offset = 1978;
+    node.source.length = 298;
     node.source.line = 70;
     node.source.column = 9;
     node.source.end_line = 79;
     node.source.end_column = 11;
     node.props.emplace("className", ir::make_literal(std::string("ticon-path")));
-    node.props.emplace("d", ir::make_literal(std::string("M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6")));
+    node.props.emplace("d", ir::make_literal(std::string("M5 12H3l9-9l9 9h-2M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7")));
     node.props.emplace("fill", ir::make_literal(std::string("none")));
     node.props.emplace("stroke", ir::make_literal(std::string("currentColor")));
     node.props.emplace("strokeLinecap", ir::make_literal(std::string("round")));
@@ -2057,11 +2057,179 @@ ir::Node component_14_node_8() {
     node.id = "node::8";
     node.ui_id = "17655932832792040730";
     node.source.file = "packages/tessera-ui/icons/IconGlyph.tsx";
-    node.source.offset = 2339;
-    node.source.length = 285;
+    node.source.offset = 2329;
+    node.source.length = 279;
     node.source.line = 82;
     node.source.column = 9;
     node.source.end_line = 91;
+    node.source.end_column = 11;
+    node.props.emplace("className", ir::make_literal(std::string("ticon-path")));
+    node.props.emplace("d", ir::make_literal(std::string("M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6")));
+    node.props.emplace("fill", ir::make_literal(std::string("none")));
+    node.props.emplace("stroke", ir::make_literal(std::string("currentColor")));
+    node.props.emplace("strokeLinecap", ir::make_literal(std::string("round")));
+    node.props.emplace("strokeLinejoin", ir::make_literal(std::string("round")));
+    node.props.emplace("strokeWidth", ir::make_literal(std::int64_t{2}));
+    node.props.emplace("viewBox", ir::make_literal(std::string("0 0 24 24")));
+    node.condition = ir::make_binary("==", ir::make_ref("prop::name"), ir::make_literal(std::string("tabler:home")));
+    return node;
+}
+
+ir::Node component_14_node_9() {
+    ir::Node node;
+    node.kind = ir::NodeKind::Path;
+    node.id = "node::9";
+    node.ui_id = "5663772726451952496";
+    node.source.file = "packages/tessera-ui/icons/IconGlyph.tsx";
+    node.source.offset = 2668;
+    node.source.length = 282;
+    node.source.line = 94;
+    node.source.column = 9;
+    node.source.end_line = 103;
+    node.source.end_column = 11;
+    node.props.emplace("className", ir::make_literal(std::string("ticon-path")));
+    node.props.emplace("d", ir::make_literal(std::string("M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0m9-3h.01")));
+    node.props.emplace("fill", ir::make_literal(std::string("none")));
+    node.props.emplace("stroke", ir::make_literal(std::string("currentColor")));
+    node.props.emplace("strokeLinecap", ir::make_literal(std::string("round")));
+    node.props.emplace("strokeLinejoin", ir::make_literal(std::string("round")));
+    node.props.emplace("strokeWidth", ir::make_literal(std::int64_t{2}));
+    node.props.emplace("viewBox", ir::make_literal(std::string("0 0 24 24")));
+    node.condition = ir::make_binary("==", ir::make_ref("prop::name"), ir::make_literal(std::string("tabler:info-circle")));
+    return node;
+}
+
+ir::Node component_14_node_10() {
+    ir::Node node;
+    node.kind = ir::NodeKind::Path;
+    node.id = "node::10";
+    node.ui_id = "15189143810196062900";
+    node.source.file = "packages/tessera-ui/icons/IconGlyph.tsx";
+    node.source.offset = 3010;
+    node.source.length = 251;
+    node.source.line = 106;
+    node.source.column = 9;
+    node.source.end_line = 115;
+    node.source.end_column = 11;
+    node.props.emplace("className", ir::make_literal(std::string("ticon-path")));
+    node.props.emplace("d", ir::make_literal(std::string("M11 12h1v4h1")));
+    node.props.emplace("fill", ir::make_literal(std::string("none")));
+    node.props.emplace("stroke", ir::make_literal(std::string("currentColor")));
+    node.props.emplace("strokeLinecap", ir::make_literal(std::string("round")));
+    node.props.emplace("strokeLinejoin", ir::make_literal(std::string("round")));
+    node.props.emplace("strokeWidth", ir::make_literal(std::int64_t{2}));
+    node.props.emplace("viewBox", ir::make_literal(std::string("0 0 24 24")));
+    node.condition = ir::make_binary("==", ir::make_ref("prop::name"), ir::make_literal(std::string("tabler:info-circle")));
+    return node;
+}
+
+ir::Node component_14_node_11() {
+    ir::Node node;
+    node.kind = ir::NodeKind::Path;
+    node.id = "node::11";
+    node.ui_id = "12360825421891103095";
+    node.source.file = "packages/tessera-ui/icons/IconGlyph.tsx";
+    node.source.offset = 3316;
+    node.source.length = 262;
+    node.source.line = 118;
+    node.source.column = 9;
+    node.source.end_line = 127;
+    node.source.end_column = 11;
+    node.props.emplace("className", ir::make_literal(std::string("ticon-path")));
+    node.props.emplace("d", ir::make_literal(std::string("M4 6h16M4 12h16M4 18h16")));
+    node.props.emplace("fill", ir::make_literal(std::string("none")));
+    node.props.emplace("stroke", ir::make_literal(std::string("currentColor")));
+    node.props.emplace("strokeLinecap", ir::make_literal(std::string("round")));
+    node.props.emplace("strokeLinejoin", ir::make_literal(std::string("round")));
+    node.props.emplace("strokeWidth", ir::make_literal(std::int64_t{2}));
+    node.props.emplace("viewBox", ir::make_literal(std::string("0 0 24 24")));
+    node.condition = ir::make_binary("==", ir::make_ref("prop::name"), ir::make_literal(std::string("tabler:menu-2")));
+    return node;
+}
+
+ir::Node component_14_node_12() {
+    ir::Node node;
+    node.kind = ir::NodeKind::Path;
+    node.id = "node::12";
+    node.ui_id = "4749816354104102890";
+    node.source.file = "packages/tessera-ui/icons/IconGlyph.tsx";
+    node.source.offset = 3632;
+    node.source.length = 317;
+    node.source.line = 130;
+    node.source.column = 9;
+    node.source.end_line = 139;
+    node.source.end_column = 11;
+    node.props.emplace("className", ir::make_literal(std::string("ticon-path")));
+    node.props.emplace("d", ir::make_literal(std::string("M15 8h.01M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z")));
+    node.props.emplace("fill", ir::make_literal(std::string("none")));
+    node.props.emplace("stroke", ir::make_literal(std::string("currentColor")));
+    node.props.emplace("strokeLinecap", ir::make_literal(std::string("round")));
+    node.props.emplace("strokeLinejoin", ir::make_literal(std::string("round")));
+    node.props.emplace("strokeWidth", ir::make_literal(std::int64_t{2}));
+    node.props.emplace("viewBox", ir::make_literal(std::string("0 0 24 24")));
+    node.condition = ir::make_binary("==", ir::make_ref("prop::name"), ir::make_literal(std::string("tabler:photo")));
+    return node;
+}
+
+ir::Node component_14_node_13() {
+    ir::Node node;
+    node.kind = ir::NodeKind::Path;
+    node.id = "node::13";
+    node.ui_id = "3589085583133871662";
+    node.source.file = "packages/tessera-ui/icons/IconGlyph.tsx";
+    node.source.offset = 4003;
+    node.source.length = 277;
+    node.source.line = 142;
+    node.source.column = 9;
+    node.source.end_line = 151;
+    node.source.end_column = 11;
+    node.props.emplace("className", ir::make_literal(std::string("ticon-path")));
+    node.props.emplace("d", ir::make_literal(std::string("m3 16l5-5c.928-.893 2.072-.893 3 0l5 5")));
+    node.props.emplace("fill", ir::make_literal(std::string("none")));
+    node.props.emplace("stroke", ir::make_literal(std::string("currentColor")));
+    node.props.emplace("strokeLinecap", ir::make_literal(std::string("round")));
+    node.props.emplace("strokeLinejoin", ir::make_literal(std::string("round")));
+    node.props.emplace("strokeWidth", ir::make_literal(std::int64_t{2}));
+    node.props.emplace("viewBox", ir::make_literal(std::string("0 0 24 24")));
+    node.condition = ir::make_binary("==", ir::make_ref("prop::name"), ir::make_literal(std::string("tabler:photo")));
+    return node;
+}
+
+ir::Node component_14_node_14() {
+    ir::Node node;
+    node.kind = ir::NodeKind::Path;
+    node.id = "node::14";
+    node.ui_id = "17036917570520728435";
+    node.source.file = "packages/tessera-ui/icons/IconGlyph.tsx";
+    node.source.offset = 4334;
+    node.source.length = 278;
+    node.source.line = 154;
+    node.source.column = 9;
+    node.source.end_line = 163;
+    node.source.end_column = 11;
+    node.props.emplace("className", ir::make_literal(std::string("ticon-path")));
+    node.props.emplace("d", ir::make_literal(std::string("m14 14l1-1c.928-.893 2.072-.893 3 0l3 3")));
+    node.props.emplace("fill", ir::make_literal(std::string("none")));
+    node.props.emplace("stroke", ir::make_literal(std::string("currentColor")));
+    node.props.emplace("strokeLinecap", ir::make_literal(std::string("round")));
+    node.props.emplace("strokeLinejoin", ir::make_literal(std::string("round")));
+    node.props.emplace("strokeWidth", ir::make_literal(std::int64_t{2}));
+    node.props.emplace("viewBox", ir::make_literal(std::string("0 0 24 24")));
+    node.condition = ir::make_binary("==", ir::make_ref("prop::name"), ir::make_literal(std::string("tabler:photo")));
+    return node;
+}
+
+ir::Node component_14_node_15() {
+    ir::Node node;
+    node.kind = ir::NodeKind::Path;
+    node.id = "node::15";
+    node.ui_id = "4893775482977464328";
+    node.source.file = "packages/tessera-ui/icons/IconGlyph.tsx";
+    node.source.offset = 4667;
+    node.source.length = 285;
+    node.source.line = 166;
+    node.source.column = 9;
+    node.source.end_line = 175;
     node.source.end_column = 11;
     node.props.emplace("className", ir::make_literal(std::string("ticon-path")));
     node.props.emplace("d", ir::make_literal(std::string("M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0m18 11l-6-6")));
@@ -2075,17 +2243,17 @@ ir::Node component_14_node_8() {
     return node;
 }
 
-ir::Node component_14_node_9() {
+ir::Node component_14_node_16() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
-    node.id = "node::9";
-    node.ui_id = "5663772726451952496";
+    node.id = "node::16";
+    node.ui_id = "8511262464173233825";
     node.source.file = "packages/tessera-ui/icons/IconGlyph.tsx";
-    node.source.offset = 2678;
+    node.source.offset = 5006;
     node.source.length = 342;
-    node.source.line = 94;
+    node.source.line = 178;
     node.source.column = 9;
-    node.source.end_line = 103;
+    node.source.end_line = 187;
     node.source.end_column = 11;
     node.props.emplace("className", ir::make_literal(std::string("ticon-path")));
     node.props.emplace("d", ir::make_literal(std::string("M4 7h16m-10 4v6m4-6v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3")));
@@ -2099,6 +2267,54 @@ ir::Node component_14_node_9() {
     return node;
 }
 
+ir::Node component_14_node_17() {
+    ir::Node node;
+    node.kind = ir::NodeKind::Path;
+    node.id = "node::17";
+    node.ui_id = "15298667471787038517";
+    node.source.file = "packages/tessera-ui/icons/IconGlyph.tsx";
+    node.source.offset = 5403;
+    node.source.length = 300;
+    node.source.line = 190;
+    node.source.column = 9;
+    node.source.end_line = 199;
+    node.source.end_column = 11;
+    node.props.emplace("className", ir::make_literal(std::string("ticon-path")));
+    node.props.emplace("d", ir::make_literal(std::string("M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 9l5-5l5 5m-5-5v12")));
+    node.props.emplace("fill", ir::make_literal(std::string("none")));
+    node.props.emplace("stroke", ir::make_literal(std::string("currentColor")));
+    node.props.emplace("strokeLinecap", ir::make_literal(std::string("round")));
+    node.props.emplace("strokeLinejoin", ir::make_literal(std::string("round")));
+    node.props.emplace("strokeWidth", ir::make_literal(std::int64_t{2}));
+    node.props.emplace("viewBox", ir::make_literal(std::string("0 0 24 24")));
+    node.condition = ir::make_binary("==", ir::make_ref("prop::name"), ir::make_literal(std::string("tabler:upload")));
+    return node;
+}
+
+ir::Node component_14_node_18() {
+    ir::Node node;
+    node.kind = ir::NodeKind::Path;
+    node.id = "node::18";
+    node.ui_id = "498276827949825248";
+    node.source.file = "packages/tessera-ui/icons/IconGlyph.tsx";
+    node.source.offset = 5753;
+    node.source.length = 259;
+    node.source.line = 202;
+    node.source.column = 9;
+    node.source.end_line = 211;
+    node.source.end_column = 11;
+    node.props.emplace("className", ir::make_literal(std::string("ticon-path")));
+    node.props.emplace("d", ir::make_literal(std::string("M18 6L6 18M6 6l12 12")));
+    node.props.emplace("fill", ir::make_literal(std::string("none")));
+    node.props.emplace("stroke", ir::make_literal(std::string("currentColor")));
+    node.props.emplace("strokeLinecap", ir::make_literal(std::string("round")));
+    node.props.emplace("strokeLinejoin", ir::make_literal(std::string("round")));
+    node.props.emplace("strokeWidth", ir::make_literal(std::int64_t{2}));
+    node.props.emplace("viewBox", ir::make_literal(std::string("0 0 24 24")));
+    node.condition = ir::make_binary("==", ir::make_ref("prop::name"), ir::make_literal(std::string("tabler:x")));
+    return node;
+}
+
 ir::Node component_14_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
@@ -2106,10 +2322,10 @@ ir::Node component_14_node_1() {
     node.ui_id = "15359489762439370833";
     node.source.file = "packages/tessera-ui/icons/IconGlyph.tsx";
     node.source.offset = 344;
-    node.source.length = 2697;
+    node.source.length = 5689;
     node.source.line = 12;
     node.source.column = 5;
-    node.source.end_line = 105;
+    node.source.end_line = 213;
     node.source.end_column = 12;
     node.props.emplace("aria-hidden", ir::make_literal(true));
     node.props.emplace("className", ir::make_literal(std::string("ticon-glyph")));
@@ -2121,6 +2337,15 @@ ir::Node component_14_node_1() {
     node.children.push_back(component_14_node_7());
     node.children.push_back(component_14_node_8());
     node.children.push_back(component_14_node_9());
+    node.children.push_back(component_14_node_10());
+    node.children.push_back(component_14_node_11());
+    node.children.push_back(component_14_node_12());
+    node.children.push_back(component_14_node_13());
+    node.children.push_back(component_14_node_14());
+    node.children.push_back(component_14_node_15());
+    node.children.push_back(component_14_node_16());
+    node.children.push_back(component_14_node_17());
+    node.children.push_back(component_14_node_18());
     return node;
 }
 
@@ -2131,10 +2356,10 @@ ir::Component make_component_14() {
     component.name = "IconGlyph";
     component.source.file = "packages/tessera-ui/icons/IconGlyph.tsx";
     component.source.offset = 275;
-    component.source.length = 2773;
+    component.source.length = 5765;
     component.source.line = 10;
     component.source.column = 1;
-    component.source.end_line = 107;
+    component.source.end_line = 215;
     component.source.end_column = 2;
     {
         ir::Prop prop;

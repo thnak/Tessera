@@ -3,10 +3,10 @@
 /* The BannerCalendar look (docs/specs/components/BannerCalendar.md): a rounded card with a banner stage
    on top (the owner's Image fills it, the caption sits over its lower edge) and the calendar body below.
    The header, weekday row and day cells are calendar.css's parts. A month change swaps the stage between
-   .tbc-stage-a and .tbc-stage-b, two classes with two animation names, so the animation restarts every
+   .tbnc-stage-a and .tbnc-stage-b, two classes with two animation names, so the animation restarts every
    month; reduced motion turns both off. Theme tokens only; the slide is vertical so it is direction-neutral (RTL-safe), padding uses logical properties. */
 
-.tbc {
+.tbnc {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
@@ -22,7 +22,7 @@
   color: var(--on-surface);
 }
 
-.tbc-stage {
+.tbnc-stage {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -31,22 +31,22 @@
   background-color: var(--surface-sunken);
 }
 
-.tbc-stage-a {
-  animation: tbc-in-a var(--motion-slow) var(--motion-easing-decelerate);
+.tbnc-stage-a {
+  animation: tbnc-in-a var(--motion-slow) var(--motion-easing-decelerate);
 }
 
-.tbc-stage-b {
-  animation: tbc-in-b var(--motion-slow) var(--motion-easing-decelerate);
+.tbnc-stage-b {
+  animation: tbnc-in-b var(--motion-slow) var(--motion-easing-decelerate);
 }
 
-.tbc-slide {
+.tbnc-slide {
   flex-direction: column;
   flex-grow: 1;
   align-items: center;
   justify-content: center;
 }
 
-.tbc-caption {
+.tbnc-caption {
   padding-block: var(--space-1);
   padding-inline: var(--space-3);
   background-color: var(--surface);
@@ -56,13 +56,13 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.tbc-body {
+.tbnc-body {
   display: flex;
   flex-direction: column;
   padding: var(--space-3);
 }
 
-@keyframes tbc-in-a {
+@keyframes tbnc-in-a {
   from {
     opacity: 0;
     transform: translateY(var(--space-2));
@@ -73,7 +73,7 @@
   }
 }
 
-@keyframes tbc-in-b {
+@keyframes tbnc-in-b {
   from {
     opacity: 0;
     transform: translateY(var(--space-2));
@@ -85,8 +85,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tbc-stage-a,
-  .tbc-stage-b {
+  .tbnc-stage-a,
+  .tbnc-stage-b {
     animation: none;
   }
 }

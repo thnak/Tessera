@@ -65,7 +65,7 @@ export function ListInput({
       {description !== "" && (
         <Text part="field-status" className="tlinp-description">{description}</Text>
       )}
-      <View className="tlinp-rows">
+      <View windowing="off" className="tlinp-rows">
         {items.map((item, i) => (
           <ListInputRow
             key={i}

@@ -18,8 +18,7 @@
 // Accessibility: the zone is one focusable `button` named "<label> <browseLabel>" with
 // `aria-disabled`; the clear control is a separate `button` named `clearLabel` (never nested in the
 // zone); the Spinner is a `progressbar` named "Loading"; the error is visible text. The upload glyph
-// is `tabler:upload`, which the app imports with `tessera icons add`; an unimported name draws nothing
-// and keeps its box (Icon.tsx).
+// is `tabler:upload`, one of the icons the library ships (icons.references).
 
 import { Icon } from "./Icon";
 import { Spinner } from "./Spinner";

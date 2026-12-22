@@ -282,7 +282,7 @@ export function TwoPanePage() {
             check(find_slot(two->root, "") == nullptr,
                   "TwoPane has no children slot, only the two panes");
         }
-        check_classes("TwoPane.tsx", "two-pane.css", "ttp", {}, false);
+        check_classes("TwoPane.tsx", "two-pane.css", "ttwo", {}, false);
     }
     // DropdownMenu and MoreMenu render one Menu and forward their children into its slot.
     {

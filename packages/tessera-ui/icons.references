@@ -11,3 +11,11 @@ tabler:trash
 tabler:chevron-right
 tabler:search
 mdi:account
+# Drawn by library components themselves (AppBar, InfoTip, MobileNav, FileInput, Thumbnail); a component must not
+# name an icon that is missing here (tests/unit/library_sheet_contract_tests.cpp).
+tabler:arrow-left
+tabler:info-circle
+tabler:menu-2
+tabler:x
+tabler:upload
+tabler:photo

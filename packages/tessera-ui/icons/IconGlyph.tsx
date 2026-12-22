@@ -30,6 +30,18 @@ export function IconGlyph({ name }: IconGlyphProps) {
           strokeWidth={1}
         />
       )}
+      {name === "tabler:arrow-left" && (
+        <Path
+          className="ticon-path"
+          d="M5 12h14M5 12l6 6m-6-6l6-6"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
       {name === "tabler:check" && (
         <Path
           className="ticon-path"
@@ -78,6 +90,78 @@ export function IconGlyph({ name }: IconGlyphProps) {
           strokeLinejoin="round"
         />
       )}
+      {name === "tabler:info-circle" && (
+        <Path
+          className="ticon-path"
+          d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0m9-3h.01"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {name === "tabler:info-circle" && (
+        <Path
+          className="ticon-path"
+          d="M11 12h1v4h1"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {name === "tabler:menu-2" && (
+        <Path
+          className="ticon-path"
+          d="M4 6h16M4 12h16M4 18h16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {name === "tabler:photo" && (
+        <Path
+          className="ticon-path"
+          d="M15 8h.01M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {name === "tabler:photo" && (
+        <Path
+          className="ticon-path"
+          d="m3 16l5-5c.928-.893 2.072-.893 3 0l5 5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {name === "tabler:photo" && (
+        <Path
+          className="ticon-path"
+          d="m14 14l1-1c.928-.893 2.072-.893 3 0l3 3"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
       {name === "tabler:search" && (
         <Path
           className="ticon-path"
@@ -94,6 +178,30 @@ export function IconGlyph({ name }: IconGlyphProps) {
         <Path
           className="ticon-path"
           d="M4 7h16m-10 4v6m4-6v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {name === "tabler:upload" && (
+        <Path
+          className="ticon-path"
+          d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 9l5-5l5 5m-5-5v12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {name === "tabler:x" && (
+        <Path
+          className="ticon-path"
+          d="M18 6L6 18M6 6l12 12"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"

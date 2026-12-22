@@ -1964,10 +1964,14 @@ if (TESSERA_BUILD_TESTS)
                 set(_tessera_thumbnail_dir ${CMAKE_CURRENT_BINARY_DIR}/library_thumbnail_states)
                 set(_tessera_thumbnail_srcs
                     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Thumbnail.tsx
-                    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Skeleton.tsx)
+                    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Skeleton.tsx
+                    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Icon.tsx
+                    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/icons/IconGlyph.tsx)
                 set(_tessera_thumbnail_gen
                     ${_tessera_thumbnail_dir}/Thumbnail.g.hpp
                     ${_tessera_thumbnail_dir}/Skeleton.g.hpp
+                    ${_tessera_thumbnail_dir}/Icon.g.hpp
+                    ${_tessera_thumbnail_dir}/IconGlyph.g.hpp
                     ${_tessera_thumbnail_dir}/Host.g.hpp)
                 add_custom_command(
                     OUTPUT ${_tessera_thumbnail_gen}

@@ -174,6 +174,8 @@ std::optional<ComponentCase> component_case(const PackageSources& package, std::
             value = "{true}";
         } else if (type == "int[]") {
             value = "{[1, 2]}";
+        } else if (type == "double[]") {
+            value = "{[0.5, 1.5]}";
         } else if (type == "string[]") {
             value = "{[\"a\", \"b\"]}";
         } else if (type == "Children") {

@@ -15,4 +15,4 @@ mdi (Material Design Icons)
 tabler (Tabler Icons)
   License: MIT (https://github.com/tabler/tabler-icons/blob/master/LICENSE)
   Copyright: Paweł Kuna (https://github.com/tabler/tabler-icons)
-  Icons: check, chevron-right, home, search, trash
+  Icons: arrow-left, check, chevron-right, home, info-circle, menu-2, photo, search, trash, upload, x

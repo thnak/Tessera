@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
-// Build-time tool of the `library_thumbnail_states` test: compiles the library `Thumbnail.tsx`
-// and `Skeleton.tsx` (argv[2..3]) and the host TSX of `library_thumbnail_fixture.hpp` through the
-// real front end and the ADR-040 generator, writing the headers into argv[1]. Exit 1 with the
-// first diagnostic on any failure.
+// Build-time tool of the `library_thumbnail_states` test: compiles the library `Thumbnail.tsx`,
+// `Skeleton.tsx`, `Icon.tsx` and `IconGlyph.tsx` (argv[2..5]) and the host TSX of
+// `library_thumbnail_fixture.hpp` through the real front end and the ADR-040 generator, writing the
+// headers into argv[1]. Exit 1 with the first diagnostic on any failure.
 
 #include "library_thumbnail_fixture.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
@@ -16,15 +16,17 @@
 #include <string>
 
 int main(int argc, char** argv) {
-    if (argc != 4) {
+    if (argc != 6) {
         tessera::testing::err()
-            << "usage: library_thumbnail_emit <out-dir> <Thumbnail.tsx> <Skeleton.tsx>\n";
+            << "usage: library_thumbnail_emit <out-dir> <Thumbnail.tsx> <Skeleton.tsx> <Icon.tsx> "
+               "<IconGlyph.tsx>\n";
         return 2;
     }
     namespace fixture = tessera::test::thumbnail_states;
-    const char* names[] = {"ui/Thumbnail.tsx", "ui/Skeleton.tsx"};
+    const char* names[] = {"ui/Thumbnail.tsx", "ui/Skeleton.tsx", "ui/Icon.tsx",
+                           "ui/icons/IconGlyph.tsx"};
     std::vector<fixture::Source> library;
-    for (int i = 0; i < 2; ++i) {
+    for (int i = 0; i < 4; ++i) {
         std::ifstream in(argv[2 + i], std::ios::binary);
         library.push_back(
             fixture::Source{names[i], std::string((std::istreambuf_iterator<char>(in)),
