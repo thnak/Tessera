@@ -433,8 +433,8 @@ struct WindowHost::Impl {
     diagnostics::Logger own_logger;
     diagnostics::OffscreenPressureReporter offscreen_pressure;
     double offscreen_last_use_seconds = 0.0;
-    // Which lifecycle states pause, mapped once from WindowOptions::runtime (window_config.hpp).
-    // Focus/blur is not in this policy, so it can never contribute.
+    bool memory_pressure_pending = false; // an OS hint not yet answered (window_offscreen.cpp)
+    // Pausing states, from WindowOptions::runtime (window_config.hpp); focus is never one.
     WindowPausePolicy pause_policy;
     // The window's one caret blink (500/500 ms defaults), host-owned so every driver path - run(),
     // pump_once(), pause - sees the same state. Starts inactive: no field owns focus until the app

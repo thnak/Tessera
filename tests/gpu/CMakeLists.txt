@@ -2213,6 +2213,19 @@ if (TARGET tessera_app_window)
         tessera_app_window
         tessera_assets)
     add_test(NAME app_window_image COMMAND app_window_image_tests)
+
+    add_executable(app_window_memory_pressure_tests
+        app_window_memory_pressure_tests.cpp)
+    target_compile_definitions(app_window_memory_pressure_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf"
+        TESSERA_CHECKER_PNG="${PROJECT_SOURCE_DIR}/tests/fixtures/assets/checker.png")
+    target_link_libraries(app_window_memory_pressure_tests PRIVATE
+        tessera_app_window
+        tessera_assets)
+    add_test(NAME app_window_memory_pressure COMMAND app_window_memory_pressure_tests)
+    set_tests_properties(app_window_memory_pressure PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped"
+        FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
     set_tests_properties(app_window_image PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped"
         FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")

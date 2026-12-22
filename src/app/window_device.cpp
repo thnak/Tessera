@@ -314,8 +314,16 @@ bool WindowDevice::ensure_presentation(rhi::TextureFormat format, const WindowOp
         *device_, format, options.vector_assets, options.vector_bundles,
         rendering::vulkan::path_raster_pipeline_descs(), true, options.path_resources);
     // The image stack owns its caches and a bounded off-thread decoder (#1859).
-    image_ = detail::make_image_stack(*device_, format, options.image_assets, &async_->completions,
-                                      loop_.get());
+    image_ = detail::make_image_stack(
+        *device_, format, options.image_assets, &async_->completions, loop_.get(), [this] {
+            for (std::size_t index = 0; index < window_list_size_; ++index) {
+                if (WindowHost* const window = windows_[index]; window != nullptr &&
+                                                                window->impl_ != nullptr &&
+                                                                window->impl_->host != nullptr) {
+                    window->impl_->host->request_full_repaint();
+                }
+            }
+        });
     // Its decode/prefetch pool is the group's continuous I/O lane; the loop publishes its health
     // once per tick rather than a second timer (issue #1859, ADR-147 decision 5).
     if (loop_ != nullptr) {

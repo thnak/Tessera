@@ -150,7 +150,9 @@ bool WindowHost::Impl::handle_window_event(const hal::WindowEvent& event) {
         // moves no pause/display/appearance state and marks no render dirty - a pressure hint
         // that woke the loop would present a frame that shows nothing new, which ADR-019 forbids
         // for a static scene. It is forwarded to the layer above (poll order, UI thread) with its
-        // platform-mapped level; that layer maps the level directly to its policy level.
+        // platform-mapped level; that layer maps the level directly to its policy level. The
+        // window's own rebuildable memory is released once the scene next settles.
+        memory_pressure_pending = true;
         forward_memory_pressure(event);
         break;
     }

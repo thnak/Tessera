@@ -8,6 +8,7 @@
 
 #include "tessera/diagnostics/offscreen_pressure.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
+#include "window_image.hpp"
 #include "window_impl.hpp"
 #include "window_view_transition.hpp"
 
@@ -57,21 +58,38 @@ void WindowHost::Impl::trim_idle_offscreen(double now_seconds) {
     if (view_transition != nullptr) {
         view_transition->trim();
     }
+    // The pools are shared by the windows of a group, so only a lone window may empty them.
+    const bool sole = group != nullptr && group->window_count() == 1;
+    const bool pressed = memory_pressure_pending;
     rendering::gpu::Batched2DRenderer* const batched = renderer();
-    if (batched == nullptr || group == nullptr || group->window_count() != 1 ||
-        stats.offscreen_bytes == 0 ||
-        now_seconds - offscreen_last_use_seconds < options.runtime.offscreen_idle_seconds) {
+    const bool offscreen_due = sole && batched != nullptr && stats.offscreen_bytes != 0 &&
+                               (pressed || now_seconds - offscreen_last_use_seconds >=
+                                               options.runtime.offscreen_idle_seconds);
+    if (!offscreen_due && !pressed) {
         return;
     }
     // A non-blocking look at the frames this window has in flight: the GPU must be done with every
-    // pooled target before it is destroyed.
+    // pooled target and texture before it is destroyed. A pressure hint waits for them.
     for (const auto& commands : in_flight) {
         if (commands != nullptr && !commands->is_complete()) {
             return;
         }
     }
-    batched->trim_offscreen_targets(true);
-    stats.offscreen_bytes = batched->offscreen_stats().bytes;
+    if (offscreen_due) {
+        batched->trim_offscreen_targets(true);
+        stats.offscreen_bytes = batched->offscreen_stats().bytes;
+    }
+    if (!pressed) {
+        return;
+    }
+    // Only what rebuilds without a visible change: textures upload again from the decoded pixels.
+    // The heap goes last, so it returns what the releases above freed.
+    memory_pressure_pending = false;
+    if (detail::ImageStack* const images = sole ? group->image() : nullptr; images != nullptr) {
+        images->release_textures();
+    }
+    heap_trim_policy.trimmed(runtime::heap_trim(), now_seconds);
+    ++stats.memory_pressure_trims;
 }
 
 void WindowHost::Impl::trim_idle_heap(double now_seconds) {

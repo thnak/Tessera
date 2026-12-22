@@ -76,6 +76,8 @@ struct WindowFrameStats {
     std::uint32_t offscreen_peak_live = 0;
     std::uint64_t offscreen_bytes = 0;
     std::uint64_t offscreen_refused = 0;
+    // OS memory-pressure hints the window has answered by releasing its rebuildable memory.
+    std::uint32_t memory_pressure_trims = 0;
     // Caret visibility flips produced by a blink tick (two per visible+hidden period). A flip
     // requests exactly one frame, so this also counts the caret's frames.
     std::uint32_t caret_blinks = 0;

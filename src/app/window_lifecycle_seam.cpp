@@ -68,6 +68,11 @@ void WindowHost::Impl::drain_system_events() {
     if (count == 0) {
         return;
     }
+    for (const hal::SystemEvent& event : std::span(events).first(count)) {
+        if (event.type == hal::OsEventType::MemoryPressure) {
+            memory_pressure_pending = true;
+        }
+    }
     lifecycle_sink->on_system_events(std::span<const hal::SystemEvent>(events.data(), count));
 }
 

@@ -94,12 +94,16 @@ runtime::IoTaskExecutor* ImageStack::executor() noexcept {
 std::unique_ptr<ImageStack> make_image_stack(rhi::Device& device, rhi::TextureFormat format,
                                              const ui::assets::AssetBundle* assets,
                                              runtime::CompletionQueue* completions,
-                                             runtime::RuntimeLoop* loop) {
-    auto wake = [loop] {
+                                             runtime::RuntimeLoop* loop,
+                                             std::function<void()> repaint) {
+    // A completion runs on the UI thread during the loop's drain. The frame request alone presents
+    // nothing: no node changed, so the caller also damages what may show the image.
+    auto wake = [loop, repaint = std::move(repaint)] {
         if (loop != nullptr) {
-            // A completion runs on the UI thread during the loop's drain; request a frame so a
-            // render-on-demand host paints the newly decoded image.
             loop->request_frame();
+        }
+        if (repaint) {
+            repaint();
         }
     };
     // Without a loop nothing drains the completion queue, so stay synchronous.
@@ -136,6 +140,13 @@ ui::paint::ImagePaintConfig ImageStack::config(float device_scale) {
     config.texture_format = format_;
     config.async = async_.get();
     return config;
+}
+
+void ImageStack::release_textures() {
+    if (textures_ != nullptr) {
+        textures_->evict_idle();
+        textures_->end_frame();
+    }
 }
 
 } // namespace tessera::app::detail

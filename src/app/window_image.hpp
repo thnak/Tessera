@@ -70,6 +70,10 @@ public:
     // allocate on the first post; the device catches a failure at that boundary.
     void prefetch_assets();
 
+    // Memory pressure: drops the uploaded textures, which the next paint uploads again from the
+    // decoded pixels. Call only between frames, with no submitted frame still in flight.
+    void release_textures();
+
     // Opt-in decoded-image disk tier (ADR-145 decision 2, issue #1860): the host constructs the
     // concrete tier with its own `CacheStore` and moves it in. Off by default, so a stack that does
     // not call this behaves exactly as before (and the goldens are unchanged). Passing null
@@ -97,11 +101,11 @@ private:
 
 // The stack a `WindowDevice` paints through. When `completions` is non-null the stack owns a
 // bounded background worker pool that decodes off the UI thread; `loop` supplies the wake that
-// requests the repaint after a decode lands (null for a caller without a loop).
-[[nodiscard]] std::unique_ptr<ImageStack> make_image_stack(rhi::Device& device,
-                                                           rhi::TextureFormat format,
-                                                           const ui::assets::AssetBundle* assets,
-                                                           runtime::CompletionQueue* completions,
-                                                           runtime::RuntimeLoop* loop);
+// requests the frame after a decode lands (null for a caller without a loop) and `repaint`
+// damages the windows that show images.
+[[nodiscard]] std::unique_ptr<ImageStack>
+make_image_stack(rhi::Device& device, rhi::TextureFormat format,
+                 const ui::assets::AssetBundle* assets, runtime::CompletionQueue* completions,
+                 runtime::RuntimeLoop* loop, std::function<void()> repaint);
 
 } // namespace tessera::app::detail
