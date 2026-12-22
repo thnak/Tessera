@@ -56,6 +56,19 @@ void PipelineCacheHost::on_load(PipelineCacheLoadOutcome outcome) {
         ++counters_.load_failed;
         break;
     }
+    if (auto callback = std::exchange(load_finished_callback_, {})) {
+        callback();
+    }
+}
+
+void PipelineCacheHost::when_load_finished(std::function<void()> callback) {
+    if (load_state_ == LoadState::Pending) {
+        load_finished_callback_ = std::move(callback);
+        return;
+    }
+    if (callback) {
+        callback();
+    }
 }
 
 bool PipelineCacheHost::write_back() {
@@ -88,6 +101,7 @@ void PipelineCacheHost::cancel_load() {
         // The store's read observes the token through the cancellable HAL path; a completion that
         // still arrives reports `Failed` and is ignored by anything downstream. The read no longer
         // counts as outstanding work for the caller.
+        load_finished_callback_ = {};
         load_cancel_.cancel(runtime::CancelReason::Shutdown);
         load_state_ = LoadState::Done;
     }

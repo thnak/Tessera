@@ -64,7 +64,9 @@ public:
     // Queues a build and returns its stable token, or nullopt when full or already started.
     [[nodiscard]] std::optional<Token> add(Build build);
 
-    // Call once, after the first frame presented. Posts the first build on the background lane.
+    // Call once, after the first frame presented and after a pending pipeline cache read finished
+    // (`PipelineCacheHost::when_load_finished`): applying the blob replaces the driver cache a
+    // build uses. Posts the first build on the background lane.
     // Idempotent; false when already started or cancelled.
     [[nodiscard]] bool start_after_first_frame();
 

@@ -74,7 +74,8 @@ public:
                                 tessera::rendering::rhi::TextureFormat format);
 
     // Call once per frame after a frame presented: starts the scheduler on the first presented
-    // frame and installs a finished view-transition pipeline between frames.
+    // frame (once the persisted blob was applied, if its read is still in flight) and installs a
+    // finished view-transition pipeline between frames.
     void on_frame_presented();
 
     // Installs a finished pre-warm build without a presented frame. A static scene presents

@@ -162,8 +162,17 @@ void PipelineCacheService::on_frame_presented() {
     }
     if (!started_) {
         // The first frame's pipelines already exist; everything queued here is "the rest".
+        // It waits for the persisted blob: applying the blob destroys the driver cache object a
+        // worker's build would be using, and a build before it would not profit from it. The
+        // completion starts the scheduler, so a static scene needs no second present.
         started_ = true;
-        (void)prewarm_->start_after_first_frame();
+        host_->when_load_finished([this] {
+            // `started_` is false again when the presentation was released meanwhile; the next
+            // format's first present registers its own start.
+            if (started_ && prewarm_ != nullptr) {
+                (void)prewarm_->start_after_first_frame();
+            }
+        });
     }
     collect_ready();
 }

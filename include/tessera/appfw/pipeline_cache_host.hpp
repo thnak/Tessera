@@ -28,6 +28,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 
 namespace tessera::appfw {
 
@@ -70,6 +71,13 @@ public:
     // executor next. Safe to call more than once.
     void shutdown();
 
+    // Runs `callback` once the read is over: now when none is pending, otherwise on the completion
+    // thread right after the blob was applied (or missed). Work that uses the device's pipeline
+    // cache from another thread starts here: `Device::load_pipeline_cache()` replaces the driver
+    // cache object and must not overlap a pipeline build. One callback is held; a later call
+    // replaces it, and `cancel_load()`/`shutdown()` drop it.
+    void when_load_finished(std::function<void()> callback);
+
     // Cancels a pending read without scheduling a write (teardown that must not serialize the blob
     // because a driver build is still in flight). Idempotent.
     void cancel_load();
@@ -99,6 +107,7 @@ private:
     CacheStore* store_ = nullptr;
     tessera::rendering::rhi::Device* device_ = nullptr;
     PipelineCacheContext context_;
+    std::function<void()> load_finished_callback_;
     runtime::CancellationSource load_cancel_;
     runtime::CancellationSource write_cancel_;
     PipelineCacheCounters counters_;

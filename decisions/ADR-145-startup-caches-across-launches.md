@@ -36,7 +36,8 @@
   glass set stays synchronous because a first frame can use it, and the view-transition composite
   is pre-warmed. The cold-versus-second-launch measurement remains. 2026-12-22: the app's pipeline
   store shares the app cache root with unrelated files, so it sets `CacheConfig::flat_entries` to
-  false and only ever indexes or evicts its `pipelines` subdirectory.
+  false and only ever indexes or evicts its `pipelines` subdirectory. The pre-warm also waits for the
+  blob read to finish, because applying a blob replaces the driver cache object a build uses.
 
 ## Context
 

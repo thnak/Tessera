@@ -278,6 +278,38 @@ int main() {
     }
 
     {
+        // The seam that keeps a worker's pipeline build off the cache object a load replaces: the
+        // callback waits for a pending read and sees the blob already applied.
+        FakeFileSystem files;
+        Launch first(files, true);
+        (void)first.host->write_back();
+        drain(first.executor);
+
+        Launch launch(files, false);
+        std::size_t calls = 0;
+        std::size_t loads_at_call = 0;
+        const auto on_finished = [&] {
+            ++calls;
+            loads_at_call = null_device_control(*launch.device)->pipeline_cache_loads();
+        };
+        launch.host->when_load_finished(on_finished);
+        expect(calls == 1, "with no read pending the callback runs at once");
+        expect(launch.host->start_load(), "the read is queued");
+        launch.host->when_load_finished(on_finished);
+        (void)launch.executor.run(64);
+        expect(calls == 1, "the callback waits while the completion is undelivered");
+        drain(launch.executor);
+        expect(calls == 2 && loads_at_call == 1, "it runs once, after the blob was applied");
+
+        Launch cancelled(files, false);
+        expect(cancelled.host->start_load(), "the read is queued");
+        cancelled.host->when_load_finished([&] { ++calls; });
+        cancelled.host->cancel_load();
+        drain(cancelled.executor);
+        expect(calls == 2, "a cancelled read drops the callback");
+    }
+
+    {
         // A device with no serialized cache data schedules nothing (the null device stays empty
         // until a pipeline exists), so a failed write is counted and the UI thread never waits.
         FakeFileSystem files;
