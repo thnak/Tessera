@@ -57,6 +57,12 @@ keeps the colours it was made with. The loop queues `Signal(ready_value)`, flush
 pushes the frame ([external textures](../gpu/external-textures.md)). Where the decoder gives pictures in
 CPU memory (no hardware decoder, the software adapter), the picture is uploaded into the same textures.
 
+A phone held upright stores its pictures lying on their side and writes the turn into the file
+(`MF_MT_VIDEO_ROTATION`: 90, 180 or 270 degrees). The textures stay as they were decoded; the turn goes
+with every picture and the renderer turns the quad ([`runtime.md`](runtime.md) section 5). The size the
+player reports is the upright one. A 10-bit stream goes through the video processor to become NV12, and
+that one turns the pictures itself without saying so; the reader looks whether it is there.
+
 Before it writes a slot again the thread waits for the renderer's fence, at most half a second. A
 renderer that never signals costs one pool: the loop makes a new one, and the old textures go when their
 last slot is back.
@@ -83,11 +89,17 @@ Windows converts them to the device format. The stream is shared-mode and event 
 the device position, so it leaves out what is still in the buffers; the delay of a Bluetooth headset
 behind the driver is not known to it.
 
-- **The default device changes.** The stream opens on the new one and goes on; the position does not
-  jump.
-- **The last device goes away.** The player goes on without sound on the pacer clock and tries the
-  device again at the next `play()`.
-- **Paused, ended or starved.** The device is stopped and its thread sleeps.
+- **The default device changes, or the one in use goes away.** The system's notification
+  (`IMMNotificationClient`) wakes the stream's thread. The stream is lost at once, the picture goes on
+  on the pacer clock, and the sound joins about a quarter of a second after the next device is open
+  ([`runtime.md`](runtime.md) section 6). Nobody has to press Play.
+- **There is no device.** The thread tries for one second, because Windows needs a moment to name the
+  next default device, and then sleeps without a timer until the system announces one.
+- **Paused, ended or starved.** The device is stopped and its thread sleeps. A change of the device does
+  not wake a paused stream; it opens the new one when it is started.
+
+Not followed: a device another application holds exclusively, and a restart of the Windows audio
+service. Neither is announced; the next `play()` or seek tries again.
 
 ## 6. Network
 
@@ -104,7 +116,7 @@ fails instead of mixing the two (`If-Range`). A server without `Range` support i
 `can_decode` answers from a table, because it runs on the UI thread. H.264, AAC and MP3 are `Probably`:
 every edition but N has them. HEVC, VP8/VP9, AV1, Opus and FLAC, and the WebM and Matroska containers, are
 `Maybe`: they depend on the Windows version and on installed extensions, and the open tells. Not applied
-yet: a rotation in the file (portrait phone clips lie on their side) and pixels that are not square.
+yet: pixels that are not square, and a mirrored picture.
 
 ## 8. Checks
 
@@ -113,15 +125,20 @@ yet: a rotation in the file (portrait phone clips lie on their side) and pixels 
 | `audio_stream_queue` | The portable half of the audio output, on every platform |
 | `appfw_http_media_source` | Blocks, retries and refusals, without a thread |
 | `media_foundation_support` | The `can_decode` table |
-| `wasapi_output` | A quiet tone on the default device: clock, starve, stop, flush, device change |
+| `wasapi_output` | A quiet tone on the default device: clock, starve, stop, flush, an announced device change, no device and back |
 | `media_foundation_decode` | A generated H.264 + AAC clip on every adapter: picture numbers, times, sound, seeks, errors |
+| `media_rotation` | Clips with the display matrix of a phone, all four turns: hardware and CPU decoder, with and without the video processor |
 | `media_network` | The same clip over an in-memory HTTP server |
-| `media_playback` | The clip through `MediaPlayer` in real time with sound: pace, end, pause, seek, loop |
-| `media_window` | A `Video` in a window, its picture in the presented frame, before and after an injected device loss |
+| `media_playback` | The clip through `MediaPlayer` in real time with sound: pace, end, pause, seek, loop, the audio device pulled and plugged in |
+| `media_window` | A `Video` in a window, its picture in the presented frame, before and after an injected device loss, and turned clips |
 | `media_player_demo_auto` | The sample, by clicks on its controls |
 
 The clips are written by the system's own encoders when the test runs. The tests skip on a machine without
 the codecs, and play without sound on one without an audio device.
 
-**Not verified:** Intel and NVIDIA drivers, a real GPU reset, HEVC/VP9/AV1 and with them HDR, HE-AAC, more than two
+The tests pull the audio device in software. To check the system's notification by hand, run
+`media_player_demo clip.mp4 --play` with a long clip and unplug the headphones, plug them in again,
+choose another output in the Windows sound settings, and disable the last one.
+
+**Not verified:** a device unplugged by hand, a clip from a real phone, Intel and NVIDIA drivers, a real GPU reset, HEVC beyond short 10-bit SDR clips, VP9, AV1, HDR streams, HE-AAC, more than two
 channels, a Windows N edition.

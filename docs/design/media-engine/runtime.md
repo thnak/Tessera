@@ -69,6 +69,9 @@ Rules for a provider:
   on screen and the decoder.
 - a new `pool` number whenever the textures are recreated.
 - `visible_width` and `visible_height` when the coded size is padded (1920x1088 for 1080p H.264).
+- `turn` when the stream says that its pictures lie on their side. The texture and its sizes stay as
+  decoded; `MediaInfo::width` and `height` are the upright picture's. The surface fits the upright shape
+  and `Batched2DRenderer::push_external_texture` turns the texture coordinates, so a turn costs nothing.
 
 On Windows the textures are `ID3D11Texture2D` with `SHARED | SHARED_NTHANDLE`, no keyed mutex and
 `ArraySize` 1: a decoder's array slice is copied into them on the GPU. The D3D11 device must be on the
@@ -85,10 +88,28 @@ starved, and `onBuffering` follows after 0.1 s.
 
 The pacer clock drives the position instead when there is no sound to follow: the source has no audio
 track, no device could be opened, the device was lost, or the sound ended before the picture. A muted
-player keeps its device running with a gain of 0, because the device is still the clock. After a lost or
-missing device the next `play()` tries again; the provider sees a new epoch, because it dropped the sound
-in between (`AudioTrack::discarding()`). `AudioTrack::playing()` tells it whether the device takes sound:
-a paused one takes none and starting it notifies.
+player keeps its device running with a gain of 0, because the device is still the clock.
+`AudioTrack::playing()` tells the provider whether the device takes sound: a paused one takes none and
+starting it notifies.
+
+**A lost device comes back by itself.** `AudioStream::lost()` turns true as soon as the endpoint is gone
+or is no longer the default one, and the pacer clock takes over within a tick.
+
+1. *Silent.* The track takes blocks up to a little past the position and drops them, so the provider
+   needs to know nothing and stays where the picture is. Each tick of the playing player asks the stream
+   to `recover()`, which costs a lock; no tick is added for it. The backend hears of a new endpoint from
+   the system and never polls.
+2. *Joining.* The recovered device plays silence while the pacer clock counts on. The player ticks every
+   50 ms until the device's own clock has run for 20 ms.
+3. *Attached.* That tick notes which source time the device is at. The next blocks are cut, or silence is
+   put before them, so that each sample is heard at its time. The device is the clock again.
+
+The position neither stops nor jumps, there is no seek and no event. A source without a device for a
+second logs `TESSERA_MEDIA_AUDIO_DEVICE_LOST` once. A paused player does nothing until it plays.
+
+When not even a stream could be opened, the provider skips the sound (`AudioTrack::discarding()`), the
+next `play()` tries again, and the provider sees a new epoch. A backend that can `recover()` never
+answers that way for a missing device.
 
 At each tick the scheduler takes the newest picture whose time has come. Older due ones are dropped
 (`dropped_late`), early ones wait in the queue. The first picture of an epoch does not wait, so a

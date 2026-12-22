@@ -154,7 +154,7 @@ rule as a texture or target).
 
 ## 7. NV12 sampling and the renderer
 
-`Batched2DRenderer::push_external_texture(rect, texture, uv, color)` draws the texture with the clip,
+`Batched2DRenderer::push_external_texture(rect, texture, uv, color, turn)` draws the texture with the clip,
 transform, opacity and blend rules of every other quad. It returns false, and records nothing, when
 the quad is culled, no frame is open, or the texture is NV12 and no NV12 pipeline is set; a caller
 queues the fence pair only on true. Each external quad is its own batch, because it takes the texture

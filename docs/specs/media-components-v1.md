@@ -106,7 +106,7 @@ diagnostic naming the player and the reason. `play()` always opens whatever is s
 
 | Event | Payload | Rule |
 |---|---|---|
-| `onReady` | `{duration, width, height, isLive, qualities, audioTracks}` | Once per opened source. `duration` is infinite for a live source; `qualities` and `audioTracks` are empty for a progressive one |
+| `onReady` | `{duration, width, height, isLive, qualities, audioTracks}` | Once per opened source. `width` and `height` are the upright picture's, whatever way the file stores it. `duration` is infinite for a live source; `qualities` and `audioTracks` are empty for a progressive one |
 | `onPlayingChange` | `{playing}` | Includes platform interruptions (audio focus loss) |
 | `onTimeUpdate` | `{position, duration, buffered, seekable, liveLatency}` | At most 4 per second, and not at all while paused. `liveLatency` is the distance behind the live edge, absent for a non-live source |
 | `onBuffering` | `{buffering}` | Playback waits for data |
