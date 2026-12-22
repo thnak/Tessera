@@ -139,7 +139,8 @@ itself, once. A `position` that equals the last one reported is not a seek, so
 the surface itself, not a texture: the paint cache replays it and gets the picture of that moment. It
 is imported once per slot, waited for and released around each recorded quad, and marked for repaint
 only when the picture changed. The renderer half is
-`Batched2DRenderer::push_external_texture`; a renderer without it draws nothing.
+`Batched2DRenderer::push_external_texture`; a renderer without it draws nothing. `WindowMedia` takes
+the device from `WindowHost::video_device()`, which also gives the renderer its NV12 program.
 
 The chrome icons are five small SVG documents (`vector/tmed/*.svg`) that codegen adds to the asset
 bundle of a module with a media element.

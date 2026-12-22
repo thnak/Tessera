@@ -167,6 +167,17 @@ rendering::rhi::Device* WindowHost::device() const noexcept {
     return impl_->device;
 }
 
+rendering::rhi::Device* WindowHost::video_device() {
+    rendering::rhi::Device* const current = device();
+    if (current == nullptr || current->status() != rendering::rhi::DeviceStatus::Ready ||
+        !impl_->group->has_presentation()) {
+        return nullptr;
+    }
+    // False only when the device cannot sample NV12; it may still draw RGB pictures.
+    (void)impl_->group->ensure_nv12_pipeline();
+    return current;
+}
+
 AppHost& WindowHost::host() {
     if (impl_->host == nullptr) {
         throw std::logic_error("tessera app window: host() requires an available window");

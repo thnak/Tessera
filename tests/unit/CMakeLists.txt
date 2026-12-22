@@ -5585,6 +5585,10 @@ tessera_add_test_executable(media_surface_tests TEST media_surface
     SOURCES media_surface_tests.cpp
     LIBS tessera_media_view tessera_hal_audio tessera_diagnostics tessera_rhi_null)
 
+tessera_add_test_executable(media_surface_renderer_tests TEST media_surface_renderer
+    SOURCES media_surface_renderer_tests.cpp
+    LIBS tessera_media_view tessera_hal_audio tessera_diagnostics tessera_gpu tessera_rhi_null)
+
 # Markdown runtime parser (docs/specs/components/Markdown.md): bounded CommonMark subset and
 # diagnostics.
 tessera_add_test_executable(markdown_parser_tests TEST markdown_parser

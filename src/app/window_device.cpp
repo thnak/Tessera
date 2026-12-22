@@ -352,11 +352,24 @@ void WindowDevice::release_presentation() {
     pipeline_.reset();
     present_pipeline_.reset();
     lcd_pipeline_.reset();
+    nv12_pipeline_.reset();
     glass_blur_pipeline_.reset();
     glass_composite_pipeline_.reset();
     format_ = rhi::TextureFormat::R8G8B8A8Unorm;
     has_format_ = false;
     presentation_sample_count_ = 1;
+}
+
+bool WindowDevice::ensure_nv12_pipeline() {
+    if (nv12_pipeline_ != nullptr) {
+        return true;
+    }
+    if (renderer_ == nullptr || !device_->external_texture_caps().nv12_sampling) {
+        return false;
+    }
+    nv12_pipeline_ = detail::create_nv12_pipeline(*device_, format_, presentation_sample_count_);
+    renderer_->set_nv12_pipeline(nv12_pipeline_.get());
+    return nv12_pipeline_ != nullptr;
 }
 
 bool WindowDevice::replace_device(const WindowDeviceOptions& options) {

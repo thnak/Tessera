@@ -449,12 +449,12 @@ public:
     // guard must not outlive the group (releasing one afterwards still settles safely).
     [[nodiscard]] ActivityRegistry& activity_registry();
     [[nodiscard]] const ActivityRegistry& activity_registry() const;
-    // The RHI device this window presents through: the group's device (issue #1703, the window-mode
-    // twin of `CaptureOptions::lend_device`), for an app that hosts caller-owned textures in a node
-    // (the gallery `ChartsHost` shape). Null while the group has no device, so skip hosted content
-    // exactly as you skip painting when `available()` is false. Borrowed: a device-loss recovery
+    // The group's RHI device (issue #1703), for an app that hosts caller-owned textures in a node.
+    // Null while the group has none: skip the hosted content. Borrowed: a device-loss recovery
     // replaces it, so re-read after recovery and never outlive the host (or group). Never waits.
     [[nodiscard]] rendering::rhi::Device* device() const noexcept;
+    // The device for a decoder's pictures, readied for NV12; null until the window can draw one.
+    [[nodiscard]] rendering::rhi::Device* video_device();
 
     // The host the driver feeds; expose for tests and late root style changes. Reference is stable
     // for the WindowHost lifetime.

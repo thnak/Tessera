@@ -103,6 +103,8 @@ int main() {
     expect(app_scope.find<AsyncEffectHost>() == &group.async_effect_host(),
            "an app scope parented on the group resolves the async effect host");
 
+    expect(!group.ensure_nv12_pipeline(), "no NV12 program before a presentation exists");
+
     // Idle: nothing armed, so the group parks for the clamp, not a timer.
     expect(group.next_wait_seconds() >= tessera::app::kMaxIdleWaitSeconds - 1e-9,
            "with no timer armed the group schedules no wake");

@@ -278,12 +278,10 @@ public:
     [[nodiscard]] rhi::Pipeline* lcd_pipeline() noexcept {
         return lcd_pipeline_.get();
     }
-    [[nodiscard]] rhi::Pipeline* glass_blur_pipeline() noexcept {
-        return glass_blur_pipeline_.get();
-    }
-    [[nodiscard]] rhi::Pipeline* glass_composite_pipeline() noexcept {
-        return glass_composite_pipeline_.get();
-    }
+    // Gives the renderer its NV12 program (RHI 1.37, #1302). Created on the first call, so a window
+    // without video pays nothing; repeat it after a device loss. False when the device cannot
+    // sample NV12 or has no presentation yet.
+    [[nodiscard]] bool ensure_nv12_pipeline();
     // The optional view-transition SDF composite pipeline (issue #1810, RHI 1.27 second sampled
     // set); null when the device cannot create it, in which case circle-reveal degrades to a
     // cross-fade at the host. ADR-145: this is one of the pipelines pre-warmed after the first
@@ -463,6 +461,7 @@ private:
     std::unique_ptr<rhi::Pipeline> pipeline_;
     std::unique_ptr<rhi::Pipeline> present_pipeline_;
     std::unique_ptr<rhi::Pipeline> lcd_pipeline_;
+    std::unique_ptr<rhi::Pipeline> nv12_pipeline_;
     std::unique_ptr<rhi::Pipeline> glass_blur_pipeline_;
     std::unique_ptr<rhi::Pipeline> glass_composite_pipeline_;
     std::unique_ptr<detail::PipelineCacheService> pipeline_cache_; // ADR-145 (#1860)

@@ -154,6 +154,14 @@ create_lcd_pipeline(rhi::Device& device, rhi::TextureFormat format, std::uint32_
     return device.create_pipeline(desc);
 }
 
+// The NV12 video pipeline (RHI 1.37); the caller checks `external_texture_caps().nv12_sampling`.
+inline std::unique_ptr<rhi::Pipeline>
+create_nv12_pipeline(rhi::Device& device, rhi::TextureFormat format, std::uint32_t sample_count) {
+    auto desc = tessera::rendering::vulkan::batched2d_nv12_pipeline_desc(format, sample_count);
+    desc.color_format = format;
+    return device.create_pipeline(desc);
+}
+
 // The single-sample pipeline that presents a 4x frame (S8, display-aware-rendering section 4): the
 // same batched2d shader and vertex layout, one sample, and no blending. No blending matters: the
 // present quad replaces the frame target with the resolved image's own encoded pixels, so the

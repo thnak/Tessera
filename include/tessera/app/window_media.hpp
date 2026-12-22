@@ -45,7 +45,7 @@ private:
     [[nodiscard]] static ui::media::MediaHostConfig
     config_for(WindowHost& window, ui::media::MediaChromeStrings strings) {
         ui::media::MediaHostConfig config;
-        config.device = [&window] { return window.device(); };
+        config.device = [&window] { return window.video_device(); };
         config.wake = [&window] { window.wake(); };
         config.root = [&window] { return &window.host().root_node(); };
         if (window.fullscreen_supported()) {
