@@ -27,6 +27,39 @@ target_include_directories(media_network_tests PRIVATE ${PROJECT_SOURCE_DIR}/tes
 set_tests_properties(media_network PROPERTIES
     SKIP_REGULAR_EXPRESSION "media_network: skipped")
 
+# A `Video` in a window, before and after a device loss. Needs the backend's fault injection.
+if (TARGET tessera_app_window AND TARGET tessera_rhi_vulkan AND TESSERA_VULKAN_TEST_HOOKS)
+    tessera_add_test_executable(media_window_tests TEST media_window
+        SOURCES media_window_tests.cpp
+        INCLUDES
+            ${PROJECT_SOURCE_DIR}/src/rendering/backend/vulkan/src
+            ${PROJECT_SOURCE_DIR}/third_party/volk
+            ${PROJECT_SOURCE_DIR}/third_party/vma
+        LIBS tessera_media_test_support tessera_app_window tessera_media_view tessera_rhi_vulkan)
+    target_compile_definitions(media_window_tests PRIVATE
+        VK_NO_PROTOTYPES
+        VK_USE_PLATFORM_WIN32_KHR
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    set_tests_properties(media_window PROPERTIES
+        SKIP_REGULAR_EXPRESSION "media_window: skipped"
+        FAIL_REGULAR_EXPRESSION "\\[vulkan\\]"
+        RUN_SERIAL TRUE)
+endif()
+
+# The sample end to end: a window, clicks on the controls and the counters.
+if (TARGET media_player_demo)
+    add_test(NAME media_player_demo_clip
+        COMMAND make_test_clip ${CMAKE_CURRENT_BINARY_DIR}/media_player_demo.mp4 4 640 360)
+    add_test(NAME media_player_demo_auto
+        COMMAND media_player_demo --auto ${CMAKE_CURRENT_BINARY_DIR}/media_player_demo.mp4
+                --volume 0.02)
+    set_tests_properties(media_player_demo_clip PROPERTIES FIXTURES_SETUP media_player_demo_clip)
+    set_tests_properties(media_player_demo_auto PROPERTIES
+        FIXTURES_REQUIRED media_player_demo_clip
+        SKIP_REGULAR_EXPRESSION "skipped"
+        RUN_SERIAL TRUE)
+endif()
+
 # Audible, at 2% volume, and in real time: alone, so a busy machine does not starve it.
 tessera_add_test_executable(media_playback_tests TEST media_playback
     SOURCES media_playback_tests.cpp

@@ -658,6 +658,8 @@ if (TESSERA_BUILD_VULKAN)
             add_subdirectory(samples/view-transition)
             # The `<Navigator>` sample (ADR-152): a two-screen TSX app whose routes slide.
             add_subdirectory(samples/navigator)
+            # A video player over the platform's codecs and audio device (issue #1303).
+            add_subdirectory(samples/media-player)
             # The fixed-step external-loop sample (issue #1852): the app owns the loop, waits on
             # the platform wake and input fd, and calls run_once() per frame. A window app, so it
             # shares the presentation surface gate.

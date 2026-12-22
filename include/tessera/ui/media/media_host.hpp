@@ -29,6 +29,7 @@ class Clock;
 
 namespace tessera::ui::media {
 
+class MediaPlayer;
 class MediaSurface;
 
 // The words of the library chrome. English by default; an app sets its own language here.
@@ -96,6 +97,9 @@ public:
     [[nodiscard]] std::size_t surface_count() const noexcept {
         return surfaces_.size();
     }
+    // The players behind the mounted `Video` elements, for diagnostics: their `state()` and
+    // `video_stats()` say how playback goes. Valid until the next tick.
+    [[nodiscard]] std::vector<const MediaPlayer*> video_players() const;
 
     // --- paint::NodePaintHook ------------------------------------------------------------------
     void paint_node_content(const Node& node, const rendering::rhi::Rect& border_box, float opacity,

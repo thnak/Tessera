@@ -36,6 +36,16 @@ void MediaHost::remove_surface(const MediaSurface& surface) noexcept {
     std::erase(surfaces_, &surface);
 }
 
+std::vector<const MediaPlayer*> MediaHost::video_players() const {
+    std::vector<const MediaPlayer*> players;
+    for (const MediaSurface* surface : surfaces_) {
+        if (surface->player() != nullptr) {
+            players.push_back(surface->player());
+        }
+    }
+    return players;
+}
+
 void MediaHost::paint_node_content(const Node& node, const rendering::rhi::Rect& border_box,
                                    float opacity, paint::PaintSink& sink) const {
     for (MediaSurface* surface : surfaces_) {

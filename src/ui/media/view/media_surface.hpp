@@ -39,6 +39,9 @@ public:
         return node_;
     }
     void set_player(MediaPlayer* player);
+    [[nodiscard]] const MediaPlayer* player() const noexcept {
+        return player_;
+    }
     void set_fit(paint::ImageFit fit);
 
     // After every player tick: takes the current picture and marks the node when it changed.
