@@ -55,6 +55,12 @@ struct MediaPlayerConfig {
     double stall_threshold_seconds = 1.0;
     // `live-button` reads as pressed while within this distance of the live edge.
     double live_edge_tolerance_seconds = 0.5;
+    // Sound that has not arrived for this long is reported as `onBuffering`.
+    double audio_wait_threshold_seconds = 0.1;
+    // Borrowed; null plays without sound on the pacer clock.
+    hal::AudioOutput* audio_output = nullptr;
+    // Asks for a `tick()` from any thread: a frame reached an empty queue. May be empty in a test.
+    std::function<void()> wake = nullptr;
 };
 
 class MediaPlayer {
@@ -96,11 +102,18 @@ public:
 
     [[nodiscard]] std::expected<void, MediaError> set_quality(std::string quality);
     [[nodiscard]] std::expected<void, MediaError> set_audio_track(std::optional<std::string> track);
-    // Returns false when the rate is outside 0.5..2 (the previous rate is kept).
+    // Returns false, keeps 1x and logs one diagnostic for a rate this release cannot play
+    // (`playback_rate_supported`).
     bool set_rate(double rate);
     void set_volume(double volume);
     void set_muted(bool muted);
     void set_loop(bool loop);
+    // `defaultPosition`: where the next opened source starts. Not a seek: no event.
+    void set_start_position(double position);
+    // `playing` at mount. Starts when the source is ready, unless it has sound and the player is
+    // not muted: a screen never makes sound without user intent (spec section 3). A refused start
+    // logs `TESSERA_MEDIA_AUTOPLAY_BLOCKED` and emits `onPlayingChange(false)`.
+    void start_when_ready();
 
     // Visibility and governor changes: lowers an active `preload="auto"` to `metadata` with one
     // diagnostic when the governor refuses (hidden, resources short, concurrent-decoder limit).
@@ -109,6 +122,32 @@ public:
 
     // Drives playback, live-window movement, buffering/stall detection and rate-limited events.
     void tick();
+    // The absolute clock time of the next tick this player needs, or infinity. A paused, ended,
+    // failed, hidden or opening player needs none: the provider's wake announces an open.
+    [[nodiscard]] double next_wake() const;
+
+    // --- picture ---------------------------------------------------------------------------------
+
+    // The picture for the current position, or null (show the poster). It changes only in
+    // `tick()`, `seek()` and the calls that close the source; `frame_serial()` changes with it.
+    [[nodiscard]] const VideoFrame* current_frame() const noexcept {
+        return scheduler_.current();
+    }
+    [[nodiscard]] std::uint64_t frame_serial() const noexcept {
+        return frame_serial_;
+    }
+    // The renderer sampled the current picture in a submission that signals `release_value`; the
+    // provider gets the slot back with the highest one. `frame_sync_value` is what the next
+    // submission has to wait on.
+    void note_frame_sampled(std::uint64_t release_value) noexcept {
+        scheduler_.note_sampled(release_value);
+    }
+    [[nodiscard]] std::uint64_t frame_sync_value() const noexcept {
+        return scheduler_.sync_value();
+    }
+    [[nodiscard]] const VideoSchedulerStats& video_stats() const noexcept {
+        return scheduler_.stats();
+    }
 
     // --- observation ---------------------------------------------------------------------------
 
@@ -139,6 +178,9 @@ public:
 
     // --- chrome parts (docs/specs/media-components-v1.md section 8) ----------------------------
 
+    [[nodiscard]] bool rate_menu_visible() const noexcept {
+        return rate_menu_values().size() > 1;
+    }
     [[nodiscard]] bool quality_menu_visible() const noexcept {
         return info_.qualities.size() > 1;
     }
@@ -166,8 +208,33 @@ public:
 private:
     // Opens the first playable source with `requested` preload. `for_play` bypasses the hidden
     // downgrade (user intent to play) but still respects resources and the decoder limit.
-    [[nodiscard]] std::expected<void, MediaError> open_source_sequence(PreloadMode requested,
-                                                                       bool for_play);
+    [[nodiscard]] std::expected<void, MediaError>
+    open_source_sequence(PreloadMode requested, bool for_play, std::size_t first = 0);
+    void finish_open(const MediaOpenOutcome& opened, PreloadMode mode,
+                     std::optional<PreloadDowngradeReason> downgrade, double now);
+    // Collects a pending open; falls back to the next source when it failed.
+    void poll_opening();
+    void report_error(MediaError error);
+    void run_when_ready();
+
+    // Outputs and clock (media_player_output.cpp).
+    void create_outputs();
+    void close_outputs();
+    void start_audio();
+    void begin_epoch(double position, double now);
+    void advance_position(double now, double live_edge);
+    void finish_or_loop(double now);
+    void update_picture();
+    void apply_gain();
+    // Starts or stops the clock and the audio device to match `playing` and the visibility.
+    void sync_running();
+    void fail_session(MediaError error);
+    // A hidden video stops its clock and its decode without being paused (#1303); a hidden audio
+    // player keeps playing.
+    [[nodiscard]] bool suspended() const noexcept {
+        return config_.hidden && kind_ == MediaElementKind::Video;
+    }
+    void log_once(bool& logged, std::string_view code, std::string_view detail);
     // Applies the governor downgrade (auto -> metadata) and its one diagnostic.
     void downgrade_to_metadata(PreloadDowngradeReason reason);
     void log_preload_downgrade(PreloadDowngradeReason reason);
@@ -218,6 +285,29 @@ private:
     bool streaming_source_ = false;
     bool ever_played_ = false;
     std::optional<MediaError> last_error_;
+
+    // A pending open: which source, with what, and what to do once it is ready.
+    struct Opening {
+        std::size_t source = 0;
+        PreloadMode requested = PreloadMode::Metadata;
+        PreloadMode mode = PreloadMode::Metadata;
+        bool for_play = false;
+        std::optional<PreloadDowngradeReason> downgrade;
+    };
+    std::optional<Opening> opening_;
+    bool play_when_ready_ = false;
+    bool autostart_ = false;
+    std::optional<double> seek_when_ready_;
+    std::optional<double> start_position_;
+
+    MediaOutputs outputs_;
+    MediaClock media_clock_;
+    VideoFrameScheduler scheduler_;
+    MediaEpoch epoch_ = 0;
+    std::uint64_t frame_serial_ = 0;
+    bool rate_logged_ = false;
+    bool autoplay_logged_ = false;
+    bool audio_logged_ = false;
 };
 
 } // namespace tessera::ui::media

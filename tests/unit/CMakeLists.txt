@@ -5563,6 +5563,16 @@ tessera_add_test_executable(media_components_playback_tests TEST media_component
     SOURCES media_components_playback_tests.cpp
     LIBS tessera_media tessera_diagnostics)
 
+# Media engine (ADR-138 step 1, issues #1301 and #1303): the capability registry and MediaService,
+# and the audio-master clock with the frame scheduler against the manual audio device.
+tessera_add_test_executable(media_service_tests TEST media_service
+    SOURCES media_service_tests.cpp
+    LIBS tessera_media tessera_diagnostics)
+
+tessera_add_test_executable(media_sync_tests TEST media_sync
+    SOURCES media_sync_tests.cpp
+    LIBS tessera_media tessera_hal_audio tessera_diagnostics)
+
 # Markdown runtime parser (docs/specs/components/Markdown.md): bounded CommonMark subset and
 # diagnostics.
 tessera_add_test_executable(markdown_parser_tests TEST markdown_parser

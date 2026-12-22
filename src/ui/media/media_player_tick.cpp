@@ -94,7 +94,7 @@ void MediaPlayer::refresh_from_sample(const MediaSample& sample, double now) {
 
     const double end = state_.is_live ? sample.live_edge : state_.duration;
     const bool waiting_for_data =
-        sample.buffering ||
+        sample.buffering || media_clock_.waited(now) >= config_.audio_wait_threshold_seconds ||
         (state_.playing && sample.buffered <= state_.position + 1e-6 && sample.buffered < end);
     const bool buffering = state_.playing && waiting_for_data;
     if (buffering != state_.buffering) {
@@ -129,9 +129,19 @@ void MediaPlayer::tick() {
     if (!mounted_ || handle_ == 0) {
         return;
     }
+    if (opening_) {
+        poll_opening();
+        if (handle_ == 0 || opening_) {
+            return;
+        }
+    }
     reevaluate_governor();
     const double now = now_seconds();
     MediaSample sample = provider_->sample(handle_, now);
+    if (sample.error) {
+        fail_session(std::move(*sample.error));
+        return;
+    }
 
     if (state_.is_live) {
         state_.seekable_start = sample.window_start;
@@ -141,6 +151,8 @@ void MediaPlayer::tick() {
             // available point with one `onSeeked` (docs/specs/media-components-v1.md section 8.1).
             state_.position = sample.window_start;
             state_.playing = true;
+            media_clock_.set_position(state_.position, now);
+            sync_running();
             last_tick_at_ = now;
             last_progress_at_ = now;
             last_time_update_at_ = now;
@@ -160,36 +172,12 @@ void MediaPlayer::tick() {
         state_.live_latency.reset();
     }
 
-    const double dt = now - last_tick_at_;
     last_tick_at_ = now;
-    if (state_.playing && dt > 0.0) {
-        state_.position += dt * state_.rate;
-        if (state_.is_live) {
-            state_.position = std::min(state_.position, sample.live_edge);
-        } else if (state_.duration > 0.0 && state_.position >= state_.duration) {
-            if (loop_) {
-                state_.position = std::fmod(state_.position, state_.duration);
-                if (state_.position < 0.0) {
-                    state_.position += state_.duration;
-                }
-            } else {
-                state_.position = state_.duration;
-                state_.playing = false;
-                state_.ended = true;
-                state_.buffering = false;
-                MediaEvent playing;
-                playing.kind = MediaEventKind::PlayingChange;
-                playing.playing = false;
-                emit(std::move(playing));
-                if (!ended_emitted_) {
-                    ended_emitted_ = true;
-                    MediaEvent ended;
-                    ended.kind = MediaEventKind::Ended;
-                    emit(std::move(ended));
-                }
-            }
-        }
+    advance_position(now, sample.live_edge);
+    if (handle_ == 0) {
+        return; // the loop restart failed
     }
+    update_picture();
     if (state_.is_live) {
         state_.live_latency = std::max(0.0, sample.live_edge - state_.position);
     }

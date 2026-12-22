@@ -11,6 +11,8 @@
 
 #pragma once
 
+#include "tessera/hal/audio_output.hpp"
+
 #include <cstdint>
 #include <limits>
 #include <optional>
@@ -126,6 +128,8 @@ struct MediaInfo {
     bool is_live = false;
     std::vector<QualityVariant> qualities;
     std::vector<AudioRendition> audio_tracks;
+    // The PCM the provider writes for this source; empty when it has no audio track.
+    std::optional<hal::AudioFormat> audio;
     // Live hints; the opened stream is the truth and the provider's sample wins once open.
     double live_latency_seconds = 4.0;
 
@@ -133,6 +137,13 @@ struct MediaInfo {
 };
 
 inline constexpr double kInfiniteDuration = std::numeric_limits<double>::infinity();
+
+// Playback rate (owner, 2026-12-22): the first release plays at 1x only, because another rate needs
+// a pitch-keeping time-stretch for the audio. Asking for one keeps 1x and logs
+// `TESSERA_MEDIA_RATE_UNSUPPORTED` once per player.
+[[nodiscard]] constexpr bool playback_rate_supported(double rate) noexcept {
+    return rate == 1.0;
+}
 
 // The `preload` state observed by tests and diagnostics: what was requested, what the governor
 // allowed, and which work actually happened.
@@ -151,6 +162,7 @@ struct MediaPreloadState {
 
 struct MediaPlayerState {
     bool mounted = false;
+    bool opening = false; // a source is being opened; `play()` waits for it
     bool ready = false;
     bool playing = false;
     bool buffering = false;

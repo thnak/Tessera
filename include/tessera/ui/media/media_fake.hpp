@@ -10,8 +10,11 @@
 
 #include "tessera/ui/media/media_provider.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -49,6 +52,18 @@ struct FakeSourceSpec {
     std::optional<MediaError> open_error;
     std::optional<MediaError> decode_error;
     std::optional<MediaError> audio_error;
+    // The open stays pending until this many seconds after it started (0 = answers at once), as
+    // every real provider's does. An `open_error` is then reported by `poll_open`.
+    double open_delay_seconds = 0.0;
+    // Decoded output, produced by `pump` once the decoder exists. Rate 0 delivers no pictures and
+    // an empty format no sound: the scripted timeline alone.
+    double frame_rate = 0.0;
+    std::optional<hal::AudioFormat> audio;
+    double audio_duration = -1.0; // negative = the source's duration
+    rendering::rhi::ExternalTextureFormat frame_format =
+        rendering::rhi::ExternalTextureFormat::Bgra8Unorm;
+    // The session fails with `decode_failed` once `pump` reaches this source time.
+    double fail_at_seconds = -1.0;
 };
 
 struct FakeMediaCounters {
@@ -60,6 +75,8 @@ struct FakeMediaCounters {
     std::size_t closes = 0;
     std::size_t audio_switches = 0;
     std::size_t seeks = 0;
+    std::size_t frames_pushed = 0;
+    std::size_t slots_reused = 0;
 };
 
 class FakeMediaProvider final : public MediaProvider {
@@ -68,6 +85,9 @@ public:
 
     void add_source(FakeSourceSpec spec);
     void clear_sources();
+    // The decode thread, run by the test: finishes the pending opens that are due at
+    // `now_seconds` and decodes until every output is full. Never called by the player.
+    void pump(double now_seconds);
 
     // --- MediaProvider -------------------------------------------------------------------------
 
@@ -79,8 +99,12 @@ public:
     void close(MediaHandle handle) override;
     [[nodiscard]] std::expected<void, MediaError>
     select_audio_track(MediaHandle handle, std::string_view track_id) override;
-    [[nodiscard]] std::expected<void, MediaError> seek(MediaHandle handle,
-                                                       double position) override;
+    [[nodiscard]] std::expected<void, MediaError> seek(MediaHandle handle, double position,
+                                                       MediaEpoch epoch) override;
+    void set_wake(std::function<void()> wake) override;
+    [[nodiscard]] std::optional<std::expected<MediaOpenOutcome, MediaError>>
+    poll_open(MediaHandle handle) override;
+    void attach_outputs(MediaHandle handle, const MediaOutputs& outputs) override;
     [[nodiscard]] MediaSample sample(MediaHandle handle, double now_seconds) const override;
 
     // --- observation ---------------------------------------------------------------------------
@@ -117,17 +141,34 @@ private:
         bool media_segment_fetched = false;
         bool prefetch_trimmed = false;
         std::string selected_audio_track;
+        bool pending_open = false;
+        bool open_done = false; // a pending open that `poll_open` has not collected yet
+        bool failed = false;
+        MediaOutputs outputs;
+        MediaEpoch epoch = 0;
+        std::uint64_t next_frame = 0;
+        double next_audio = 0.0;
+        double seek_position = 0.0;
+        bool video_ended = false;
+        bool audio_ended = false;
+        // Fence value each slot's next picture signals; 0 while the framework holds the slot.
+        std::array<std::uint64_t, 8> slot_values{1, 1, 1, 1, 1, 1, 1, 1};
     };
 
     [[nodiscard]] const FakeSourceSpec* find_spec(const MediaSource& source) const noexcept;
     [[nodiscard]] HandleState* find_handle(MediaHandle handle) noexcept;
     [[nodiscard]] const HandleState* find_handle(MediaHandle handle) const noexcept;
+    [[nodiscard]] MediaOpenOutcome finish_open(HandleState& state);
+    void create_decoder(HandleState& state);
+    void pump_video(HandleState& state, const FakeSourceSpec& spec);
+    void pump_audio(HandleState& state, const FakeSourceSpec& spec);
     [[nodiscard]] static double elapsed_at(const HandleState& state, double now_seconds) noexcept;
     [[nodiscard]] static double buffered_at(const FakeSourceSpec& spec, double elapsed) noexcept;
 
     std::vector<FakeSourceSpec> sources_;
     std::vector<HandleState> handles_;
     FakeMediaCounters counters_;
+    std::function<void()> wake_;
     MediaHandle next_handle_ = 1;
 };
 

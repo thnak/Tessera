@@ -39,7 +39,12 @@ std::expected<void, MediaError> MediaPlayer::mount() {
     }
     mounted_ = true;
     state_.mounted = true;
+    const bool start = autostart_;
     reset_for_open();
+    if (start) {
+        start_when_ready();
+        return state_.error ? std::unexpected(*last_error_) : std::expected<void, MediaError>{};
+    }
     return open_source_sequence(preload_, false);
 }
 

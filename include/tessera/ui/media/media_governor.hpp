@@ -38,6 +38,10 @@ public:
     [[nodiscard]] std::size_t active_decoders() const noexcept {
         return holders_.size();
     }
+    // Whether a new, visible player would get a slot now (`MediaCapabilityState::Usable`).
+    [[nodiscard]] bool decoder_available() const noexcept {
+        return !resources_short_ && (decoder_limit_ == 0 || holders_.size() < decoder_limit_);
+    }
     [[nodiscard]] bool holds_decoder(std::string_view player) const noexcept;
 
     // Asks for a decoder slot. Returns the downgrade reason when refused; a granted slot is

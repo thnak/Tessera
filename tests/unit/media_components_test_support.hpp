@@ -59,14 +59,18 @@ inline const MediaEvent* last_of(const std::vector<MediaEvent>& events, MediaEve
     return nullptr;
 }
 
-inline std::size_t count_downgrade_logs(const diag::MemoryLogSink& sink) {
+inline std::size_t count_logs(const diag::MemoryLogSink& sink, std::string_view code) {
     std::size_t count = 0;
     for (const diag::LogRecord& record : sink.records()) {
-        if (record.message.find("TESSERA_MEDIA_PRELOAD_DOWNGRADED") != std::string::npos) {
+        if (record.message.find(code) != std::string::npos) {
             ++count;
         }
     }
     return count;
+}
+
+inline std::size_t count_downgrade_logs(const diag::MemoryLogSink& sink) {
+    return count_logs(sink, "TESSERA_MEDIA_PRELOAD_DOWNGRADED");
 }
 
 inline std::string downgrade_message(const diag::MemoryLogSink& sink) {

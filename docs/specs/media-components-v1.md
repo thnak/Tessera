@@ -53,7 +53,7 @@ custom element rules; after device loss the surface shows the poster until the n
 | `position` / `defaultPosition` | seconds | `0` | Same pair rule; controlled position seeks on change |
 | `volume`, `muted` | `0..1`, bool | `1`, `false` | |
 | `loop` | bool | `false` | |
-| `rate` | number | `1` | Allowed `0.5..2`; audio pitch is kept |
+| `rate` | number | `1` | Only `1` in the first release (decision 14); another value keeps 1x with a diagnostic |
 | `preload` | `none`, `metadata`, `auto` | `metadata` | A hint; section 3.1 |
 | `quality` | `"auto"` or a variant id | `"auto"` | Adaptive sources only. `"auto"` is ABR; a variant id pins ABR to that variant. Ignored for a progressive source |
 | `audioTrack` | rendition id | the manifest default | Adaptive sources with more than one audio rendition |
@@ -155,7 +155,7 @@ source offers more than one choice; the live parts only for a live source.
   visible while focus is inside them.
 - Captions: text tracks are deferred (decision 3); until then the app draws
   captions as ordinary `Text` over the surface.
-- Menus (`rate-menu` with 0.5, 0.75, 1, 1.25, 1.5 and 2; `quality-menu` with "Auto" first;
+- Menus (`rate-menu`, hidden while 1x is the only rate; `quality-menu` with "Auto" first;
   `audio-track-menu`) follow the menu accessibility contract and announce the selected item.
 
 ### 8.1 Live streams
@@ -210,3 +210,11 @@ Decided by the owner on 2026-12-15 (#1793):
 11. **New events**: `onSeeking`/`onSeeked`, `onRateChange`, `onProgress`, `onStalled`.
 12. **HTML attributes without a native meaning** are ignored with one build-time diagnostic each.
 13. **Rate** has a `rate-menu` part in the chrome.
+
+Decided by the owner on 2026-12-22:
+
+14. **1x only at first.** Any other `rate` is unsupported: the player keeps 1x and logs one
+    `TESSERA_MEDIA_RATE_UNSUPPORTED`; `onRateChange` does not fire and the `rate-menu` is not shown.
+    Rates of `0.5..2` need a pitch-keeping time-stretch and come later.
+15. **First round: Windows**, local and progressive files with sound, through Media Foundation and
+    WASAPI. Linux (GStreamer) and HLS/DASH follow in later rounds.

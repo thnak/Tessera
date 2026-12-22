@@ -346,6 +346,8 @@ add_subdirectory(src/hal/filesystem)
 # AF6 (issue #178): the borrowed native-surface view. It sits beside the other hal halves so a
 # renderer can take a surface without depending on the window module that owns the handles.
 add_subdirectory(src/hal/surface)
+# The audio output seam the media engine plays through (issue #1303).
+add_subdirectory(src/hal/audio)
 add_subdirectory(src/runtime)
 # The process-level platform seam and its headless ManualPlatform (ADR-142 landing 1). After
 # src/runtime: it needs `runtime::ManualClock`, and the runtime links the window HAL, not the reverse.

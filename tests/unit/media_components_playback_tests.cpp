@@ -129,21 +129,19 @@ void events_and_chrome() {
            "onTimeUpdate does not fire while paused");
     expect(fixture.player->play().has_value(), "resume");
 
-    // Rate: allowed 0.5..2, onRateChange, and the rate menu values.
+    // Rate: 1x only in this release (owner, 2026-12-22). Another rate keeps 1x with one diagnostic,
+    // and a one-entry rate menu is not shown.
     const std::span<const double> rates = MediaPlayer::rate_menu_values();
-    expect(rates.size() == 6 && rates[0] == 0.5 && rates[1] == 0.75 && rates[2] == 1.0 &&
-               rates[3] == 1.25 && rates[4] == 1.5 && rates[5] == 2.0,
-           "the rate menu lists 0.5, 0.75, 1, 1.25, 1.5 and 2");
-    expect(fixture.player->set_rate(1.5), "rate 1.5 accepted");
-    expect(last_of(fixture.events, MediaEventKind::RateChange)->rate == 1.5,
-           "onRateChange fires with the new rate");
-    expect(!fixture.player->set_rate(3.0), "rate above 2 is refused");
-    expect(!fixture.player->set_rate(0.25), "rate below 0.5 is refused");
-    expect(fixture.player->state().rate == 1.5, "a refused rate keeps the previous value");
-    expect(fixture.player->set_rate(0.5), "rate 0.5 accepted");
-    expect(last_of(fixture.events, MediaEventKind::RateChange)->rate == 0.5,
-           "onRateChange fires for 0.5");
-    expect(fixture.player->set_rate(1.0), "restore rate 1");
+    expect(rates.size() == 1 && rates[0] == 1.0 && !fixture.player->rate_menu_visible(),
+           "the rate menu offers 1x alone and is hidden");
+    expect(!fixture.player->set_rate(1.5) && !fixture.player->set_rate(0.5),
+           "a rate other than 1 is refused");
+    expect(fixture.player->state().rate == 1.0 &&
+               !has_kind(fixture.events, MediaEventKind::RateChange),
+           "a refused rate keeps 1x and fires nothing");
+    expect(count_logs(fixture.sink, "TESSERA_MEDIA_RATE_UNSUPPORTED") == 1,
+           "the unsupported rate is reported once per player");
+    expect(fixture.player->set_rate(1.0), "rate 1 is accepted");
 
     // Seeking from the ref/prop fires onSeeking then onSeeked.
     const std::size_t seeking_before = count_kind(fixture.events, MediaEventKind::Seeking);

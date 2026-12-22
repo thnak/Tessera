@@ -5,12 +5,19 @@
 # `MediaPlayer` component state machine (Video / AudioPlayer props, preload, streaming controls,
 # live window, events and chrome-part observation). No OS media stack, no codec, no network.
 add_library(tessera_media STATIC
+    media_audio.cpp
     media_fake.cpp
+    media_fake_decoder.cpp
+    media_frame.cpp
     media_governor.cpp
     media_player.cpp
     media_player_chrome.cpp
     media_player_lifecycle.cpp
-    media_player_tick.cpp)
+    media_player_open.cpp
+    media_player_output.cpp
+    media_player_tick.cpp
+    media_registry.cpp
+    media_service.cpp)
 
 target_include_directories(tessera_media PUBLIC
     ${PROJECT_SOURCE_DIR}/include)

@@ -1962,6 +1962,18 @@ constant include/tessera/hal/appearance.hpp tessera::hal::detail::kColorSchemeMa
 constant include/tessera/hal/appearance.hpp tessera::hal::detail::kColorSchemeShift
 constant include/tessera/hal/appearance.hpp tessera::hal::detail::kReducedMotionBit
 
+header include/tessera/hal/audio_output.hpp
+class include/tessera/hal/audio_output.hpp tessera::hal::AudioOutput
+class include/tessera/hal/audio_output.hpp tessera::hal::AudioStream
+struct include/tessera/hal/audio_output.hpp tessera::hal::AudioClock
+struct include/tessera/hal/audio_output.hpp tessera::hal::AudioFormat
+struct include/tessera/hal/audio_output.hpp tessera::hal::AudioStreamConfig
+enum include/tessera/hal/audio_output.hpp tessera::hal::AudioOutputError
+function include/tessera/hal/audio_output.hpp tessera::hal::valid_audio_format
+constant include/tessera/hal/audio_output.hpp tessera::hal::kMaxAudioChannels
+constant include/tessera/hal/audio_output.hpp tessera::hal::kMaxAudioSampleRate
+constant include/tessera/hal/audio_output.hpp tessera::hal::kMinAudioSampleRate
+
 header include/tessera/hal/caption.hpp
 struct include/tessera/hal/caption.hpp tessera::hal::CaptionRegion
 enum include/tessera/hal/caption.hpp tessera::hal::CaptionRegionKind
@@ -2100,6 +2112,10 @@ function include/tessera/hal/io_priority.hpp tessera::hal::thread_is_background_
 header include/tessera/hal/loop_client.hpp
 class include/tessera/hal/loop_client.hpp tessera::hal::LoopClient
 struct include/tessera/hal/loop_client.hpp tessera::hal::PumpResult
+
+header include/tessera/hal/manual_audio_output.hpp
+class include/tessera/hal/manual_audio_output.hpp tessera::hal::ManualAudioOutput
+struct include/tessera/hal/manual_audio_output.hpp tessera::hal::ManualAudioStreamState
 
 header include/tessera/hal/manual_compositor.hpp
 class include/tessera/hal/manual_compositor.hpp tessera::hal::ManualCompositor
@@ -6171,11 +6187,27 @@ constant include/tessera/ui/markdown/parser.hpp tessera::ui::markdown::kMaxMarkd
 constant include/tessera/ui/markdown/parser.hpp tessera::ui::markdown::kMaxMarkdownTableColumns
 constant include/tessera/ui/markdown/parser.hpp tessera::ui::markdown::kMaxMarkdownTableRows
 
+header include/tessera/ui/media/media_audio.hpp
+class include/tessera/ui/media/media_audio.hpp tessera::ui::media::AudioTrack
+class include/tessera/ui/media/media_audio.hpp tessera::ui::media::MediaClock
+struct include/tessera/ui/media/media_audio.hpp tessera::ui::media::AudioBlock
+struct include/tessera/ui/media/media_audio.hpp tessera::ui::media::AudioWriteResult
+constant include/tessera/ui/media/media_audio.hpp tessera::ui::media::kAudioBufferSeconds
+
 header include/tessera/ui/media/media_fake.hpp
 class include/tessera/ui/media/media_fake.hpp tessera::ui::media::FakeMediaProvider
 struct include/tessera/ui/media/media_fake.hpp tessera::ui::media::FakeAbrChange
 struct include/tessera/ui/media/media_fake.hpp tessera::ui::media::FakeMediaCounters
 struct include/tessera/ui/media/media_fake.hpp tessera::ui::media::FakeSourceSpec
+
+header include/tessera/ui/media/media_frame.hpp
+class include/tessera/ui/media/media_frame.hpp tessera::ui::media::VideoFrameQueue
+class include/tessera/ui/media/media_frame.hpp tessera::ui::media::VideoFrameScheduler
+struct include/tessera/ui/media/media_frame.hpp tessera::ui::media::ReleasedFrame
+struct include/tessera/ui/media/media_frame.hpp tessera::ui::media::VideoFrame
+struct include/tessera/ui/media/media_frame.hpp tessera::ui::media::VideoSchedulerStats
+enum include/tessera/ui/media/media_frame.hpp tessera::ui::media::VideoPushResult
+alias include/tessera/ui/media/media_frame.hpp tessera::ui::media::MediaEpoch
 
 header include/tessera/ui/media/media_governor.hpp
 class include/tessera/ui/media/media_governor.hpp tessera::ui::media::MediaResourceGovernor
@@ -6187,9 +6219,25 @@ struct include/tessera/ui/media/media_player.hpp tessera::ui::media::MediaPlayer
 
 header include/tessera/ui/media/media_provider.hpp
 class include/tessera/ui/media/media_provider.hpp tessera::ui::media::MediaProvider
+struct include/tessera/ui/media/media_provider.hpp tessera::ui::media::MediaAvailability
 struct include/tessera/ui/media/media_provider.hpp tessera::ui::media::MediaOpenOutcome
+struct include/tessera/ui/media/media_provider.hpp tessera::ui::media::MediaOutputs
 struct include/tessera/ui/media/media_provider.hpp tessera::ui::media::MediaSample
 alias include/tessera/ui/media/media_provider.hpp tessera::ui::media::MediaHandle
+
+header include/tessera/ui/media/media_registry.hpp
+class include/tessera/ui/media/media_registry.hpp tessera::diagnostics::Logger
+class include/tessera/ui/media/media_registry.hpp tessera::ui::media::MediaProviderRegistry
+class include/tessera/ui/media/media_registry.hpp tessera::ui::media::MediaResourceGovernor
+struct include/tessera/ui/media/media_registry.hpp tessera::ui::media::MediaTypeParts
+enum include/tessera/ui/media/media_registry.hpp tessera::ui::media::MediaCapabilityState
+enum include/tessera/ui/media/media_registry.hpp tessera::ui::media::MediaRegistryError
+function include/tessera/ui/media/media_registry.hpp tessera::ui::media::parse_media_type
+
+header include/tessera/ui/media/media_service.hpp
+class include/tessera/ui/media/media_service.hpp tessera::hal::AudioOutput
+class include/tessera/ui/media/media_service.hpp tessera::ui::media::MediaService
+struct include/tessera/ui/media/media_service.hpp tessera::ui::media::MediaServiceConfig
 
 header include/tessera/ui/media/media_types.hpp
 struct include/tessera/ui/media/media_types.hpp tessera::ui::media::AudioRendition
@@ -6209,6 +6257,7 @@ enum include/tessera/ui/media/media_types.hpp tessera::ui::media::MediaStreamKin
 enum include/tessera/ui/media/media_types.hpp tessera::ui::media::PreloadDowngradeReason
 enum include/tessera/ui/media/media_types.hpp tessera::ui::media::PreloadMode
 function include/tessera/ui/media/media_types.hpp tessera::ui::media::media_error_code_name
+function include/tessera/ui/media/media_types.hpp tessera::ui::media::playback_rate_supported
 function include/tessera/ui/media/media_types.hpp tessera::ui::media::preload_downgrade_reason_name
 function include/tessera/ui/media/media_types.hpp tessera::ui::media::preload_mode_name
 constant include/tessera/ui/media/media_types.hpp tessera::ui::media::kInfiniteDuration

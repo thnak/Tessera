@@ -32,3 +32,8 @@ the same change, or record an ADR and link both places.
 - **design/media-and-export.md#3** — Vector export keeps an explicit raster fallback; no SVG fidelity contract or export API is scheduled for V1. _DEFERRED; Deferred trigger: an export API is scheduled and a deterministic golden can pin text/vector fidelity._
 - **design/media-and-export.md#4** — Background playback is platform policy, not framework policy; apps pause/duck explicitly and the runtime never auto-resumes. _DEFERRED; Deferred trigger: the Android/iOS media surface lands (Big Step F), where focus/interruption rules become testable._
 - **design/media-and-export.md#5** — No `tessera-media` package is planned for V1; media stays app/platform code behind the documented seams. _DEFERRED; Deferred trigger: an owner product decision after V1, with a dependency + notices entry before any package code._
+
+**[`docs/specs/media-components-v1.md`](../../docs/specs/media-components-v1.md#10-decisions)**
+
+- **specs/media-components-v1.md#14** — Playback rate is 1x only in the first release; another rate keeps 1x and is reported with `TESSERA_MEDIA_RATE_UNSUPPORTED` (owner, 2026-12-22). No time-stretch is planned yet. _resolved_
+- **specs/media-components-v1.md#15** — The first playback round is Windows with local and progressive files and sound; Linux GStreamer and HLS/DASH are later rounds (owner, 2026-12-22). _resolved_

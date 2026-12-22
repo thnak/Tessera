@@ -102,7 +102,8 @@ FakeMediaProvider::open(const MediaSource& source, PreloadMode mode, double now_
         return std::unexpected(MediaError{MediaErrorCode::UnsupportedFormat,
                                           "the provider cannot decode " + source.src});
     }
-    if (spec->open_error) {
+    const bool pending = spec->open_delay_seconds > 0.0;
+    if (spec->open_error && !pending) {
         return std::unexpected(*spec->open_error);
     }
 
@@ -111,34 +112,38 @@ FakeMediaProvider::open(const MediaSource& source, PreloadMode mode, double now_
     state.spec_index = static_cast<std::size_t>(spec - sources_.data());
     state.open_mode = mode;
     state.opened_at_seconds = now_seconds;
-    handles_.push_back(state);
-    HandleState& stored = handles_.back();
+    state.pending_open = pending;
+    handles_.push_back(std::move(state));
+    if (pending) {
+        MediaOpenOutcome outcome;
+        outcome.handle = handles_.back().handle;
+        outcome.pending = true;
+        return outcome;
+    }
+    return finish_open(handles_.back());
+}
 
+MediaOpenOutcome FakeMediaProvider::finish_open(HandleState& state) {
+    const FakeSourceSpec& spec = sources_[state.spec_index];
     MediaOpenOutcome outcome;
-    outcome.handle = stored.handle;
+    outcome.handle = state.handle;
     outcome.metadata_fetched = true;
     outcome.network_activity = true;
-    outcome.streaming = spec->stream != MediaStreamKind::Progressive;
-    outcome.info.duration = spec->is_live ? kInfiniteDuration : spec->duration;
-    outcome.info.width = spec->width;
-    outcome.info.height = spec->height;
-    outcome.info.is_live = spec->is_live;
-    outcome.info.qualities = spec->qualities;
-    outcome.info.audio_tracks = spec->audio_tracks;
-    outcome.info.live_latency_seconds = spec->live_latency_seconds;
+    outcome.streaming = spec.stream != MediaStreamKind::Progressive;
+    outcome.info.duration = spec.is_live ? kInfiniteDuration : spec.duration;
+    outcome.info.width = spec.width;
+    outcome.info.height = spec.height;
+    outcome.info.is_live = spec.is_live;
+    outcome.info.qualities = spec.qualities;
+    outcome.info.audio_tracks = spec.audio_tracks;
+    outcome.info.audio = spec.audio;
+    outcome.info.live_latency_seconds = spec.live_latency_seconds;
     ++counters_.metadata_fetches;
-
-    if (mode == PreloadMode::Auto) {
-        stored.decoder_created = true;
-        stored.first_frame_decoded = true;
+    if (state.open_mode == PreloadMode::Auto) {
+        create_decoder(state);
         outcome.decoder_created = true;
         outcome.first_frame_decoded = true;
-        ++counters_.decoders_created;
-        if (spec->stream != MediaStreamKind::Progressive) {
-            stored.media_segment_fetched = true;
-            outcome.media_segment_fetched = true;
-            ++counters_.media_segments_fetched;
-        }
+        outcome.media_segment_fetched = state.media_segment_fetched;
     }
     return outcome;
 }
@@ -154,13 +159,7 @@ std::expected<void, MediaError> FakeMediaProvider::start_decoding(MediaHandle ha
         return std::unexpected(*spec.decode_error);
     }
     if (!state->decoder_created) {
-        state->decoder_created = true;
-        state->first_frame_decoded = true;
-        ++counters_.decoders_created;
-        if (spec.stream != MediaStreamKind::Progressive && !state->media_segment_fetched) {
-            state->media_segment_fetched = true;
-            ++counters_.media_segments_fetched;
-        }
+        create_decoder(*state);
     }
     return {};
 }
@@ -214,12 +213,21 @@ std::expected<void, MediaError> FakeMediaProvider::select_audio_track(MediaHandl
     return {};
 }
 
-std::expected<void, MediaError> FakeMediaProvider::seek(MediaHandle handle, double position) {
-    (void)position;
-    if (find_handle(handle) == nullptr) {
+std::expected<void, MediaError> FakeMediaProvider::seek(MediaHandle handle, double position,
+                                                        MediaEpoch epoch) {
+    HandleState* const state = find_handle(handle);
+    if (state == nullptr) {
         return std::unexpected(
             MediaError{MediaErrorCode::SourceNotFound, "seek on a closed handle"});
     }
+    const FakeSourceSpec& spec = sources_[state->spec_index];
+    state->epoch = epoch;
+    state->seek_position = position;
+    state->next_audio = position;
+    state->next_frame =
+        static_cast<std::uint64_t>(std::max(0.0, position * spec.frame_rate + 1e-9));
+    state->video_ended = false;
+    state->audio_ended = false;
     ++counters_.seeks;
     return {};
 }
@@ -237,6 +245,9 @@ MediaSample FakeMediaProvider::sample(MediaHandle handle, double now_seconds) co
                              elapsed >= spec.stall_after_seconds &&
                              elapsed < spec.stall_after_seconds + spec.stall_duration_seconds;
     sample.buffering = elapsed < spec.buffering_until_seconds;
+    if (state->failed) {
+        sample.error = MediaError{MediaErrorCode::DecodeFailed, "the scripted stream is corrupt"};
+    }
 
     if (spec.is_live) {
         sample.live_edge = spec.live_edge_start + elapsed;

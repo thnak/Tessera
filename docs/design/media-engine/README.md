@@ -6,6 +6,7 @@ The normative component contract stays in `../../specs/media-components-v1.md` (
 
 ## Parts
 
+- [`runtime.md`](runtime.md) — the implemented runtime: service, registry, provider and audio seams, A/V sync
 - [`source-selection.md`](source-selection.md) — HTML5-style multi-source selection (`SourceSelectionPolicy`: which source)
 - [`deployment-capabilities.md`](deployment-capabilities.md) — deployment profiles and capability discovery
 - [`codecs-streaming.md`](codecs-streaming.md) — codec providers, streaming, ABR

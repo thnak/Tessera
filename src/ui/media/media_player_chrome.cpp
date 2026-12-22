@@ -10,7 +10,8 @@
 namespace tessera::ui::media {
 namespace {
 
-constexpr std::array<double, 6> kRateMenu = {0.5, 0.75, 1.0, 1.25, 1.5, 2.0};
+// 1x only until a time-stretch exists (`playback_rate_supported`), which hides the menu.
+constexpr std::array<double, 1> kRateMenu = {1.0};
 
 } // namespace
 
@@ -95,7 +96,9 @@ std::expected<void, MediaError> MediaPlayer::set_audio_track(std::optional<std::
 }
 
 bool MediaPlayer::set_rate(double rate) {
-    if (!(rate >= 0.5 && rate <= 2.0)) {
+    if (!playback_rate_supported(rate)) {
+        log_once(rate_logged_, "TESSERA_MEDIA_RATE_UNSUPPORTED",
+                 "only 1x playback is supported in this release");
         return false;
     }
     if (rate == state_.rate) {
@@ -107,6 +110,12 @@ bool MediaPlayer::set_rate(double rate) {
     event.rate = rate;
     emit(std::move(event));
     return true;
+}
+
+void MediaPlayer::apply_gain() {
+    if (outputs_.audio != nullptr) {
+        outputs_.audio->set_gain(state_.muted ? 0.0f : static_cast<float>(state_.volume));
+    }
 }
 
 void MediaPlayer::set_volume(double volume) {
@@ -122,6 +131,7 @@ void MediaPlayer::set_volume(double volume) {
     event.kind = MediaEventKind::VolumeChange;
     event.volume = state_.volume;
     event.muted = state_.muted;
+    apply_gain();
     emit(std::move(event));
 }
 
@@ -134,6 +144,7 @@ void MediaPlayer::set_muted(bool muted) {
     event.kind = MediaEventKind::VolumeChange;
     event.volume = state_.volume;
     event.muted = state_.muted;
+    apply_gain();
     emit(std::move(event));
 }
 
