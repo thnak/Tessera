@@ -2,13 +2,14 @@
 //
 // The behavior owner of a `--capture`/`--golden` run. A window binds a page's behavior hooks to its
 // router and its committed layout (`bind_behaviors`); an offscreen capture has no window, so the
-// pages whose components measure themselves (`useOverflow` in OverflowList) get this
+// pages whose components measure themselves (`useOverflow` in OverflowList and TopNav) get this
 // stand-in and show the count a window would. Other pages are captured without behaviors, as
 // before.
 
 #pragma once
 
 #include "LayoutPage.hpp"
+#include "NavigationPage.hpp"
 #include "tessera/app/behavior_binding.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/ui/input/key_bindings.hpp"
@@ -20,7 +21,9 @@
 
 namespace gallery {
 
-template<typename Page> inline constexpr bool kMeasuresItself = std::is_same_v<Page, LayoutPage>;
+template<typename Page>
+inline constexpr bool kMeasuresItself =
+    std::is_same_v<Page, LayoutPage> || std::is_same_v<Page, NavigationPage>;
 
 // The host shape `HostBehaviorBinding` needs, over a capture's AppHost. No input reaches a capture
 // and no frame clock runs behaviors, so those hooks are accepted and never called.

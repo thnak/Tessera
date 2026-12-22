@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// Catalogue runtime tests, part 1: the content, layout, fields pages through the
+// Catalogue runtime tests, part 1: the content, layout, fields, navigation pages through the
 // generated components, with real input, layout and overlays (wavec_fixture.hpp). Each check is
 // what a person using the page would notice; the component contracts have their own library tests.
 
@@ -131,6 +131,57 @@ void test_fields() {
     check(f.page().plan() == 3, "card group: one choice at a time");
 }
 
+void test_navigation() {
+    Fixture<gallery::NavigationPage> f;
+    if (!f.ok()) {
+        check(false, "navigation: the page builds");
+        return;
+    }
+    ui::Node* bar = f.by_role("navigation", "Primary");
+    check(bar->world_bounds().x + bar->world_bounds().width <= 776.0f,
+          "top nav: the bar keeps inside the page");
+    f.click(*f.by_role("button", "Docs", bar));
+    check(f.page().tab() == "docs", "top nav: a press selects");
+
+    f.frame();
+    f.frame();
+    ui::Node* sections = f.by_role("navigation", "Sections");
+    const auto shown =
+        f.all([](const ui::Node& node) { return wavec::has_class(node, "ttni-shown"); }, sections);
+    check(!shown.empty() && shown.size() < 5,
+          "top nav: a narrow bar shows what fits: " + std::to_string(shown.size()));
+
+    ui::Node* toggle = f.by_role("button", "Open menu");
+    check(f.by_class("ticon-path", toggle) != nullptr, "mobile nav: the toggle draws its icon");
+    f.click(*toggle);
+    ui::Node* modal = f.layer(OverlayLayer::Modal);
+    f.click(*f.by_role("button", "People", modal));
+    check(f.page().dest() == "people", "mobile nav: a destination reports");
+    f.key(key::kEscape);
+    check(f.open_in(OverlayLayer::Modal) == 0, "mobile nav: Escape closes the drawer");
+
+    f.click(*f.by_role("button", "Products"));
+    f.click(*f.by_role("menuitem", "Charts", f.layer(OverlayLayer::Overlay)));
+    check(f.page().dest() == "charts" && f.open_in(OverlayLayer::Overlay) == 0,
+          "heading menu: a pick reports and closes");
+
+    ui::Node* outline = f.by_role("navigation", "Contents");
+    f.click(*f.by_role("link", "Linux", outline));
+    check(f.page().heading() == 3 &&
+              aria(*f.by_role("link", "Linux", outline), "aria-current") != "false",
+          "outline: a press moves the mark");
+
+    ui::Node* spy = f.by_role("navigation", "On this page");
+    check(aria(*f.by_role("link", "Overview", spy), "aria-current") != "false",
+          "scroll spy: the first section is marked before any scroll");
+    f.click(*f.by_role("link", "Install", spy));
+    check(aria(*f.by_role("link", "Install", spy), "aria-current") != "false",
+          "scroll spy: a press moves the mark");
+
+    f.click(*f.by_role("button", "Page 4 of 5"));
+    check(f.page().page() == 4, "page control: a dot reports its page");
+}
+
 } // namespace
 } // namespace catalogue
 
@@ -138,6 +189,7 @@ int main() {
     catalogue::test_content();
     catalogue::test_layout();
     catalogue::test_fields();
+    catalogue::test_navigation();
     catalogue::test_range_calendar();
     catalogue::test_banner_calendar();
     return wavec::failures == 0 ? 0 : 1;

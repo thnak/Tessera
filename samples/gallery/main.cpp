@@ -28,7 +28,7 @@
 //                      wavec (the overlay and date components; click a trigger with --click) or
 //                      datagrid (DataGrid; #1531) or instrument (the Instrument material layer and
 //                      the Controls screen; #1885) or one of the catalogue pages, which show
-//                      components the pages above do not: content, layout, fields
+//                      components the pages above do not: content, layout, fields, navigation
 //   --device D         none (default), notch, gesture, keyboard or fold: scripts the window metrics
 //                      a SafeArea reads (insets, cutout, keyboard, hinge) and, unless --width and
 //                      --height are given, the window size of that device
@@ -310,7 +310,7 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
            "display|"
            "wavea|wavec|waved|wavee|datagrid|"
            "charts|foundations|widgets|inputs|hotkeys|chart-options|chart-maps|"
-           "content|layout|fields] "
+           "content|layout|fields|navigation] "
            "[--device "
            "none|notch|gesture|keyboard|fold]\n"
            "               [--click CLASS[:N]] [--advance-ms N]\n"

@@ -128,7 +128,16 @@ std::optional<Resources> load_resources() {
                              "number-input.css",
                              "selector.css",
                              "tokenizer.css",
-                             "typeahead.css"}) {
+                             "typeahead.css",
+                             "carousel.css",
+                             "mobile-nav.css",
+                             "nav-heading-menu.css",
+                             "nav-icon.css",
+                             "outline.css",
+                             "page-control.css",
+                             "scroll-spy.css",
+                             "tab-bar-more-list.css",
+                             "top-nav.css"}) {
         const auto sheet =
             read_file((std::string(TESSERA_GALLERY_WIDGETS_DIR) + "/" + name).c_str());
         if (!sheet) {

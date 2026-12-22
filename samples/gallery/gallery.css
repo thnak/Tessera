@@ -149,7 +149,7 @@ DataGridEditRow {
   flex-basis: 180px;
   flex-grow: 0;
 }
-/* The catalogue pages (content, layout, fields): a row of equal columns, a
+/* The catalogue pages (content, layout, fields, navigation): a row of equal columns, a
    bordered frame for components that fill their parent, and the few boxes a demo needs. */
 .g-columns {
   display: flex;
@@ -249,4 +249,23 @@ DataGridEditRow {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+/* Navigation page: a scroll box shorter than its sections, and carousel slides wider than the rail. */
+.g-spy .tspy-view {
+  height: 120px;
+}
+
+.g-spy-section {
+  height: 160px;
+}
+
+.g-slide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 280px;
+  height: 72px;
+  border-radius: var(--radius-md);
+  background-color: var(--surface-sunken);
 }

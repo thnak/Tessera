@@ -31,6 +31,7 @@
 #include "InstrumentPage.hpp"
 #include "LayoutPage.hpp"
 #include "ListsPage.hpp"
+#include "NavigationPage.hpp"
 #include "SafeAreaPage.hpp"
 #include "SettingsPage.hpp"
 #include "SwatchPage.hpp"
@@ -70,7 +71,7 @@ template<typename Page>
 inline constexpr bool kNeedsOverlays =
     std::is_same_v<Page, WaveCPage> || std::is_same_v<Page, WaveDPage> ||
     std::is_same_v<Page, DialogPage> || std::is_same_v<Page, ContentPage> ||
-    std::is_same_v<Page, FieldsPage>;
+    std::is_same_v<Page, FieldsPage> || std::is_same_v<Page, NavigationPage>;
 
 // One generated page in a scene root. `Page` is `gallery::Gallery`, `gallery::SafeAreaPage`, and so
 // on. It exists so `run_capture` and `run_window` stay templates over "a page in a root" rather
@@ -168,12 +169,12 @@ private:
 // below is instantiated at the call site. `gallery_page_table_tests` walks both and fails if a name
 // here has no branch there, or the reverse - which is the drift a second list would otherwise
 // invite.
-inline constexpr std::array<std::string_view, 29> kPageNames{
+inline constexpr std::array<std::string_view, 30> kPageNames{
     "buttons",    "safe-area",     "form",        "dash",    "swatch", "icons",
     "lists",      "controls",      "tables",      "tags",    "dialog", "settings",
     "display",    "charts",        "foundations", "widgets", "inputs", "hotkeys",
     "wavea",      "chart-options", "wavec",       "waved",   "wavee",  "datagrid",
-    "instrument", "chart-maps",    "content",     "layout",  "fields"};
+    "instrument", "chart-maps",    "content",     "layout",  "fields", "navigation"};
 
 // Whether `name` is a page. `--page`'s validation is this and nothing else, so an unknown page and
 // a known one are answered by the same list.
@@ -255,6 +256,8 @@ template<typename Visitor> [[nodiscard]] bool visit_page(std::string_view name, 
         visit(std::type_identity<LayoutPage>{});
     } else if (name == "fields") {
         visit(std::type_identity<FieldsPage>{});
+    } else if (name == "navigation") {
+        visit(std::type_identity<NavigationPage>{});
     } else {
         return false;
     }

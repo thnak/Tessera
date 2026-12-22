@@ -99,7 +99,7 @@ Evidence gap: no test yet; the integrator registers the headless expectations in
 
 ## 9. Current state
 
-Implemented, pending verification (not built or run). The drawer is a window-anchored modal overlay, so `OverlayHost::place()` keeps it inside the safe viewport (issue #301). Gaps: drawer height `100%` and the window-anchored `start` side are unverified on the box (visual check); no swipe-to-close gesture (needs a drag gesture seam).
+Implemented and shown on the gallery Navigation page (goldens `navigation_light` and `navigation_dark`), with a runtime check in `gallery_catalogue_runtime` (`navigation_drawer` shows it open). The drawer is a window-anchored modal overlay, so `OverlayHost::place()` keeps it inside the safe viewport (issue #301). Gap: no swipe-to-close gesture (needs a drag gesture seam).
 
 ## 10. Decisions and open questions
 
