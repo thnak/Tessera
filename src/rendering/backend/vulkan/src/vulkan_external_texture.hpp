@@ -33,11 +33,13 @@ struct VulkanExternalImage {
 
     VulkanDevice& owner;
     std::uint32_t epoch = 0;
-    VkImage image = VK_NULL_HANDLE;
-    VkDeviceMemory memory = VK_NULL_HANDLE;
-    // The colour view, or the NV12 luma (R8) and chroma (R8G8) plane views.
+    // One image, or the luma and chroma textures of a picture shared in the split form.
+    std::array<VkImage, 2> images{};
+    std::array<VkDeviceMemory, 2> memories{};
+    // The colour view, or the luma (R8, R16) and chroma (R8G8, R16G16) views of an NV12 or P010
+    // picture.
     std::array<VkImageView, 2> views{};
-    // Set 0 (primary sampled image) and, for NV12, set kSecondSampledSet.
+    // Set 0 (primary sampled image) and, for NV12 and P010, set kSecondSampledSet.
     std::array<VkDescriptorSet, 2> sets{};
     std::array<VkDescriptorPool, 2> pools{};
     VkSampler sampler = VK_NULL_HANDLE;

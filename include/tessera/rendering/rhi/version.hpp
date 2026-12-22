@@ -198,7 +198,13 @@ inline constexpr std::uint32_t kRhiVersionMajor = 1;
 // `primaries`, `transfer` and `siting`. Pixel output of an unchanged caller moves in two corrected
 // cases: chroma is left-sited by default (it was sampled as centre-sited; `Center` restores that),
 // and the BT.2020 matrix implies BT.2020 primaries, now converted to BT.709 (`Bt709` opts out).
-inline constexpr std::uint32_t kRhiVersionMinor = 38;
+// 1.39 (2026-12-22): additive video import forms (issue #1902): `ExternalTextureFormat::P010`,
+// `ExternalTextureDesc::chroma_handle` (the planes as two single-plane textures),
+// `ExternalTextureCaps::p010`/`nv12_split`/`p010_split`/`imports()`, `YuvColorInfo::peak_nits` and
+// `is_yuv_format`. All appended with defaults. One caller-visible correction: Vulkan answers
+// `nv12` false on a driver whose plane layout is not known to match Direct3D's (it lost the device
+// on NVIDIA); such a device takes the split form.
+inline constexpr std::uint32_t kRhiVersionMinor = 39;
 inline constexpr std::uint32_t kRhiVersion = (kRhiVersionMajor << 16) | kRhiVersionMinor;
 
 } // namespace tessera::rendering::rhi

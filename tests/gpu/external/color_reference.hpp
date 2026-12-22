@@ -20,7 +20,7 @@ namespace tessera::testing::external {
 using Light = std::array<double, 3>;
 using Matrix3 = std::array<Light, 3>;
 
-inline constexpr double kPeakNits = 1000.0; // assumed mastering display
+inline constexpr double kPeakNits = 1000.0; // assumed mastering display, and the HLG one
 inline constexpr double kWhiteNits = 203.0; // HDR reference white, shown as SDR white
 
 inline double st2084_eotf(double signal) {
@@ -51,9 +51,13 @@ inline Light hlg_eotf(const Light& signal) {
     return {gain * scene[0], gain * scene[1], gain * scene[2]};
 }
 
-// Steps 1 to 5 of the annex for one light value, with both blacks at 0.
-inline double eetf_nits(double nits) {
-    const double source = st2084_inverse_eotf(kPeakNits);
+// Steps 1 to 5 of the annex for one light value, with both blacks at 0. A source that peaks below
+// reference white has nothing to compress.
+inline double eetf_nits(double nits, double peak = kPeakNits) {
+    if (peak <= kWhiteNits) {
+        return nits;
+    }
+    const double source = st2084_inverse_eotf(peak);
     const double e1 = std::min(st2084_inverse_eotf(nits) / source, 1.0);
     const double max_lum = st2084_inverse_eotf(kWhiteNits) / source;
     const double knee = 1.5 * max_lum - 0.5;
@@ -132,7 +136,8 @@ inline double srgb_inverse_eotf(double light) {
 enum class ReferenceTransfer { Sdr, Pq, Hlg };
 
 // The whole path from a decoded non-linear signal, in 0..1, to the sRGB signal the target holds.
-inline Light reference_sdr(const Light& signal, ReferenceTransfer transfer, bool bt2020) {
+inline Light reference_sdr(const Light& signal, ReferenceTransfer transfer, bool bt2020,
+                           double peak_nits = kPeakNits) {
     Light light{};
     if (transfer == ReferenceTransfer::Sdr) {
         light = {srgb_eotf(signal[0]), srgb_eotf(signal[1]), srgb_eotf(signal[2])};
@@ -141,7 +146,7 @@ inline Light reference_sdr(const Light& signal, ReferenceTransfer transfer, bool
                     ? hlg_eotf(signal)
                     : Light{st2084_eotf(signal[0]), st2084_eotf(signal[1]), st2084_eotf(signal[2])};
         const double peak = std::max({light[0], light[1], light[2]});
-        const double scale = peak > 0.0 ? eetf_nits(peak) / peak / kWhiteNits : 0.0;
+        const double scale = peak > 0.0 ? eetf_nits(peak, peak_nits) / peak / kWhiteNits : 0.0;
         light = {light[0] * scale, light[1] * scale, light[2] * scale};
     }
     if (bt2020) {

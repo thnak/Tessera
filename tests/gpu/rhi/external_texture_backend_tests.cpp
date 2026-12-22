@@ -34,7 +34,8 @@ void expect(bool condition, const char* message) {
 #if !defined(_WIN32)
 bool empty_caps(const rhi::ExternalTextureCaps& caps) {
     return !caps.d3d11_texture && !caps.d3d12_resource && !caps.bgra8 && !caps.rgba8 &&
-           !caps.nv12 && !caps.nv12_sampling && !caps.fence_sync;
+           !caps.nv12 && !caps.nv12_split && !caps.p010 && !caps.p010_split &&
+           !caps.nv12_sampling && !caps.fence_sync;
 }
 #endif
 
@@ -62,7 +63,8 @@ int main() {
     // The Windows lane: the extensions may or may not be present, and either answer is valid. A
     // reported capability must reject a fake handle as Backend; an absent one as Unsupported.
     if (caps.d3d11_texture) {
-        expect(caps.nv12 || !caps.nv12_sampling, "sampling is claimed only for an importable NV12");
+        expect(caps.nv12 || caps.nv12_split || caps.p010 || caps.p010_split || !caps.nv12_sampling,
+               "sampling is claimed only for an importable picture");
         expect(caps.adapter_luid != 0, "an importing device names its adapter");
         const auto imported = device->import_external_texture(desc);
         expect(!imported.has_value() && imported.error() == rhi::ExternalTextureError::Backend,

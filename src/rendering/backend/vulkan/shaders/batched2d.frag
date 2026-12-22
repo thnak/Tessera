@@ -155,7 +155,7 @@ layout(push_constant) uniform PushConstants {
     float aa_radius;
     uint clip_set;
 #ifdef TESSERA_NV12
-    // Must match Nv12PushConstants (yuv_conversion.hpp, 96 bytes).
+    // Must match Nv12PushConstants (yuv_conversion.hpp, 112 bytes).
     vec4 yuv_red;
     vec4 yuv_green;
     vec4 yuv_blue;
@@ -163,6 +163,7 @@ layout(push_constant) uniform PushConstants {
     vec2 chroma_offset; // chroma texels
     float transfer;     // 0 SDR, 1 PQ, 2 HLG
     float wide_gamut;   // 1 when the source primaries are BT.2020
+    vec4 tone; // the curve's peak in cd/m2, PQ(peak), PQ(SDR white) / PQ(peak), knee
 #endif
 } pc;
 
@@ -177,14 +178,10 @@ const float kPqC3 = 18.6875;
 const float kHlgA = 0.17883277;
 const float kHlgB = 0.28466892;
 const float kHlgC = 0.55991073;
-// The tone curve's end points in cd/m2: the assumed mastering peak, and the SDR white it maps to
-// (BT.2408 HDR reference white). The others are derived: PQ(1000), PQ(203) / PQ(1000) and
-// 1.5 * kMaxLum - 0.5.
-const float kSourcePeak = 1000.0;
+// cd/m2: the display HLG is shown on, and the light that is SDR white here (BT.2408 HDR reference
+// white), where the tone curve maps the source's peak (gpu::tone_curve).
+const float kHlgPeak = 1000.0;
 const float kSdrWhite = 203.0;
-const float kSourcePeakPq = 0.751827096;
-const float kMaxLum = 0.772370248;
-const float kKneeStart = 0.658555373;
 
 vec3 pq_to_light(vec3 signal) {
     vec3 p = pow(signal, vec3(1.0 / kPqM2));
@@ -201,23 +198,24 @@ vec3 hlg_to_light(vec3 signal) {
     vec3 scene = mix(signal * signal / 3.0, (exp((signal - kHlgC) / kHlgA) + kHlgB) / 12.0,
                      step(0.5, signal));
     float luminance = dot(scene, vec3(0.2627, 0.6780, 0.0593));
-    return kSourcePeak * pow(luminance, 0.2) * scene;
+    return kHlgPeak * pow(luminance, 0.2) * scene;
 }
 
 // The BT.2408 annex 5 (formerly BT.2390) EETF with black at 0, on max(R, G, B) so the ratio of the
 // channels, and with it the hue, stays. Returns light relative to SDR white.
 vec3 tone_map(vec3 light) {
     float peak = max(light.r, max(light.g, light.b));
-    float e1 = min(light_to_pq(peak) / kSourcePeakPq, 1.0);
-    if (e1 < kKneeStart) {
+    float knee = pc.tone.w;
+    float e1 = min(light_to_pq(peak) / pc.tone.y, 1.0);
+    if (e1 <= knee) {
         return light / kSdrWhite;
     }
-    float t = (e1 - kKneeStart) / (1.0 - kKneeStart);
+    float t = (e1 - knee) / (1.0 - knee);
     float t2 = t * t;
     float t3 = t2 * t;
-    float e2 = (2.0 * t3 - 3.0 * t2 + 1.0) * kKneeStart +
-               (t3 - 2.0 * t2 + t) * (1.0 - kKneeStart) + (3.0 * t2 - 2.0 * t3) * kMaxLum;
-    return light * (pq_to_light(vec3(e2 * kSourcePeakPq)).r / (peak * kSdrWhite));
+    float e2 = (2.0 * t3 - 3.0 * t2 + 1.0) * knee + (t3 - 2.0 * t2 + t) * (1.0 - knee) +
+               (3.0 * t2 - 2.0 * t3) * pc.tone.z;
+    return light * (pq_to_light(vec3(e2 * pc.tone.y)).r / (peak * kSdrWhite));
 }
 
 // IEC 61966-2-1, both directions.

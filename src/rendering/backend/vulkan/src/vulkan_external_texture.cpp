@@ -57,8 +57,12 @@ VulkanExternalImage::~VulkanExternalImage() {
     for (const VkImageView view : views) {
         vkDestroyImageView(device, view, nullptr);
     }
-    vkDestroyImage(device, image, nullptr);
-    vkFreeMemory(device, memory, nullptr);
+    for (const VkImage image : images) {
+        vkDestroyImage(device, image, nullptr);
+    }
+    for (const VkDeviceMemory memory : memories) {
+        vkFreeMemory(device, memory, nullptr);
+    }
 }
 
 VulkanExternalTexture::~VulkanExternalTexture() {
@@ -107,7 +111,7 @@ void VulkanCommandList::bind_external_texture(std::uint32_t slot,
             "bind_external_texture: the layout declares the sampled image at slot 0 only");
     }
     const auto& external = vulkan_cast<const VulkanExternalTexture>(texture);
-    const bool nv12 = external.format() == rhi::ExternalTextureFormat::Nv12;
+    const bool nv12 = rhi::is_yuv_format(external.format());
     if (nv12 != current_pipeline_->samples_nv12()) {
         throw std::logic_error("bind_external_texture: an NV12 texture and a pipeline created with "
                                "nv12_sampled need each other");
@@ -127,14 +131,24 @@ void VulkanCommandList::bind_external_texture(std::uint32_t slot,
 }
 
 void VulkanCommandList::record_external_ownership() {
-    std::array<VkImageMemoryBarrier, rhi::kMaxExternalTexturesPerList> barriers{};
+    // Two images each at most: a split picture has one per plane.
+    std::array<VkImageMemoryBarrier, 2 * rhi::kMaxExternalTexturesPerList> barriers{};
     const std::uint32_t family = owner_.queue_family();
-    for (std::uint32_t index = 0; index < external_count_; ++index) {
-        barriers[index] = ownership_barrier(externals_[index]->image()->image, family, false);
-    }
+    const auto fill = [&](bool take) {
+        std::uint32_t count = 0;
+        for (std::uint32_t index = 0; index < external_count_; ++index) {
+            for (const VkImage image : externals_[index]->image()->images) {
+                if (image != VK_NULL_HANDLE) {
+                    barriers[count++] = ownership_barrier(image, family, take);
+                }
+            }
+        }
+        return count;
+    };
+    const std::uint32_t given = fill(false);
     vkCmdPipelineBarrier(buffer_, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                         VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 0, nullptr, 0, nullptr,
-                         external_count_, barriers.data());
+                         VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 0, nullptr, 0, nullptr, given,
+                         barriers.data());
 
     if (resources_.prologue == VK_NULL_HANDLE) {
         VkCommandBufferAllocateInfo allocate_info{};
@@ -150,14 +164,12 @@ void VulkanCommandList::record_external_ownership() {
     begin_info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
     check_vk(vkBeginCommandBuffer(resources_.prologue, &begin_info),
              "vkBeginCommandBuffer(external prologue)");
-    for (std::uint32_t index = 0; index < external_count_; ++index) {
-        barriers[index] = ownership_barrier(externals_[index]->image()->image, family, true);
-    }
+    const std::uint32_t taken = fill(true);
     // ALL_COMMANDS as the source chains the barrier behind the submission's fence wait, which is
     // scoped to the same stages.
     vkCmdPipelineBarrier(resources_.prologue, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
-                         VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr,
-                         external_count_, barriers.data());
+                         VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr, taken,
+                         barriers.data());
     check_vk(vkEndCommandBuffer(resources_.prologue), "vkEndCommandBuffer(external prologue)");
 
     resources_.externals.reserve(external_count_);

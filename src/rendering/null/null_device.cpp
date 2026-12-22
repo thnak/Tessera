@@ -117,6 +117,9 @@ public:
         caps.rgba8 = true;
         caps.nv12 = true;
         caps.nv12_sampling = true;
+        caps.p010 = true;
+        caps.nv12_split = true;
+        caps.p010_split = true;
         caps.fence_sync = true;
         return caps;
     }

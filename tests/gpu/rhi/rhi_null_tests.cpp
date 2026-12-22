@@ -48,9 +48,10 @@ int main() {
     // (ADR-150); 1.34 added per-pass GPU timestamp commands (ADR-146); 1.35 added external texture
     // import (issue #1302); 1.36 added the null device's `wait_idle_calls()` test seam (ADR-145,
     // issue #1860); 1.37 added NV12 sampling and list use of external textures (issue #1302); 1.38
-    // added their primaries, transfer and chroma siting (issue #1902). All are additive.
-    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 38 ||
-        rhi::kRhiVersion != ((1u << 16) | 38u)) {
+    // added their primaries, transfer and chroma siting, and 1.39 the split form, P010 and the
+    // PQ peak (issue #1902). All are additive.
+    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 39 ||
+        rhi::kRhiVersion != ((1u << 16) | 39u)) {
         tessera::testing::err() << "unexpected RHI version constants\n";
         return 1;
     }

@@ -103,7 +103,8 @@ int run() {
         return 0;
     }
     auto producer = D3d11Producer::create(device->external_texture_caps().adapter_luid,
-                                          rhi::ExternalTextureFormat::Nv12, {64, 48});
+                                          rhi::ExternalTextureFormat::Nv12, {64, 48},
+                                          !device->external_texture_caps().nv12);
     if (!expect(producer != nullptr, "the producer starts")) {
         return 1;
     }

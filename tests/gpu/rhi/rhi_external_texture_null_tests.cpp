@@ -76,12 +76,26 @@ int main() {
         return 8;
     }
 
+    // The split form (RHI 1.39) belongs to the two-plane formats, P010 included.
+    bad = desc;
+    bad.chroma_handle = 0x55;
+    rhi::ExternalTextureDesc split = bad;
+    split.format = rhi::ExternalTextureFormat::P010;
+    split.extent = {64, 64};
+    rhi::ExternalTextureDesc odd_split = split;
+    odd_split.extent = {64, 63};
+    if (!rejects(bad) || !rhi::valid_external_texture_desc(split) || !rejects(odd_split)) {
+        tessera::testing::err() << "a chroma handle needs an even NV12 or P010 picture\n";
+        return 8;
+    }
+
     // The default null device reports nothing and refuses the import as unsupported, without
     // falling back to a copy. The refusal is counted, not silent.
     auto plain = null::create_null_device(rhi::DeviceDesc{});
     const rhi::ExternalTextureCaps empty = plain->external_texture_caps();
     if (empty.d3d11_texture || empty.d3d12_resource || empty.bgra8 || empty.rgba8 || empty.nv12 ||
-        empty.nv12_sampling || empty.fence_sync) {
+        empty.nv12_sampling || empty.p010 || empty.nv12_split || empty.p010_split ||
+        empty.fence_sync) {
         tessera::testing::err() << "the default null device must report no external textures\n";
         return 9;
     }
@@ -116,7 +130,9 @@ int main() {
     auto device = null::create_null_external_texture_device(rhi::DeviceDesc{});
     const rhi::ExternalTextureCaps caps = device->external_texture_caps();
     if (!caps.d3d11_texture || !caps.d3d12_resource || !caps.bgra8 || !caps.rgba8 || !caps.nv12 ||
-        !caps.nv12_sampling || !caps.fence_sync) {
+        !caps.nv12_sampling || !caps.p010 || !caps.nv12_split || !caps.p010_split ||
+        !caps.fence_sync || caps.imports(rhi::ExternalTextureFormat::Bgra8Unorm, true) ||
+        !caps.imports(rhi::ExternalTextureFormat::P010, true)) {
         tessera::testing::err() << "the external null device should report the full capability\n";
         return 13;
     }

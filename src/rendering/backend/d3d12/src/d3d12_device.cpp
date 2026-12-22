@@ -276,6 +276,11 @@ rhi::ExternalTextureCaps D3d12Device::external_texture_caps() const {
     caps.nv12 = true;
     // Feature level 11_0 guarantees the NV12 plane views; the program is in the DXIL table.
     caps.nv12_sampling = find_dxil_program(rendering::gpu::kBatched2dNv12ShaderId) != nullptr;
+    // P010 is optional at every feature level.
+    D3D12_FEATURE_DATA_FORMAT_SUPPORT p010{DXGI_FORMAT_P010, {}, {}};
+    caps.p010 = SUCCEEDED(device_->CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT, &p010,
+                                                       sizeof(p010))) &&
+                (p010.Support1 & D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE) != 0;
     caps.fence_sync = true;
     DXGI_ADAPTER_DESC1 desc{};
     if (adapter_ != nullptr && SUCCEEDED(adapter_->GetDesc1(&desc))) {

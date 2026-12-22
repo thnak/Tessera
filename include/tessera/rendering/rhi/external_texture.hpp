@@ -35,10 +35,17 @@ enum class ExternalTextureFormat : std::uint8_t {
     // Two-plane 4:2:0: an R8 luma plane at the full extent and an R8G8 chroma plane at half width
     // and height. `extent` is the luma extent and both dimensions must be even.
     Nv12,
+    // NV12 with 10-bit samples in the upper bits of 16 (RHI 1.39): R16 luma and R16G16 chroma.
+    P010,
 };
 
-// The YUV-to-RGB conversion the descriptor asks for; it applies to NV12 only. A producer copies the
-// fields from the stream and leaves a field at its default when the stream says nothing.
+// The two-plane 4:2:0 formats, which an NV12 pipeline samples and `YuvColorInfo` describes.
+[[nodiscard]] constexpr bool is_yuv_format(ExternalTextureFormat format) noexcept {
+    return format == ExternalTextureFormat::Nv12 || format == ExternalTextureFormat::P010;
+}
+
+// The YUV-to-RGB conversion the descriptor asks for; it applies to NV12 and P010 only. A producer
+// copies the fields from the stream and leaves a field at its default when the stream says nothing.
 enum class YuvMatrix : std::uint8_t { Bt601, Bt709, Bt2020 };
 enum class YuvRange : std::uint8_t { Limited, Full };
 // The gamut of the decoded RGB (RHI 1.38). BT.2020 is converted to BT.709, the gamut every draw
@@ -68,6 +75,9 @@ struct YuvColorInfo {
     YuvPrimaries primaries = YuvPrimaries::Unspecified;
     YuvTransfer transfer = YuvTransfer::Sdr;
     ChromaSiting siting = ChromaSiting::Left;
+    // The brightest light of a PQ stream in cd/m2, from its luminance metadata (RHI 1.39); 0 when
+    // the stream names none, which assumes 1000. Tone mapping ends there.
+    float peak_nits = 0.0f;
 };
 
 // What an import is for. An external texture is produced elsewhere and sampled only; a descriptor
@@ -80,6 +90,11 @@ struct ExternalTextureDesc {
     // The shared NT handle value the producer owns. The import borrows it; the caller keeps its own
     // reference for the import's lifetime.
     std::uint64_t handle = 0;
+    // The chroma plane of an NV12 or P010 picture shared as two textures (RHI 1.39): `handle` is
+    // then a single-plane R8 or R16 texture of `extent` and this one R8G8 or R16G16 at half of it.
+    // 0 when `handle` is one two-plane texture. `ExternalTextureCaps` says which form a device
+    // takes.
+    std::uint64_t chroma_handle = 0;
     // The shared timeline fence handle, or 0 with `fence_type == None` for a producer that
     // synchronizes CPU-side. The renderer never blocks the CPU on it (ADR-021).
     ExternalFenceType fence_type = ExternalFenceType::None;
@@ -91,9 +106,9 @@ struct ExternalTextureDesc {
 };
 
 // Whether a descriptor's shape is well formed, before device support is consulted: a named handle
-// type and a non-zero handle, a non-zero extent, an even NV12 extent, and a fence handle exactly
-// when a fence type is named. Every backend refuses a malformed descriptor with
-// `ExternalTextureError::InvalidArgument`.
+// type and a non-zero handle, a non-zero extent, an even NV12 or P010 extent, a chroma handle only
+// with those formats, and a fence handle exactly when a fence type is named. Every backend refuses
+// a malformed descriptor with `ExternalTextureError::InvalidArgument`.
 [[nodiscard]] constexpr bool valid_external_texture_desc(const ExternalTextureDesc& desc) noexcept {
     if (desc.handle_type == ExternalHandleType::None || desc.handle == 0) {
         return false;
@@ -104,10 +119,10 @@ struct ExternalTextureDesc {
     if ((desc.fence_type == ExternalFenceType::None) != (desc.fence_handle == 0)) {
         return false;
     }
-    if (desc.format == ExternalTextureFormat::Nv12) {
+    if (is_yuv_format(desc.format)) {
         return desc.extent.width % 2 == 0 && desc.extent.height % 2 == 0;
     }
-    return true;
+    return desc.chroma_handle == 0;
 }
 
 // What a device can import (RHI 1.35). The only authority; a caller never infers a handle or format
@@ -121,8 +136,9 @@ struct ExternalTextureCaps {
     bool bgra8 = false;
     bool rgba8 = false;
     bool nv12 = false; // import_external_texture accepts an NV12 handle
-    // `CommandList::bind_external_texture` can sample NV12 (the Y/UV conversion path). Kept apart
-    // from `nv12` so a working import is never reported as a sampling path that does not exist yet.
+    // `CommandList::bind_external_texture` can sample NV12 and P010 (the Y/UV conversion path), in
+    // every form that is importable. Kept apart from the import flags so a working import is never
+    // reported as a sampling path that does not exist yet.
     bool nv12_sampling = false;
     // The shared-fence acquire/release handshake works. False means the caller synchronizes
     // CPU-side and acquire/release are no-ops.
@@ -131,6 +147,27 @@ struct ExternalTextureCaps {
     // 1.37). A shared handle opens only on the adapter that made it, so a producer creates its
     // D3D11/D3D12 device on this adapter; on a machine with two GPUs the default one can differ.
     std::uint64_t adapter_luid = 0;
+    // RHI 1.39. `nv12` and `p010` are one two-plane texture; the `_split` forms are two
+    // single-plane ones (`ExternalTextureDesc::chroma_handle`). A driver may take only the split
+    // form, because no specification makes two APIs lay out the planes of one texture alike.
+    bool p010 = false;
+    bool nv12_split = false;
+    bool p010_split = false;
+
+    // Whether a texture of this format and form can be imported.
+    [[nodiscard]] constexpr bool imports(ExternalTextureFormat format, bool split) const noexcept {
+        switch (format) {
+        case ExternalTextureFormat::Bgra8Unorm:
+            return bgra8 && !split;
+        case ExternalTextureFormat::Rgba8Unorm:
+            return rgba8 && !split;
+        case ExternalTextureFormat::Nv12:
+            return split ? nv12_split : nv12;
+        case ExternalTextureFormat::P010:
+            return split ? p010_split : p010;
+        }
+        return false;
+    }
 };
 
 // External textures one command list may use (RHI 1.37); a list over it throws, never drops an

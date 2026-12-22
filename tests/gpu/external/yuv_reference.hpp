@@ -73,7 +73,10 @@ inline Rgb reference_rgb(double y, double u, double v, rhi::YuvColorInfo info) {
                                        : info.transfer == rhi::YuvTransfer::Pq
                                            ? ReferenceTransfer::Pq
                                            : ReferenceTransfer::Hlg;
-    return rgb_codes(reference_sdr(signal, transfer, bt2020));
+    const double peak = transfer == ReferenceTransfer::Pq && info.peak_nits > 0.0f
+                            ? static_cast<double>(info.peak_nits)
+                            : kPeakNits;
+    return rgb_codes(reference_sdr(signal, transfer, bt2020, peak));
 }
 
 inline bool near_rgb(const Rgb& a, const Rgb& b, int tolerance) {
@@ -185,10 +188,12 @@ inline std::string color_label(rhi::YuvColorInfo info) {
            std::to_string(static_cast<int>(info.range)) + " primaries " +
            std::to_string(static_cast<int>(info.primaries)) + " transfer " +
            std::to_string(static_cast<int>(info.transfer)) + " siting " +
-           std::to_string(static_cast<int>(info.siting));
+           std::to_string(static_cast<int>(info.siting)) +
+           (info.peak_nits > 0.0f ? " peak " + std::to_string(static_cast<int>(info.peak_nits))
+                                  : "");
 }
 
-inline constexpr std::array<rhi::YuvColorInfo, 14> kColorInfos{{
+inline constexpr std::array<rhi::YuvColorInfo, 17> kColorInfos{{
     {rhi::YuvMatrix::Bt601, rhi::YuvRange::Limited},
     {rhi::YuvMatrix::Bt601, rhi::YuvRange::Full},
     {rhi::YuvMatrix::Bt709, rhi::YuvRange::Limited},
@@ -211,6 +216,13 @@ inline constexpr std::array<rhi::YuvColorInfo, 14> kColorInfos{{
     {rhi::YuvMatrix::Bt2020, rhi::YuvRange::Full, rhi::YuvPrimaries::Unspecified,
      rhi::YuvTransfer::Pq},
     {rhi::YuvMatrix::Bt709, rhi::YuvRange::Limited, rhi::YuvPrimaries::Bt709, rhi::YuvTransfer::Pq},
+    // The peak a PQ stream names: brighter and darker than the assumed one, and below SDR white.
+    {rhi::YuvMatrix::Bt2020, rhi::YuvRange::Limited, rhi::YuvPrimaries::Bt2020,
+     rhi::YuvTransfer::Pq, rhi::ChromaSiting::TopLeft, 4000.0f},
+    {rhi::YuvMatrix::Bt2020, rhi::YuvRange::Limited, rhi::YuvPrimaries::Bt2020,
+     rhi::YuvTransfer::Pq, rhi::ChromaSiting::TopLeft, 400.0f},
+    {rhi::YuvMatrix::Bt2020, rhi::YuvRange::Limited, rhi::YuvPrimaries::Bt2020,
+     rhi::YuvTransfer::Pq, rhi::ChromaSiting::TopLeft, 100.0f},
 }};
 
 // The channel difference a GPU may have. HDR goes through several `pow` calls per channel.

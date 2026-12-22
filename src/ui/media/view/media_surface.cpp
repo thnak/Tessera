@@ -105,8 +105,7 @@ rhi::ExternalTexture* MediaSurface::import(rhi::Device& device, const VideoFrame
     if (found != imports_.end()) {
         imports_.erase(found);
     }
-    if (frame.texture.format == rhi::ExternalTextureFormat::Nv12 &&
-        !device.external_texture_caps().nv12_sampling) {
+    if (rhi::is_yuv_format(frame.texture.format) && !device.external_texture_caps().nv12_sampling) {
         refused_ = true;
         return nullptr;
     }

@@ -19,40 +19,52 @@
 #include "vulkan_external_texture.hpp"
 #include "vulkan_internal.hpp"
 
+#include <array>
 #include <bit>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <exception>
 #include <memory>
 #include <optional>
+#include <span>
 #include <utility>
 
 namespace tessera::rendering::vulkan {
 namespace {
 
-// The Vulkan format a producer's texture maps to. NV12 is the two-plane 4:2:0 multi-planar format.
-[[nodiscard]] VkFormat external_vk_format(rhi::ExternalTextureFormat format) {
+// The formats a producer's texture maps to. A two-plane 4:2:0 picture is one multi-planar image,
+// whose planes are viewed in their own formats, or one image per plane in the split form. P010 is
+// read as plain 16-bit samples in both, so one conversion serves them.
+struct ExternalFormats {
+    VkFormat whole = VK_FORMAT_UNDEFINED;
+    VkFormat luma = VK_FORMAT_UNDEFINED;
+    VkFormat chroma = VK_FORMAT_UNDEFINED;
+};
+
+[[nodiscard]] ExternalFormats external_formats(rhi::ExternalTextureFormat format) {
     switch (format) {
     case rhi::ExternalTextureFormat::Bgra8Unorm:
-        return VK_FORMAT_B8G8R8A8_UNORM;
+        return {.whole = VK_FORMAT_B8G8R8A8_UNORM};
     case rhi::ExternalTextureFormat::Rgba8Unorm:
-        return VK_FORMAT_R8G8B8A8_UNORM;
+        return {.whole = VK_FORMAT_R8G8B8A8_UNORM};
     case rhi::ExternalTextureFormat::Nv12:
-        return VK_FORMAT_G8_B8R8_2PLANE_420_UNORM;
+        return {VK_FORMAT_G8_B8R8_2PLANE_420_UNORM, VK_FORMAT_R8_UNORM, VK_FORMAT_R8G8_UNORM};
+    case rhi::ExternalTextureFormat::P010:
+        return {VK_FORMAT_G10X6_B10X6R10X6_2PLANE_420_UNORM_3PACK16, VK_FORMAT_R16_UNORM,
+                VK_FORMAT_R16G16_UNORM};
     }
-    return VK_FORMAT_UNDEFINED;
+    return {};
 }
 
-// The image an import creates. The plane views of NV12 have their own formats, which needs a
+// The image an import creates. `planar` images are viewed plane by plane, which needs a
 // mutable-format image.
-[[nodiscard]] VkImageCreateInfo external_image_info(rhi::ExternalTextureFormat format) {
+[[nodiscard]] VkImageCreateInfo external_image_info(VkFormat format, bool planar) {
     VkImageCreateInfo info{};
     info.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-    info.flags = format == rhi::ExternalTextureFormat::Nv12
-                     ? static_cast<VkImageCreateFlags>(VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT)
-                     : 0U;
+    info.flags = planar ? static_cast<VkImageCreateFlags>(VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT) : 0U;
     info.imageType = VK_IMAGE_TYPE_2D;
-    info.format = external_vk_format(format);
+    info.format = format;
     info.mipLevels = 1;
     info.arrayLayers = 1;
     info.samples = VK_SAMPLE_COUNT_1_BIT;
@@ -63,11 +75,26 @@ namespace {
     return info;
 }
 
+// Whether this driver lays out the planes of a multi-planar image as Direct3D does. No
+// specification says so and no query tells: on NVIDIA the driver calls the import supported, reads
+// scrambled planes and loses the device when it samples past the memory. So only drivers that were
+// tried are named, and the others take the split form, whose single-plane images do agree.
+[[nodiscard]] bool shares_plane_layout(VkPhysicalDevice physical_device) {
+    VkPhysicalDeviceDriverProperties driver{};
+    driver.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES;
+    VkPhysicalDeviceProperties2 properties{};
+    properties.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
+    properties.pNext = &driver;
+    vkGetPhysicalDeviceProperties2(physical_device, &properties);
+    return driver.driverID == VK_DRIVER_ID_AMD_PROPRIETARY ||
+           driver.driverID == VK_DRIVER_ID_AMD_OPEN_SOURCE;
+}
+
 // The largest image of `format` the driver can import from a D3D11 handle and sample; nullopt when
 // it cannot import one at all.
 [[nodiscard]] std::optional<VkExtent3D> importable_extent(VkPhysicalDevice physical_device,
-                                                          rhi::ExternalTextureFormat format) {
-    const VkImageCreateInfo image = external_image_info(format);
+                                                          VkFormat format, bool planar) {
+    const VkImageCreateInfo image = external_image_info(format, planar);
     VkFormatProperties properties{};
     vkGetPhysicalDeviceFormatProperties(physical_device, image.format, &properties);
     if ((properties.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT) == 0) {
@@ -97,9 +124,10 @@ namespace {
     return result.imageFormatProperties.maxExtent;
 }
 
-// True when the plane view formats can be sampled with linear filtering.
-[[nodiscard]] bool plane_formats_filterable(VkPhysicalDevice physical_device) {
-    for (const VkFormat format : {VK_FORMAT_R8_UNORM, VK_FORMAT_R8G8_UNORM}) {
+// True when the plane views of `formats` can be sampled with linear filtering.
+[[nodiscard]] bool planes_filterable(VkPhysicalDevice physical_device,
+                                     const ExternalFormats& formats) {
+    for (const VkFormat format : {formats.luma, formats.chroma}) {
         VkFormatProperties properties{};
         vkGetPhysicalDeviceFormatProperties(physical_device, format, &properties);
         if ((properties.optimalTilingFeatures &
@@ -135,16 +163,29 @@ void VulkanDevice::probe_external_texture_capabilities() {
         !external_memory_win32_enabled_) {
         return;
     }
-    const auto importable = [&](rhi::ExternalTextureFormat format) {
-        return importable_extent(physical_device_, format).has_value();
+    const auto importable = [&](VkFormat format, bool planar) {
+        return importable_extent(physical_device_, format, planar).has_value();
     };
-    external_caps_.bgra8 = importable(rhi::ExternalTextureFormat::Bgra8Unorm);
-    external_caps_.rgba8 = importable(rhi::ExternalTextureFormat::Rgba8Unorm);
-    external_caps_.nv12 = importable(rhi::ExternalTextureFormat::Nv12);
+    const auto color = [&](rhi::ExternalTextureFormat format) {
+        return importable(external_formats(format).whole, false);
+    };
+    external_caps_.bgra8 = color(rhi::ExternalTextureFormat::Bgra8Unorm);
+    external_caps_.rgba8 = color(rhi::ExternalTextureFormat::Rgba8Unorm);
+    const bool planar = shares_plane_layout(physical_device_);
+    const auto probe_yuv = [&](rhi::ExternalTextureFormat format, bool& joint, bool& split) {
+        const ExternalFormats formats = external_formats(format);
+        const bool filterable = planes_filterable(physical_device_, formats);
+        joint = planar && filterable && importable(formats.whole, true);
+        split = filterable && importable(formats.luma, false) && importable(formats.chroma, false);
+        return joint || split;
+    };
+    const bool nv12 =
+        probe_yuv(rhi::ExternalTextureFormat::Nv12, external_caps_.nv12, external_caps_.nv12_split);
+    const bool p010 =
+        probe_yuv(rhi::ExternalTextureFormat::P010, external_caps_.p010, external_caps_.p010_split);
+    external_caps_.nv12_sampling = nv12 || p010;
     external_caps_.d3d11_texture =
-        external_caps_.bgra8 || external_caps_.rgba8 || external_caps_.nv12;
-    external_caps_.nv12_sampling =
-        external_caps_.nv12 && plane_formats_filterable(physical_device_);
+        external_caps_.bgra8 || external_caps_.rgba8 || external_caps_.nv12_sampling;
     external_caps_.fence_sync = external_semaphore_win32_enabled_;
     external_caps_.adapter_luid = adapter_luid(physical_device_);
 }
@@ -152,41 +193,30 @@ void VulkanDevice::probe_external_texture_capabilities() {
 #if defined(_WIN32)
 namespace {
 
-[[nodiscard]] bool format_supported(const rhi::ExternalTextureCaps& caps,
-                                    rhi::ExternalTextureFormat format) {
-    switch (format) {
-    case rhi::ExternalTextureFormat::Bgra8Unorm:
-        return caps.bgra8;
-    case rhi::ExternalTextureFormat::Rgba8Unorm:
-        return caps.rgba8;
-    case rhi::ExternalTextureFormat::Nv12:
-        return caps.nv12;
-    }
-    return false;
-}
-
 [[nodiscard]] HANDLE to_handle(std::uint64_t value) {
     return reinterpret_cast<HANDLE>(static_cast<std::uintptr_t>(value));
 }
 
-// Creates the image over the producer's memory. Throws on a rejected handle; `out` owns whatever
-// was created by then.
-void import_image(VkDevice device, const rhi::ExternalTextureDesc& desc, VulkanExternalImage& out) {
+// Creates image `index` of the import over the producer's memory. Throws on a rejected handle;
+// `out` owns whatever was created by then.
+void import_image(VkDevice device, std::uint64_t handle, const VkImageCreateInfo& info,
+                  VulkanExternalImage& out, std::size_t index) {
     VkExternalMemoryImageCreateInfo external_info{};
     external_info.sType = VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO;
     external_info.handleTypes = VK_EXTERNAL_MEMORY_HANDLE_TYPE_D3D11_TEXTURE_BIT;
-    VkImageCreateInfo image_info = external_image_info(desc.format);
+    VkImageCreateInfo image_info = info;
     image_info.pNext = &external_info;
-    image_info.extent = {desc.extent.width, desc.extent.height, 1};
-    check_vk(vkCreateImage(device, &image_info, nullptr, &out.image), "vkCreateImage(external)");
+    check_vk(vkCreateImage(device, &image_info, nullptr, &out.images[index]),
+             "vkCreateImage(external)");
+    const VkImage image = out.images[index];
 
     VkMemoryRequirements requirements{};
-    vkGetImageMemoryRequirements(device, out.image, &requirements);
+    vkGetImageMemoryRequirements(device, image, &requirements);
     VkMemoryWin32HandlePropertiesKHR handle_properties{};
     handle_properties.sType = VK_STRUCTURE_TYPE_MEMORY_WIN32_HANDLE_PROPERTIES_KHR;
     check_vk(vkGetMemoryWin32HandlePropertiesKHR(device,
                                                  VK_EXTERNAL_MEMORY_HANDLE_TYPE_D3D11_TEXTURE_BIT,
-                                                 to_handle(desc.handle), &handle_properties),
+                                                 to_handle(handle), &handle_properties),
              "vkGetMemoryWin32HandlePropertiesKHR");
     const std::uint32_t compatible = requirements.memoryTypeBits & handle_properties.memoryTypeBits;
     if (compatible == 0) {
@@ -195,20 +225,21 @@ void import_image(VkDevice device, const rhi::ExternalTextureDesc& desc, VulkanE
 
     VkMemoryDedicatedAllocateInfo dedicated{};
     dedicated.sType = VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO;
-    dedicated.image = out.image;
+    dedicated.image = image;
     VkImportMemoryWin32HandleInfoKHR import_memory{};
     import_memory.sType = VK_STRUCTURE_TYPE_IMPORT_MEMORY_WIN32_HANDLE_INFO_KHR;
     import_memory.pNext = &dedicated;
     import_memory.handleType = VK_EXTERNAL_MEMORY_HANDLE_TYPE_D3D11_TEXTURE_BIT;
-    import_memory.handle = to_handle(desc.handle);
+    import_memory.handle = to_handle(handle);
     VkMemoryAllocateInfo allocation{};
     allocation.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
     allocation.pNext = &import_memory;
     allocation.allocationSize = requirements.size;
     allocation.memoryTypeIndex = static_cast<std::uint32_t>(std::countr_zero(compatible));
-    check_vk(vkAllocateMemory(device, &allocation, nullptr, &out.memory),
+    check_vk(vkAllocateMemory(device, &allocation, nullptr, &out.memories[index]),
              "vkAllocateMemory(external)");
-    check_vk(vkBindImageMemory(device, out.image, out.memory, 0), "vkBindImageMemory(external)");
+    check_vk(vkBindImageMemory(device, image, out.memories[index], 0),
+             "vkBindImageMemory(external)");
 }
 
 [[nodiscard]] VkImageView create_view(VkDevice device, VkImage image, VkFormat format,
@@ -277,18 +308,39 @@ VulkanDevice::import_external_texture(const rhi::ExternalTextureDesc& desc) {
     }
 #if defined(_WIN32)
     if (desc.handle_type != rhi::ExternalHandleType::D3D11Texture ||
-        !format_supported(external_caps_, desc.format) ||
+        !external_caps_.imports(desc.format, desc.chroma_handle != 0) ||
         (desc.fence_type != rhi::ExternalFenceType::None && !external_caps_.fence_sync)) {
         return std::unexpected(rhi::ExternalTextureError::Unsupported);
     }
-    const std::optional<VkExtent3D> limit = importable_extent(physical_device_, desc.format);
-    if (!limit || desc.extent.width > limit->width || desc.extent.height > limit->height) {
-        return std::unexpected(rhi::ExternalTextureError::Unsupported);
+    // The images of this import: one, or the luma and the chroma texture of the split form.
+    struct Source {
+        std::uint64_t handle = 0;
+        VkImageCreateInfo info{};
+    };
+    const ExternalFormats formats = external_formats(desc.format);
+    const bool yuv = rhi::is_yuv_format(desc.format);
+    const bool split = desc.chroma_handle != 0;
+    std::array<Source, 2> sources{
+        Source{desc.handle,
+               external_image_info(split ? formats.luma : formats.whole, yuv && !split)},
+        Source{desc.chroma_handle, external_image_info(formats.chroma, false)}};
+    sources[0].info.extent = {desc.extent.width, desc.extent.height, 1};
+    sources[1].info.extent = {desc.extent.width / 2, desc.extent.height / 2, 1};
+    const std::span<const Source> used = std::span(sources).first(split ? 2 : 1);
+    for (const Source& source : used) {
+        const std::optional<VkExtent3D> limit =
+            importable_extent(physical_device_, source.info.format, source.info.flags != 0);
+        if (!limit || source.info.extent.width > limit->width ||
+            source.info.extent.height > limit->height) {
+            return std::unexpected(rhi::ExternalTextureError::Unsupported);
+        }
     }
     try {
         // The shared bundle releases whatever a failing step left behind.
         auto image = std::make_shared<VulkanExternalImage>(*this, epoch_);
-        import_image(device_, desc, *image);
+        for (std::size_t index = 0; index < used.size(); ++index) {
+            import_image(device_, used[index].handle, used[index].info, *image, index);
+        }
 
         VkSamplerCreateInfo sampler_info{};
         sampler_info.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
@@ -301,18 +353,20 @@ VulkanDevice::import_external_texture(const rhi::ExternalTextureDesc& desc) {
         check_vk(vkCreateSampler(device_, &sampler_info, nullptr, &image->sampler),
                  "vkCreateSampler(external)");
 
-        const bool nv12 = desc.format == rhi::ExternalTextureFormat::Nv12;
-        image->views[0] = create_view(
-            device_, image->image, nv12 ? VK_FORMAT_R8_UNORM : external_vk_format(desc.format),
-            nv12 ? static_cast<VkImageAspectFlags>(VK_IMAGE_ASPECT_PLANE_0_BIT)
-                 : static_cast<VkImageAspectFlags>(VK_IMAGE_ASPECT_COLOR_BIT));
+        const auto plane = [split](VkImageAspectFlagBits aspect) {
+            return static_cast<VkImageAspectFlags>(split ? VK_IMAGE_ASPECT_COLOR_BIT : aspect);
+        };
+        image->views[0] =
+            yuv ? create_view(device_, image->images[0], formats.luma,
+                              plane(VK_IMAGE_ASPECT_PLANE_0_BIT))
+                : create_view(device_, image->images[0], formats.whole, VK_IMAGE_ASPECT_COLOR_BIT);
         image->sets[0] = allocate_descriptor_set("import_external_texture", image->pools[0]);
         write_sampled_set(device_, image->sets[0], image->sampler, image->views[0]);
         // An import may be allowed where sampling is not; it then has no chroma set to bind and no
         // pipeline can be created to draw it.
-        if (nv12 && external_texture_caps().nv12_sampling) {
-            image->views[1] = create_view(device_, image->image, VK_FORMAT_R8G8_UNORM,
-                                          VK_IMAGE_ASPECT_PLANE_1_BIT);
+        if (yuv && external_texture_caps().nv12_sampling) {
+            image->views[1] = create_view(device_, image->images[split ? 1 : 0], formats.chroma,
+                                          plane(VK_IMAGE_ASPECT_PLANE_1_BIT));
             image->sets[1] = allocate_descriptor_set_for_layout(
                 "import_external_texture(chroma)", second_sampled_layout_, image->pools[1]);
             write_sampled_set(device_, image->sets[1], image->sampler, image->views[1]);

@@ -139,8 +139,7 @@ void NullCommandList::bind_external_texture(std::uint32_t slot,
         throw std::invalid_argument(
             "null bind_external_texture: not an external texture imported by this backend");
     }
-    if ((external->format() == rhi::ExternalTextureFormat::Nv12) !=
-        current_pipeline_->samples_nv12()) {
+    if (rhi::is_yuv_format(external->format()) != current_pipeline_->samples_nv12()) {
         ++stats_.external_texture_refusals;
         throw std::logic_error("null bind_external_texture: an NV12 texture and a pipeline created "
                                "with nv12_sampled need each other");

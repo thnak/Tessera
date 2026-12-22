@@ -1,6 +1,7 @@
 # External texture import
 
-Status: implemented (RHI 1.35 seam, RHI 1.37 NV12 sampling and list use, RHI 1.38 colour description;
+Status: implemented (RHI 1.35 seam, RHI 1.37 NV12 sampling and list use, RHI 1.38 colour description,
+RHI 1.39 split planes, P010 and the PQ peak;
 issues #1302 and #1902, V1-M3). The Windows Vulkan and D3D12 interop is runtime-verified with a D3D11 producer (section 8). The `surface` of a `Video` is the caller
 ([`media-engine/runtime.md`](../media-engine/runtime.md)) and Media Foundation feeds it
 ([`media-engine/windows.md`](../media-engine/windows.md)).
@@ -43,17 +44,20 @@ CommandList::bind_external_texture(slot, const ExternalTexture&)
 
 - `ExternalTextureDesc` carries the producer's shared NT handle (`std::uint64_t` plus
   `ExternalHandleType`), the optional shared timeline fence, the luma extent, the format and the
-  YUV color info (matrix, range, primaries, transfer and chroma siting; section 7.1).
+  YUV color info (matrix, range, primaries, transfer, chroma siting and PQ peak; section 7.1).
+  `chroma_handle` names the second texture of a picture shared in the split form (section 3.1).
   `ExternalTextureUsage` names the only supported use (`Sampled`); `RenderTarget`
   exists so a caller that asks for it is refused loudly instead of silently sampled.
-- `ExternalTextureCaps` names the handle families, formats, NV12 import and NV12 **sampling**, and
-  whether the shared-fence handshake works. It is the only authority; a caller never infers a
+- `ExternalTextureCaps` names the handle families, the formats (NV12 and P010 each as one texture and
+  as two, `imports(format, split)`), NV12 and P010 **sampling**, and whether the shared-fence handshake
+  works. It is the only authority; a caller never infers a
   capability from the backend name.
 - `ExternalTexture` is a distinct type, not a `Texture` and not a `RenderTarget`. That is the
   structural half of "sampled only": there is no upload call, no render-pass call and no
   `bind_sampled_target` that can name it. `valid_external_texture_desc` is the shared shape check
   every backend runs before device support: a named handle type, a non-zero handle and extent, a
-  fence handle exactly when a fence type is named, and an even NV12 extent.
+  fence handle exactly when a fence type is named, an even NV12 or P010 extent, and a chroma handle only
+  with those two formats.
 
 - `use_external_texture` declares that the list samples the texture and so carries its fence edges;
   a bind implies it. A list holds at most `kMaxExternalTexturesPerList` (16) and throws beyond.
@@ -69,15 +73,35 @@ capability rule both forbid an import that quietly degrades. The caller keeps it
 
 | Backend | Capability | Notes |
 |---|---|---|
-| Vulkan, Windows | `d3d11_texture` with each format the driver says it can import; `nv12_sampling` when NV12 imports and the second sampled set exists; `fence_sync` with `VK_KHR_external_semaphore_win32` | Each format is asked through `vkGetPhysicalDeviceImageFormatProperties2` with the handle type, not assumed from the extension. Sections 4-5. |
+| Vulkan, Windows | `d3d11_texture` with each format the driver says it can import; `nv12` and `p010` only on AMD, the `_split` forms on every driver (section 3.1); `nv12_sampling` when any of them imports and the second sampled set exists; `fence_sync` with `VK_KHR_external_semaphore_win32` | Each format is asked through `vkGetPhysicalDeviceImageFormatProperties2` with the handle type, not assumed from the extension. Sections 4-5. |
 | Vulkan, other hosts | empty | The Win32 handle types do not exist off Windows; the RHI must not fake them. |
-| D3D12 | all handle families and formats, `fence_sync`; `nv12_sampling` when the `batched2d_nv12` DXIL is in the build | Sections 4-5. The software adapter (WARP) reports empty, the issue's acceptance rule. |
+| D3D12 | all handle families, `fence_sync`, every format as one texture (`p010` when the adapter samples it), no split form; `nv12_sampling` when the `batched2d_nv12` DXIL is in the build | Sections 4-5. The software adapter (WARP) reports empty, the issue's acceptance rule. |
 | WebGPU | empty | `importExternalTexture` takes an `HTMLVideoElement`/`VideoFrame`, not an opaque native handle. The answer lives in the host-tested `webgpu::external_texture_import_caps()`. |
 | Metal, D3D11 | empty | `CVMetalTextureCache` and a D3D11 import are their own follow-ups; the defaults are the honest answer. |
 | null | all-true behind `create_null_external_texture_device` | Records import/acquire/release/bind and counts the refusals; the default null device reports empty and counts an unsupported import. |
 
 `adapter_luid` names the device's DXGI adapter. A shared handle opens only on the adapter that made
 it, so a producer creates its D3D11 device there; on a two-GPU machine the default adapter can differ.
+
+### 3.1 One texture or two
+
+A shared NV12 texture is one allocation with two planes in it, and **no specification makes Vulkan and
+Direct3D agree where the chroma plane is or how each plane is tiled.** Vulkan imports the D3D11 handle
+of a single-plane texture in the producer's layout; for a multi-planar image a driver may use its own.
+NVIDIA's does (RTX 4060, driver 32.0.16.2147, 2026-12-22): it reports the import as supported and
+raises no validation message, then reads scrambled planes. For a small picture its chroma offset is past
+the end of the memory, and the draw loses the device. Creating the image with video-decode usage makes
+the tiling right but not the chroma offset at 1920x1088, so no flag repairs it. D3D12 on the same GPU
+reads the same texture correctly.
+
+So a picture has a second form, the **split** one: an R8 (R16) texture and an R8G8 (R16G16) texture of
+half the size, behind one fence. Both are single-plane, which drivers do agree on. Nothing above the
+import changes: the shader always sampled two images.
+
+The Vulkan backend reports the one-texture form only for drivers it was tried on (AMD, by `driverID`)
+and the split form wherever the plane formats import. A producer asks `caps.nv12` first, because the
+split costs it a second pass over the picture. To add a driver to the list, run `external_interop` on it
+with `shares_plane_layout` answering true: it draws every size from 64x48 to 3840x2160.
 
 `sandbox`/no-extension runs are therefore the same code path as a supported device's refusal: empty
 caps, `Unsupported`, no crash.
@@ -120,7 +144,9 @@ tiling, sampled usage, then `vkGetMemoryWin32HandlePropertiesKHR` picks a memory
 `vkGetImageMemoryRequirements`, a dedicated `VkImportMemoryWin32HandleInfoKHR` allocation binds it.
 BGRA8/RGBA8 get one color view and the device's sampled-image descriptor set. An NV12 image is
 `VK_FORMAT_G8_B8R8_2PLANE_420_UNORM` with `VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT`, an R8 plane-0 view at
-set 0 and an R8G8 plane-1 view at set 2 (the second sampled set of RHI 1.27).
+set 0 and an R8G8 plane-1 view at set 2 (the second sampled set of RHI 1.27). P010 is
+`VK_FORMAT_G10X6_B10X6R10X6_2PLANE_420_UNORM_3PACK16` with R16 and R16G16 views. The split form is two
+images, each with its own memory, viewed whole at the same two sets.
 
 Between submissions the image belongs to `VK_QUEUE_FAMILY_EXTERNAL` in `GENERAL` layout. A list that
 uses it is submitted behind a one-off **prologue command buffer** with the acquire barrier, and records
@@ -130,7 +156,7 @@ fence completes, so the import may be destroyed as soon as its last list is subm
 
 **D3D12.** `ID3D12Device::OpenSharedHandle` opens the texture and the optional fence; a single-plane
 format gets one SRV, NV12 gets an `R8_UNORM` plane-0 SRV and an `R8G8_UNORM` plane-1 SRV
-(`PlaneSlice`). `bind_external_texture` copies the SRVs into the shader-visible ring, like `bind_texture`, with the
+(`PlaneSlice`), P010 the same in `R16_UNORM` and `R16G16_UNORM`. `bind_external_texture` copies the SRVs into the shader-visible ring, like `bind_texture`, with the
 video sampler (linear, clamp-to-edge); chroma has its own root table (t3). The queue `Wait` goes before
 and the `Signal` after `ExecuteCommandLists`. Destruction retires the resource behind the device's
 frame fence.
@@ -163,10 +189,11 @@ slot (and, for NV12, the pipeline and push constants).
 - **Program.** `batched2d_nv12` is `batched2d.frag` compiled with `TESSERA_NV12`, so clips and
   antialiasing cannot drift. It samples luma and chroma, applies the conversion and multiplies by the
   vertex color.
-- **Conversion.** `gpu::yuv_to_rgb(YuvColorInfo)` (`yuv_conversion.hpp`) derives the coefficients of
-  BT.601, BT.709 or BT.2020 with limited or full range from Kr/Kb. They travel in the push constants
-  with the `uv` bounds, the chroma offset and the transfer; the 96-byte block fits the shared
-  112-byte range, and no other program reads or pays for it.
+- **Conversion.** `gpu::yuv_to_rgb(YuvColorInfo, format)` (`yuv_conversion.hpp`) derives the
+  coefficients of BT.601, BT.709 or BT.2020 with limited or full range from Kr/Kb. P010 differs only
+  there: its 10-bit codes sit in the upper bits of 16-bit samples. They travel in the push constants
+  with the `uv` bounds, the chroma offset, the transfer and the tone curve; the 112-byte block fills the
+  shared 112-byte range, and no other program reads or pays for it.
 - **Crop.** A decoder's coded size is often larger than the picture (1088 rows for 1080). Pass the
   visible part as `uv`: each plane is clamped half a texel of its own inside, so linear filtering
   never pulls the padding in.
@@ -197,13 +224,14 @@ description changes needs a new import. BT.601 and BT.709 SDR signals are shown 
 - **PQ** (SMPTE ST 2084) is decoded to absolute light. **HLG** (ARIB STD-B67) is decoded with its
   inverse OETF and the OOTF of a 1000 cd/m2 display, system gamma 1.2. Both as in Rec. ITU-R BT.2100-3.
 - **Tone mapping.** The EETF of Rep. ITU-R BT.2408-8 annex 5 (also in BT.2390-8), applied to
-  max(R, G, B) so hue stays. It maps an assumed 1000 cd/m2 mastering peak to 203 cd/m2, the BT.2408
-  HDR reference white, which is SDR white here. Below about 88 cd/m2 it is the identity. It runs
-  before the gamut matrix.
+  max(R, G, B) so hue stays. It maps the source's peak to 203 cd/m2, the BT.2408 HDR reference white,
+  which is SDR white here. The peak of a PQ stream is `YuvColorInfo::peak_nits`, 1000 cd/m2 when the
+  stream names none (the curve is then the identity below about 88 cd/m2); it is clamped to 203..10000,
+  and at 203 nothing is compressed. HLG is relative to its display and keeps 1000. `gpu::tone_curve`
+  derives the end points on the CPU. It runs before the gamut matrix.
 
-Limits, on purpose: the mastering peak is a constant (no MaxCLL or ST 2086 field), so PQ highlights
-above 1000 cd/m2 clip to white; the only HDR format is 8-bit NV12, because P010 is not importable; and
-BT.601-era primaries (SMPTE 170M, EBU) are shown as BT.709. HDR output is out of scope.
+Limits, on purpose: light above the peak a PQ stream names clips to white; dynamic metadata (HDR10+,
+Dolby Vision) is not read; and BT.601-era primaries (SMPTE 170M, EBU) are shown as BT.709. HDR output is out of scope.
 
 ## 8. Tests
 
@@ -220,14 +248,17 @@ BT.601-era primaries (SMPTE 170M, EBU) are shown as BT.709. HDR output is out of
   the planes: every matrix, range, siting, gamut and transfer over the whole picture, and the crop clamp.
   Between two chroma values the reference allows the sampler one code of rounding, which lavapipe uses.
 - `external_texture_backend` checks a real device's capability answer and a refused fake handle.
-- `external_interop` (Windows) runs a D3D11 producer against Vulkan and D3D12: BGRA and NV12 for every
-  colour description of `nv12_shader_gpu`, the crop, the paint sink with one picture twice in a list, and the fence in both directions with the producer's queue held. It
+- `external_interop` (Windows) runs a D3D11 producer against Vulkan and D3D12: BGRA, and NV12 and P010 in
+  every form the device takes (a refusal in the others), for every colour description of
+  `nv12_shader_gpu` and at the sizes of real video up to 3840x2160, the crop, the paint sink with one picture twice in a list, and the fence in both directions with the producer's queue held. It
   fails on any Vulkan validation message. Its optional argument is a device index.
 - `window_video` (Windows, Vulkan with test hooks) draws a producer's NV12 picture in a hidden window,
   before and after an injected device loss.
 
 Verified on 2026-12-22, with at most one step of channel difference to the CPU conversion: Vulkan and
 D3D12 on an AMD Radeon RX 5300M and on the AMD integrated GPU. (WARP opened the same handles and
-passed before it was made to report empty when chosen by index too.) **Not verified:**
-Intel and NVIDIA drivers and an `ID3D12Resource` handle. `media_window` checks a decoder's pictures in the
+passed before it was made to report empty when chosen by index too.) Those runs were NV12 as one texture
+at 64x48, before RHI 1.39. RHI 1.39 was verified the same day on an NVIDIA GeForce RTX 4060, with the
+same accuracy: Vulkan with NV12 and P010 split, D3D12 with both as one texture. **Not verified:**
+Intel drivers, P010 on AMD, and an `ID3D12Resource` handle. `media_window` checks a decoder's pictures in the
 pixels of a windowed frame.

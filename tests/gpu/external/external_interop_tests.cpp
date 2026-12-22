@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: MIT
 //
-// External texture import on real Windows devices (issue #1302): a D3D11 producer's BGRA and NV12
-// textures drawn by Batched2DRenderer on Vulkan and D3D12, read back against a CPU conversion, and
-// the shared-fence handshake in both directions. Offscreen only. It asserts pixels within a
+// External texture import on real Windows devices (issue #1302): a D3D11 producer's BGRA, NV12 and
+// P010 textures drawn by Batched2DRenderer on Vulkan and D3D12, read back against a CPU conversion,
+// and the shared-fence handshake in both directions. Offscreen only. It asserts pixels within a
 // tolerance and never writes a golden, because this is a real GPU.
 
 #include "d3d11_producer.hpp"
-#include "tessera/rendering/gpu/batched2d_renderer.hpp"
-#include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
+#include "interop_consumer.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
 #include "tessera/testing/err_stream.hpp"
@@ -34,114 +33,6 @@ namespace {
 
 using namespace tessera::rendering;
 using namespace tessera::testing::external;
-
-constexpr rhi::Extent2D kExtent{64, 48};
-constexpr rhi::Rect kWhole{0.0f, 0.0f, 1.0f, 1.0f};
-constexpr rhi::Color kWhite{1.0f, 1.0f, 1.0f, 1.0f};
-constexpr std::uint64_t kTimeoutMs = 5000;
-constexpr std::uint64_t kUnblock = 1000;
-
-int failures = 0;
-std::string backend_name;
-
-bool expect(bool condition, const std::string& what) {
-    if (!condition) {
-        tessera::testing::err() << "external_interop: FAIL " << backend_name << ": " << what
-                                << "\n";
-        ++failures;
-    }
-    return condition;
-}
-
-// One backend under test with the renderer the app draws with.
-struct Consumer {
-    std::unique_ptr<rhi::Device> device;
-    rhi::ExternalTextureCaps caps;
-    std::unique_ptr<rhi::Pipeline> pipeline;
-    std::unique_ptr<rhi::Pipeline> nv12_pipeline;
-    std::unique_ptr<rhi::Texture> white;
-    std::unique_ptr<gpu::Batched2DRenderer> renderer;
-
-    explicit Consumer(std::unique_ptr<rhi::Device> made)
-        : device(std::move(made)),
-          caps(device->external_texture_caps()) {
-        rhi::PipelineDesc desc = vulkan::batched2d_pipeline_desc();
-        desc.second_sampled = desc.second_sampled && device->supports_second_sampled_target();
-        pipeline = device->create_pipeline(desc);
-        const std::uint32_t texel = 0xFFFFFFFFu;
-        rhi::TextureDesc white_desc;
-        white_desc.extent = {1, 1};
-        white_desc.pixels = &texel;
-        white = device->create_texture(white_desc);
-        gpu::Batched2DConfig config;
-        config.golden_mode = true;
-        renderer = std::make_unique<gpu::Batched2DRenderer>(*device, *pipeline, *white, config);
-        if (caps.nv12_sampling) {
-            nv12_pipeline = device->create_pipeline(vulkan::batched2d_nv12_pipeline_desc());
-            renderer->set_nv12_pipeline(nv12_pipeline.get());
-        }
-    }
-    // What a decoder needs: its adapter, both formats and the fence.
-    [[nodiscard]] bool usable() const {
-        return caps.d3d11_texture && caps.bgra8 && caps.nv12 && caps.nv12_sampling &&
-               caps.fence_sync && caps.adapter_luid != 0;
-    }
-};
-
-// One recorded frame: red rect, the texture over the whole target, a green corner on top, so the
-// batches around the external quad are checked for restored state too.
-struct Shot {
-    std::unique_ptr<rhi::RenderTarget> target;
-    std::unique_ptr<rhi::Buffer> readback;
-    std::unique_ptr<rhi::CommandList> list;
-
-    [[nodiscard]] std::vector<std::uint8_t> pixels() const {
-        std::vector<std::uint8_t> out(readback->size());
-        readback->read(out.data(), out.size());
-        return out;
-    }
-};
-
-Shot record(Consumer& consumer, const rhi::ExternalTexture& texture, rhi::Extent2D extent = kExtent,
-            const rhi::Rect& uv = kWhole, gpu::QuarterTurn turn = gpu::QuarterTurn::None) {
-    Shot shot;
-    rhi::RenderTargetDesc desc;
-    desc.extent = extent;
-    shot.target = consumer.device->create_render_target(desc);
-    shot.readback = consumer.device->create_buffer(
-        {static_cast<std::size_t>(extent.width) * extent.height * 4, rhi::BufferUsage::Readback});
-    shot.list = consumer.device->create_command_list();
-    const rhi::Rect all{0.0f, 0.0f, static_cast<float>(extent.width),
-                        static_cast<float>(extent.height)};
-    consumer.renderer->begin(*shot.list, *shot.target, desc);
-    consumer.renderer->push_rect(all, {1.0f, 0.0f, 0.0f, 1.0f});
-    expect(consumer.renderer->push_external_texture(all, texture, uv, kWhite, turn),
-           "the quad records");
-    consumer.renderer->push_rect({0.0f, 0.0f, 2.0f, 2.0f}, {0.0f, 1.0f, 0.0f, 1.0f});
-    consumer.renderer->end();
-    shot.list->copy_target_to_buffer(*shot.target, *shot.readback);
-    return shot;
-}
-
-Rgb pixel(const std::vector<std::uint8_t>& image, std::uint32_t x, std::uint32_t y) {
-    const std::size_t at = (static_cast<std::size_t>(y) * kExtent.width + x) * 4;
-    return {image[at], image[at + 1], image[at + 2]};
-}
-
-// The largest channel difference to the CPU conversion, without the corner record() draws over.
-int worst_nv12(const std::vector<std::uint8_t>& image, const Nv12Frame& frame,
-               rhi::YuvColorInfo info) {
-    int worst = 0;
-    for (std::uint32_t y = 0; y < frame.height; ++y) {
-        for (std::uint32_t x = 0; x < frame.width; ++x) {
-            if (x < 2 && y < 2) {
-                continue;
-            }
-            worst = std::max(worst, pixel_error(pixel(image, x, y), frame, x, y, info));
-        }
-    }
-    return worst;
-}
 
 void test_bgra(Consumer& consumer) {
     auto producer = D3d11Producer::create(consumer.caps.adapter_luid,
@@ -186,29 +77,72 @@ void test_bgra(Consumer& consumer) {
                             << "\n";
 }
 
-void test_nv12(Consumer& consumer) {
-    for (const rhi::YuvColorInfo info : kColorInfos) {
-        auto producer = D3d11Producer::create(consumer.caps.adapter_luid,
-                                              rhi::ExternalTextureFormat::Nv12, kExtent);
-        if (!expect(producer != nullptr, "NV12 producer")) {
-            return;
+// How far the picture of a new producer is from the CPU conversion; 255 when there is none.
+int draw_yuv(Consumer& consumer, rhi::ExternalTextureFormat format, bool split,
+             rhi::Extent2D extent, rhi::YuvColorInfo info, std::uint32_t step) {
+    auto producer = D3d11Producer::create(consumer.caps.adapter_luid, format, extent, split);
+    if (!expect(producer != nullptr, "YUV producer")) {
+        return 255;
+    }
+    const Nv12Frame frame = nv12_pattern(extent.width, extent.height, 1);
+    producer->write(frame);
+    producer->signal(1);
+    auto imported = consumer.device->import_external_texture(producer->desc(info));
+    if (!expect(imported.has_value(), "YUV import")) {
+        return 255;
+    }
+    Shot shot = record(consumer, **imported, extent);
+    (*imported)->acquire(1);
+    shot.list->submit();
+    const std::vector<std::uint8_t> image = shot.pixels();
+    expect(pixel(image, 0, 0) == Rgb{0, 255, 0}, "the quad after the picture is intact");
+    return worst_nv12(image, frame, info, step);
+}
+
+// Every format in every form the device takes; the other ones are refused.
+void test_yuv(Consumer& consumer) {
+    for (const auto format : {rhi::ExternalTextureFormat::Nv12, rhi::ExternalTextureFormat::P010}) {
+        const bool deep = format == rhi::ExternalTextureFormat::P010;
+        for (const bool split : {false, true}) {
+            const std::string form =
+                std::string(deep ? "P010" : "NV12") + (split ? " split " : " ");
+            if (!consumer.caps.imports(format, split)) {
+                rhi::ExternalTextureDesc desc;
+                desc.handle_type = rhi::ExternalHandleType::D3D11Texture;
+                desc.handle = 4;
+                desc.chroma_handle = split ? 8 : 0;
+                desc.extent = kExtent;
+                desc.format = format;
+                const auto refused = consumer.device->import_external_texture(desc);
+                expect(!refused && refused.error() == rhi::ExternalTextureError::Unsupported,
+                       form + "is refused");
+                tessera::testing::out()
+                    << "external_interop: " << backend_name << " " << form << "not importable\n";
+                continue;
+            }
+            int worst = 0;
+            for (const rhi::YuvColorInfo info : kColorInfos) {
+                if (deep && info.range == rhi::YuvRange::Full) {
+                    continue; // the producer's codes are the limited range's
+                }
+                const int error = draw_yuv(consumer, format, split, kExtent, info, 1);
+                expect(error <= 2,
+                       form + color_label(info) + " is off by " + std::to_string(error));
+                worst = std::max(worst, error);
+            }
+            // The driver's layout depends on the size, so the ones of real video too.
+            for (const rhi::Extent2D extent : {rhi::Extent2D{256, 256},
+                                               rhi::Extent2D{640, 360},
+                                               rhi::Extent2D{1920, 1080},
+                                               {3840, 2160}}) {
+                const int error = draw_yuv(consumer, format, split, extent, {}, 7);
+                expect(error <= 2, form + std::to_string(extent.width) + " wide is off by " +
+                                       std::to_string(error));
+                worst = std::max(worst, error);
+            }
+            tessera::testing::out()
+                << "external_interop: " << backend_name << " " << form << "worst " << worst << "\n";
         }
-        const Nv12Frame frame = nv12_pattern(kExtent.width, kExtent.height, 1);
-        producer->write(frame);
-        producer->signal(1);
-        auto imported = consumer.device->import_external_texture(producer->desc(info));
-        if (!expect(imported.has_value(), "NV12 import")) {
-            return;
-        }
-        Shot shot = record(consumer, **imported);
-        (*imported)->acquire(1);
-        shot.list->submit();
-        const int worst = worst_nv12(shot.pixels(), frame, info);
-        const std::string label = "NV12 " + color_label(info);
-        expect(worst <= 2, label + " is off by " + std::to_string(worst));
-        expect(pixel(shot.pixels(), 0, 0) == Rgb{0, 255, 0}, label + ": the next quad is intact");
-        tessera::testing::out() << "external_interop: " << backend_name << " " << label << " worst "
-                                << worst << "\n";
     }
 }
 
@@ -229,8 +163,7 @@ struct FenceGuard {
 // front of it, so the renderer's list must not finish until the gate opens. The producer's next
 // write waits for the N+1 the renderer releases, so the first shot can never show the second frame.
 void test_fence(Consumer& consumer) {
-    auto producer = D3d11Producer::create(consumer.caps.adapter_luid,
-                                          rhi::ExternalTextureFormat::Nv12, kExtent);
+    auto producer = consumer.nv12_producer(kExtent);
     if (!expect(producer != nullptr, "fence producer")) {
         return;
     }
@@ -308,8 +241,7 @@ private:
 };
 
 void test_sink_twice(Consumer& consumer) {
-    auto producer = D3d11Producer::create(consumer.caps.adapter_luid,
-                                          rhi::ExternalTextureFormat::Nv12, kExtent);
+    auto producer = consumer.nv12_producer(kExtent);
     if (!expect(producer != nullptr, "sink producer")) {
         return;
     }
@@ -408,8 +340,7 @@ void test_turns(Consumer& consumer) {
 // A decoder's coded height is larger than the picture: the padding must not bleed into it.
 void test_crop(Consumer& consumer) {
     constexpr rhi::Extent2D kCoded{64, 64};
-    auto producer =
-        D3d11Producer::create(consumer.caps.adapter_luid, rhi::ExternalTextureFormat::Nv12, kCoded);
+    auto producer = consumer.nv12_producer(kCoded);
     if (!expect(producer != nullptr, "crop producer")) {
         return;
     }
@@ -458,7 +389,7 @@ bool run(const char* name, std::unique_ptr<rhi::Device> (*create)(const rhi::Dev
         return false;
     }
     test_bgra(consumer);
-    test_nv12(consumer);
+    test_yuv(consumer);
     test_fence(consumer);
     test_sink_twice(consumer);
     test_turns(consumer);

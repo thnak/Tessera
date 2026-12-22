@@ -55,6 +55,45 @@ int main() {
         expect(convert(matrix, limited ? 16 : 0, 128, 128) == Rgb{0, 0, 0}, "black");
         expect(convert(matrix, limited ? 235 : 255, 128, 128) == Rgb{255, 255, 255}, "white");
     }
+    // P010: the same colours from 10-bit codes, which a sample holds in its upper bits.
+    for (const rhi::YuvColorInfo info : kColorInfos) {
+        const gpu::YuvToRgb matrix = gpu::yuv_to_rgb(info, rhi::ExternalTextureFormat::P010);
+        const bool limited = info.range == rhi::YuvRange::Limited;
+        const auto deep = [&](int y, int u, int v) {
+            const std::array<double, 4> yuv{y * 64 / 65535.0, u * 64 / 65535.0, v * 64 / 65535.0,
+                                            1.0};
+            Light out{};
+            std::size_t channel = 0;
+            for (const auto& row : {matrix.red, matrix.green, matrix.blue}) {
+                for (std::size_t index = 0; index < row.size(); ++index) {
+                    out[channel] += static_cast<double>(row[index]) * yuv[index];
+                }
+                ++channel;
+            }
+            return out;
+        };
+        const auto is = [](const Light& light, double value) {
+            return std::abs(light[0] - value) < 1e-5 && std::abs(light[1] - value) < 1e-5 &&
+                   std::abs(light[2] - value) < 1e-5;
+        };
+        expect(is(deep(limited ? 64 : 0, 512, 512), 0.0), "10-bit black");
+        expect(is(deep(limited ? 940 : 1023, 512, 512), 1.0), "10-bit white");
+        // One code is a quarter of an 8-bit step, so none of the 10 bits is lost on the way.
+        expect(is(deep(limited ? 65 : 1, 512, 512), 1.0 / (limited ? 876.0 : 1023.0)),
+               "one 10-bit code");
+        bool matches = true;
+        for (int y = 64; limited && y <= 940; y += 73) {
+            for (int u = 64; u <= 960; u += 64) {
+                const Light want = reference_signal(y / 4.0, u / 4.0, (1024 - u) / 4.0, info);
+                const Light got = deep(y, u, 1024 - u);
+                for (std::size_t channel = 0; channel < 3; ++channel) {
+                    matches = matches &&
+                              std::abs(std::clamp(got[channel], 0.0, 1.0) - want[channel]) < 1e-4;
+                }
+            }
+        }
+        expect(matches, "10-bit coefficients differ from the published equations");
+    }
     // BT.709 limited full red is Y 63, Cb 102, Cr 240.
     expect(near_rgb(convert(gpu::yuv_to_rgb({}), 63, 102, 240), {255, 0, 0}, 2), "BT.709 red");
 
@@ -99,6 +138,23 @@ int main() {
         monotonic = monotonic && eetf_nits(nits + 1.0) > eetf_nits(nits);
     }
     expect(monotonic, "the tone curve is monotonic");
+    // The curve's end points the shader gets, for the peaks a stream may name.
+    for (const float nits : {0.0f, 400.0f, 1000.0f, 4000.0f, 10000.0f}) {
+        const gpu::ToneCurve curve = gpu::tone_curve(nits);
+        const double peak = nits > 0.0f ? static_cast<double>(nits) : kPeakNits;
+        const double source = st2084_inverse_eotf(peak);
+        const double max_lum = st2084_inverse_eotf(kWhiteNits) / source;
+        expect(close(curve.peak, peak, 1e-3) && close(curve.peak_pq, source, 1e-6) &&
+                   close(curve.max_lum, max_lum, 1e-6) &&
+                   close(curve.knee, 1.5 * max_lum - 0.5, 1e-6),
+               "the tone curve ends at the peak of the stream");
+        expect(close(eetf_nits(peak, peak), kWhiteNits, 1e-6), "which becomes SDR white");
+    }
+    expect(gpu::tone_curve(100.0f).knee == 1.0f, "a stream darker than SDR white has no curve");
+    rhi::YuvColorInfo relative;
+    relative.transfer = rhi::YuvTransfer::Hlg;
+    relative.peak_nits = 4000.0f;
+    expect(block(relative).tone.peak == 1000.0f, "HLG has no peak of its own");
     // Rep. ITU-R BT.2407 equation 1, published to four digits.
     const Light red = bt2020_to_bt709({1.0, 0.0, 0.0});
     const Light green = bt2020_to_bt709({0.0, 1.0, 0.0});

@@ -16,15 +16,18 @@ namespace tessera::testing::external {
 
 class D3d11Producer {
 public:
+    // `split` shares the planes of an NV12 or P010 picture as two textures.
     // Null, with a line on the error stream, when the adapter cannot run it.
-    static std::unique_ptr<D3d11Producer>
-    create(std::uint64_t adapter_luid, rhi::ExternalTextureFormat format, rhi::Extent2D extent);
+    static std::unique_ptr<D3d11Producer> create(std::uint64_t adapter_luid,
+                                                 rhi::ExternalTextureFormat format,
+                                                 rhi::Extent2D extent, bool split = false);
     virtual ~D3d11Producer() = default;
 
     // The import request for the shared texture and fence.
     [[nodiscard]] virtual rhi::ExternalTextureDesc desc(rhi::YuvColorInfo color = {}) const = 0;
 
-    // Queues the frame's bytes into the shared texture, on the GPU timeline.
+    // Queues the frame into the shared texture, on the GPU timeline. P010 gets each code times 4,
+    // which is the same colour in the limited range.
     virtual void write(const Nv12Frame& frame) = 0;
     virtual void write_bgra(const std::vector<std::uint8_t>& texels) = 0;
     // GPU-side fence calls, flushed; neither blocks the CPU.

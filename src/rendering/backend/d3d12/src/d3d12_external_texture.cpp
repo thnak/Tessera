@@ -20,19 +20,6 @@
 namespace tessera::rendering::d3d12 {
 namespace {
 
-[[nodiscard]] bool format_supported(const rhi::ExternalTextureCaps& caps,
-                                    rhi::ExternalTextureFormat format) {
-    switch (format) {
-    case rhi::ExternalTextureFormat::Bgra8Unorm:
-        return caps.bgra8;
-    case rhi::ExternalTextureFormat::Rgba8Unorm:
-        return caps.rgba8;
-    case rhi::ExternalTextureFormat::Nv12:
-        return caps.nv12;
-    }
-    return false;
-}
-
 // One plane of the imported resource as a 2D SRV, copied from a CPU descriptor. `plane` is 0 for a
 // single-plane texture and the NV12 plane slice (0 = Y, 1 = UV) otherwise; D3D12 reads the two
 // planes of an NV12 resource through `Format` + `PlaneSlice`.
@@ -96,7 +83,7 @@ D3d12Device::import_external_texture(const rhi::ExternalTextureDesc& desc) {
         desc.handle_type == rhi::ExternalHandleType::D3D11Texture    ? caps.d3d11_texture
         : desc.handle_type == rhi::ExternalHandleType::D3D12Resource ? caps.d3d12_resource
                                                                      : false;
-    if (!handle_supported || !format_supported(caps, desc.format)) {
+    if (!handle_supported || !caps.imports(desc.format, desc.chroma_handle != 0)) {
         return std::unexpected(rhi::ExternalTextureError::Unsupported);
     }
     if (desc.fence_type != rhi::ExternalFenceType::None && !caps.fence_sync) {
@@ -121,11 +108,14 @@ D3d12Device::import_external_texture(const rhi::ExternalTextureDesc& desc) {
     try {
         srvs[0] = srv_pool_.allocate();
         srv_count = 1;
-        if (desc.format == rhi::ExternalTextureFormat::Nv12) {
+        if (rhi::is_yuv_format(desc.format)) {
+            const bool deep = desc.format == rhi::ExternalTextureFormat::P010;
             srvs[1] = srv_pool_.allocate();
             srv_count = 2;
-            create_plane_srv(device_.Get(), srvs[0], resource.Get(), DXGI_FORMAT_R8_UNORM, 0);
-            create_plane_srv(device_.Get(), srvs[1], resource.Get(), DXGI_FORMAT_R8G8_UNORM, 1);
+            create_plane_srv(device_.Get(), srvs[0], resource.Get(),
+                             deep ? DXGI_FORMAT_R16_UNORM : DXGI_FORMAT_R8_UNORM, 0);
+            create_plane_srv(device_.Get(), srvs[1], resource.Get(),
+                             deep ? DXGI_FORMAT_R16G16_UNORM : DXGI_FORMAT_R8G8_UNORM, 1);
         } else {
             const DXGI_FORMAT format = desc.format == rhi::ExternalTextureFormat::Bgra8Unorm
                                            ? DXGI_FORMAT_B8G8R8A8_UNORM
@@ -175,7 +165,7 @@ void D3d12CommandList::bind_external_texture(std::uint32_t slot,
             "bind_external_texture: the layout declares the sampled image at slot 0 only");
     }
     const auto& external = static_cast<const D3d12ExternalTexture&>(texture);
-    const bool nv12 = external.format() == rhi::ExternalTextureFormat::Nv12;
+    const bool nv12 = rhi::is_yuv_format(external.format());
     if (nv12 != pipeline_->samples_nv12()) {
         throw std::logic_error("bind_external_texture: an NV12 texture and a pipeline created with "
                                "nv12_sampled need each other");
