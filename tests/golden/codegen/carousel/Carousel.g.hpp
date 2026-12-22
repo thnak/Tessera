@@ -115,7 +115,7 @@ namespace carousel_demo {
       tessera::ui::Node* ref_scrollerRef_ = nullptr;
       // Component instance `comp::PageControl` for the node with pre-order index 10 (the instance owns its own state).
       PageControl child_10_;
-      bool child_10_prop_label_bound_ = false;
+      std::uint64_t child_10_prop_label_hash_ = 0;
       std::uint64_t child_10_prop_count_hash_ = 0;
       std::uint64_t child_10_prop_current_hash_ = 0;
       bool child_10_prop_onSelect_bound_ = false;
@@ -529,8 +529,12 @@ namespace carousel_demo {
       // comp::PageControl instance (pre-order index 10) props.
       if (dirty_.intersects(kDirty_prop_10_label)) {
         TESSERA_BINDING_RAN(this, "prop:10:label");
-        if (!child_10_prop_label_bound_) {
-          child_10_prop_label_bound_ = true;
+        std::uint64_t prop_10_label_hash = tessera::ui::kEffectHashSeed;
+        prop_10_label_hash = tessera::ui::effect_hash(prop_10_label_hash, std::string_view(""));
+        prop_10_label_hash = tessera::ui::effect_hash(prop_10_label_hash, std::string_view(prop_label_));
+        prop_10_label_hash = tessera::ui::effect_hash(prop_10_label_hash, std::string_view(" pages"));
+        if (prop_10_label_hash != child_10_prop_label_hash_) {
+          child_10_prop_label_hash_ = prop_10_label_hash;
           this->child_10_.prop_label_ = ([&] { std::string tessera_text; tessera_text += ""; tessera_text += format_value(prop_label_); tessera_text += " pages"; return tessera_text; }());
           this->child_10_.note_dirty(PageControl::kBit_prop_label_);
           this->child_10_.schedule_update();

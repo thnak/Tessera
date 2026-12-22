@@ -41,6 +41,12 @@ bool expr_is_constant(const ir::Expr& expr) {
             return false;
         }
     }
+    // A template keeps its substitutions in `parts`, not in `operands`.
+    for (const ir::TemplatePart& part : expr.parts) {
+        if (part.expr && !expr_is_constant(*part.expr)) {
+            return false;
+        }
+    }
     return true;
 }
 
