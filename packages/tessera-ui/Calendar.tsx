@@ -24,8 +24,7 @@
 // `tcal-range-end` classes) is the first section of Calendar.md. Keyboard: each grid is a
 // `focusGroup="both"` (one Tab stop, arrows rove, Home/End jump), Enter and Space pick, and PageUp/PageDown
 // move a month (a year in the month view, twelve years in the year view) from the focused day or
-// month or year cell (a key binding fires on the focused node only, so each cell handles it and calls
-// `onPage`). Shift+PageUp/PageDown for a year in the day view is not written: a generated handler
+// month or year cell, which handles it and calls `onPage`. Shift+PageUp/PageDown for a year in the day view is not written: a generated handler
 // cannot read the key modifiers yet (Calendar.md section 9), so the title cycles to the year views.
 // Parts: `tcal`, `tcal-head`, `tcal-nav`,
 // `tcal-title`, `tcal-panes`, plus CalendarMonth's, MonthGrid's, YearGrid's, CalendarRow's and

@@ -95,7 +95,7 @@ PinInput lowers with its page in `library_forms_inputs` (forms_code_entries: sta
 
 ## 9. Current state
 
-Verified through the pipeline (lowers, validates, generates C++) and exercised headless by `library_pininput_runtime`: typing focus flow, seeding, paste and completion are covered there. Gaps: the `inputMode="numeric"` keyboard hint needs a conditional enum literal (schema `ValueKind::Literal`); no `autoFocus` (the `TextInput` element has no `autoFocus` prop in the schema — it is a `View`/`Text` prop); the numeric paste scan collects digits from the first six bytes of the pasted text only, so a digit past a separator-heavy prefix can fall outside the window. The wrapper `onKeyDown` handlers (arrows, Backspace) stay on the cell wrapper Views as before; key bindings are Target-only in the scene graph, so those handlers do not currently receive keys pressed on the focused cell input — the paste chord handler sits on the `TextInput` itself for that reason.
+Verified through the pipeline (lowers, validates, generates C++) and exercised headless by `library_pininput_runtime`: typing focus flow, seeding, paste and completion are covered there. Gaps: the `inputMode="numeric"` keyboard hint needs a conditional enum literal (schema `ValueKind::Literal`); no `autoFocus` (the `TextInput` element has no `autoFocus` prop in the schema — it is a `View`/`Text` prop); the numeric paste scan collects digits from the first six bytes of the pasted text only, so a digit past a separator-heavy prefix can fall outside the window. The wrapper `onKeyDown` handlers (arrows, Backspace in an empty cell) receive the field's keys by bubbling, before the field's own edit.
 
 ## 10. Decisions and open questions
 

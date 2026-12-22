@@ -213,22 +213,21 @@ inline void text_input_event_trampoline(void* context, const Event& event) {
 // Binds the six source event types a text field consumes (`Text`, `EditText`, the composition
 // family and `KeyDown`) to `runtime` on `node`. This is the wiring path for generated components,
 // which build plain `Node` trees and register event bindings instead of overriding
-// `Node::on_event`. It consumes six of the node's eight binding slots; bind the `TextChange`
-// handler separately (one more slot, seven total). Returns false when a binding is rejected (null
-// node/handler or the slot budget is exhausted).
+// `Node::on_event`. The editing command of a key is the field's default action: it runs after every
+// `onKeyDown` of the dispatch, unless one prevented the default. The wiring consumes six of the
+// node's eight binding slots; bind the `TextChange` handler separately (one more slot, seven
+// total). Returns false when a binding is rejected (null node/handler or the slot budget is
+// exhausted).
 template<typename NodeT> bool bind_text_input_events(NodeT& node, TextInputRuntime& runtime) {
-    constexpr EventType kTypes[] = {EventType::Text,
-                                    EventType::EditText,
-                                    EventType::CompositionStart,
-                                    EventType::CompositionUpdate,
-                                    EventType::CompositionEnd,
-                                    EventType::KeyDown};
+    constexpr EventType kTypes[] = {EventType::Text, EventType::EditText,
+                                    EventType::CompositionStart, EventType::CompositionUpdate,
+                                    EventType::CompositionEnd};
     for (const EventType type : kTypes) {
         if (!node.bind_event(type, &text_input_event_trampoline, &runtime)) {
             return false;
         }
     }
-    return true;
+    return node.bind_default_action(EventType::KeyDown, &text_input_event_trampoline, &runtime);
 }
 
 } // namespace tessera::ui::text

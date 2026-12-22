@@ -162,6 +162,9 @@ struct EventBinding {
     // Issue #1861: `on<Gesture>Capture` bindings run in the capture phase (root -> target-1, and
     // on the target before its target listener); every other binding runs at Target/bubble.
     bool capture = false;
+    // The node's own default action for the event (a text field's editing command): it runs after
+    // the whole capture/target/bubble dispatch, and only when no handler prevented the default.
+    bool default_action = false;
     BoundEventHandler handler = nullptr;
     void* context = nullptr;
 };
@@ -326,6 +329,9 @@ public:
     // Issue #1861: the capture-phase form (`onDragCapture`, ...). Routed in dispatch_event_to's
     // capture pass instead of Target/bubble; otherwise identical to bind_event.
     bool bind_capture_event(EventType type, BoundEventHandler handler, void* context = nullptr);
+    // The default-action form: runs after propagation, on the target only, unless a handler called
+    // `preventDefault` (see EventBinding::default_action).
+    bool bind_default_action(EventType type, BoundEventHandler handler, void* context = nullptr);
     // Removes the first binding for `type`; false when none was installed.
     bool unbind_event(EventType type);
     // Removes the first binding for `type` registered with `context` (identity compare); false
@@ -344,6 +350,7 @@ public:
     // phase (`capture` selects the capture-phase bindings; default is Target/bubble). Called by
     // dispatch_event_to; returns the number of bindings invoked.
     std::size_t run_event_bindings(const Event& event, bool capture = false) const;
+    void run_default_actions(const Event& event) const;
 
     // Optional app/compiler-supplied paint payload (D9): currently a text run painted after this
     // node's background and borders and inside the active clip. Purely visual - it never affects
@@ -356,6 +363,7 @@ public:
     Dirty clear_paint_data();
 
 private:
+    bool add_event_binding(const EventBinding& binding);
     bool set_aria_entry(AriaKey key, std::string_view bounded_name, std::string_view bounded_value);
     // Rarely used payloads live behind lazily allocated pointers so a plain View pays one pointer
     // each instead of the full inline tables (docs/design/performance.md, memory budgets). A table

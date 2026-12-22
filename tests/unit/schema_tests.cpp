@@ -58,8 +58,8 @@ void test_schema_version_and_counts() {
     check(schema::elements().size() == 19,
           "19 intrinsic elements (README section 3; Canvas added "
           "by P18, Video/AudioPlayer by #1793, Markdown by #1615)");
-    check(schema::type_records().size() == 20,
-          "20 payload records (section 2 plus ImageLoadEvent #1358, ContextMenuEvent #1327, "
+    check(schema::type_records().size() == 21,
+          "21 payload records (section 2 plus ImageLoadEvent #1358, ContextMenuEvent #1327, "
           "LongPressEvent #1328, GestureEvent #1861 and MediaEvent #1301)");
     check(schema::aliases().size() == 101, "68 mapped/partial and 33 unmapped aliases");
     check(schema::dom_types().size() == 14, "14 DOM types (html-aliases.md section 4)");
@@ -194,8 +194,8 @@ void test_element_details() {
           "onChange payload");
     check(find_event(*boundary, "onError") != nullptr, "ErrorBoundary onError is an event");
     check(find_event(*custom, "onPointer") != nullptr, "CustomElement onPointer");
-    check(schema::find_element("TextInput")->events.size() == 20,
-          "TextInput event rows (20 since onContextMenu, #1327)");
+    check(schema::find_element("TextInput")->events.size() == 22,
+          "TextInput event rows (22 since the key capture handlers)");
     check(schema::find_element("Image")->events.size() == 11 &&
               find_event(*schema::find_element("Image"), "onSizeChange") != nullptr,
           "Image observes size, load outcome and the eight animation events");

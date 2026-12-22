@@ -54,8 +54,8 @@ std::string_view bounded_view(std::string_view text, std::size_t max_bytes) {
 
 } // namespace
 
-bool NodeMetadata::bind_event(EventType type, BoundEventHandler handler, void* context) {
-    if (handler == nullptr) {
+bool NodeMetadata::add_event_binding(const EventBinding& binding) {
+    if (binding.handler == nullptr) {
         return false;
     }
     if (!event_bindings_) {
@@ -64,22 +64,22 @@ bool NodeMetadata::bind_event(EventType type, BoundEventHandler handler, void* c
     if (event_bindings_->count == kMaxEventBindings) {
         return false;
     }
-    event_bindings_->items[event_bindings_->count++] = EventBinding{type, false, handler, context};
+    event_bindings_->items[event_bindings_->count++] = binding;
     return true;
 }
 
+bool NodeMetadata::bind_event(EventType type, BoundEventHandler handler, void* context) {
+    return add_event_binding({.type = type, .handler = handler, .context = context});
+}
+
 bool NodeMetadata::bind_capture_event(EventType type, BoundEventHandler handler, void* context) {
-    if (handler == nullptr) {
-        return false;
-    }
-    if (!event_bindings_) {
-        event_bindings_ = std::make_unique<BindingTable>();
-    }
-    if (event_bindings_->count == kMaxEventBindings) {
-        return false;
-    }
-    event_bindings_->items[event_bindings_->count++] = EventBinding{type, true, handler, context};
-    return true;
+    return add_event_binding(
+        {.type = type, .capture = true, .handler = handler, .context = context});
+}
+
+bool NodeMetadata::bind_default_action(EventType type, BoundEventHandler handler, void* context) {
+    return add_event_binding(
+        {.type = type, .default_action = true, .handler = handler, .context = context});
 }
 
 bool NodeMetadata::unbind_event(EventType type) {
@@ -138,12 +138,20 @@ bool NodeMetadata::has_event_binding(EventType type) const {
 std::size_t NodeMetadata::run_event_bindings(const Event& event, bool capture) const {
     std::size_t invoked = 0;
     for (const EventBinding& binding : event_bindings()) {
-        if (binding.type == event.type && binding.capture == capture) {
+        if (binding.type == event.type && binding.capture == capture && !binding.default_action) {
             binding.handler(binding.context, event);
             ++invoked;
         }
     }
     return invoked;
+}
+
+void NodeMetadata::run_default_actions(const Event& event) const {
+    for (const EventBinding& binding : event_bindings()) {
+        if (binding.default_action && binding.type == event.type) {
+            binding.handler(binding.context, event);
+        }
+    }
 }
 
 StyleWrite NodeMetadata::set_inline_style_text(std::string_view name, std::string_view value) {
@@ -441,6 +449,11 @@ bool NodeMetadataApi::bind_event(EventType type, BoundEventHandler handler, void
 
 bool NodeMetadataApi::bind_capture_event(EventType type, BoundEventHandler handler, void* context) {
     return node().slot<NodeMetadata>().bind_capture_event(type, handler, context);
+}
+
+bool NodeMetadataApi::bind_default_action(EventType type, BoundEventHandler handler,
+                                          void* context) {
+    return node().slot<NodeMetadata>().bind_default_action(type, handler, context);
 }
 
 bool NodeMetadataApi::unbind_event(EventType type) {

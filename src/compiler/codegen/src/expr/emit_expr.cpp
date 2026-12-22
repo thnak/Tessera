@@ -130,6 +130,12 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
 
 namespace {
 
+const LocalBinding* key_target(const ir::Expr& expr, const LocalBindings& locals) {
+    const LocalBinding* local =
+        expr.kind == ir::ExprKind::Ref ? find_local(locals, expr.id) : nullptr;
+    return local != nullptr && local->ir_type == "KeyTarget" ? local : nullptr;
+}
+
 ExprEmission emit_expr_direct(const ir::Expr& expr, const ir::Component& component,
                               const LocalBindings& locals,
                               std::span<const ir::RecordType> records) {
@@ -240,6 +246,15 @@ ExprEmission emit_expr_direct(const ir::Expr& expr, const ir::Component& compone
                                         escape_string(*text) + "))",
                                     {}};
             }
+            // `e.target === e.currentTarget`: the payload records whether the handler's node is
+            // the event's target.
+            const LocalBinding* left_node = key_target(*expr.operands[0], locals);
+            const LocalBinding* right_node = key_target(*expr.operands[1], locals);
+            if (left_node != nullptr && right_node != nullptr && left_node != right_node &&
+                left_node->cpp == right_node->cpp) {
+                return ExprEmission{
+                    std::string(expr.op == "!=" ? "(!" : "(") + left_node->cpp + ".at_target)", {}};
+            }
         }
         ExprEmission left = emit_expr(*expr.operands[0], component, locals, records);
         if (!left.error.empty()) {
@@ -303,7 +318,7 @@ ExprEmission emit_expr_direct(const ir::Expr& expr, const ir::Component& compone
         return ExprEmission{"(" + expr.op + value.text + ")", {}};
     }
     default:
-        return emit_expr_tail(expr, component, locals, records);
+        break;
     case ir::ExprKind::ListFilter: {
         // ADR-066 item 3: `list.filter(item => <bool>)`. The generated C++ is a lambda over the
         // list, so the predicate's item name is a real local and the result is a new vector.
@@ -476,7 +491,7 @@ ExprEmission emit_expr_direct(const ir::Expr& expr, const ir::Component& compone
         return fail("dynamic function, component and element values are interpreted tier only "
                     "(ADR-140)");
     }
-    return fail("unsupported expression kind");
+    return emit_expr_tail(expr, component, locals, records);
 }
 
 } // namespace

@@ -199,6 +199,7 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
         clear_active();
         primary_pointer_id_ = 0;
         pointer_sample_.valid = false;
+        text_prevented_ = false;
         return result;
     }
 
@@ -216,6 +217,11 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
             result = dispatch_to_target(*target, event);
             prevent_default = event.prevent_default;
             consumed = event.handled || event.prevent_default;
+        }
+        text_prevented_ = type == EventType::KeyDown && prevent_default;
+        if (type == EventType::KeyDown && !consumed && input.key == key::kEscape &&
+            escape_default_ != nullptr) {
+            consumed = escape_default_(escape_default_user_);
         }
         // Issue #1327: Shift+F10 / Menu key asks for the context menu at the focused node. It
         // runs after the node's own key handler (which may consume the key) and only when the
@@ -326,6 +332,11 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
     }
 
     if (input.type == InputEventType::Text) {
+        if (text_prevented_) {
+            result.type = EventType::Text;
+            result.default_prevented = true;
+            return result;
+        }
         return dispatch_text(focus_manager_, root, input);
     }
 
@@ -395,9 +406,15 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
         // release-time count. A press outside a candidate still clears any settled selection
         // through the bridge, so the previous node's decoration never outlives its replacement.
         static_selection_press(root, *target, input, primary);
-        if (target->focusable()) {
+        // As in a browser, a press focuses the nearest focusable node around it: a press on the
+        // text of a button focuses the button.
+        Node* focus_target = target;
+        while (focus_target != nullptr && !focus_target->focusable()) {
+            focus_target = focus_target->parent();
+        }
+        if (focus_target != nullptr) {
             // request_focus rejects targets outside the active modal subtree.
-            if (focus_manager_.request_focus(target)) {
+            if (focus_manager_.request_focus(focus_target)) {
                 // Pointer modality never shows the keyboard focus ring, including when a Blur
                 // handler moved focus somewhere else during the request.
                 focus_manager_.set_focus_visible(false);
@@ -476,24 +493,6 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
     remove_capture(input.pointer_id);
     promote_primary_after(input.pointer_id);
     return dispatched;
-}
-
-void InputRouter::reset() {
-    // The settled selection re-reads against the last scene before the router forgets it: a node
-    // removed since the release loses its decoration here instead of painting a stale range.
-    if (root_ != nullptr) {
-        static_selection_revalidate(*root_);
-    }
-    end_static_selection_gesture();
-    clear_captures();
-    clicks_.clear();
-    // Reset drops state without synthesizing boundary events; there is no input being dispatched.
-    clear_hover(false, InputEvent{});
-    clear_active();
-    primary_pointer_id_ = 0;
-    pointer_sample_ = PointerSample{};
-    root_ = nullptr;
-    focus_manager_.reset();
 }
 
 } // namespace tessera::ui

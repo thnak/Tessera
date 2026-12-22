@@ -280,7 +280,8 @@ Tests: ctest `overlay_host` (`tests/unit/overlay_host_tests.cpp`).
   disappeared.
 - **Input hook**: `InputPump::set_input_filter` sees every event before the router and the gesture
   arena; returning true consumes it. `AppHost::handle_overlay_input` is the filter the window
-  installs: an Escape press the overlays take is consumed together with its release; a press outside
+  installs: an Escape press the overlays take is consumed together with its release, after the
+  scene's key handlers (`AppHost::attach_escape_default`), so `preventDefault` keeps the overlay; a press outside
   and a window blur never are, so the press still reaches the scene.
 - **Live regions**: toast content carries `aria-live="polite"` next to role `alert`. The semantics
   tree builder resolves it onto `A11yNode::live`, and the AT-SPI bridge announces a toast that appears

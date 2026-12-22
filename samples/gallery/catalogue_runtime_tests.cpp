@@ -216,6 +216,7 @@ int main() {
     catalogue::test_tour();
     catalogue::test_toasts();
     catalogue::test_range_calendar();
+    catalogue::test_picker_keys();
     catalogue::test_banner_calendar();
     return wavec::failures == 0 ? 0 : 1;
 }

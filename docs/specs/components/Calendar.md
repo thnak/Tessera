@@ -169,7 +169,7 @@ picker.
 
 Implemented, and run headless for the single-month day grid (runtime run below); the new views, week numbers, marks, range and presets are verified only at compile time. Limits:
 
-- **Key bindings fire on the focused node only**, so PageUp/PageDown are handled on each day, month and year cell and reach the Calendar through `onPage(step)`; they do nothing when focus is on the header.
+- PageUp/PageDown are handled on each day, month and year cell and reach the Calendar through `onPage(step)`; they do nothing when focus is on the header.
 - **Shift+PageUp/PageDown (year) is not available.** A generated key handler reads `e.key` only; the
   payload carries the modifiers but the expression subset cannot read them (request to the compiler
   work). The year views and the month-view PageUp/PageDown cover far navigation.

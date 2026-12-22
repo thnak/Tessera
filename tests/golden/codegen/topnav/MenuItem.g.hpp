@@ -1080,7 +1080,7 @@ namespace topnav_demo {
     inline void MenuItemBase<Self>::handler_6(const tessera::ui::KeyEventInfo& e) {
       using namespace MenuItem_detail;
       (void)e;
-      if ((((tessera::ui::key_is(e, "Enter")) || (tessera::ui::key_is(e, " "))) || (tessera::ui::key_is(e, "ArrowLeft")))) {
+      if (tessera::ui::key_is(e, "ArrowLeft")) {
       state_subOpen_ = false;
       dirty_.set(kBit_state_subOpen_);
       state_hoverOpen_ = false;

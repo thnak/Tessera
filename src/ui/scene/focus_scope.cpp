@@ -185,6 +185,7 @@ bool FocusManager::typeahead(Node& root, std::uint32_t codepoint, double time_s)
 
 void FocusManager::sync_focus_trap(Node& root) {
     root_ = &root;
+    const bool held_focus = focused_ != nullptr;
     refresh_state();
     // No node carries `focus_trap`: the walk below cannot find one, and on a large scene it is the
     // single most expensive thing this per-frame call does.
@@ -193,8 +194,9 @@ void FocusManager::sync_focus_trap(Node& root) {
         if (modal_root_ != trap && set_modal_root(trap)) {
             trap_owned_ = true;
         }
-        // Focus left on a node a closed inner scope just hid goes back into the active scope.
-        if (focused_ != nullptr && !visible_chain(*focused_)) {
+        // Focus left on a node an update hid (a closed inner scope) or removed (the "Next" button
+        // of a viewer's last page) goes back into the active scope, whose keys keep working.
+        if (held_focus && (focused_ == nullptr || !visible_chain(*focused_))) {
             focus_first_in_modal();
         }
         return;

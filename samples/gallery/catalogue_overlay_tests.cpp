@@ -133,6 +133,12 @@ void test_lightbox() {
     check(f.page().photo() == 2 && text_of(f.by_class("tlbx-caption", viewer)) == "July",
           "lightbox: Next shows the next photo");
     check(f.by_role("button", "Next", viewer) == nullptr, "lightbox: the last photo has no Next");
+    f.key(key::kArrowRight);
+    check(f.page().photo() == 2, "lightbox: ArrowRight stops at the last photo");
+    f.key(key::kArrowLeft);
+    check(f.page().photo() == 1, "lightbox: ArrowLeft from a button inside shows the previous one");
+    f.key(key::kArrowRight);
+    check(f.page().photo() == 2, "lightbox: ArrowRight shows the next one");
     f.key(key::kEscape);
     check(!f.page().viewer(), "lightbox: Escape closes it");
 }

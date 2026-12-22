@@ -150,6 +150,7 @@ export function DatePicker({
             setShown(true);
           }
           if (e.key === "ArrowDown" && !disabled) {
+            e.preventDefault();
             setOpen(true);
           }
         }}

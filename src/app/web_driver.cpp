@@ -166,6 +166,7 @@ std::unique_ptr<WebAppDriver> WebAppDriver::create(ui::Node& root,
             return static_cast<AppHost*>(user)->handle_overlay_input(event);
         },
         s.host.get());
+    s.host->attach_escape_default(s.pump.router());
     web.set_key_claim(&Impl::claims_key, &s);
     if (s.options.scheduler != nullptr) {
         s.host->set_update_scheduler(s.options.scheduler);

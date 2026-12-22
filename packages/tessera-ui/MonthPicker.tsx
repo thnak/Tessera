@@ -108,6 +108,7 @@ export function MonthPicker({
         windowing="off"
         className="tmp-grid"
         onKeyDown={(e: KeyEvent) => {
+          (e.key === "PageUp" || e.key === "PageDown") && e.preventDefault();
           e.key === "PageUp" && !prevOff && setViewY(viewY - 1);
           e.key === "PageDown" && !nextOff && setViewY(viewY + 1);
         }}

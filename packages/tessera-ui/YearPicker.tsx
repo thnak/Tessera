@@ -90,6 +90,7 @@ export function YearPicker({
         windowing="off"
         className="typ-grid"
         onKeyDown={(e: KeyEvent) => {
+          (e.key === "PageUp" || e.key === "PageDown") && e.preventDefault();
           e.key === "PageUp" && !prevOff && setDec(dec - 10);
           e.key === "PageDown" && !nextOff && setDec(dec + 10);
         }}

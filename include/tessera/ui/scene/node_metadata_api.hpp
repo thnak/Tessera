@@ -119,6 +119,7 @@ public:
     bool bind_event(EventType type, BoundEventHandler handler, void* context = nullptr);
     // Issue #1861: the capture-phase form used by generated `on<Gesture>Capture` handlers.
     bool bind_capture_event(EventType type, BoundEventHandler handler, void* context = nullptr);
+    bool bind_default_action(EventType type, BoundEventHandler handler, void* context = nullptr);
     bool unbind_event(EventType type);
     // The context-checked removal (`NodeMetadata::unbind_event(type, context)`): only a binding
     // registered with this exact `context` is removed, so a shared table's other owners keep
@@ -130,6 +131,7 @@ public:
     // Invokes every binding registered for `event.type` in registration order, in the requested
     // phase (default Target/bubble). Called by dispatch_event_to; returns the count invoked.
     std::size_t run_event_bindings(const Event& event, bool capture = false) const;
+    void run_default_actions(const Event& event) const;
 
     // Optional app/compiler-supplied paint payload (D9), purely visual: it marks Paint|Render only.
     void set_paint_data(std::optional<PaintData> data);

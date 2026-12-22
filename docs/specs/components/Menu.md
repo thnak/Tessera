@@ -127,13 +127,10 @@ Implemented and run headless (see the runtime run at the end of this section). R
   next activation. Every item also carries an `<Overlay>` (closed unless `submenu`), the cost of one binding per item.
 - **Arrows wrap** (`FocusManager` always wraps; `wrap: false` of the draft spec is not honored).
 - **No separator or checkable roles** (`separator`, `menuitemcheckbox`, `menuitemradio` are not tokens).
-- **Keyboard close is unverified headless.** Bindings of ancestors run for `Click`, not for key events
-  (scene-graph.md section 6), so the popup's Enter/Space close and the item's `stopPropagation` on those keys are
-  exact only if the key reaches the popup; the headless test pending registration decides.
 - Done by ADR-100: a disabled item's click no longer closes the menu; `align` is a prop; the trigger carries
   `aria-haspopup="menu"`; a submenu exists.
 
-**Runtime run (`wavec_runtime_tests`).** Verified: trigger `aria-expanded`, one overlay entry holding a `menu` named by the label, the separator hidden from the tree, the disabled item `aria-disabled`; focus enters on Open; Down, Up, Home, End and typeahead move among enabled items (Delete is skipped); Enter selects and closes; a click selects and closes; ArrowDown on the focused trigger opens; Escape closes and focus returns to the trigger; an outside press closes. Findings that changed code: a generated key binding fires on the focused node only (it does not bubble), so the popup's own `onKeyDown` never saw Enter or Space from an item and the menu stayed open after a keyboard selection. Engine fix: `ClickSynthesizer` now activates a focused `menuitem` or `option` from Enter and Space (the WAI-ARIA patterns), so an item has one `onClick` for pointer and keyboard and the click bubbles to the popup, which closes. `MenuItem` lost its `onKeyDown` and the popup its key handler (a key handler on both would select twice).
+**Runtime run (`wavec_runtime_tests`).** Verified: trigger `aria-expanded`, one overlay entry holding a `menu` named by the label, the separator hidden from the tree, the disabled item `aria-disabled`; focus enters on Open; Down, Up, Home, End and typeahead move among enabled items (Delete is skipped); Enter selects and closes; a click selects and closes; ArrowDown on the focused trigger opens; Escape closes and focus returns to the trigger; an outside press closes. Finding that changed code: the menu stayed open after a keyboard selection. Engine fix: `ClickSynthesizer` now activates a focused `menuitem` or `option` from Enter and Space (the WAI-ARIA patterns), so an item has one `onClick` for pointer and keyboard and the click bubbles to the popup, which closes. `MenuItem` lost its `onKeyDown` and the popup its key handler (a key handler on both would select twice).
 
 ## 10. Decisions and open questions
 

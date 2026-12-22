@@ -35,8 +35,9 @@ constexpr TypeField kClickFields[] = {
 };
 
 constexpr TypeField kKeyFields[] = {
-    {"key", "string"}, {"code", "string"}, {"repeat", "bool"}, {"shift", "bool"},
-    {"ctrl", "bool"},  {"alt", "bool"},    {"meta", "bool"},
+    {"key", "string"}, {"code", "string"},        {"repeat", "bool"},
+    {"shift", "bool"}, {"ctrl", "bool"},          {"alt", "bool"},
+    {"meta", "bool"},  {"target", "EventTarget"}, {"currentTarget", "EventTarget"},
 };
 
 constexpr TypeField kTextChangeFields[] = {
@@ -145,13 +146,19 @@ template<std::size_t N> constexpr std::span<const TypeField> fields(const TypeFi
     return std::span<const TypeField>(list, N);
 }
 
-constexpr std::array<TypeRecord, 20> kTypeRecords{{
+constexpr std::array<TypeRecord, 21> kTypeRecords{{
     {"PointerEvent", fields(kPointerFields), "",
      "Node-local logical pixels; width/height are the bound node's border box (issue #1729), "
      "so e.x / e.width is a 0..1 fraction; button 0 left, 1 middle, 2 right."},
     {"ClickEvent", fields(kClickFields), "",
      "Fields of PointerEvent; keyboard/assistive clicks use the node center and button 0."},
-    {"KeyEvent", fields(kKeyFields), "", "W3C key value in `key`, physical code in `code`."},
+    {"KeyEvent", fields(kKeyFields), "",
+     "W3C key value in `key`, physical code in `code`. `target === currentTarget` is true when the "
+     "handler's node itself holds focus."},
+    {"EventTarget",
+     {},
+     "",
+     "An event's node; opaque, only `e.target` and `e.currentTarget` can be compared."},
     {"FocusEvent", {}, "", "No fields."},
     {"TextChangeEvent", fields(kTextChangeFields), "value",
      "`value` and `target.value` are equal; `value` is the Tessera form."},

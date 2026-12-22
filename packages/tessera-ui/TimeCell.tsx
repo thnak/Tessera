@@ -9,10 +9,8 @@
 // the other parts, clamps it into `[min, max]` (an hour change may need a different minute) and calls
 // `onSelect(key)`. In a 12-hour column the hour row 0 shows 12 and an AM/PM column flips the 12-hour
 // half (+/- 12 h). There is no `%` in the code generator: every remainder is `x - n * floor(x / n)`.
-// `option` is not keyboard-activatable by the runtime, so the cell handles Enter and Space itself.
+// The runtime turns Enter and Space on a focused `option` into its click.
 // Parts: `ttm-opt`, `ttm-opt-<state>`.
-
-import { KeyEvent } from "tessera";
 
 export type TimeCellProps = {
   kind: int;
@@ -84,7 +82,6 @@ export function TimeCell({
       aria-disabled={out}
       className={`ttm-opt ${selected ? "ttm-opt-on" : "ttm-opt-off"} ${out ? "ttm-opt-disabled" : "ttm-opt-enabled"}`}
       onClick={() => !out && onSelect(picked)}
-      onKeyDown={(e: KeyEvent) => (e.key === "Enter" || e.key === " ") && !out && onSelect(picked)}
     >
       <Text className="ttm-opt-label">{text}</Text>
     </View>

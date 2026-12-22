@@ -9,8 +9,8 @@
 // is the same pure expressions as Calendar.tsx and is proved against `tessera::time::DateOnly` by
 // `range_time_math`; there is no `%` in the code generator, so every remainder is
 // `x - n * floor(x / n)`. The grid is a `focusGroup="both"`; PageUp/PageDown move the month and Escape
-// while a first click waits cancels it (`onCancel`; it also reaches the popup host, which closes
-// the popup: `e.stopPropagation()` is not in this compiler yet). Parts: `trc-month`, `trc-head`, `trc-nav`,
+// while a first click waits cancels it (`onCancel`) and prevents the default, so a popup around the
+// grid stays open. Parts: `trc-month`, `trc-head`, `trc-nav`,
 // `trc-title`, `trc-grid`, `trc-weekday`.
 
 import { KeyEvent, useState } from "tessera";
@@ -147,7 +147,11 @@ export function RangeMonth({
         onKeyDown={(e: KeyEvent) => {
           e.key === "PageUp" && showPrev && !prevOff && onPrev();
           e.key === "PageDown" && showNext && !nextOff && onNext();
-          e.key === "Escape" && anchorN > 0 && onCancel();
+          (e.key === "PageUp" || e.key === "PageDown") && e.preventDefault();
+          if (e.key === "Escape" && anchorN > 0) {
+            e.preventDefault();
+            onCancel();
+          }
         }}
       >
         <View role="row" className="trc-row trc-weekdays">

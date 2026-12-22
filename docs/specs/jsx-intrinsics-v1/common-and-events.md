@@ -84,7 +84,7 @@ The field lists are the proposal of this spec; the normative event model is
 |---|---|---|
 | `PointerEvent` | `x: float`, `y: float` (logical px in the box space of the node the handler is written on: `(0, 0)` is its top-left corner, so a captured drag can read below 0 or past the width, section 3.1), `width: float`, `height: float` (the border-box extent of that same node from the last layout, issue #1729: `e.x / e.width` is a 0..1 fraction, `0` before any layout), `pointerId: int`, `pointerType: "mouse" \| "touch" \| "pen"`, `button: int` (0 left, 1 middle, 2 right, 3 back, 4 forward, 5 other), `shift: bool`, `ctrl: bool`, `alt: bool`, `meta: bool` | `onPointerDown/Up/Move/Enter/Leave/Cancel` |
 | `ClickEvent` | the fields of `PointerEvent`, but `pointerType` also allows `"keyboard"` and `"assistive"`; for those, `x`,`y` are the node center (`width / 2`, `height / 2`) and `button` is `0` | `onClick` |
-| `KeyEvent` | `key: string` (W3C key value: `"Enter"`, `"Escape"`, `"a"`), `code: string`, `repeat: bool`, `shift`, `ctrl`, `alt`, `meta: bool` | `onKeyDown`, `onKeyUp` |
+| `KeyEvent` | `key: string` (W3C key value: `"Enter"`, `"Escape"`, `"a"`), `code: string`, `repeat: bool`, `shift`, `ctrl`, `alt`, `meta: bool`, and `target`, `currentTarget`, which can only be compared with each other (`e.target === e.currentTarget`: the handler's node itself holds focus) | `onKeyDown`, `onKeyUp` and their `on...Capture` forms |
 | `FocusEvent` | no fields | `onFocus`, `onBlur` |
 | `TextChangeEvent` | `value: string`, `target: TextTarget` | `onChange` |
 | `TextSubmitEvent` | `value: string`, `target: TextTarget` | `onSubmit` of `TextInput`/`TextArea` |
@@ -159,14 +159,15 @@ boundary unchanged, so its readable fields are the handler's (`e.x`, `e.pointerI
 
 The full rows are in the element tables. `P` = the six pointer events, `W` = `onWheel` (payload
 `WheelEvent`, section 2), `G` = the six gesture props and the seven capture forms (section 2 and the
-issue #1861 paragraph above), `K` = `onKeyDown`/`onKeyUp`,
+issue #1861 paragraph above), `K` = `onKeyDown`/`onKeyUp` and their
+capture forms `onKeyDownCapture`/`onKeyUpCapture` (section 4.1),
 `F` = `onFocus`/`onBlur`, `A` = the eight animation and transition events (section 5; every
 element with a scene node, they bubble), `S` = `onSizeChange` (every element with a layout box; delivered
 by layout observation, not through event dispatch, so it neither bubbles nor captures).
 
 | Element | Events |
 |---|---|
-| `View`, `Text` | `onClick`, `onContextMenu`, `P`, `W`, `G`, `K`, `F`, `S`, `A` (`K` and `F` need `tabIndex`, section 4) |
+| `View`, `Text` | `onClick`, `onContextMenu`, `P`, `W`, `G`, `K`, `F`, `S`, `A` (`F` needs `tabIndex` on the node or a descendant; `K` needs a focused node or descendant, section 4.1) |
 | `Button` | `onClick`, `onContextMenu`, `P`, `W`, `G`, `K`, `F`, `S`, `A` |
 | `TextInput`, `TextArea` | `onChange`, `onSubmit`, `onContextMenu`, `K`, `F`, `onSelectionChange`, `onCompositionStart/Update/End`, `S`, `A` |
 | `Scroll` | `onClick`, `onContextMenu`, `onScroll`, `P`, `W`, `G`, `S`, `A` |
@@ -268,12 +269,11 @@ order and `{-1}` is reached only by pointer or `ref.focus()` (the runtime contra
 [`focus.hpp`](../../../include/tessera/ui/scene/focus.hpp); a positive value has no V1 spelling and
 is `TESSERA_IR_UNSUPPORTED`). `autoFocus` (a flag or `{true}`) asks to hold focus when the tree is
 first shown and needs `tabIndex` on the same node; the first such node in tree order wins and it
-never steals focus that is already held. `onKeyDown`/`onKeyUp` (`KeyEvent`) and `onFocus`/`onBlur`
-(`FocusEvent`) are delivered while the node, or a descendant for the key events, holds focus.
+never steals focus that is already held. `onKeyDown`/`onKeyUp` (`KeyEvent`, section 4.1) and
+`onFocus`/`onBlur` (`FocusEvent`) are delivered while the node or a descendant holds focus.
 `Focus`/`Blur` bindings bubble through ancestors like `Click` (unlike the web's non-bubbling
 `focus`/`blur`; there is no separate `focusin`/`focusout` spelling), so a wrapper's
-`onFocus`/`onBlur` sees a descendant's focus — the Tooltip trigger pattern. Key bindings stay
-Target-only: an ancestor's `onKeyDown` never sees a key pressed on a descendant.
+`onFocus`/`onBlur` sees a descendant's focus — the Tooltip trigger pattern.
 
 Semantics are required, because inference is allowed only for text and labels
 ([`accessibility-v1.md`](../accessibility-v1.md) G-18): a node with `tabIndex` and no `role` is
@@ -305,6 +305,32 @@ through the items that start with it.
 
 Evidence: `focusable_view` (`tests/unit/focusable_view_tests.cpp`), `focus_scope`
 (`tests/unit/focus_scope_tests.cpp`).
+
+### 4.1 Key events
+
+A key goes to the focused node and is delivered as in a browser: `onKeyDownCapture`/`onKeyUpCapture`
+from the root to the target, then `onKeyDown`/`onKeyUp` from the target to the root. A container
+therefore sees the keys of its focused descendants without a `tabIndex` of its own. A pointer press
+focuses the nearest focusable node around it, so a press on the text of a button focuses the button.
+
+- `e.stopPropagation()` ends the walk and nothing else: the default actions still run.
+- `e.preventDefault()`, called by any handler on the path, skips the default actions and does not end
+  the walk. A prevented key-down also types no character.
+- The **default actions** run after the last handler, in this order: the editing command of a focused
+  text field (Enter's submit included), the context-menu keys, Escape closing the topmost dismissible
+  overlay, the click of Enter or Space, application accelerators, copy and select-all, Tab, a
+  `focusGroup` move, key scrolling. So an `onKeyDown` on or above a field sees the text before the
+  edit, and a handler that uses the arrow or page keys inside a scroller prevents the default.
+- A handler that must ignore keys of the controls inside its node tests `e.target === e.currentTarget`.
+
+Two differences from a browser: an overlay's content bubbles through the overlay layer it is drawn in,
+not through the component that opened it (clicks do the same; a React portal bubbles to its owner),
+and when a handler moves focus the field that lost it does not run its editing command, where a browser
+applies it to the newly focused field. The Studio preview and the interpreted tier do not run key
+handlers yet (a payload record is not available there).
+
+Evidence: `key_propagation`, `event_focus_bubble`, `payload_fields_1235`, `library_pininput_runtime`,
+`gallery_catalogue_runtime`.
 
 ## 5. Animation and transition events (issue #1318)
 

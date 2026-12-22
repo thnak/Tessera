@@ -37,7 +37,7 @@ handlers. Keyboard and accessibility clicks use the node center and the left but
 `ClickEvent` schema documents (`pointerType` is `keyboard` or `assistive`).
 
 `Click` bubbles, and its generated bindings run on every node of the bubble path, not only the
-target (other event types keep Target-only bindings). This is what makes `onClick` on a Button fire
+target (the raw pointer and text events keep Target-only bindings). This is what makes `onClick` on a Button fire
 when the pressed node is its label child.
 
 ## 4. Not covered

@@ -2,7 +2,7 @@
 
 // `DismissableLayer`, the dismissable-layer behavior primitive (issue #236). It draws nothing: one
 // `dialog` View that owns the open state and closes on Escape while it, or a descendant, holds
-// focus. `display: none` removes it from layout, events and the accessibility tree. Focus restore belongs
+// focus; the innermost open layer takes the key. `display: none` removes it from layout, events and the accessibility tree. Focus restore belongs
 // to the composer: it holds a `ref` to the opener and calls `opener.focus()` where it closes the
 // layer (a ref cannot cross a component boundary in the JSX subset).
 
@@ -18,7 +18,12 @@ export function DismissableLayer({ label, defaultOpen = true, children }: Dismis
       tabIndex={-1}
       aria-label={label}
       style={{ display: open ? "flex" : "none" }}
-      onKeyDown={(e: KeyEvent) => e.key === "Escape" && setOpen(false)}
+      onKeyDown={(e: KeyEvent) => {
+        if (e.key === "Escape" && open) {
+          e.stopPropagation();
+          setOpen(false);
+        }
+      }}
     >
       {children}
     </View>

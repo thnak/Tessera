@@ -7,7 +7,8 @@
 // `aria-rowindex`, header = 1). The row is one roving-focus stop of its body
 // (`focusGroup="vertical"` on the rowgroup: Up and Down move, Home and End jump); a grid whose
 // cells are the stops uses `DataGridNavRow` instead. `selectable` shows a leading check box; click or
-// Space calls `onSelect(rowId)`, Enter calls `onActivate(rowId)`; `selected` marks the row
+// Space calls `onSelect(rowId)`, Enter calls `onActivate(rowId)`, only while the row itself holds
+// focus (a key in a cell's own control stays there); `selected` marks the row
 // (`aria-selected`, the raised look). A caller that puts rows in a `VirtualList` wraps this in its own
 // row component with scalar props (an item template takes a component instance, #1219). Parts:
 // `tdg-row`, `tdg-row-on`, `tdg-checkcell`, `tdg-check`, from `datagrid.css`.
@@ -45,8 +46,10 @@ export function DataGridRow({
       className={`tdg-row tdg-body-row ${selected ? "tdg-row-on" : "tdg-row-off"}`}
       onClick={() => selectable && onSelect(rowId)}
       onKeyDown={(e: KeyEvent) => {
-        e.key === " " && selectable && onSelect(rowId);
-        e.key === "Enter" && onActivate(rowId);
+        if (e.target === e.currentTarget) {
+          e.key === " " && selectable && onSelect(rowId);
+          e.key === "Enter" && onActivate(rowId);
+        }
       }}
     >
       {selectable && (

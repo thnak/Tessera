@@ -52,6 +52,7 @@ export function YearGrid({
             (max > 0 && first + i > toInt(floor(max / 10000)))}
           className={`tcal-pick ${value > 0 && toInt(floor(value / 10000)) === first + i ? "tcal-pick-selected" : "tcal-pick-plain"} ${today > 0 && toInt(floor(today / 10000)) === first + i ? "tcal-pick-today" : "tcal-pick-other"} ${(min > 0 && first + i < toInt(floor(min / 10000))) || (max > 0 && first + i > toInt(floor(max / 10000))) ? "tcal-pick-disabled" : "tcal-pick-enabled"}`}
           onKeyDown={(e: KeyEvent) => {
+            (e.key === "PageUp" || e.key === "PageDown") && e.preventDefault();
             e.key === "PageUp" && onPage(-1);
             e.key === "PageDown" && onPage(1);
           }}

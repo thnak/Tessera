@@ -90,6 +90,9 @@ struct KeyEventInfo {
     bool ctrl = false;
     bool alt = false;
     bool meta = false;
+    // The handler's node is the event's target (`e.target === e.currentTarget`); false when the
+    // key bubbles from a descendant or is captured on its way to one.
+    bool at_target = true;
 };
 
 struct FocusEventInfo {
@@ -273,7 +276,8 @@ inline KeyEventInfo key_event_info(const Event& event) {
                         modifier_held(event.modifiers, Modifier::Shift),
                         modifier_held(event.modifiers, Modifier::Control),
                         modifier_held(event.modifiers, Modifier::Alt),
-                        modifier_held(event.modifiers, Modifier::Meta)};
+                        modifier_held(event.modifiers, Modifier::Meta),
+                        event.phase == EventPhase::Target};
 }
 
 // True when `info.key` is the W3C `key` value `name` ("Escape", "ArrowDown", " ", "a"). Generated

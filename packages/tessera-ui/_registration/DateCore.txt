@@ -40,5 +40,5 @@ Supersedes _registration/Calendar.txt (which now only points here).
   - Presets "both": the dialog holds a group "Presets" at the inline-start side (list) and one below the calendar (row); clicking "In a week" -> onChange(20261215), popup closes, field shows 2026-12-15.
     A preset before min is aria-disabled.
 Blockers/notes: typed input is yyyymmdd because codegen has no string slice (only list slice; string_slice in list_ops.hpp is not wired: request to d-compiler-gaps); Shift+PageUp/PageDown not available (generated handlers cannot read key modifiers: request to d-compiler-gaps); array includes() still has no form (membership uses list.filter + length); TextInput allows one event slot besides onChange (blur), the Enter/ArrowDown handler is on the row.
-Rebased on wave D (f972ed0e): onPage on each day/month/year cell (key bindings fire on the focused node only); onChange is called before setOwn; aria-haspopup="dialog"; glyph "v";
+Rebased on wave D (f972ed0e): onPage on each day/month/year cell; onChange is called before setOwn; aria-haspopup="dialog"; glyph "v";
 the gallery component list gained CalendarMonth MonthGrid YearGrid CalendarPresets CalendarPresetItem (samples/gallery/CMakeLists.txt, done in this commit).

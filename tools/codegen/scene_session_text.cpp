@@ -175,11 +175,12 @@ void PreviewSession::attach_text_fields(const SceneBuildResult& built) {
             ui::EventType::CompositionStart,
             ui::EventType::CompositionUpdate,
             ui::EventType::CompositionEnd,
-            ui::EventType::KeyDown,
         };
         for (const ui::EventType type : kEditing) {
             (void)node->bind_event(type, &PreviewSession::on_text_event, field.get());
         }
+        (void)node->bind_default_action(ui::EventType::KeyDown, &PreviewSession::on_text_event,
+                                        field.get());
         (void)node->bind_event(ui::EventType::TextChange, &PreviewSession::on_text_change,
                                field.get());
         next.push_back(std::move(field));

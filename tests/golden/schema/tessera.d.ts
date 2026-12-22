@@ -128,6 +128,11 @@ export interface KeyEvent {
   ctrl: boolean;
   alt: boolean;
   meta: boolean;
+  target: EventTarget;
+  currentTarget: EventTarget;
+}
+
+export interface EventTarget {
 }
 
 export interface FocusEvent {
@@ -329,6 +334,8 @@ export interface ViewProps extends CommonProps {
   onContextMenu?: (e: ContextMenuEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
   onKeyUp?: (e: KeyEvent) => void;
+  onKeyDownCapture?: (e: KeyEvent) => void;
+  onKeyUpCapture?: (e: KeyEvent) => void;
   onFocus?: (e: FocusEvent) => void;
   onBlur?: (e: FocusEvent) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;
@@ -376,6 +383,8 @@ export interface TextProps extends CommonProps {
   onContextMenu?: (e: ContextMenuEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
   onKeyUp?: (e: KeyEvent) => void;
+  onKeyDownCapture?: (e: KeyEvent) => void;
+  onKeyUpCapture?: (e: KeyEvent) => void;
   onFocus?: (e: FocusEvent) => void;
   onBlur?: (e: FocusEvent) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;
@@ -419,6 +428,8 @@ export interface ButtonProps extends CommonProps {
   onContextMenu?: (e: ContextMenuEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
   onKeyUp?: (e: KeyEvent) => void;
+  onKeyDownCapture?: (e: KeyEvent) => void;
+  onKeyUpCapture?: (e: KeyEvent) => void;
   onFocus?: (e: FocusEvent) => void;
   onBlur?: (e: FocusEvent) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;
@@ -465,6 +476,8 @@ export interface TextInputProps extends CommonProps {
   onBlur?: (e: FocusEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
   onKeyUp?: (e: KeyEvent) => void;
+  onKeyDownCapture?: (e: KeyEvent) => void;
+  onKeyUpCapture?: (e: KeyEvent) => void;
   onSelectionChange?: (e: TextSelection) => void;
   onCompositionStart?: (e: CompositionEvent) => void;
   onCompositionUpdate?: (e: CompositionEvent) => void;
@@ -501,6 +514,8 @@ export interface TextAreaProps extends CommonProps {
   onBlur?: (e: FocusEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
   onKeyUp?: (e: KeyEvent) => void;
+  onKeyDownCapture?: (e: KeyEvent) => void;
+  onKeyUpCapture?: (e: KeyEvent) => void;
   onSelectionChange?: (e: TextSelection) => void;
   onCompositionStart?: (e: CompositionEvent) => void;
   onCompositionUpdate?: (e: CompositionEvent) => void;
@@ -729,6 +744,8 @@ export interface CanvasProps extends CommonProps {
   onContextMenu?: (e: ContextMenuEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
   onKeyUp?: (e: KeyEvent) => void;
+  onKeyDownCapture?: (e: KeyEvent) => void;
+  onKeyUpCapture?: (e: KeyEvent) => void;
   onFocus?: (e: FocusEvent) => void;
   onBlur?: (e: FocusEvent) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;

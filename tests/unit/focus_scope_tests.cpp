@@ -82,6 +82,49 @@ void test_trap_confines_tab_and_restores_focus() {
     check(focus.focused() == &other, "Tab reaches the page again");
 }
 
+// The focused node of a scope can go away (the "Next" button of a viewer on its last page): focus
+// returns to the scope, so its keys keep working.
+void test_trap_recovers_a_removed_focus() {
+    Node root(1);
+    root.set_bounds({0, 0, 200, 200});
+    Node& dialog = add(root, 2, false);
+    dialog.set_focus_trap(true);
+    Node& close = add(dialog, 3);
+    Node& next = add(dialog, 4);
+    FocusManager focus;
+    focus.set_root(root);
+    focus.sync_focus_trap(root);
+    focus.request_focus(&next);
+    (void)dialog.remove_child(next);
+    focus.sync_focus_trap(root);
+    check(focus.focused() == &close, "the scope takes the focus of a removed node");
+    focus.clear_focus();
+    focus.sync_focus_trap(root);
+    check(focus.focused() == nullptr, "a cleared focus stays cleared");
+}
+
+// A press on the label of a control focuses the control, as in a browser.
+void test_press_focuses_the_nearest_focusable() {
+    Node root(1);
+    root.set_bounds({0, 0, 200, 200});
+    Node& button = add(root, 2);
+    button.set_bounds({10, 10, 80, 30});
+    Node& text = add(button, 3, false);
+    text.set_bounds({0, 0, 80, 30});
+    InputRouter router;
+    InputEvent event;
+    event.type = InputEventType::PointerDown;
+    event.x = 20;
+    event.y = 20;
+    const auto pressed = router.dispatch(root, event);
+    check(pressed.target == &text, "the press hits the text");
+    check(router.focus_manager().focused() == &button, "the button around it takes focus");
+    event.x = 180;
+    event.y = 180;
+    router.dispatch(root, event);
+    check(router.focus_manager().focused() == nullptr, "a press outside clears it");
+}
+
 // A nested scope wins over its ancestor and releases back to it.
 void test_nested_scopes() {
     Node root(1);
@@ -337,6 +380,8 @@ int main() {
     test_radio_roving();
     test_typeahead();
     test_trap_confines_tab_and_restores_focus();
+    test_trap_recovers_a_removed_focus();
+    test_press_focuses_the_nearest_focusable();
     test_nested_scopes();
     test_roving_focus();
     test_vertical_and_both_axes();

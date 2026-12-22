@@ -367,7 +367,7 @@ tessera_add_test_executable(event_stop_propagation_tests TEST event_stop_propaga
     SOURCES event_stop_propagation_tests.cpp
     LIBS tessera_scene)
 
-# Focus/Blur bindings bubble to a wrapper (the Tooltip trigger); key bindings stay Target-only.
+# Focus/Blur bindings bubble to a wrapper (the Tooltip trigger), and so do key bindings.
 tessera_add_test_executable(event_focus_bubble_tests TEST event_focus_bubble
     SOURCES event_focus_bubble_tests.cpp
     LIBS tessera_scene)
@@ -2606,6 +2606,11 @@ tessera_add_test_executable(text_edit_controller_tests TEST text_edit_controller
     LIBS tessera_text_edit)
 tessera_add_test_executable(text_input_runtime_tests TEST text_input_runtime
     SOURCES text_input_runtime_tests.cpp
+    LIBS tessera_text_edit)
+
+# Key events: capture/target/bubble through generated bindings, then the default actions.
+tessera_add_test_executable(key_propagation_tests TEST key_propagation
+    SOURCES key_propagation_tests.cpp
     LIBS tessera_text_edit)
 
 # Issue #1246: submit-on-Enter on a single-line controlled field (the TextSubmit scene event).

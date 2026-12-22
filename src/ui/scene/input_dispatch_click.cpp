@@ -164,4 +164,23 @@ bool InputRouter::invoke(Node& root, Node& target) {
     return dispatch_click(target, ClickSource::Accessibility, nullptr);
 }
 
+void InputRouter::reset() {
+    // The settled selection re-reads against the last scene before the router forgets it: a node
+    // removed since the release loses its decoration here instead of painting a stale range.
+    if (root_ != nullptr) {
+        static_selection_revalidate(*root_);
+    }
+    end_static_selection_gesture();
+    clear_captures();
+    clicks_.clear();
+    // Reset drops state without synthesizing boundary events; there is no input being dispatched.
+    clear_hover(false, InputEvent{});
+    clear_active();
+    primary_pointer_id_ = 0;
+    pointer_sample_ = PointerSample{};
+    text_prevented_ = false;
+    root_ = nullptr;
+    focus_manager_.reset();
+}
+
 } // namespace tessera::ui

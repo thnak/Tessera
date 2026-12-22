@@ -31,6 +31,7 @@ void test_toasts();
 
 // catalogue_picker_tests.cpp
 void test_range_calendar();
+void test_picker_keys();
 void test_banner_calendar();
 
 } // namespace catalogue

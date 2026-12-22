@@ -79,6 +79,89 @@ void run_bindings_in_node_space(const Node& node, const Event& event, bool captu
     }
 }
 
+namespace {
+
+// The event types whose generated bindings run on every node of the bubble path, like the web's
+// bubbling events. The raw pointer events and the text/IME family keep target-only bindings.
+bool bindings_bubble(EventType type) {
+    switch (type) {
+    case EventType::KeyDown:
+    case EventType::KeyUp:
+    case EventType::Click:
+    case EventType::DoubleClick:
+    case EventType::Wheel:
+    case EventType::LongPress:
+    case EventType::ContextMenu:
+    case EventType::Focus:
+    case EventType::Blur:
+    case EventType::Tap:
+    case EventType::DoubleTap:
+    case EventType::Drag:
+    case EventType::Swipe:
+    case EventType::Pinch:
+    case EventType::Rotate:
+        return true;
+    default:
+        return is_animation_event(type);
+    }
+}
+
+// Capture, target and bubble, until a handler stops the event.
+void propagate(std::span<Node* const> path, Event& event) {
+    Node& target = *path.back();
+    event.phase = EventPhase::Capture;
+    for (std::size_t i = 0; i + 1 < path.size(); ++i) {
+        path[i]->on_event(event);
+        if (event.stopped) {
+            return;
+        }
+        // Issue #1861: a generated capture-phase binding (`onDragCapture`, ...) runs on the
+        // capture pass after the node's own listener, so an ancestor can claim the gesture with
+        // stop_propagation() before the target or its own bubble handlers see it.
+        run_bindings_in_node_space(*path[i], event, true);
+        if (event.stopped) {
+            return;
+        }
+    }
+
+    event.phase = EventPhase::Target;
+    // Capture bindings on the target run before its target listener (and its bubble bindings),
+    // matching the DOM order at the target.
+    run_bindings_in_node_space(target, event, true);
+    if (event.stopped) {
+        return;
+    }
+    target.on_event(event);
+    if (event.stopped) {
+        return;
+    }
+    // Generated bindings run after the node's own listeners and before bubbling. They receive a
+    // read-only copy, so they cannot consume the event (docs/design/scene-graph.md section 6); the
+    // single exception is stop_propagation(), which a binding may request (ADR-100).
+    run_bindings_in_node_space(target, event);
+    if (event.stopped) {
+        return;
+    }
+
+    event.phase = EventPhase::Bubble;
+    for (std::size_t i = path.size(); i-- > 1;) {
+        path[i - 1]->on_event(event);
+        if (event.stopped) {
+            break;
+        }
+        // `onClick` on a Button must fire when the pressed node is its label, and `onKeyDown` on a
+        // container when a descendant holds focus.
+        if (bindings_bubble(event.type)) {
+            run_bindings_in_node_space(*path[i - 1], event);
+            if (event.stopped) {
+                break;
+            }
+        }
+    }
+}
+
+} // namespace
+
 bool dispatch_event_to(Node& target, Event& event) {
     std::size_t depth = 0;
     for (const Node* node = &target; node != nullptr; node = node->parent()) {
@@ -96,67 +179,12 @@ bool dispatch_event_to(Node& target, Event& event) {
     for (Node* node = &target; node != nullptr; node = node->parent()) {
         storage[--slot] = node;
     }
-    const std::span<Node*> path(storage, depth);
-
-    event.phase = EventPhase::Capture;
-    for (std::size_t i = 0; i + 1 < path.size(); ++i) {
-        path[i]->on_event(event);
-        if (event.stopped) {
-            return true;
-        }
-        // Issue #1861: a generated capture-phase binding (`onDragCapture`, ...) runs on the
-        // capture pass after the node's own listener, so an ancestor can claim the gesture with
-        // stop_propagation() before the target or its own bubble handlers see it.
-        run_bindings_in_node_space(*path[i], event, true);
-        if (event.stopped) {
-            return true;
-        }
+    propagate(std::span<Node* const>(storage, depth), event);
+    // The target's own default action (a text field's editing command) runs after every handler,
+    // as in a browser: `preventDefault` skips it, `stopPropagation` does not.
+    if (!event.prevent_default) {
+        target.run_default_actions(event);
     }
-
-    event.phase = EventPhase::Target;
-    // Capture bindings on the target run before its target listener (and its bubble bindings),
-    // matching the DOM order at the target.
-    run_bindings_in_node_space(target, event, true);
-    if (event.stopped) {
-        return true;
-    }
-    target.on_event(event);
-    if (event.stopped) {
-        return true;
-    }
-    // Generated bindings run after the node's own listeners and before bubbling. They receive a
-    // read-only copy, so they cannot consume the event (docs/design/scene-graph.md section 6); the
-    // single exception is stop_propagation(), which a binding may request (ADR-100).
-    run_bindings_in_node_space(target, event);
-    if (event.stopped) {
-        return true;
-    }
-
-    event.phase = EventPhase::Bubble;
-    for (std::size_t i = path.size(); i-- > 1;) {
-        path[i - 1]->on_event(event);
-        if (event.stopped) {
-            break;
-        }
-        // Click bubbles through generated bindings too: `onClick` on a Button must fire when the
-        // pressed node is its label. So do the animation and transition events, which bubble like
-        // the web's; the wheel, the long press (issue #1328) and the context-menu request (issue
-        // #1327) bubble the same way, so an ancestor's handler fires over a descendant. Other
-        // event types keep target-only bindings.
-        if (event.type == EventType::Click || event.type == EventType::DoubleClick ||
-            event.type == EventType::Wheel || event.type == EventType::LongPress ||
-            event.type == EventType::ContextMenu || event.type == EventType::Focus ||
-            event.type == EventType::Blur || event.type == EventType::Tap ||
-            event.type == EventType::DoubleTap || event.type == EventType::Drag ||
-            event.type == EventType::Swipe || event.type == EventType::Pinch ||
-            event.type == EventType::Rotate || is_animation_event(event.type)) {
-            run_bindings_in_node_space(*path[i - 1], event);
-            if (event.stopped) {
-                break;
-            }
-        }
-    }
-
     return true;
 }
 

@@ -52,6 +52,7 @@ export function MonthGrid({
             (max > 0 && year * 100 + i + 1 > toInt(floor(max / 100)))}
           className={`tcal-pick ${value > 0 && toInt(floor(value / 100)) === year * 100 + i + 1 ? "tcal-pick-selected" : "tcal-pick-plain"} ${today > 0 && toInt(floor(today / 100)) === year * 100 + i + 1 ? "tcal-pick-today" : "tcal-pick-other"} ${(min > 0 && year * 100 + i + 1 < toInt(floor(min / 100))) || (max > 0 && year * 100 + i + 1 > toInt(floor(max / 100))) ? "tcal-pick-disabled" : "tcal-pick-enabled"}`}
           onKeyDown={(e: KeyEvent) => {
+            (e.key === "PageUp" || e.key === "PageDown") && e.preventDefault();
             e.key === "PageUp" && onPage(-1);
             e.key === "PageDown" && onPage(1);
           }}

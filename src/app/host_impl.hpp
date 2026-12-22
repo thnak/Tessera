@@ -238,6 +238,8 @@ struct AppHost::Impl {
     bool keyboard_reveal_pending_ = false;
     // An Escape press the overlays consumed; its release is swallowed too.
     bool escape_swallowed = false;
+    // Escape arrives through the router's default action instead of the input filter.
+    bool escape_routed = false;
     BackHandler back_handler = nullptr;
     void* back_handler_user = nullptr;
     BackDispatch last_back = BackDispatch::None;

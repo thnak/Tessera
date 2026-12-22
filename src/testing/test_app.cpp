@@ -123,8 +123,8 @@ TestApp::TestApp(Config config)
             return static_cast<app::AppHost*>(user)->handle_overlay_input(event);
         },
         &host_);
-    // Issue #838: the scheduler is kit-owned, so no fixture can forget `set_update_scheduler`.
-    host_.set_update_scheduler(&scheduler_);
+    host_.attach_escape_default(pump_.router());
+    host_.set_update_scheduler(&scheduler_); // Kit-owned, so no fixture forgets it (issue #838).
     install_host_services();
     pump_.set_post_dispatch(
         [](void* user, ui::InputRouter&, std::span<const ui::BindingId> fired) {

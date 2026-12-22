@@ -3011,11 +3011,22 @@
         },
         {
           "name": "onKeyDown",
-          "note": "delivered while this node or a descendant holds focus",
+          "note": "bubbles: this node or a descendant holds focus",
           "payload": "KeyEvent"
         },
         {
           "name": "onKeyUp",
+          "note": "bubbles, like onKeyDown",
+          "payload": "KeyEvent"
+        },
+        {
+          "name": "onKeyDownCapture",
+          "note": "capture-phase onKeyDown: an ancestor sees the key first",
+          "payload": "KeyEvent"
+        },
+        {
+          "name": "onKeyUpCapture",
+          "note": "capture-phase onKeyUp",
           "payload": "KeyEvent"
         },
         {
@@ -3239,11 +3250,22 @@
         },
         {
           "name": "onKeyDown",
-          "note": "delivered while this node or a descendant holds focus",
+          "note": "bubbles: this node or a descendant holds focus",
           "payload": "KeyEvent"
         },
         {
           "name": "onKeyUp",
+          "note": "bubbles, like onKeyDown",
+          "payload": "KeyEvent"
+        },
+        {
+          "name": "onKeyDownCapture",
+          "note": "capture-phase onKeyDown: an ancestor sees the key first",
+          "payload": "KeyEvent"
+        },
+        {
+          "name": "onKeyUpCapture",
+          "note": "capture-phase onKeyUp",
           "payload": "KeyEvent"
         },
         {
@@ -3499,10 +3521,22 @@
         },
         {
           "name": "onKeyDown",
+          "note": "bubbles; before the click of Enter or Space",
           "payload": "KeyEvent"
         },
         {
           "name": "onKeyUp",
+          "note": "bubbles, like onKeyDown",
+          "payload": "KeyEvent"
+        },
+        {
+          "name": "onKeyDownCapture",
+          "note": "capture-phase onKeyDown",
+          "payload": "KeyEvent"
+        },
+        {
+          "name": "onKeyUpCapture",
+          "note": "capture-phase onKeyUp",
           "payload": "KeyEvent"
         },
         {
@@ -3709,11 +3743,22 @@
         },
         {
           "name": "onKeyDown",
-          "note": "before the default editing command",
+          "note": "bubbles; before the editing command, which preventDefault skips",
           "payload": "KeyEvent"
         },
         {
           "name": "onKeyUp",
+          "note": "bubbles, like onKeyDown",
+          "payload": "KeyEvent"
+        },
+        {
+          "name": "onKeyDownCapture",
+          "note": "capture-phase onKeyDown",
+          "payload": "KeyEvent"
+        },
+        {
+          "name": "onKeyUpCapture",
+          "note": "capture-phase onKeyUp",
           "payload": "KeyEvent"
         },
         {
@@ -3952,11 +3997,22 @@
         },
         {
           "name": "onKeyDown",
-          "note": "before the default editing command",
+          "note": "bubbles; before the editing command, which preventDefault skips",
           "payload": "KeyEvent"
         },
         {
           "name": "onKeyUp",
+          "note": "bubbles, like onKeyDown",
+          "payload": "KeyEvent"
+        },
+        {
+          "name": "onKeyDownCapture",
+          "note": "capture-phase onKeyDown",
+          "payload": "KeyEvent"
+        },
+        {
+          "name": "onKeyUpCapture",
+          "note": "capture-phase onKeyUp",
           "payload": "KeyEvent"
         },
         {
@@ -5383,11 +5439,22 @@
         },
         {
           "name": "onKeyDown",
-          "note": "delivered while this node or a descendant holds focus",
+          "note": "bubbles: this node or a descendant holds focus",
           "payload": "KeyEvent"
         },
         {
           "name": "onKeyUp",
+          "note": "bubbles, like onKeyDown",
+          "payload": "KeyEvent"
+        },
+        {
+          "name": "onKeyDownCapture",
+          "note": "capture-phase onKeyDown: an ancestor sees the key first",
+          "payload": "KeyEvent"
+        },
+        {
+          "name": "onKeyUpCapture",
+          "note": "capture-phase onKeyUp",
           "payload": "KeyEvent"
         },
         {
@@ -7286,10 +7353,23 @@
         {
           "name": "meta",
           "type": "bool"
+        },
+        {
+          "name": "target",
+          "type": "EventTarget"
+        },
+        {
+          "name": "currentTarget",
+          "type": "EventTarget"
         }
       ],
       "name": "KeyEvent",
-      "note": "W3C key value in `key`, physical code in `code`."
+      "note": "W3C key value in `key`, physical code in `code`. `target === currentTarget` is true when the handler's node itself holds focus."
+    },
+    {
+      "fields": [],
+      "name": "EventTarget",
+      "note": "An event's node; opaque, only `e.target` and `e.currentTarget` can be compared."
     },
     {
       "fields": [],

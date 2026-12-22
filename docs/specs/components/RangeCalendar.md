@@ -91,8 +91,7 @@ arithmetic is pure TSX (no `%`: `x - n * floor(x / n)`), proved against `tessera
 
 Implemented, pending verification. Limits:
 
-- No `e.stopPropagation()` in this compiler base: Escape cancels the anchor and also reaches the popup
-  host (which closes the popup). A press outside the popup leaves the anchor set until the next Escape
+- Escape while a day waits cancels the anchor and keeps the popup; the next one closes it. A press outside the popup leaves the anchor set until the next Escape
   or completed pick.
 - Scalar callbacks only: the range is two events, not one `(start, end)` callback.
 - Hover re-renders the visible days of the month (one state change per entered day); fine for two months.
@@ -106,4 +105,4 @@ Implemented, pending verification. Limits:
 - **DEC1:** Own day cells instead of extending Calendar's, to avoid cross-component edits in flight; the
   public props follow Calendar's (`today`, `min`, `max`, `firstDay`, names) so a later merge is mechanical.
 - **DEC2:** The anchor is internal and the committed range only changes on completion.
-- **Open:** adopt `stopPropagation` for Escape; a keyboard `Shift+Arrow` extension.
+- **Open:** a keyboard `Shift+Arrow` extension.

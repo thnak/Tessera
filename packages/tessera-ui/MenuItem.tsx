@@ -118,7 +118,7 @@ export function MenuItem({
             setHoverOpen(false);
           }}
           onKeyDown={(e: KeyEvent) => {
-            if (e.key === "Enter" || e.key === " " || e.key === "ArrowLeft") {
+            if (e.key === "ArrowLeft") {
               setSubOpen(false);
               setHoverOpen(false);
             }

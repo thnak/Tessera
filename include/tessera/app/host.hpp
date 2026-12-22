@@ -140,6 +140,8 @@ public:
     // notched-wheel smoothing, because this host ticks the frame loop that eases the move
     // (docs/specs/interaction-defaults-v1.md section 7.2). A router nobody ticks stays immediate.
     void attach_input_router(ui::InputRouter& router);
+    // Overlay dismissal as the router's Escape default action; attach_input_router calls it.
+    void attach_escape_default(ui::InputRouter& router);
 
     // Lends (or, with null, clears) the paint metrics source the static-text selection bridge
     // hit-tests with, so selection caret geometry follows the face paint actually draws instead
@@ -165,9 +167,9 @@ public:
     ui::OverlayHandle open_overlay(ui::OverlaySpec spec);
     bool close_overlay(ui::OverlayHandle handle);
     // The overlay side of the input path: Escape dismisses the topmost dismissible overlay and is
-    // consumed (true: the caller must not dispatch it), a press outside closes the overlays that
-    // opted in and still reaches the scene, and window blur closes the transient ones. The window
-    // installs it as the input pump's filter; headless drivers call it before dispatching.
+    // consumed (true: the caller must not dispatch it) unless attach_escape_default() moved it, a
+    // press outside closes the overlays that opted in and still reaches the scene, and window blur
+    // closes the transient ones. The window installs it as the input pump's filter.
     bool handle_overlay_input(const ui::InputEvent& event);
 
     // The default text context menu (issue #1327): the window clipboard the menu and the
@@ -178,14 +180,12 @@ public:
     [[nodiscard]] hal::Clipboard* clipboard() noexcept;
     // Answers a surviving InputDispatchResult context-menu request (secondary press, Shift+F10 /
     // Menu key, or a touch long-press translated at the pump): opens the default menu for its
-    // target on the overlay layer. Returns true when a menu opened. The window driver calls this
-    // from its post-dispatch hook; headless drivers call it themselves.
+    // target on the overlay layer; true when a menu opened. A driver calls it after dispatch.
     bool handle_context_menu_request(const ui::InputDispatchResult& result);
     [[nodiscard]] bool context_menu_open();
     void close_context_menu();
 
-    // Back dispatch order: topmost dismissible overlay, else this handler, else unhandled. A null
-    // handler means the app has no route stack, so Back is overlay-or-unhandled.
+    // Back order: topmost dismissible overlay, else this handler (null: no routes), else unhandled.
     void set_back_handler(BackHandler handler, void* user = nullptr);
     // The outcome of the most recent BackRequested, and how many reached `Unhandled` since the
     // host was created. Both are plain counters: reading them never blocks or allocates.
@@ -493,6 +493,7 @@ public:
 
 private:
     struct Impl;
+    bool dismiss_on_escape();
     std::unique_ptr<Impl> impl_;
 };
 

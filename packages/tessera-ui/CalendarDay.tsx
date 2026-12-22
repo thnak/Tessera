@@ -87,6 +87,7 @@ export function CalendarDay({
           onPointerEnter={() => !out && onHover(key)}
           onFocus={() => !out && onHover(key)}
           onKeyDown={(e: KeyEvent) => {
+            (e.key === "PageUp" || e.key === "PageDown") && e.preventDefault();
             e.key === "PageUp" && onPage(-1);
             e.key === "PageDown" && onPage(1);
           }}

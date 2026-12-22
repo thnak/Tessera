@@ -61,6 +61,8 @@ constexpr EventTypeMapping kEventTypes[] = {
     {"onPointerLeave", "PointerLeave"},
     {"onKeyDown", "KeyDown"},
     {"onKeyUp", "KeyUp"},
+    {"onKeyDownCapture", "KeyDown", true},
+    {"onKeyUpCapture", "KeyUp", true},
     {"onWheel", "Wheel"},
     // The container's own Scroll event (emit_scroll_event): a Scroll intrinsic's `onScroll`
     // binds like any other scene event. VirtualList/VirtualGrid keep their collection-level

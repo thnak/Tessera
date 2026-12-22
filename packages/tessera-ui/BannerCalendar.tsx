@@ -156,6 +156,7 @@ export function BannerCalendar({
           windowing="off"
           className="tcal-grid"
           onKeyDown={(e: KeyEvent) => {
+            (e.key === "PageUp" || e.key === "PageDown") && e.preventDefault();
             e.key === "PageUp" &&
               !prevOff &&
               onMonthChange(viewM === 1 ? (viewY - 1) * 100 + 12 : viewY * 100 + viewM - 1);

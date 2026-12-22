@@ -185,9 +185,9 @@ event types plus the hover-boundary types `PointerOver`, `PointerOut`, `PointerE
 carry the in-progress composition; both use the bounded inline UTF-8 payload (at most
 `kMaxEditTextBytes` = 256 bytes, `text_truncated` when cut) plus a UTF-16 code-unit selection
 range. `handled` stays advisory; `prevent_default` is read by the dispatcher after propagation and
-currently suppresses only the Tab focus default action (it is advisory/no-op for text events, which
-have no framework default insertion yet). Pointer and wheel fields are zero (mouse kind) for key,
-text, IME, and focus events.
+suppresses a key's default actions, the typed character included
+([common-and-events](../specs/jsx-intrinsics-v1/common-and-events.md) section 4.1). Pointer and
+wheel fields are zero (mouse kind) for key, text, IME, and focus events.
 
 ## 4. Queue and sampling
 

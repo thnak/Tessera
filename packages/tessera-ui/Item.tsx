@@ -14,7 +14,8 @@
 // click calls `onSelect` once. Enter and Space activate through the runtime's synthesized
 // keyboard click for the `option`/`menuitem` roles (`ClickSynthesizer::keyboard_activatable`),
 // which the `onKeyDown` handler suppresses with `preventDefault` in those forms; the `row`
-// (`listitem`) form has no synthesized click, so the handler is its one activation path (FR1).
+// (`listitem`) form has no synthesized click, so the handler is its one activation path (FR1). A
+// key pressed on a control inside the row belongs to that control and does not activate the row.
 // A disabled Item never calls `onSelect`.
 //
 // JSX-subset gaps (section 9 of the spec records each one):
@@ -59,15 +60,14 @@ export function Item({
       className={`titem ${selected ? "ti-selected" : "ti-unselected"} ${disabled ? "ti-disabled" : "ti-enabled"}`}
       onClick={() => !disabled && onSelect()}
       onKeyDown={(e: KeyEvent) => {
-        (e.key === "Enter" || e.key === " ") &&
-          !selectable &&
-          role === "listitem" &&
+        if (
+          (e.key === "Enter" || e.key === " ") &&
+            e.target === e.currentTarget &&
+            role === "listitem"
+        ) {
           e.preventDefault();
-        (e.key === "Enter" || e.key === " ") &&
-          !selectable &&
-          role === "listitem" &&
-          !disabled &&
-          onSelect();
+          !disabled && onSelect();
+        }
       }}
     >
       <View className="titem-label">{children}</View>

@@ -139,6 +139,7 @@ export function WeekStrip({
             windowing="off"
             className="twk-days"
             onKeyDown={(e: KeyEvent) => {
+              (e.key === "PageUp" || e.key === "PageDown") && e.preventDefault();
               e.key === "PageUp" && !prevOff && setStart(start - 7);
               e.key === "PageDown" && !nextOff && setStart(start + 7);
             }}

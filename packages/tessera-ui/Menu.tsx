@@ -14,8 +14,8 @@
 // starts with it. An activation closes the menu: a slot child cannot read its Menu (no context,
 // component-model-v1.md section 1), so the close is the popup's own `onClick`, which the activation
 // reaches by bubbling after the item's `onSelect` has run. Enter and Space on a focused item arrive
-// as that same click (the engine activates a `menuitem` from the keyboard); a key handler on the
-// popup would never run, because a generated key binding fires on the focused node only.
+// as that same click (the engine activates a `menuitem` from the keyboard), so the popup needs no key
+// handler; one that acted on them would close it twice.
 // A disabled item and a submenu item stop their click (`e.stopPropagation()`, ADR-100), so it never
 // reaches the popup and the menu stays open. `align` (`start` default, `center`, `end`) is a prop
 // handed to `<Overlay>` as an expression. Known limits (spec section 9): choosing an entry of a

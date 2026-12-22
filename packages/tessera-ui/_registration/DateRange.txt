@@ -41,7 +41,7 @@ DateRangePicker, RangeCalendar, RangeMonth, RangeRow, RangeDay, TimePicker, Time
   - Reversed: click "2026-12-24" then "2026-12-20" -> same result (start 20261220, end 20261224).
   - Same day twice (minDays 1) -> start = end, one-day range; with minDays 2 the anchor's own cell and the next day are aria-disabled while waiting, a day two apart is enabled.
   - maxDays 14: with the anchor at 20261208, "2026-12-22" is enabled and "2026-12-23" is aria-disabled and never picked.
-  - Escape while an anchor waits: the anchor clears (and the popup closes, no stopPropagation yet); reopen -> no preview band.
+  - Escape while an anchor waits: the anchor clears and the popup stays open; a second Escape closes it.
   - months=1: only "Stay, 2026-12"; both nav buttons present; PageDown in the grid shows January 2027 and rolls the year; with two months the first block has only "previous", the second only "next".
   - Controlled with the app ignoring the callbacks: the text never changes.
   - Day 2024-02-29: February 2024 has 29 days; the span rule across it counts 29 Feb (e.g. 2024-02-28 to 2024-03-01 = 3 days).
@@ -60,5 +60,5 @@ DateRangePicker, RangeCalendar, RangeMonth, RangeRow, RangeDay, TimePicker, Time
   - Pick a day only -> text "2026-12-15 --:--"; pick hour and minute -> "2026-12-15 09:15"; the popover stays open until Done or Escape; Escape returns focus to the field.
   - Without today/now props the Now preset is not rendered; Clear always is.
 Blockers/notes: scalar callbacks only (the range pair is two events); prop defaults must be literals so "no time" is 999999, not -1, and a max of 0 is unbounded; the compiler base has no
-  string includes (TimeColumn uses parseIntOr) and no e.stopPropagation() (Escape in a range grid also closes the popup); a Calendar range mode (the parallel agent's Range contract) can replace
+  string includes (TimeColumn uses parseIntOr); a Calendar range mode (the parallel agent's Range contract) can replace
   RangeDay later without changing the picker API; DateTimePicker uses only Calendar's present public props (value, controlled, today, min, max, firstDay, weekdays, monthNames, onPick).

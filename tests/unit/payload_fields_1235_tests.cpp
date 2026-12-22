@@ -190,6 +190,37 @@ void test_unsupported_payload_fields_are_named() {
     }
 }
 
+// `e.target === e.currentTarget` is the one form of a KeyEvent's nodes, and the capture forms bind
+// in the capture phase.
+void test_key_target_and_capture() {
+    const std::string body = "  const [own, setOwn] = useState<bool>(false);\n";
+    const Fixture file(component(body, "<View onKeyDown={(e: KeyEvent) => "
+                                       "e.target === e.currentTarget && setOwn(true)} "
+                                       "onKeyUpCapture={(e: KeyEvent) => "
+                                       "setOwn(e.target !== e.currentTarget)}>"
+                                       "<Text>{own}</Text></View>"),
+                       nullptr);
+    lowering::ModuleLoweringResult lowered = lower(file);
+    check(lowered.has_value(), "the key handlers lower");
+    if (lowered) {
+        const codegen::CodegenResult generated =
+            codegen::generate(to_module(lowered), {}, std::nullopt);
+        check(generated.has_value(), "the key handlers generate");
+        if (generated) {
+            const std::string& text = generated->front().text;
+            check(contains(text, "(e.at_target)") && contains(text, "(!e.at_target)"),
+                  "the comparison reads the payload's target flag");
+            check(contains(text, "->bind_capture_event(tessera::ui::EventType::KeyUp, ") &&
+                      contains(text, "->bind_event(tessera::ui::EventType::KeyDown, "),
+                  "onKeyUpCapture binds the capture phase");
+        }
+    }
+    const Fixture bare(component(body, "<View onKeyDown={(e: KeyEvent) => "
+                                       "setOwn(e.target === \"x\")}><Text>{own}</Text></View>"),
+                       nullptr);
+    check(contains(payload_error(bare), "can only be compared"), "any other use is refused");
+}
+
 // Scalar callback payloads (the select/slider `onChange(value: int)` shape) are expressions of
 // every action: a service call argument and a condition, not only a setter value. The parameter
 // name contains an underscore to pin the scalar/capture distinction (#1239, #1235).
@@ -233,6 +264,7 @@ void test_scalar_callback_value_in_service_and_condition() {
 int main() {
     test_payload_record_fields_reach_expressions();
     test_unsupported_payload_fields_are_named();
+    test_key_target_and_capture();
     test_scalar_callback_value_in_service_and_condition();
     if (jsx_test::failures == 0) {
         tessera::testing::out() << "payload fields #1235 tests passed\n";

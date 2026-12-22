@@ -164,6 +164,7 @@ export function AgendaCalendar({
         windowing="off"
         className="tcal-grid"
         onKeyDown={(e: KeyEvent) => {
+          (e.key === "PageUp" || e.key === "PageDown") && e.preventDefault();
           e.key === "PageUp" && !prevOff && setViewY(viewM === 1 ? viewY - 1 : viewY);
           e.key === "PageUp" && !prevOff && setViewM(viewM === 1 ? 12 : viewM - 1);
           e.key === "PageDown" && !nextOff && setViewY(viewM === 12 ? viewY + 1 : viewY);

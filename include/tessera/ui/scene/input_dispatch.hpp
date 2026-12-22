@@ -131,7 +131,10 @@ InputDispatchResult dispatch_input(Node& root, const InputEvent& input);
 //
 // Keyboard and text:
 // - `KeyDown`/`KeyUp` go to the focused node through the normal propagation path; with no focus
-//   they are not dispatched.
+//   they are not dispatched. Default actions follow the handlers: the target's own (a text field's
+//   editing command), the context-menu chords, Escape (set_escape_default), the click of
+//   Enter/Space, accelerators, copy/select-all, Tab, `focusGroup` moves and key scrolling. A
+//   KeyDown whose default was prevented also drops the `Text` input it would have produced.
 // - Application accelerators (`KeyBindingRegistry`) are evaluated for `KeyDown` after the focused
 //   node's handler and only when it did not consume the event (`handled` or `prevent_default`).
 //   Chord matching is exact by default (broad/superset and repeat opt-in per binding), and the
@@ -253,6 +256,15 @@ public:
     using LinkHandler = std::function<void(Node& link, std::string_view href)>;
     void set_link_handler(LinkHandler handler) {
         link_handler_ = std::move(handler);
+    }
+
+    // The default action of Escape: the host closes its topmost dismissible overlay (true when one
+    // closed). It runs after the key handlers, so `preventDefault` keeps the overlay open, as it
+    // does for a browser's dialog. App state like the accelerators: it survives `reset()`.
+    using EscapeDefault = bool (*)(void* user);
+    void set_escape_default(EscapeDefault action, void* user) {
+        escape_default_ = action;
+        escape_default_user_ = user;
     }
 
     // Application-level keyboard accelerators. The registry is owned by the router and survives
@@ -401,6 +413,10 @@ private:
     bool scrollbar_hover_pinned_ = false;
     ClickSynthesizer clicks_;
     LinkHandler link_handler_;
+    EscapeDefault escape_default_ = nullptr;
+    void* escape_default_user_ = nullptr;
+    // The last KeyDown was prevented, so the character it would type is dropped (dispatch_text).
+    bool text_prevented_ = false;
     // Static-text selection (issue #1326 slice 2): the borrowed bridge (app state, survives
     // `reset()`), the settled range as plain data, and the pointer whose press owns the gesture
     // in flight. The range outlives the gesture; the pointer does not. `static_selection_live_`

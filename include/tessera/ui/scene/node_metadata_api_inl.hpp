@@ -134,6 +134,10 @@ inline bool NodeMetadataApi::has_event_binding(EventType type) const {
 inline std::span<const EventBinding> NodeMetadataApi::event_bindings() const {
     return node().peek<NodeMetadata>().event_bindings();
 }
+inline void NodeMetadataApi::run_default_actions(const Event& event) const {
+    node().peek<NodeMetadata>().run_default_actions(event);
+}
+
 inline std::size_t NodeMetadataApi::run_event_bindings(const Event& event, bool capture) const {
     return node().peek<NodeMetadata>().run_event_bindings(event, capture);
 }

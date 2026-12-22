@@ -200,7 +200,7 @@ the resulting offsets, the viewport is the scrollport (border box inset by `scro
 the content extents are the node's content size.
 
 `Node::bind_event(EventType, handler, context)` stores at most `kMaxEventBindings = 8`
-`{EventType, capture, function pointer, void* context}` tuples per node with no per-event allocation;
+`{EventType, capture, default action, function pointer, void* context}` tuples per node with no per-event allocation;
 a ninth binding returns `false`. `bind_capture_event` marks the same record for the capture phase, so
 `on...Capture` bindings run root → target (and the target before its `on_event` listener) and can claim
 with `stop_propagation()` (issue #1861). `unbind_event` removes the first binding for a type and
@@ -210,14 +210,14 @@ registered for `event.type` in registration order, then bubbling continues. A bi
 read-only `const Event&`, so it cannot consume the event or change `handled`; `stop_propagation()` and
 `prevent_default` are `mutable` requests a generated binding makes (ADR-100; the node-space copy of a
 pointer event hands both back, issue #1861, suppressing the default pan), and the route log is
-identical when no binding is installed. `Click` (and `DoubleClick`/`ContextMenu`, the animation
-and transition events, and `Focus`/`Blur`) also run their bindings on every ancestor while they
+identical when no binding is installed. `Click` (and `DoubleClick`/`ContextMenu`, `KeyDown`/`KeyUp`, the
+animation and transition events, and `Focus`/`Blur`) also run their bindings on every ancestor while they
 bubble, so a wrapper's `onClick` fires when its label is pressed and its `onFocus` fires when a
 descendant gains focus (see [`click-synthesis.md`](click-synthesis.md)). The hover boundary events
 (`PointerEnter`, `PointerLeave`, `PointerOver`, `PointerOut`) run the bindings of the node they are
-dispatched to (not of the ancestors an over/out bubbles through), so an `onPointerEnter` handler runs;
-a key event reaches only the focused node's bindings, so an ancestor's `onKeyDown` never sees a key
-pressed on a descendant. Unlike the web's non-bubbling `focus`/`blur`, Tessera has one bubbling
+dispatched to (not of the ancestors an over/out bubbles through), so an `onPointerEnter` handler runs.
+`bind_default_action` marks a binding that runs on the target after the whole walk, unless a handler
+called `preventDefault`: a text field's editing command is one. Unlike the web's non-bubbling `focus`/`blur`, Tessera has one bubbling
 `Focus`/`Blur` pair (no separate `focusin`/`focusout`): a capture-phase listener that stops
 propagation prevents the bubble bindings, exactly as it prevents the ancestors' own listeners.
 

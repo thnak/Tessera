@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
 // Focus/Blur generated bindings bubble like Click: a wrapper's `onFocus` must see a descendant's
-// focus (the Tooltip trigger, whose wrapper is not itself focusable). Key bindings stay
-// Target-only. Driven through the FocusManager, exactly as the generated handlers receive them.
+// focus (the Tooltip trigger, whose wrapper is not itself focusable). Key bindings do
+// too (key_propagation_tests.cpp has the rest of the key model). Driven through the FocusManager,
+// exactly as the generated handlers receive them.
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/event.hpp"
@@ -100,7 +101,7 @@ void test_focus_between_descendants_bubbles_both_ways() {
            "moving between descendants blurs then focuses through the wrapper");
 }
 
-void test_key_binding_does_not_bubble() {
+void test_key_binding_bubbles() {
     Scene scene;
     expect(scene.router.focus_manager().request_focus(scene.first), "focus inside the wrapper");
     expect(scene.log.focuses == 1, "the wrapper's onFocus ran");
@@ -108,8 +109,8 @@ void test_key_binding_does_not_bubble() {
     key.type = InputEventType::KeyDown;
     key.key = 0x41;
     const auto result = scene.router.dispatch(scene.root, key);
-    expect(result.dispatched, "the key still dispatches to the focused node");
-    expect(scene.log.keys == 0, "a KeyDown binding does not bubble from a descendant");
+    expect(result.dispatched, "the key dispatches to the focused node");
+    expect(scene.log.keys == 1, "a KeyDown binding runs for a key pressed on a descendant");
 }
 
 } // namespace
@@ -117,7 +118,7 @@ void test_key_binding_does_not_bubble() {
 int main() {
     test_wrapper_sees_descendant_focus_and_blur();
     test_focus_between_descendants_bubbles_both_ways();
-    test_key_binding_does_not_bubble();
+    test_key_binding_bubbles();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;

@@ -191,6 +191,32 @@ void test_edit_text_commit_distributes() {
     testing::expect_eq(app.text(9001), std::string("10"), "one onChange for the commit");
 }
 
+// The cell wrappers see the keys of their field: arrows move, and Backspace in an empty cell clears
+// the previous one. In a filled cell Backspace is the field's own edit.
+void test_arrows_and_backspace_bubble() {
+    testing::note_case("wrapper_keys");
+    PinApp app;
+    app.build();
+    app.settle();
+    const pininput_demo::PinInput& numeric = app.demo().child_3();
+    testing::expect(app.focus_node(numeric.ref_r1()), "the numeric first cell takes focus");
+    app.send_edit_text("12");
+    const auto focused = [&app] { return app.pump().router().focus_manager().focused(); };
+    testing::expect(focused() == numeric.ref_r3(), "focus lands after the last digit");
+    app.send_key(ui::key::kArrowLeft);
+    testing::expect(focused() == numeric.ref_r2(), "ArrowLeft moves to the previous cell");
+    app.send_key(ui::key::kArrowRight);
+    testing::expect(focused() == numeric.ref_r3(), "ArrowRight moves on");
+    app.send_key(ui::key::kBackspace);
+    testing::expect(focused() == numeric.ref_r2(), "Backspace in an empty cell moves back");
+    testing::expect_eq(seeded_cell(numeric, 2), std::string(""), "and clears the previous cell");
+    testing::expect_eq(seeded_cell(numeric, 1), std::string("1"), "one cell only");
+    app.send_key(ui::key::kArrowLeft);
+    app.send_key(ui::key::kBackspace);
+    testing::expect(focused() == numeric.ref_r1(), "Backspace in a filled cell stays there");
+    testing::expect_eq(seeded_cell(numeric, 1), std::string(""), "and clears it");
+}
+
 void test_disabled_never_pastes() {
     testing::note_case("disabled_no_paste");
     PinApp app;
@@ -214,6 +240,7 @@ int main() {
     test_paste_distributes_and_reports();
     test_numeric_paste_skips_non_digits();
     test_edit_text_commit_distributes();
+    test_arrows_and_backspace_bubble();
     test_disabled_never_pastes();
     if (testing::failures() != 0) {
         return 1;

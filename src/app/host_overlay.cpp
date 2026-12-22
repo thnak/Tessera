@@ -23,12 +23,8 @@ bool AppHost::handle_overlay_input(const ui::InputEvent& event) {
     ui::OverlayHost& overlays = *state.overlay_host;
     switch (event.type) {
     case ui::InputEventType::KeyDown:
-        if (event.key == ui::key::kEscape && overlays.handle_escape()) {
-            state.escape_swallowed = true;
-            state.loop.mark_render_dirty();
-            return true;
-        }
-        return false;
+        // With a router attached Escape is its default action, after the key handlers.
+        return event.key == ui::key::kEscape && !state.escape_routed && dismiss_on_escape();
     case ui::InputEventType::KeyUp:
         // The release that belongs to a consumed press must not reach a focused control alone.
         if (event.key == ui::key::kEscape && state.escape_swallowed) {
@@ -52,6 +48,22 @@ bool AppHost::handle_overlay_input(const ui::InputEvent& event) {
     }
 }
 
+bool AppHost::dismiss_on_escape() {
+    Impl& state = *impl_;
+    if (!state.overlay_host || !state.overlay_host->handle_escape()) {
+        return false;
+    }
+    state.escape_swallowed = true;
+    state.loop.mark_render_dirty();
+    return true;
+}
+
+void AppHost::attach_escape_default(ui::InputRouter& router) {
+    impl_->escape_routed = true;
+    router.set_escape_default(
+        [](void* user) { return static_cast<AppHost*>(user)->dismiss_on_escape(); }, this);
+}
+
 ui::OverlayHost& AppHost::overlays() {
     if (!impl_->overlay_host) {
         impl_->overlay_host = std::make_unique<ui::OverlayHost>(impl_->root);
@@ -69,6 +81,7 @@ void AppHost::attach_focus_manager(ui::FocusManager& focus) {
 
 void AppHost::attach_input_router(ui::InputRouter& router) {
     attach_focus_manager(router.focus_manager());
+    attach_escape_default(router);
     router.set_wheel_smoothing(true);
     router.set_scroll_physics(impl_->scroll_physics);
     // Static-text selection (issue #1326 slice 2): this host is the established owner of the

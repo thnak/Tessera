@@ -95,7 +95,7 @@ Composes `View`, `Text`; `KeyEvent`. Layer: the modal layer.
 
 ## 9. Current state
 
-Implemented and shown on the gallery Overlays page (goldens `overlays_light` and `overlays_dark`), with a runtime check in `gallery_catalogue_runtime`. Gaps: media is not scaled to fit by this component (use `Image` `fit="contain"`); no swipe or zoom. The arrow keys of FR4 do not act yet: the handler is on the region, focus is on a button inside it, and key bindings are Target-only ([common-and-events](../jsx-intrinsics-v1/common-and-events.md), section 4).
+Implemented and shown on the gallery Overlays page (goldens `overlays_light` and `overlays_dark`), with a runtime check in `gallery_catalogue_runtime`. Gaps: media is not scaled to fit by this component (use `Image` `fit="contain"`); no swipe or zoom.
 
 ## 10. Decisions and open questions
 
