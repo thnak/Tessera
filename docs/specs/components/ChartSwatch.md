@@ -72,7 +72,7 @@ Extracted from `LegendItem` (`ChartLegend.tsx`); `LegendItem` keeps its own mark
 
 ## 9. Current state
 
-`packages/tessera-ui/ChartSwatch.tsx` implements the component; the gallery page is pending (see `packages/tessera-ui/_registration/ChartSwatch.txt`).
+`packages/tessera-ui/ChartSwatch.tsx` implements the component, shown on the gallery Marks page (goldens `marks_light` and `marks_dark`).
 
 ## 10. Decisions and open questions
 

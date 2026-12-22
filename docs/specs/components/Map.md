@@ -86,11 +86,11 @@ Same surface-box pattern as [Chart](../../design/chart-options-api.md). Fetchers
 | FR4, FR5 | `map_view` | idle, tween, reduced motion | redraw or fetch while idle |
 | FR6, AV1 | `map_tile_math` (validate) | empty attribution | accepted source |
 | AR1 to AR5 | `map_view`, `library_map` | keys, live text, lowering | wrong text, class without rule |
-| Hosted behavior | Evidence gap: surface host and gallery page pending (see `packages/tessera-ui/_registration/Map.txt`) | all | n/a |
+| Hosted behavior | Evidence gap: surface host pending (see `packages/tessera-ui/_registration/Map.txt`); the gallery Marks page shows the frame and its zoom controls over a placeholder | all | n/a |
 
 ## 9. Current state
 
-Engine and frame are complete and tested offline on gcc (Linux). Not yet done: surface host (texture upload, input mapping, a11y publication), gallery page, `application` role token, polylines.
+Engine and frame are complete and tested offline on gcc (Linux). Not yet done: surface host (texture upload, input mapping, a11y publication), `application` role token, polylines.
 
 ## 10. Decisions and open questions
 

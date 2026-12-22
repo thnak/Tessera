@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: MIT
 //
 // The developer C++ of the pages with chart surfaces (issue #1076): the surface boxes of
-// `ChartsPage` (LineChart, AreaChart, Sparkline, PieChart, DonutChart) are empty TSX boxes;
-// `chart_surfaces<Page>` makes the real `ChartSurface` rasters the spec says fill them, and
-// `ChartsHost` attaches each by id and ticks the `ChartSurfaceHost` once so the first frame draws
-// the data. It holds no device of its own: the surfaces borrow the capture rig's (or the window
-// group's) device and the one ThorVG rasterizer the driver lends, both of which outlive it.
+// `ChartsPage` (LineChart, AreaChart, Sparkline, PieChart, DonutChart) and `MarksPage`
+// (SankeyChart) are empty TSX boxes; `chart_surfaces<Page>` makes the real `ChartSurface` rasters
+// the spec says fill them, and `ChartsHost` attaches each by id and ticks the `ChartSurfaceHost`
+// once so the first frame draws the data. It holds no device of its own: the surfaces borrow the
+// capture rig's (or the window group's) device and the one ThorVG rasterizer the driver lends, both
+// of which outlive it.
 
 #pragma once
 
 #include "ChartsPage.hpp"
+#include "MarksPage.hpp"
 #include "tessera/rendering/path/path_model.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/rendering/rhi/device.hpp"
@@ -18,6 +20,7 @@
 #include "tessera/ui/chart/chart_surface_host.hpp"
 #include "tessera/ui/chart/line_chart.hpp"
 #include "tessera/ui/chart/pie_chart.hpp"
+#include "tessera/ui/chart/sankey_chart.hpp"
 #include "tessera/ui/chart/sparkline.hpp"
 #include "tessera/ui/frame/tick_host.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -116,14 +119,46 @@ charts_page_surfaces(tessera::rendering::rhi::Device& device,
     return surfaces;
 }
 
+// The Sankey box of MarksPage: a household budget, 360 by 240 like the component's surface box. No
+// text engine is lent to this host, so the diagram is unlabelled; the box carries the links as
+// text.
+inline std::vector<HostedSurface>
+marks_page_surfaces(tessera::rendering::rhi::Device& device,
+                    tessera::rendering::path::PathRasterizer& rasterizer) {
+    tessera::ui::chart::SankeyChartConfig config;
+    config.width = 360;
+    config.height = 240;
+    config.spec.data.nodes = {
+        {"wages", "Wages", tessera::rendering::path::Rgba8{11, 92, 173, 255}},
+        {"rent", "Rent received", tessera::rendering::path::Rgba8{26, 107, 58, 255}},
+        {"budget", "Budget", tessera::rendering::path::Rgba8{138, 90, 0, 255}},
+        {"housing", "Housing", tessera::rendering::path::Rgba8{179, 38, 30, 255}},
+        {"food", "Food", tessera::rendering::path::Rgba8{11, 92, 173, 255}},
+        {"savings", "Savings", tessera::rendering::path::Rgba8{26, 107, 58, 255}}};
+    config.spec.data.links = {{"wages", "budget", 60},
+                              {"rent", "budget", 20},
+                              {"budget", "housing", 35},
+                              {"budget", "food", 20},
+                              {"budget", "savings", 25}};
+    std::vector<HostedSurface> surfaces;
+    surfaces.push_back({"budget-sankey", tessera::ui::chart::ChartSurface::make_sankey(
+                                             device, rasterizer, config, "Household budget")});
+    return surfaces;
+}
+
 // Whether a page has surface boxes the driver must fill, and the surfaces that fill them.
-template<typename Page> inline constexpr bool kHostsCharts = std::is_same_v<Page, ChartsPage>;
+template<typename Page>
+inline constexpr bool kHostsCharts =
+    std::is_same_v<Page, ChartsPage> || std::is_same_v<Page, MarksPage>;
 
 template<typename Page>
 std::vector<HostedSurface> chart_surfaces(tessera::rendering::rhi::Device& device,
                                           tessera::rendering::path::PathRasterizer& rasterizer) {
-    static_assert(kHostsCharts<Page>);
-    return charts_page_surfaces(device, rasterizer);
+    if constexpr (std::is_same_v<Page, MarksPage>) {
+        return marks_page_surfaces(device, rasterizer);
+    } else {
+        return charts_page_surfaces(device, rasterizer);
+    }
 }
 
 class ChartsHost final : public tessera::ui::frame::TickHost {

@@ -57,27 +57,29 @@ set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptySta
 # The catalogue pages (every library component no other page shows), one file per theme. A page named here
 # is copied, generated and compiled; its components and sheets go in the two lists below, its row in
 # page_table.hpp. scripts/check_sample_outputs.py reads the same lists.
-set(_gallery_catalogue_page_names ContentPage LayoutPage FieldsPage NavigationPage OverlaysPage)
+set(_gallery_catalogue_page_names ContentPage LayoutPage FieldsPage NavigationPage OverlaysPage MarksPage)
 set(_gallery_catalogue_components
     AspectRatio AvatarGroup Blockquote Citation Code CodeBlock HoverCard Kbd Label LineClamp
     MediaTheme MetadataItem MetadataList SyntaxTheme Thumbnail Timer Timestamp AppBar ButtonGroup
     Center CircleCheckIndicator Grid Indicator Item Layout OverflowList Resizable ScrollableArea
     ToggleButton TwoPane CheckboxList ClickableCard Field FileInput Form InputGroup ListInput
     ListInputRow NumberInput PasswordInput SearchInput SelectableCard SelectableCardGroup Selector
-    Tokenizer TokenizerToken Typeahead Carousel MobileNav NavHeadingMenu NavHeadingMenuItem NavIcon
-    Outline OutlineItem PageControl PageControlDot ScrollSpy TabBarMoreItem TabBarMoreList TopNav
-    TopNavFlex TopNavItem BottomSheet BottomSheetSwitcher ContextMenu Drawer DropdownMenu InfoTip
-    Lightbox MoreMenu Tour)
+    Tokenizer TokenizerToken Typeahead Carousel MobileNav NavHeadingMenu NavHeadingMenuItem
+    NavIcon Outline OutlineItem PageControl PageControlDot ScrollSpy TabBarMoreItem TabBarMoreList
+    TopNav TopNavFlex TopNavItem BottomSheet BottomSheetSwitcher ContextMenu Drawer DropdownMenu
+    InfoTip Lightbox MoreMenu Tour CapsuleStatus ChartCandlestick ChartErrorBar ChartSwatch Map
+    SankeyChart)
 set(_gallery_catalogue_css
     aspect-ratio.css avatar-group.css blockquote.css citation.css code.css codeblock.css
     hovercard.css kbd.css label.css line-clamp.css media-theme.css metadata-list.css
     syntax-theme.css thumbnail.css timer.css timestamp.css app-bar.css button-group.css center.css
-    circle-check.css grid.css indicator.css item.css page-layout.css overflow-list.css resizable.css
-    scrollable-area.css two-pane.css checkbox-list.css card-action.css file-input.css
-    input-group.css list-input.css number-input.css selector.css tokenizer.css typeahead.css
-    carousel.css mobile-nav.css nav-heading-menu.css nav-icon.css outline.css page-control.css
-    scroll-spy.css tab-bar-more-list.css top-nav.css bottomsheet.css bottomsheet-switcher.css
-    drawer.css info-tip.css lightbox.css tour.css)
+    circle-check.css grid.css indicator.css item.css page-layout.css overflow-list.css
+    resizable.css scrollable-area.css two-pane.css checkbox-list.css card-action.css
+    file-input.css input-group.css list-input.css number-input.css selector.css tokenizer.css
+    typeahead.css carousel.css mobile-nav.css nav-heading-menu.css nav-icon.css outline.css
+    page-control.css scroll-spy.css tab-bar-more-list.css top-nav.css bottomsheet.css
+    bottomsheet-switcher.css drawer.css info-tip.css lightbox.css tour.css chart-marks.css
+    live-capsule.css map.css)
 list(APPEND _gallery_widget_names ${_gallery_catalogue_components})
 set(_gallery_catalogue_pages)
 set(_gallery_catalogue_srcs)
@@ -932,7 +934,9 @@ if (TESSERA_BUILD_TESTS)
         "navigation_menu|--page navigation --width 640 --height 890 --click tnhm-trigger"
         "overlays_light|--page overlays --theme instrument-light --width 560 --height 480"
         "overlays_dark|--page overlays --theme instrument-dark --width 560 --height 480"
-        "overlays_infotip|--page overlays --width 560 --height 480 --click tinf-trigger")
+        "overlays_infotip|--page overlays --width 560 --height 480 --click tinf-trigger"
+        "marks_light|--page marks --theme instrument-light --width 560 --height 930"
+        "marks_dark|--page marks --theme instrument-dark --width 560 --height 930")
     foreach (_case IN LISTS _gallery_cases)
         string(REPLACE "|" ";" _parts "${_case}")
         list(GET _parts 0 _name)

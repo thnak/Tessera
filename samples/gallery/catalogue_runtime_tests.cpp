@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
-// Catalogue runtime tests, part 1: the content, layout, fields, navigation pages through the
-// generated components, with real input, layout and overlays (wavec_fixture.hpp). Each check is
+// Catalogue runtime tests, part 1: the content, layout, fields, navigation and marks pages through
+// the generated components, with real input, layout and overlays (wavec_fixture.hpp). Each check is
 // what a person using the page would notice; the component contracts have their own library tests.
 
 #include "catalogue_tests.hpp"
@@ -182,6 +182,23 @@ void test_navigation() {
     check(f.page().page() == 4, "page control: a dot reports its page");
 }
 
+void test_marks() {
+    Fixture<gallery::MarksPage> f;
+    if (!f.ok()) {
+        check(false, "marks: the page builds");
+        return;
+    }
+    check(f.by_role("img", "EU: 42, 30 to 55") != nullptr, "error bar: its values are its name");
+    check(f.by_role("img", "Tue: open 54, high 70, low 40, close 44, down") != nullptr,
+          "candlestick: its values are its name");
+    ui::Node* map = f.by_role("group", "Office map");
+    ui::Node* zoom = f.by_role("button", "Zoom in", map);
+    check(zoom->world_bounds().x > map->world_bounds().x + map->world_bounds().width * 0.5f,
+          "map: the zoom buttons sit at the end edge");
+    f.click(*zoom);
+    check(f.page().zoom() == 4, "map: a zoom button reports");
+}
+
 } // namespace
 } // namespace catalogue
 
@@ -190,6 +207,7 @@ int main() {
     catalogue::test_layout();
     catalogue::test_fields();
     catalogue::test_navigation();
+    catalogue::test_marks();
     catalogue::test_menus();
     catalogue::test_context_menu();
     catalogue::test_hover_surfaces();

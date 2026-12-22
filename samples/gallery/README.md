@@ -4,17 +4,18 @@ The component gallery and the native parity page (`--page form` paints `FormPage
 It has several screens (`Gallery`, `DashPage`, `FormPage`, `SafeAreaPage`, `SwatchPage`: every colour token of a theme, painted with the bundled Plex font pack; `ListsPage`: the `ul`/`ol` markers and inline `sub`/`sup`/`small`; `TablesPage`: the `table` tags with spans, collapsed borders and fixed layout; `TagsPage`: `input` checkbox/radio/range, `progress`, `meter` and `details` written as lowercase tags; `DialogPage` (`--page dialog`): the `<dialog>` tag lowered onto the library `Dialog`, opened by a View trigger (`gallery_dialog_runtime`, `dialog_<theme>` goldens); `WidgetsPage`: horizontal and vertical Tabs, IconButton, Link, Chip (one removable), warning/danger/success Banners and EmptyState; `InputsPage`: TextField, TextAreaField and List; `DataGridPage` (`--page datagrid`): the DataGrid parts (a paged sortable grid with selection and resize, a compact VirtualList grid, the empty and loading grids; `gallery_datagrid_runtime`), `WaveCPage` (`--page wavec`): Dialog, AlertDialog, Popover, Tooltip, Menu, Select, ComboBox, Toast, Calendar and DatePicker, which open on the window's overlay host), so it deliberately has no `tessera.json`: a project names one entry, and without one the Studio offers the screens as a choice
 and copies `packages/tessera-ui/Button.tsx` next to them the way `CMakeLists.txt` does for the native build.
 
-The catalogue pages show library components the pages above do not, by theme:
+The catalogue pages show every library component the pages above do not, by theme:
 
 - `ContentPage` (`--page content`): Code, Kbd, Label, Citation, LineClamp, Blockquote, MetadataList, CodeBlock, Timestamp, Timer, Thumbnail, AspectRatio, AvatarGroup and the MediaTheme and SyntaxTheme scopes.
 - `LayoutPage` (`--page layout`): AppBar, Layout, Grid, Center, TwoPane, Resizable, ScrollableArea, OverflowList, ButtonGroup, Item, Indicator and CircleCheckIndicator.
 - `FieldsPage` (`--page fields`): Form, Field, InputGroup, NumberInput, PasswordInput, SearchInput, Selector, Typeahead, Tokenizer, ListInput, FileInput, CheckboxList, ToggleButton, ClickableCard, SelectableCard and SelectableCardGroup.
 - `NavigationPage` (`--page navigation`): TopNav (composed and overflowing), MobileNav, NavHeadingMenu, NavIcon, Outline, TabBarMoreList, ScrollSpy, Carousel and PageControl.
 - `OverlaysPage` (`--page overlays`): DropdownMenu, MoreMenu, ContextMenu, HoverCard, InfoTip, Drawer, BottomSheet, BottomSheetSwitcher, Lightbox, Tour, ToastRegion and ToastRegionBottom.
+- `MarksPage` (`--page marks`): ChartSwatch, ChartErrorBar, ChartCandlestick, CapsuleStatus, the SankeyChart surface and the Map frame.
 
 Adding one is a name in `_gallery_catalogue_page_names` (`CMakeLists.txt`), its components and sheets in the two lists
 under it, the sheets in `resources.cpp` and a row in `page_table.hpp`. `gallery_catalogue_runtime` drives them headless
-and the `<page>_*` goldens pin their look. Limits: the pictures (`assets/images.manifest`) draw on the native build only, because the web app driver has no image stack; `FileInput` has no OS file picker, so the page fakes the pick.
+and the `<page>_*` goldens pin their look. Limits: the pictures (`assets/images.manifest`) draw on the native build only, because the web app driver has no image stack; `FileInput` has no OS file picker, so the page fakes the pick; `Map` shows its frame only, because no build has a surface host for `MapView` (Map.md section 9).
 
 `InstrumentPage` (`--page instrument`, #1885) ports the Controls screen of
 `tools/reference/instrument-mock` on top of the material layer: `instrument-material.theme.json` is a

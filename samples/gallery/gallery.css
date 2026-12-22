@@ -149,7 +149,7 @@ DataGridEditRow {
   flex-basis: 180px;
   flex-grow: 0;
 }
-/* The catalogue pages (content, layout, fields, navigation, overlays): a row of equal columns, a
+/* The catalogue pages (content, layout, fields, navigation, overlays, marks): a row of equal columns, a
    bordered frame for components that fill their parent, and the few boxes a demo needs. */
 .g-columns {
   display: flex;
@@ -291,4 +291,11 @@ DataGridEditRow {
 .g-photo {
   width: 384px;
   height: 128px;
+}
+
+/* Marks page: a plot height for the box-drawn marks. */
+.g-plot {
+  display: flex;
+  flex-direction: row;
+  height: 144px;
 }
