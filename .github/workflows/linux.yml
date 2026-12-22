@@ -38,7 +38,9 @@ jobs:
     # ccache. 45 minutes matches shader-cross/icu-text/new-project-capture/notes-app below and leaves
     # headroom for a slow runner. Address the cache hit rate separately: a miss-heavy day (42.6% hits
     # on that run) is what pushes the build past the old cap.
-    timeout-minutes: 45
+    # A push to main can miss the cache completely (run 50841175859 hit the 45 minute cap while
+    # still compiling), so pushes get the same 90 minutes as the Windows lane.
+    timeout-minutes: ${{ github.event_name == 'push' && 90 || 45 }}
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

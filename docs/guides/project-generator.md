@@ -63,7 +63,7 @@ tessera new --list-templates
 ```
 
 The `settings` template (issue #1062) is the Settings starter built from the bundled `tessera-ui`
-library (Heading, Divider, Spacer, Stack, Switch, RadioGroup, Radio, Button) instead of copies: its
+library (Heading, Divider, Spacer, Stack, Switch, RadioGroup, Radio, Button and the Spinner it draws) instead of copies: its
 `tessera.json` carries `"packages": [{ "name": "tessera-ui", "root": "packages/tessera-ui" }]`
 ([PackageRoots](../specs/project-config-v1.md#packages)), and its CMake file copies the package into
 the gitignored `packages/` from `-DTESSERA_SOURCE_DIR` (or `-DTESSERA_PACKAGES_DIR` for an SDK),

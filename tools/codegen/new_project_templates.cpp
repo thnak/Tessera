@@ -282,7 +282,7 @@ std::string readme(const Options& options, std::string_view template_name) {
         text += "\n";
         text +=
             "This template imports Heading, Divider, Spacer, Stack, Switch, RadioGroup, Radio and "
-            "Button from\n";
+            "Button (which draws a Spinner) from\n";
         text += "the bundled `tessera-ui` package (the `packages` entry of `tessera.json`). CMake "
                 "copies the\n";
         text += "package into `packages/` (gitignored) from `-DTESSERA_SOURCE_DIR` or "

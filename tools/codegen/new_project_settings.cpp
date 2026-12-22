@@ -17,8 +17,10 @@
 namespace tessera::generator::internal {
 
 const std::vector<std::string>& settings_components() {
-    static const std::vector<std::string> kNames{"Heading", "Divider",    "Spacer", "Stack",
-                                                 "Switch",  "RadioGroup", "Radio",  "Button"};
+    // Button renders a Spinner while loading, so the Spinner sources must be in the build too.
+    static const std::vector<std::string> kNames{"Heading",    "Divider", "Spacer",
+                                                 "Stack",      "Switch",  "Spinner",
+                                                 "RadioGroup", "Radio",   "Button"};
     return kNames;
 }
 

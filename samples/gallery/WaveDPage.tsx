@@ -17,7 +17,6 @@ import { WeekStrip } from "./WeekStrip";
 import { HeatmapCalendar } from "./HeatmapCalendar";
 
 export function WaveDPage() {
-  const [d, setD] = useState<int>(20261208);
   const [s, setS] = useState<int>(20261208);
   const [e, setE] = useState<int>(20261212);
   const [t, setT] = useState<int>(1430);
@@ -51,7 +50,6 @@ export function WaveDPage() {
         presetsPlacement="both"
         presetLabels={["Today", "Tomorrow", "In a week"]}
         presetDays={[20261208, 20261209, 20261215]}
-        onChange={(k: int) => setD(k)}
       />
       <DateRangePicker
         label="Stay"

@@ -9,7 +9,6 @@ import { AgendaCalendar } from "./AgendaCalendar";
 import { Countdown } from "./Countdown";
 
 export function WaveEPage() {
-  const [ym, setYm] = useState<int>(202612);
   const [sel, setSel] = useState<int>(20261208);
   return (
     <View className="g-page">
@@ -18,7 +17,6 @@ export function WaveEPage() {
         label="Seasons"
         viewDate={20261201}
         today={20261208}
-        onMonthChange={(k: int) => setYm(k)}
         bannerCaptions={[
           "Deep winter",
           "Late snow",
