@@ -2,7 +2,8 @@
 //
 // Build-time emitter of the `codegen_media_tsx_runtime_tests` fixture (#1301): compiles a TSX
 // module with a controlled `Video`, an `AudioPlayer` in a nested component and a conditional
-// `<video>` through the real front end and writes the generated bases into argv[1].
+// `<video>` through the real front end and writes the generated bases into argv[1]. A second
+// argument `--data-driven-template` selects the ADR-149 output, for `codegen_media_tsx_core`.
 
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/jsx/hook_expansion.hpp"
@@ -14,6 +15,7 @@
 
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -59,8 +61,10 @@ constexpr const char* kSource =
 } // namespace
 
 int main(int argc, char** argv) {
-    if (argc != 2) {
-        tessera::testing::err() << "usage: codegen_media_tsx_emit <out-dir>\n";
+    const bool data_driven = argc == 3 && std::string_view(argv[2]) == "--data-driven-template";
+    if (argc != 2 && !data_driven) {
+        tessera::testing::err()
+            << "usage: codegen_media_tsx_emit <out-dir> [--data-driven-template]\n";
         return 2;
     }
     const std::string text = kSource;
@@ -102,7 +106,9 @@ int main(int argc, char** argv) {
     module.stylesheets = std::move(lowered->stylesheets);
     module.types = std::move(lowered->types);
     module.stores = std::move(lowered->stores);
-    const codegen::CodegenResult generated = codegen::generate(module, {}, std::nullopt);
+    codegen::CodegenOptions options;
+    options.data_driven_template = data_driven;
+    const codegen::CodegenResult generated = codegen::generate(module, {}, std::nullopt, options);
     if (!generated) {
         tessera::testing::err() << "codegen: " << generated.error().front() << "\n";
         return 1;

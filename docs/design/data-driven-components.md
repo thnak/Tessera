@@ -58,7 +58,7 @@ applier was measured beside this form and is not smaller ([Measurements](#measur
 
 `core_parity_tests.cmake` compiles existing runtime tests a second time, unchanged, against the data-driven
 output of the same modules (`codegen_*_core`, `library_*_core`): bindings, effects, scheduling, context
-handlers, slots, per-item callbacks, behaviors and two library controls. `codegen_core_*_fails` hold the
+handlers, slots, per-item callbacks, behaviors, media elements and two library controls. `codegen_core_*_fails` hold the
 contract; `codegen_template` holds the text.
 
 ## Measurements
