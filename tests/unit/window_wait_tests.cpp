@@ -201,7 +201,8 @@ int main() {
         (void)platform->pump(0.05);
         blocked = tessera::hal::steady_now_seconds() - start >= 0.03;
     }
-    if (!expect(blocked, "a consumed burst of wakes leaves nothing pending: the next park blocks")) {
+    if (!expect(blocked,
+                "a consumed burst of wakes leaves nothing pending: the next park blocks")) {
         return 15;
     }
     constexpr int kTrials = 20;
