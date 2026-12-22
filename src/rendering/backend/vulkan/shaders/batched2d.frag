@@ -155,7 +155,7 @@ layout(push_constant) uniform PushConstants {
     float aa_radius;
     uint clip_set;
 #ifdef TESSERA_NV12
-    // Must match Nv12PushConstants (yuv_conversion.hpp, 112 bytes).
+    // Must match Nv12PushConstants (yuv_conversion.hpp, 100 bytes).
     vec4 yuv_red;
     vec4 yuv_green;
     vec4 yuv_blue;
@@ -163,7 +163,7 @@ layout(push_constant) uniform PushConstants {
     vec2 chroma_offset; // chroma texels
     float transfer;     // 0 SDR, 1 PQ, 2 HLG
     float wide_gamut;   // 1 when the source primaries are BT.2020
-    vec4 tone; // the curve's peak in cd/m2, PQ(peak), PQ(SDR white) / PQ(peak), knee
+    float source_peak;  // cd/m2, where the tone curve ends
 #endif
 } pc;
 
@@ -179,9 +179,10 @@ const float kHlgA = 0.17883277;
 const float kHlgB = 0.28466892;
 const float kHlgC = 0.55991073;
 // cd/m2: the display HLG is shown on, and the light that is SDR white here (BT.2408 HDR reference
-// white), where the tone curve maps the source's peak (gpu::tone_curve).
+// white), where the tone curve maps the source's peak.
 const float kHlgPeak = 1000.0;
 const float kSdrWhite = 203.0;
+const float kSdrWhitePq = 0.580688881; // light_to_pq(kSdrWhite)
 
 vec3 pq_to_light(vec3 signal) {
     vec3 p = pow(signal, vec3(1.0 / kPqM2));
@@ -205,17 +206,20 @@ vec3 hlg_to_light(vec3 signal) {
 // channels, and with it the hue, stays. Returns light relative to SDR white.
 vec3 tone_map(vec3 light) {
     float peak = max(light.r, max(light.g, light.b));
-    float knee = pc.tone.w;
-    float e1 = min(light_to_pq(peak) / pc.tone.y, 1.0);
-    if (e1 <= knee) {
+    float peak_pq = light_to_pq(pc.source_peak);
+    float max_lum = kSdrWhitePq / peak_pq;
+    float knee = 1.5 * max_lum - 0.5;
+    float e1 = min(light_to_pq(peak) / peak_pq, 1.0);
+    // The peak is tested by itself: at SDR white the knee is 1 only up to rounding.
+    if (pc.source_peak <= kSdrWhite || e1 <= knee) {
         return light / kSdrWhite;
     }
     float t = (e1 - knee) / (1.0 - knee);
     float t2 = t * t;
     float t3 = t2 * t;
     float e2 = (2.0 * t3 - 3.0 * t2 + 1.0) * knee + (t3 - 2.0 * t2 + t) * (1.0 - knee) +
-               (3.0 * t2 - 2.0 * t3) * pc.tone.z;
-    return light * (pq_to_light(vec3(e2 * pc.tone.y)).r / (peak * kSdrWhite));
+               (3.0 * t2 - 2.0 * t3) * max_lum;
+    return light * (pq_to_light(vec3(e2 * peak_pq)).r / (peak * kSdrWhite));
 }
 
 // IEC 61966-2-1, both directions.

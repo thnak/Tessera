@@ -192,7 +192,7 @@ slot (and, for NV12, the pipeline and push constants).
 - **Conversion.** `gpu::yuv_to_rgb(YuvColorInfo, format)` (`yuv_conversion.hpp`) derives the
   coefficients of BT.601, BT.709 or BT.2020 with limited or full range from Kr/Kb. P010 differs only
   there: its 10-bit codes sit in the upper bits of 16-bit samples. They travel in the push constants
-  with the `uv` bounds, the chroma offset, the transfer and the tone curve; the 112-byte block fills the
+  with the `uv` bounds, the chroma offset, the transfer and the peak; the 100-byte block fits the
   shared 112-byte range, and no other program reads or pays for it.
 - **Crop.** A decoder's coded size is often larger than the picture (1088 rows for 1080). Pass the
   visible part as `uv`: each plane is clamped half a texel of its own inside, so linear filtering
@@ -227,8 +227,9 @@ description changes needs a new import. BT.601 and BT.709 SDR signals are shown 
   max(R, G, B) so hue stays. It maps the source's peak to 203 cd/m2, the BT.2408 HDR reference white,
   which is SDR white here. The peak of a PQ stream is `YuvColorInfo::peak_nits`, 1000 cd/m2 when the
   stream names none (the curve is then the identity below about 88 cd/m2); it is clamped to 203..10000,
-  and at 203 nothing is compressed. HLG is relative to its display and keeps 1000. `gpu::tone_curve`
-  derives the end points on the CPU. It runs before the gamut matrix.
+  and at 203 nothing is compressed. HLG is relative to its display and keeps 1000. The shader
+  derives the curve from that peak: doing it on the CPU linked `pow` into every web app (6 KB gzipped).
+  It runs before the gamut matrix.
 
 Limits, on purpose: light above the peak a PQ stream names clips to white; dynamic metadata (HDR10+,
 Dolby Vision) is not read; and BT.601-era primaries (SMPTE 170M, EBU) are shown as BT.709. HDR output is out of scope.

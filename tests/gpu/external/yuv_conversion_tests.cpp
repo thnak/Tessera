@@ -138,23 +138,22 @@ int main() {
         monotonic = monotonic && eetf_nits(nits + 1.0) > eetf_nits(nits);
     }
     expect(monotonic, "the tone curve is monotonic");
-    // The curve's end points the shader gets, for the peaks a stream may name.
-    for (const float nits : {0.0f, 400.0f, 1000.0f, 4000.0f, 10000.0f}) {
-        const gpu::ToneCurve curve = gpu::tone_curve(nits);
-        const double peak = nits > 0.0f ? static_cast<double>(nits) : kPeakNits;
-        const double source = st2084_inverse_eotf(peak);
-        const double max_lum = st2084_inverse_eotf(kWhiteNits) / source;
-        expect(close(curve.peak, peak, 1e-3) && close(curve.peak_pq, source, 1e-6) &&
-                   close(curve.max_lum, max_lum, 1e-6) &&
-                   close(curve.knee, 1.5 * max_lum - 0.5, 1e-6),
-               "the tone curve ends at the peak of the stream");
+    // Where the curve ends, for the peaks a stream may name.
+    rhi::YuvColorInfo pq;
+    pq.transfer = rhi::YuvTransfer::Pq;
+    expect(block(pq).source_peak == 1000.0f, "a stream without a peak is assumed to end at 1000");
+    for (const float nits : {203.0f, 400.0f, 1000.0f, 4000.0f, 10000.0f}) {
+        pq.peak_nits = nits;
+        expect(block(pq).source_peak == nits, "the tone curve ends at the peak of the stream");
+        const double peak = static_cast<double>(nits);
         expect(close(eetf_nits(peak, peak), kWhiteNits, 1e-6), "which becomes SDR white");
     }
-    expect(gpu::tone_curve(100.0f).knee == 1.0f, "a stream darker than SDR white has no curve");
+    pq.peak_nits = 100.0f;
+    expect(block(pq).source_peak == 203.0f, "a stream darker than SDR white is not compressed");
     rhi::YuvColorInfo relative;
     relative.transfer = rhi::YuvTransfer::Hlg;
     relative.peak_nits = 4000.0f;
-    expect(block(relative).tone.peak == 1000.0f, "HLG has no peak of its own");
+    expect(block(relative).source_peak == 1000.0f, "HLG has no peak of its own");
     // Rep. ITU-R BT.2407 equation 1, published to four digits.
     const Light red = bt2020_to_bt709({1.0, 0.0, 0.0});
     const Light green = bt2020_to_bt709({0.0, 1.0, 0.0});

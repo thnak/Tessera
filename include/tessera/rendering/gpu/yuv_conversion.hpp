@@ -9,6 +9,7 @@
 #include "tessera/rendering/gpu/vertex2d.hpp"
 #include "tessera/rendering/rhi/external_texture.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 
@@ -68,16 +69,13 @@ yuv_to_rgb(rhi::YuvColorInfo info,
     return info.primaries == rhi::YuvPrimaries::Bt2020;
 }
 
-// The end points of the tone curve (external-textures.md section 7.1), for the shader.
-struct ToneCurve {
-    float peak = 0.0f;    // cd/m2, where the curve ends
-    float peak_pq = 0.0f; // PQ(peak)
-    float max_lum = 0.0f; // PQ(SDR white) / PQ(peak)
-    float knee = 0.0f;    // 1.5 * max_lum - 0.5; the curve is the identity below it
-};
-// For a source that peaks at `nits`; 0 is the assumed 1000 cd/m2. A source darker than SDR white
-// needs no curve and gets the identity.
-[[nodiscard]] ToneCurve tone_curve(float nits) noexcept;
+// Where the shader's tone curve ends, in cd/m2 (external-textures.md section 7.1). A PQ stream that
+// names no peak gets 1000, and so does HLG: it is relative to its display, which the shader takes
+// as 1000 cd/m2. At 203, SDR white, nothing is compressed.
+[[nodiscard]] constexpr float tone_peak(rhi::YuvColorInfo info) noexcept {
+    const bool named = info.transfer == rhi::YuvTransfer::Pq && info.peak_nits > 0.0f;
+    return named ? std::clamp(info.peak_nits, 203.0f, 10000.0f) : 1000.0f;
+}
 
 // The `batched2d_nv12` block: the shared batched2d prefix, the uv rectangle the quad shows and the
 // colour description. Samples are clamped half a texel inside that rectangle, per plane, so a
@@ -89,22 +87,22 @@ struct Nv12PushConstants {
     // Added to the chroma coordinate, in chroma texels: a sample sited on a luma sample is a
     // quarter chroma texel before the middle of its block, where the texture coordinate puts it.
     std::array<float, 2> chroma_offset{};
-    float transfer = 0.0f;   // rhi::YuvTransfer
-    float wide_gamut = 0.0f; // 1 converts BT.2020 primaries to BT.709
-    ToneCurve tone;
+    float transfer = 0.0f;       // rhi::YuvTransfer
+    float wide_gamut = 0.0f;     // 1 converts BT.2020 primaries to BT.709
+    float source_peak = 1000.0f; // cd/m2, `tone_peak`
 
-    void set_color(rhi::YuvColorInfo info,
-                   rhi::ExternalTextureFormat format = rhi::ExternalTextureFormat::Nv12) noexcept {
+    constexpr void
+    set_color(rhi::YuvColorInfo info,
+              rhi::ExternalTextureFormat format = rhi::ExternalTextureFormat::Nv12) noexcept {
         conversion = yuv_to_rgb(info, format);
         chroma_offset = {info.siting == rhi::ChromaSiting::Center ? 0.0f : 0.25f,
                          info.siting == rhi::ChromaSiting::TopLeft ? 0.25f : 0.0f};
         transfer = static_cast<float>(info.transfer);
         wide_gamut = has_bt2020_primaries(info) ? 1.0f : 0.0f;
-        // HLG is relative to its display, which the shader takes as 1000 cd/m2.
-        tone = tone_curve(info.transfer == rhi::YuvTransfer::Pq ? info.peak_nits : 0.0f);
+        source_peak = tone_peak(info);
     }
 };
 
-static_assert(sizeof(Nv12PushConstants) == 112, "must match the shader's 112-byte block");
+static_assert(sizeof(Nv12PushConstants) == 100, "must match the shader's 100-byte block");
 
 } // namespace tessera::rendering::gpu
