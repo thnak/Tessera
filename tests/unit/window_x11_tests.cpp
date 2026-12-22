@@ -291,10 +291,16 @@ int main() {
 
     // Window::close() sends the same protocol message and wakes the owning thread's wait.
     window->close();
-    (void)platform->pump(1.0);
-    count = window->poll_events(events);
-    if (!expect(count > 0 && contains_event(events, count, WindowEventType::Close),
-                "close() produces a Close event")) {
+    // One wait can end on an unrelated X event (the destroyed window above produces some) before
+    // the server has delivered the message, so wait until Close arrives or the time is up.
+    bool closed = false;
+    start = tessera::hal::steady_now_seconds();
+    while (!closed && tessera::hal::steady_now_seconds() - start < 2.0) {
+        (void)platform->pump(0.1);
+        count = window->poll_events(events);
+        closed = contains_event(events, count, WindowEventType::Close);
+    }
+    if (!expect(closed, "close() produces a Close event")) {
         XCloseDisplay(display);
         return 12;
     }
