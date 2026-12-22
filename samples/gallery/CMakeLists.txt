@@ -57,7 +57,7 @@ set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptySta
 # The catalogue pages (every library component no other page shows), one file per theme. A page named here
 # is copied, generated and compiled; its components and sheets go in the two lists below, its row in
 # page_table.hpp. scripts/check_sample_outputs.py reads the same lists.
-set(_gallery_catalogue_page_names ContentPage LayoutPage FieldsPage NavigationPage)
+set(_gallery_catalogue_page_names ContentPage LayoutPage FieldsPage NavigationPage OverlaysPage)
 set(_gallery_catalogue_components
     AspectRatio AvatarGroup Blockquote Citation Code CodeBlock HoverCard Kbd Label LineClamp
     MediaTheme MetadataItem MetadataList SyntaxTheme Thumbnail Timer Timestamp AppBar ButtonGroup
@@ -66,7 +66,8 @@ set(_gallery_catalogue_components
     ListInputRow NumberInput PasswordInput SearchInput SelectableCard SelectableCardGroup Selector
     Tokenizer TokenizerToken Typeahead Carousel MobileNav NavHeadingMenu NavHeadingMenuItem NavIcon
     Outline OutlineItem PageControl PageControlDot ScrollSpy TabBarMoreItem TabBarMoreList TopNav
-    TopNavFlex TopNavItem)
+    TopNavFlex TopNavItem BottomSheet BottomSheetSwitcher ContextMenu Drawer DropdownMenu InfoTip
+    Lightbox MoreMenu Tour)
 set(_gallery_catalogue_css
     aspect-ratio.css avatar-group.css blockquote.css citation.css code.css codeblock.css
     hovercard.css kbd.css label.css line-clamp.css media-theme.css metadata-list.css
@@ -75,7 +76,8 @@ set(_gallery_catalogue_css
     scrollable-area.css two-pane.css checkbox-list.css card-action.css file-input.css
     input-group.css list-input.css number-input.css selector.css tokenizer.css typeahead.css
     carousel.css mobile-nav.css nav-heading-menu.css nav-icon.css outline.css page-control.css
-    scroll-spy.css tab-bar-more-list.css top-nav.css)
+    scroll-spy.css tab-bar-more-list.css top-nav.css bottomsheet.css bottomsheet-switcher.css
+    drawer.css info-tip.css lightbox.css tour.css)
 list(APPEND _gallery_widget_names ${_gallery_catalogue_components})
 set(_gallery_catalogue_pages)
 set(_gallery_catalogue_srcs)
@@ -527,7 +529,7 @@ target_compile_definitions(gallery PRIVATE
     TESSERA_GALLERY_THEME="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument.theme.json"
     TESSERA_GALLERY_MATERIAL_THEME="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument-material.theme.json")
 target_compile_features(gallery PRIVATE cxx_std_23)
-# The pictures `Image` nodes of the content and wavee pages name. Native only: the web app driver
+# The pictures `Image` nodes of the content, overlays and wavee pages name. Native only: the web app driver
 # has no image stack yet, so those boxes stay empty in gallery_web.
 tessera_embed_assets(gallery MANIFEST ${CMAKE_CURRENT_SOURCE_DIR}/assets/images.manifest
     NAMESPACE gallery_images)
@@ -675,7 +677,7 @@ if (TESSERA_BUILD_TESTS)
     # The catalogue pages in the same fixture: roles, state and overlays of the components no other page
     # shows.
     add_executable(gallery_catalogue_runtime_tests catalogue_runtime_tests.cpp
-                   catalogue_picker_tests.cpp
+                   catalogue_overlay_tests.cpp catalogue_picker_tests.cpp
                    wavec_fixture.cpp)
     target_link_libraries(gallery_catalogue_runtime_tests PRIVATE gallery_pages gallery_resources)
     target_compile_definitions(gallery_catalogue_runtime_tests PRIVATE ${_gallery_defs})
@@ -927,7 +929,10 @@ if (TESSERA_BUILD_TESTS)
         "navigation_light|--page navigation --theme instrument-light --width 640 --height 890"
         "navigation_dark|--page navigation --theme instrument-dark --width 640 --height 890"
         "navigation_drawer|--page navigation --width 640 --height 890 --click tmnav-toggle"
-        "navigation_menu|--page navigation --width 640 --height 890 --click tnhm-trigger")
+        "navigation_menu|--page navigation --width 640 --height 890 --click tnhm-trigger"
+        "overlays_light|--page overlays --theme instrument-light --width 560 --height 480"
+        "overlays_dark|--page overlays --theme instrument-dark --width 560 --height 480"
+        "overlays_infotip|--page overlays --width 560 --height 480 --click tinf-trigger")
     foreach (_case IN LISTS _gallery_cases)
         string(REPLACE "|" ";" _parts "${_case}")
         list(GET _parts 0 _name)

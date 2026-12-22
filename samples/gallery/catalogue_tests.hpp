@@ -20,6 +20,15 @@ using wavec::check;
                                                              : std::string("<none>");
 }
 
+// catalogue_overlay_tests.cpp
+void test_menus();
+void test_context_menu();
+void test_hover_surfaces();
+void test_panels();
+void test_lightbox();
+void test_tour();
+void test_toasts();
+
 // catalogue_picker_tests.cpp
 void test_range_calendar();
 void test_banner_calendar();

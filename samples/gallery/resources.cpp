@@ -137,7 +137,13 @@ std::optional<Resources> load_resources() {
                              "page-control.css",
                              "scroll-spy.css",
                              "tab-bar-more-list.css",
-                             "top-nav.css"}) {
+                             "top-nav.css",
+                             "bottomsheet.css",
+                             "bottomsheet-switcher.css",
+                             "drawer.css",
+                             "info-tip.css",
+                             "lightbox.css",
+                             "tour.css"}) {
         const auto sheet =
             read_file((std::string(TESSERA_GALLERY_WIDGETS_DIR) + "/" + name).c_str());
         if (!sheet) {

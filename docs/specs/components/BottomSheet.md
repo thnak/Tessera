@@ -88,11 +88,11 @@ Composes `View`. Layer: the modal layer. Siblings: [Drawer](Drawer.md), [Dialog]
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
 | FR1, FR2, FR5 | `library_overlay_family` | closed, open | Overlay kind, side or `onDismiss` missing |
-| FR3, FR4, AR1 to AR3 | Evidence gap: headless runtime test pending a gallery page (see `_registration`) | open | Focus escapes, Escape ignored |
+| FR3, FR4, AR1 to AR3 | Evidence gap: focus containment is unasserted; `gallery_catalogue_runtime` opens the sheet and closes it through its action | open | Focus escapes, Escape ignored |
 
 ## 9. Current state
 
-Implemented (lowers, validates, generates; no runtime run). Safe-area defaults come from `OverlayHost::place()` inside the host's safe viewport (issue #301). Gaps: drag-to-dismiss needs a pan gesture hook in TSX (not in the V1 subset); no gallery page.
+Implemented and shown on the gallery Overlays page (goldens `overlays_light` and `overlays_dark`), with a runtime check in `gallery_catalogue_runtime`. Safe-area defaults come from `OverlayHost::place()` inside the host's safe viewport (issue #301). Gaps: drag-to-dismiss needs a pan gesture hook in TSX (not in the V1 subset).
 
 ## 10. Decisions and open questions
 

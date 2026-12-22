@@ -91,11 +91,11 @@ Composes `View`, `Text`; `KeyEvent`. Layer: the modal layer.
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
 | FR1, FR2 | `library_overlay_family` | open | Overlay kind or layer wrong |
-| FR3 to FR5, AR1 to AR4 | Evidence gap: headless runtime test pending a gallery page (see `_registration`) | first, middle, last | Step beyond the ends, counter wrong |
+| FR3 to FR5, AR1 to AR4 | `gallery_catalogue_runtime` (open, focus, Next, the last photo, Escape); the arrow keys are an evidence gap | first, middle, last | Step beyond the ends, counter wrong |
 
 ## 9. Current state
 
-Implemented (lowers, validates, generates; no runtime run). Gaps: `90%` window sizing is unmeasured; media is not scaled to fit by this component (use `Image` `fit="contain"`); no swipe or zoom; no gallery page.
+Implemented and shown on the gallery Overlays page (goldens `overlays_light` and `overlays_dark`), with a runtime check in `gallery_catalogue_runtime`. Gaps: media is not scaled to fit by this component (use `Image` `fit="contain"`); no swipe or zoom. The arrow keys of FR4 do not act yet: the handler is on the region, focus is on a button inside it, and key bindings are Target-only ([common-and-events](../jsx-intrinsics-v1/common-and-events.md), section 4).
 
 ## 10. Decisions and open questions
 

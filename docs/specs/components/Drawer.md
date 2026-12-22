@@ -90,11 +90,11 @@ Composes `View`, `Text`. Layer: the modal layer of `OverlayHost`. Siblings: [Dia
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
 | FR1, FR2, FR5 | `library_overlay_family` | closed, open | Overlay kind, layer or `onDismiss` missing in the IR |
-| FR3, FR4, AR1 to AR3 | Evidence gap: headless runtime test pending a gallery page (see `_registration`); host half in `overlay_host`, `overlay_dismiss` | open | Base takes a hit, focus escapes, Escape ignored |
+| FR3, FR4, AR1 to AR3 | `gallery_catalogue_runtime` (modal layer, focus inside, Escape); host half in `overlay_host`, `overlay_dismiss` | open | Base takes a hit, focus escapes, Escape ignored |
 
 ## 9. Current state
 
-Implemented (lowers, validates, generates C++; no runtime run). Safe-area defaults come from `OverlayHost::place()` inside the host's safe viewport (issue #301). Gaps: the panel height is `100%` of the modal layer, which is unmeasured on a device; no slide animation (the host mounts the entry at once, see DEC2); no gallery page yet.
+Implemented and shown on the gallery Overlays page (goldens `overlays_light` and `overlays_dark`), with a runtime check in `gallery_catalogue_runtime`. Safe-area defaults come from `OverlayHost::place()` inside the host's safe viewport (issue #301). The sizes are window units, so the panel spans the window (the overlay entry sizes to its content, where a percentage has nothing to resolve against). Gap: no slide animation (the host mounts the entry at once, see DEC2).
 
 ## 10. Decisions and open questions
 

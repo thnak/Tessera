@@ -149,7 +149,7 @@ DataGridEditRow {
   flex-basis: 180px;
   flex-grow: 0;
 }
-/* The catalogue pages (content, layout, fields, navigation): a row of equal columns, a
+/* The catalogue pages (content, layout, fields, navigation, overlays): a row of equal columns, a
    bordered frame for components that fill their parent, and the few boxes a demo needs. */
 .g-columns {
   display: flex;
@@ -268,4 +268,27 @@ DataGridEditRow {
   height: 72px;
   border-radius: var(--radius-md);
   background-color: var(--surface-sunken);
+}
+
+/* Overlays page: the right-click target and the Lightbox picture. */
+.g-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 72px;
+  border-width: var(--border-width);
+  border-style: dashed;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.g-drop:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+}
+
+.g-photo {
+  width: 384px;
+  height: 128px;
 }

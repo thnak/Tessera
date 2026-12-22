@@ -190,6 +190,13 @@ int main() {
     catalogue::test_layout();
     catalogue::test_fields();
     catalogue::test_navigation();
+    catalogue::test_menus();
+    catalogue::test_context_menu();
+    catalogue::test_hover_surfaces();
+    catalogue::test_panels();
+    catalogue::test_lightbox();
+    catalogue::test_tour();
+    catalogue::test_toasts();
     catalogue::test_range_calendar();
     catalogue::test_banner_calendar();
     return wavec::failures == 0 ? 0 : 1;

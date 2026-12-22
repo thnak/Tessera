@@ -10,6 +10,7 @@ The catalogue pages show library components the pages above do not, by theme:
 - `LayoutPage` (`--page layout`): AppBar, Layout, Grid, Center, TwoPane, Resizable, ScrollableArea, OverflowList, ButtonGroup, Item, Indicator and CircleCheckIndicator.
 - `FieldsPage` (`--page fields`): Form, Field, InputGroup, NumberInput, PasswordInput, SearchInput, Selector, Typeahead, Tokenizer, ListInput, FileInput, CheckboxList, ToggleButton, ClickableCard, SelectableCard and SelectableCardGroup.
 - `NavigationPage` (`--page navigation`): TopNav (composed and overflowing), MobileNav, NavHeadingMenu, NavIcon, Outline, TabBarMoreList, ScrollSpy, Carousel and PageControl.
+- `OverlaysPage` (`--page overlays`): DropdownMenu, MoreMenu, ContextMenu, HoverCard, InfoTip, Drawer, BottomSheet, BottomSheetSwitcher, Lightbox, Tour, ToastRegion and ToastRegionBottom.
 
 Adding one is a name in `_gallery_catalogue_page_names` (`CMakeLists.txt`), its components and sheets in the two lists
 under it, the sheets in `resources.cpp` and a row in `page_table.hpp`. `gallery_catalogue_runtime` drives them headless

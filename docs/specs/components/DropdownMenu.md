@@ -180,8 +180,8 @@ Gaps against sections 3 to 6:
   `aria-disabled="true"` nodes, which matches FR7, but it also means the accessibility tree still
   exposes the row while keyboard focus cannot reach it (AR4 and FR7 agree with the engine here; the
   tension is recorded for Item).
-- **No evidence.** Every section 8 row is an evidence gap; there is no gallery page, golden or test
-  name for a DropdownMenu.
+- **Partial evidence.** Shown on the gallery Overlays page (goldens `overlays_light` and `overlays_dark`); `gallery_catalogue_runtime` opens it,
+  picks an item and checks that the pick closes it. The other section 8 rows are evidence gaps.
 
 ## 10. Decisions and open questions
 

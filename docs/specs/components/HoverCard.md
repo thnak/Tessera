@@ -85,11 +85,11 @@ Composes `View`, `Text`; hooks `useId`, `useRef`, `useState`, `useEffect`, `useM
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
 | FR1 | `library_overlay_family` | closed, open | Layer, anchor or focus literal wrong |
-| FR2 to FR4, AR1 to AR3 | Evidence gap: headless runtime test pending a gallery page (see `_registration`); geometry and state in `use_menu_aim`; `library_overlay_family` lowers the hook and refs | hover, focus, gap travel | Card flickers across the gap, focus stolen |
+| FR2 to FR4, AR1 to AR3 | Evidence gap: `gallery_catalogue_runtime` covers hover and reaching the action, not the slow gap travel; geometry and state in `use_menu_aim`; `library_overlay_family` lowers the hook and refs | hover, focus, gap travel | Card flickers across the gap, focus stolen |
 
 ## 9. Current state
 
-Implemented (lowers, validates, generates; no runtime run). Issue #1890 resolved ORD1 with `useMenuAim`: the anchor-to-card gap is covered by the aim triangle and the card only unmounts outside it, on Escape/outside press, or when focus leaves with neither box hovered. Gaps: the component runtime trace is unmeasured; no open delay; no touch fallback (a touch device has no hover; use [Popover](Popover.md) there); no gallery page.
+Implemented and shown on the gallery Overlays page (goldens `overlays_light` and `overlays_dark`), with a runtime check in `gallery_catalogue_runtime`. Issue #1890 resolved ORD1 with `useMenuAim`: the anchor-to-card gap is covered by the aim triangle and the card only unmounts outside it, on Escape/outside press, or when focus leaves with neither box hovered. Gaps: no open delay; no touch fallback (a touch device has no hover; use [Popover](Popover.md) there).
 
 ## 10. Decisions and open questions
 
