@@ -231,6 +231,15 @@ void without_sound() {
                count_logs(busy.base.sink, "TESSERA_MEDIA_AUDIO_OUTPUT_UNAVAILABLE") == 1,
            "an unavailable device plays without sound, reported once");
 
+    busy.audio.fail_opens(std::nullopt);
+    expect(busy.player().pause().has_value() && busy.player().play().has_value(), "play again");
+    expect(busy.audio.streams().size() == 1 && busy.audio.streams()[0]->running,
+           "playing again tries the device again");
+    busy.step(0.0, 0.0);
+    busy.step(0.1, 0.1);
+    expect(near(busy.player().state().position, 0.3, 1e-3) && near(busy.picture(), 0.3, 0.11),
+           "and the sound joins at the position");
+
     SyncFixture muted(movie(10.0));
     muted.player().set_muted(true);
     muted.play();

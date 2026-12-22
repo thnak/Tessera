@@ -221,6 +221,9 @@ private:
     void create_outputs();
     void close_outputs();
     void start_audio();
+    // Playing again after the sound was lost or never opened: tries the device again, and restarts
+    // the epoch when there is one, because the provider dropped the sound in between.
+    [[nodiscard]] std::expected<void, MediaError> restore_audio(double now);
     void begin_epoch(double position, double now);
     void advance_position(double now, double live_edge);
     void finish_or_loop(double now);
@@ -308,6 +311,7 @@ private:
     bool rate_logged_ = false;
     bool autoplay_logged_ = false;
     bool audio_logged_ = false;
+    bool audio_silent_ = false; // the source has sound, but no device plays it
 };
 
 } // namespace tessera::ui::media

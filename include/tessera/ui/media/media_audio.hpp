@@ -57,9 +57,13 @@ public:
     [[nodiscard]] std::size_t writable_frames() const;
     void end_of_stream(MediaEpoch epoch);
     // Called (from the UI thread, outside the lock) when writing may work again after the track
-    // opened, was flushed or closed. It must only signal the decode thread. While the device plays,
-    // the provider paces itself: half of `kAudioBufferSeconds` is a good retry interval.
+    // opened, was flushed, started or closed. It must only signal the decode thread. While
+    // `playing()`, the provider paces itself: half of `kAudioBufferSeconds` is a good retry
+    // interval. While it is not, the provider waits for the call without a timer.
     void set_producer_notify(std::function<void()> notify);
+    [[nodiscard]] bool playing() const;
+    // Nobody hears this epoch: the provider may skip its audio altogether.
+    [[nodiscard]] bool discarding() const;
 
     // --- player side (UI thread) ---------------------------------------------------------------
     [[nodiscard]] std::expected<void, hal::AudioOutputError> open(hal::AudioOutput& output,

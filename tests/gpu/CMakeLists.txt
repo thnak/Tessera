@@ -137,6 +137,11 @@ if (TARGET tessera_rhi_vulkan)
     endif()
 endif()
 
+# Media Foundation and WASAPI playback of a generated clip (issue #1303).
+if (WIN32)
+    add_subdirectory(media)
+endif()
+
 # RHI 1.5 dual-source blend contract (issue #471 slice 1): `BlendMode::DualSource` plus
 # `Device::supports_dual_source_blend()`. The null half runs everywhere and asserts the recorded
 # blend mode; the Vulkan half creates a DualSource pipeline on a device that reports the feature and

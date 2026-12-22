@@ -306,7 +306,10 @@ std::expected<void, MediaError> MediaPlayer::play() {
     last_tick_at_ = now;
     last_progress_at_ = now;
     last_time_update_at_ = now;
-    start_audio();
+    if (std::expected<void, MediaError> restored = restore_audio(now); !restored) {
+        fail_session(restored.error());
+        return restored;
+    }
     media_clock_.set_position(state_.position, now);
     sync_running();
     emit(playing_event(true));

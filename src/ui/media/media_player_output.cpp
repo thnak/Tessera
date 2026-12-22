@@ -44,12 +44,13 @@ void MediaPlayer::close_outputs() {
         outputs_.audio->close();
     }
     outputs_ = {};
+    audio_silent_ = false;
     media_clock_.stop();
     epoch_ = 0;
 }
 
 void MediaPlayer::start_audio() {
-    if (!info_.audio || outputs_.audio == nullptr || outputs_.audio->opened() || audio_logged_) {
+    if (!info_.audio || outputs_.audio == nullptr || outputs_.audio->opened()) {
         return;
     }
     if (config_.audio_output == nullptr) {
@@ -61,9 +62,20 @@ void MediaPlayer::start_audio() {
         !opened) {
         // The picture still plays, on the pacer clock.
         outputs_.audio->discard_all(*info_.audio);
+        audio_silent_ = true;
         log_once(audio_logged_, "TESSERA_MEDIA_AUDIO_OUTPUT_UNAVAILABLE",
                  "no audio stream could be opened; playing without sound");
     }
+}
+
+std::expected<void, MediaError> MediaPlayer::restore_audio(double now) {
+    const bool was_silent = std::exchange(audio_silent_, false);
+    start_audio();
+    if (!was_silent || audio_silent_) {
+        return {};
+    }
+    begin_epoch(state_.position, now);
+    return provider_->seek(handle_, state_.position, epoch_);
 }
 
 void MediaPlayer::sync_running() {
@@ -93,6 +105,7 @@ void MediaPlayer::begin_epoch(double position, double now) {
 
 void MediaPlayer::advance_position(double now, double live_edge) {
     if (outputs_.audio != nullptr && outputs_.audio->take_lost()) {
+        audio_silent_ = true;
         log_once(audio_logged_, "TESSERA_MEDIA_AUDIO_DEVICE_LOST",
                  "the audio device is gone; playing without sound");
     }

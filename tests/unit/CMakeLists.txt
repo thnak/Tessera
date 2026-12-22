@@ -5591,6 +5591,12 @@ tessera_add_test_executable(audio_stream_queue_tests TEST audio_stream_queue
     LIBS tessera_hal_audio
     INCLUDES ${PROJECT_SOURCE_DIR}/src/hal/audio)
 
+# What the Media Foundation provider says it can play (#1301); a table, so every lane runs it.
+tessera_add_test_executable(media_foundation_support_tests TEST media_foundation_support
+    SOURCES media_foundation_support_tests.cpp
+    LIBS tessera_media_platform
+    INCLUDES ${PROJECT_SOURCE_DIR}/src/platform/windows/media)
+
 if (WIN32)
     # The default audio device, at 1% of full scale; skips without one.
     tessera_add_test_executable(wasapi_output_tests TEST wasapi_output

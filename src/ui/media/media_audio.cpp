@@ -122,14 +122,29 @@ void AudioTrack::discard_all(const hal::AudioFormat& format) {
 }
 
 void AudioTrack::set_playing(bool playing) {
+    {
+        const std::lock_guard lock(mutex_);
+        if (playing == playing_) {
+            return;
+        }
+        playing_ = playing;
+        if (stream_ != nullptr) {
+            playing ? stream_->start() : stream_->stop();
+        }
+    }
+    if (playing) {
+        notify_producer();
+    }
+}
+
+bool AudioTrack::playing() const {
     const std::lock_guard lock(mutex_);
-    if (playing == playing_) {
-        return;
-    }
-    playing_ = playing;
-    if (stream_ != nullptr) {
-        playing ? stream_->start() : stream_->stop();
-    }
+    return playing_;
+}
+
+bool AudioTrack::discarding() const {
+    const std::lock_guard lock(mutex_);
+    return discarding_;
 }
 
 void AudioTrack::set_gain(float gain) {
