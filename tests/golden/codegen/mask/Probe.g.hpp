@@ -249,7 +249,7 @@ namespace demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<7> kDirty_list_7 = tessera::ui::DirtyMask<7>::of({1, 4, 6});
     }
     template <class Self>
-    inline void ProbeBase<Self>::build(tessera::ui::Node& parent) {
+    void ProbeBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Probe_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1ull + node_id_base_));
@@ -288,7 +288,7 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void ProbeBase<Self>::apply_state() {
+    void ProbeBase<Self>::apply_state() {
       using namespace Probe_detail;
       const auto consumed_dirty = dirty_;
       apply_children_1();
@@ -382,7 +382,7 @@ namespace demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void ProbeBase<Self>::apply_children_1() {
+    void ProbeBase<Self>::apply_children_1() {
       using namespace Probe_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -420,7 +420,7 @@ namespace demo {
       position += list_7_count_;
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> ProbeBase<Self>::build_item_7(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, Probe_detail::Item_7& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> ProbeBase<Self>::build_item_7(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, Probe_detail::Item_7& tessera_out) {
       using namespace Probe_detail;
       (void)item;
       (void)tessera_index;
@@ -433,7 +433,7 @@ namespace demo {
       return node_7;
     }
     template <class Self>
-    inline void ProbeBase<Self>::apply_item_7(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index) {
+    void ProbeBase<Self>::apply_item_7(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index) {
       using namespace Probe_detail;
       (void)item;
       (void)tessera_index;
@@ -454,7 +454,7 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void ProbeBase<Self>::apply_list_7(tessera::ui::Node& parent, std::size_t insert_at) {
+    void ProbeBase<Self>::apply_list_7(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace Probe_detail;
       // Key/order hash first: an unchanged key list allocates nothing and touches no node.
       std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;
@@ -581,35 +581,35 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void ProbeBase<Self>::mount() {}
+    void ProbeBase<Self>::mount() {}
     template <class Self>
-    inline void ProbeBase<Self>::update_effects() {}
+    void ProbeBase<Self>::update_effects() {}
     template <class Self>
-    inline void ProbeBase<Self>::unmount() {}
+    void ProbeBase<Self>::unmount() {}
     template <class Self>
-    inline void ProbeBase<Self>::update() {
+    void ProbeBase<Self>::update() {
       using namespace Probe_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void ProbeBase<Self>::flush_update() {
+    void ProbeBase<Self>::flush_update() {
       using namespace Probe_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void ProbeBase<Self>::note_dirty(std::size_t bit) {
+    void ProbeBase<Self>::note_dirty(std::size_t bit) {
       using namespace Probe_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void ProbeBase<Self>::mark_all_dirty() {
+    void ProbeBase<Self>::mark_all_dirty() {
       using namespace Probe_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void ProbeBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ProbeBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Probe_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -618,53 +618,53 @@ namespace demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void ProbeBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ProbeBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Probe_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void ProbeBase<Self>::schedule_update() {
+    void ProbeBase<Self>::schedule_update() {
       using namespace Probe_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void ProbeBase<Self>::set_a(int value) {
+    void ProbeBase<Self>::set_a(int value) {
       using namespace Probe_detail;
       if (tessera::ui::assign_state(state_a_, std::move(value), dirty_, kBit_state_a_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void ProbeBase<Self>::set_b(int value) {
+    void ProbeBase<Self>::set_b(int value) {
       using namespace Probe_detail;
       if (tessera::ui::assign_state(state_b_, std::move(value), dirty_, kBit_state_b_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void ProbeBase<Self>::set_tone(std::string value) {
+    void ProbeBase<Self>::set_tone(std::string value) {
       using namespace Probe_detail;
       if (tessera::ui::assign_state(state_tone_, std::move(value), dirty_, kBit_state_tone_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void ProbeBase<Self>::set_flag(bool value) {
+    void ProbeBase<Self>::set_flag(bool value) {
       using namespace Probe_detail;
       if (tessera::ui::assign_state(state_flag_, std::move(value), dirty_, kBit_state_flag_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void ProbeBase<Self>::set_items(std::vector<std::string> value) {
+    void ProbeBase<Self>::set_items(std::vector<std::string> value) {
       using namespace Probe_detail;
       if (tessera::ui::assign_state(state_items_, std::move(value), dirty_, kBit_state_items_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot ProbeBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot ProbeBase<Self>::snapshot_state() const {
       using namespace Probe_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::a", state_a_));

@@ -95,12 +95,12 @@ namespace demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_text_2 = tessera::ui::DirtyMask<2>::of({1});
     }
     template <class Self>
-    inline void FrameBase<Self>::build(tessera::ui::Node& parent) {
+    void FrameBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Frame_detail;
       build(parent, {});
     }
     template <class Self>
-    inline void FrameBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
+    void FrameBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
       using namespace Frame_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1301ull + node_id_base_));
@@ -122,39 +122,39 @@ namespace demo {
       parent.add_child(std::move(node_1));
     }
     template <class Self>
-    inline void FrameBase<Self>::apply_state() {
+    void FrameBase<Self>::apply_state() {
       using namespace Frame_detail;
     }
     template <class Self>
-    inline void FrameBase<Self>::mount() {}
+    void FrameBase<Self>::mount() {}
     template <class Self>
-    inline void FrameBase<Self>::update_effects() {}
+    void FrameBase<Self>::update_effects() {}
     template <class Self>
-    inline void FrameBase<Self>::unmount() {}
+    void FrameBase<Self>::unmount() {}
     template <class Self>
-    inline void FrameBase<Self>::update() {
+    void FrameBase<Self>::update() {
       using namespace Frame_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void FrameBase<Self>::flush_update() {
+    void FrameBase<Self>::flush_update() {
       using namespace Frame_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void FrameBase<Self>::note_dirty(std::size_t bit) {
+    void FrameBase<Self>::note_dirty(std::size_t bit) {
       using namespace Frame_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void FrameBase<Self>::mark_all_dirty() {
+    void FrameBase<Self>::mark_all_dirty() {
       using namespace Frame_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void FrameBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FrameBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Frame_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -163,18 +163,18 @@ namespace demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void FrameBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FrameBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Frame_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void FrameBase<Self>::schedule_update() {
+    void FrameBase<Self>::schedule_update() {
       using namespace Frame_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot FrameBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot FrameBase<Self>::snapshot_state() const {
       using namespace Frame_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

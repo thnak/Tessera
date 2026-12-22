@@ -2,4 +2,8 @@
 
 #include "MessagesPage.hpp"
 
-namespace guibench {} // namespace guibench
+namespace guibench {
+
+template struct gen::MessagesPageBase<MessagesPage>;
+
+} // namespace guibench

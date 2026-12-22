@@ -173,7 +173,7 @@ namespace pending {
       };
     }
     template <class Self>
-    inline void FeedBase<Self>::build(tessera::ui::Node& parent) {
+    void FeedBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Feed_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(801ull + node_id_base_));
@@ -219,7 +219,7 @@ namespace pending {
       apply_state();
     }
     template <class Self>
-    inline void FeedBase<Self>::apply_state() {
+    void FeedBase<Self>::apply_state() {
       using namespace Feed_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_text_4)) {
@@ -242,7 +242,7 @@ namespace pending {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void FeedBase<Self>::apply_suspense_2() {
+    void FeedBase<Self>::apply_suspense_2() {
       using namespace Feed_detail;
       tessera::ui::Node* parent = suspense_2_parent_;
       if (parent == nullptr) {
@@ -276,22 +276,22 @@ namespace pending {
       live_fallback = fallback;
     }
     template <class Self>
-    inline std::uint64_t FeedBase<Self>::pending_begin_fetch() {
+    std::uint64_t FeedBase<Self>::pending_begin_fetch() {
       using namespace Feed_detail;
       return pending_resource_.begin_fetch();
     }
     template <class Self>
-    inline bool FeedBase<Self>::pending_resolve(std::uint64_t epoch, int value) {
+    bool FeedBase<Self>::pending_resolve(std::uint64_t epoch, int value) {
       using namespace Feed_detail;
       return pending_resource_.resolve(epoch, value);
     }
     template <class Self>
-    inline bool FeedBase<Self>::pending_fail(std::uint64_t epoch) {
+    bool FeedBase<Self>::pending_fail(std::uint64_t epoch) {
       using namespace Feed_detail;
       return pending_resource_.fail(epoch);
     }
     template <class Self>
-    inline void FeedBase<Self>::pending_sync() {
+    void FeedBase<Self>::pending_sync() {
       using namespace Feed_detail;
       // `node::2`: one suspending read.
       (void)suspense_2_.set_read(0, pending_resource_.loading(),
@@ -311,76 +311,76 @@ namespace pending {
       }
     }
     template <class Self>
-    inline bool FeedBase<Self>::pending_is_pending() const {
+    bool FeedBase<Self>::pending_is_pending() const {
       using namespace Feed_detail;
       return pending_transition_.pending();
     }
     template <class Self>
-    inline bool FeedBase<Self>::pending_fallback_live() const {
+    bool FeedBase<Self>::pending_fallback_live() const {
       using namespace Feed_detail;
       return suspense_2_.fallback_live();
     }
     template <class Self>
-    inline std::uint64_t FeedBase<Self>::pending_epoch() const {
+    std::uint64_t FeedBase<Self>::pending_epoch() const {
       using namespace Feed_detail;
       return pending_resource_.epoch();
     }
     template <class Self>
-    inline int FeedBase<Self>::pending_value() const {
+    int FeedBase<Self>::pending_value() const {
       using namespace Feed_detail;
       return pending_resource_.value();
     }
     template <class Self>
-    inline bool FeedBase<Self>::pending_loading() const {
+    bool FeedBase<Self>::pending_loading() const {
       using namespace Feed_detail;
       return pending_resource_.loading();
     }
     template <class Self>
-    inline bool FeedBase<Self>::pending_has_data() const {
+    bool FeedBase<Self>::pending_has_data() const {
       using namespace Feed_detail;
       return pending_resource_.has_data();
     }
     template <class Self>
-    inline bool FeedBase<Self>::pending_observe_transition() {
+    bool FeedBase<Self>::pending_observe_transition() {
       using namespace Feed_detail;
       return pending_transition_.observe(pending_resource_.loading(),
                                       pending_resource_.epoch());
     }
     template <class Self>
-    inline void FeedBase<Self>::run_marked_set() {
+    void FeedBase<Self>::run_marked_set() {
       using namespace Feed_detail;
       handler_search(tessera::ui::click_event(tessera::ui::Event{}));
     }
     template <class Self>
-    inline void FeedBase<Self>::mount() {}
+    void FeedBase<Self>::mount() {}
     template <class Self>
-    inline void FeedBase<Self>::update_effects() {}
+    void FeedBase<Self>::update_effects() {}
     template <class Self>
-    inline void FeedBase<Self>::unmount() {}
+    void FeedBase<Self>::unmount() {}
     template <class Self>
-    inline void FeedBase<Self>::update() {
+    void FeedBase<Self>::update() {
       using namespace Feed_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void FeedBase<Self>::flush_update() {
+    void FeedBase<Self>::flush_update() {
       using namespace Feed_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void FeedBase<Self>::note_dirty(std::size_t bit) {
+    void FeedBase<Self>::note_dirty(std::size_t bit) {
       using namespace Feed_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void FeedBase<Self>::mark_all_dirty() {
+    void FeedBase<Self>::mark_all_dirty() {
       using namespace Feed_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void FeedBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FeedBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Feed_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -389,32 +389,32 @@ namespace pending {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void FeedBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FeedBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Feed_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void FeedBase<Self>::schedule_update() {
+    void FeedBase<Self>::schedule_update() {
       using namespace Feed_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void FeedBase<Self>::set_query(std::string value) {
+    void FeedBase<Self>::set_query(std::string value) {
       using namespace Feed_detail;
       if (tessera::ui::assign_state(state_query_, std::move(value), dirty_, kBit_state_query_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot FeedBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot FeedBase<Self>::snapshot_state() const {
       using namespace Feed_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::query", state_query_));
       return snapshot;
     }
     template <class Self>
-    inline void FeedBase<Self>::handler_search(const tessera::ui::ClickEvent& event) {
+    void FeedBase<Self>::handler_search(const tessera::ui::ClickEvent& event) {
       using namespace Feed_detail;
       (void)event;
       if (!(state_query_ == "next")) {

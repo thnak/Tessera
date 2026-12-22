@@ -2,4 +2,8 @@
 
 #include "SegmentButton.hpp"
 
-namespace guibench {} // namespace guibench
+namespace guibench {
+
+template struct gen::SegmentButtonBase<SegmentButton>;
+
+} // namespace guibench

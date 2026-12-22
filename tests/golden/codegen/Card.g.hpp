@@ -96,12 +96,12 @@ namespace compose {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_meta_1_className = tessera::ui::DirtyMask<2>::of({1});
     }
     template <class Self>
-    inline void CardBase<Self>::build(tessera::ui::Node& parent) {
+    void CardBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Card_detail;
       build(parent, {});
     }
     template <class Self>
-    inline void CardBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
+    void CardBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
       using namespace Card_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(101ull + node_id_base_));
@@ -121,39 +121,39 @@ namespace compose {
       parent.add_child(std::move(node_1));
     }
     template <class Self>
-    inline void CardBase<Self>::apply_state() {
+    void CardBase<Self>::apply_state() {
       using namespace Card_detail;
     }
     template <class Self>
-    inline void CardBase<Self>::mount() {}
+    void CardBase<Self>::mount() {}
     template <class Self>
-    inline void CardBase<Self>::update_effects() {}
+    void CardBase<Self>::update_effects() {}
     template <class Self>
-    inline void CardBase<Self>::unmount() {}
+    void CardBase<Self>::unmount() {}
     template <class Self>
-    inline void CardBase<Self>::update() {
+    void CardBase<Self>::update() {
       using namespace Card_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void CardBase<Self>::flush_update() {
+    void CardBase<Self>::flush_update() {
       using namespace Card_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void CardBase<Self>::note_dirty(std::size_t bit) {
+    void CardBase<Self>::note_dirty(std::size_t bit) {
       using namespace Card_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void CardBase<Self>::mark_all_dirty() {
+    void CardBase<Self>::mark_all_dirty() {
       using namespace Card_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void CardBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void CardBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Card_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -162,18 +162,18 @@ namespace compose {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void CardBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void CardBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Card_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void CardBase<Self>::schedule_update() {
+    void CardBase<Self>::schedule_update() {
       using namespace Card_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot CardBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot CardBase<Self>::snapshot_state() const {
       using namespace Card_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

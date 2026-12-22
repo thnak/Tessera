@@ -228,9 +228,8 @@ void test_slot_host_lazy_branch() {
               "the slot-content branch gets its own branch builder and built flag");
         check(contains(shell_text, "if (!branch_3_built_) { build_branch_3(); }"),
               "the slot-host walk builds the branch on its first show");
-        const std::size_t build_at = shell_text.find("inline void ShellBase<Self>::build(");
-        const std::size_t branch_at =
-            shell_text.find("inline void ShellBase<Self>::build_branch_3()");
+        const std::size_t build_at = shell_text.find("    void ShellBase<Self>::build(");
+        const std::size_t branch_at = shell_text.find("    void ShellBase<Self>::build_branch_3()");
         const std::size_t child_build = shell_text.find("this->child_3_.build(*node_3);");
         check(build_at != std::string::npos && branch_at != std::string::npos &&
                   child_build != std::string::npos && build_at < branch_at &&

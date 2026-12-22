@@ -15,4 +15,7 @@ private:
     void add(const tessera::ui::Event& event);
 };
 
+// The base's member bodies are compiled once, in Counter.cpp.
+extern template struct gen::CounterBase<Counter>;
+
 } // namespace parity_sample

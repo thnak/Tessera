@@ -150,7 +150,7 @@ namespace pressable {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_text_2 = tessera::ui::DirtyMask<1>::of({0});
     }
     template <class Self>
-    inline void PressableBase<Self>::build(tessera::ui::Node& parent) {
+    void PressableBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Pressable_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(701ull + node_id_base_));
@@ -165,7 +165,7 @@ namespace pressable {
       apply_state();
     }
     template <class Self>
-    inline void PressableBase<Self>::apply_state() {
+    void PressableBase<Self>::apply_state() {
       using namespace Pressable_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_text_2)) {
@@ -186,35 +186,35 @@ namespace pressable {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void PressableBase<Self>::mount() {}
+    void PressableBase<Self>::mount() {}
     template <class Self>
-    inline void PressableBase<Self>::update_effects() {}
+    void PressableBase<Self>::update_effects() {}
     template <class Self>
-    inline void PressableBase<Self>::unmount() {}
+    void PressableBase<Self>::unmount() {}
     template <class Self>
-    inline void PressableBase<Self>::update() {
+    void PressableBase<Self>::update() {
       using namespace Pressable_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void PressableBase<Self>::flush_update() {
+    void PressableBase<Self>::flush_update() {
       using namespace Pressable_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void PressableBase<Self>::note_dirty(std::size_t bit) {
+    void PressableBase<Self>::note_dirty(std::size_t bit) {
       using namespace Pressable_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void PressableBase<Self>::mark_all_dirty() {
+    void PressableBase<Self>::mark_all_dirty() {
       using namespace Pressable_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void PressableBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PressableBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Pressable_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -223,24 +223,24 @@ namespace pressable {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void PressableBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PressableBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Pressable_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void PressableBase<Self>::schedule_update() {
+    void PressableBase<Self>::schedule_update() {
       using namespace Pressable_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot PressableBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot PressableBase<Self>::snapshot_state() const {
       using namespace Pressable_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;
     }
     template <class Self>
-    inline void PressableBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
+    void PressableBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
       using namespace Pressable_detail;
       const tessera::ui::behavior::Services services = tessera::ui::behavior::make_services(router);
       const std::array<tessera::ui::Node*, 1> targets_beh_press_{ref_target_};
@@ -248,7 +248,7 @@ namespace pressable {
       this->beh_press_.attach(&tessera::ui::behavior::create_press_feedback, tessera::ui::behavior::Targets{targets_beh_press_}, services, tessera::ui::behavior::ArgsView{args_beh_press_});
     }
     template <class Self>
-    inline void PressableBase<Self>::refresh_behaviors() {
+    void PressableBase<Self>::refresh_behaviors() {
       using namespace Pressable_detail;
       std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_pressed());
@@ -267,12 +267,12 @@ namespace pressable {
       }
     }
     template <class Self>
-    inline void PressableBase<Self>::detach_behaviors() {
+    void PressableBase<Self>::detach_behaviors() {
       using namespace Pressable_detail;
       this->beh_press_.detach();
     }
     template <class Self>
-    inline void PressableBase<Self>::tick_behaviors(double now_s) {
+    void PressableBase<Self>::tick_behaviors(double now_s) {
       using namespace Pressable_detail;
       std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_pressed());

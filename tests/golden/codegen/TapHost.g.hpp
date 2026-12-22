@@ -109,7 +109,7 @@ namespace nested {
     template <class Self>
     concept TapHostContract = true;
     template <class Self>
-    inline void TapHostBase<Self>::build(tessera::ui::Node& parent) {
+    void TapHostBase<Self>::build(tessera::ui::Node& parent) {
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(711ull + node_id_base_));
       node_1->set_element_kind("View");
@@ -124,39 +124,39 @@ namespace nested {
       parent.add_child(std::move(node_1));
     }
     template <class Self>
-    inline void TapHostBase<Self>::apply_state() {
+    void TapHostBase<Self>::apply_state() {
     }
     template <class Self>
-    inline void TapHostBase<Self>::mount() {
+    void TapHostBase<Self>::mount() {
       child_2_.mount();
     }
     template <class Self>
-    inline void TapHostBase<Self>::update_effects() {
+    void TapHostBase<Self>::update_effects() {
     }
     template <class Self>
-    inline void TapHostBase<Self>::unmount() {
+    void TapHostBase<Self>::unmount() {
       child_2_.unmount();
     }
     template <class Self>
-    inline void TapHostBase<Self>::update() {
+    void TapHostBase<Self>::update() {
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void TapHostBase<Self>::flush_update() {
+    void TapHostBase<Self>::flush_update() {
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void TapHostBase<Self>::note_dirty(std::size_t bit) {
+    void TapHostBase<Self>::note_dirty(std::size_t bit) {
       dirty_.set(bit);
     }
     template <class Self>
-    inline void TapHostBase<Self>::mark_all_dirty() {
+    void TapHostBase<Self>::mark_all_dirty() {
       dirty_.set_all();
     }
     template <class Self>
-    inline void TapHostBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void TapHostBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
         static_cast<TapHostBase<Self>*>(context)->flush_update();
@@ -165,41 +165,41 @@ namespace nested {
       child_2_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void TapHostBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void TapHostBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       child_2_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void TapHostBase<Self>::schedule_update() {
+    void TapHostBase<Self>::schedule_update() {
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot TapHostBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot TapHostBase<Self>::snapshot_state() const {
       tessera::ui::StateSnapshot snapshot;
       return snapshot;
     }
     template <class Self>
-    inline void TapHostBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
+    void TapHostBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
       child_2_.attach_behaviors(router);
     }
     template <class Self>
-    inline void TapHostBase<Self>::refresh_behaviors() {
+    void TapHostBase<Self>::refresh_behaviors() {
       child_2_.refresh_behaviors();
     }
     template <class Self>
-    inline bool TapHostBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
+    bool TapHostBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
       if (tessera::ui::dispatch_behavior_accelerator_of(child_2_, fired)) {
           return true;
       }
       return false;
     }
     template <class Self>
-    inline void TapHostBase<Self>::detach_behaviors() {
+    void TapHostBase<Self>::detach_behaviors() {
       child_2_.detach_behaviors();
     }
     template <class Self>
-    inline void TapHostBase<Self>::tick_behaviors(double now_s) {
+    void TapHostBase<Self>::tick_behaviors(double now_s) {
       child_2_.tick_behaviors(now_s);
     }
   }

@@ -28,4 +28,6 @@ void Control::run(const tessera::ui::Event& event) {
     set_label("done");
 }
 
+template struct gen::ControlBase<Control>;
+
 } // namespace parity_handler_control

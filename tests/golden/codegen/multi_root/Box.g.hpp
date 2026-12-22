@@ -94,12 +94,12 @@ namespace multi_root {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_meta_1_className = tessera::ui::DirtyMask<2>::of({1});
     }
     template <class Self>
-    inline void BoxBase<Self>::build(tessera::ui::Node& parent) {
+    void BoxBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Box_detail;
       build(parent, {});
     }
     template <class Self>
-    inline void BoxBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
+    void BoxBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
       using namespace Box_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(9524559759195081504ull + node_id_base_));
@@ -113,39 +113,39 @@ namespace multi_root {
       parent.add_child(std::move(node_1));
     }
     template <class Self>
-    inline void BoxBase<Self>::apply_state() {
+    void BoxBase<Self>::apply_state() {
       using namespace Box_detail;
     }
     template <class Self>
-    inline void BoxBase<Self>::mount() {}
+    void BoxBase<Self>::mount() {}
     template <class Self>
-    inline void BoxBase<Self>::update_effects() {}
+    void BoxBase<Self>::update_effects() {}
     template <class Self>
-    inline void BoxBase<Self>::unmount() {}
+    void BoxBase<Self>::unmount() {}
     template <class Self>
-    inline void BoxBase<Self>::update() {
+    void BoxBase<Self>::update() {
       using namespace Box_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void BoxBase<Self>::flush_update() {
+    void BoxBase<Self>::flush_update() {
       using namespace Box_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void BoxBase<Self>::note_dirty(std::size_t bit) {
+    void BoxBase<Self>::note_dirty(std::size_t bit) {
       using namespace Box_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void BoxBase<Self>::mark_all_dirty() {
+    void BoxBase<Self>::mark_all_dirty() {
       using namespace Box_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void BoxBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void BoxBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Box_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -154,18 +154,18 @@ namespace multi_root {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void BoxBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void BoxBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Box_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void BoxBase<Self>::schedule_update() {
+    void BoxBase<Self>::schedule_update() {
       using namespace Box_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot BoxBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot BoxBase<Self>::snapshot_state() const {
       using namespace Box_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

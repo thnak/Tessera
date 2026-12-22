@@ -15,4 +15,7 @@ class App final : public gen::AppBase<App> {
     void search_changed(const tessera::ui::TextChangeEvent& e);
 };
 
+// The base's member bodies are compiled once, in App.cpp.
+extern template struct gen::AppBase<App>;
+
 } // namespace guibench

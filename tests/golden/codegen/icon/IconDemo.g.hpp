@@ -159,7 +159,7 @@ namespace icon_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_5_name = tessera::ui::DirtyMask<2>::of({1});
     }
     template <class Self>
-    inline void IconDemoBase<Self>::build(tessera::ui::Node& parent) {
+    void IconDemoBase<Self>::build(tessera::ui::Node& parent) {
       using namespace IconDemo_detail;
       apply_props();
       // node::1
@@ -206,7 +206,7 @@ namespace icon_demo {
       apply_state();
     }
     template <class Self>
-    inline void IconDemoBase<Self>::apply_props() {
+    void IconDemoBase<Self>::apply_props() {
       using namespace IconDemo_detail;
       // comp::Icon instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_name)) {
@@ -283,14 +283,14 @@ namespace icon_demo {
       }
     }
     template <class Self>
-    inline void IconDemoBase<Self>::apply_state() {
+    void IconDemoBase<Self>::apply_state() {
       using namespace IconDemo_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void IconDemoBase<Self>::mount() {
+    void IconDemoBase<Self>::mount() {
       using namespace IconDemo_detail;
       child_2_.mount();
       child_3_.mount();
@@ -298,11 +298,11 @@ namespace icon_demo {
       child_5_.mount();
     }
     template <class Self>
-    inline void IconDemoBase<Self>::update_effects() {
+    void IconDemoBase<Self>::update_effects() {
       using namespace IconDemo_detail;
     }
     template <class Self>
-    inline void IconDemoBase<Self>::unmount() {
+    void IconDemoBase<Self>::unmount() {
       using namespace IconDemo_detail;
       child_5_.unmount();
       child_4_.unmount();
@@ -310,29 +310,29 @@ namespace icon_demo {
       child_2_.unmount();
     }
     template <class Self>
-    inline void IconDemoBase<Self>::update() {
+    void IconDemoBase<Self>::update() {
       using namespace IconDemo_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void IconDemoBase<Self>::flush_update() {
+    void IconDemoBase<Self>::flush_update() {
       using namespace IconDemo_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void IconDemoBase<Self>::note_dirty(std::size_t bit) {
+    void IconDemoBase<Self>::note_dirty(std::size_t bit) {
       using namespace IconDemo_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void IconDemoBase<Self>::mark_all_dirty() {
+    void IconDemoBase<Self>::mark_all_dirty() {
       using namespace IconDemo_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void IconDemoBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void IconDemoBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace IconDemo_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -345,7 +345,7 @@ namespace icon_demo {
       child_5_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void IconDemoBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void IconDemoBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace IconDemo_detail;
       child_5_.detach_scheduler(scheduler);
       child_4_.detach_scheduler(scheduler);
@@ -355,36 +355,36 @@ namespace icon_demo {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void IconDemoBase<Self>::schedule_update() {
+    void IconDemoBase<Self>::schedule_update() {
       using namespace IconDemo_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void IconDemoBase<Self>::set_count(int value) {
+    void IconDemoBase<Self>::set_count(int value) {
       using namespace IconDemo_detail;
       if (tessera::ui::assign_state(state_count_, std::move(value), dirty_, kBit_state_count_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot IconDemoBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot IconDemoBase<Self>::snapshot_state() const {
       using namespace IconDemo_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::count", state_count_));
       return snapshot;
     }
     template <class Self>
-    inline void IconDemoBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
+    void IconDemoBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
       using namespace IconDemo_detail;
       child_4_.attach_behaviors(router);
     }
     template <class Self>
-    inline void IconDemoBase<Self>::refresh_behaviors() {
+    void IconDemoBase<Self>::refresh_behaviors() {
       using namespace IconDemo_detail;
       child_4_.refresh_behaviors();
     }
     template <class Self>
-    inline bool IconDemoBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
+    bool IconDemoBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
       using namespace IconDemo_detail;
       if (tessera::ui::dispatch_behavior_accelerator_of(child_4_, fired)) {
           return true;
@@ -392,17 +392,17 @@ namespace icon_demo {
       return false;
     }
     template <class Self>
-    inline void IconDemoBase<Self>::detach_behaviors() {
+    void IconDemoBase<Self>::detach_behaviors() {
       using namespace IconDemo_detail;
       child_4_.detach_behaviors();
     }
     template <class Self>
-    inline void IconDemoBase<Self>::tick_behaviors(double now_s) {
+    void IconDemoBase<Self>::tick_behaviors(double now_s) {
       using namespace IconDemo_detail;
       child_4_.tick_behaviors(now_s);
     }
     template <class Self>
-    inline void IconDemoBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void IconDemoBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace IconDemo_detail;
       (void)event;
       tessera::ui::set_state(state_count_, (state_count_ + 1), dirty_, kBit_state_count_);

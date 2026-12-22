@@ -12,4 +12,7 @@ class StatusBar final : public gen::StatusBarBase<StatusBar> {
     friend struct gen::StatusBarBase<StatusBar>;
 };
 
+// The base's member bodies are compiled once, in StatusBar.cpp.
+extern template struct gen::StatusBarBase<StatusBar>;
+
 } // namespace notes

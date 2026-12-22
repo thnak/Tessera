@@ -475,12 +475,12 @@ namespace topnav_demo {
       };
     }
     template <class Self>
-    inline void MenuItemBase<Self>::build(tessera::ui::Node& parent) {
+    void MenuItemBase<Self>::build(tessera::ui::Node& parent) {
       using namespace MenuItem_detail;
       build(parent, {});
     }
     template <class Self>
-    inline void MenuItemBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
+    void MenuItemBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
       using namespace MenuItem_detail;
       // node::1 events={onClick:handler::2,onKeyDown:handler::3}
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(661103134472306302ull + node_id_base_));
@@ -543,7 +543,7 @@ namespace topnav_demo {
       apply_state();
     }
     template <class Self>
-    inline void MenuItemBase<Self>::apply_state() {
+    void MenuItemBase<Self>::apply_state() {
       using namespace MenuItem_detail;
       const auto consumed_dirty = dirty_;
       apply_children_1();
@@ -752,7 +752,7 @@ namespace topnav_demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void MenuItemBase<Self>::apply_children_1() {
+    void MenuItemBase<Self>::apply_children_1() {
       using namespace MenuItem_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -804,7 +804,7 @@ namespace topnav_demo {
       }
     }
     template <class Self>
-    inline void MenuItemBase<Self>::mount() {
+    void MenuItemBase<Self>::mount() {
       using namespace MenuItem_detail;
       update_effects();
       // node::5 (<Overlay>): the binding needs the window's OverlayHost.
@@ -839,7 +839,7 @@ namespace topnav_demo {
       }
     }
     template <class Self>
-    inline void MenuItemBase<Self>::update_effects() {
+    void MenuItemBase<Self>::update_effects() {
       using namespace MenuItem_detail;
       // effect::inline1 (handler::1)
       if (tessera::ui::effect_needs_run(effect_inline1_state_, Thunks<Self>::dep_hash_0(*this))) {
@@ -848,20 +848,20 @@ namespace topnav_demo {
       apply_state();
     }
     template <class Self>
-    inline void MenuItemBase<Self>::update() {
+    void MenuItemBase<Self>::update() {
       using namespace MenuItem_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void MenuItemBase<Self>::flush_update() {
+    void MenuItemBase<Self>::flush_update() {
       using namespace MenuItem_detail;
       update_behavior_options();
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void MenuItemBase<Self>::unmount() {
+    void MenuItemBase<Self>::unmount() {
       using namespace MenuItem_detail;
       // node::5 (<Overlay>): take the content back, then close the host entry.
       if (this->overlay_5_binding_) {
@@ -875,17 +875,17 @@ namespace topnav_demo {
       tessera::ui::effect_mark_cleaned(effect_inline1_state_);
     }
     template <class Self>
-    inline void MenuItemBase<Self>::note_dirty(std::size_t bit) {
+    void MenuItemBase<Self>::note_dirty(std::size_t bit) {
       using namespace MenuItem_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void MenuItemBase<Self>::mark_all_dirty() {
+    void MenuItemBase<Self>::mark_all_dirty() {
       using namespace MenuItem_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void MenuItemBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void MenuItemBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace MenuItem_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -894,32 +894,32 @@ namespace topnav_demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void MenuItemBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void MenuItemBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace MenuItem_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void MenuItemBase<Self>::schedule_update() {
+    void MenuItemBase<Self>::schedule_update() {
       using namespace MenuItem_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void MenuItemBase<Self>::set_subOpen(bool value) {
+    void MenuItemBase<Self>::set_subOpen(bool value) {
       using namespace MenuItem_detail;
       if (tessera::ui::assign_state(state_subOpen_, std::move(value), dirty_, kBit_state_subOpen_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void MenuItemBase<Self>::set_hoverOpen(bool value) {
+    void MenuItemBase<Self>::set_hoverOpen(bool value) {
       using namespace MenuItem_detail;
       if (tessera::ui::assign_state(state_hoverOpen_, std::move(value), dirty_, kBit_state_hoverOpen_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot MenuItemBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot MenuItemBase<Self>::snapshot_state() const {
       using namespace MenuItem_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::subOpen", state_subOpen_));
@@ -927,7 +927,7 @@ namespace topnav_demo {
       return snapshot;
     }
     template <class Self>
-    inline void MenuItemBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
+    void MenuItemBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
       using namespace MenuItem_detail;
       const tessera::ui::behavior::Services services = tessera::ui::behavior::make_services(router);
       const std::array<tessera::ui::Node*, 2> targets_beh_aim_{ref_itemRef_, ref_panelRef_};
@@ -937,7 +937,7 @@ namespace topnav_demo {
       this->beh_aim_.attach(&tessera::ui::behavior::create_menu_aim, tessera::ui::behavior::Targets{targets_beh_aim_}, services, tessera::ui::behavior::ArgsView{args_beh_aim_});
     }
     template <class Self>
-    inline void MenuItemBase<Self>::refresh_behaviors() {
+    void MenuItemBase<Self>::refresh_behaviors() {
       using namespace MenuItem_detail;
       std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_aim_hovered());
@@ -960,12 +960,12 @@ namespace topnav_demo {
       }
     }
     template <class Self>
-    inline void MenuItemBase<Self>::detach_behaviors() {
+    void MenuItemBase<Self>::detach_behaviors() {
       using namespace MenuItem_detail;
       this->beh_aim_.detach();
     }
     template <class Self>
-    inline void MenuItemBase<Self>::tick_behaviors(double now_s) {
+    void MenuItemBase<Self>::tick_behaviors(double now_s) {
       using namespace MenuItem_detail;
       std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_aim_hovered());
@@ -986,7 +986,7 @@ namespace topnav_demo {
       }
     }
     template <class Self>
-    inline void MenuItemBase<Self>::update_behavior_options() {
+    void MenuItemBase<Self>::update_behavior_options() {
       using namespace MenuItem_detail;
       args_beh_aim_.clear();
       args_beh_aim_.push_back(tessera::ui::behavior::make_arg(((prop_submenu_ && (!prop_disabled_)) && (state_subOpen_ || state_hoverOpen_))));
@@ -994,7 +994,7 @@ namespace topnav_demo {
       this->beh_aim_.update(tessera::ui::behavior::ArgsView{args_beh_aim_});
     }
     template <class Self>
-    inline void MenuItemBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void MenuItemBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace MenuItem_detail;
       (void)event;
       const tessera::ui::StateBatch tessera_batch;
@@ -1008,7 +1008,7 @@ namespace topnav_demo {
       schedule_update();
     }
     template <class Self>
-    inline void MenuItemBase<Self>::handler_2(const tessera::ui::ClickEvent& e) {
+    void MenuItemBase<Self>::handler_2(const tessera::ui::ClickEvent& e) {
       using namespace MenuItem_detail;
       (void)e;
       const tessera::ui::StateBatch tessera_batch;
@@ -1031,7 +1031,7 @@ namespace topnav_demo {
       schedule_update();
     }
     template <class Self>
-    inline void MenuItemBase<Self>::handler_3(const tessera::ui::KeyEventInfo& e) {
+    void MenuItemBase<Self>::handler_3(const tessera::ui::KeyEventInfo& e) {
       using namespace MenuItem_detail;
       (void)e;
       const tessera::ui::StateBatch tessera_batch;
@@ -1046,7 +1046,7 @@ namespace topnav_demo {
       schedule_update();
     }
     template <class Self>
-    inline void MenuItemBase<Self>::handler_4(const tessera::ui::Event& event) {
+    void MenuItemBase<Self>::handler_4(const tessera::ui::Event& event) {
       using namespace MenuItem_detail;
       (void)event;
       const tessera::ui::StateBatch tessera_batch;
@@ -1057,7 +1057,7 @@ namespace topnav_demo {
       schedule_update();
     }
     template <class Self>
-    inline void MenuItemBase<Self>::handler_5(const tessera::ui::Event& event) {
+    void MenuItemBase<Self>::handler_5(const tessera::ui::Event& event) {
       using namespace MenuItem_detail;
       (void)event;
       const tessera::ui::StateBatch tessera_batch;
@@ -1068,7 +1068,7 @@ namespace topnav_demo {
       schedule_update();
     }
     template <class Self>
-    inline void MenuItemBase<Self>::handler_6(const tessera::ui::KeyEventInfo& e) {
+    void MenuItemBase<Self>::handler_6(const tessera::ui::KeyEventInfo& e) {
       using namespace MenuItem_detail;
       (void)e;
       const tessera::ui::StateBatch tessera_batch;

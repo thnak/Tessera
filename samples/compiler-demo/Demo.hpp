@@ -26,4 +26,7 @@ private:
     int sync_runs_ = 0;
 };
 
+// The base's member bodies are compiled once, in Demo.cpp.
+extern template struct gen::DemoBase<Demo>;
+
 } // namespace demo

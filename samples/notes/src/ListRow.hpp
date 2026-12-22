@@ -12,4 +12,7 @@ class ListRow final : public gen::ListRowBase<ListRow> {
     friend struct gen::ListRowBase<ListRow>;
 };
 
+// The base's member bodies are compiled once, in ListRow.cpp.
+extern template struct gen::ListRowBase<ListRow>;
+
 } // namespace notes

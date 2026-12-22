@@ -2,4 +2,8 @@
 
 #include "OrderLine.hpp"
 
-namespace guibench {} // namespace guibench
+namespace guibench {
+
+template struct gen::OrderLineBase<OrderLine>;
+
+} // namespace guibench

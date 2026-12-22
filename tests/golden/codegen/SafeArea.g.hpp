@@ -129,12 +129,12 @@ namespace safe_area_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<6> kDirty_meta_1_className = tessera::ui::DirtyMask<6>::of({1, 2, 3, 4, 5});
     }
     template <class Self>
-    inline void SafeAreaBase<Self>::build(tessera::ui::Node& parent) {
+    void SafeAreaBase<Self>::build(tessera::ui::Node& parent) {
       using namespace SafeArea_detail;
       build(parent, {});
     }
     template <class Self>
-    inline void SafeAreaBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
+    void SafeAreaBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
       using namespace SafeArea_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(2288447827743003896ull + node_id_base_));
@@ -149,7 +149,7 @@ namespace safe_area_demo {
       apply_state();
     }
     template <class Self>
-    inline void SafeAreaBase<Self>::apply_state() {
+    void SafeAreaBase<Self>::apply_state() {
       using namespace SafeArea_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_meta_1_className)) {
@@ -188,35 +188,35 @@ namespace safe_area_demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void SafeAreaBase<Self>::mount() {}
+    void SafeAreaBase<Self>::mount() {}
     template <class Self>
-    inline void SafeAreaBase<Self>::update_effects() {}
+    void SafeAreaBase<Self>::update_effects() {}
     template <class Self>
-    inline void SafeAreaBase<Self>::unmount() {}
+    void SafeAreaBase<Self>::unmount() {}
     template <class Self>
-    inline void SafeAreaBase<Self>::update() {
+    void SafeAreaBase<Self>::update() {
       using namespace SafeArea_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void SafeAreaBase<Self>::flush_update() {
+    void SafeAreaBase<Self>::flush_update() {
       using namespace SafeArea_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void SafeAreaBase<Self>::note_dirty(std::size_t bit) {
+    void SafeAreaBase<Self>::note_dirty(std::size_t bit) {
       using namespace SafeArea_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void SafeAreaBase<Self>::mark_all_dirty() {
+    void SafeAreaBase<Self>::mark_all_dirty() {
       using namespace SafeArea_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void SafeAreaBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void SafeAreaBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace SafeArea_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -225,18 +225,18 @@ namespace safe_area_demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void SafeAreaBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void SafeAreaBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace SafeArea_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void SafeAreaBase<Self>::schedule_update() {
+    void SafeAreaBase<Self>::schedule_update() {
       using namespace SafeArea_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot SafeAreaBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot SafeAreaBase<Self>::snapshot_state() const {
       using namespace SafeArea_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

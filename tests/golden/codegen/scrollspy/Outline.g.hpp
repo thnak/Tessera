@@ -159,12 +159,12 @@ namespace scrollspy_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_meta_2_className = tessera::ui::DirtyMask<3>::of({2});
     }
     template <class Self>
-    inline void OutlineBase<Self>::build(tessera::ui::Node& parent) {
+    void OutlineBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Outline_detail;
       build(parent, {});
     }
     template <class Self>
-    inline void OutlineBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
+    void OutlineBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
       using namespace Outline_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(8487606229944143020ull + node_id_base_));
@@ -190,7 +190,7 @@ namespace scrollspy_demo {
       apply_state();
     }
     template <class Self>
-    inline void OutlineBase<Self>::apply_state() {
+    void OutlineBase<Self>::apply_state() {
       using namespace Outline_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_meta_1_aria_label)) {
@@ -216,35 +216,35 @@ namespace scrollspy_demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void OutlineBase<Self>::mount() {}
+    void OutlineBase<Self>::mount() {}
     template <class Self>
-    inline void OutlineBase<Self>::update_effects() {}
+    void OutlineBase<Self>::update_effects() {}
     template <class Self>
-    inline void OutlineBase<Self>::unmount() {}
+    void OutlineBase<Self>::unmount() {}
     template <class Self>
-    inline void OutlineBase<Self>::update() {
+    void OutlineBase<Self>::update() {
       using namespace Outline_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void OutlineBase<Self>::flush_update() {
+    void OutlineBase<Self>::flush_update() {
       using namespace Outline_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void OutlineBase<Self>::note_dirty(std::size_t bit) {
+    void OutlineBase<Self>::note_dirty(std::size_t bit) {
       using namespace Outline_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void OutlineBase<Self>::mark_all_dirty() {
+    void OutlineBase<Self>::mark_all_dirty() {
       using namespace Outline_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void OutlineBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void OutlineBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Outline_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -253,18 +253,18 @@ namespace scrollspy_demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void OutlineBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void OutlineBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Outline_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void OutlineBase<Self>::schedule_update() {
+    void OutlineBase<Self>::schedule_update() {
       using namespace Outline_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot OutlineBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot OutlineBase<Self>::snapshot_state() const {
       using namespace Outline_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

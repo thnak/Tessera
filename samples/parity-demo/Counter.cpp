@@ -10,4 +10,6 @@ void Counter::add(const tessera::ui::Event& event) {
     set_label("added");
 }
 
+template struct gen::CounterBase<Counter>;
+
 } // namespace parity_sample

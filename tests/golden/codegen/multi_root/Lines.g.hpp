@@ -331,7 +331,7 @@ namespace multi_root {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<5> kDirty_list_5 = tessera::ui::DirtyMask<5>::of({3, 4});
     }
     template <class Self>
-    inline void LinesBase<Self>::build(tessera::ui::Node& parent) {
+    void LinesBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Lines_detail;
       // node::1 (the Fragment root, ADR-133: its roots are appended to `parent`)
       tessera::ui::Node* const node_1 = &parent;
@@ -364,7 +364,7 @@ namespace multi_root {
       apply_state();
     }
     template <class Self>
-    inline void LinesBase<Self>::apply_state() {
+    void LinesBase<Self>::apply_state() {
       using namespace Lines_detail;
       const auto consumed_dirty = dirty_;
       apply_children_1();
@@ -401,7 +401,7 @@ namespace multi_root {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void LinesBase<Self>::apply_children_1() {
+    void LinesBase<Self>::apply_children_1() {
       using namespace Lines_detail;
       if (children_parent_1_ == nullptr) { return; }
       if (this->roots_refresh_ != nullptr) { this->roots_refresh_(this->roots_owner_); }
@@ -461,7 +461,7 @@ namespace multi_root {
       position += list_5_count_ + (list_5_before_ != nullptr ? 1 : 0) + (list_5_after_ != nullptr ? 1 : 0);
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> LinesBase<Self>::build_item_5(const std::string& tag, std::size_t tessera_index, std::size_t tessera_id_slot, Lines_detail::Item_5& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> LinesBase<Self>::build_item_5(const std::string& tag, std::size_t tessera_index, std::size_t tessera_id_slot, Lines_detail::Item_5& tessera_out) {
       using namespace Lines_detail;
       (void)tag;
       (void)tessera_index;
@@ -476,7 +476,7 @@ namespace multi_root {
       return node_5;
     }
     template <class Self>
-    inline void LinesBase<Self>::apply_item_5(std::size_t tessera_slot, const std::string& tag, std::size_t tessera_index) {
+    void LinesBase<Self>::apply_item_5(std::size_t tessera_slot, const std::string& tag, std::size_t tessera_index) {
       using namespace Lines_detail;
       (void)tag;
       (void)tessera_index;
@@ -493,7 +493,7 @@ namespace multi_root {
       }
     }
     template <class Self>
-    inline void LinesBase<Self>::apply_list_5(tessera::ui::Node& parent, std::size_t insert_at) {
+    void LinesBase<Self>::apply_list_5(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace Lines_detail;
       list_5_parent_ = &parent;
       list_5_insert_at_ = insert_at;
@@ -669,7 +669,7 @@ namespace multi_root {
       }
     }
     template <class Self>
-    inline bool LinesBase<Self>::sync_windowed_lists() {
+    bool LinesBase<Self>::sync_windowed_lists() {
       using namespace Lines_detail;
       bool tessera_changed = false;
       if (list_5_parent_ != nullptr && list_5_active_ && list_5_geom_) {
@@ -780,7 +780,7 @@ namespace multi_root {
       return tessera_changed;
     }
     template <class Self>
-    inline bool LinesBase<Self>::scroll_list_5_to(std::size_t index, float align) {
+    bool LinesBase<Self>::scroll_list_5_to(std::size_t index, float align) {
       using namespace Lines_detail;
       if (list_5_parent_ == nullptr || !list_5_active_ || !list_5_geom_ || index >= list_5_geom_->item_count())
           return false;
@@ -796,7 +796,7 @@ namespace multi_root {
       return tessera::ui::shift_scroll_y(*tessera_probe.scroller, tessera_target - tessera_probe.scroll);
     }
     template <class Self>
-    inline tessera::ui::Node* LinesBase<Self>::ensure_list_5_row(std::size_t index) {
+    tessera::ui::Node* LinesBase<Self>::ensure_list_5_row(std::size_t index) {
       using namespace Lines_detail;
       if (index >= list_5_first_ && index < list_5_first_ + list_5_count_) {
         return list_5_items_[index - list_5_first_].root;
@@ -809,35 +809,35 @@ namespace multi_root {
       return nullptr;
     }
     template <class Self>
-    inline void LinesBase<Self>::mount() {}
+    void LinesBase<Self>::mount() {}
     template <class Self>
-    inline void LinesBase<Self>::update_effects() {}
+    void LinesBase<Self>::update_effects() {}
     template <class Self>
-    inline void LinesBase<Self>::unmount() {}
+    void LinesBase<Self>::unmount() {}
     template <class Self>
-    inline void LinesBase<Self>::update() {
+    void LinesBase<Self>::update() {
       using namespace Lines_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void LinesBase<Self>::flush_update() {
+    void LinesBase<Self>::flush_update() {
       using namespace Lines_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void LinesBase<Self>::note_dirty(std::size_t bit) {
+    void LinesBase<Self>::note_dirty(std::size_t bit) {
       using namespace Lines_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void LinesBase<Self>::mark_all_dirty() {
+    void LinesBase<Self>::mark_all_dirty() {
       using namespace Lines_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void LinesBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void LinesBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Lines_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -849,18 +849,18 @@ namespace multi_root {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void LinesBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void LinesBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Lines_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void LinesBase<Self>::schedule_update() {
+    void LinesBase<Self>::schedule_update() {
       using namespace Lines_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot LinesBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot LinesBase<Self>::snapshot_state() const {
       using namespace Lines_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

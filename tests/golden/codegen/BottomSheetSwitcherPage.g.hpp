@@ -185,7 +185,7 @@ namespace bottomsheet_switcher_demo {
       };
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::build(tessera::ui::Node& parent) {
+    void BottomSheetSwitcherPageBase<Self>::build(tessera::ui::Node& parent) {
       using namespace BottomSheetSwitcherPage_detail;
       apply_props();
       // node::1
@@ -286,7 +286,7 @@ namespace bottomsheet_switcher_demo {
       apply_state();
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::apply_props() {
+    void BottomSheetSwitcherPageBase<Self>::apply_props() {
       using namespace BottomSheetSwitcherPage_detail;
       // comp::BottomSheetSwitcher instance (pre-order index 6) props.
       if (dirty_.intersects(kDirty_prop_6_open)) {
@@ -343,51 +343,51 @@ namespace bottomsheet_switcher_demo {
       }
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::apply_state() {
+    void BottomSheetSwitcherPageBase<Self>::apply_state() {
       using namespace BottomSheetSwitcherPage_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::mount() {
+    void BottomSheetSwitcherPageBase<Self>::mount() {
       using namespace BottomSheetSwitcherPage_detail;
       tessera::appfw::mount_child(child_6_, mount_context_);
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::update_effects() {
+    void BottomSheetSwitcherPageBase<Self>::update_effects() {
       using namespace BottomSheetSwitcherPage_detail;
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::unmount() {
+    void BottomSheetSwitcherPageBase<Self>::unmount() {
       using namespace BottomSheetSwitcherPage_detail;
       child_6_.unmount();
       mount_context_ = nullptr;
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::update() {
+    void BottomSheetSwitcherPageBase<Self>::update() {
       using namespace BottomSheetSwitcherPage_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::flush_update() {
+    void BottomSheetSwitcherPageBase<Self>::flush_update() {
       using namespace BottomSheetSwitcherPage_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::note_dirty(std::size_t bit) {
+    void BottomSheetSwitcherPageBase<Self>::note_dirty(std::size_t bit) {
       using namespace BottomSheetSwitcherPage_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::mark_all_dirty() {
+    void BottomSheetSwitcherPageBase<Self>::mark_all_dirty() {
       using namespace BottomSheetSwitcherPage_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void BottomSheetSwitcherPageBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace BottomSheetSwitcherPage_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -397,33 +397,33 @@ namespace bottomsheet_switcher_demo {
       child_6_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void BottomSheetSwitcherPageBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace BottomSheetSwitcherPage_detail;
       child_6_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::schedule_update() {
+    void BottomSheetSwitcherPageBase<Self>::schedule_update() {
       using namespace BottomSheetSwitcherPage_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::set_open(bool value) {
+    void BottomSheetSwitcherPageBase<Self>::set_open(bool value) {
       using namespace BottomSheetSwitcherPage_detail;
       if (tessera::ui::assign_state(state_open_, std::move(value), dirty_, kBit_state_open_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::set_step(int value) {
+    void BottomSheetSwitcherPageBase<Self>::set_step(int value) {
       using namespace BottomSheetSwitcherPage_detail;
       if (tessera::ui::assign_state(state_step_, std::move(value), dirty_, kBit_state_step_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot BottomSheetSwitcherPageBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot BottomSheetSwitcherPageBase<Self>::snapshot_state() const {
       using namespace BottomSheetSwitcherPage_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::open", state_open_));
@@ -431,41 +431,41 @@ namespace bottomsheet_switcher_demo {
       return snapshot;
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
+    void BottomSheetSwitcherPageBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
       using namespace BottomSheetSwitcherPage_detail;
       child_6_.attach_behaviors(router);
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::refresh_behaviors() {
+    void BottomSheetSwitcherPageBase<Self>::refresh_behaviors() {
       using namespace BottomSheetSwitcherPage_detail;
       child_6_.refresh_behaviors();
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::detach_behaviors() {
+    void BottomSheetSwitcherPageBase<Self>::detach_behaviors() {
       using namespace BottomSheetSwitcherPage_detail;
       child_6_.detach_behaviors();
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::tick_behaviors(double now_s) {
+    void BottomSheetSwitcherPageBase<Self>::tick_behaviors(double now_s) {
       using namespace BottomSheetSwitcherPage_detail;
       child_6_.tick_behaviors(now_s);
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void BottomSheetSwitcherPageBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace BottomSheetSwitcherPage_detail;
       (void)event;
       tessera::ui::set_state(state_open_, true, dirty_, kBit_state_open_);
       schedule_update();
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::handler_2(const tessera::ui::Event& event) {
+    void BottomSheetSwitcherPageBase<Self>::handler_2(const tessera::ui::Event& event) {
       using namespace BottomSheetSwitcherPage_detail;
       (void)event;
       tessera::ui::set_state(state_step_, 2, dirty_, kBit_state_step_);
       schedule_update();
     }
     template <class Self>
-    inline void BottomSheetSwitcherPageBase<Self>::handler_3(const tessera::ui::Event& event) {
+    void BottomSheetSwitcherPageBase<Self>::handler_3(const tessera::ui::Event& event) {
       using namespace BottomSheetSwitcherPage_detail;
       (void)event;
       tessera::ui::set_state(state_open_, false, dirty_, kBit_state_open_);

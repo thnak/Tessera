@@ -304,7 +304,7 @@ namespace demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<4> kDirty_prop_3_series = tessera::ui::DirtyMask<4>::of({3});
     }
     template <class Self>
-    inline void DashBase<Self>::build(tessera::ui::Node& parent) {
+    void DashBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Dash_detail;
       apply_props();
       // node::1
@@ -333,7 +333,7 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void DashBase<Self>::apply_props() {
+    void DashBase<Self>::apply_props() {
       using namespace Dash_detail;
       // comp::Plot instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_label)) {
@@ -405,7 +405,7 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void DashBase<Self>::apply_state() {
+    void DashBase<Self>::apply_state() {
       using namespace Dash_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
@@ -413,7 +413,7 @@ namespace demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void DashBase<Self>::apply_children_1() {
+    void DashBase<Self>::apply_children_1() {
       using namespace Dash_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -429,7 +429,7 @@ namespace demo {
       position += list_4_count_ + (list_4_before_ != nullptr ? 1 : 0) + (list_4_after_ != nullptr ? 1 : 0);
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> DashBase<Self>::build_item_4(const Block& b, std::size_t tessera_index, std::size_t tessera_id_slot, Dash_detail::Item_4& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> DashBase<Self>::build_item_4(const Block& b, std::size_t tessera_index, std::size_t tessera_id_slot, Dash_detail::Item_4& tessera_out) {
       using namespace Dash_detail;
       (void)b;
       (void)tessera_index;
@@ -453,7 +453,7 @@ namespace demo {
       return node_4;
     }
     template <class Self>
-    inline void DashBase<Self>::apply_item_4(std::size_t tessera_slot, const Block& b, std::size_t tessera_index) {
+    void DashBase<Self>::apply_item_4(std::size_t tessera_slot, const Block& b, std::size_t tessera_index) {
       using namespace Dash_detail;
       (void)b;
       (void)tessera_index;
@@ -474,7 +474,7 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void DashBase<Self>::apply_list_4(tessera::ui::Node& parent, std::size_t insert_at) {
+    void DashBase<Self>::apply_list_4(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace Dash_detail;
       list_4_parent_ = &parent;
       list_4_insert_at_ = insert_at;
@@ -659,7 +659,7 @@ namespace demo {
       }
     }
     template <class Self>
-    inline bool DashBase<Self>::sync_windowed_lists() {
+    bool DashBase<Self>::sync_windowed_lists() {
       using namespace Dash_detail;
       bool tessera_changed = false;
       if (list_4_parent_ != nullptr && list_4_active_ && list_4_geom_) {
@@ -770,7 +770,7 @@ namespace demo {
       return tessera_changed;
     }
     template <class Self>
-    inline bool DashBase<Self>::scroll_list_4_to(std::size_t index, float align) {
+    bool DashBase<Self>::scroll_list_4_to(std::size_t index, float align) {
       using namespace Dash_detail;
       if (list_4_parent_ == nullptr || !list_4_active_ || !list_4_geom_ || index >= list_4_geom_->item_count())
           return false;
@@ -786,7 +786,7 @@ namespace demo {
       return tessera::ui::shift_scroll_y(*tessera_probe.scroller, tessera_target - tessera_probe.scroll);
     }
     template <class Self>
-    inline tessera::ui::Node* DashBase<Self>::ensure_list_4_row(std::size_t index) {
+    tessera::ui::Node* DashBase<Self>::ensure_list_4_row(std::size_t index) {
       using namespace Dash_detail;
       if (index >= list_4_first_ && index < list_4_first_ + list_4_count_) {
         return list_4_items_[index - list_4_first_].root;
@@ -799,7 +799,7 @@ namespace demo {
       return nullptr;
     }
     template <class Self>
-    inline void DashBase<Self>::mount() {
+    void DashBase<Self>::mount() {
       using namespace Dash_detail;
       child_2_.mount();
       child_3_.mount();
@@ -813,11 +813,11 @@ namespace demo {
       mounted_ = true;
     }
     template <class Self>
-    inline void DashBase<Self>::update_effects() {
+    void DashBase<Self>::update_effects() {
       using namespace Dash_detail;
     }
     template <class Self>
-    inline void DashBase<Self>::unmount() {
+    void DashBase<Self>::unmount() {
       using namespace Dash_detail;
       mounted_ = false;
       for (std::size_t tessera_item = list_4_items_.size(); tessera_item-- > 0;) {
@@ -831,29 +831,29 @@ namespace demo {
       child_2_.unmount();
     }
     template <class Self>
-    inline void DashBase<Self>::update() {
+    void DashBase<Self>::update() {
       using namespace Dash_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void DashBase<Self>::flush_update() {
+    void DashBase<Self>::flush_update() {
       using namespace Dash_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void DashBase<Self>::note_dirty(std::size_t bit) {
+    void DashBase<Self>::note_dirty(std::size_t bit) {
       using namespace Dash_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void DashBase<Self>::mark_all_dirty() {
+    void DashBase<Self>::mark_all_dirty() {
       using namespace Dash_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void DashBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void DashBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Dash_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -875,7 +875,7 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void DashBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void DashBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Dash_detail;
       child_3_.detach_scheduler(scheduler);
       child_2_.detach_scheduler(scheduler);
@@ -891,26 +891,26 @@ namespace demo {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void DashBase<Self>::schedule_update() {
+    void DashBase<Self>::schedule_update() {
       using namespace Dash_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void DashBase<Self>::set_log(bool value) {
+    void DashBase<Self>::set_log(bool value) {
       using namespace Dash_detail;
       if (tessera::ui::assign_state(state_log_, std::move(value), dirty_, kBit_state_log_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void DashBase<Self>::set_blocks(std::vector<Block> value) {
+    void DashBase<Self>::set_blocks(std::vector<Block> value) {
       using namespace Dash_detail;
       if (tessera::ui::assign_state(state_blocks_, std::move(value), dirty_, kBit_state_blocks_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot DashBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot DashBase<Self>::snapshot_state() const {
       using namespace Dash_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::log", state_log_));

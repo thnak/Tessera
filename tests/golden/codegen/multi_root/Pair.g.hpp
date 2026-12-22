@@ -147,7 +147,7 @@ namespace multi_root {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_meta_3_className = tessera::ui::DirtyMask<2>::of({1});
     }
     template <class Self>
-    inline void PairBase<Self>::build(tessera::ui::Node& parent) {
+    void PairBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Pair_detail;
       // node::1 (the Fragment root, ADR-133: its roots are appended to `parent`)
       tessera::ui::Node* const node_1 = &parent;
@@ -170,7 +170,7 @@ namespace multi_root {
       apply_state();
     }
     template <class Self>
-    inline void PairBase<Self>::apply_state() {
+    void PairBase<Self>::apply_state() {
       using namespace Pair_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_text_2)) {
@@ -191,35 +191,35 @@ namespace multi_root {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void PairBase<Self>::mount() {}
+    void PairBase<Self>::mount() {}
     template <class Self>
-    inline void PairBase<Self>::update_effects() {}
+    void PairBase<Self>::update_effects() {}
     template <class Self>
-    inline void PairBase<Self>::unmount() {}
+    void PairBase<Self>::unmount() {}
     template <class Self>
-    inline void PairBase<Self>::update() {
+    void PairBase<Self>::update() {
       using namespace Pair_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void PairBase<Self>::flush_update() {
+    void PairBase<Self>::flush_update() {
       using namespace Pair_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void PairBase<Self>::note_dirty(std::size_t bit) {
+    void PairBase<Self>::note_dirty(std::size_t bit) {
       using namespace Pair_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void PairBase<Self>::mark_all_dirty() {
+    void PairBase<Self>::mark_all_dirty() {
       using namespace Pair_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void PairBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PairBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Pair_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -228,18 +228,18 @@ namespace multi_root {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void PairBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PairBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Pair_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void PairBase<Self>::schedule_update() {
+    void PairBase<Self>::schedule_update() {
       using namespace Pair_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot PairBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot PairBase<Self>::snapshot_state() const {
       using namespace Pair_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

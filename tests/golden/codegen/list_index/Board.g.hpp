@@ -191,7 +191,7 @@ namespace list_index {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<4> kDirty_prop_6_active = tessera::ui::DirtyMask<4>::of({0, 3});
     }
     template <class Self>
-    inline void BoardBase<Self>::build(tessera::ui::Node& parent) {
+    void BoardBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Board_detail;
       apply_props();
       // node::1
@@ -259,7 +259,7 @@ namespace list_index {
       apply_state();
     }
     template <class Self>
-    inline void BoardBase<Self>::apply_props() {
+    void BoardBase<Self>::apply_props() {
       using namespace Board_detail;
       // comp::Rows instance (pre-order index 4) props.
       if (dirty_.intersects(kDirty_prop_4_rows)) {
@@ -318,7 +318,7 @@ namespace list_index {
       }
     }
     template <class Self>
-    inline void BoardBase<Self>::apply_state() {
+    void BoardBase<Self>::apply_state() {
       using namespace Board_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
@@ -355,47 +355,47 @@ namespace list_index {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void BoardBase<Self>::mount() {
+    void BoardBase<Self>::mount() {
       using namespace Board_detail;
       child_4_.mount();
       child_5_.mount();
       child_6_.mount();
     }
     template <class Self>
-    inline void BoardBase<Self>::update_effects() {
+    void BoardBase<Self>::update_effects() {
       using namespace Board_detail;
     }
     template <class Self>
-    inline void BoardBase<Self>::unmount() {
+    void BoardBase<Self>::unmount() {
       using namespace Board_detail;
       child_6_.unmount();
       child_5_.unmount();
       child_4_.unmount();
     }
     template <class Self>
-    inline void BoardBase<Self>::update() {
+    void BoardBase<Self>::update() {
       using namespace Board_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void BoardBase<Self>::flush_update() {
+    void BoardBase<Self>::flush_update() {
       using namespace Board_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void BoardBase<Self>::note_dirty(std::size_t bit) {
+    void BoardBase<Self>::note_dirty(std::size_t bit) {
       using namespace Board_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void BoardBase<Self>::mark_all_dirty() {
+    void BoardBase<Self>::mark_all_dirty() {
       using namespace Board_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void BoardBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void BoardBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Board_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -407,7 +407,7 @@ namespace list_index {
       child_6_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void BoardBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void BoardBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Board_detail;
       child_6_.detach_scheduler(scheduler);
       child_5_.detach_scheduler(scheduler);
@@ -416,33 +416,33 @@ namespace list_index {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void BoardBase<Self>::schedule_update() {
+    void BoardBase<Self>::schedule_update() {
       using namespace Board_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void BoardBase<Self>::set_rows(std::vector<Row> value) {
+    void BoardBase<Self>::set_rows(std::vector<Row> value) {
       using namespace Board_detail;
       if (tessera::ui::assign_state(state_rows_, std::move(value), dirty_, kBit_state_rows_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void BoardBase<Self>::set_names(std::vector<std::string> value) {
+    void BoardBase<Self>::set_names(std::vector<std::string> value) {
       using namespace Board_detail;
       if (tessera::ui::assign_state(state_names_, std::move(value), dirty_, kBit_state_names_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void BoardBase<Self>::set_at(int value) {
+    void BoardBase<Self>::set_at(int value) {
       using namespace Board_detail;
       if (tessera::ui::assign_state(state_at_, std::move(value), dirty_, kBit_state_at_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot BoardBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot BoardBase<Self>::snapshot_state() const {
       using namespace Board_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::names", state_names_));

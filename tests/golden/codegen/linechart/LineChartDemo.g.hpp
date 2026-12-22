@@ -179,7 +179,7 @@ namespace line_chart_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_prop_6_value = tessera::ui::DirtyMask<1>::of({0});
     }
     template <class Self>
-    inline void LineChartDemoBase<Self>::build(tessera::ui::Node& parent) {
+    void LineChartDemoBase<Self>::build(tessera::ui::Node& parent) {
       using namespace LineChartDemo_detail;
       apply_props();
       // node::1
@@ -235,7 +235,7 @@ namespace line_chart_demo {
       apply_state();
     }
     template <class Self>
-    inline void LineChartDemoBase<Self>::apply_props() {
+    void LineChartDemoBase<Self>::apply_props() {
       using namespace LineChartDemo_detail;
       // comp::LineChart instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_label)) {
@@ -406,14 +406,14 @@ namespace line_chart_demo {
       }
     }
     template <class Self>
-    inline void LineChartDemoBase<Self>::apply_state() {
+    void LineChartDemoBase<Self>::apply_state() {
       using namespace LineChartDemo_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void LineChartDemoBase<Self>::mount() {
+    void LineChartDemoBase<Self>::mount() {
       using namespace LineChartDemo_detail;
       child_2_.mount();
       child_3_.mount();
@@ -422,11 +422,11 @@ namespace line_chart_demo {
       child_6_.mount();
     }
     template <class Self>
-    inline void LineChartDemoBase<Self>::update_effects() {
+    void LineChartDemoBase<Self>::update_effects() {
       using namespace LineChartDemo_detail;
     }
     template <class Self>
-    inline void LineChartDemoBase<Self>::unmount() {
+    void LineChartDemoBase<Self>::unmount() {
       using namespace LineChartDemo_detail;
       child_6_.unmount();
       child_5_.unmount();
@@ -435,29 +435,29 @@ namespace line_chart_demo {
       child_2_.unmount();
     }
     template <class Self>
-    inline void LineChartDemoBase<Self>::update() {
+    void LineChartDemoBase<Self>::update() {
       using namespace LineChartDemo_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void LineChartDemoBase<Self>::flush_update() {
+    void LineChartDemoBase<Self>::flush_update() {
       using namespace LineChartDemo_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void LineChartDemoBase<Self>::note_dirty(std::size_t bit) {
+    void LineChartDemoBase<Self>::note_dirty(std::size_t bit) {
       using namespace LineChartDemo_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void LineChartDemoBase<Self>::mark_all_dirty() {
+    void LineChartDemoBase<Self>::mark_all_dirty() {
       using namespace LineChartDemo_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void LineChartDemoBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void LineChartDemoBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace LineChartDemo_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -471,7 +471,7 @@ namespace line_chart_demo {
       child_6_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void LineChartDemoBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void LineChartDemoBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace LineChartDemo_detail;
       child_6_.detach_scheduler(scheduler);
       child_5_.detach_scheduler(scheduler);
@@ -482,12 +482,12 @@ namespace line_chart_demo {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void LineChartDemoBase<Self>::schedule_update() {
+    void LineChartDemoBase<Self>::schedule_update() {
       using namespace LineChartDemo_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot LineChartDemoBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot LineChartDemoBase<Self>::snapshot_state() const {
       using namespace LineChartDemo_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

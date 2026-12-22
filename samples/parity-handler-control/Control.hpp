@@ -16,4 +16,7 @@ private:
     void run(const tessera::ui::Event& event);
 };
 
+// The base's member bodies are compiled once, in Control.cpp.
+extern template struct gen::ControlBase<Control>;
+
 } // namespace parity_handler_control

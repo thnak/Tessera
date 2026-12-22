@@ -160,7 +160,7 @@ namespace multi_root {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_4_a = tessera::ui::DirtyMask<2>::of({1});
     }
     template <class Self>
-    inline void NestBase<Self>::build(tessera::ui::Node& parent) {
+    void NestBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Nest_detail;
       apply_props();
       // node::1 (the Fragment root, ADR-133: its roots are appended to `parent`)
@@ -187,7 +187,7 @@ namespace multi_root {
       apply_state();
     }
     template <class Self>
-    inline void NestBase<Self>::apply_props() {
+    void NestBase<Self>::apply_props() {
       using namespace Nest_detail;
       // comp::Lines instance (pre-order index 3) props.
       if (dirty_.intersects(kDirty_prop_3_first)) {
@@ -231,7 +231,7 @@ namespace multi_root {
       }
     }
     template <class Self>
-    inline void NestBase<Self>::apply_state() {
+    void NestBase<Self>::apply_state() {
       using namespace Nest_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
@@ -241,7 +241,7 @@ namespace multi_root {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void NestBase<Self>::apply_children_1() {
+    void NestBase<Self>::apply_children_1() {
       using namespace Nest_detail;
       if (children_parent_1_ == nullptr) { return; }
       if (this->roots_refresh_ != nullptr) { this->roots_refresh_(this->roots_owner_); }
@@ -254,45 +254,45 @@ namespace multi_root {
       position += 2; // the roots of a multi-root instance
     }
     template <class Self>
-    inline void NestBase<Self>::mount() {
+    void NestBase<Self>::mount() {
       using namespace Nest_detail;
       child_3_.mount();
       child_4_.mount();
     }
     template <class Self>
-    inline void NestBase<Self>::update_effects() {
+    void NestBase<Self>::update_effects() {
       using namespace Nest_detail;
     }
     template <class Self>
-    inline void NestBase<Self>::unmount() {
+    void NestBase<Self>::unmount() {
       using namespace Nest_detail;
       child_4_.unmount();
       child_3_.unmount();
     }
     template <class Self>
-    inline void NestBase<Self>::update() {
+    void NestBase<Self>::update() {
       using namespace Nest_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void NestBase<Self>::flush_update() {
+    void NestBase<Self>::flush_update() {
       using namespace Nest_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void NestBase<Self>::note_dirty(std::size_t bit) {
+    void NestBase<Self>::note_dirty(std::size_t bit) {
       using namespace Nest_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void NestBase<Self>::mark_all_dirty() {
+    void NestBase<Self>::mark_all_dirty() {
       using namespace Nest_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void NestBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void NestBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Nest_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -303,7 +303,7 @@ namespace multi_root {
       child_4_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void NestBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void NestBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Nest_detail;
       child_4_.detach_scheduler(scheduler);
       child_3_.detach_scheduler(scheduler);
@@ -311,12 +311,12 @@ namespace multi_root {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void NestBase<Self>::schedule_update() {
+    void NestBase<Self>::schedule_update() {
       using namespace Nest_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot NestBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot NestBase<Self>::snapshot_state() const {
       using namespace Nest_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

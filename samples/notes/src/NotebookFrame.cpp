@@ -4,3 +4,9 @@
 // define.
 
 #include "NotebookFrame.hpp"
+
+namespace notes {
+
+template struct gen::NotebookFrameBase<NotebookFrame>;
+
+} // namespace notes

@@ -226,6 +226,10 @@ void check_portable(const fs::path& project) {
     // The source trees the compiler will see carry POSIX include paths, not host paths.
     check(read_file(project / "src/App.hpp").find("#include \"App.g.hpp\"") != std::string::npos,
           "src/App.hpp includes the generated base by bare name");
+    check(
+        contains(read_file(project / "src/App.hpp"), "extern template struct gen::AppBase<App>;") &&
+            contains(read_file(project / "src/App.cpp"), "\ntemplate struct gen::AppBase<App>;"),
+        "the generated base is compiled once, in src/App.cpp");
 }
 
 // Scaffold twice and compare. This is the assertion the whole design exists to satisfy.

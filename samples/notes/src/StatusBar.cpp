@@ -4,3 +4,9 @@
 // define.
 
 #include "StatusBar.hpp"
+
+namespace notes {
+
+template struct gen::StatusBarBase<StatusBar>;
+
+} // namespace notes

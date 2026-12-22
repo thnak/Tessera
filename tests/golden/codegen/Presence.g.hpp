@@ -280,7 +280,7 @@ namespace presence {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<5> kDirty_list_9 = tessera::ui::DirtyMask<5>::of({2, 3, 4});
     }
     template <class Self>
-    inline void PresenceBase<Self>::build(tessera::ui::Node& parent) {
+    void PresenceBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Presence_detail;
       if (!state_items_seeded_) {
         state_items_seeded_ = true;
@@ -358,14 +358,14 @@ namespace presence {
       apply_state();
     }
     template <class Self>
-    inline void PresenceBase<Self>::apply_state() {
+    void PresenceBase<Self>::apply_state() {
       using namespace Presence_detail;
       const auto consumed_dirty = dirty_;
       apply_children_1();
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void PresenceBase<Self>::apply_children_1() {
+    void PresenceBase<Self>::apply_children_1() {
       using namespace Presence_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -896,7 +896,7 @@ namespace presence {
       ++position; // a static child is attached by build()
     }
     template <class Self>
-    inline void PresenceBase<Self>::apply_item_children_9(Presence_detail::Item_9& tessera_out, const std::string& item, std::size_t tessera_index) {
+    void PresenceBase<Self>::apply_item_children_9(Presence_detail::Item_9& tessera_out, const std::string& item, std::size_t tessera_index) {
       using namespace Presence_detail;
       if (tessera_out.group_parent_9 == nullptr) { return; }
       (void)item;
@@ -1009,7 +1009,7 @@ namespace presence {
       }
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> PresenceBase<Self>::build_item_9(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, Presence_detail::Item_9& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> PresenceBase<Self>::build_item_9(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, Presence_detail::Item_9& tessera_out) {
       using namespace Presence_detail;
       (void)item;
       (void)tessera_index;
@@ -1034,7 +1034,7 @@ namespace presence {
       return node_9;
     }
     template <class Self>
-    inline void PresenceBase<Self>::apply_item_9(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index) {
+    void PresenceBase<Self>::apply_item_9(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index) {
       using namespace Presence_detail;
       (void)item;
       (void)tessera_index;
@@ -1052,7 +1052,7 @@ namespace presence {
       }
     }
     template <class Self>
-    inline void PresenceBase<Self>::apply_list_9(tessera::ui::Node& parent, std::size_t insert_at) {
+    void PresenceBase<Self>::apply_list_9(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace Presence_detail;
       const bool tessera_presence_first = !list_9_order_set_;
       std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;
@@ -1243,7 +1243,7 @@ namespace presence {
       }
     }
     template <class Self>
-    inline bool PresenceBase<Self>::tick_presence(double dt, bool style_synced) {
+    bool PresenceBase<Self>::tick_presence(double dt, bool style_synced) {
       using namespace Presence_detail;
       bool tessera_changed = false;
       if (branch_3_node_ != nullptr) {
@@ -1692,7 +1692,7 @@ namespace presence {
       return tessera_changed;
     }
     template <class Self>
-    inline bool PresenceBase<Self>::tick_item_presence_9(Presence_detail::Item_9& tessera_out, double dt, bool style_synced) {
+    bool PresenceBase<Self>::tick_item_presence_9(Presence_detail::Item_9& tessera_out, double dt, bool style_synced) {
       using namespace Presence_detail;
       (void)tessera_out;
       (void)dt;
@@ -1758,35 +1758,35 @@ namespace presence {
       return tessera_changed;
     }
     template <class Self>
-    inline void PresenceBase<Self>::mount() {}
+    void PresenceBase<Self>::mount() {}
     template <class Self>
-    inline void PresenceBase<Self>::update_effects() {}
+    void PresenceBase<Self>::update_effects() {}
     template <class Self>
-    inline void PresenceBase<Self>::unmount() {}
+    void PresenceBase<Self>::unmount() {}
     template <class Self>
-    inline void PresenceBase<Self>::update() {
+    void PresenceBase<Self>::update() {
       using namespace Presence_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void PresenceBase<Self>::flush_update() {
+    void PresenceBase<Self>::flush_update() {
       using namespace Presence_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void PresenceBase<Self>::note_dirty(std::size_t bit) {
+    void PresenceBase<Self>::note_dirty(std::size_t bit) {
       using namespace Presence_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void PresenceBase<Self>::mark_all_dirty() {
+    void PresenceBase<Self>::mark_all_dirty() {
       using namespace Presence_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void PresenceBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PresenceBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Presence_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -1799,33 +1799,33 @@ namespace presence {
       scheduler_ = &scheduler;
     }
     template <class Self>
-    inline void PresenceBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PresenceBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Presence_detail;
       scheduler_ = nullptr;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void PresenceBase<Self>::schedule_update() {
+    void PresenceBase<Self>::schedule_update() {
       using namespace Presence_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void PresenceBase<Self>::set_open(bool value) {
+    void PresenceBase<Self>::set_open(bool value) {
       using namespace Presence_detail;
       if (tessera::ui::assign_state(state_open_, std::move(value), dirty_, kBit_state_open_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void PresenceBase<Self>::set_intro(bool value) {
+    void PresenceBase<Self>::set_intro(bool value) {
       using namespace Presence_detail;
       if (tessera::ui::assign_state(state_intro_, std::move(value), dirty_, kBit_state_intro_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void PresenceBase<Self>::set_items(std::vector<std::string> value) {
+    void PresenceBase<Self>::set_items(std::vector<std::string> value) {
       using namespace Presence_detail;
       state_items_seeded_ = true;
       if (tessera::ui::assign_state(state_items_, std::move(value), dirty_, kBit_state_items_)) {
@@ -1833,7 +1833,7 @@ namespace presence {
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot PresenceBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot PresenceBase<Self>::snapshot_state() const {
       using namespace Presence_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::open", state_open_));

@@ -137,7 +137,7 @@ namespace demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_prop_3_type = tessera::ui::DirtyMask<1>::of({0});
     }
     template <class Self>
-    inline void ChartRecordPageBase<Self>::build(tessera::ui::Node& parent) {
+    void ChartRecordPageBase<Self>::build(tessera::ui::Node& parent) {
       using namespace ChartRecordPage_detail;
       apply_props();
       // node::1
@@ -164,7 +164,7 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void ChartRecordPageBase<Self>::apply_props() {
+    void ChartRecordPageBase<Self>::apply_props() {
       using namespace ChartRecordPage_detail;
       // comp::Chart instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_label)) {
@@ -267,52 +267,52 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void ChartRecordPageBase<Self>::apply_state() {
+    void ChartRecordPageBase<Self>::apply_state() {
       using namespace ChartRecordPage_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void ChartRecordPageBase<Self>::mount() {
+    void ChartRecordPageBase<Self>::mount() {
       using namespace ChartRecordPage_detail;
       child_2_.mount();
       child_3_.mount();
     }
     template <class Self>
-    inline void ChartRecordPageBase<Self>::update_effects() {
+    void ChartRecordPageBase<Self>::update_effects() {
       using namespace ChartRecordPage_detail;
     }
     template <class Self>
-    inline void ChartRecordPageBase<Self>::unmount() {
+    void ChartRecordPageBase<Self>::unmount() {
       using namespace ChartRecordPage_detail;
       child_3_.unmount();
       child_2_.unmount();
     }
     template <class Self>
-    inline void ChartRecordPageBase<Self>::update() {
+    void ChartRecordPageBase<Self>::update() {
       using namespace ChartRecordPage_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void ChartRecordPageBase<Self>::flush_update() {
+    void ChartRecordPageBase<Self>::flush_update() {
       using namespace ChartRecordPage_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void ChartRecordPageBase<Self>::note_dirty(std::size_t bit) {
+    void ChartRecordPageBase<Self>::note_dirty(std::size_t bit) {
       using namespace ChartRecordPage_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void ChartRecordPageBase<Self>::mark_all_dirty() {
+    void ChartRecordPageBase<Self>::mark_all_dirty() {
       using namespace ChartRecordPage_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void ChartRecordPageBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ChartRecordPageBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace ChartRecordPage_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -323,7 +323,7 @@ namespace demo {
       child_3_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void ChartRecordPageBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ChartRecordPageBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace ChartRecordPage_detail;
       child_3_.detach_scheduler(scheduler);
       child_2_.detach_scheduler(scheduler);
@@ -331,12 +331,12 @@ namespace demo {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void ChartRecordPageBase<Self>::schedule_update() {
+    void ChartRecordPageBase<Self>::schedule_update() {
       using namespace ChartRecordPage_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot ChartRecordPageBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot ChartRecordPageBase<Self>::snapshot_state() const {
       using namespace ChartRecordPage_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

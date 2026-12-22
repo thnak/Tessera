@@ -361,7 +361,7 @@ namespace multi_root {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<5> kDirty_prop_7_a = tessera::ui::DirtyMask<5>::of({4});
     }
     template <class Self>
-    inline void HostBase<Self>::build(tessera::ui::Node& parent) {
+    void HostBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Host_detail;
       apply_props();
       // node::1
@@ -435,7 +435,7 @@ namespace multi_root {
       apply_state();
     }
     template <class Self>
-    inline void HostBase<Self>::apply_props() {
+    void HostBase<Self>::apply_props() {
       using namespace Host_detail;
       // comp::Lines instance (pre-order index 3) props.
       if (dirty_.intersects(kDirty_prop_3_first)) {
@@ -505,7 +505,7 @@ namespace multi_root {
       }
     }
     template <class Self>
-    inline void HostBase<Self>::apply_state() {
+    void HostBase<Self>::apply_state() {
       using namespace Host_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
@@ -517,7 +517,7 @@ namespace multi_root {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void HostBase<Self>::apply_children_1() {
+    void HostBase<Self>::apply_children_1() {
       using namespace Host_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -555,7 +555,7 @@ namespace multi_root {
       ++position; // a static child is attached by build()
     }
     template <class Self>
-    inline void HostBase<Self>::apply_children_9() {
+    void HostBase<Self>::apply_children_9() {
       using namespace Host_detail;
       if (children_parent_9_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_9_;
@@ -569,7 +569,7 @@ namespace multi_root {
       position += list_10_count_ + (list_10_before_ != nullptr ? 1 : 0) + (list_10_after_ != nullptr ? 1 : 0);
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> HostBase<Self>::build_item_10(const std::string& row, std::size_t tessera_index, std::size_t tessera_id_slot, Host_detail::Item_10& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> HostBase<Self>::build_item_10(const std::string& row, std::size_t tessera_index, std::size_t tessera_id_slot, Host_detail::Item_10& tessera_out) {
       using namespace Host_detail;
       (void)row;
       (void)tessera_index;
@@ -594,7 +594,7 @@ namespace multi_root {
       return node_10;
     }
     template <class Self>
-    inline void HostBase<Self>::apply_item_10(std::size_t tessera_slot, const std::string& row, std::size_t tessera_index) {
+    void HostBase<Self>::apply_item_10(std::size_t tessera_slot, const std::string& row, std::size_t tessera_index) {
       using namespace Host_detail;
       (void)row;
       (void)tessera_index;
@@ -614,7 +614,7 @@ namespace multi_root {
       }
     }
     template <class Self>
-    inline void HostBase<Self>::apply_list_10(tessera::ui::Node& parent, std::size_t insert_at) {
+    void HostBase<Self>::apply_list_10(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace Host_detail;
       list_10_parent_ = &parent;
       list_10_insert_at_ = insert_at;
@@ -799,7 +799,7 @@ namespace multi_root {
       }
     }
     template <class Self>
-    inline bool HostBase<Self>::sync_windowed_lists() {
+    bool HostBase<Self>::sync_windowed_lists() {
       using namespace Host_detail;
       bool tessera_changed = false;
       if (list_10_parent_ != nullptr && list_10_active_ && list_10_geom_) {
@@ -910,7 +910,7 @@ namespace multi_root {
       return tessera_changed;
     }
     template <class Self>
-    inline bool HostBase<Self>::scroll_list_10_to(std::size_t index, float align) {
+    bool HostBase<Self>::scroll_list_10_to(std::size_t index, float align) {
       using namespace Host_detail;
       if (list_10_parent_ == nullptr || !list_10_active_ || !list_10_geom_ || index >= list_10_geom_->item_count())
           return false;
@@ -926,7 +926,7 @@ namespace multi_root {
       return tessera::ui::shift_scroll_y(*tessera_probe.scroller, tessera_target - tessera_probe.scroll);
     }
     template <class Self>
-    inline tessera::ui::Node* HostBase<Self>::ensure_list_10_row(std::size_t index) {
+    tessera::ui::Node* HostBase<Self>::ensure_list_10_row(std::size_t index) {
       using namespace Host_detail;
       if (index >= list_10_first_ && index < list_10_first_ + list_10_count_) {
         return list_10_items_[index - list_10_first_].root;
@@ -939,7 +939,7 @@ namespace multi_root {
       return nullptr;
     }
     template <class Self>
-    inline void HostBase<Self>::mount() {
+    void HostBase<Self>::mount() {
       using namespace Host_detail;
       child_3_.mount();
       child_5_.mount();
@@ -955,11 +955,11 @@ namespace multi_root {
       mounted_ = true;
     }
     template <class Self>
-    inline void HostBase<Self>::update_effects() {
+    void HostBase<Self>::update_effects() {
       using namespace Host_detail;
     }
     template <class Self>
-    inline void HostBase<Self>::unmount() {
+    void HostBase<Self>::unmount() {
       using namespace Host_detail;
       mounted_ = false;
       for (std::size_t tessera_item = list_10_items_.size(); tessera_item-- > 0;) {
@@ -975,29 +975,29 @@ namespace multi_root {
       child_3_.unmount();
     }
     template <class Self>
-    inline void HostBase<Self>::update() {
+    void HostBase<Self>::update() {
       using namespace Host_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void HostBase<Self>::flush_update() {
+    void HostBase<Self>::flush_update() {
       using namespace Host_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void HostBase<Self>::note_dirty(std::size_t bit) {
+    void HostBase<Self>::note_dirty(std::size_t bit) {
       using namespace Host_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void HostBase<Self>::mark_all_dirty() {
+    void HostBase<Self>::mark_all_dirty() {
       using namespace Host_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void HostBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void HostBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Host_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -1021,7 +1021,7 @@ namespace multi_root {
       }
     }
     template <class Self>
-    inline void HostBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void HostBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Host_detail;
       child_7_.detach_scheduler(scheduler);
       child_6_.detach_scheduler(scheduler);
@@ -1039,40 +1039,40 @@ namespace multi_root {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void HostBase<Self>::schedule_update() {
+    void HostBase<Self>::schedule_update() {
       using namespace Host_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void HostBase<Self>::set_show(bool value) {
+    void HostBase<Self>::set_show(bool value) {
       using namespace Host_detail;
       if (tessera::ui::assign_state(state_show_, std::move(value), dirty_, kBit_state_show_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void HostBase<Self>::set_first(std::string value) {
+    void HostBase<Self>::set_first(std::string value) {
       using namespace Host_detail;
       if (tessera::ui::assign_state(state_first_, std::move(value), dirty_, kBit_state_first_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void HostBase<Self>::set_tags(std::vector<std::string> value) {
+    void HostBase<Self>::set_tags(std::vector<std::string> value) {
       using namespace Host_detail;
       if (tessera::ui::assign_state(state_tags_, std::move(value), dirty_, kBit_state_tags_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void HostBase<Self>::set_rows(std::vector<std::string> value) {
+    void HostBase<Self>::set_rows(std::vector<std::string> value) {
       using namespace Host_detail;
       if (tessera::ui::assign_state(state_rows_, std::move(value), dirty_, kBit_state_rows_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot HostBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot HostBase<Self>::snapshot_state() const {
       using namespace Host_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::show", state_show_));

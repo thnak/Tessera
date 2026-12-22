@@ -452,7 +452,7 @@ namespace carousel_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<6> kDirty_prop_10_total = tessera::ui::DirtyMask<6>::of({0, 5});
     }
     template <class Self>
-    inline void PageControlBase<Self>::build(tessera::ui::Node& parent) {
+    void PageControlBase<Self>::build(tessera::ui::Node& parent) {
       using namespace PageControl_detail;
       apply_props();
       // node::1
@@ -477,7 +477,7 @@ namespace carousel_demo {
       apply_state();
     }
     template <class Self>
-    inline void PageControlBase<Self>::build_branch_3() {
+    void PageControlBase<Self>::build_branch_3() {
       using namespace PageControl_detail;
       // comp::PageControlDot instance (pre-order index 3) props.
       if (!child_3_prop_n_bound_) {
@@ -527,7 +527,7 @@ namespace carousel_demo {
       if (this->mounted_) { this->child_3_.update(); }
     }
     template <class Self>
-    inline void PageControlBase<Self>::build_branch_4() {
+    void PageControlBase<Self>::build_branch_4() {
       using namespace PageControl_detail;
       // comp::PageControlDot instance (pre-order index 4) props.
       if (!child_4_prop_n_bound_) {
@@ -577,7 +577,7 @@ namespace carousel_demo {
       if (this->mounted_) { this->child_4_.update(); }
     }
     template <class Self>
-    inline void PageControlBase<Self>::build_branch_5() {
+    void PageControlBase<Self>::build_branch_5() {
       using namespace PageControl_detail;
       // comp::PageControlDot instance (pre-order index 5) props.
       if (!child_5_prop_n_bound_) {
@@ -627,7 +627,7 @@ namespace carousel_demo {
       if (this->mounted_) { this->child_5_.update(); }
     }
     template <class Self>
-    inline void PageControlBase<Self>::build_branch_6() {
+    void PageControlBase<Self>::build_branch_6() {
       using namespace PageControl_detail;
       // comp::PageControlDot instance (pre-order index 6) props.
       if (!child_6_prop_n_bound_) {
@@ -677,7 +677,7 @@ namespace carousel_demo {
       if (this->mounted_) { this->child_6_.update(); }
     }
     template <class Self>
-    inline void PageControlBase<Self>::build_branch_7() {
+    void PageControlBase<Self>::build_branch_7() {
       using namespace PageControl_detail;
       // comp::PageControlDot instance (pre-order index 7) props.
       if (!child_7_prop_n_bound_) {
@@ -727,7 +727,7 @@ namespace carousel_demo {
       if (this->mounted_) { this->child_7_.update(); }
     }
     template <class Self>
-    inline void PageControlBase<Self>::build_branch_8() {
+    void PageControlBase<Self>::build_branch_8() {
       using namespace PageControl_detail;
       // comp::PageControlDot instance (pre-order index 8) props.
       if (!child_8_prop_n_bound_) {
@@ -777,7 +777,7 @@ namespace carousel_demo {
       if (this->mounted_) { this->child_8_.update(); }
     }
     template <class Self>
-    inline void PageControlBase<Self>::build_branch_9() {
+    void PageControlBase<Self>::build_branch_9() {
       using namespace PageControl_detail;
       // comp::PageControlDot instance (pre-order index 9) props.
       if (!child_9_prop_n_bound_) {
@@ -827,7 +827,7 @@ namespace carousel_demo {
       if (this->mounted_) { this->child_9_.update(); }
     }
     template <class Self>
-    inline void PageControlBase<Self>::build_branch_10() {
+    void PageControlBase<Self>::build_branch_10() {
       using namespace PageControl_detail;
       // comp::PageControlDot instance (pre-order index 10) props.
       if (!child_10_prop_n_bound_) {
@@ -877,7 +877,7 @@ namespace carousel_demo {
       if (this->mounted_) { this->child_10_.update(); }
     }
     template <class Self>
-    inline void PageControlBase<Self>::apply_props() {
+    void PageControlBase<Self>::apply_props() {
       using namespace PageControl_detail;
       // comp::PageControlDot instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_n)) {
@@ -1338,7 +1338,7 @@ namespace carousel_demo {
       }
     }
     template <class Self>
-    inline void PageControlBase<Self>::apply_state() {
+    void PageControlBase<Self>::apply_state() {
       using namespace PageControl_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
@@ -1366,7 +1366,7 @@ namespace carousel_demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void PageControlBase<Self>::apply_children_1() {
+    void PageControlBase<Self>::apply_children_1() {
       using namespace PageControl_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -1558,7 +1558,7 @@ namespace carousel_demo {
       }
     }
     template <class Self>
-    inline void PageControlBase<Self>::mount() {
+    void PageControlBase<Self>::mount() {
       using namespace PageControl_detail;
       child_2_.mount();
       if (branch_3_built_) { child_3_.mount(); }
@@ -1572,11 +1572,11 @@ namespace carousel_demo {
       mounted_ = true;
     }
     template <class Self>
-    inline void PageControlBase<Self>::update_effects() {
+    void PageControlBase<Self>::update_effects() {
       using namespace PageControl_detail;
     }
     template <class Self>
-    inline void PageControlBase<Self>::unmount() {
+    void PageControlBase<Self>::unmount() {
       using namespace PageControl_detail;
       mounted_ = false;
       if (branch_10_built_) { child_10_.unmount(); }
@@ -1590,29 +1590,29 @@ namespace carousel_demo {
       child_2_.unmount();
     }
     template <class Self>
-    inline void PageControlBase<Self>::update() {
+    void PageControlBase<Self>::update() {
       using namespace PageControl_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void PageControlBase<Self>::flush_update() {
+    void PageControlBase<Self>::flush_update() {
       using namespace PageControl_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void PageControlBase<Self>::note_dirty(std::size_t bit) {
+    void PageControlBase<Self>::note_dirty(std::size_t bit) {
       using namespace PageControl_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void PageControlBase<Self>::mark_all_dirty() {
+    void PageControlBase<Self>::mark_all_dirty() {
       using namespace PageControl_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void PageControlBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PageControlBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace PageControl_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -1631,7 +1631,7 @@ namespace carousel_demo {
       scheduler_ = &scheduler;
     }
     template <class Self>
-    inline void PageControlBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PageControlBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace PageControl_detail;
       if (branch_10_built_) { child_10_.detach_scheduler(scheduler); }
       if (branch_9_built_) { child_9_.detach_scheduler(scheduler); }
@@ -1647,18 +1647,18 @@ namespace carousel_demo {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void PageControlBase<Self>::schedule_update() {
+    void PageControlBase<Self>::schedule_update() {
       using namespace PageControl_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot PageControlBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot PageControlBase<Self>::snapshot_state() const {
       using namespace PageControl_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;
     }
     template <class Self>
-    inline void PageControlBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void PageControlBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace PageControl_detail;
       (void)event;
       if (prop_onSelect_) {
@@ -1667,7 +1667,7 @@ namespace carousel_demo {
       schedule_update();
     }
     template <class Self>
-    inline void PageControlBase<Self>::handler_2(const tessera::ui::Event& event) {
+    void PageControlBase<Self>::handler_2(const tessera::ui::Event& event) {
       using namespace PageControl_detail;
       (void)event;
       if (prop_onSelect_) {
@@ -1676,7 +1676,7 @@ namespace carousel_demo {
       schedule_update();
     }
     template <class Self>
-    inline void PageControlBase<Self>::handler_3(const tessera::ui::Event& event) {
+    void PageControlBase<Self>::handler_3(const tessera::ui::Event& event) {
       using namespace PageControl_detail;
       (void)event;
       if (prop_onSelect_) {
@@ -1685,7 +1685,7 @@ namespace carousel_demo {
       schedule_update();
     }
     template <class Self>
-    inline void PageControlBase<Self>::handler_4(const tessera::ui::Event& event) {
+    void PageControlBase<Self>::handler_4(const tessera::ui::Event& event) {
       using namespace PageControl_detail;
       (void)event;
       if (prop_onSelect_) {
@@ -1694,7 +1694,7 @@ namespace carousel_demo {
       schedule_update();
     }
     template <class Self>
-    inline void PageControlBase<Self>::handler_5(const tessera::ui::Event& event) {
+    void PageControlBase<Self>::handler_5(const tessera::ui::Event& event) {
       using namespace PageControl_detail;
       (void)event;
       if (prop_onSelect_) {
@@ -1703,7 +1703,7 @@ namespace carousel_demo {
       schedule_update();
     }
     template <class Self>
-    inline void PageControlBase<Self>::handler_6(const tessera::ui::Event& event) {
+    void PageControlBase<Self>::handler_6(const tessera::ui::Event& event) {
       using namespace PageControl_detail;
       (void)event;
       if (prop_onSelect_) {
@@ -1712,7 +1712,7 @@ namespace carousel_demo {
       schedule_update();
     }
     template <class Self>
-    inline void PageControlBase<Self>::handler_7(const tessera::ui::Event& event) {
+    void PageControlBase<Self>::handler_7(const tessera::ui::Event& event) {
       using namespace PageControl_detail;
       (void)event;
       if (prop_onSelect_) {
@@ -1721,7 +1721,7 @@ namespace carousel_demo {
       schedule_update();
     }
     template <class Self>
-    inline void PageControlBase<Self>::handler_8(const tessera::ui::Event& event) {
+    void PageControlBase<Self>::handler_8(const tessera::ui::Event& event) {
       using namespace PageControl_detail;
       (void)event;
       if (prop_onSelect_) {
@@ -1730,7 +1730,7 @@ namespace carousel_demo {
       schedule_update();
     }
     template <class Self>
-    inline void PageControlBase<Self>::handler_9(const tessera::ui::Event& event) {
+    void PageControlBase<Self>::handler_9(const tessera::ui::Event& event) {
       using namespace PageControl_detail;
       (void)event;
       if (prop_onSelect_) {

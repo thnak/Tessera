@@ -150,7 +150,7 @@ namespace nested {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_text_2 = tessera::ui::DirtyMask<1>::of({0});
     }
     template <class Self>
-    inline void TapBase<Self>::build(tessera::ui::Node& parent) {
+    void TapBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Tap_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(701ull + node_id_base_));
@@ -165,7 +165,7 @@ namespace nested {
       apply_state();
     }
     template <class Self>
-    inline void TapBase<Self>::apply_state() {
+    void TapBase<Self>::apply_state() {
       using namespace Tap_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_text_2)) {
@@ -186,35 +186,35 @@ namespace nested {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void TapBase<Self>::mount() {}
+    void TapBase<Self>::mount() {}
     template <class Self>
-    inline void TapBase<Self>::update_effects() {}
+    void TapBase<Self>::update_effects() {}
     template <class Self>
-    inline void TapBase<Self>::unmount() {}
+    void TapBase<Self>::unmount() {}
     template <class Self>
-    inline void TapBase<Self>::update() {
+    void TapBase<Self>::update() {
       using namespace Tap_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void TapBase<Self>::flush_update() {
+    void TapBase<Self>::flush_update() {
       using namespace Tap_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void TapBase<Self>::note_dirty(std::size_t bit) {
+    void TapBase<Self>::note_dirty(std::size_t bit) {
       using namespace Tap_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void TapBase<Self>::mark_all_dirty() {
+    void TapBase<Self>::mark_all_dirty() {
       using namespace Tap_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void TapBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void TapBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Tap_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -223,24 +223,24 @@ namespace nested {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void TapBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void TapBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Tap_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void TapBase<Self>::schedule_update() {
+    void TapBase<Self>::schedule_update() {
       using namespace Tap_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot TapBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot TapBase<Self>::snapshot_state() const {
       using namespace Tap_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;
     }
     template <class Self>
-    inline void TapBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
+    void TapBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
       using namespace Tap_detail;
       const tessera::ui::behavior::Services services = tessera::ui::behavior::make_services(router);
       const std::array<tessera::ui::Node*, 1> targets_beh_press_{ref_target_};
@@ -248,7 +248,7 @@ namespace nested {
       this->beh_press_.attach(&tessera::ui::behavior::create_press_feedback, tessera::ui::behavior::Targets{targets_beh_press_}, services, tessera::ui::behavior::ArgsView{args_beh_press_});
     }
     template <class Self>
-    inline void TapBase<Self>::refresh_behaviors() {
+    void TapBase<Self>::refresh_behaviors() {
       using namespace Tap_detail;
       std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_pressed());
@@ -267,12 +267,12 @@ namespace nested {
       }
     }
     template <class Self>
-    inline void TapBase<Self>::detach_behaviors() {
+    void TapBase<Self>::detach_behaviors() {
       using namespace Tap_detail;
       this->beh_press_.detach();
     }
     template <class Self>
-    inline void TapBase<Self>::tick_behaviors(double now_s) {
+    void TapBase<Self>::tick_behaviors(double now_s) {
       using namespace Tap_detail;
       std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_pressed());

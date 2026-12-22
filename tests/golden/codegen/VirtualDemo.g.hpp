@@ -311,7 +311,7 @@ namespace vlist {
       };
     }
     template <class Self>
-    inline void VirtualDemoBase<Self>::build(tessera::ui::Node& parent) {
+    void VirtualDemoBase<Self>::build(tessera::ui::Node& parent) {
       using namespace VirtualDemo_detail;
       static_assert(!std::is_same_v<decltype(&Self::on_click), decltype(&VirtualDemoBase<Self>::on_click)> &&
                         std::is_convertible_v<decltype(&Self::on_click), void (Self::*)(const tessera::ui::ClickEvent&)>,
@@ -368,11 +368,11 @@ namespace vlist {
       parent.add_child(std::move(node_1));
     }
     template <class Self>
-    inline void VirtualDemoBase<Self>::apply_state() {
+    void VirtualDemoBase<Self>::apply_state() {
       using namespace VirtualDemo_detail;
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> VirtualDemoBase<Self>::build_item_4(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, VirtualDemo_detail::Item_4& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> VirtualDemoBase<Self>::build_item_4(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, VirtualDemo_detail::Item_4& tessera_out) {
       using namespace VirtualDemo_detail;
       (void)item;
       (void)tessera_index;
@@ -389,7 +389,7 @@ namespace vlist {
       return node_4;
     }
     template <class Self>
-    inline void VirtualDemoBase<Self>::apply_item_4(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index) {
+    void VirtualDemoBase<Self>::apply_item_4(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index) {
       using namespace VirtualDemo_detail;
       (void)item;
       (void)tessera_index;
@@ -410,7 +410,7 @@ namespace vlist {
       }
     }
     template <class Self>
-    inline void VirtualDemoBase<Self>::apply_virtual_3(std::size_t tessera_first, std::size_t tessera_last) {
+    void VirtualDemoBase<Self>::apply_virtual_3(std::size_t tessera_first, std::size_t tessera_last) {
       using namespace VirtualDemo_detail;
       // The realized range is computed by the host with
       // tessera::ui::virtualization::ItemGeometry (virtualization-v1.md section 4):
@@ -522,7 +522,7 @@ namespace vlist {
       }
     }
     template <class Self>
-    inline bool VirtualDemoBase<Self>::update_virtual_geometry_3(float& tessera_scroll, float tessera_viewport) {
+    bool VirtualDemoBase<Self>::update_virtual_geometry_3(float& tessera_scroll, float tessera_viewport) {
       using namespace VirtualDemo_detail;
       // Geometry re-seed (virtualization-v1.md section 10): the props/state cells are
       // re-evaluated and hash-compared first, so a per-frame call costs one FNV-1a
@@ -565,7 +565,7 @@ namespace vlist {
       return true;
     }
     template <class Self>
-    inline bool VirtualDemoBase<Self>::scroll_virtual_3(float& tessera_scroll, float tessera_viewport) {
+    bool VirtualDemoBase<Self>::scroll_virtual_3(float& tessera_scroll, float tessera_viewport) {
       using namespace VirtualDemo_detail;
       // Generated scroll entry point (virtualization-v1.md section 10): the component
       // owns the geometry, refines it from realized item measures, re-anchors the
@@ -696,7 +696,7 @@ namespace vlist {
       return true;
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> VirtualDemoBase<Self>::build_item_7(const std::string& cell, std::size_t tessera_index, std::size_t tessera_id_slot, VirtualDemo_detail::Item_7& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> VirtualDemoBase<Self>::build_item_7(const std::string& cell, std::size_t tessera_index, std::size_t tessera_id_slot, VirtualDemo_detail::Item_7& tessera_out) {
       using namespace VirtualDemo_detail;
       (void)cell;
       (void)tessera_index;
@@ -713,7 +713,7 @@ namespace vlist {
       return node_7;
     }
     template <class Self>
-    inline void VirtualDemoBase<Self>::apply_item_7(std::size_t tessera_slot, const std::string& cell, std::size_t tessera_index) {
+    void VirtualDemoBase<Self>::apply_item_7(std::size_t tessera_slot, const std::string& cell, std::size_t tessera_index) {
       using namespace VirtualDemo_detail;
       (void)cell;
       (void)tessera_index;
@@ -730,7 +730,7 @@ namespace vlist {
       }
     }
     template <class Self>
-    inline void VirtualDemoBase<Self>::apply_virtual_6(std::size_t tessera_first, std::size_t tessera_last) {
+    void VirtualDemoBase<Self>::apply_virtual_6(std::size_t tessera_first, std::size_t tessera_last) {
       using namespace VirtualDemo_detail;
       // The realized range is computed by the host with
       // tessera::ui::virtualization::ItemGeometry (virtualization-v1.md section 4):
@@ -842,7 +842,7 @@ namespace vlist {
       }
     }
     template <class Self>
-    inline bool VirtualDemoBase<Self>::update_virtual_geometry_6(float& tessera_scroll, float tessera_viewport) {
+    bool VirtualDemoBase<Self>::update_virtual_geometry_6(float& tessera_scroll, float tessera_viewport) {
       using namespace VirtualDemo_detail;
       // Geometry re-seed (virtualization-v1.md section 10): the props/state cells are
       // re-evaluated and hash-compared first, so a per-frame call costs one FNV-1a
@@ -894,7 +894,7 @@ namespace vlist {
       return true;
     }
     template <class Self>
-    inline bool VirtualDemoBase<Self>::scroll_virtual_6(float& tessera_scroll, float tessera_viewport) {
+    bool VirtualDemoBase<Self>::scroll_virtual_6(float& tessera_scroll, float tessera_viewport) {
       using namespace VirtualDemo_detail;
       // Generated scroll entry point (virtualization-v1.md section 10): the component
       // owns the geometry, refines it from realized item measures, re-anchors the
@@ -1004,7 +1004,7 @@ namespace vlist {
       return true;
     }
     template <class Self>
-    inline bool VirtualDemoBase<Self>::sync_virtual_lists() {
+    bool VirtualDemoBase<Self>::sync_virtual_lists() {
       using namespace VirtualDemo_detail;
       bool tessera_changed = false;
       if (virtual_3_ != nullptr) {
@@ -1056,35 +1056,35 @@ namespace vlist {
       return tessera_changed;
     }
     template <class Self>
-    inline void VirtualDemoBase<Self>::mount() {}
+    void VirtualDemoBase<Self>::mount() {}
     template <class Self>
-    inline void VirtualDemoBase<Self>::update_effects() {}
+    void VirtualDemoBase<Self>::update_effects() {}
     template <class Self>
-    inline void VirtualDemoBase<Self>::unmount() {}
+    void VirtualDemoBase<Self>::unmount() {}
     template <class Self>
-    inline void VirtualDemoBase<Self>::update() {
+    void VirtualDemoBase<Self>::update() {
       using namespace VirtualDemo_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void VirtualDemoBase<Self>::flush_update() {
+    void VirtualDemoBase<Self>::flush_update() {
       using namespace VirtualDemo_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void VirtualDemoBase<Self>::note_dirty(std::size_t bit) {
+    void VirtualDemoBase<Self>::note_dirty(std::size_t bit) {
       using namespace VirtualDemo_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void VirtualDemoBase<Self>::mark_all_dirty() {
+    void VirtualDemoBase<Self>::mark_all_dirty() {
       using namespace VirtualDemo_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void VirtualDemoBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void VirtualDemoBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace VirtualDemo_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -1097,25 +1097,25 @@ namespace vlist {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void VirtualDemoBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void VirtualDemoBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace VirtualDemo_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void VirtualDemoBase<Self>::schedule_update() {
+    void VirtualDemoBase<Self>::schedule_update() {
       using namespace VirtualDemo_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void VirtualDemoBase<Self>::set_count(int value) {
+    void VirtualDemoBase<Self>::set_count(int value) {
       using namespace VirtualDemo_detail;
       if (tessera::ui::assign_state(state_count_, std::move(value), dirty_, kBit_state_count_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void VirtualDemoBase<Self>::set_items(std::vector<std::string> value) {
+    void VirtualDemoBase<Self>::set_items(std::vector<std::string> value) {
       using namespace VirtualDemo_detail;
       state_items_seeded_ = true;
       if (tessera::ui::assign_state(state_items_, std::move(value), dirty_, kBit_state_items_)) {
@@ -1123,28 +1123,28 @@ namespace vlist {
       }
     }
     template <class Self>
-    inline void VirtualDemoBase<Self>::set_row_extent(int value) {
+    void VirtualDemoBase<Self>::set_row_extent(int value) {
       using namespace VirtualDemo_detail;
       if (tessera::ui::assign_state(state_row_extent_, std::move(value), dirty_, kBit_state_row_extent_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void VirtualDemoBase<Self>::set_row_gap(int value) {
+    void VirtualDemoBase<Self>::set_row_gap(int value) {
       using namespace VirtualDemo_detail;
       if (tessera::ui::assign_state(state_row_gap_, std::move(value), dirty_, kBit_state_row_gap_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void VirtualDemoBase<Self>::set_grid_row(int value) {
+    void VirtualDemoBase<Self>::set_grid_row(int value) {
       using namespace VirtualDemo_detail;
       if (tessera::ui::assign_state(state_grid_row_, std::move(value), dirty_, kBit_state_grid_row_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot VirtualDemoBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot VirtualDemoBase<Self>::snapshot_state() const {
       using namespace VirtualDemo_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::count", state_count_));
@@ -1155,7 +1155,7 @@ namespace vlist {
       return snapshot;
     }
     template <class Self>
-    inline void VirtualDemoBase<Self>::handler_on_end_reached(const tessera::ui::Event& event) {
+    void VirtualDemoBase<Self>::handler_on_end_reached(const tessera::ui::Event& event) {
       using namespace VirtualDemo_detail;
       (void)event;
       tessera::ui::set_state(state_count_, 1, dirty_, kBit_state_count_);

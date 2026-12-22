@@ -13,4 +13,7 @@ class ListPane final : public gen::ListPaneBase<ListPane> {
     friend struct gen::ListPaneBase<ListPane>;
 };
 
+// The base's member bodies are compiled once, in ListPane.cpp.
+extern template struct gen::ListPaneBase<ListPane>;
+
 } // namespace notes

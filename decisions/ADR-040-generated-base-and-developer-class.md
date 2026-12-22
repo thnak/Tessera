@@ -142,8 +142,8 @@ developer class is the **only** codegen path: there is no mode flag, no merge st
 Slice 1 (issue #157, 2026-11-13) landed the base emitter (`src/compiler/codegen/src/component/emit_base.cpp`),
 writing one header-only `<Component>.g.hpp` per component. What exists:
 
-- `gen::<Component>Base<Self>` as a CRTP template; every definition is an `inline` template member
-  in the header; helpers live in `namespace <Component>_detail`; event and scheduler thunks are
+- `gen::<Component>Base<Self>` as a CRTP template; every definition is a template member in the header
+  (not `inline` since 2026-12-22, so an `extern template` in the developer header takes effect); helpers live in `namespace <Component>_detail`; event and scheduler thunks are
   function templates over `Self`.
 - One same-named dispatch thunk per `bind::<id>` (item 4), and a `static_assert` at the start of
   `build()` per binding that checks the developer class defines the member with a compatible

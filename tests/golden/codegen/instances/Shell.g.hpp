@@ -168,7 +168,7 @@ namespace demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_3_notes = tessera::ui::DirtyMask<2>::of({1});
     }
     template <class Self>
-    inline void ShellBase<Self>::build(tessera::ui::Node& parent) {
+    void ShellBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Shell_detail;
       apply_props();
       // node::1
@@ -194,7 +194,7 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void ShellBase<Self>::build_branch_3() {
+    void ShellBase<Self>::build_branch_3() {
       using namespace Shell_detail;
       // comp::Row instance (pre-order index 3) props.
       if (!child_3_prop_label_bound_) {
@@ -221,7 +221,7 @@ namespace demo {
       if (this->mounted_) { this->child_3_.update(); }
     }
     template <class Self>
-    inline void ShellBase<Self>::apply_props() {
+    void ShellBase<Self>::apply_props() {
       using namespace Shell_detail;
       if (branch_3_built_) {
         // comp::Row instance (pre-order index 3) props.
@@ -246,7 +246,7 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void ShellBase<Self>::apply_state() {
+    void ShellBase<Self>::apply_state() {
       using namespace Shell_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
@@ -254,7 +254,7 @@ namespace demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void ShellBase<Self>::apply_children_2() {
+    void ShellBase<Self>::apply_children_2() {
       using namespace Shell_detail;
       if (children_parent_2_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_2_;
@@ -287,47 +287,47 @@ namespace demo {
       this->child_2_.set_slot_count(position - slot_start);
     }
     template <class Self>
-    inline void ShellBase<Self>::mount() {
+    void ShellBase<Self>::mount() {
       using namespace Shell_detail;
       child_2_.mount();
       if (branch_3_built_) { child_3_.mount(); }
       mounted_ = true;
     }
     template <class Self>
-    inline void ShellBase<Self>::update_effects() {
+    void ShellBase<Self>::update_effects() {
       using namespace Shell_detail;
     }
     template <class Self>
-    inline void ShellBase<Self>::unmount() {
+    void ShellBase<Self>::unmount() {
       using namespace Shell_detail;
       mounted_ = false;
       if (branch_3_built_) { child_3_.unmount(); }
       child_2_.unmount();
     }
     template <class Self>
-    inline void ShellBase<Self>::update() {
+    void ShellBase<Self>::update() {
       using namespace Shell_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void ShellBase<Self>::flush_update() {
+    void ShellBase<Self>::flush_update() {
       using namespace Shell_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void ShellBase<Self>::note_dirty(std::size_t bit) {
+    void ShellBase<Self>::note_dirty(std::size_t bit) {
       using namespace Shell_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void ShellBase<Self>::mark_all_dirty() {
+    void ShellBase<Self>::mark_all_dirty() {
       using namespace Shell_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void ShellBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ShellBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Shell_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -339,7 +339,7 @@ namespace demo {
       scheduler_ = &scheduler;
     }
     template <class Self>
-    inline void ShellBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ShellBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Shell_detail;
       if (branch_3_built_) { child_3_.detach_scheduler(scheduler); }
       child_2_.detach_scheduler(scheduler);
@@ -348,19 +348,19 @@ namespace demo {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void ShellBase<Self>::schedule_update() {
+    void ShellBase<Self>::schedule_update() {
       using namespace Shell_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void ShellBase<Self>::set_open(bool value) {
+    void ShellBase<Self>::set_open(bool value) {
       using namespace Shell_detail;
       if (tessera::ui::assign_state(state_open_, std::move(value), dirty_, kBit_state_open_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot ShellBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot ShellBase<Self>::snapshot_state() const {
       using namespace Shell_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::open", state_open_));

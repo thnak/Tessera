@@ -12,4 +12,7 @@ class Shell final : public gen::ShellBase<Shell> {
     friend struct gen::ShellBase<Shell>;
 };
 
+// The base's member bodies are compiled once, in Shell.cpp.
+extern template struct gen::ShellBase<Shell>;
+
 } // namespace notes

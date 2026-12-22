@@ -65,6 +65,11 @@ Every `// Note: bind::<id>` in the TSX becomes a **required member** of the deve
 | `useEffect` with `bind::<id>` | `void <id>()` |
 | effect cleanup (`bind::<id>_cleanup`) | `void <id>_cleanup()` |
 
+The scaffold ends with `extern template struct gen::<Component>Base<<Component>>;` in the header and the
+matching `template struct` in the `.cpp`: the base's bodies are then compiled in that `.cpp` only, so link
+it wherever the header is used. A class without the two lines works too; every file that includes it
+compiles the bodies it uses.
+
 Dispatch is static through the base, so a missing or mistyped member is a **compile error**, not a
 warning and not a silently dropped region:
 

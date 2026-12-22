@@ -117,7 +117,7 @@ namespace fader {
       };
     }
     template <class Self>
-    inline void FaderBase<Self>::build(tessera::ui::Node& parent) {
+    void FaderBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Fader_detail;
       // node::1 events={onAnimationEnd:handler::1,onAnimationStart:handler::3,onTransitionEnd:handler::2}
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(501ull + node_id_base_));
@@ -135,39 +135,39 @@ namespace fader {
       parent.add_child(std::move(node_1));
     }
     template <class Self>
-    inline void FaderBase<Self>::apply_state() {
+    void FaderBase<Self>::apply_state() {
       using namespace Fader_detail;
     }
     template <class Self>
-    inline void FaderBase<Self>::mount() {}
+    void FaderBase<Self>::mount() {}
     template <class Self>
-    inline void FaderBase<Self>::update_effects() {}
+    void FaderBase<Self>::update_effects() {}
     template <class Self>
-    inline void FaderBase<Self>::unmount() {}
+    void FaderBase<Self>::unmount() {}
     template <class Self>
-    inline void FaderBase<Self>::update() {
+    void FaderBase<Self>::update() {
       using namespace Fader_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void FaderBase<Self>::flush_update() {
+    void FaderBase<Self>::flush_update() {
       using namespace Fader_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void FaderBase<Self>::note_dirty(std::size_t bit) {
+    void FaderBase<Self>::note_dirty(std::size_t bit) {
       using namespace Fader_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void FaderBase<Self>::mark_all_dirty() {
+    void FaderBase<Self>::mark_all_dirty() {
       using namespace Fader_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void FaderBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FaderBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Fader_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -176,39 +176,39 @@ namespace fader {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void FaderBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FaderBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Fader_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void FaderBase<Self>::schedule_update() {
+    void FaderBase<Self>::schedule_update() {
       using namespace Fader_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void FaderBase<Self>::set_elapsed(double value) {
+    void FaderBase<Self>::set_elapsed(double value) {
       using namespace Fader_detail;
       if (tessera::ui::assign_state(state_elapsed_, std::move(value), dirty_, kBit_state_elapsed_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void FaderBase<Self>::set_last(std::string value) {
+    void FaderBase<Self>::set_last(std::string value) {
       using namespace Fader_detail;
       if (tessera::ui::assign_state(state_last_, std::move(value), dirty_, kBit_state_last_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void FaderBase<Self>::set_started(bool value) {
+    void FaderBase<Self>::set_started(bool value) {
       using namespace Fader_detail;
       if (tessera::ui::assign_state(state_started_, std::move(value), dirty_, kBit_state_started_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot FaderBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot FaderBase<Self>::snapshot_state() const {
       using namespace Fader_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::elapsed", state_elapsed_));
@@ -217,19 +217,19 @@ namespace fader {
       return snapshot;
     }
     template <class Self>
-    inline void FaderBase<Self>::handler_1(const tessera::ui::AnimationEventInfo& e) {
+    void FaderBase<Self>::handler_1(const tessera::ui::AnimationEventInfo& e) {
       using namespace Fader_detail;
       (void)e;
       tessera::ui::set_state(state_elapsed_, e.elapsed_time, dirty_, kBit_state_elapsed_);
     }
     template <class Self>
-    inline void FaderBase<Self>::handler_2(const tessera::ui::TransitionEventInfo& e) {
+    void FaderBase<Self>::handler_2(const tessera::ui::TransitionEventInfo& e) {
       using namespace Fader_detail;
       (void)e;
       tessera::ui::set_state(state_last_, std::string(e.name), dirty_, kBit_state_last_);
     }
     template <class Self>
-    inline void FaderBase<Self>::handler_3(const tessera::ui::Event& event) {
+    void FaderBase<Self>::handler_3(const tessera::ui::Event& event) {
       using namespace Fader_detail;
       (void)event;
       tessera::ui::set_state(state_started_, true, dirty_, kBit_state_started_);

@@ -271,7 +271,7 @@ namespace dvirt {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<6> kDirty_list_7 = tessera::ui::DirtyMask<6>::of({4, 5});
     }
     template <class Self>
-    inline void DynamicVirtualBase<Self>::build(tessera::ui::Node& parent) {
+    void DynamicVirtualBase<Self>::build(tessera::ui::Node& parent) {
       using namespace DynamicVirtual_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1ull + node_id_base_));
@@ -305,11 +305,11 @@ namespace dvirt {
       parent.add_child(std::move(node_1));
     }
     template <class Self>
-    inline void DynamicVirtualBase<Self>::apply_state() {
+    void DynamicVirtualBase<Self>::apply_state() {
       using namespace DynamicVirtual_detail;
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> DynamicVirtualBase<Self>::build_item_4(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, DynamicVirtual_detail::Item_4& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> DynamicVirtualBase<Self>::build_item_4(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, DynamicVirtual_detail::Item_4& tessera_out) {
       using namespace DynamicVirtual_detail;
       (void)item;
       (void)tessera_index;
@@ -326,7 +326,7 @@ namespace dvirt {
       return node_4;
     }
     template <class Self>
-    inline void DynamicVirtualBase<Self>::apply_item_4(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index) {
+    void DynamicVirtualBase<Self>::apply_item_4(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index) {
       using namespace DynamicVirtual_detail;
       (void)item;
       (void)tessera_index;
@@ -343,7 +343,7 @@ namespace dvirt {
       }
     }
     template <class Self>
-    inline void DynamicVirtualBase<Self>::apply_virtual_3(std::size_t tessera_first, std::size_t tessera_last) {
+    void DynamicVirtualBase<Self>::apply_virtual_3(std::size_t tessera_first, std::size_t tessera_last) {
       using namespace DynamicVirtual_detail;
       // The realized range is computed by the host with
       // tessera::ui::virtualization::ItemGeometry (virtualization-v1.md section 4):
@@ -455,7 +455,7 @@ namespace dvirt {
       }
     }
     template <class Self>
-    inline bool DynamicVirtualBase<Self>::update_virtual_geometry_3(float& tessera_scroll, float tessera_viewport) {
+    bool DynamicVirtualBase<Self>::update_virtual_geometry_3(float& tessera_scroll, float tessera_viewport) {
       using namespace DynamicVirtual_detail;
       // Geometry re-seed (virtualization-v1.md section 10): the props/state cells are
       // re-evaluated and hash-compared first, so a per-frame call costs one FNV-1a
@@ -507,7 +507,7 @@ namespace dvirt {
       return true;
     }
     template <class Self>
-    inline bool DynamicVirtualBase<Self>::scroll_virtual_3(float& tessera_scroll, float tessera_viewport) {
+    bool DynamicVirtualBase<Self>::scroll_virtual_3(float& tessera_scroll, float tessera_viewport) {
       using namespace DynamicVirtual_detail;
       // Generated scroll entry point (virtualization-v1.md section 10): the component
       // owns the geometry, refines it from realized item measures, re-anchors the
@@ -619,7 +619,7 @@ namespace dvirt {
       return true;
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> DynamicVirtualBase<Self>::build_item_7(const std::string& cell, std::size_t tessera_index, std::size_t tessera_id_slot, DynamicVirtual_detail::Item_7& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> DynamicVirtualBase<Self>::build_item_7(const std::string& cell, std::size_t tessera_index, std::size_t tessera_id_slot, DynamicVirtual_detail::Item_7& tessera_out) {
       using namespace DynamicVirtual_detail;
       (void)cell;
       (void)tessera_index;
@@ -636,7 +636,7 @@ namespace dvirt {
       return node_7;
     }
     template <class Self>
-    inline void DynamicVirtualBase<Self>::apply_item_7(std::size_t tessera_slot, const std::string& cell, std::size_t tessera_index) {
+    void DynamicVirtualBase<Self>::apply_item_7(std::size_t tessera_slot, const std::string& cell, std::size_t tessera_index) {
       using namespace DynamicVirtual_detail;
       (void)cell;
       (void)tessera_index;
@@ -653,7 +653,7 @@ namespace dvirt {
       }
     }
     template <class Self>
-    inline void DynamicVirtualBase<Self>::apply_virtual_6(std::size_t tessera_first, std::size_t tessera_last) {
+    void DynamicVirtualBase<Self>::apply_virtual_6(std::size_t tessera_first, std::size_t tessera_last) {
       using namespace DynamicVirtual_detail;
       // The realized range is computed by the host with
       // tessera::ui::virtualization::ItemGeometry (virtualization-v1.md section 4):
@@ -765,7 +765,7 @@ namespace dvirt {
       }
     }
     template <class Self>
-    inline bool DynamicVirtualBase<Self>::update_virtual_geometry_6(float& tessera_scroll, float tessera_viewport) {
+    bool DynamicVirtualBase<Self>::update_virtual_geometry_6(float& tessera_scroll, float tessera_viewport) {
       using namespace DynamicVirtual_detail;
       // Geometry re-seed (virtualization-v1.md section 10): the props/state cells are
       // re-evaluated and hash-compared first, so a per-frame call costs one FNV-1a
@@ -817,7 +817,7 @@ namespace dvirt {
       return true;
     }
     template <class Self>
-    inline bool DynamicVirtualBase<Self>::scroll_virtual_6(float& tessera_scroll, float tessera_viewport) {
+    bool DynamicVirtualBase<Self>::scroll_virtual_6(float& tessera_scroll, float tessera_viewport) {
       using namespace DynamicVirtual_detail;
       // Generated scroll entry point (virtualization-v1.md section 10): the component
       // owns the geometry, refines it from realized item measures, re-anchors the
@@ -934,7 +934,7 @@ namespace dvirt {
       return true;
     }
     template <class Self>
-    inline bool DynamicVirtualBase<Self>::sync_virtual_lists() {
+    bool DynamicVirtualBase<Self>::sync_virtual_lists() {
       using namespace DynamicVirtual_detail;
       bool tessera_changed = false;
       if (virtual_3_ != nullptr) {
@@ -986,35 +986,35 @@ namespace dvirt {
       return tessera_changed;
     }
     template <class Self>
-    inline void DynamicVirtualBase<Self>::mount() {}
+    void DynamicVirtualBase<Self>::mount() {}
     template <class Self>
-    inline void DynamicVirtualBase<Self>::update_effects() {}
+    void DynamicVirtualBase<Self>::update_effects() {}
     template <class Self>
-    inline void DynamicVirtualBase<Self>::unmount() {}
+    void DynamicVirtualBase<Self>::unmount() {}
     template <class Self>
-    inline void DynamicVirtualBase<Self>::update() {
+    void DynamicVirtualBase<Self>::update() {
       using namespace DynamicVirtual_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void DynamicVirtualBase<Self>::flush_update() {
+    void DynamicVirtualBase<Self>::flush_update() {
       using namespace DynamicVirtual_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void DynamicVirtualBase<Self>::note_dirty(std::size_t bit) {
+    void DynamicVirtualBase<Self>::note_dirty(std::size_t bit) {
       using namespace DynamicVirtual_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void DynamicVirtualBase<Self>::mark_all_dirty() {
+    void DynamicVirtualBase<Self>::mark_all_dirty() {
       using namespace DynamicVirtual_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void DynamicVirtualBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void DynamicVirtualBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace DynamicVirtual_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -1027,25 +1027,25 @@ namespace dvirt {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void DynamicVirtualBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void DynamicVirtualBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace DynamicVirtual_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void DynamicVirtualBase<Self>::schedule_update() {
+    void DynamicVirtualBase<Self>::schedule_update() {
       using namespace DynamicVirtual_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void DynamicVirtualBase<Self>::set_items(std::vector<std::string> value) {
+    void DynamicVirtualBase<Self>::set_items(std::vector<std::string> value) {
       using namespace DynamicVirtual_detail;
       if (tessera::ui::assign_state(state_items_, std::move(value), dirty_, kBit_state_items_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot DynamicVirtualBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot DynamicVirtualBase<Self>::snapshot_state() const {
       using namespace DynamicVirtual_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::items", state_items_));

@@ -4,3 +4,9 @@
 // define.
 
 #include "ListRow.hpp"
+
+namespace notes {
+
+template struct gen::ListRowBase<ListRow>;
+
+} // namespace notes

@@ -226,12 +226,12 @@ namespace demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<4> kDirty_list_5 = tessera::ui::DirtyMask<4>::of({2, 3});
     }
     template <class Self>
-    inline void PanelBase<Self>::build(tessera::ui::Node& parent) {
+    void PanelBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Panel_detail;
       build(parent, {});
     }
     template <class Self>
-    inline void PanelBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
+    void PanelBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
       using namespace Panel_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1501ull + node_id_base_));
@@ -263,14 +263,14 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void PanelBase<Self>::apply_state() {
+    void PanelBase<Self>::apply_state() {
       using namespace Panel_detail;
       const auto consumed_dirty = dirty_;
       apply_children_1();
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void PanelBase<Self>::apply_children_1() {
+    void PanelBase<Self>::apply_children_1() {
       using namespace Panel_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -328,7 +328,7 @@ namespace demo {
       position += list_5_count_;
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> PanelBase<Self>::build_item_5(const std::string& tag, std::size_t tessera_index, std::size_t tessera_id_slot, Panel_detail::Item_5& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> PanelBase<Self>::build_item_5(const std::string& tag, std::size_t tessera_index, std::size_t tessera_id_slot, Panel_detail::Item_5& tessera_out) {
       using namespace Panel_detail;
       (void)tag;
       (void)tessera_index;
@@ -341,7 +341,7 @@ namespace demo {
       return node_5;
     }
     template <class Self>
-    inline void PanelBase<Self>::apply_item_5(std::size_t tessera_slot, const std::string& tag, std::size_t tessera_index) {
+    void PanelBase<Self>::apply_item_5(std::size_t tessera_slot, const std::string& tag, std::size_t tessera_index) {
       using namespace Panel_detail;
       (void)tag;
       (void)tessera_index;
@@ -358,7 +358,7 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void PanelBase<Self>::apply_list_5(tessera::ui::Node& parent, std::size_t insert_at) {
+    void PanelBase<Self>::apply_list_5(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace Panel_detail;
       // Key/order hash first: an unchanged key list allocates nothing and touches no node.
       std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;
@@ -485,35 +485,35 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void PanelBase<Self>::mount() {}
+    void PanelBase<Self>::mount() {}
     template <class Self>
-    inline void PanelBase<Self>::update_effects() {}
+    void PanelBase<Self>::update_effects() {}
     template <class Self>
-    inline void PanelBase<Self>::unmount() {}
+    void PanelBase<Self>::unmount() {}
     template <class Self>
-    inline void PanelBase<Self>::update() {
+    void PanelBase<Self>::update() {
       using namespace Panel_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void PanelBase<Self>::flush_update() {
+    void PanelBase<Self>::flush_update() {
       using namespace Panel_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void PanelBase<Self>::note_dirty(std::size_t bit) {
+    void PanelBase<Self>::note_dirty(std::size_t bit) {
       using namespace Panel_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void PanelBase<Self>::mark_all_dirty() {
+    void PanelBase<Self>::mark_all_dirty() {
       using namespace Panel_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void PanelBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PanelBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Panel_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -522,32 +522,32 @@ namespace demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void PanelBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PanelBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Panel_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void PanelBase<Self>::schedule_update() {
+    void PanelBase<Self>::schedule_update() {
       using namespace Panel_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void PanelBase<Self>::set_lit(bool value) {
+    void PanelBase<Self>::set_lit(bool value) {
       using namespace Panel_detail;
       if (tessera::ui::assign_state(state_lit_, std::move(value), dirty_, kBit_state_lit_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void PanelBase<Self>::set_tags(std::vector<std::string> value) {
+    void PanelBase<Self>::set_tags(std::vector<std::string> value) {
       using namespace Panel_detail;
       if (tessera::ui::assign_state(state_tags_, std::move(value), dirty_, kBit_state_tags_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot PanelBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot PanelBase<Self>::snapshot_state() const {
       using namespace Panel_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::lit", state_lit_));

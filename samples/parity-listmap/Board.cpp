@@ -14,4 +14,6 @@ void Board::sum(const tessera::ui::Event& event) {
         tessera::ui::reduce_list(rows(), 0, [](int acc, const gen::Row& r) { return acc + r.id; }));
 }
 
+template struct gen::BoardBase<Board>;
+
 } // namespace parity_listmap

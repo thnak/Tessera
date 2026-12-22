@@ -151,7 +151,7 @@ namespace list_map {
       };
     }
     template <class Self>
-    inline void EchoBase<Self>::build(tessera::ui::Node& parent) {
+    void EchoBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Echo_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(7730657216981055993ull + node_id_base_));
@@ -178,7 +178,7 @@ namespace list_map {
       apply_state();
     }
     template <class Self>
-    inline void EchoBase<Self>::apply_state() {
+    void EchoBase<Self>::apply_state() {
       using namespace Echo_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_text_3)) {
@@ -199,35 +199,35 @@ namespace list_map {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void EchoBase<Self>::mount() {}
+    void EchoBase<Self>::mount() {}
     template <class Self>
-    inline void EchoBase<Self>::update_effects() {}
+    void EchoBase<Self>::update_effects() {}
     template <class Self>
-    inline void EchoBase<Self>::unmount() {}
+    void EchoBase<Self>::unmount() {}
     template <class Self>
-    inline void EchoBase<Self>::update() {
+    void EchoBase<Self>::update() {
       using namespace Echo_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void EchoBase<Self>::flush_update() {
+    void EchoBase<Self>::flush_update() {
       using namespace Echo_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void EchoBase<Self>::note_dirty(std::size_t bit) {
+    void EchoBase<Self>::note_dirty(std::size_t bit) {
       using namespace Echo_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void EchoBase<Self>::mark_all_dirty() {
+    void EchoBase<Self>::mark_all_dirty() {
       using namespace Echo_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void EchoBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void EchoBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Echo_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -236,32 +236,32 @@ namespace list_map {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void EchoBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void EchoBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Echo_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void EchoBase<Self>::schedule_update() {
+    void EchoBase<Self>::schedule_update() {
       using namespace Echo_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void EchoBase<Self>::set_total(int value) {
+    void EchoBase<Self>::set_total(int value) {
       using namespace Echo_detail;
       if (tessera::ui::assign_state(state_total_, std::move(value), dirty_, kBit_state_total_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot EchoBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot EchoBase<Self>::snapshot_state() const {
       using namespace Echo_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::total", state_total_));
       return snapshot;
     }
     template <class Self>
-    inline void EchoBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void EchoBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace Echo_detail;
       (void)event;
       tessera::ui::set_state(state_total_, tessera::ui::reduce_list(tessera::ui::map_list(tessera::ui::filter_list(prop_rows_, [&](const auto& r) { return (r > 1); }), [&](const auto& r) { return (r * 2); }), 0, [&](auto acc, const auto& r) { return (acc + r); }), dirty_, kBit_state_total_);

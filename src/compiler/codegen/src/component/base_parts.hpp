@@ -42,7 +42,7 @@ struct BaseParts {
     // Prefixes the auxiliary names with the detail namespace, for text outside it.
     [[nodiscard]] std::string qualify_aux(std::string line) const;
     // Appends the definition of `item`, a member of `type`. A templated definition gets its
-    // `template <class Self>` head and `inline`; `contract` opens the body of build().
+    // `template <class Self>` head; `contract` opens the body of build().
     void append_member(Lines& out, Item item, bool templated, const Lines& contract) const;
 };
 

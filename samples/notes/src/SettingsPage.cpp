@@ -4,3 +4,9 @@
 // define.
 
 #include "SettingsPage.hpp"
+
+namespace notes {
+
+template struct gen::SettingsPageBase<SettingsPage>;
+
+} // namespace notes

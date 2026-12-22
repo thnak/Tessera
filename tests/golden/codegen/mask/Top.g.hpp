@@ -143,7 +143,7 @@ namespace demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_prop_3_label = tessera::ui::DirtyMask<3>::of({0, 2});
     }
     template <class Self>
-    inline void TopBase<Self>::build(tessera::ui::Node& parent) {
+    void TopBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Top_detail;
       apply_props();
       // node::1
@@ -166,7 +166,7 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void TopBase<Self>::apply_props() {
+    void TopBase<Self>::apply_props() {
       using namespace Top_detail;
       // comp::Mid instance (pre-order index 3) props.
       if (dirty_.intersects(kDirty_prop_3_label)) {
@@ -182,7 +182,7 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void TopBase<Self>::apply_state() {
+    void TopBase<Self>::apply_state() {
       using namespace Top_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
@@ -206,43 +206,43 @@ namespace demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void TopBase<Self>::mount() {
+    void TopBase<Self>::mount() {
       using namespace Top_detail;
       child_3_.mount();
     }
     template <class Self>
-    inline void TopBase<Self>::update_effects() {
+    void TopBase<Self>::update_effects() {
       using namespace Top_detail;
     }
     template <class Self>
-    inline void TopBase<Self>::unmount() {
+    void TopBase<Self>::unmount() {
       using namespace Top_detail;
       child_3_.unmount();
     }
     template <class Self>
-    inline void TopBase<Self>::update() {
+    void TopBase<Self>::update() {
       using namespace Top_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void TopBase<Self>::flush_update() {
+    void TopBase<Self>::flush_update() {
       using namespace Top_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void TopBase<Self>::note_dirty(std::size_t bit) {
+    void TopBase<Self>::note_dirty(std::size_t bit) {
       using namespace Top_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void TopBase<Self>::mark_all_dirty() {
+    void TopBase<Self>::mark_all_dirty() {
       using namespace Top_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void TopBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void TopBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Top_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -252,33 +252,33 @@ namespace demo {
       child_3_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void TopBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void TopBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Top_detail;
       child_3_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void TopBase<Self>::schedule_update() {
+    void TopBase<Self>::schedule_update() {
       using namespace Top_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void TopBase<Self>::set_label(std::string value) {
+    void TopBase<Self>::set_label(std::string value) {
       using namespace Top_detail;
       if (tessera::ui::assign_state(state_label_, std::move(value), dirty_, kBit_state_label_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void TopBase<Self>::set_other(int value) {
+    void TopBase<Self>::set_other(int value) {
       using namespace Top_detail;
       if (tessera::ui::assign_state(state_other_, std::move(value), dirty_, kBit_state_other_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot TopBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot TopBase<Self>::snapshot_state() const {
       using namespace Top_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::label", state_label_));

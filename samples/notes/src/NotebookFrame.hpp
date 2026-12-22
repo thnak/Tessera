@@ -12,4 +12,7 @@ class NotebookFrame final : public gen::NotebookFrameBase<NotebookFrame> {
     friend struct gen::NotebookFrameBase<NotebookFrame>;
 };
 
+// The base's member bodies are compiled once, in NotebookFrame.cpp.
+extern template struct gen::NotebookFrameBase<NotebookFrame>;
+
 } // namespace notes

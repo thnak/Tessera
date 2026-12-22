@@ -237,7 +237,7 @@ namespace demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<6> kDirty_cond_3 = tessera::ui::DirtyMask<6>::of({0, 4, 5});
     }
     template <class Self>
-    inline void FieldStatusBase<Self>::build(tessera::ui::Node& parent) {
+    void FieldStatusBase<Self>::build(tessera::ui::Node& parent) {
       using namespace FieldStatus_detail;
       // node::1 (the Fragment root, ADR-133: its roots are appended to `parent`)
       tessera::ui::Node* const node_1 = &parent;
@@ -260,7 +260,7 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void FieldStatusBase<Self>::apply_state() {
+    void FieldStatusBase<Self>::apply_state() {
       using namespace FieldStatus_detail;
       const auto consumed_dirty = dirty_;
       apply_children_1();
@@ -331,7 +331,7 @@ namespace demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void FieldStatusBase<Self>::apply_children_1() {
+    void FieldStatusBase<Self>::apply_children_1() {
       using namespace FieldStatus_detail;
       if (children_parent_1_ == nullptr) { return; }
       if (this->roots_refresh_ != nullptr) { this->roots_refresh_(this->roots_owner_); }
@@ -383,35 +383,35 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void FieldStatusBase<Self>::mount() {}
+    void FieldStatusBase<Self>::mount() {}
     template <class Self>
-    inline void FieldStatusBase<Self>::update_effects() {}
+    void FieldStatusBase<Self>::update_effects() {}
     template <class Self>
-    inline void FieldStatusBase<Self>::unmount() {}
+    void FieldStatusBase<Self>::unmount() {}
     template <class Self>
-    inline void FieldStatusBase<Self>::update() {
+    void FieldStatusBase<Self>::update() {
       using namespace FieldStatus_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void FieldStatusBase<Self>::flush_update() {
+    void FieldStatusBase<Self>::flush_update() {
       using namespace FieldStatus_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void FieldStatusBase<Self>::note_dirty(std::size_t bit) {
+    void FieldStatusBase<Self>::note_dirty(std::size_t bit) {
       using namespace FieldStatus_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void FieldStatusBase<Self>::mark_all_dirty() {
+    void FieldStatusBase<Self>::mark_all_dirty() {
       using namespace FieldStatus_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void FieldStatusBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FieldStatusBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace FieldStatus_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -420,18 +420,18 @@ namespace demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void FieldStatusBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FieldStatusBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace FieldStatus_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void FieldStatusBase<Self>::schedule_update() {
+    void FieldStatusBase<Self>::schedule_update() {
       using namespace FieldStatus_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot FieldStatusBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot FieldStatusBase<Self>::snapshot_state() const {
       using namespace FieldStatus_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

@@ -211,7 +211,7 @@ namespace async_effect {
       };
     }
     template <class Self>
-    inline void PulseBase<Self>::build(tessera::ui::Node& parent) {
+    void PulseBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Pulse_detail;
       // node::1 events={onClick:handler::3}
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(14342860348769538913ull + node_id_base_));
@@ -228,7 +228,7 @@ namespace async_effect {
       apply_state();
     }
     template <class Self>
-    inline void PulseBase<Self>::apply_state() {
+    void PulseBase<Self>::apply_state() {
       using namespace Pulse_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_text_2)) {
@@ -249,12 +249,12 @@ namespace async_effect {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void PulseBase<Self>::mount() {
+    void PulseBase<Self>::mount() {
       using namespace Pulse_detail;
       update_effects();
     }
     template <class Self>
-    inline void PulseBase<Self>::update_effects() {
+    void PulseBase<Self>::update_effects() {
       using namespace Pulse_detail;
       {
         const tessera::ui::StateBatch tessera_batch;
@@ -282,19 +282,19 @@ namespace async_effect {
       apply_state();
     }
     template <class Self>
-    inline void PulseBase<Self>::update() {
+    void PulseBase<Self>::update() {
       using namespace Pulse_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void PulseBase<Self>::flush_update() {
+    void PulseBase<Self>::flush_update() {
       using namespace Pulse_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void PulseBase<Self>::unmount() {
+    void PulseBase<Self>::unmount() {
       using namespace Pulse_detail;
       if (effect_inline2_state_.active) {
         if (auto* const tessera_async_host = std::get<tessera::appfw::AsyncEffectHost*>(services_)) { tessera_async_host->cancel(effect_inline2_async_); }
@@ -306,17 +306,17 @@ namespace async_effect {
       }
     }
     template <class Self>
-    inline void PulseBase<Self>::note_dirty(std::size_t bit) {
+    void PulseBase<Self>::note_dirty(std::size_t bit) {
       using namespace Pulse_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void PulseBase<Self>::mark_all_dirty() {
+    void PulseBase<Self>::mark_all_dirty() {
       using namespace Pulse_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void PulseBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PulseBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Pulse_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -325,32 +325,32 @@ namespace async_effect {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void PulseBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PulseBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Pulse_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void PulseBase<Self>::schedule_update() {
+    void PulseBase<Self>::schedule_update() {
       using namespace Pulse_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void PulseBase<Self>::set_stage(int value) {
+    void PulseBase<Self>::set_stage(int value) {
       using namespace Pulse_detail;
       if (tessera::ui::assign_state(state_stage_, std::move(value), dirty_, kBit_state_stage_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void PulseBase<Self>::set_delay(int value) {
+    void PulseBase<Self>::set_delay(int value) {
       using namespace Pulse_detail;
       if (tessera::ui::assign_state(state_delay_, std::move(value), dirty_, kBit_state_delay_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot PulseBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot PulseBase<Self>::snapshot_state() const {
       using namespace Pulse_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::stage", state_stage_));
@@ -358,7 +358,7 @@ namespace async_effect {
       return snapshot;
     }
     template <class Self>
-    inline tessera::runtime::Task<void> PulseBase<Self>::handler_1(tessera::runtime::TaskContext tessera_context, int tessera_render_state_delay_) {
+    tessera::runtime::Task<void> PulseBase<Self>::handler_1(tessera::runtime::TaskContext tessera_context, int tessera_render_state_delay_) {
       using namespace Pulse_detail;
       (void)tessera_context;
       (void)tessera_render_state_delay_;
@@ -396,7 +396,7 @@ namespace async_effect {
       co_return;
     }
     template <class Self>
-    inline tessera::runtime::Task<void> PulseBase<Self>::handler_2(tessera::runtime::TaskContext tessera_context, int tessera_render_state_stage_, int tessera_render_state_delay_) {
+    tessera::runtime::Task<void> PulseBase<Self>::handler_2(tessera::runtime::TaskContext tessera_context, int tessera_render_state_stage_, int tessera_render_state_delay_) {
       using namespace Pulse_detail;
       (void)tessera_context;
       (void)tessera_render_state_stage_;
@@ -430,7 +430,7 @@ namespace async_effect {
       co_return;
     }
     template <class Self>
-    inline void PulseBase<Self>::handler_3(const tessera::ui::Event& event) {
+    void PulseBase<Self>::handler_3(const tessera::ui::Event& event) {
       using namespace Pulse_detail;
       (void)event;
       tessera::ui::set_state(state_delay_, 1000, dirty_, kBit_state_delay_);

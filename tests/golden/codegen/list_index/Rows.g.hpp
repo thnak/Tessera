@@ -272,7 +272,7 @@ namespace list_index {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_list_4 = tessera::ui::DirtyMask<3>::of({1, 2});
     }
     template <class Self>
-    inline void RowsBase<Self>::build(tessera::ui::Node& parent) {
+    void RowsBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Rows_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(17297228762199466529ull + node_id_base_));
@@ -297,7 +297,7 @@ namespace list_index {
       apply_state();
     }
     template <class Self>
-    inline void RowsBase<Self>::apply_state() {
+    void RowsBase<Self>::apply_state() {
       using namespace Rows_detail;
       const auto consumed_dirty = dirty_;
       apply_children_1();
@@ -334,7 +334,7 @@ namespace list_index {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void RowsBase<Self>::apply_children_1() {
+    void RowsBase<Self>::apply_children_1() {
       using namespace Rows_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -350,7 +350,7 @@ namespace list_index {
       position += list_4_count_ + (list_4_before_ != nullptr ? 1 : 0) + (list_4_after_ != nullptr ? 1 : 0);
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> RowsBase<Self>::build_item_4(const Row& row, std::size_t tessera_index, std::size_t tessera_id_slot, Rows_detail::Item_4& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> RowsBase<Self>::build_item_4(const Row& row, std::size_t tessera_index, std::size_t tessera_id_slot, Rows_detail::Item_4& tessera_out) {
       using namespace Rows_detail;
       (void)row;
       (void)tessera_index;
@@ -365,7 +365,7 @@ namespace list_index {
       return node_4;
     }
     template <class Self>
-    inline void RowsBase<Self>::apply_item_4(std::size_t tessera_slot, const Row& row, std::size_t tessera_index) {
+    void RowsBase<Self>::apply_item_4(std::size_t tessera_slot, const Row& row, std::size_t tessera_index) {
       using namespace Rows_detail;
       (void)row;
       (void)tessera_index;
@@ -382,7 +382,7 @@ namespace list_index {
       }
     }
     template <class Self>
-    inline void RowsBase<Self>::apply_list_4(tessera::ui::Node& parent, std::size_t insert_at) {
+    void RowsBase<Self>::apply_list_4(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace Rows_detail;
       list_4_parent_ = &parent;
       list_4_insert_at_ = insert_at;
@@ -558,7 +558,7 @@ namespace list_index {
       }
     }
     template <class Self>
-    inline bool RowsBase<Self>::sync_windowed_lists() {
+    bool RowsBase<Self>::sync_windowed_lists() {
       using namespace Rows_detail;
       bool tessera_changed = false;
       if (list_4_parent_ != nullptr && list_4_active_ && list_4_geom_) {
@@ -669,7 +669,7 @@ namespace list_index {
       return tessera_changed;
     }
     template <class Self>
-    inline bool RowsBase<Self>::scroll_list_4_to(std::size_t index, float align) {
+    bool RowsBase<Self>::scroll_list_4_to(std::size_t index, float align) {
       using namespace Rows_detail;
       if (list_4_parent_ == nullptr || !list_4_active_ || !list_4_geom_ || index >= list_4_geom_->item_count())
           return false;
@@ -685,7 +685,7 @@ namespace list_index {
       return tessera::ui::shift_scroll_y(*tessera_probe.scroller, tessera_target - tessera_probe.scroll);
     }
     template <class Self>
-    inline tessera::ui::Node* RowsBase<Self>::ensure_list_4_row(std::size_t index) {
+    tessera::ui::Node* RowsBase<Self>::ensure_list_4_row(std::size_t index) {
       using namespace Rows_detail;
       if (index >= list_4_first_ && index < list_4_first_ + list_4_count_) {
         return list_4_items_[index - list_4_first_].root;
@@ -698,35 +698,35 @@ namespace list_index {
       return nullptr;
     }
     template <class Self>
-    inline void RowsBase<Self>::mount() {}
+    void RowsBase<Self>::mount() {}
     template <class Self>
-    inline void RowsBase<Self>::update_effects() {}
+    void RowsBase<Self>::update_effects() {}
     template <class Self>
-    inline void RowsBase<Self>::unmount() {}
+    void RowsBase<Self>::unmount() {}
     template <class Self>
-    inline void RowsBase<Self>::update() {
+    void RowsBase<Self>::update() {
       using namespace Rows_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void RowsBase<Self>::flush_update() {
+    void RowsBase<Self>::flush_update() {
       using namespace Rows_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void RowsBase<Self>::note_dirty(std::size_t bit) {
+    void RowsBase<Self>::note_dirty(std::size_t bit) {
       using namespace Rows_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void RowsBase<Self>::mark_all_dirty() {
+    void RowsBase<Self>::mark_all_dirty() {
       using namespace Rows_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void RowsBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void RowsBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Rows_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -738,18 +738,18 @@ namespace list_index {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void RowsBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void RowsBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Rows_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void RowsBase<Self>::schedule_update() {
+    void RowsBase<Self>::schedule_update() {
       using namespace Rows_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot RowsBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot RowsBase<Self>::snapshot_state() const {
       using namespace Rows_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

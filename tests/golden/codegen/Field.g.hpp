@@ -180,12 +180,12 @@ namespace demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<11> kDirty_prop_3_help = tessera::ui::DirtyMask<11>::of({9, 10});
     }
     template <class Self>
-    inline void FieldBase<Self>::build(tessera::ui::Node& parent) {
+    void FieldBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Field_detail;
       build(parent, {});
     }
     template <class Self>
-    inline void FieldBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
+    void FieldBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
       using namespace Field_detail;
       apply_props();
       // node::1
@@ -212,7 +212,7 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void FieldBase<Self>::apply_props() {
+    void FieldBase<Self>::apply_props() {
       using namespace Field_detail;
       // comp::FieldLabel instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_label)) {
@@ -251,7 +251,7 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void FieldBase<Self>::apply_state() {
+    void FieldBase<Self>::apply_state() {
       using namespace Field_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
@@ -261,7 +261,7 @@ namespace demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void FieldBase<Self>::apply_children_1() {
+    void FieldBase<Self>::apply_children_1() {
       using namespace Field_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -274,45 +274,45 @@ namespace demo {
       position += this->slot_count_;
     }
     template <class Self>
-    inline void FieldBase<Self>::mount() {
+    void FieldBase<Self>::mount() {
       using namespace Field_detail;
       child_2_.mount();
       child_3_.mount();
     }
     template <class Self>
-    inline void FieldBase<Self>::update_effects() {
+    void FieldBase<Self>::update_effects() {
       using namespace Field_detail;
     }
     template <class Self>
-    inline void FieldBase<Self>::unmount() {
+    void FieldBase<Self>::unmount() {
       using namespace Field_detail;
       child_3_.unmount();
       child_2_.unmount();
     }
     template <class Self>
-    inline void FieldBase<Self>::update() {
+    void FieldBase<Self>::update() {
       using namespace Field_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void FieldBase<Self>::flush_update() {
+    void FieldBase<Self>::flush_update() {
       using namespace Field_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void FieldBase<Self>::note_dirty(std::size_t bit) {
+    void FieldBase<Self>::note_dirty(std::size_t bit) {
       using namespace Field_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void FieldBase<Self>::mark_all_dirty() {
+    void FieldBase<Self>::mark_all_dirty() {
       using namespace Field_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void FieldBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FieldBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Field_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -323,7 +323,7 @@ namespace demo {
       child_3_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void FieldBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FieldBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Field_detail;
       child_3_.detach_scheduler(scheduler);
       child_2_.detach_scheduler(scheduler);
@@ -331,12 +331,12 @@ namespace demo {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void FieldBase<Self>::schedule_update() {
+    void FieldBase<Self>::schedule_update() {
       using namespace Field_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot FieldBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot FieldBase<Self>::snapshot_state() const {
       using namespace Field_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

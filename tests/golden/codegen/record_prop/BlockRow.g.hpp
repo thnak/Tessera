@@ -114,7 +114,7 @@ namespace demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_meta_1_aria_label = tessera::ui::DirtyMask<3>::of({1, 2});
     }
     template <class Self>
-    inline void BlockRowBase<Self>::build(tessera::ui::Node& parent) {
+    void BlockRowBase<Self>::build(tessera::ui::Node& parent) {
       using namespace BlockRow_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1u + node_id_base_));
@@ -124,7 +124,7 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void BlockRowBase<Self>::apply_state() {
+    void BlockRowBase<Self>::apply_state() {
       using namespace BlockRow_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_meta_1_aria_label)) {
@@ -150,35 +150,35 @@ namespace demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void BlockRowBase<Self>::mount() {}
+    void BlockRowBase<Self>::mount() {}
     template <class Self>
-    inline void BlockRowBase<Self>::update_effects() {}
+    void BlockRowBase<Self>::update_effects() {}
     template <class Self>
-    inline void BlockRowBase<Self>::unmount() {}
+    void BlockRowBase<Self>::unmount() {}
     template <class Self>
-    inline void BlockRowBase<Self>::update() {
+    void BlockRowBase<Self>::update() {
       using namespace BlockRow_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void BlockRowBase<Self>::flush_update() {
+    void BlockRowBase<Self>::flush_update() {
       using namespace BlockRow_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void BlockRowBase<Self>::note_dirty(std::size_t bit) {
+    void BlockRowBase<Self>::note_dirty(std::size_t bit) {
       using namespace BlockRow_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void BlockRowBase<Self>::mark_all_dirty() {
+    void BlockRowBase<Self>::mark_all_dirty() {
       using namespace BlockRow_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void BlockRowBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void BlockRowBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace BlockRow_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -187,18 +187,18 @@ namespace demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void BlockRowBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void BlockRowBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace BlockRow_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void BlockRowBase<Self>::schedule_update() {
+    void BlockRowBase<Self>::schedule_update() {
       using namespace BlockRow_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot BlockRowBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot BlockRowBase<Self>::snapshot_state() const {
       using namespace BlockRow_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

@@ -2,4 +2,8 @@
 
 #include "MessageCard.hpp"
 
-namespace guibench {} // namespace guibench
+namespace guibench {
+
+template struct gen::MessageCardBase<MessageCard>;
+
+} // namespace guibench

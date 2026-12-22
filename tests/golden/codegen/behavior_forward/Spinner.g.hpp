@@ -144,7 +144,7 @@ namespace behavior_forward {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_meta_2_className = tessera::ui::DirtyMask<3>::of({2});
     }
     template <class Self>
-    inline void SpinnerBase<Self>::build(tessera::ui::Node& parent) {
+    void SpinnerBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Spinner_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(273621985997066307ull + node_id_base_));
@@ -163,7 +163,7 @@ namespace behavior_forward {
       apply_state();
     }
     template <class Self>
-    inline void SpinnerBase<Self>::apply_state() {
+    void SpinnerBase<Self>::apply_state() {
       using namespace Spinner_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_meta_1_className)) {
@@ -210,35 +210,35 @@ namespace behavior_forward {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void SpinnerBase<Self>::mount() {}
+    void SpinnerBase<Self>::mount() {}
     template <class Self>
-    inline void SpinnerBase<Self>::update_effects() {}
+    void SpinnerBase<Self>::update_effects() {}
     template <class Self>
-    inline void SpinnerBase<Self>::unmount() {}
+    void SpinnerBase<Self>::unmount() {}
     template <class Self>
-    inline void SpinnerBase<Self>::update() {
+    void SpinnerBase<Self>::update() {
       using namespace Spinner_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void SpinnerBase<Self>::flush_update() {
+    void SpinnerBase<Self>::flush_update() {
       using namespace Spinner_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void SpinnerBase<Self>::note_dirty(std::size_t bit) {
+    void SpinnerBase<Self>::note_dirty(std::size_t bit) {
       using namespace Spinner_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void SpinnerBase<Self>::mark_all_dirty() {
+    void SpinnerBase<Self>::mark_all_dirty() {
       using namespace Spinner_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void SpinnerBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void SpinnerBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Spinner_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -247,18 +247,18 @@ namespace behavior_forward {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void SpinnerBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void SpinnerBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Spinner_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void SpinnerBase<Self>::schedule_update() {
+    void SpinnerBase<Self>::schedule_update() {
       using namespace Spinner_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot SpinnerBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot SpinnerBase<Self>::snapshot_state() const {
       using namespace Spinner_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

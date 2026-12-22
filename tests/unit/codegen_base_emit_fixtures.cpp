@@ -143,7 +143,7 @@ bool emit(const ir::IrModule& module, const std::filesystem::path& dir) {
 // generated base without any hand-written developer class (ADR-040 decision item 6).
 bool emit_with_scaffold(const ir::IrModule& module, const std::filesystem::path& dir) {
     const auto base = codegen::generate(module, {}, std::nullopt);
-    const auto stubs = codegen::scaffold(module);
+    const auto stubs = codegen::scaffold(module, /*compile_once=*/true);
     if (!base || !stubs) {
         tessera::testing::err() << module.name << ": base or scaffold failed\n";
         return false;

@@ -61,5 +61,44 @@ driver (`tools/codegen/regenerate_developer.cpp`) passes `true`.
 | all gallery executables, rebuilt from no objects | 236 s | 121 s |
 | `gallery` executable | 24,488,088 bytes | 27,074,664 bytes |
 
+In the "after" column a unit may still instantiate the bodies of its children, see the next section.
+
 The executable grows because the explicit definition emits every member of every base, including
 non-virtual members an object file previously dropped when nothing called them.
+
+## The bodies are no longer `inline` (2026-12-22, issue #1893)
+
+The pair above stopped other units from *emitting* a base's members, not from compiling them: every
+definition carried `inline`, and `extern template` does not suppress the implicit instantiation of an
+inline function. Each parent still instantiated and optimized the bodies of its children. The emitter
+no longer writes the word (`append_member` in `base_parts.cpp`). A member of a class template may be
+defined in several units without it, so this needs no other change:
+
+- A developer class **with** the pair is compiled in its `X.cpp` only.
+- A developer class **without** the pair compiles and links as before: each unit instantiates what it
+  uses and the linker merges the copies. No developer file has to change.
+- What stays implicitly instantiated is what `extern template` never covers: accessors defined in the
+  struct body and members with a deduced return type.
+- The pair now is in every repository developer class that has its own `.cpp` (the samples) and in the
+  `App` that `tessera new` writes. Header-only test and sample classes, the `tests/consume/minimal`
+  app and a few test fixtures stay without it, which keeps that form covered.
+
+Linux box, Clang 21, `ci-clang` (`-O3`), ccache off, gallery of 279 generated objects. CPU is user time
+of the build, or the lowest of three runs for one unit, on a shared machine whose load differed between
+the two columns (Countdown, which has no children, shows about 10% of that):
+
+| | `inline` | not `inline` |
+| --- | --- | --- |
+| `WaveCPage.cpp` | 34.5 s, 711,528 B | 8.9 s, 687,088 B |
+| `Countdown.cpp` | 4.9 s, 304,128 B | 4.4 s, 304,128 B |
+| all generated objects from none, -j8 | 800-816 s | 452-480 s |
+| the same, wall | 114-118 s | 65-70 s |
+| `main.cpp` | 142.8 s | 47.6 s |
+| `page_table_tests.cpp` | 119.8 s | 34.9 s |
+| generated objects | 23,344,632 B | 23,008,576 B |
+| `gallery` executable | 26,091,648 B | 25,914,632 B |
+| body-only edit of `Button` | 21 units, 171 s, 45 s wall | 21 units, 64 s, 11 s wall |
+
+A body-only edit does **not** rebuild one unit: the bodies are still text of `X.g.hpp`, so every includer
+recompiles, only faster. One unit needs the bodies out of the header, which is the `.g.cpp` of
+`--data-driven-template` ([data-driven components](../../design/data-driven-components.md)).

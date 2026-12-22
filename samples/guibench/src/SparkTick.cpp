@@ -2,4 +2,8 @@
 
 #include "SparkTick.hpp"
 
-namespace guibench {} // namespace guibench
+namespace guibench {
+
+template struct gen::SparkTickBase<SparkTick>;
+
+} // namespace guibench

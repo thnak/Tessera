@@ -2,4 +2,8 @@
 
 #include "KpiCard.hpp"
 
-namespace guibench {} // namespace guibench
+namespace guibench {
+
+template struct gen::KpiCardBase<KpiCard>;
+
+} // namespace guibench

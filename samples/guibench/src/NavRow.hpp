@@ -12,4 +12,7 @@ class NavRow final : public gen::NavRowBase<NavRow> {
     friend struct gen::NavRowBase<NavRow>;
 };
 
+// The base's member bodies are compiled once, in NavRow.cpp.
+extern template struct gen::NavRowBase<NavRow>;
+
 } // namespace guibench

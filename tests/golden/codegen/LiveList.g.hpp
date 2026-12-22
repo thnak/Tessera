@@ -290,7 +290,7 @@ namespace livelist {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<4> kDirty_prop_5_notes = tessera::ui::DirtyMask<4>::of({3});
     }
     template <class Self>
-    inline void LiveListBase<Self>::build(tessera::ui::Node& parent) {
+    void LiveListBase<Self>::build(tessera::ui::Node& parent) {
       using namespace LiveList_detail;
       apply_props();
       // node::1
@@ -311,7 +311,7 @@ namespace livelist {
       apply_state();
     }
     template <class Self>
-    inline void LiveListBase<Self>::apply_props() {
+    void LiveListBase<Self>::apply_props() {
       using namespace LiveList_detail;
       // comp::Chip instance (pre-order index 5) props.
       if (dirty_.intersects(kDirty_prop_5_label)) {
@@ -334,7 +334,7 @@ namespace livelist {
       }
     }
     template <class Self>
-    inline void LiveListBase<Self>::apply_state() {
+    void LiveListBase<Self>::apply_state() {
       using namespace LiveList_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
@@ -342,7 +342,7 @@ namespace livelist {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void LiveListBase<Self>::apply_children_1() {
+    void LiveListBase<Self>::apply_children_1() {
       using namespace LiveList_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -381,7 +381,7 @@ namespace livelist {
       }
     }
     template <class Self>
-    inline void LiveListBase<Self>::apply_item_children_2(LiveList_detail::Item_2& tessera_out, const int& n, std::size_t tessera_index) {
+    void LiveListBase<Self>::apply_item_children_2(LiveList_detail::Item_2& tessera_out, const int& n, std::size_t tessera_index) {
       using namespace LiveList_detail;
       if (tessera_out.group_parent_2 == nullptr) { return; }
       (void)n;
@@ -409,7 +409,7 @@ namespace livelist {
       }
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> LiveListBase<Self>::build_item_2(const int& n, std::size_t tessera_index, std::size_t tessera_id_slot, LiveList_detail::Item_2& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> LiveListBase<Self>::build_item_2(const int& n, std::size_t tessera_index, std::size_t tessera_id_slot, LiveList_detail::Item_2& tessera_out) {
       using namespace LiveList_detail;
       (void)n;
       (void)tessera_index;
@@ -428,7 +428,7 @@ namespace livelist {
       return node_2;
     }
     template <class Self>
-    inline void LiveListBase<Self>::apply_item_2(std::size_t tessera_slot, const int& n, std::size_t tessera_index) {
+    void LiveListBase<Self>::apply_item_2(std::size_t tessera_slot, const int& n, std::size_t tessera_index) {
       using namespace LiveList_detail;
       (void)n;
       (void)tessera_index;
@@ -446,7 +446,7 @@ namespace livelist {
       }
     }
     template <class Self>
-    inline void LiveListBase<Self>::apply_list_2(tessera::ui::Node& parent, std::size_t insert_at) {
+    void LiveListBase<Self>::apply_list_2(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace LiveList_detail;
       // Key/order hash first: an unchanged key list allocates nothing and touches no node.
       std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;
@@ -573,7 +573,7 @@ namespace livelist {
       }
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> LiveListBase<Self>::build_item_4(const std::string& entry, std::size_t tessera_index, std::size_t tessera_id_slot, LiveList_detail::Item_4& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> LiveListBase<Self>::build_item_4(const std::string& entry, std::size_t tessera_index, std::size_t tessera_id_slot, LiveList_detail::Item_4& tessera_out) {
       using namespace LiveList_detail;
       (void)entry;
       (void)tessera_index;
@@ -601,7 +601,7 @@ namespace livelist {
       return node_4;
     }
     template <class Self>
-    inline void LiveListBase<Self>::apply_item_4(std::size_t tessera_slot, const std::string& entry, std::size_t tessera_index) {
+    void LiveListBase<Self>::apply_item_4(std::size_t tessera_slot, const std::string& entry, std::size_t tessera_index) {
       using namespace LiveList_detail;
       (void)entry;
       (void)tessera_index;
@@ -630,7 +630,7 @@ namespace livelist {
       }
     }
     template <class Self>
-    inline void LiveListBase<Self>::apply_list_4(tessera::ui::Node& parent, std::size_t insert_at) {
+    void LiveListBase<Self>::apply_list_4(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace LiveList_detail;
       // Key/order hash first: an unchanged key list allocates nothing and touches no node.
       std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;
@@ -772,7 +772,7 @@ namespace livelist {
       }
     }
     template <class Self>
-    inline void LiveListBase<Self>::mount() {
+    void LiveListBase<Self>::mount() {
       using namespace LiveList_detail;
       child_5_.mount();
       for (std::size_t tessera_item = 0; tessera_item < list_4_items_.size(); ++tessera_item) {
@@ -785,11 +785,11 @@ namespace livelist {
       mounted_ = true;
     }
     template <class Self>
-    inline void LiveListBase<Self>::update_effects() {
+    void LiveListBase<Self>::update_effects() {
       using namespace LiveList_detail;
     }
     template <class Self>
-    inline void LiveListBase<Self>::unmount() {
+    void LiveListBase<Self>::unmount() {
       using namespace LiveList_detail;
       mounted_ = false;
       for (std::size_t tessera_item = list_4_items_.size(); tessera_item-- > 0;) {
@@ -802,29 +802,29 @@ namespace livelist {
       child_5_.unmount();
     }
     template <class Self>
-    inline void LiveListBase<Self>::update() {
+    void LiveListBase<Self>::update() {
       using namespace LiveList_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void LiveListBase<Self>::flush_update() {
+    void LiveListBase<Self>::flush_update() {
       using namespace LiveList_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void LiveListBase<Self>::note_dirty(std::size_t bit) {
+    void LiveListBase<Self>::note_dirty(std::size_t bit) {
       using namespace LiveList_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void LiveListBase<Self>::mark_all_dirty() {
+    void LiveListBase<Self>::mark_all_dirty() {
       using namespace LiveList_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void LiveListBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void LiveListBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace LiveList_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -842,7 +842,7 @@ namespace livelist {
       }
     }
     template <class Self>
-    inline void LiveListBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void LiveListBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace LiveList_detail;
       child_5_.detach_scheduler(scheduler);
       for (std::size_t tessera_item = list_4_items_.size(); tessera_item-- > 0;) {
@@ -857,33 +857,33 @@ namespace livelist {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void LiveListBase<Self>::schedule_update() {
+    void LiveListBase<Self>::schedule_update() {
       using namespace LiveList_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void LiveListBase<Self>::set_show(bool value) {
+    void LiveListBase<Self>::set_show(bool value) {
       using namespace LiveList_detail;
       if (tessera::ui::assign_state(state_show_, std::move(value), dirty_, kBit_state_show_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void LiveListBase<Self>::set_entries(std::vector<std::string> value) {
+    void LiveListBase<Self>::set_entries(std::vector<std::string> value) {
       using namespace LiveList_detail;
       if (tessera::ui::assign_state(state_entries_, std::move(value), dirty_, kBit_state_entries_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void LiveListBase<Self>::set_nums(std::vector<int> value) {
+    void LiveListBase<Self>::set_nums(std::vector<int> value) {
       using namespace LiveList_detail;
       if (tessera::ui::assign_state(state_nums_, std::move(value), dirty_, kBit_state_nums_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot LiveListBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot LiveListBase<Self>::snapshot_state() const {
       using namespace LiveList_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::show", state_show_));
@@ -892,7 +892,7 @@ namespace livelist {
       return snapshot;
     }
     template <class Self>
-    inline void LiveListBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
+    void LiveListBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
       using namespace LiveList_detail;
       child_5_.attach_behaviors(router);
       behavior_router_ = &router;
@@ -905,7 +905,7 @@ namespace livelist {
       }
     }
     template <class Self>
-    inline void LiveListBase<Self>::refresh_behaviors() {
+    void LiveListBase<Self>::refresh_behaviors() {
       using namespace LiveList_detail;
       child_5_.refresh_behaviors();
       for (std::size_t tessera_item = 0; tessera_item < list_4_items_.size(); ++tessera_item) {
@@ -917,7 +917,7 @@ namespace livelist {
       }
     }
     template <class Self>
-    inline bool LiveListBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
+    bool LiveListBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
       using namespace LiveList_detail;
       if (tessera::ui::dispatch_behavior_accelerator_of(child_5_, fired)) {
           return true;
@@ -932,7 +932,7 @@ namespace livelist {
       return false;
     }
     template <class Self>
-    inline void LiveListBase<Self>::detach_behaviors() {
+    void LiveListBase<Self>::detach_behaviors() {
       using namespace LiveList_detail;
       for (std::size_t tessera_item = list_4_items_.size(); tessera_item-- > 0;) {
         auto& tessera_slot = list_4_items_[tessera_item];
@@ -945,7 +945,7 @@ namespace livelist {
       child_5_.detach_behaviors();
     }
     template <class Self>
-    inline void LiveListBase<Self>::tick_behaviors(double now_s) {
+    void LiveListBase<Self>::tick_behaviors(double now_s) {
       using namespace LiveList_detail;
       child_5_.tick_behaviors(now_s);
       for (std::size_t tessera_item = 0; tessera_item < list_4_items_.size(); ++tessera_item) {

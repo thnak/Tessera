@@ -109,7 +109,7 @@ namespace saver {
       requires std::is_convertible_v<decltype(&Self::on_save), void (Self::*)(const std::string&)>;
     };
     template <class Self>
-    inline void SaverBase<Self>::build(tessera::ui::Node& parent) {
+    void SaverBase<Self>::build(tessera::ui::Node& parent) {
       static_assert(!std::is_same_v<decltype(&Self::on_save), decltype(&SaverBase<Self>::on_save)> &&
                         std::is_convertible_v<decltype(&Self::on_save), void (Self::*)(const std::string&)>,
                     "TESSERA_CG_MISSING_BINDING: component `Saver` needs `void on_save(const std::string& chord)` for bind::save (ui/Pressable.tsx:1:3); define it in the developer class (ADR-040)");
@@ -119,34 +119,34 @@ namespace saver {
       parent.add_child(std::move(node_1));
     }
     template <class Self>
-    inline void SaverBase<Self>::apply_state() {
+    void SaverBase<Self>::apply_state() {
     }
     template <class Self>
-    inline void SaverBase<Self>::mount() {}
+    void SaverBase<Self>::mount() {}
     template <class Self>
-    inline void SaverBase<Self>::update_effects() {}
+    void SaverBase<Self>::update_effects() {}
     template <class Self>
-    inline void SaverBase<Self>::unmount() {}
+    void SaverBase<Self>::unmount() {}
     template <class Self>
-    inline void SaverBase<Self>::update() {
+    void SaverBase<Self>::update() {
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void SaverBase<Self>::flush_update() {
+    void SaverBase<Self>::flush_update() {
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void SaverBase<Self>::note_dirty(std::size_t bit) {
+    void SaverBase<Self>::note_dirty(std::size_t bit) {
       dirty_.set(bit);
     }
     template <class Self>
-    inline void SaverBase<Self>::mark_all_dirty() {
+    void SaverBase<Self>::mark_all_dirty() {
       dirty_.set_all();
     }
     template <class Self>
-    inline void SaverBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void SaverBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
         static_cast<SaverBase<Self>*>(context)->flush_update();
@@ -154,21 +154,21 @@ namespace saver {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void SaverBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void SaverBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void SaverBase<Self>::schedule_update() {
+    void SaverBase<Self>::schedule_update() {
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot SaverBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot SaverBase<Self>::snapshot_state() const {
       tessera::ui::StateSnapshot snapshot;
       return snapshot;
     }
     template <class Self>
-    inline void SaverBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
+    void SaverBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
       const tessera::ui::behavior::Services services = tessera::ui::behavior::make_services(router);
       args_beh_keys_.clear();
       args_beh_keys_.push_back(tessera::ui::behavior::make_arg("ctrl+s"));
@@ -178,7 +178,7 @@ namespace saver {
       this->beh_keys_.attach_untargeted(&tessera::ui::behavior::create_hotkeys, services, tessera::ui::behavior::ArgsView{args_beh_keys_});
     }
     template <class Self>
-    inline void SaverBase<Self>::refresh_behaviors() {
+    void SaverBase<Self>::refresh_behaviors() {
       std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_keys_registered());
       if (this->beh_keys_.attached()) {
@@ -192,7 +192,7 @@ namespace saver {
       }
     }
     template <class Self>
-    inline bool SaverBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
+    bool SaverBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
       std::uint32_t handler = 0;
       tessera::ui::behavior::CallbackPayload payload;
       (void)payload;
@@ -214,11 +214,11 @@ namespace saver {
       }
     }
     template <class Self>
-    inline void SaverBase<Self>::detach_behaviors() {
+    void SaverBase<Self>::detach_behaviors() {
       this->beh_keys_.detach();
     }
     template <class Self>
-    inline void SaverBase<Self>::tick_behaviors(double now_s) {
+    void SaverBase<Self>::tick_behaviors(double now_s) {
       std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_keys_registered());
       this->beh_keys_.tick(now_s);

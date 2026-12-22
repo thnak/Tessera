@@ -4,3 +4,9 @@
 // define.
 
 #include "ListPane.hpp"
+
+namespace notes {
+
+template struct gen::ListPaneBase<ListPane>;
+
+} // namespace notes

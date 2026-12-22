@@ -187,7 +187,7 @@ namespace line_chart_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<5> kDirty_style_4_flex_grow = tessera::ui::DirtyMask<5>::of({1, 3, 4});
     }
     template <class Self>
-    inline void BarBase<Self>::build(tessera::ui::Node& parent) {
+    void BarBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Bar_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(17743468326500106681ull + node_id_base_));
@@ -227,7 +227,7 @@ namespace line_chart_demo {
       apply_state();
     }
     template <class Self>
-    inline void BarBase<Self>::apply_state() {
+    void BarBase<Self>::apply_state() {
       using namespace Bar_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_text_5)) {
@@ -331,35 +331,35 @@ namespace line_chart_demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void BarBase<Self>::mount() {}
+    void BarBase<Self>::mount() {}
     template <class Self>
-    inline void BarBase<Self>::update_effects() {}
+    void BarBase<Self>::update_effects() {}
     template <class Self>
-    inline void BarBase<Self>::unmount() {}
+    void BarBase<Self>::unmount() {}
     template <class Self>
-    inline void BarBase<Self>::update() {
+    void BarBase<Self>::update() {
       using namespace Bar_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void BarBase<Self>::flush_update() {
+    void BarBase<Self>::flush_update() {
       using namespace Bar_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void BarBase<Self>::note_dirty(std::size_t bit) {
+    void BarBase<Self>::note_dirty(std::size_t bit) {
       using namespace Bar_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void BarBase<Self>::mark_all_dirty() {
+    void BarBase<Self>::mark_all_dirty() {
       using namespace Bar_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void BarBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void BarBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Bar_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -368,18 +368,18 @@ namespace line_chart_demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void BarBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void BarBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Bar_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void BarBase<Self>::schedule_update() {
+    void BarBase<Self>::schedule_update() {
       using namespace Bar_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot BarBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot BarBase<Self>::snapshot_state() const {
       using namespace Bar_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

@@ -131,7 +131,7 @@ namespace scrollspy_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_prop_1_sectionTops = tessera::ui::DirtyMask<1>::of({0});
     }
     template <class Self>
-    inline void ScrollSpyDemoBase<Self>::build(tessera::ui::Node& parent) {
+    void ScrollSpyDemoBase<Self>::build(tessera::ui::Node& parent) {
       using namespace ScrollSpyDemo_detail;
       apply_props();
       // node::1 ("comp::ScrollSpy" instance, slot children: 10)
@@ -226,7 +226,7 @@ namespace scrollspy_demo {
       apply_state();
     }
     template <class Self>
-    inline void ScrollSpyDemoBase<Self>::apply_props() {
+    void ScrollSpyDemoBase<Self>::apply_props() {
       using namespace ScrollSpyDemo_detail;
       // comp::ScrollSpy instance (pre-order index 1) props.
       if (dirty_.intersects(kDirty_prop_1_label)) {
@@ -267,50 +267,50 @@ namespace scrollspy_demo {
       }
     }
     template <class Self>
-    inline void ScrollSpyDemoBase<Self>::apply_state() {
+    void ScrollSpyDemoBase<Self>::apply_state() {
       using namespace ScrollSpyDemo_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void ScrollSpyDemoBase<Self>::mount() {
+    void ScrollSpyDemoBase<Self>::mount() {
       using namespace ScrollSpyDemo_detail;
       child_1_.mount();
     }
     template <class Self>
-    inline void ScrollSpyDemoBase<Self>::update_effects() {
+    void ScrollSpyDemoBase<Self>::update_effects() {
       using namespace ScrollSpyDemo_detail;
     }
     template <class Self>
-    inline void ScrollSpyDemoBase<Self>::unmount() {
+    void ScrollSpyDemoBase<Self>::unmount() {
       using namespace ScrollSpyDemo_detail;
       child_1_.unmount();
     }
     template <class Self>
-    inline void ScrollSpyDemoBase<Self>::update() {
+    void ScrollSpyDemoBase<Self>::update() {
       using namespace ScrollSpyDemo_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void ScrollSpyDemoBase<Self>::flush_update() {
+    void ScrollSpyDemoBase<Self>::flush_update() {
       using namespace ScrollSpyDemo_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void ScrollSpyDemoBase<Self>::note_dirty(std::size_t bit) {
+    void ScrollSpyDemoBase<Self>::note_dirty(std::size_t bit) {
       using namespace ScrollSpyDemo_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void ScrollSpyDemoBase<Self>::mark_all_dirty() {
+    void ScrollSpyDemoBase<Self>::mark_all_dirty() {
       using namespace ScrollSpyDemo_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void ScrollSpyDemoBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ScrollSpyDemoBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace ScrollSpyDemo_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -320,19 +320,19 @@ namespace scrollspy_demo {
       child_1_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void ScrollSpyDemoBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ScrollSpyDemoBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace ScrollSpyDemo_detail;
       child_1_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void ScrollSpyDemoBase<Self>::schedule_update() {
+    void ScrollSpyDemoBase<Self>::schedule_update() {
       using namespace ScrollSpyDemo_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot ScrollSpyDemoBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot ScrollSpyDemoBase<Self>::snapshot_state() const {
       using namespace ScrollSpyDemo_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

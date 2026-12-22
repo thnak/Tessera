@@ -232,7 +232,7 @@ namespace livelist {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<4> kDirty_list_3 = tessera::ui::DirtyMask<4>::of({1, 3});
     }
     template <class Self>
-    inline void ChipBase<Self>::build(tessera::ui::Node& parent) {
+    void ChipBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Chip_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1101ull + node_id_base_));
@@ -255,7 +255,7 @@ namespace livelist {
       apply_state();
     }
     template <class Self>
-    inline void ChipBase<Self>::apply_state() {
+    void ChipBase<Self>::apply_state() {
       using namespace Chip_detail;
       const auto consumed_dirty = dirty_;
       apply_children_1();
@@ -296,7 +296,7 @@ namespace livelist {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void ChipBase<Self>::apply_children_1() {
+    void ChipBase<Self>::apply_children_1() {
       using namespace Chip_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -310,7 +310,7 @@ namespace livelist {
       ++position; // a static child is attached by build()
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> ChipBase<Self>::build_item_3(const std::string& note, std::size_t tessera_index, std::size_t tessera_id_slot, Chip_detail::Item_3& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> ChipBase<Self>::build_item_3(const std::string& note, std::size_t tessera_index, std::size_t tessera_id_slot, Chip_detail::Item_3& tessera_out) {
       using namespace Chip_detail;
       (void)note;
       (void)tessera_index;
@@ -327,7 +327,7 @@ namespace livelist {
       return node_3;
     }
     template <class Self>
-    inline void ChipBase<Self>::apply_item_3(std::size_t tessera_slot, const std::string& note, std::size_t tessera_index) {
+    void ChipBase<Self>::apply_item_3(std::size_t tessera_slot, const std::string& note, std::size_t tessera_index) {
       using namespace Chip_detail;
       (void)note;
       (void)tessera_index;
@@ -344,7 +344,7 @@ namespace livelist {
       }
     }
     template <class Self>
-    inline void ChipBase<Self>::apply_list_3(tessera::ui::Node& parent, std::size_t insert_at) {
+    void ChipBase<Self>::apply_list_3(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace Chip_detail;
       // Key/order hash first: an unchanged key list allocates nothing and touches no node.
       std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;
@@ -471,35 +471,35 @@ namespace livelist {
       }
     }
     template <class Self>
-    inline void ChipBase<Self>::mount() {}
+    void ChipBase<Self>::mount() {}
     template <class Self>
-    inline void ChipBase<Self>::update_effects() {}
+    void ChipBase<Self>::update_effects() {}
     template <class Self>
-    inline void ChipBase<Self>::unmount() {}
+    void ChipBase<Self>::unmount() {}
     template <class Self>
-    inline void ChipBase<Self>::update() {
+    void ChipBase<Self>::update() {
       using namespace Chip_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void ChipBase<Self>::flush_update() {
+    void ChipBase<Self>::flush_update() {
       using namespace Chip_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void ChipBase<Self>::note_dirty(std::size_t bit) {
+    void ChipBase<Self>::note_dirty(std::size_t bit) {
       using namespace Chip_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void ChipBase<Self>::mark_all_dirty() {
+    void ChipBase<Self>::mark_all_dirty() {
       using namespace Chip_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void ChipBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ChipBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Chip_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -508,32 +508,32 @@ namespace livelist {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void ChipBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ChipBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Chip_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void ChipBase<Self>::schedule_update() {
+    void ChipBase<Self>::schedule_update() {
       using namespace Chip_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void ChipBase<Self>::set_count(int value) {
+    void ChipBase<Self>::set_count(int value) {
       using namespace Chip_detail;
       if (tessera::ui::assign_state(state_count_, std::move(value), dirty_, kBit_state_count_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot ChipBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot ChipBase<Self>::snapshot_state() const {
       using namespace Chip_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::count", state_count_));
       return snapshot;
     }
     template <class Self>
-    inline void ChipBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
+    void ChipBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
       using namespace Chip_detail;
       const tessera::ui::behavior::Services services = tessera::ui::behavior::make_services(router);
       const std::array<tessera::ui::Node*, 1> targets_beh_press_{ref_target_};
@@ -541,7 +541,7 @@ namespace livelist {
       this->beh_press_.attach(&tessera::ui::behavior::create_press_feedback, tessera::ui::behavior::Targets{targets_beh_press_}, services, tessera::ui::behavior::ArgsView{args_beh_press_});
     }
     template <class Self>
-    inline void ChipBase<Self>::refresh_behaviors() {
+    void ChipBase<Self>::refresh_behaviors() {
       using namespace Chip_detail;
       std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_pressed());
@@ -560,12 +560,12 @@ namespace livelist {
       }
     }
     template <class Self>
-    inline void ChipBase<Self>::detach_behaviors() {
+    void ChipBase<Self>::detach_behaviors() {
       using namespace Chip_detail;
       this->beh_press_.detach();
     }
     template <class Self>
-    inline void ChipBase<Self>::tick_behaviors(double now_s) {
+    void ChipBase<Self>::tick_behaviors(double now_s) {
       using namespace Chip_detail;
       std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_pressed());

@@ -223,12 +223,12 @@ namespace slots {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<4> kDirty_cond_6 = tessera::ui::DirtyMask<4>::of({1, 3});
     }
     template <class Self>
-    inline void ShellBase<Self>::build(tessera::ui::Node& parent) {
+    void ShellBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Shell_detail;
       build(parent, {}, {}, {});
     }
     template <class Self>
-    inline void ShellBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot, std::vector<std::unique_ptr<tessera::ui::Node>> slot_header, std::vector<std::unique_ptr<tessera::ui::Node>> slot_footer) {
+    void ShellBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot, std::vector<std::unique_ptr<tessera::ui::Node>> slot_header, std::vector<std::unique_ptr<tessera::ui::Node>> slot_footer) {
       using namespace Shell_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(11266874327378774065ull + node_id_base_));
@@ -279,14 +279,14 @@ namespace slots {
       apply_state();
     }
     template <class Self>
-    inline void ShellBase<Self>::apply_state() {
+    void ShellBase<Self>::apply_state() {
       using namespace Shell_detail;
       const auto consumed_dirty = dirty_;
       apply_children_1();
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void ShellBase<Self>::apply_children_1() {
+    void ShellBase<Self>::apply_children_1() {
       using namespace Shell_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -338,35 +338,35 @@ namespace slots {
       }
     }
     template <class Self>
-    inline void ShellBase<Self>::mount() {}
+    void ShellBase<Self>::mount() {}
     template <class Self>
-    inline void ShellBase<Self>::update_effects() {}
+    void ShellBase<Self>::update_effects() {}
     template <class Self>
-    inline void ShellBase<Self>::unmount() {}
+    void ShellBase<Self>::unmount() {}
     template <class Self>
-    inline void ShellBase<Self>::update() {
+    void ShellBase<Self>::update() {
       using namespace Shell_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void ShellBase<Self>::flush_update() {
+    void ShellBase<Self>::flush_update() {
       using namespace Shell_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void ShellBase<Self>::note_dirty(std::size_t bit) {
+    void ShellBase<Self>::note_dirty(std::size_t bit) {
       using namespace Shell_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void ShellBase<Self>::mark_all_dirty() {
+    void ShellBase<Self>::mark_all_dirty() {
       using namespace Shell_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void ShellBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ShellBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Shell_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -375,18 +375,18 @@ namespace slots {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void ShellBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ShellBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Shell_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void ShellBase<Self>::schedule_update() {
+    void ShellBase<Self>::schedule_update() {
       using namespace Shell_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot ShellBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot ShellBase<Self>::snapshot_state() const {
       using namespace Shell_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

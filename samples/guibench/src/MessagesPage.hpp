@@ -12,4 +12,7 @@ class MessagesPage final : public gen::MessagesPageBase<MessagesPage> {
     friend struct gen::MessagesPageBase<MessagesPage>;
 };
 
+// The base's member bodies are compiled once, in MessagesPage.cpp.
+extern template struct gen::MessagesPageBase<MessagesPage>;
+
 } // namespace guibench

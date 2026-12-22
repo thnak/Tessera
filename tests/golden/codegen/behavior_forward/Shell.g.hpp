@@ -140,7 +140,7 @@ namespace behavior_forward {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_2_label = tessera::ui::DirtyMask<2>::of({1});
     }
     template <class Self>
-    inline void ShellBase<Self>::build(tessera::ui::Node& parent) {
+    void ShellBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Shell_detail;
       apply_props();
       // node::1
@@ -186,7 +186,7 @@ namespace behavior_forward {
       apply_state();
     }
     template <class Self>
-    inline void ShellBase<Self>::apply_props() {
+    void ShellBase<Self>::apply_props() {
       using namespace Shell_detail;
       // comp::Button instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_label)) {
@@ -206,54 +206,54 @@ namespace behavior_forward {
       }
     }
     template <class Self>
-    inline void ShellBase<Self>::apply_state() {
+    void ShellBase<Self>::apply_state() {
       using namespace Shell_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void ShellBase<Self>::mount() {
+    void ShellBase<Self>::mount() {
       using namespace Shell_detail;
       child_2_.mount();
       child_4_.mount();
       child_5_.mount();
     }
     template <class Self>
-    inline void ShellBase<Self>::update_effects() {
+    void ShellBase<Self>::update_effects() {
       using namespace Shell_detail;
     }
     template <class Self>
-    inline void ShellBase<Self>::unmount() {
+    void ShellBase<Self>::unmount() {
       using namespace Shell_detail;
       child_5_.unmount();
       child_4_.unmount();
       child_2_.unmount();
     }
     template <class Self>
-    inline void ShellBase<Self>::update() {
+    void ShellBase<Self>::update() {
       using namespace Shell_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void ShellBase<Self>::flush_update() {
+    void ShellBase<Self>::flush_update() {
       using namespace Shell_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void ShellBase<Self>::note_dirty(std::size_t bit) {
+    void ShellBase<Self>::note_dirty(std::size_t bit) {
       using namespace Shell_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void ShellBase<Self>::mark_all_dirty() {
+    void ShellBase<Self>::mark_all_dirty() {
       using namespace Shell_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void ShellBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ShellBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Shell_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -265,7 +265,7 @@ namespace behavior_forward {
       child_5_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void ShellBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ShellBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Shell_detail;
       child_5_.detach_scheduler(scheduler);
       child_4_.detach_scheduler(scheduler);
@@ -274,40 +274,40 @@ namespace behavior_forward {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void ShellBase<Self>::schedule_update() {
+    void ShellBase<Self>::schedule_update() {
       using namespace Shell_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void ShellBase<Self>::set_count(int value) {
+    void ShellBase<Self>::set_count(int value) {
       using namespace Shell_detail;
       if (tessera::ui::assign_state(state_count_, std::move(value), dirty_, kBit_state_count_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot ShellBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot ShellBase<Self>::snapshot_state() const {
       using namespace Shell_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::count", state_count_));
       return snapshot;
     }
     template <class Self>
-    inline void ShellBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
+    void ShellBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
       using namespace Shell_detail;
       child_2_.attach_behaviors(router);
       child_4_.attach_behaviors(router);
       child_5_.attach_behaviors(router);
     }
     template <class Self>
-    inline void ShellBase<Self>::refresh_behaviors() {
+    void ShellBase<Self>::refresh_behaviors() {
       using namespace Shell_detail;
       child_2_.refresh_behaviors();
       child_4_.refresh_behaviors();
       child_5_.refresh_behaviors();
     }
     template <class Self>
-    inline bool ShellBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
+    bool ShellBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
       using namespace Shell_detail;
       if (tessera::ui::dispatch_behavior_accelerator_of(child_2_, fired)) {
           return true;
@@ -321,21 +321,21 @@ namespace behavior_forward {
       return false;
     }
     template <class Self>
-    inline void ShellBase<Self>::detach_behaviors() {
+    void ShellBase<Self>::detach_behaviors() {
       using namespace Shell_detail;
       child_5_.detach_behaviors();
       child_4_.detach_behaviors();
       child_2_.detach_behaviors();
     }
     template <class Self>
-    inline void ShellBase<Self>::tick_behaviors(double now_s) {
+    void ShellBase<Self>::tick_behaviors(double now_s) {
       using namespace Shell_detail;
       child_2_.tick_behaviors(now_s);
       child_4_.tick_behaviors(now_s);
       child_5_.tick_behaviors(now_s);
     }
     template <class Self>
-    inline void ShellBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void ShellBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace Shell_detail;
       (void)event;
       tessera::ui::set_state(state_count_, (state_count_ + 1), dirty_, kBit_state_count_);

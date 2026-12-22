@@ -74,8 +74,9 @@ Behind `--data-driven-template`; numbers and method in
   `constexpr` table with an applier was not smaller. Static node rows are no longer a goal (owner, 2026-12-21).
 - **Item 5 was prototyped and is not kept**: the gallery objects grew by 3% with no compile-time gain.
 - **Item 3 is reduced** to `<Name>.g.hpp` and `<Name>.g.cpp`; there is no table to put in a data unit.
-- The default output's bodies are `inline`, which defeats its `extern template`. Removing the word gives
-  most of the WaveCPage gain without this ADR; whether to do so is open.
+- The default output's bodies were `inline`, which defeated its `extern template`. The word is removed
+  (owner, 2026-12-22), which gives most of the WaveCPage compile gain without this ADR. What the core
+  still adds is smaller objects and a body-only edit that recompiles one unit.
 
 ## Phases and gates
 

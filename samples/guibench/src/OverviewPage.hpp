@@ -12,4 +12,7 @@ class OverviewPage final : public gen::OverviewPageBase<OverviewPage> {
     friend struct gen::OverviewPageBase<OverviewPage>;
 };
 
+// The base's member bodies are compiled once, in OverviewPage.cpp.
+extern template struct gen::OverviewPageBase<OverviewPage>;
+
 } // namespace guibench

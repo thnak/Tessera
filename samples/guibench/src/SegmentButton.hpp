@@ -12,4 +12,7 @@ class SegmentButton final : public gen::SegmentButtonBase<SegmentButton> {
     friend struct gen::SegmentButtonBase<SegmentButton>;
 };
 
+// The base's member bodies are compiled once, in SegmentButton.cpp.
+extern template struct gen::SegmentButtonBase<SegmentButton>;
+
 } // namespace guibench

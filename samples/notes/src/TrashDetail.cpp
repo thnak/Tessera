@@ -4,3 +4,9 @@
 // define.
 
 #include "TrashDetail.hpp"
+
+namespace notes {
+
+template struct gen::TrashDetailBase<TrashDetail>;
+
+} // namespace notes

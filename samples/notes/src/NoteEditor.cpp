@@ -21,4 +21,6 @@ void NoteEditor::tags_changed(const tessera::ui::TextChangeEvent& e) {
     notes().edit_tags(std::string(e.value));
 }
 
+template struct gen::NoteEditorBase<NoteEditor>;
+
 } // namespace notes

@@ -81,8 +81,13 @@ void test_shape() {
               contains(text, "tessera::ui::Node* ref_box() const") &&
               contains(text, "const std::string& title() const"),
           "accessors named after the TSX");
-    check(contains(text, "inline void SampleBase<Self>::build("),
-          "definitions are inline templates in the header");
+    check(contains(text, "    template <class Self>\n    void SampleBase<Self>::build("),
+          "definitions are templates in the header");
+    // `extern template` in a developer header suppresses the instantiation of a member only when
+    // the member is not inline (issue #1893).
+    check(!contains(text, "    template <class Self>\n    inline ") &&
+              !contains(text, "    template <class Self>\n    [[nodiscard]] inline "),
+          "no member definition is inline");
     // The sample module has no component instances, so it gets no instance accessor. The positive
     // case for a component that owns one lives in codegen_composition_tests, which owns that
     // fixture (see test_instance_accessor there).

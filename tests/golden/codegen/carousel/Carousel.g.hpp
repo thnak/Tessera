@@ -417,12 +417,12 @@ namespace carousel_demo {
       };
     }
     template <class Self>
-    inline void CarouselBase<Self>::build(tessera::ui::Node& parent) {
+    void CarouselBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Carousel_detail;
       build(parent, {});
     }
     template <class Self>
-    inline void CarouselBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
+    void CarouselBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
       using namespace Carousel_detail;
       apply_props();
       // node::1
@@ -525,7 +525,7 @@ namespace carousel_demo {
       apply_state();
     }
     template <class Self>
-    inline void CarouselBase<Self>::apply_props() {
+    void CarouselBase<Self>::apply_props() {
       using namespace Carousel_detail;
       // comp::PageControl instance (pre-order index 10) props.
       if (dirty_.intersects(kDirty_prop_10_label)) {
@@ -575,7 +575,7 @@ namespace carousel_demo {
       }
     }
     template <class Self>
-    inline void CarouselBase<Self>::apply_state() {
+    void CarouselBase<Self>::apply_state() {
       using namespace Carousel_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
@@ -817,7 +817,7 @@ namespace carousel_demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void CarouselBase<Self>::apply_children_1() {
+    void CarouselBase<Self>::apply_children_1() {
       using namespace Carousel_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -851,43 +851,43 @@ namespace carousel_demo {
       ++position; // a static child is attached by build()
     }
     template <class Self>
-    inline void CarouselBase<Self>::mount() {
+    void CarouselBase<Self>::mount() {
       using namespace Carousel_detail;
       child_10_.mount();
     }
     template <class Self>
-    inline void CarouselBase<Self>::update_effects() {
+    void CarouselBase<Self>::update_effects() {
       using namespace Carousel_detail;
     }
     template <class Self>
-    inline void CarouselBase<Self>::unmount() {
+    void CarouselBase<Self>::unmount() {
       using namespace Carousel_detail;
       child_10_.unmount();
     }
     template <class Self>
-    inline void CarouselBase<Self>::update() {
+    void CarouselBase<Self>::update() {
       using namespace Carousel_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void CarouselBase<Self>::flush_update() {
+    void CarouselBase<Self>::flush_update() {
       using namespace Carousel_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void CarouselBase<Self>::note_dirty(std::size_t bit) {
+    void CarouselBase<Self>::note_dirty(std::size_t bit) {
       using namespace Carousel_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void CarouselBase<Self>::mark_all_dirty() {
+    void CarouselBase<Self>::mark_all_dirty() {
       using namespace Carousel_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void CarouselBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void CarouselBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Carousel_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -897,47 +897,47 @@ namespace carousel_demo {
       child_10_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void CarouselBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void CarouselBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Carousel_detail;
       child_10_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void CarouselBase<Self>::schedule_update() {
+    void CarouselBase<Self>::schedule_update() {
       using namespace Carousel_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void CarouselBase<Self>::set_atStart(bool value) {
+    void CarouselBase<Self>::set_atStart(bool value) {
       using namespace Carousel_detail;
       if (tessera::ui::assign_state(state_atStart_, std::move(value), dirty_, kBit_state_atStart_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void CarouselBase<Self>::set_atEnd(bool value) {
+    void CarouselBase<Self>::set_atEnd(bool value) {
       using namespace Carousel_detail;
       if (tessera::ui::assign_state(state_atEnd_, std::move(value), dirty_, kBit_state_atEnd_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void CarouselBase<Self>::set_pageWidth(double value) {
+    void CarouselBase<Self>::set_pageWidth(double value) {
       using namespace Carousel_detail;
       if (tessera::ui::assign_state(state_pageWidth_, std::move(value), dirty_, kBit_state_pageWidth_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void CarouselBase<Self>::set_activePage(int value) {
+    void CarouselBase<Self>::set_activePage(int value) {
       using namespace Carousel_detail;
       if (tessera::ui::assign_state(state_activePage_, std::move(value), dirty_, kBit_state_activePage_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot CarouselBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot CarouselBase<Self>::snapshot_state() const {
       using namespace Carousel_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::atStart", state_atStart_));
@@ -947,7 +947,7 @@ namespace carousel_demo {
       return snapshot;
     }
     template <class Self>
-    inline void CarouselBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
+    void CarouselBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
       using namespace Carousel_detail;
       const tessera::ui::behavior::Services services = tessera::ui::behavior::make_services(router);
       const std::array<tessera::ui::Node*, 1> targets_beh_viewport_{ref_scrollerRef_};
@@ -955,7 +955,7 @@ namespace carousel_demo {
       this->beh_viewport_.attach(&tessera::ui::behavior::create_element_size, tessera::ui::behavior::Targets{targets_beh_viewport_}, services, tessera::ui::behavior::ArgsView{args_beh_viewport_});
     }
     template <class Self>
-    inline void CarouselBase<Self>::refresh_behaviors() {
+    void CarouselBase<Self>::refresh_behaviors() {
       using namespace Carousel_detail;
       std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_viewport_width());
@@ -972,12 +972,12 @@ namespace carousel_demo {
       }
     }
     template <class Self>
-    inline void CarouselBase<Self>::detach_behaviors() {
+    void CarouselBase<Self>::detach_behaviors() {
       using namespace Carousel_detail;
       this->beh_viewport_.detach();
     }
     template <class Self>
-    inline void CarouselBase<Self>::tick_behaviors(double now_s) {
+    void CarouselBase<Self>::tick_behaviors(double now_s) {
       using namespace Carousel_detail;
       std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_viewport_width());
@@ -992,7 +992,7 @@ namespace carousel_demo {
       }
     }
     template <class Self>
-    inline void CarouselBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void CarouselBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace Carousel_detail;
       (void)event;
       if ((!state_atStart_)) {
@@ -1003,7 +1003,7 @@ namespace carousel_demo {
       schedule_update();
     }
     template <class Self>
-    inline void CarouselBase<Self>::handler_2(const tessera::ui::ScrollEventInfo& e) {
+    void CarouselBase<Self>::handler_2(const tessera::ui::ScrollEventInfo& e) {
       using namespace Carousel_detail;
       (void)e;
       const tessera::ui::StateBatch tessera_batch;
@@ -1024,7 +1024,7 @@ namespace carousel_demo {
       schedule_update();
     }
     template <class Self>
-    inline void CarouselBase<Self>::handler_3(const tessera::ui::Event& event) {
+    void CarouselBase<Self>::handler_3(const tessera::ui::Event& event) {
       using namespace Carousel_detail;
       (void)event;
       if ((!state_atEnd_)) {
@@ -1035,7 +1035,7 @@ namespace carousel_demo {
       schedule_update();
     }
     template <class Self>
-    inline void CarouselBase<Self>::handler_4(int p) {
+    void CarouselBase<Self>::handler_4(int p) {
       using namespace Carousel_detail;
       (void)p;
       const tessera::ui::StateBatch tessera_batch;

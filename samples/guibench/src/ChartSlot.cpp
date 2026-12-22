@@ -2,4 +2,8 @@
 
 #include "ChartSlot.hpp"
 
-namespace guibench {} // namespace guibench
+namespace guibench {
+
+template struct gen::ChartSlotBase<ChartSlot>;
+
+} // namespace guibench

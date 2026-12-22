@@ -12,4 +12,7 @@ class SparkTick final : public gen::SparkTickBase<SparkTick> {
     friend struct gen::SparkTickBase<SparkTick>;
 };
 
+// The base's member bodies are compiled once, in SparkTick.cpp.
+extern template struct gen::SparkTickBase<SparkTick>;
+
 } // namespace guibench

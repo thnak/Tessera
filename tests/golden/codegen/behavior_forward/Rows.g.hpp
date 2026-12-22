@@ -197,7 +197,7 @@ namespace behavior_forward {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_list_2 = tessera::ui::DirtyMask<3>::of({0, 2});
     }
     template <class Self>
-    inline void RowsBase<Self>::build(tessera::ui::Node& parent) {
+    void RowsBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Rows_detail;
       apply_props();
       // node::1
@@ -210,11 +210,11 @@ namespace behavior_forward {
       apply_state();
     }
     template <class Self>
-    inline void RowsBase<Self>::apply_props() {
+    void RowsBase<Self>::apply_props() {
       using namespace Rows_detail;
     }
     template <class Self>
-    inline void RowsBase<Self>::apply_state() {
+    void RowsBase<Self>::apply_state() {
       using namespace Rows_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
@@ -222,7 +222,7 @@ namespace behavior_forward {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void RowsBase<Self>::apply_children_1() {
+    void RowsBase<Self>::apply_children_1() {
       using namespace Rows_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -234,7 +234,7 @@ namespace behavior_forward {
       position += list_2_count_;
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> RowsBase<Self>::build_item_2(const std::string& label, std::size_t tessera_index, std::size_t tessera_id_slot, Rows_detail::Item_2& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> RowsBase<Self>::build_item_2(const std::string& label, std::size_t tessera_index, std::size_t tessera_id_slot, Rows_detail::Item_2& tessera_out) {
       using namespace Rows_detail;
       (void)label;
       (void)tessera_index;
@@ -271,7 +271,7 @@ namespace behavior_forward {
       return node_2;
     }
     template <class Self>
-    inline void RowsBase<Self>::apply_item_2(std::size_t tessera_slot, const std::string& label, std::size_t tessera_index) {
+    void RowsBase<Self>::apply_item_2(std::size_t tessera_slot, const std::string& label, std::size_t tessera_index) {
       using namespace Rows_detail;
       (void)label;
       (void)tessera_index;
@@ -297,7 +297,7 @@ namespace behavior_forward {
       }
     }
     template <class Self>
-    inline void RowsBase<Self>::apply_list_2(tessera::ui::Node& parent, std::size_t insert_at) {
+    void RowsBase<Self>::apply_list_2(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace Rows_detail;
       // Key/order hash first: an unchanged key list allocates nothing and touches no node.
       std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;
@@ -439,7 +439,7 @@ namespace behavior_forward {
       }
     }
     template <class Self>
-    inline void RowsBase<Self>::mount() {
+    void RowsBase<Self>::mount() {
       using namespace Rows_detail;
       for (std::size_t tessera_item = 0; tessera_item < list_2_items_.size(); ++tessera_item) {
         auto& tessera_slot = list_2_items_[tessera_item];
@@ -451,11 +451,11 @@ namespace behavior_forward {
       mounted_ = true;
     }
     template <class Self>
-    inline void RowsBase<Self>::update_effects() {
+    void RowsBase<Self>::update_effects() {
       using namespace Rows_detail;
     }
     template <class Self>
-    inline void RowsBase<Self>::unmount() {
+    void RowsBase<Self>::unmount() {
       using namespace Rows_detail;
       mounted_ = false;
       for (std::size_t tessera_item = list_2_items_.size(); tessera_item-- > 0;) {
@@ -467,29 +467,29 @@ namespace behavior_forward {
       }
     }
     template <class Self>
-    inline void RowsBase<Self>::update() {
+    void RowsBase<Self>::update() {
       using namespace Rows_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void RowsBase<Self>::flush_update() {
+    void RowsBase<Self>::flush_update() {
       using namespace Rows_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void RowsBase<Self>::note_dirty(std::size_t bit) {
+    void RowsBase<Self>::note_dirty(std::size_t bit) {
       using namespace Rows_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void RowsBase<Self>::mark_all_dirty() {
+    void RowsBase<Self>::mark_all_dirty() {
       using namespace Rows_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void RowsBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void RowsBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Rows_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -506,7 +506,7 @@ namespace behavior_forward {
       }
     }
     template <class Self>
-    inline void RowsBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void RowsBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Rows_detail;
       for (std::size_t tessera_item = list_2_items_.size(); tessera_item-- > 0;) {
         auto& tessera_slot = list_2_items_[tessera_item];
@@ -520,26 +520,26 @@ namespace behavior_forward {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void RowsBase<Self>::schedule_update() {
+    void RowsBase<Self>::schedule_update() {
       using namespace Rows_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void RowsBase<Self>::set_labels(std::vector<std::string> value) {
+    void RowsBase<Self>::set_labels(std::vector<std::string> value) {
       using namespace Rows_detail;
       if (tessera::ui::assign_state(state_labels_, std::move(value), dirty_, kBit_state_labels_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void RowsBase<Self>::set_presses(int value) {
+    void RowsBase<Self>::set_presses(int value) {
       using namespace Rows_detail;
       if (tessera::ui::assign_state(state_presses_, std::move(value), dirty_, kBit_state_presses_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot RowsBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot RowsBase<Self>::snapshot_state() const {
       using namespace Rows_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::labels", state_labels_));
@@ -547,7 +547,7 @@ namespace behavior_forward {
       return snapshot;
     }
     template <class Self>
-    inline void RowsBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
+    void RowsBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
       using namespace Rows_detail;
       behavior_router_ = &router;
       for (std::size_t tessera_item = 0; tessera_item < list_2_items_.size(); ++tessera_item) {
@@ -559,7 +559,7 @@ namespace behavior_forward {
       }
     }
     template <class Self>
-    inline void RowsBase<Self>::refresh_behaviors() {
+    void RowsBase<Self>::refresh_behaviors() {
       using namespace Rows_detail;
       for (std::size_t tessera_item = 0; tessera_item < list_2_items_.size(); ++tessera_item) {
         auto& tessera_slot = list_2_items_[tessera_item];
@@ -570,7 +570,7 @@ namespace behavior_forward {
       }
     }
     template <class Self>
-    inline bool RowsBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
+    bool RowsBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
       using namespace Rows_detail;
       for (std::size_t tessera_item = 0; tessera_item < list_2_items_.size(); ++tessera_item) {
         auto& tessera_slot = list_2_items_[tessera_item];
@@ -582,7 +582,7 @@ namespace behavior_forward {
       return false;
     }
     template <class Self>
-    inline void RowsBase<Self>::detach_behaviors() {
+    void RowsBase<Self>::detach_behaviors() {
       using namespace Rows_detail;
       for (std::size_t tessera_item = list_2_items_.size(); tessera_item-- > 0;) {
         auto& tessera_slot = list_2_items_[tessera_item];
@@ -594,7 +594,7 @@ namespace behavior_forward {
       behavior_router_ = nullptr;
     }
     template <class Self>
-    inline void RowsBase<Self>::tick_behaviors(double now_s) {
+    void RowsBase<Self>::tick_behaviors(double now_s) {
       using namespace Rows_detail;
       for (std::size_t tessera_item = 0; tessera_item < list_2_items_.size(); ++tessera_item) {
         auto& tessera_slot = list_2_items_[tessera_item];
@@ -605,7 +605,7 @@ namespace behavior_forward {
       }
     }
     template <class Self>
-    inline void RowsBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void RowsBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace Rows_detail;
       (void)event;
       tessera::ui::set_state(state_presses_, (state_presses_ + 1), dirty_, kBit_state_presses_);

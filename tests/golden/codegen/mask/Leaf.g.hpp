@@ -112,7 +112,7 @@ namespace demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_text_2 = tessera::ui::DirtyMask<2>::of({0, 1});
     }
     template <class Self>
-    inline void LeafBase<Self>::build(tessera::ui::Node& parent) {
+    void LeafBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Leaf_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1101ull + node_id_base_));
@@ -126,7 +126,7 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void LeafBase<Self>::apply_state() {
+    void LeafBase<Self>::apply_state() {
       using namespace Leaf_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_text_2)) {
@@ -149,35 +149,35 @@ namespace demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void LeafBase<Self>::mount() {}
+    void LeafBase<Self>::mount() {}
     template <class Self>
-    inline void LeafBase<Self>::update_effects() {}
+    void LeafBase<Self>::update_effects() {}
     template <class Self>
-    inline void LeafBase<Self>::unmount() {}
+    void LeafBase<Self>::unmount() {}
     template <class Self>
-    inline void LeafBase<Self>::update() {
+    void LeafBase<Self>::update() {
       using namespace Leaf_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void LeafBase<Self>::flush_update() {
+    void LeafBase<Self>::flush_update() {
       using namespace Leaf_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void LeafBase<Self>::note_dirty(std::size_t bit) {
+    void LeafBase<Self>::note_dirty(std::size_t bit) {
       using namespace Leaf_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void LeafBase<Self>::mark_all_dirty() {
+    void LeafBase<Self>::mark_all_dirty() {
       using namespace Leaf_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void LeafBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void LeafBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Leaf_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -186,18 +186,18 @@ namespace demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void LeafBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void LeafBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Leaf_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void LeafBase<Self>::schedule_update() {
+    void LeafBase<Self>::schedule_update() {
       using namespace Leaf_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot LeafBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot LeafBase<Self>::snapshot_state() const {
       using namespace Leaf_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

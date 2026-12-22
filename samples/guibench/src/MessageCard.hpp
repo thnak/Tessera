@@ -12,4 +12,7 @@ class MessageCard final : public gen::MessageCardBase<MessageCard> {
     friend struct gen::MessageCardBase<MessageCard>;
 };
 
+// The base's member bodies are compiled once, in MessageCard.cpp.
+extern template struct gen::MessageCardBase<MessageCard>;
+
 } // namespace guibench

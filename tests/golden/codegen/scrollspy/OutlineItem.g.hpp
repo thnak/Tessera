@@ -232,7 +232,7 @@ namespace scrollspy_demo {
       };
     }
     template <class Self>
-    inline void OutlineItemBase<Self>::build(tessera::ui::Node& parent) {
+    void OutlineItemBase<Self>::build(tessera::ui::Node& parent) {
       using namespace OutlineItem_detail;
       // node::1 events={onClick:handler::1}
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(9471404978656147394ull + node_id_base_));
@@ -264,7 +264,7 @@ namespace scrollspy_demo {
       apply_state();
     }
     template <class Self>
-    inline void OutlineItemBase<Self>::apply_state() {
+    void OutlineItemBase<Self>::apply_state() {
       using namespace OutlineItem_detail;
       const auto consumed_dirty = dirty_;
       apply_children_1();
@@ -387,7 +387,7 @@ namespace scrollspy_demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void OutlineItemBase<Self>::apply_children_1() {
+    void OutlineItemBase<Self>::apply_children_1() {
       using namespace OutlineItem_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -417,35 +417,35 @@ namespace scrollspy_demo {
       ++position; // a static child is attached by build()
     }
     template <class Self>
-    inline void OutlineItemBase<Self>::mount() {}
+    void OutlineItemBase<Self>::mount() {}
     template <class Self>
-    inline void OutlineItemBase<Self>::update_effects() {}
+    void OutlineItemBase<Self>::update_effects() {}
     template <class Self>
-    inline void OutlineItemBase<Self>::unmount() {}
+    void OutlineItemBase<Self>::unmount() {}
     template <class Self>
-    inline void OutlineItemBase<Self>::update() {
+    void OutlineItemBase<Self>::update() {
       using namespace OutlineItem_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void OutlineItemBase<Self>::flush_update() {
+    void OutlineItemBase<Self>::flush_update() {
       using namespace OutlineItem_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void OutlineItemBase<Self>::note_dirty(std::size_t bit) {
+    void OutlineItemBase<Self>::note_dirty(std::size_t bit) {
       using namespace OutlineItem_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void OutlineItemBase<Self>::mark_all_dirty() {
+    void OutlineItemBase<Self>::mark_all_dirty() {
       using namespace OutlineItem_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void OutlineItemBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void OutlineItemBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace OutlineItem_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -454,24 +454,24 @@ namespace scrollspy_demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void OutlineItemBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void OutlineItemBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace OutlineItem_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void OutlineItemBase<Self>::schedule_update() {
+    void OutlineItemBase<Self>::schedule_update() {
       using namespace OutlineItem_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot OutlineItemBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot OutlineItemBase<Self>::snapshot_state() const {
       using namespace OutlineItem_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;
     }
     template <class Self>
-    inline void OutlineItemBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void OutlineItemBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace OutlineItem_detail;
       (void)event;
       if (prop_onSelect_) {

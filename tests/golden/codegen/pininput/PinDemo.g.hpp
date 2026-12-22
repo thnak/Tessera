@@ -203,7 +203,7 @@ namespace pininput_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_prop_4_label = tessera::ui::DirtyMask<3>::of({2});
     }
     template <class Self>
-    inline void PinDemoBase<Self>::build(tessera::ui::Node& parent) {
+    void PinDemoBase<Self>::build(tessera::ui::Node& parent) {
       using namespace PinDemo_detail;
       apply_props();
       // node::1
@@ -253,7 +253,7 @@ namespace pininput_demo {
       apply_state();
     }
     template <class Self>
-    inline void PinDemoBase<Self>::apply_props() {
+    void PinDemoBase<Self>::apply_props() {
       using namespace PinDemo_detail;
       // comp::PinInput instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_label)) {
@@ -353,7 +353,7 @@ namespace pininput_demo {
       }
     }
     template <class Self>
-    inline void PinDemoBase<Self>::apply_state() {
+    void PinDemoBase<Self>::apply_state() {
       using namespace PinDemo_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
@@ -390,47 +390,47 @@ namespace pininput_demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void PinDemoBase<Self>::mount() {
+    void PinDemoBase<Self>::mount() {
       using namespace PinDemo_detail;
       child_2_.mount();
       child_3_.mount();
       child_4_.mount();
     }
     template <class Self>
-    inline void PinDemoBase<Self>::update_effects() {
+    void PinDemoBase<Self>::update_effects() {
       using namespace PinDemo_detail;
     }
     template <class Self>
-    inline void PinDemoBase<Self>::unmount() {
+    void PinDemoBase<Self>::unmount() {
       using namespace PinDemo_detail;
       child_4_.unmount();
       child_3_.unmount();
       child_2_.unmount();
     }
     template <class Self>
-    inline void PinDemoBase<Self>::update() {
+    void PinDemoBase<Self>::update() {
       using namespace PinDemo_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void PinDemoBase<Self>::flush_update() {
+    void PinDemoBase<Self>::flush_update() {
       using namespace PinDemo_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void PinDemoBase<Self>::note_dirty(std::size_t bit) {
+    void PinDemoBase<Self>::note_dirty(std::size_t bit) {
       using namespace PinDemo_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void PinDemoBase<Self>::mark_all_dirty() {
+    void PinDemoBase<Self>::mark_all_dirty() {
       using namespace PinDemo_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void PinDemoBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PinDemoBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace PinDemo_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -442,7 +442,7 @@ namespace pininput_demo {
       child_4_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void PinDemoBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PinDemoBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace PinDemo_detail;
       child_4_.detach_scheduler(scheduler);
       child_3_.detach_scheduler(scheduler);
@@ -451,26 +451,26 @@ namespace pininput_demo {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void PinDemoBase<Self>::schedule_update() {
+    void PinDemoBase<Self>::schedule_update() {
       using namespace PinDemo_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void PinDemoBase<Self>::set_changes(int value) {
+    void PinDemoBase<Self>::set_changes(int value) {
       using namespace PinDemo_detail;
       if (tessera::ui::assign_state(state_changes_, std::move(value), dirty_, kBit_state_changes_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void PinDemoBase<Self>::set_completes(int value) {
+    void PinDemoBase<Self>::set_completes(int value) {
       using namespace PinDemo_detail;
       if (tessera::ui::assign_state(state_completes_, std::move(value), dirty_, kBit_state_completes_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot PinDemoBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot PinDemoBase<Self>::snapshot_state() const {
       using namespace PinDemo_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::changes", state_changes_));
@@ -478,21 +478,21 @@ namespace pininput_demo {
       return snapshot;
     }
     template <class Self>
-    inline void PinDemoBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
+    void PinDemoBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
       using namespace PinDemo_detail;
       child_2_.attach_behaviors(router);
       child_3_.attach_behaviors(router);
       child_4_.attach_behaviors(router);
     }
     template <class Self>
-    inline void PinDemoBase<Self>::refresh_behaviors() {
+    void PinDemoBase<Self>::refresh_behaviors() {
       using namespace PinDemo_detail;
       child_2_.refresh_behaviors();
       child_3_.refresh_behaviors();
       child_4_.refresh_behaviors();
     }
     template <class Self>
-    inline bool PinDemoBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
+    bool PinDemoBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
       using namespace PinDemo_detail;
       if (tessera::ui::dispatch_behavior_accelerator_of(child_2_, fired)) {
           return true;
@@ -506,49 +506,49 @@ namespace pininput_demo {
       return false;
     }
     template <class Self>
-    inline void PinDemoBase<Self>::detach_behaviors() {
+    void PinDemoBase<Self>::detach_behaviors() {
       using namespace PinDemo_detail;
       child_4_.detach_behaviors();
       child_3_.detach_behaviors();
       child_2_.detach_behaviors();
     }
     template <class Self>
-    inline void PinDemoBase<Self>::tick_behaviors(double now_s) {
+    void PinDemoBase<Self>::tick_behaviors(double now_s) {
       using namespace PinDemo_detail;
       child_2_.tick_behaviors(now_s);
       child_3_.tick_behaviors(now_s);
       child_4_.tick_behaviors(now_s);
     }
     template <class Self>
-    inline void PinDemoBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void PinDemoBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace PinDemo_detail;
       (void)event;
       tessera::ui::set_state(state_changes_, (state_changes_ + 1), dirty_, kBit_state_changes_);
       schedule_update();
     }
     template <class Self>
-    inline void PinDemoBase<Self>::handler_2(const tessera::ui::Event& event) {
+    void PinDemoBase<Self>::handler_2(const tessera::ui::Event& event) {
       using namespace PinDemo_detail;
       (void)event;
       tessera::ui::set_state(state_completes_, (state_completes_ + 1), dirty_, kBit_state_completes_);
       schedule_update();
     }
     template <class Self>
-    inline void PinDemoBase<Self>::handler_3(const tessera::ui::Event& event) {
+    void PinDemoBase<Self>::handler_3(const tessera::ui::Event& event) {
       using namespace PinDemo_detail;
       (void)event;
       tessera::ui::set_state(state_changes_, (state_changes_ + 10), dirty_, kBit_state_changes_);
       schedule_update();
     }
     template <class Self>
-    inline void PinDemoBase<Self>::handler_4(const tessera::ui::Event& event) {
+    void PinDemoBase<Self>::handler_4(const tessera::ui::Event& event) {
       using namespace PinDemo_detail;
       (void)event;
       tessera::ui::set_state(state_completes_, (state_completes_ + 10), dirty_, kBit_state_completes_);
       schedule_update();
     }
     template <class Self>
-    inline void PinDemoBase<Self>::handler_5(const tessera::ui::Event& event) {
+    void PinDemoBase<Self>::handler_5(const tessera::ui::Event& event) {
       using namespace PinDemo_detail;
       (void)event;
       tessera::ui::set_state(state_changes_, (state_changes_ + 100), dirty_, kBit_state_changes_);

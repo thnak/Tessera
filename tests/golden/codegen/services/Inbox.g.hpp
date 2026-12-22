@@ -158,7 +158,7 @@ namespace demo {
       };
     }
     template <class Self>
-    inline void InboxBase<Self>::build(tessera::ui::Node& parent) {
+    void InboxBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Inbox_detail;
       static_assert(!std::is_same_v<decltype(&Self::open), decltype(&InboxBase<Self>::open)> &&
                         std::is_convertible_v<decltype(&Self::open), void (Self::*)(const tessera::ui::Event&)>,
@@ -174,39 +174,39 @@ namespace demo {
       parent.add_child(std::move(node_1));
     }
     template <class Self>
-    inline void InboxBase<Self>::apply_state() {
+    void InboxBase<Self>::apply_state() {
       using namespace Inbox_detail;
     }
     template <class Self>
-    inline void InboxBase<Self>::mount() {}
+    void InboxBase<Self>::mount() {}
     template <class Self>
-    inline void InboxBase<Self>::update_effects() {}
+    void InboxBase<Self>::update_effects() {}
     template <class Self>
-    inline void InboxBase<Self>::unmount() {}
+    void InboxBase<Self>::unmount() {}
     template <class Self>
-    inline void InboxBase<Self>::update() {
+    void InboxBase<Self>::update() {
       using namespace Inbox_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void InboxBase<Self>::flush_update() {
+    void InboxBase<Self>::flush_update() {
       using namespace Inbox_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void InboxBase<Self>::note_dirty(std::size_t bit) {
+    void InboxBase<Self>::note_dirty(std::size_t bit) {
       using namespace Inbox_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void InboxBase<Self>::mark_all_dirty() {
+    void InboxBase<Self>::mark_all_dirty() {
       using namespace Inbox_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void InboxBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void InboxBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Inbox_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -215,18 +215,18 @@ namespace demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void InboxBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void InboxBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Inbox_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void InboxBase<Self>::schedule_update() {
+    void InboxBase<Self>::schedule_update() {
       using namespace Inbox_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot InboxBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot InboxBase<Self>::snapshot_state() const {
       using namespace Inbox_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

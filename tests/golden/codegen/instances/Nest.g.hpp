@@ -196,7 +196,7 @@ namespace demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_list_2 = tessera::ui::DirtyMask<3>::of({0, 1, 2});
     }
     template <class Self>
-    inline void NestBase<Self>::build(tessera::ui::Node& parent) {
+    void NestBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Nest_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1701ull + node_id_base_));
@@ -207,14 +207,14 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void NestBase<Self>::apply_state() {
+    void NestBase<Self>::apply_state() {
       using namespace Nest_detail;
       const auto consumed_dirty = dirty_;
       apply_children_1();
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void NestBase<Self>::apply_children_1() {
+    void NestBase<Self>::apply_children_1() {
       using namespace Nest_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -226,7 +226,7 @@ namespace demo {
       position += list_2_count_;
     }
     template <class Self>
-    inline void NestBase<Self>::apply_item_children_2(Nest_detail::Item_2& tessera_out, const std::string& name, std::size_t tessera_index) {
+    void NestBase<Self>::apply_item_children_2(Nest_detail::Item_2& tessera_out, const std::string& name, std::size_t tessera_index) {
       using namespace Nest_detail;
       if (tessera_out.group_parent_2 == nullptr) { return; }
       (void)name;
@@ -240,7 +240,7 @@ namespace demo {
       (*tessera_out.child_2).set_slot_count(position - slot_start);
     }
     template <class Self>
-    inline void NestBase<Self>::apply_slot_list_4(Nest_detail::Item_2& tessera_out, tessera::ui::Node& parent, std::size_t position, const std::string& name, std::size_t tessera_index) {
+    void NestBase<Self>::apply_slot_list_4(Nest_detail::Item_2& tessera_out, tessera::ui::Node& parent, std::size_t position, const std::string& name, std::size_t tessera_index) {
       using namespace Nest_detail;
       (void)name;
       (void)tessera_index;
@@ -357,7 +357,7 @@ namespace demo {
       }
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> NestBase<Self>::build_item_2(const std::string& name, std::size_t tessera_index, std::size_t tessera_id_slot, Nest_detail::Item_2& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> NestBase<Self>::build_item_2(const std::string& name, std::size_t tessera_index, std::size_t tessera_id_slot, Nest_detail::Item_2& tessera_out) {
       using namespace Nest_detail;
       (void)name;
       (void)tessera_index;
@@ -388,7 +388,7 @@ namespace demo {
       return node_2;
     }
     template <class Self>
-    inline void NestBase<Self>::apply_item_2(std::size_t tessera_slot, const std::string& name, std::size_t tessera_index) {
+    void NestBase<Self>::apply_item_2(std::size_t tessera_slot, const std::string& name, std::size_t tessera_index) {
       using namespace Nest_detail;
       (void)name;
       (void)tessera_index;
@@ -407,7 +407,7 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void NestBase<Self>::apply_list_2(tessera::ui::Node& parent, std::size_t insert_at) {
+    void NestBase<Self>::apply_list_2(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace Nest_detail;
       // Key/order hash first: an unchanged key list allocates nothing and touches no node.
       std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;
@@ -547,7 +547,7 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void NestBase<Self>::mount() {
+    void NestBase<Self>::mount() {
       using namespace Nest_detail;
       for (std::size_t tessera_item = 0; tessera_item < list_2_items_.size(); ++tessera_item) {
         auto& tessera_slot = list_2_items_[tessera_item];
@@ -559,11 +559,11 @@ namespace demo {
       mounted_ = true;
     }
     template <class Self>
-    inline void NestBase<Self>::update_effects() {
+    void NestBase<Self>::update_effects() {
       using namespace Nest_detail;
     }
     template <class Self>
-    inline void NestBase<Self>::unmount() {
+    void NestBase<Self>::unmount() {
       using namespace Nest_detail;
       mounted_ = false;
       for (std::size_t tessera_item = list_2_items_.size(); tessera_item-- > 0;) {
@@ -575,29 +575,29 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void NestBase<Self>::update() {
+    void NestBase<Self>::update() {
       using namespace Nest_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void NestBase<Self>::flush_update() {
+    void NestBase<Self>::flush_update() {
       using namespace Nest_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void NestBase<Self>::note_dirty(std::size_t bit) {
+    void NestBase<Self>::note_dirty(std::size_t bit) {
       using namespace Nest_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void NestBase<Self>::mark_all_dirty() {
+    void NestBase<Self>::mark_all_dirty() {
       using namespace Nest_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void NestBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void NestBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Nest_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -614,7 +614,7 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void NestBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void NestBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Nest_detail;
       for (std::size_t tessera_item = list_2_items_.size(); tessera_item-- > 0;) {
         auto& tessera_slot = list_2_items_[tessera_item];
@@ -628,26 +628,26 @@ namespace demo {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void NestBase<Self>::schedule_update() {
+    void NestBase<Self>::schedule_update() {
       using namespace Nest_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void NestBase<Self>::set_names(std::vector<std::string> value) {
+    void NestBase<Self>::set_names(std::vector<std::string> value) {
       using namespace Nest_detail;
       if (tessera::ui::assign_state(state_names_, std::move(value), dirty_, kBit_state_names_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void NestBase<Self>::set_tags(std::vector<std::string> value) {
+    void NestBase<Self>::set_tags(std::vector<std::string> value) {
       using namespace Nest_detail;
       if (tessera::ui::assign_state(state_tags_, std::move(value), dirty_, kBit_state_tags_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot NestBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot NestBase<Self>::snapshot_state() const {
       using namespace Nest_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::names", state_names_));

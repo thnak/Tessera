@@ -5,7 +5,8 @@
 // everything in its header, so this file reshapes those two texts instead of forking the dozens of
 // emitters:
 //   - `struct X` becomes `template <class Self> struct XBase`, definitions follow the struct as
-//     `template <class Self> inline ... XBase<Self>::name(...)`;
+//     `template <class Self> ... XBase<Self>::name(...)`, not `inline`, so the `extern template` of
+//     a developer header keeps other units from compiling them again;
 //   - helper functions of the source (anonymous namespaces) move into `namespace X_detail`, marked
 //     `inline`, and those that name the component become function templates over `Self` (the
 //     event/scheduler thunks cast their `void*` context to `XBase<Self>*`);

@@ -12,7 +12,8 @@ to 2026-11-21). It is at its 600-line hard limit, so later days are split out he
   (`color.hpp` 1531 to 443 TUs).
 - [`codegen-compile-once-2026-12-19.md`](codegen-compile-once-2026-12-19.md) — each generated base is
   compiled once, in the developer `X.cpp` (`extern template` plus explicit instantiation in the CLI
-  scaffold): design answers and the gallery build-time numbers.
+  scaffold): design answers and the gallery build-time numbers; and the removal of `inline` from the
+  member bodies, without which every parent still compiled its children's bodies.
 - [`codegen-areas-2026-12-19.md`](codegen-areas-2026-12-19.md) — `src/compiler/codegen/src` split into fourteen area folders and libraries, with a layering gate
 - [`style-areas-2026-12-19.md`](style-areas-2026-12-19.md) — `src/ui/style` split into twelve area folders
   and libraries (`core` to `theme`), the layering gate, the one symbol cycle found with `nm`, and the

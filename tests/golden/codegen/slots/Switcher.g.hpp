@@ -150,12 +150,12 @@ namespace slots {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_meta_1_className = tessera::ui::DirtyMask<3>::of({2});
     }
     template <class Self>
-    inline void SwitcherBase<Self>::build(tessera::ui::Node& parent) {
+    void SwitcherBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Switcher_detail;
       build(parent, {});
     }
     template <class Self>
-    inline void SwitcherBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot_panels) {
+    void SwitcherBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot_panels) {
       using namespace Switcher_detail;
       this->slot_panels_entries_ = static_cast<std::int32_t>(slot_panels.size());
       // node::1
@@ -187,14 +187,14 @@ namespace slots {
       apply_state();
     }
     template <class Self>
-    inline void SwitcherBase<Self>::apply_state() {
+    void SwitcherBase<Self>::apply_state() {
       using namespace Switcher_detail;
       const auto consumed_dirty = dirty_;
       apply_children_1();
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void SwitcherBase<Self>::apply_children_1() {
+    void SwitcherBase<Self>::apply_children_1() {
       using namespace Switcher_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -221,35 +221,35 @@ namespace slots {
       ++position; // a static child is attached by build()
     }
     template <class Self>
-    inline void SwitcherBase<Self>::mount() {}
+    void SwitcherBase<Self>::mount() {}
     template <class Self>
-    inline void SwitcherBase<Self>::update_effects() {}
+    void SwitcherBase<Self>::update_effects() {}
     template <class Self>
-    inline void SwitcherBase<Self>::unmount() {}
+    void SwitcherBase<Self>::unmount() {}
     template <class Self>
-    inline void SwitcherBase<Self>::update() {
+    void SwitcherBase<Self>::update() {
       using namespace Switcher_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void SwitcherBase<Self>::flush_update() {
+    void SwitcherBase<Self>::flush_update() {
       using namespace Switcher_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void SwitcherBase<Self>::note_dirty(std::size_t bit) {
+    void SwitcherBase<Self>::note_dirty(std::size_t bit) {
       using namespace Switcher_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void SwitcherBase<Self>::mark_all_dirty() {
+    void SwitcherBase<Self>::mark_all_dirty() {
       using namespace Switcher_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void SwitcherBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void SwitcherBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Switcher_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -258,18 +258,18 @@ namespace slots {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void SwitcherBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void SwitcherBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Switcher_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void SwitcherBase<Self>::schedule_update() {
+    void SwitcherBase<Self>::schedule_update() {
       using namespace Switcher_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot SwitcherBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot SwitcherBase<Self>::snapshot_state() const {
       using namespace Switcher_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

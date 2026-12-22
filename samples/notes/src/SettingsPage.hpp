@@ -12,4 +12,7 @@ class SettingsPage final : public gen::SettingsPageBase<SettingsPage> {
     friend struct gen::SettingsPageBase<SettingsPage>;
 };
 
+// The base's member bodies are compiled once, in SettingsPage.cpp.
+extern template struct gen::SettingsPageBase<SettingsPage>;
+
 } // namespace notes

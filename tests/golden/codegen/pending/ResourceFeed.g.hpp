@@ -248,7 +248,7 @@ namespace pending {
       };
     }
     template <class Self>
-    inline void ResourceFeedBase<Self>::build(tessera::ui::Node& parent) {
+    void ResourceFeedBase<Self>::build(tessera::ui::Node& parent) {
       using namespace ResourceFeed_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(811ull + node_id_base_));
@@ -294,7 +294,7 @@ namespace pending {
       apply_state();
     }
     template <class Self>
-    inline void ResourceFeedBase<Self>::apply_state() {
+    void ResourceFeedBase<Self>::apply_state() {
       using namespace ResourceFeed_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_text_4)) {
@@ -325,7 +325,7 @@ namespace pending {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void ResourceFeedBase<Self>::apply_suspense_2() {
+    void ResourceFeedBase<Self>::apply_suspense_2() {
       using namespace ResourceFeed_detail;
       tessera::ui::Node* parent = suspense_2_parent_;
       if (parent == nullptr) {
@@ -359,41 +359,41 @@ namespace pending {
       live_fallback = fallback;
     }
     template <class Self>
-    inline void ResourceFeedBase<Self>::bind_res_feed(const tessera::ui::pending::ResourceView& view) {
+    void ResourceFeedBase<Self>::bind_res_feed(const tessera::ui::pending::ResourceView& view) {
       using namespace ResourceFeed_detail;
       res_feed_view_ = view;
       res_feed_manual_ = true;
       pending_sync();
     }
     template <class Self>
-    inline tessera::ui::pending::ResourceState ResourceFeedBase<Self>::res_feed_state() const noexcept {
+    tessera::ui::pending::ResourceState ResourceFeedBase<Self>::res_feed_state() const noexcept {
       using namespace ResourceFeed_detail;
       return res_feed_view_.read();
     }
     template <class Self>
-    inline const char* ResourceFeedBase<Self>::res_feed_status() const noexcept {
+    const char* ResourceFeedBase<Self>::res_feed_status() const noexcept {
       using namespace ResourceFeed_detail;
       return res_feed_view_.read().status();
     }
     template <class Self>
-    inline void ResourceFeedBase<Self>::bind_res_tags(const tessera::ui::pending::ResourceView& view) {
+    void ResourceFeedBase<Self>::bind_res_tags(const tessera::ui::pending::ResourceView& view) {
       using namespace ResourceFeed_detail;
       res_tags_view_ = view;
       res_tags_manual_ = true;
       pending_sync();
     }
     template <class Self>
-    inline tessera::ui::pending::ResourceState ResourceFeedBase<Self>::res_tags_state() const noexcept {
+    tessera::ui::pending::ResourceState ResourceFeedBase<Self>::res_tags_state() const noexcept {
       using namespace ResourceFeed_detail;
       return res_tags_view_.read();
     }
     template <class Self>
-    inline const char* ResourceFeedBase<Self>::res_tags_status() const noexcept {
+    const char* ResourceFeedBase<Self>::res_tags_status() const noexcept {
       using namespace ResourceFeed_detail;
       return res_tags_view_.read().status();
     }
     template <class Self>
-    inline bool ResourceFeedBase<Self>::pending_sync_run() {
+    bool ResourceFeedBase<Self>::pending_sync_run() {
       using namespace ResourceFeed_detail;
       const tessera::ui::pending::ResourceState res_feed_now = res_feed_view_.read();
       const tessera::ui::pending::ResourceState res_tags_now = res_tags_view_.read();
@@ -417,7 +417,7 @@ namespace pending {
       return pending_changed;
     }
     template <class Self>
-    inline void ResourceFeedBase<Self>::pending_sync() {
+    void ResourceFeedBase<Self>::pending_sync() {
       using namespace ResourceFeed_detail;
       (void)sync_resource_keys();
       if (pending_sync_run()) {
@@ -425,7 +425,7 @@ namespace pending {
       }
     }
     template <class Self>
-    inline bool ResourceFeedBase<Self>::sync_resource_keys() {
+    bool ResourceFeedBase<Self>::sync_resource_keys() {
       using namespace ResourceFeed_detail;
       bool rebound = false;
       // `res::feed`: bound through the service when it is a
@@ -461,34 +461,34 @@ namespace pending {
       return rebound;
     }
     template <class Self>
-    inline bool ResourceFeedBase<Self>::pending_is_pending() const {
+    bool ResourceFeedBase<Self>::pending_is_pending() const {
       using namespace ResourceFeed_detail;
       return pending_transition_.pending();
     }
     template <class Self>
-    inline bool ResourceFeedBase<Self>::pending_fallback_live() const {
+    bool ResourceFeedBase<Self>::pending_fallback_live() const {
       using namespace ResourceFeed_detail;
       return suspense_2_.fallback_live();
     }
     template <class Self>
-    inline void ResourceFeedBase<Self>::run_marked_set() {
+    void ResourceFeedBase<Self>::run_marked_set() {
       using namespace ResourceFeed_detail;
       handler_search(tessera::ui::click_event(tessera::ui::Event{}));
     }
     template <class Self>
-    inline void ResourceFeedBase<Self>::mount() {}
+    void ResourceFeedBase<Self>::mount() {}
     template <class Self>
-    inline void ResourceFeedBase<Self>::update_effects() {}
+    void ResourceFeedBase<Self>::update_effects() {}
     template <class Self>
-    inline void ResourceFeedBase<Self>::unmount() {}
+    void ResourceFeedBase<Self>::unmount() {}
     template <class Self>
-    inline void ResourceFeedBase<Self>::update() {
+    void ResourceFeedBase<Self>::update() {
       using namespace ResourceFeed_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void ResourceFeedBase<Self>::flush_update() {
+    void ResourceFeedBase<Self>::flush_update() {
       using namespace ResourceFeed_detail;
       (void)sync_resource_keys();
       (void)pending_sync_run();
@@ -496,17 +496,17 @@ namespace pending {
       apply_state();
     }
     template <class Self>
-    inline void ResourceFeedBase<Self>::note_dirty(std::size_t bit) {
+    void ResourceFeedBase<Self>::note_dirty(std::size_t bit) {
       using namespace ResourceFeed_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void ResourceFeedBase<Self>::mark_all_dirty() {
+    void ResourceFeedBase<Self>::mark_all_dirty() {
       using namespace ResourceFeed_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void ResourceFeedBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ResourceFeedBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace ResourceFeed_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -515,32 +515,32 @@ namespace pending {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void ResourceFeedBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ResourceFeedBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace ResourceFeed_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void ResourceFeedBase<Self>::schedule_update() {
+    void ResourceFeedBase<Self>::schedule_update() {
       using namespace ResourceFeed_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void ResourceFeedBase<Self>::set_query(std::string value) {
+    void ResourceFeedBase<Self>::set_query(std::string value) {
       using namespace ResourceFeed_detail;
       if (tessera::ui::assign_state(state_query_, std::move(value), dirty_, kBit_state_query_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot ResourceFeedBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot ResourceFeedBase<Self>::snapshot_state() const {
       using namespace ResourceFeed_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::query", state_query_));
       return snapshot;
     }
     template <class Self>
-    inline void ResourceFeedBase<Self>::handler_search(const tessera::ui::ClickEvent& event) {
+    void ResourceFeedBase<Self>::handler_search(const tessera::ui::ClickEvent& event) {
       using namespace ResourceFeed_detail;
       (void)event;
       if (!(state_query_ == "next")) {

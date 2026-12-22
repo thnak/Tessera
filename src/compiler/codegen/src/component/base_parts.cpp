@@ -294,8 +294,9 @@ void BaseParts::append_member(Lines& out, Item item, bool templated, const Lines
         head.replace(at, name.size() + 2, type + "::");
     }
     if (templated) {
+        // Not `inline`: `extern template` does not suppress the instantiation of an inline member,
+        // so the word made every includer compile the body again (issue #1893).
         out.push_back("    template <class Self>");
-        head = with_inline(head);
     }
     const bool is_build = head.find(type + "::build(") != std::string::npos;
     int depth = 0;

@@ -232,7 +232,7 @@ namespace demo {
       };
     }
     template <class Self>
-    inline void MenuBase<Self>::build(tessera::ui::Node& parent) {
+    void MenuBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Menu_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1u + node_id_base_));
@@ -291,7 +291,7 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void MenuBase<Self>::apply_state() {
+    void MenuBase<Self>::apply_state() {
       using namespace Menu_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_text_4)) {
@@ -340,7 +340,7 @@ namespace demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void MenuBase<Self>::mount() {
+    void MenuBase<Self>::mount() {
       using namespace Menu_detail;
       // node::5 (<Overlay>): the binding needs the window's OverlayHost.
       if (auto* overlay_service = std::get<tessera::appfw::OverlayService*>(services_); overlay_service != nullptr) {
@@ -374,11 +374,11 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void MenuBase<Self>::update_effects() {
+    void MenuBase<Self>::update_effects() {
       using namespace Menu_detail;
     }
     template <class Self>
-    inline void MenuBase<Self>::unmount() {
+    void MenuBase<Self>::unmount() {
       using namespace Menu_detail;
       // node::5 (<Overlay>): take the content back, then close the host entry.
       if (this->overlay_5_binding_) {
@@ -391,29 +391,29 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void MenuBase<Self>::update() {
+    void MenuBase<Self>::update() {
       using namespace Menu_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void MenuBase<Self>::flush_update() {
+    void MenuBase<Self>::flush_update() {
       using namespace Menu_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void MenuBase<Self>::note_dirty(std::size_t bit) {
+    void MenuBase<Self>::note_dirty(std::size_t bit) {
       using namespace Menu_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void MenuBase<Self>::mark_all_dirty() {
+    void MenuBase<Self>::mark_all_dirty() {
       using namespace Menu_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void MenuBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void MenuBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Menu_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -422,32 +422,32 @@ namespace demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void MenuBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void MenuBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Menu_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void MenuBase<Self>::schedule_update() {
+    void MenuBase<Self>::schedule_update() {
       using namespace Menu_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void MenuBase<Self>::set_open(bool value) {
+    void MenuBase<Self>::set_open(bool value) {
       using namespace Menu_detail;
       if (tessera::ui::assign_state(state_open_, std::move(value), dirty_, kBit_state_open_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void MenuBase<Self>::set_picked(std::string value) {
+    void MenuBase<Self>::set_picked(std::string value) {
       using namespace Menu_detail;
       if (tessera::ui::assign_state(state_picked_, std::move(value), dirty_, kBit_state_picked_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot MenuBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot MenuBase<Self>::snapshot_state() const {
       using namespace Menu_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::open", state_open_));
@@ -455,21 +455,21 @@ namespace demo {
       return snapshot;
     }
     template <class Self>
-    inline void MenuBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void MenuBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace Menu_detail;
       (void)event;
       tessera::ui::set_state(state_open_, true, dirty_, kBit_state_open_);
       schedule_update();
     }
     template <class Self>
-    inline void MenuBase<Self>::handler_2(const tessera::ui::Event& event) {
+    void MenuBase<Self>::handler_2(const tessera::ui::Event& event) {
       using namespace Menu_detail;
       (void)event;
       tessera::ui::set_state(state_open_, false, dirty_, kBit_state_open_);
       schedule_update();
     }
     template <class Self>
-    inline void MenuBase<Self>::handler_3(const tessera::ui::Event& event) {
+    void MenuBase<Self>::handler_3(const tessera::ui::Event& event) {
       using namespace Menu_detail;
       (void)event;
       tessera::ui::set_state(state_picked_, "a", dirty_, kBit_state_picked_);

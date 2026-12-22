@@ -131,12 +131,12 @@ namespace demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<12> kDirty_meta_1_className = tessera::ui::DirtyMask<12>::of({11});
     }
     template <class Self>
-    inline void FormBase<Self>::build(tessera::ui::Node& parent) {
+    void FormBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Form_detail;
       build(parent, {});
     }
     template <class Self>
-    inline void FormBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
+    void FormBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
       using namespace Form_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(14678135247258877049ull + node_id_base_));
@@ -149,39 +149,39 @@ namespace demo {
       parent.add_child(std::move(node_1));
     }
     template <class Self>
-    inline void FormBase<Self>::apply_state() {
+    void FormBase<Self>::apply_state() {
       using namespace Form_detail;
     }
     template <class Self>
-    inline void FormBase<Self>::mount() {}
+    void FormBase<Self>::mount() {}
     template <class Self>
-    inline void FormBase<Self>::update_effects() {}
+    void FormBase<Self>::update_effects() {}
     template <class Self>
-    inline void FormBase<Self>::unmount() {}
+    void FormBase<Self>::unmount() {}
     template <class Self>
-    inline void FormBase<Self>::update() {
+    void FormBase<Self>::update() {
       using namespace Form_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void FormBase<Self>::flush_update() {
+    void FormBase<Self>::flush_update() {
       using namespace Form_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void FormBase<Self>::note_dirty(std::size_t bit) {
+    void FormBase<Self>::note_dirty(std::size_t bit) {
       using namespace Form_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void FormBase<Self>::mark_all_dirty() {
+    void FormBase<Self>::mark_all_dirty() {
       using namespace Form_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void FormBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FormBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Form_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -190,18 +190,18 @@ namespace demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void FormBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FormBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Form_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void FormBase<Self>::schedule_update() {
+    void FormBase<Self>::schedule_update() {
       using namespace Form_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot FormBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot FormBase<Self>::snapshot_state() const {
       using namespace Form_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

@@ -12,4 +12,7 @@ class MdRun final : public gen::MdRunBase<MdRun> {
     friend struct gen::MdRunBase<MdRun>;
 };
 
+// The base's member bodies are compiled once, in MdRun.cpp.
+extern template struct gen::MdRunBase<MdRun>;
+
 } // namespace notes

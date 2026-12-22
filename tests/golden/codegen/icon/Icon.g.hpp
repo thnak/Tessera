@@ -233,7 +233,7 @@ namespace icon_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<5> kDirty_prop_5_name = tessera::ui::DirtyMask<5>::of({2, 4});
     }
     template <class Self>
-    inline void IconBase<Self>::build(tessera::ui::Node& parent) {
+    void IconBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Icon_detail;
       apply_props();
       // node::1
@@ -280,7 +280,7 @@ namespace icon_demo {
       apply_state();
     }
     template <class Self>
-    inline void IconBase<Self>::apply_props() {
+    void IconBase<Self>::apply_props() {
       using namespace Icon_detail;
       // comp::IconGlyph instance (pre-order index 3) props.
       if (dirty_.intersects(kDirty_prop_3_name)) {
@@ -308,7 +308,7 @@ namespace icon_demo {
       }
     }
     template <class Self>
-    inline void IconBase<Self>::apply_state() {
+    void IconBase<Self>::apply_state() {
       using namespace Icon_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
@@ -389,7 +389,7 @@ namespace icon_demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void IconBase<Self>::apply_children_1() {
+    void IconBase<Self>::apply_children_1() {
       using namespace Icon_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -440,45 +440,45 @@ namespace icon_demo {
       }
     }
     template <class Self>
-    inline void IconBase<Self>::mount() {
+    void IconBase<Self>::mount() {
       using namespace Icon_detail;
       child_3_.mount();
       child_5_.mount();
     }
     template <class Self>
-    inline void IconBase<Self>::update_effects() {
+    void IconBase<Self>::update_effects() {
       using namespace Icon_detail;
     }
     template <class Self>
-    inline void IconBase<Self>::unmount() {
+    void IconBase<Self>::unmount() {
       using namespace Icon_detail;
       child_5_.unmount();
       child_3_.unmount();
     }
     template <class Self>
-    inline void IconBase<Self>::update() {
+    void IconBase<Self>::update() {
       using namespace Icon_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void IconBase<Self>::flush_update() {
+    void IconBase<Self>::flush_update() {
       using namespace Icon_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void IconBase<Self>::note_dirty(std::size_t bit) {
+    void IconBase<Self>::note_dirty(std::size_t bit) {
       using namespace Icon_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void IconBase<Self>::mark_all_dirty() {
+    void IconBase<Self>::mark_all_dirty() {
       using namespace Icon_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void IconBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void IconBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Icon_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -489,7 +489,7 @@ namespace icon_demo {
       child_5_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void IconBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void IconBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Icon_detail;
       child_5_.detach_scheduler(scheduler);
       child_3_.detach_scheduler(scheduler);
@@ -497,12 +497,12 @@ namespace icon_demo {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void IconBase<Self>::schedule_update() {
+    void IconBase<Self>::schedule_update() {
       using namespace Icon_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot IconBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot IconBase<Self>::snapshot_state() const {
       using namespace Icon_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

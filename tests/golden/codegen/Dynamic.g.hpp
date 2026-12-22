@@ -253,7 +253,7 @@ namespace dynamic {
       };
     }
     template <class Self>
-    inline void DynamicBase<Self>::build(tessera::ui::Node& parent) {
+    void DynamicBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Dynamic_detail;
       static_assert(!std::is_same_v<decltype(&Self::on_click), decltype(&DynamicBase<Self>::on_click)> &&
                         std::is_convertible_v<decltype(&Self::on_click), void (Self::*)(const tessera::ui::ClickEvent&)>,
@@ -332,7 +332,7 @@ namespace dynamic {
       apply_state();
     }
     template <class Self>
-    inline void DynamicBase<Self>::apply_state() {
+    void DynamicBase<Self>::apply_state() {
       using namespace Dynamic_detail;
       const auto consumed_dirty = dirty_;
       apply_children_1();
@@ -356,7 +356,7 @@ namespace dynamic {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void DynamicBase<Self>::apply_children_1() {
+    void DynamicBase<Self>::apply_children_1() {
       using namespace Dynamic_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -438,7 +438,7 @@ namespace dynamic {
       ++position; // a static child is attached by build()
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> DynamicBase<Self>::build_item_5(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, Dynamic_detail::Item_5& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> DynamicBase<Self>::build_item_5(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, Dynamic_detail::Item_5& tessera_out) {
       using namespace Dynamic_detail;
       (void)item;
       (void)tessera_index;
@@ -452,7 +452,7 @@ namespace dynamic {
       return node_5;
     }
     template <class Self>
-    inline void DynamicBase<Self>::apply_item_5(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index) {
+    void DynamicBase<Self>::apply_item_5(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index) {
       using namespace Dynamic_detail;
       (void)item;
       (void)tessera_index;
@@ -490,7 +490,7 @@ namespace dynamic {
       }
     }
     template <class Self>
-    inline void DynamicBase<Self>::apply_list_5(tessera::ui::Node& parent, std::size_t insert_at) {
+    void DynamicBase<Self>::apply_list_5(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace Dynamic_detail;
       // Key/order hash first: an unchanged key list allocates nothing and touches no node.
       std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;
@@ -617,35 +617,35 @@ namespace dynamic {
       }
     }
     template <class Self>
-    inline void DynamicBase<Self>::mount() {}
+    void DynamicBase<Self>::mount() {}
     template <class Self>
-    inline void DynamicBase<Self>::update_effects() {}
+    void DynamicBase<Self>::update_effects() {}
     template <class Self>
-    inline void DynamicBase<Self>::unmount() {}
+    void DynamicBase<Self>::unmount() {}
     template <class Self>
-    inline void DynamicBase<Self>::update() {
+    void DynamicBase<Self>::update() {
       using namespace Dynamic_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void DynamicBase<Self>::flush_update() {
+    void DynamicBase<Self>::flush_update() {
       using namespace Dynamic_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void DynamicBase<Self>::note_dirty(std::size_t bit) {
+    void DynamicBase<Self>::note_dirty(std::size_t bit) {
       using namespace Dynamic_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void DynamicBase<Self>::mark_all_dirty() {
+    void DynamicBase<Self>::mark_all_dirty() {
       using namespace Dynamic_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void DynamicBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void DynamicBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Dynamic_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -654,25 +654,25 @@ namespace dynamic {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void DynamicBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void DynamicBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Dynamic_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void DynamicBase<Self>::schedule_update() {
+    void DynamicBase<Self>::schedule_update() {
       using namespace Dynamic_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void DynamicBase<Self>::set_count(int value) {
+    void DynamicBase<Self>::set_count(int value) {
       using namespace Dynamic_detail;
       if (tessera::ui::assign_state(state_count_, std::move(value), dirty_, kBit_state_count_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void DynamicBase<Self>::set_items(std::vector<std::string> value) {
+    void DynamicBase<Self>::set_items(std::vector<std::string> value) {
       using namespace Dynamic_detail;
       state_items_seeded_ = true;
       if (tessera::ui::assign_state(state_items_, std::move(value), dirty_, kBit_state_items_)) {
@@ -680,7 +680,7 @@ namespace dynamic {
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot DynamicBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot DynamicBase<Self>::snapshot_state() const {
       using namespace Dynamic_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::count", state_count_));

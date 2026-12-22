@@ -165,7 +165,7 @@ namespace dynamic {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<5> kDirty_list_2 = tessera::ui::DirtyMask<5>::of({0, 2, 3, 4});
     }
     template <class Self>
-    inline void FilteredBase<Self>::build(tessera::ui::Node& parent) {
+    void FilteredBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Filtered_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1ull + node_id_base_));
@@ -176,7 +176,7 @@ namespace dynamic {
       apply_state();
     }
     template <class Self>
-    inline void FilteredBase<Self>::apply_state() {
+    void FilteredBase<Self>::apply_state() {
       using namespace Filtered_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_source_2)) {
@@ -188,7 +188,7 @@ namespace dynamic {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void FilteredBase<Self>::apply_children_1() {
+    void FilteredBase<Self>::apply_children_1() {
       using namespace Filtered_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -200,7 +200,7 @@ namespace dynamic {
       position += list_2_count_;
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> FilteredBase<Self>::build_item_2(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, Filtered_detail::Item_2& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> FilteredBase<Self>::build_item_2(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, Filtered_detail::Item_2& tessera_out) {
       using namespace Filtered_detail;
       (void)item;
       (void)tessera_index;
@@ -213,7 +213,7 @@ namespace dynamic {
       return node_2;
     }
     template <class Self>
-    inline void FilteredBase<Self>::apply_item_2(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index) {
+    void FilteredBase<Self>::apply_item_2(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index) {
       using namespace Filtered_detail;
       (void)item;
       (void)tessera_index;
@@ -234,7 +234,7 @@ namespace dynamic {
       }
     }
     template <class Self>
-    inline void FilteredBase<Self>::apply_list_2(tessera::ui::Node& parent, std::size_t insert_at) {
+    void FilteredBase<Self>::apply_list_2(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace Filtered_detail;
       // Key/order hash first: an unchanged key list allocates nothing and touches no node.
       std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;
@@ -361,35 +361,35 @@ namespace dynamic {
       }
     }
     template <class Self>
-    inline void FilteredBase<Self>::mount() {}
+    void FilteredBase<Self>::mount() {}
     template <class Self>
-    inline void FilteredBase<Self>::update_effects() {}
+    void FilteredBase<Self>::update_effects() {}
     template <class Self>
-    inline void FilteredBase<Self>::unmount() {}
+    void FilteredBase<Self>::unmount() {}
     template <class Self>
-    inline void FilteredBase<Self>::update() {
+    void FilteredBase<Self>::update() {
       using namespace Filtered_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void FilteredBase<Self>::flush_update() {
+    void FilteredBase<Self>::flush_update() {
       using namespace Filtered_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void FilteredBase<Self>::note_dirty(std::size_t bit) {
+    void FilteredBase<Self>::note_dirty(std::size_t bit) {
       using namespace Filtered_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void FilteredBase<Self>::mark_all_dirty() {
+    void FilteredBase<Self>::mark_all_dirty() {
       using namespace Filtered_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void FilteredBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FilteredBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Filtered_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -398,18 +398,18 @@ namespace dynamic {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void FilteredBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FilteredBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Filtered_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void FilteredBase<Self>::schedule_update() {
+    void FilteredBase<Self>::schedule_update() {
       using namespace Filtered_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot FilteredBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot FilteredBase<Self>::snapshot_state() const {
       using namespace Filtered_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

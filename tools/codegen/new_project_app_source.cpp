@@ -39,19 +39,30 @@ std::string app_header(const Options& options) {
     text += "    friend struct gen::AppBase<App>;\n";
     text += "};\n";
     text += "\n";
+    text += "// The generated base's member bodies are compiled once, in App.cpp.\n";
+    text += "extern template struct gen::AppBase<App>;\n";
+    text += "\n";
     text += "} // namespace " + options.ns + "\n";
     return text;
 }
 
-std::string app_source() {
-    // Nothing to define yet: the class is header-only until it declares a binding. The TU exists
-    // so `add_executable` has a second real source and the file is there to grow into.
-    return R"(// SPDX-License-Identifier: MIT
-//
-// Developer-owned (ADR-040). Define the members App.hpp declares here; the class has none yet.
-
-#include "App.hpp"
-)";
+std::string app_source(const Options& options) {
+    // No binding to define yet; the file holds the one instantiation of the generated base.
+    std::string text;
+    text += "// SPDX-License-Identifier: MIT\n";
+    text += "//\n";
+    text += "// Developer-owned (ADR-040). Define the members App.hpp declares here; the class has "
+            "none "
+            "yet.\n";
+    text += "\n";
+    text += "#include \"App.hpp\"\n";
+    text += "\n";
+    text += "namespace " + options.ns + " {\n";
+    text += "\n";
+    text += "template struct gen::AppBase<App>;\n";
+    text += "\n";
+    text += "} // namespace " + options.ns + "\n";
+    return text;
 }
 
 // The entry point: the app-window path of samples/click-demo, which is the shipped public API.

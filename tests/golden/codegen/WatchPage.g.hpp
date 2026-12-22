@@ -126,7 +126,7 @@ namespace watch {
       };
     }
     template <class Self>
-    inline void WatchPageBase<Self>::build(tessera::ui::Node& parent) {
+    void WatchPageBase<Self>::build(tessera::ui::Node& parent) {
       using namespace WatchPage_detail;
       static_assert(!std::is_same_v<decltype(&Self::on_tail_size), decltype(&WatchPageBase<Self>::on_tail_size)> &&
                         std::is_convertible_v<decltype(&Self::on_tail_size), void (Self::*)(const tessera::ui::SizeChangeEvent&)>,
@@ -156,47 +156,47 @@ namespace watch {
       parent.add_child(std::move(node_1));
     }
     template <class Self>
-    inline void WatchPageBase<Self>::apply_state() {
+    void WatchPageBase<Self>::apply_state() {
       using namespace WatchPage_detail;
     }
     template <class Self>
-    inline void WatchPageBase<Self>::mount() {
+    void WatchPageBase<Self>::mount() {
       using namespace WatchPage_detail;
       child_2_.mount();
     }
     template <class Self>
-    inline void WatchPageBase<Self>::update_effects() {
+    void WatchPageBase<Self>::update_effects() {
       using namespace WatchPage_detail;
     }
     template <class Self>
-    inline void WatchPageBase<Self>::unmount() {
+    void WatchPageBase<Self>::unmount() {
       using namespace WatchPage_detail;
       child_2_.unmount();
     }
     template <class Self>
-    inline void WatchPageBase<Self>::update() {
+    void WatchPageBase<Self>::update() {
       using namespace WatchPage_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void WatchPageBase<Self>::flush_update() {
+    void WatchPageBase<Self>::flush_update() {
       using namespace WatchPage_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void WatchPageBase<Self>::note_dirty(std::size_t bit) {
+    void WatchPageBase<Self>::note_dirty(std::size_t bit) {
       using namespace WatchPage_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void WatchPageBase<Self>::mark_all_dirty() {
+    void WatchPageBase<Self>::mark_all_dirty() {
       using namespace WatchPage_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void WatchPageBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void WatchPageBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace WatchPage_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -206,25 +206,25 @@ namespace watch {
       child_2_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void WatchPageBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void WatchPageBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace WatchPage_detail;
       child_2_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void WatchPageBase<Self>::schedule_update() {
+    void WatchPageBase<Self>::schedule_update() {
       using namespace WatchPage_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot WatchPageBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot WatchPageBase<Self>::snapshot_state() const {
       using namespace WatchPage_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;
     }
     template <class Self>
-    inline void WatchPageBase<Self>::attach_layout_observers(tessera::ui::layout::LayoutObserverSet& observers) {
+    void WatchPageBase<Self>::attach_layout_observers(tessera::ui::layout::LayoutObserverSet& observers) {
       using namespace WatchPage_detail;
       layout_observers_ = &observers;
       child_2_.attach_layout_observers(observers);
@@ -233,7 +233,7 @@ namespace watch {
       }
     }
     template <class Self>
-    inline void WatchPageBase<Self>::detach_layout_observers(tessera::ui::layout::LayoutObserverSet& observers) {
+    void WatchPageBase<Self>::detach_layout_observers(tessera::ui::layout::LayoutObserverSet& observers) {
       using namespace WatchPage_detail;
       if (size_observation_3_) {
         observers.detach(*size_observation_3_);

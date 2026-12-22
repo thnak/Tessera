@@ -35,7 +35,7 @@ namespace tessera::generator::internal {
 
 // `src/App.hpp` / `src/App.cpp`: the ADR-040 developer class.
 [[nodiscard]] std::string app_header(const Options& options);
-[[nodiscard]] std::string app_source();
+[[nodiscard]] std::string app_source(const Options& options);
 
 // `src/main.cpp`: the app-window entry point (the samples/click-demo shape, new_project_main.cpp).
 // `library` is the `settings` shape: the library sheets and the Instrument theme load first.

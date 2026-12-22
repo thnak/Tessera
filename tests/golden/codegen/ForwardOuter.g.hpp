@@ -105,7 +105,7 @@ namespace forward {
     template <class Self>
     concept ForwardOuterContract = true;
     template <class Self>
-    inline void ForwardOuterBase<Self>::build(tessera::ui::Node& parent) {
+    void ForwardOuterBase<Self>::build(tessera::ui::Node& parent) {
       apply_props();
       // node::1 ("comp::ForwardWrap" instance, slot children: 0)
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(6343321150138189951ull + node_id_base_));
@@ -119,7 +119,7 @@ namespace forward {
       apply_state();
     }
     template <class Self>
-    inline void ForwardOuterBase<Self>::apply_props() {
+    void ForwardOuterBase<Self>::apply_props() {
       // comp::ForwardWrap instance (pre-order index 1) props.
       if (!child_1_prop_onPress_bound_) {
         child_1_prop_onPress_bound_ = true;
@@ -129,42 +129,42 @@ namespace forward {
       }
     }
     template <class Self>
-    inline void ForwardOuterBase<Self>::apply_state() {
+    void ForwardOuterBase<Self>::apply_state() {
       const auto consumed_dirty = dirty_;
       apply_props();
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void ForwardOuterBase<Self>::mount() {
+    void ForwardOuterBase<Self>::mount() {
       child_1_.mount();
     }
     template <class Self>
-    inline void ForwardOuterBase<Self>::update_effects() {
+    void ForwardOuterBase<Self>::update_effects() {
     }
     template <class Self>
-    inline void ForwardOuterBase<Self>::unmount() {
+    void ForwardOuterBase<Self>::unmount() {
       child_1_.unmount();
     }
     template <class Self>
-    inline void ForwardOuterBase<Self>::update() {
+    void ForwardOuterBase<Self>::update() {
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void ForwardOuterBase<Self>::flush_update() {
+    void ForwardOuterBase<Self>::flush_update() {
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void ForwardOuterBase<Self>::note_dirty(std::size_t bit) {
+    void ForwardOuterBase<Self>::note_dirty(std::size_t bit) {
       dirty_.set(bit);
     }
     template <class Self>
-    inline void ForwardOuterBase<Self>::mark_all_dirty() {
+    void ForwardOuterBase<Self>::mark_all_dirty() {
       dirty_.set_all();
     }
     template <class Self>
-    inline void ForwardOuterBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ForwardOuterBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
         static_cast<ForwardOuterBase<Self>*>(context)->flush_update();
@@ -173,29 +173,29 @@ namespace forward {
       child_1_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void ForwardOuterBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ForwardOuterBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       child_1_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void ForwardOuterBase<Self>::schedule_update() {
+    void ForwardOuterBase<Self>::schedule_update() {
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void ForwardOuterBase<Self>::set_count(int value) {
+    void ForwardOuterBase<Self>::set_count(int value) {
       if (tessera::ui::assign_state(state_count_, std::move(value), dirty_, kBit_state_count_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot ForwardOuterBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot ForwardOuterBase<Self>::snapshot_state() const {
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::count", state_count_));
       return snapshot;
     }
     template <class Self>
-    inline void ForwardOuterBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void ForwardOuterBase<Self>::handler_1(const tessera::ui::Event& event) {
       (void)event;
       tessera::ui::set_state(state_count_, (state_count_ + 1), dirty_, kBit_state_count_);
       schedule_update();

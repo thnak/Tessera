@@ -203,7 +203,7 @@ namespace line_chart_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_meta_6_className = tessera::ui::DirtyMask<3>::of({2});
     }
     template <class Self>
-    inline void ChartAxisYBase<Self>::build(tessera::ui::Node& parent) {
+    void ChartAxisYBase<Self>::build(tessera::ui::Node& parent) {
       using namespace ChartAxisY_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(12042734740463203396ull + node_id_base_));
@@ -251,7 +251,7 @@ namespace line_chart_demo {
       apply_state();
     }
     template <class Self>
-    inline void ChartAxisYBase<Self>::apply_state() {
+    void ChartAxisYBase<Self>::apply_state() {
       using namespace ChartAxisY_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_text_2)) {
@@ -352,35 +352,35 @@ namespace line_chart_demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void ChartAxisYBase<Self>::mount() {}
+    void ChartAxisYBase<Self>::mount() {}
     template <class Self>
-    inline void ChartAxisYBase<Self>::update_effects() {}
+    void ChartAxisYBase<Self>::update_effects() {}
     template <class Self>
-    inline void ChartAxisYBase<Self>::unmount() {}
+    void ChartAxisYBase<Self>::unmount() {}
     template <class Self>
-    inline void ChartAxisYBase<Self>::update() {
+    void ChartAxisYBase<Self>::update() {
       using namespace ChartAxisY_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void ChartAxisYBase<Self>::flush_update() {
+    void ChartAxisYBase<Self>::flush_update() {
       using namespace ChartAxisY_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void ChartAxisYBase<Self>::note_dirty(std::size_t bit) {
+    void ChartAxisYBase<Self>::note_dirty(std::size_t bit) {
       using namespace ChartAxisY_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void ChartAxisYBase<Self>::mark_all_dirty() {
+    void ChartAxisYBase<Self>::mark_all_dirty() {
       using namespace ChartAxisY_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void ChartAxisYBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ChartAxisYBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace ChartAxisY_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -389,121 +389,121 @@ namespace line_chart_demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void ChartAxisYBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ChartAxisYBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace ChartAxisY_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void ChartAxisYBase<Self>::schedule_update() {
+    void ChartAxisYBase<Self>::schedule_update() {
       using namespace ChartAxisY_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot ChartAxisYBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot ChartAxisYBase<Self>::snapshot_state() const {
       using namespace ChartAxisY_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto ChartAxisYBase<Self>::tessera_expr_1() const {
+    auto ChartAxisYBase<Self>::tessera_expr_1() const {
       using namespace ChartAxisY_detail;
       return ((std::abs(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) - std::round((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4))))) <= (1e-06 * (((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) >= 1) ? (static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) : 1))));
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto ChartAxisYBase<Self>::tessera_expr_2() const {
+    auto ChartAxisYBase<Self>::tessera_expr_2() const {
       using namespace ChartAxisY_detail;
       return ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10) : 1))));
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto ChartAxisYBase<Self>::tessera_expr_3() const {
+    auto ChartAxisYBase<Self>::tessera_expr_3() const {
       using namespace ChartAxisY_detail;
       return ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100) : 1))));
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto ChartAxisYBase<Self>::tessera_expr_4() const {
+    auto ChartAxisYBase<Self>::tessera_expr_4() const {
       using namespace ChartAxisY_detail;
       return ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 1000) : 1))));
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto ChartAxisYBase<Self>::tessera_expr_5() const {
+    auto ChartAxisYBase<Self>::tessera_expr_5() const {
       using namespace ChartAxisY_detail;
       return ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 10000) : 1))));
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto ChartAxisYBase<Self>::tessera_expr_6() const {
+    auto ChartAxisYBase<Self>::tessera_expr_6() const {
       using namespace ChartAxisY_detail;
       return ((std::abs((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) - std::round(((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000)))) <= (1e-06 * ((((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) >= 1) ? ((static_cast<double>(std::abs((prop_max_ - prop_min_))) / static_cast<double>(4)) * 100000) : 1))));
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto ChartAxisYBase<Self>::tessera_expr_7() const {
+    auto ChartAxisYBase<Self>::tessera_expr_7() const {
       using namespace ChartAxisY_detail;
       return ((tessera_expr_6() ? 5 : 6));
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto ChartAxisYBase<Self>::tessera_expr_8() const {
+    auto ChartAxisYBase<Self>::tessera_expr_8() const {
       using namespace ChartAxisY_detail;
       return ((tessera_expr_5() ? 4 : tessera_expr_7()));
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto ChartAxisYBase<Self>::tessera_expr_9() const {
+    auto ChartAxisYBase<Self>::tessera_expr_9() const {
       using namespace ChartAxisY_detail;
       return ((tessera_expr_4() ? 3 : tessera_expr_8()));
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto ChartAxisYBase<Self>::tessera_expr_10() const {
+    auto ChartAxisYBase<Self>::tessera_expr_10() const {
       using namespace ChartAxisY_detail;
       return ((tessera_expr_3() ? 2 : tessera_expr_9()));
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto ChartAxisYBase<Self>::tessera_expr_11() const {
+    auto ChartAxisYBase<Self>::tessera_expr_11() const {
       using namespace ChartAxisY_detail;
       return ((tessera_expr_2() ? 1 : tessera_expr_10()));
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto ChartAxisYBase<Self>::tessera_expr_12() const {
+    auto ChartAxisYBase<Self>::tessera_expr_12() const {
       using namespace ChartAxisY_detail;
       return ((tessera_expr_1() ? 0 : tessera_expr_11()));
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto ChartAxisYBase<Self>::tessera_expr_13() const {
+    auto ChartAxisYBase<Self>::tessera_expr_13() const {
       using namespace ChartAxisY_detail;
       return (tessera::ui::string_toFixed(prop_max_, tessera_expr_12()));
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto ChartAxisYBase<Self>::tessera_expr_14() const {
+    auto ChartAxisYBase<Self>::tessera_expr_14() const {
       using namespace ChartAxisY_detail;
       return (tessera::ui::string_toFixed((prop_min_ + (static_cast<double>(((prop_max_ - prop_min_) * 3)) / static_cast<double>(4))), tessera_expr_12()));
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto ChartAxisYBase<Self>::tessera_expr_15() const {
+    auto ChartAxisYBase<Self>::tessera_expr_15() const {
       using namespace ChartAxisY_detail;
       return (tessera::ui::string_toFixed((prop_min_ + (static_cast<double>((prop_max_ - prop_min_)) / static_cast<double>(2))), tessera_expr_12()));
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto ChartAxisYBase<Self>::tessera_expr_16() const {
+    auto ChartAxisYBase<Self>::tessera_expr_16() const {
       using namespace ChartAxisY_detail;
       return (tessera::ui::string_toFixed((prop_min_ + (static_cast<double>((prop_max_ - prop_min_)) / static_cast<double>(4))), tessera_expr_12()));
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto ChartAxisYBase<Self>::tessera_expr_17() const {
+    auto ChartAxisYBase<Self>::tessera_expr_17() const {
       using namespace ChartAxisY_detail;
       return (tessera::ui::string_toFixed(prop_min_, tessera_expr_12()));
     }

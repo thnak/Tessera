@@ -114,7 +114,7 @@ namespace forward {
       };
     }
     template <class Self>
-    inline void ForwardWrapBase<Self>::build(tessera::ui::Node& parent) {
+    void ForwardWrapBase<Self>::build(tessera::ui::Node& parent) {
       using namespace ForwardWrap_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(116491635498812797ull + node_id_base_));
@@ -148,42 +148,42 @@ namespace forward {
       parent.add_child(std::move(node_1));
     }
     template <class Self>
-    inline void ForwardWrapBase<Self>::apply_state() {
+    void ForwardWrapBase<Self>::apply_state() {
       using namespace ForwardWrap_detail;
     }
     template <class Self>
-    inline void ForwardWrapBase<Self>::mount() {}
+    void ForwardWrapBase<Self>::mount() {}
     template <class Self>
-    inline void ForwardWrapBase<Self>::update_effects() {}
+    void ForwardWrapBase<Self>::update_effects() {}
     template <class Self>
-    inline void ForwardWrapBase<Self>::unmount() {
+    void ForwardWrapBase<Self>::unmount() {
       using namespace ForwardWrap_detail;
       this->input_3_runtime_.detach();
     }
     template <class Self>
-    inline void ForwardWrapBase<Self>::update() {
+    void ForwardWrapBase<Self>::update() {
       using namespace ForwardWrap_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void ForwardWrapBase<Self>::flush_update() {
+    void ForwardWrapBase<Self>::flush_update() {
       using namespace ForwardWrap_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void ForwardWrapBase<Self>::note_dirty(std::size_t bit) {
+    void ForwardWrapBase<Self>::note_dirty(std::size_t bit) {
       using namespace ForwardWrap_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void ForwardWrapBase<Self>::mark_all_dirty() {
+    void ForwardWrapBase<Self>::mark_all_dirty() {
       using namespace ForwardWrap_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void ForwardWrapBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ForwardWrapBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace ForwardWrap_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -192,24 +192,24 @@ namespace forward {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void ForwardWrapBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ForwardWrapBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace ForwardWrap_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void ForwardWrapBase<Self>::schedule_update() {
+    void ForwardWrapBase<Self>::schedule_update() {
       using namespace ForwardWrap_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot ForwardWrapBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot ForwardWrapBase<Self>::snapshot_state() const {
       using namespace ForwardWrap_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;
     }
     template <class Self>
-    inline tessera::ui::text::EditController& ForwardWrapBase<Self>::text_input_editor(std::size_t index) {
+    tessera::ui::text::EditController& ForwardWrapBase<Self>::text_input_editor(std::size_t index) {
       using namespace ForwardWrap_detail;
       switch (index) {
         case 0u:
@@ -218,7 +218,7 @@ namespace forward {
       return input_3_editor_;
     }
     template <class Self>
-    inline std::size_t ForwardWrapBase<Self>::text_input_change_events(std::size_t index) const {
+    std::size_t ForwardWrapBase<Self>::text_input_change_events(std::size_t index) const {
       using namespace ForwardWrap_detail;
       switch (index) {
         case 0u:
@@ -227,7 +227,7 @@ namespace forward {
       return input_3_runtime_.change_events();
     }
     template <class Self>
-    inline void ForwardWrapBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void ForwardWrapBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace ForwardWrap_detail;
       (void)event;
       if (prop_onPress_) {
@@ -235,7 +235,7 @@ namespace forward {
       }
     }
     template <class Self>
-    inline void ForwardWrapBase<Self>::handler_2(const tessera::ui::TextChangeEvent& e) {
+    void ForwardWrapBase<Self>::handler_2(const tessera::ui::TextChangeEvent& e) {
       using namespace ForwardWrap_detail;
       (void)e;
       if (prop_onText_) {

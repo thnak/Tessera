@@ -70,7 +70,7 @@ namespace vicon {
     template <class Self>
     concept VectorIconContract = true;
     template <class Self>
-    inline void VectorIconBase<Self>::build(tessera::ui::Node& parent) {
+    void VectorIconBase<Self>::build(tessera::ui::Node& parent) {
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1ull + node_id_base_));
       node_1->set_element_kind("View");
@@ -94,34 +94,34 @@ namespace vicon {
       parent.add_child(std::move(node_1));
     }
     template <class Self>
-    inline void VectorIconBase<Self>::apply_state() {
+    void VectorIconBase<Self>::apply_state() {
     }
     template <class Self>
-    inline void VectorIconBase<Self>::mount() {}
+    void VectorIconBase<Self>::mount() {}
     template <class Self>
-    inline void VectorIconBase<Self>::update_effects() {}
+    void VectorIconBase<Self>::update_effects() {}
     template <class Self>
-    inline void VectorIconBase<Self>::unmount() {}
+    void VectorIconBase<Self>::unmount() {}
     template <class Self>
-    inline void VectorIconBase<Self>::update() {
+    void VectorIconBase<Self>::update() {
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void VectorIconBase<Self>::flush_update() {
+    void VectorIconBase<Self>::flush_update() {
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void VectorIconBase<Self>::note_dirty(std::size_t bit) {
+    void VectorIconBase<Self>::note_dirty(std::size_t bit) {
       dirty_.set(bit);
     }
     template <class Self>
-    inline void VectorIconBase<Self>::mark_all_dirty() {
+    void VectorIconBase<Self>::mark_all_dirty() {
       dirty_.set_all();
     }
     template <class Self>
-    inline void VectorIconBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void VectorIconBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
         static_cast<VectorIconBase<Self>*>(context)->flush_update();
@@ -129,16 +129,16 @@ namespace vicon {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void VectorIconBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void VectorIconBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void VectorIconBase<Self>::schedule_update() {
+    void VectorIconBase<Self>::schedule_update() {
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot VectorIconBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot VectorIconBase<Self>::snapshot_state() const {
       tessera::ui::StateSnapshot snapshot;
       return snapshot;
     }

@@ -12,4 +12,7 @@ class KpiCard final : public gen::KpiCardBase<KpiCard> {
     friend struct gen::KpiCardBase<KpiCard>;
 };
 
+// The base's member bodies are compiled once, in KpiCard.cpp.
+extern template struct gen::KpiCardBase<KpiCard>;
+
 } // namespace guibench

@@ -178,12 +178,12 @@ namespace list_index {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_meta_1_className = tessera::ui::DirtyMask<3>::of({2});
     }
     template <class Self>
-    inline void PickerBase<Self>::build(tessera::ui::Node& parent) {
+    void PickerBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Picker_detail;
       build(parent, {});
     }
     template <class Self>
-    inline void PickerBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot_panels) {
+    void PickerBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot_panels) {
       using namespace Picker_detail;
       this->slot_panels_entries_ = static_cast<std::int32_t>(slot_panels.size());
       // node::1
@@ -205,7 +205,7 @@ namespace list_index {
       apply_state();
     }
     template <class Self>
-    inline void PickerBase<Self>::apply_state() {
+    void PickerBase<Self>::apply_state() {
       using namespace Picker_detail;
       const auto consumed_dirty = dirty_;
       apply_children_1();
@@ -231,7 +231,7 @@ namespace list_index {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void PickerBase<Self>::apply_children_1() {
+    void PickerBase<Self>::apply_children_1() {
       using namespace Picker_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -257,35 +257,35 @@ namespace list_index {
       }
     }
     template <class Self>
-    inline void PickerBase<Self>::mount() {}
+    void PickerBase<Self>::mount() {}
     template <class Self>
-    inline void PickerBase<Self>::update_effects() {}
+    void PickerBase<Self>::update_effects() {}
     template <class Self>
-    inline void PickerBase<Self>::unmount() {}
+    void PickerBase<Self>::unmount() {}
     template <class Self>
-    inline void PickerBase<Self>::update() {
+    void PickerBase<Self>::update() {
       using namespace Picker_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void PickerBase<Self>::flush_update() {
+    void PickerBase<Self>::flush_update() {
       using namespace Picker_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void PickerBase<Self>::note_dirty(std::size_t bit) {
+    void PickerBase<Self>::note_dirty(std::size_t bit) {
       using namespace Picker_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void PickerBase<Self>::mark_all_dirty() {
+    void PickerBase<Self>::mark_all_dirty() {
       using namespace Picker_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void PickerBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PickerBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Picker_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -294,18 +294,18 @@ namespace list_index {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void PickerBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PickerBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Picker_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void PickerBase<Self>::schedule_update() {
+    void PickerBase<Self>::schedule_update() {
       using namespace Picker_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot PickerBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot PickerBase<Self>::snapshot_state() const {
       using namespace Picker_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

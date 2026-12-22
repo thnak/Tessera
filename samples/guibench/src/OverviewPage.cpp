@@ -2,4 +2,8 @@
 
 #include "OverviewPage.hpp"
 
-namespace guibench {} // namespace guibench
+namespace guibench {
+
+template struct gen::OverviewPageBase<OverviewPage>;
+
+} // namespace guibench

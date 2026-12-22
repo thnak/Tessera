@@ -12,4 +12,7 @@ class EditorPlaceholder final : public gen::EditorPlaceholderBase<EditorPlacehol
     friend struct gen::EditorPlaceholderBase<EditorPlaceholder>;
 };
 
+// The base's member bodies are compiled once, in EditorPlaceholder.cpp.
+extern template struct gen::EditorPlaceholderBase<EditorPlaceholder>;
+
 } // namespace notes

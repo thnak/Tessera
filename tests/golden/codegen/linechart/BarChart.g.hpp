@@ -178,12 +178,12 @@ namespace line_chart_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<4> kDirty_prop_3_min = tessera::ui::DirtyMask<4>::of({3});
     }
     template <class Self>
-    inline void BarChartBase<Self>::build(tessera::ui::Node& parent) {
+    void BarChartBase<Self>::build(tessera::ui::Node& parent) {
       using namespace BarChart_detail;
       build(parent, {});
     }
     template <class Self>
-    inline void BarChartBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
+    void BarChartBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
       using namespace BarChart_detail;
       apply_props();
       // node::1
@@ -237,7 +237,7 @@ namespace line_chart_demo {
       apply_state();
     }
     template <class Self>
-    inline void BarChartBase<Self>::apply_props() {
+    void BarChartBase<Self>::apply_props() {
       using namespace BarChart_detail;
       // comp::ChartAxisY instance (pre-order index 3) props.
       if (dirty_.intersects(kDirty_prop_3_min)) {
@@ -262,7 +262,7 @@ namespace line_chart_demo {
       }
     }
     template <class Self>
-    inline void BarChartBase<Self>::apply_state() {
+    void BarChartBase<Self>::apply_state() {
       using namespace BarChart_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
@@ -289,45 +289,45 @@ namespace line_chart_demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void BarChartBase<Self>::mount() {
+    void BarChartBase<Self>::mount() {
       using namespace BarChart_detail;
       child_3_.mount();
       child_5_.mount();
     }
     template <class Self>
-    inline void BarChartBase<Self>::update_effects() {
+    void BarChartBase<Self>::update_effects() {
       using namespace BarChart_detail;
     }
     template <class Self>
-    inline void BarChartBase<Self>::unmount() {
+    void BarChartBase<Self>::unmount() {
       using namespace BarChart_detail;
       child_5_.unmount();
       child_3_.unmount();
     }
     template <class Self>
-    inline void BarChartBase<Self>::update() {
+    void BarChartBase<Self>::update() {
       using namespace BarChart_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void BarChartBase<Self>::flush_update() {
+    void BarChartBase<Self>::flush_update() {
       using namespace BarChart_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void BarChartBase<Self>::note_dirty(std::size_t bit) {
+    void BarChartBase<Self>::note_dirty(std::size_t bit) {
       using namespace BarChart_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void BarChartBase<Self>::mark_all_dirty() {
+    void BarChartBase<Self>::mark_all_dirty() {
       using namespace BarChart_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void BarChartBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void BarChartBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace BarChart_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -338,7 +338,7 @@ namespace line_chart_demo {
       child_5_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void BarChartBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void BarChartBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace BarChart_detail;
       child_5_.detach_scheduler(scheduler);
       child_3_.detach_scheduler(scheduler);
@@ -346,12 +346,12 @@ namespace line_chart_demo {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void BarChartBase<Self>::schedule_update() {
+    void BarChartBase<Self>::schedule_update() {
       using namespace BarChart_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot BarChartBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot BarChartBase<Self>::snapshot_state() const {
       using namespace BarChart_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

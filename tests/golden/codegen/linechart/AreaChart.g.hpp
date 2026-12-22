@@ -198,7 +198,7 @@ namespace line_chart_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<5> kDirty_prop_3_min = tessera::ui::DirtyMask<5>::of({3, 4});
     }
     template <class Self>
-    inline void AreaChartBase<Self>::build(tessera::ui::Node& parent) {
+    void AreaChartBase<Self>::build(tessera::ui::Node& parent) {
       using namespace AreaChart_detail;
       apply_props();
       // node::1
@@ -251,7 +251,7 @@ namespace line_chart_demo {
       apply_state();
     }
     template <class Self>
-    inline void AreaChartBase<Self>::apply_props() {
+    void AreaChartBase<Self>::apply_props() {
       using namespace AreaChart_detail;
       // comp::ChartAxisY instance (pre-order index 3) props.
       if (dirty_.intersects(kDirty_prop_3_min)) {
@@ -278,7 +278,7 @@ namespace line_chart_demo {
       }
     }
     template <class Self>
-    inline void AreaChartBase<Self>::apply_state() {
+    void AreaChartBase<Self>::apply_state() {
       using namespace AreaChart_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
@@ -342,45 +342,45 @@ namespace line_chart_demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void AreaChartBase<Self>::mount() {
+    void AreaChartBase<Self>::mount() {
       using namespace AreaChart_detail;
       child_3_.mount();
       child_5_.mount();
     }
     template <class Self>
-    inline void AreaChartBase<Self>::update_effects() {
+    void AreaChartBase<Self>::update_effects() {
       using namespace AreaChart_detail;
     }
     template <class Self>
-    inline void AreaChartBase<Self>::unmount() {
+    void AreaChartBase<Self>::unmount() {
       using namespace AreaChart_detail;
       child_5_.unmount();
       child_3_.unmount();
     }
     template <class Self>
-    inline void AreaChartBase<Self>::update() {
+    void AreaChartBase<Self>::update() {
       using namespace AreaChart_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void AreaChartBase<Self>::flush_update() {
+    void AreaChartBase<Self>::flush_update() {
       using namespace AreaChart_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void AreaChartBase<Self>::note_dirty(std::size_t bit) {
+    void AreaChartBase<Self>::note_dirty(std::size_t bit) {
       using namespace AreaChart_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void AreaChartBase<Self>::mark_all_dirty() {
+    void AreaChartBase<Self>::mark_all_dirty() {
       using namespace AreaChart_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void AreaChartBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void AreaChartBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace AreaChart_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -391,7 +391,7 @@ namespace line_chart_demo {
       child_5_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void AreaChartBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void AreaChartBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace AreaChart_detail;
       child_5_.detach_scheduler(scheduler);
       child_3_.detach_scheduler(scheduler);
@@ -399,12 +399,12 @@ namespace line_chart_demo {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void AreaChartBase<Self>::schedule_update() {
+    void AreaChartBase<Self>::schedule_update() {
       using namespace AreaChart_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot AreaChartBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot AreaChartBase<Self>::snapshot_state() const {
       using namespace AreaChart_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

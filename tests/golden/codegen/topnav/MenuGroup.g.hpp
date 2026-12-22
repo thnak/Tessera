@@ -155,12 +155,12 @@ namespace topnav_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_meta_2_className = tessera::ui::DirtyMask<3>::of({2});
     }
     template <class Self>
-    inline void MenuGroupBase<Self>::build(tessera::ui::Node& parent) {
+    void MenuGroupBase<Self>::build(tessera::ui::Node& parent) {
       using namespace MenuGroup_detail;
       build(parent, {});
     }
     template <class Self>
-    inline void MenuGroupBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
+    void MenuGroupBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
       using namespace MenuGroup_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(406668745191259644ull + node_id_base_));
@@ -185,7 +185,7 @@ namespace topnav_demo {
       apply_state();
     }
     template <class Self>
-    inline void MenuGroupBase<Self>::apply_state() {
+    void MenuGroupBase<Self>::apply_state() {
       using namespace MenuGroup_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_text_2)) {
@@ -246,35 +246,35 @@ namespace topnav_demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void MenuGroupBase<Self>::mount() {}
+    void MenuGroupBase<Self>::mount() {}
     template <class Self>
-    inline void MenuGroupBase<Self>::update_effects() {}
+    void MenuGroupBase<Self>::update_effects() {}
     template <class Self>
-    inline void MenuGroupBase<Self>::unmount() {}
+    void MenuGroupBase<Self>::unmount() {}
     template <class Self>
-    inline void MenuGroupBase<Self>::update() {
+    void MenuGroupBase<Self>::update() {
       using namespace MenuGroup_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void MenuGroupBase<Self>::flush_update() {
+    void MenuGroupBase<Self>::flush_update() {
       using namespace MenuGroup_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void MenuGroupBase<Self>::note_dirty(std::size_t bit) {
+    void MenuGroupBase<Self>::note_dirty(std::size_t bit) {
       using namespace MenuGroup_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void MenuGroupBase<Self>::mark_all_dirty() {
+    void MenuGroupBase<Self>::mark_all_dirty() {
       using namespace MenuGroup_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void MenuGroupBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void MenuGroupBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace MenuGroup_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -283,18 +283,18 @@ namespace topnav_demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void MenuGroupBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void MenuGroupBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace MenuGroup_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void MenuGroupBase<Self>::schedule_update() {
+    void MenuGroupBase<Self>::schedule_update() {
       using namespace MenuGroup_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot MenuGroupBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot MenuGroupBase<Self>::snapshot_state() const {
       using namespace MenuGroup_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

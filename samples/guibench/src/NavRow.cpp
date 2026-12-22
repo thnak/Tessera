@@ -2,4 +2,8 @@
 
 #include "NavRow.hpp"
 
-namespace guibench {} // namespace guibench
+namespace guibench {
+
+template struct gen::NavRowBase<NavRow>;
+
+} // namespace guibench

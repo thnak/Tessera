@@ -143,7 +143,7 @@ namespace behavior_forward {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_text_1 = tessera::ui::DirtyMask<2>::of({0, 1});
     }
     template <class Self>
-    inline void KeysBase<Self>::build(tessera::ui::Node& parent) {
+    void KeysBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Keys_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(14422356263414301512ull + node_id_base_));
@@ -154,7 +154,7 @@ namespace behavior_forward {
       apply_state();
     }
     template <class Self>
-    inline void KeysBase<Self>::apply_state() {
+    void KeysBase<Self>::apply_state() {
       using namespace Keys_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_text_1)) {
@@ -179,35 +179,35 @@ namespace behavior_forward {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void KeysBase<Self>::mount() {}
+    void KeysBase<Self>::mount() {}
     template <class Self>
-    inline void KeysBase<Self>::update_effects() {}
+    void KeysBase<Self>::update_effects() {}
     template <class Self>
-    inline void KeysBase<Self>::unmount() {}
+    void KeysBase<Self>::unmount() {}
     template <class Self>
-    inline void KeysBase<Self>::update() {
+    void KeysBase<Self>::update() {
       using namespace Keys_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void KeysBase<Self>::flush_update() {
+    void KeysBase<Self>::flush_update() {
       using namespace Keys_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void KeysBase<Self>::note_dirty(std::size_t bit) {
+    void KeysBase<Self>::note_dirty(std::size_t bit) {
       using namespace Keys_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void KeysBase<Self>::mark_all_dirty() {
+    void KeysBase<Self>::mark_all_dirty() {
       using namespace Keys_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void KeysBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void KeysBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Keys_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -216,32 +216,32 @@ namespace behavior_forward {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void KeysBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void KeysBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Keys_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void KeysBase<Self>::schedule_update() {
+    void KeysBase<Self>::schedule_update() {
       using namespace Keys_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void KeysBase<Self>::set_saved(int value) {
+    void KeysBase<Self>::set_saved(int value) {
       using namespace Keys_detail;
       if (tessera::ui::assign_state(state_saved_, std::move(value), dirty_, kBit_state_saved_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot KeysBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot KeysBase<Self>::snapshot_state() const {
       using namespace Keys_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::saved", state_saved_));
       return snapshot;
     }
     template <class Self>
-    inline void KeysBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
+    void KeysBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
       using namespace Keys_detail;
       const tessera::ui::behavior::Services services = tessera::ui::behavior::make_services(router);
       args_beh_keys_.clear();
@@ -252,7 +252,7 @@ namespace behavior_forward {
       this->beh_keys_.attach_untargeted(&tessera::ui::behavior::create_hotkeys, services, tessera::ui::behavior::ArgsView{args_beh_keys_});
     }
     template <class Self>
-    inline void KeysBase<Self>::refresh_behaviors() {
+    void KeysBase<Self>::refresh_behaviors() {
       using namespace Keys_detail;
       std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_keys_registered());
@@ -267,7 +267,7 @@ namespace behavior_forward {
       }
     }
     template <class Self>
-    inline bool KeysBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
+    bool KeysBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
       using namespace Keys_detail;
       std::uint32_t handler = 0;
       tessera::ui::behavior::CallbackPayload payload;
@@ -287,12 +287,12 @@ namespace behavior_forward {
       }
     }
     template <class Self>
-    inline void KeysBase<Self>::detach_behaviors() {
+    void KeysBase<Self>::detach_behaviors() {
       using namespace Keys_detail;
       this->beh_keys_.detach();
     }
     template <class Self>
-    inline void KeysBase<Self>::tick_behaviors(double now_s) {
+    void KeysBase<Self>::tick_behaviors(double now_s) {
       using namespace Keys_detail;
       std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_keys_registered());
@@ -305,7 +305,7 @@ namespace behavior_forward {
       }
     }
     template <class Self>
-    inline void KeysBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void KeysBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace Keys_detail;
       (void)event;
       tessera::ui::set_state(state_saved_, (state_saved_ + 1), dirty_, kBit_state_saved_);

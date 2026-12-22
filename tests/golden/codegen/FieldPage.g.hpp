@@ -155,7 +155,7 @@ namespace demo {
       };
     }
     template <class Self>
-    inline void FieldPageBase<Self>::build(tessera::ui::Node& parent) {
+    void FieldPageBase<Self>::build(tessera::ui::Node& parent) {
       using namespace FieldPage_detail;
       static_assert(!std::is_same_v<decltype(&Self::on_validate), decltype(&FieldPageBase<Self>::on_validate)> &&
                         std::is_convertible_v<decltype(&Self::on_validate), void (Self::*)(const tessera::ui::TextChangeEvent&)>,
@@ -191,7 +191,7 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void FieldPageBase<Self>::apply_props() {
+    void FieldPageBase<Self>::apply_props() {
       using namespace FieldPage_detail;
       // comp::Field instance (pre-order index 3) props.
       if (dirty_.intersects(kDirty_prop_3_name)) {
@@ -263,50 +263,50 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void FieldPageBase<Self>::apply_state() {
+    void FieldPageBase<Self>::apply_state() {
       using namespace FieldPage_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void FieldPageBase<Self>::mount() {
+    void FieldPageBase<Self>::mount() {
       using namespace FieldPage_detail;
       child_3_.mount();
     }
     template <class Self>
-    inline void FieldPageBase<Self>::update_effects() {
+    void FieldPageBase<Self>::update_effects() {
       using namespace FieldPage_detail;
     }
     template <class Self>
-    inline void FieldPageBase<Self>::unmount() {
+    void FieldPageBase<Self>::unmount() {
       using namespace FieldPage_detail;
       child_3_.unmount();
     }
     template <class Self>
-    inline void FieldPageBase<Self>::update() {
+    void FieldPageBase<Self>::update() {
       using namespace FieldPage_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void FieldPageBase<Self>::flush_update() {
+    void FieldPageBase<Self>::flush_update() {
       using namespace FieldPage_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void FieldPageBase<Self>::note_dirty(std::size_t bit) {
+    void FieldPageBase<Self>::note_dirty(std::size_t bit) {
       using namespace FieldPage_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void FieldPageBase<Self>::mark_all_dirty() {
+    void FieldPageBase<Self>::mark_all_dirty() {
       using namespace FieldPage_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void FieldPageBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FieldPageBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace FieldPage_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -316,33 +316,33 @@ namespace demo {
       child_3_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void FieldPageBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FieldPageBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace FieldPage_detail;
       child_3_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void FieldPageBase<Self>::schedule_update() {
+    void FieldPageBase<Self>::schedule_update() {
       using namespace FieldPage_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void FieldPageBase<Self>::set_email(std::string value) {
+    void FieldPageBase<Self>::set_email(std::string value) {
       using namespace FieldPage_detail;
       if (tessera::ui::assign_state(state_email_, std::move(value), dirty_, kBit_state_email_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void FieldPageBase<Self>::set_rules(std::vector<std::string> value) {
+    void FieldPageBase<Self>::set_rules(std::vector<std::string> value) {
       using namespace FieldPage_detail;
       if (tessera::ui::assign_state(state_rules_, std::move(value), dirty_, kBit_state_rules_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot FieldPageBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot FieldPageBase<Self>::snapshot_state() const {
       using namespace FieldPage_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::email", state_email_));
@@ -350,7 +350,7 @@ namespace demo {
       return snapshot;
     }
     template <class Self>
-    inline void FieldPageBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void FieldPageBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace FieldPage_detail;
       (void)event;
       tessera::ui::set_state(state_email_, "ada@example.com", dirty_, kBit_state_email_);

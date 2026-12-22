@@ -194,7 +194,7 @@ namespace demo {
       };
     }
     template <class Self>
-    inline void NativeFieldPageBase<Self>::build(tessera::ui::Node& parent) {
+    void NativeFieldPageBase<Self>::build(tessera::ui::Node& parent) {
       using namespace NativeFieldPage_detail;
       static_assert(!std::is_same_v<decltype(&Self::on_submit_native), decltype(&NativeFieldPageBase<Self>::on_submit_native)> &&
                         std::is_convertible_v<decltype(&Self::on_submit_native), void (Self::*)(const tessera::ui::Event&)>,
@@ -240,7 +240,7 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void NativeFieldPageBase<Self>::apply_props() {
+    void NativeFieldPageBase<Self>::apply_props() {
       using namespace NativeFieldPage_detail;
       // comp::Form instance (pre-order index 1) props.
       if (!child_1_prop_onSubmit_bound_) {
@@ -288,13 +288,13 @@ namespace demo {
       }
     }
     template <class Self>
-    inline tessera::ui::forms::Form& NativeFieldPageBase<Self>::form_1() {
+    tessera::ui::forms::Form& NativeFieldPageBase<Self>::form_1() {
       using namespace NativeFieldPage_detail;
       seed_form_1();
       return *this->form_controller_1_controller_;
     }
     template <class Self>
-    inline void NativeFieldPageBase<Self>::seed_form_1() {
+    void NativeFieldPageBase<Self>::seed_form_1() {
       using namespace NativeFieldPage_detail;
       if (this->form_controller_1_seeded_) {
         return;
@@ -339,7 +339,7 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void NativeFieldPageBase<Self>::apply_form_fields_1() {
+    void NativeFieldPageBase<Self>::apply_form_fields_1() {
       using namespace NativeFieldPage_detail;
       // Field `email` resolves value/error/errors from the controller.
       if (const tessera::ui::forms::FieldState* state =
@@ -384,7 +384,7 @@ namespace demo {
       }
     }
     template <class Self>
-    inline bool NativeFieldPageBase<Self>::validate_form_1() {
+    bool NativeFieldPageBase<Self>::validate_form_1() {
       using namespace NativeFieldPage_detail;
       seed_form_1();
       this->form_controller_1_errors_visible_ = true;
@@ -397,7 +397,7 @@ namespace demo {
       return valid;
     }
     template <class Self>
-    inline tessera::ui::forms::SubmitResult NativeFieldPageBase<Self>::submit_form_1() {
+    tessera::ui::forms::SubmitResult NativeFieldPageBase<Self>::submit_form_1() {
       using namespace NativeFieldPage_detail;
       seed_form_1();
       this->form_controller_1_errors_visible_ = true;
@@ -423,7 +423,7 @@ namespace demo {
       return result;
     }
     template <class Self>
-    inline void NativeFieldPageBase<Self>::reset_form_1() {
+    void NativeFieldPageBase<Self>::reset_form_1() {
       using namespace NativeFieldPage_detail;
       seed_form_1();
       form_1().reset();
@@ -435,12 +435,12 @@ namespace demo {
       this->child_2_.apply_state();
     }
     template <class Self>
-    inline void NativeFieldPageBase<Self>::set_form_focus(tessera::ui::FocusManager* manager) {
+    void NativeFieldPageBase<Self>::set_form_focus(tessera::ui::FocusManager* manager) {
       using namespace NativeFieldPage_detail;
       this->form_controller_1_focus_ = manager;
     }
     template <class Self>
-    inline void NativeFieldPageBase<Self>::form_1_field_email_changed(const tessera::ui::TextChangeEvent& event) {
+    void NativeFieldPageBase<Self>::form_1_field_email_changed(const tessera::ui::TextChangeEvent& event) {
       using namespace NativeFieldPage_detail;
       if (this->child_2_.prop_onValidate_) {
         this->child_2_.prop_onValidate_(event);
@@ -454,7 +454,7 @@ namespace demo {
       this->child_2_.apply_state();
     }
     template <class Self>
-    inline void NativeFieldPageBase<Self>::apply_state() {
+    void NativeFieldPageBase<Self>::apply_state() {
       using namespace NativeFieldPage_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
@@ -462,45 +462,45 @@ namespace demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void NativeFieldPageBase<Self>::mount() {
+    void NativeFieldPageBase<Self>::mount() {
       using namespace NativeFieldPage_detail;
       child_1_.mount();
       child_2_.mount();
     }
     template <class Self>
-    inline void NativeFieldPageBase<Self>::update_effects() {
+    void NativeFieldPageBase<Self>::update_effects() {
       using namespace NativeFieldPage_detail;
     }
     template <class Self>
-    inline void NativeFieldPageBase<Self>::unmount() {
+    void NativeFieldPageBase<Self>::unmount() {
       using namespace NativeFieldPage_detail;
       child_2_.unmount();
       child_1_.unmount();
     }
     template <class Self>
-    inline void NativeFieldPageBase<Self>::update() {
+    void NativeFieldPageBase<Self>::update() {
       using namespace NativeFieldPage_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void NativeFieldPageBase<Self>::flush_update() {
+    void NativeFieldPageBase<Self>::flush_update() {
       using namespace NativeFieldPage_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void NativeFieldPageBase<Self>::note_dirty(std::size_t bit) {
+    void NativeFieldPageBase<Self>::note_dirty(std::size_t bit) {
       using namespace NativeFieldPage_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void NativeFieldPageBase<Self>::mark_all_dirty() {
+    void NativeFieldPageBase<Self>::mark_all_dirty() {
       using namespace NativeFieldPage_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void NativeFieldPageBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void NativeFieldPageBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace NativeFieldPage_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -511,7 +511,7 @@ namespace demo {
       child_2_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void NativeFieldPageBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void NativeFieldPageBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace NativeFieldPage_detail;
       child_2_.detach_scheduler(scheduler);
       child_1_.detach_scheduler(scheduler);
@@ -519,12 +519,12 @@ namespace demo {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void NativeFieldPageBase<Self>::schedule_update() {
+    void NativeFieldPageBase<Self>::schedule_update() {
       using namespace NativeFieldPage_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot NativeFieldPageBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot NativeFieldPageBase<Self>::snapshot_state() const {
       using namespace NativeFieldPage_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

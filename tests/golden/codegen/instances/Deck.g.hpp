@@ -217,7 +217,7 @@ namespace demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_list_4 = tessera::ui::DirtyMask<3>::of({0, 2});
     }
     template <class Self>
-    inline void DeckBase<Self>::build(tessera::ui::Node& parent) {
+    void DeckBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Deck_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1601ull + node_id_base_));
@@ -250,14 +250,14 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void DeckBase<Self>::apply_state() {
+    void DeckBase<Self>::apply_state() {
       using namespace Deck_detail;
       const auto consumed_dirty = dirty_;
       apply_children_2();
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void DeckBase<Self>::apply_children_2() {
+    void DeckBase<Self>::apply_children_2() {
       using namespace Deck_detail;
       if (children_parent_2_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_2_;
@@ -294,7 +294,7 @@ namespace demo {
       this->child_2_.set_slot_count(position - slot_start);
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> DeckBase<Self>::build_item_4(const std::string& name, std::size_t tessera_index, std::size_t tessera_id_slot, Deck_detail::Item_4& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> DeckBase<Self>::build_item_4(const std::string& name, std::size_t tessera_index, std::size_t tessera_id_slot, Deck_detail::Item_4& tessera_out) {
       using namespace Deck_detail;
       (void)name;
       (void)tessera_index;
@@ -307,7 +307,7 @@ namespace demo {
       return node_4;
     }
     template <class Self>
-    inline void DeckBase<Self>::apply_item_4(std::size_t tessera_slot, const std::string& name, std::size_t tessera_index) {
+    void DeckBase<Self>::apply_item_4(std::size_t tessera_slot, const std::string& name, std::size_t tessera_index) {
       using namespace Deck_detail;
       (void)name;
       (void)tessera_index;
@@ -324,7 +324,7 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void DeckBase<Self>::apply_list_4(tessera::ui::Node& parent, std::size_t insert_at) {
+    void DeckBase<Self>::apply_list_4(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace Deck_detail;
       // Key/order hash first: an unchanged key list allocates nothing and touches no node.
       std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;
@@ -451,43 +451,43 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void DeckBase<Self>::mount() {
+    void DeckBase<Self>::mount() {
       using namespace Deck_detail;
       child_2_.mount();
     }
     template <class Self>
-    inline void DeckBase<Self>::update_effects() {
+    void DeckBase<Self>::update_effects() {
       using namespace Deck_detail;
     }
     template <class Self>
-    inline void DeckBase<Self>::unmount() {
+    void DeckBase<Self>::unmount() {
       using namespace Deck_detail;
       child_2_.unmount();
     }
     template <class Self>
-    inline void DeckBase<Self>::update() {
+    void DeckBase<Self>::update() {
       using namespace Deck_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void DeckBase<Self>::flush_update() {
+    void DeckBase<Self>::flush_update() {
       using namespace Deck_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void DeckBase<Self>::note_dirty(std::size_t bit) {
+    void DeckBase<Self>::note_dirty(std::size_t bit) {
       using namespace Deck_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void DeckBase<Self>::mark_all_dirty() {
+    void DeckBase<Self>::mark_all_dirty() {
       using namespace Deck_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void DeckBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void DeckBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Deck_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -497,33 +497,33 @@ namespace demo {
       child_2_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void DeckBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void DeckBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Deck_detail;
       child_2_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void DeckBase<Self>::schedule_update() {
+    void DeckBase<Self>::schedule_update() {
       using namespace Deck_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void DeckBase<Self>::set_open(bool value) {
+    void DeckBase<Self>::set_open(bool value) {
       using namespace Deck_detail;
       if (tessera::ui::assign_state(state_open_, std::move(value), dirty_, kBit_state_open_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void DeckBase<Self>::set_names(std::vector<std::string> value) {
+    void DeckBase<Self>::set_names(std::vector<std::string> value) {
       using namespace Deck_detail;
       if (tessera::ui::assign_state(state_names_, std::move(value), dirty_, kBit_state_names_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot DeckBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot DeckBase<Self>::snapshot_state() const {
       using namespace Deck_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::open", state_open_));

@@ -237,7 +237,7 @@ namespace demo {
       };
     }
     template <class Self>
-    inline void SampleBase<Self>::build(tessera::ui::Node& parent) {
+    void SampleBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Sample_detail;
       static_assert(!std::is_same_v<decltype(&Self::on_click), decltype(&SampleBase<Self>::on_click)> &&
                         std::is_convertible_v<decltype(&Self::on_click), void (Self::*)(const tessera::ui::ClickEvent&)>,
@@ -294,7 +294,7 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void SampleBase<Self>::apply_state() {
+    void SampleBase<Self>::apply_state() {
       using namespace Sample_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_text_3)) {
@@ -437,12 +437,12 @@ namespace demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void SampleBase<Self>::mount() {
+    void SampleBase<Self>::mount() {
       using namespace Sample_detail;
       update_effects();
     }
     template <class Self>
-    inline void SampleBase<Self>::update_effects() {
+    void SampleBase<Self>::update_effects() {
       using namespace Sample_detail;
       // effect::sync (bind::sync, bind::sync_cleanup)
       if (effect_sync_state_.active && effect_sync_state_.deps_hash != Thunks<Self>::dep_hash_0(*this)) {
@@ -455,19 +455,19 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void SampleBase<Self>::update() {
+    void SampleBase<Self>::update() {
       using namespace Sample_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void SampleBase<Self>::flush_update() {
+    void SampleBase<Self>::flush_update() {
       using namespace Sample_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void SampleBase<Self>::unmount() {
+    void SampleBase<Self>::unmount() {
       using namespace Sample_detail;
       if (effect_sync_state_.active) {
         sync_cleanup();
@@ -476,17 +476,17 @@ namespace demo {
       this->input_5_runtime_.detach();
     }
     template <class Self>
-    inline void SampleBase<Self>::note_dirty(std::size_t bit) {
+    void SampleBase<Self>::note_dirty(std::size_t bit) {
       using namespace Sample_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void SampleBase<Self>::mark_all_dirty() {
+    void SampleBase<Self>::mark_all_dirty() {
       using namespace Sample_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void SampleBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void SampleBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Sample_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -501,18 +501,18 @@ namespace demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void SampleBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void SampleBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Sample_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void SampleBase<Self>::schedule_update() {
+    void SampleBase<Self>::schedule_update() {
       using namespace Sample_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline bool SampleBase<Self>::tick_animations(double dt) {
+    bool SampleBase<Self>::tick_animations(double dt) {
       using namespace Sample_detail;
       bool moving = false;
       bool changed = false;
@@ -536,7 +536,7 @@ namespace demo {
       return moving;
     }
     template <class Self>
-    inline void SampleBase<Self>::apply_reduced_motion(bool reduced) {
+    void SampleBase<Self>::apply_reduced_motion(bool reduced) {
       using namespace Sample_detail;
       bool changed = false;
       anim_opacity_scalar_.set_reduced_motion(reduced);
@@ -550,21 +550,21 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void SampleBase<Self>::set_count(int value) {
+    void SampleBase<Self>::set_count(int value) {
       using namespace Sample_detail;
       if (tessera::ui::assign_state(state_count_, std::move(value), dirty_, kBit_state_count_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void SampleBase<Self>::set_name(std::string value) {
+    void SampleBase<Self>::set_name(std::string value) {
       using namespace Sample_detail;
       if (tessera::ui::assign_state(state_name_, std::move(value), dirty_, kBit_state_name_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot SampleBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot SampleBase<Self>::snapshot_state() const {
       using namespace Sample_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::count", state_count_));
@@ -573,7 +573,7 @@ namespace demo {
       return snapshot;
     }
     template <class Self>
-    inline tessera::ui::text::EditController& SampleBase<Self>::text_input_editor(std::size_t index) {
+    tessera::ui::text::EditController& SampleBase<Self>::text_input_editor(std::size_t index) {
       using namespace Sample_detail;
       switch (index) {
         case 0u:
@@ -582,7 +582,7 @@ namespace demo {
       return input_5_editor_;
     }
     template <class Self>
-    inline std::size_t SampleBase<Self>::text_input_change_events(std::size_t index) const {
+    std::size_t SampleBase<Self>::text_input_change_events(std::size_t index) const {
       using namespace Sample_detail;
       switch (index) {
         case 0u:
@@ -591,7 +591,7 @@ namespace demo {
       return input_5_runtime_.change_events();
     }
     template <class Self>
-    inline void SampleBase<Self>::handler_1(const tessera::ui::ClickEvent& event) {
+    void SampleBase<Self>::handler_1(const tessera::ui::ClickEvent& event) {
       using namespace Sample_detail;
       (void)event;
       const tessera::ui::StateBatch tessera_batch;
@@ -614,7 +614,7 @@ namespace demo {
       schedule_update();
     }
     template <class Self>
-    inline void SampleBase<Self>::handler_2(const tessera::ui::TextChangeEvent& e) {
+    void SampleBase<Self>::handler_2(const tessera::ui::TextChangeEvent& e) {
       using namespace Sample_detail;
       (void)e;
       const tessera::ui::StateBatch tessera_batch;
@@ -634,7 +634,7 @@ namespace demo {
       schedule_update();
     }
     template <class Self>
-    inline void SampleBase<Self>::handler_3(const tessera::ui::ClickEvent& event) {
+    void SampleBase<Self>::handler_3(const tessera::ui::ClickEvent& event) {
       using namespace Sample_detail;
       (void)event;
       {
@@ -655,7 +655,7 @@ namespace demo {
       schedule_update();
     }
     template <class Self>
-    inline void SampleBase<Self>::handler_4(const tessera::ui::Event& event) {
+    void SampleBase<Self>::handler_4(const tessera::ui::Event& event) {
       using namespace Sample_detail;
       (void)event;
       tessera::ui::set_state(state_count_, 7, dirty_, kBit_state_count_);

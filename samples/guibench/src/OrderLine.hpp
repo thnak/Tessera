@@ -12,4 +12,7 @@ class OrderLine final : public gen::OrderLineBase<OrderLine> {
     friend struct gen::OrderLineBase<OrderLine>;
 };
 
+// The base's member bodies are compiled once, in OrderLine.cpp.
+extern template struct gen::OrderLineBase<OrderLine>;
+
 } // namespace guibench

@@ -14,4 +14,6 @@ void Score::bump(const tessera::ui::Event& event) {
     set_label(verdict);
 }
 
+template struct gen::ScoreBase<Score>;
+
 } // namespace parity_block_memo

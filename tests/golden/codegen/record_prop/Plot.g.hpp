@@ -144,7 +144,7 @@ namespace demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_1_className = tessera::ui::DirtyMask<9>::of({8});
     }
     template <class Self>
-    inline void PlotBase<Self>::build(tessera::ui::Node& parent) {
+    void PlotBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Plot_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1u + node_id_base_));
@@ -155,7 +155,7 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void PlotBase<Self>::apply_state() {
+    void PlotBase<Self>::apply_state() {
       using namespace Plot_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_meta_1_aria_label)) {
@@ -181,35 +181,35 @@ namespace demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void PlotBase<Self>::mount() {}
+    void PlotBase<Self>::mount() {}
     template <class Self>
-    inline void PlotBase<Self>::update_effects() {}
+    void PlotBase<Self>::update_effects() {}
     template <class Self>
-    inline void PlotBase<Self>::unmount() {}
+    void PlotBase<Self>::unmount() {}
     template <class Self>
-    inline void PlotBase<Self>::update() {
+    void PlotBase<Self>::update() {
       using namespace Plot_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void PlotBase<Self>::flush_update() {
+    void PlotBase<Self>::flush_update() {
       using namespace Plot_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void PlotBase<Self>::note_dirty(std::size_t bit) {
+    void PlotBase<Self>::note_dirty(std::size_t bit) {
       using namespace Plot_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void PlotBase<Self>::mark_all_dirty() {
+    void PlotBase<Self>::mark_all_dirty() {
       using namespace Plot_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void PlotBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PlotBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Plot_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -218,18 +218,18 @@ namespace demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void PlotBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PlotBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Plot_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void PlotBase<Self>::schedule_update() {
+    void PlotBase<Self>::schedule_update() {
       using namespace Plot_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot PlotBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot PlotBase<Self>::snapshot_state() const {
       using namespace Plot_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

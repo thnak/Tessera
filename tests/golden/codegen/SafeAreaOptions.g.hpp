@@ -119,7 +119,7 @@ namespace safe_area_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_prop_2_sources = tessera::ui::DirtyMask<1>::of({0});
     }
     template <class Self>
-    inline void SafeAreaOptionsBase<Self>::build(tessera::ui::Node& parent) {
+    void SafeAreaOptionsBase<Self>::build(tessera::ui::Node& parent) {
       using namespace SafeAreaOptions_detail;
       apply_props();
       // node::1
@@ -146,7 +146,7 @@ namespace safe_area_demo {
       apply_state();
     }
     template <class Self>
-    inline void SafeAreaOptionsBase<Self>::apply_props() {
+    void SafeAreaOptionsBase<Self>::apply_props() {
       using namespace SafeAreaOptions_detail;
       // comp::SafeArea instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_edges)) {
@@ -187,50 +187,50 @@ namespace safe_area_demo {
       }
     }
     template <class Self>
-    inline void SafeAreaOptionsBase<Self>::apply_state() {
+    void SafeAreaOptionsBase<Self>::apply_state() {
       using namespace SafeAreaOptions_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void SafeAreaOptionsBase<Self>::mount() {
+    void SafeAreaOptionsBase<Self>::mount() {
       using namespace SafeAreaOptions_detail;
       child_2_.mount();
     }
     template <class Self>
-    inline void SafeAreaOptionsBase<Self>::update_effects() {
+    void SafeAreaOptionsBase<Self>::update_effects() {
       using namespace SafeAreaOptions_detail;
     }
     template <class Self>
-    inline void SafeAreaOptionsBase<Self>::unmount() {
+    void SafeAreaOptionsBase<Self>::unmount() {
       using namespace SafeAreaOptions_detail;
       child_2_.unmount();
     }
     template <class Self>
-    inline void SafeAreaOptionsBase<Self>::update() {
+    void SafeAreaOptionsBase<Self>::update() {
       using namespace SafeAreaOptions_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void SafeAreaOptionsBase<Self>::flush_update() {
+    void SafeAreaOptionsBase<Self>::flush_update() {
       using namespace SafeAreaOptions_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void SafeAreaOptionsBase<Self>::note_dirty(std::size_t bit) {
+    void SafeAreaOptionsBase<Self>::note_dirty(std::size_t bit) {
       using namespace SafeAreaOptions_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void SafeAreaOptionsBase<Self>::mark_all_dirty() {
+    void SafeAreaOptionsBase<Self>::mark_all_dirty() {
       using namespace SafeAreaOptions_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void SafeAreaOptionsBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void SafeAreaOptionsBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace SafeAreaOptions_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -240,19 +240,19 @@ namespace safe_area_demo {
       child_2_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void SafeAreaOptionsBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void SafeAreaOptionsBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace SafeAreaOptions_detail;
       child_2_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void SafeAreaOptionsBase<Self>::schedule_update() {
+    void SafeAreaOptionsBase<Self>::schedule_update() {
       using namespace SafeAreaOptions_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot SafeAreaOptionsBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot SafeAreaOptionsBase<Self>::snapshot_state() const {
       using namespace SafeAreaOptions_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

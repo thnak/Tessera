@@ -180,7 +180,7 @@ namespace button_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_8_variant = tessera::ui::DirtyMask<2>::of({1});
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::build(tessera::ui::Node& parent) {
+    void ButtonDemoBase<Self>::build(tessera::ui::Node& parent) {
       using namespace ButtonDemo_detail;
       apply_props();
       // node::1
@@ -259,7 +259,7 @@ namespace button_demo {
       apply_state();
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::apply_props() {
+    void ButtonDemoBase<Self>::apply_props() {
       using namespace ButtonDemo_detail;
       // comp::Button instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_label)) {
@@ -381,14 +381,14 @@ namespace button_demo {
       }
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::apply_state() {
+    void ButtonDemoBase<Self>::apply_state() {
       using namespace ButtonDemo_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::mount() {
+    void ButtonDemoBase<Self>::mount() {
       using namespace ButtonDemo_detail;
       child_2_.mount();
       child_4_.mount();
@@ -396,11 +396,11 @@ namespace button_demo {
       child_8_.mount();
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::update_effects() {
+    void ButtonDemoBase<Self>::update_effects() {
       using namespace ButtonDemo_detail;
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::unmount() {
+    void ButtonDemoBase<Self>::unmount() {
       using namespace ButtonDemo_detail;
       child_8_.unmount();
       child_6_.unmount();
@@ -408,29 +408,29 @@ namespace button_demo {
       child_2_.unmount();
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::update() {
+    void ButtonDemoBase<Self>::update() {
       using namespace ButtonDemo_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::flush_update() {
+    void ButtonDemoBase<Self>::flush_update() {
       using namespace ButtonDemo_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::note_dirty(std::size_t bit) {
+    void ButtonDemoBase<Self>::note_dirty(std::size_t bit) {
       using namespace ButtonDemo_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::mark_all_dirty() {
+    void ButtonDemoBase<Self>::mark_all_dirty() {
       using namespace ButtonDemo_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ButtonDemoBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace ButtonDemo_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -443,7 +443,7 @@ namespace button_demo {
       child_8_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ButtonDemoBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace ButtonDemo_detail;
       child_8_.detach_scheduler(scheduler);
       child_6_.detach_scheduler(scheduler);
@@ -453,26 +453,26 @@ namespace button_demo {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::schedule_update() {
+    void ButtonDemoBase<Self>::schedule_update() {
       using namespace ButtonDemo_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::set_count(int value) {
+    void ButtonDemoBase<Self>::set_count(int value) {
       using namespace ButtonDemo_detail;
       if (tessera::ui::assign_state(state_count_, std::move(value), dirty_, kBit_state_count_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot ButtonDemoBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot ButtonDemoBase<Self>::snapshot_state() const {
       using namespace ButtonDemo_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::count", state_count_));
       return snapshot;
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
+    void ButtonDemoBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
       using namespace ButtonDemo_detail;
       child_2_.attach_behaviors(router);
       child_4_.attach_behaviors(router);
@@ -480,7 +480,7 @@ namespace button_demo {
       child_8_.attach_behaviors(router);
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::refresh_behaviors() {
+    void ButtonDemoBase<Self>::refresh_behaviors() {
       using namespace ButtonDemo_detail;
       child_2_.refresh_behaviors();
       child_4_.refresh_behaviors();
@@ -488,7 +488,7 @@ namespace button_demo {
       child_8_.refresh_behaviors();
     }
     template <class Self>
-    inline bool ButtonDemoBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
+    bool ButtonDemoBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
       using namespace ButtonDemo_detail;
       if (tessera::ui::dispatch_behavior_accelerator_of(child_2_, fired)) {
           return true;
@@ -505,7 +505,7 @@ namespace button_demo {
       return false;
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::detach_behaviors() {
+    void ButtonDemoBase<Self>::detach_behaviors() {
       using namespace ButtonDemo_detail;
       child_8_.detach_behaviors();
       child_6_.detach_behaviors();
@@ -513,7 +513,7 @@ namespace button_demo {
       child_2_.detach_behaviors();
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::tick_behaviors(double now_s) {
+    void ButtonDemoBase<Self>::tick_behaviors(double now_s) {
       using namespace ButtonDemo_detail;
       child_2_.tick_behaviors(now_s);
       child_4_.tick_behaviors(now_s);
@@ -521,28 +521,28 @@ namespace button_demo {
       child_8_.tick_behaviors(now_s);
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void ButtonDemoBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace ButtonDemo_detail;
       (void)event;
       tessera::ui::set_state(state_count_, (state_count_ + 1), dirty_, kBit_state_count_);
       schedule_update();
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::handler_2(const tessera::ui::Event& event) {
+    void ButtonDemoBase<Self>::handler_2(const tessera::ui::Event& event) {
       using namespace ButtonDemo_detail;
       (void)event;
       tessera::ui::set_state(state_count_, (state_count_ + 100), dirty_, kBit_state_count_);
       schedule_update();
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::handler_3(const tessera::ui::Event& event) {
+    void ButtonDemoBase<Self>::handler_3(const tessera::ui::Event& event) {
       using namespace ButtonDemo_detail;
       (void)event;
       tessera::ui::set_state(state_count_, (state_count_ + 10), dirty_, kBit_state_count_);
       schedule_update();
     }
     template <class Self>
-    inline void ButtonDemoBase<Self>::handler_4(const tessera::ui::Event& event) {
+    void ButtonDemoBase<Self>::handler_4(const tessera::ui::Event& event) {
       using namespace ButtonDemo_detail;
       (void)event;
       tessera::ui::set_state(state_count_, (state_count_ + 1000), dirty_, kBit_state_count_);

@@ -235,7 +235,7 @@ namespace livelist {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_list_5 = tessera::ui::DirtyMask<3>::of({0, 1, 2});
     }
     template <class Self>
-    inline void GateBase<Self>::build(tessera::ui::Node& parent) {
+    void GateBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Gate_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1401ull + node_id_base_));
@@ -269,7 +269,7 @@ namespace livelist {
       apply_state();
     }
     template <class Self>
-    inline void GateBase<Self>::apply_state() {
+    void GateBase<Self>::apply_state() {
       using namespace Gate_detail;
       const auto consumed_dirty = dirty_;
       apply_children_1();
@@ -277,7 +277,7 @@ namespace livelist {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void GateBase<Self>::apply_children_1() {
+    void GateBase<Self>::apply_children_1() {
       using namespace Gate_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -290,7 +290,7 @@ namespace livelist {
       position += list_5_count_;
     }
     template <class Self>
-    inline void GateBase<Self>::apply_children_2() {
+    void GateBase<Self>::apply_children_2() {
       using namespace Gate_detail;
       if (children_parent_2_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_2_;
@@ -322,7 +322,7 @@ namespace livelist {
       this->child_2_.set_slot_count(position - slot_start);
     }
     template <class Self>
-    inline void GateBase<Self>::apply_item_children_5(Gate_detail::Item_5& tessera_out, const std::string& name, std::size_t tessera_index) {
+    void GateBase<Self>::apply_item_children_5(Gate_detail::Item_5& tessera_out, const std::string& name, std::size_t tessera_index) {
       using namespace Gate_detail;
       if (tessera_out.group_parent_5 == nullptr) { return; }
       (void)name;
@@ -353,7 +353,7 @@ namespace livelist {
       (*tessera_out.child_5).set_slot_count(position - slot_start);
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> GateBase<Self>::build_item_5(const std::string& name, std::size_t tessera_index, std::size_t tessera_id_slot, Gate_detail::Item_5& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> GateBase<Self>::build_item_5(const std::string& name, std::size_t tessera_index, std::size_t tessera_id_slot, Gate_detail::Item_5& tessera_out) {
       using namespace Gate_detail;
       (void)name;
       (void)tessera_index;
@@ -390,7 +390,7 @@ namespace livelist {
       return node_5;
     }
     template <class Self>
-    inline void GateBase<Self>::apply_item_5(std::size_t tessera_slot, const std::string& name, std::size_t tessera_index) {
+    void GateBase<Self>::apply_item_5(std::size_t tessera_slot, const std::string& name, std::size_t tessera_index) {
       using namespace Gate_detail;
       (void)name;
       (void)tessera_index;
@@ -409,7 +409,7 @@ namespace livelist {
       }
     }
     template <class Self>
-    inline void GateBase<Self>::apply_list_5(tessera::ui::Node& parent, std::size_t insert_at) {
+    void GateBase<Self>::apply_list_5(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace Gate_detail;
       // Key/order hash first: an unchanged key list allocates nothing and touches no node.
       std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;
@@ -549,7 +549,7 @@ namespace livelist {
       }
     }
     template <class Self>
-    inline void GateBase<Self>::mount() {
+    void GateBase<Self>::mount() {
       using namespace Gate_detail;
       child_2_.mount();
       for (std::size_t tessera_item = 0; tessera_item < list_5_items_.size(); ++tessera_item) {
@@ -562,11 +562,11 @@ namespace livelist {
       mounted_ = true;
     }
     template <class Self>
-    inline void GateBase<Self>::update_effects() {
+    void GateBase<Self>::update_effects() {
       using namespace Gate_detail;
     }
     template <class Self>
-    inline void GateBase<Self>::unmount() {
+    void GateBase<Self>::unmount() {
       using namespace Gate_detail;
       mounted_ = false;
       for (std::size_t tessera_item = list_5_items_.size(); tessera_item-- > 0;) {
@@ -579,29 +579,29 @@ namespace livelist {
       child_2_.unmount();
     }
     template <class Self>
-    inline void GateBase<Self>::update() {
+    void GateBase<Self>::update() {
       using namespace Gate_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void GateBase<Self>::flush_update() {
+    void GateBase<Self>::flush_update() {
       using namespace Gate_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void GateBase<Self>::note_dirty(std::size_t bit) {
+    void GateBase<Self>::note_dirty(std::size_t bit) {
       using namespace Gate_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void GateBase<Self>::mark_all_dirty() {
+    void GateBase<Self>::mark_all_dirty() {
       using namespace Gate_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void GateBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void GateBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Gate_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -619,7 +619,7 @@ namespace livelist {
       }
     }
     template <class Self>
-    inline void GateBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void GateBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Gate_detail;
       child_2_.detach_scheduler(scheduler);
       for (std::size_t tessera_item = list_5_items_.size(); tessera_item-- > 0;) {
@@ -634,26 +634,26 @@ namespace livelist {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void GateBase<Self>::schedule_update() {
+    void GateBase<Self>::schedule_update() {
       using namespace Gate_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void GateBase<Self>::set_open(bool value) {
+    void GateBase<Self>::set_open(bool value) {
       using namespace Gate_detail;
       if (tessera::ui::assign_state(state_open_, std::move(value), dirty_, kBit_state_open_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void GateBase<Self>::set_names(std::vector<std::string> value) {
+    void GateBase<Self>::set_names(std::vector<std::string> value) {
       using namespace Gate_detail;
       if (tessera::ui::assign_state(state_names_, std::move(value), dirty_, kBit_state_names_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot GateBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot GateBase<Self>::snapshot_state() const {
       using namespace Gate_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::open", state_open_));

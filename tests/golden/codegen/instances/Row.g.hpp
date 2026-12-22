@@ -183,7 +183,7 @@ namespace demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<4> kDirty_list_3 = tessera::ui::DirtyMask<4>::of({1, 3});
     }
     template <class Self>
-    inline void RowBase<Self>::build(tessera::ui::Node& parent) {
+    void RowBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Row_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1101ull + node_id_base_));
@@ -200,7 +200,7 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void RowBase<Self>::apply_state() {
+    void RowBase<Self>::apply_state() {
       using namespace Row_detail;
       const auto consumed_dirty = dirty_;
       apply_children_1();
@@ -226,7 +226,7 @@ namespace demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void RowBase<Self>::apply_children_1() {
+    void RowBase<Self>::apply_children_1() {
       using namespace Row_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -239,7 +239,7 @@ namespace demo {
       position += list_3_count_;
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> RowBase<Self>::build_item_3(const std::string& note, std::size_t tessera_index, std::size_t tessera_id_slot, Row_detail::Item_3& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> RowBase<Self>::build_item_3(const std::string& note, std::size_t tessera_index, std::size_t tessera_id_slot, Row_detail::Item_3& tessera_out) {
       using namespace Row_detail;
       (void)note;
       (void)tessera_index;
@@ -256,7 +256,7 @@ namespace demo {
       return node_3;
     }
     template <class Self>
-    inline void RowBase<Self>::apply_item_3(std::size_t tessera_slot, const std::string& note, std::size_t tessera_index) {
+    void RowBase<Self>::apply_item_3(std::size_t tessera_slot, const std::string& note, std::size_t tessera_index) {
       using namespace Row_detail;
       (void)note;
       (void)tessera_index;
@@ -273,7 +273,7 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void RowBase<Self>::apply_list_3(tessera::ui::Node& parent, std::size_t insert_at) {
+    void RowBase<Self>::apply_list_3(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace Row_detail;
       // Key/order hash first: an unchanged key list allocates nothing and touches no node.
       std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;
@@ -400,35 +400,35 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void RowBase<Self>::mount() {}
+    void RowBase<Self>::mount() {}
     template <class Self>
-    inline void RowBase<Self>::update_effects() {}
+    void RowBase<Self>::update_effects() {}
     template <class Self>
-    inline void RowBase<Self>::unmount() {}
+    void RowBase<Self>::unmount() {}
     template <class Self>
-    inline void RowBase<Self>::update() {
+    void RowBase<Self>::update() {
       using namespace Row_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void RowBase<Self>::flush_update() {
+    void RowBase<Self>::flush_update() {
       using namespace Row_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void RowBase<Self>::note_dirty(std::size_t bit) {
+    void RowBase<Self>::note_dirty(std::size_t bit) {
       using namespace Row_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void RowBase<Self>::mark_all_dirty() {
+    void RowBase<Self>::mark_all_dirty() {
       using namespace Row_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void RowBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void RowBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Row_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -437,25 +437,25 @@ namespace demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void RowBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void RowBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Row_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void RowBase<Self>::schedule_update() {
+    void RowBase<Self>::schedule_update() {
       using namespace Row_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void RowBase<Self>::set_count(int value) {
+    void RowBase<Self>::set_count(int value) {
       using namespace Row_detail;
       if (tessera::ui::assign_state(state_count_, std::move(value), dirty_, kBit_state_count_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot RowBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot RowBase<Self>::snapshot_state() const {
       using namespace Row_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::count", state_count_));

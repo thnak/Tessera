@@ -239,7 +239,7 @@ namespace winfeed {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_list_3 = tessera::ui::DirtyMask<2>::of({0, 1});
     }
     template <class Self>
-    inline void FeedBase<Self>::build(tessera::ui::Node& parent) {
+    void FeedBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Feed_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1ull + node_id_base_));
@@ -264,14 +264,14 @@ namespace winfeed {
       apply_state();
     }
     template <class Self>
-    inline void FeedBase<Self>::apply_state() {
+    void FeedBase<Self>::apply_state() {
       using namespace Feed_detail;
       const auto consumed_dirty = dirty_;
       apply_children_1();
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void FeedBase<Self>::apply_children_1() {
+    void FeedBase<Self>::apply_children_1() {
       using namespace Feed_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -287,7 +287,7 @@ namespace winfeed {
       ++position; // a static child is attached by build()
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> FeedBase<Self>::build_item_3(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, Feed_detail::Item_3& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> FeedBase<Self>::build_item_3(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, Feed_detail::Item_3& tessera_out) {
       using namespace Feed_detail;
       (void)item;
       (void)tessera_index;
@@ -304,7 +304,7 @@ namespace winfeed {
       return node_3;
     }
     template <class Self>
-    inline void FeedBase<Self>::apply_item_3(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index) {
+    void FeedBase<Self>::apply_item_3(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index) {
       using namespace Feed_detail;
       (void)item;
       (void)tessera_index;
@@ -321,7 +321,7 @@ namespace winfeed {
       }
     }
     template <class Self>
-    inline void FeedBase<Self>::apply_list_3(tessera::ui::Node& parent, std::size_t insert_at) {
+    void FeedBase<Self>::apply_list_3(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace Feed_detail;
       list_3_parent_ = &parent;
       list_3_insert_at_ = insert_at;
@@ -497,7 +497,7 @@ namespace winfeed {
       }
     }
     template <class Self>
-    inline bool FeedBase<Self>::sync_windowed_lists() {
+    bool FeedBase<Self>::sync_windowed_lists() {
       using namespace Feed_detail;
       bool tessera_changed = false;
       if (list_3_parent_ != nullptr && list_3_active_ && list_3_geom_) {
@@ -608,7 +608,7 @@ namespace winfeed {
       return tessera_changed;
     }
     template <class Self>
-    inline bool FeedBase<Self>::scroll_list_3_to(std::size_t index, float align) {
+    bool FeedBase<Self>::scroll_list_3_to(std::size_t index, float align) {
       using namespace Feed_detail;
       if (list_3_parent_ == nullptr || !list_3_active_ || !list_3_geom_ || index >= list_3_geom_->item_count())
           return false;
@@ -624,7 +624,7 @@ namespace winfeed {
       return tessera::ui::shift_scroll_y(*tessera_probe.scroller, tessera_target - tessera_probe.scroll);
     }
     template <class Self>
-    inline tessera::ui::Node* FeedBase<Self>::ensure_list_3_row(std::size_t index) {
+    tessera::ui::Node* FeedBase<Self>::ensure_list_3_row(std::size_t index) {
       using namespace Feed_detail;
       if (index >= list_3_first_ && index < list_3_first_ + list_3_count_) {
         return list_3_items_[index - list_3_first_].root;
@@ -637,35 +637,35 @@ namespace winfeed {
       return nullptr;
     }
     template <class Self>
-    inline void FeedBase<Self>::mount() {}
+    void FeedBase<Self>::mount() {}
     template <class Self>
-    inline void FeedBase<Self>::update_effects() {}
+    void FeedBase<Self>::update_effects() {}
     template <class Self>
-    inline void FeedBase<Self>::unmount() {}
+    void FeedBase<Self>::unmount() {}
     template <class Self>
-    inline void FeedBase<Self>::update() {
+    void FeedBase<Self>::update() {
       using namespace Feed_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void FeedBase<Self>::flush_update() {
+    void FeedBase<Self>::flush_update() {
       using namespace Feed_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void FeedBase<Self>::note_dirty(std::size_t bit) {
+    void FeedBase<Self>::note_dirty(std::size_t bit) {
       using namespace Feed_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void FeedBase<Self>::mark_all_dirty() {
+    void FeedBase<Self>::mark_all_dirty() {
       using namespace Feed_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void FeedBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FeedBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Feed_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -677,25 +677,25 @@ namespace winfeed {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void FeedBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FeedBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Feed_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void FeedBase<Self>::schedule_update() {
+    void FeedBase<Self>::schedule_update() {
       using namespace Feed_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void FeedBase<Self>::set_items(std::vector<std::string> value) {
+    void FeedBase<Self>::set_items(std::vector<std::string> value) {
       using namespace Feed_detail;
       if (tessera::ui::assign_state(state_items_, std::move(value), dirty_, kBit_state_items_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot FeedBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot FeedBase<Self>::snapshot_state() const {
       using namespace Feed_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::items", state_items_));

@@ -16,4 +16,7 @@ private:
     void bump(const tessera::ui::Event& event);
 };
 
+// The base's member bodies are compiled once, in Score.cpp.
+extern template struct gen::ScoreBase<Score>;
+
 } // namespace parity_block_memo

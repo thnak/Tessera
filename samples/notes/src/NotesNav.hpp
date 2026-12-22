@@ -15,4 +15,7 @@ class NotesNav final : public gen::NotesNavBase<NotesNav> {
     void name_changed(const tessera::ui::TextChangeEvent& e);
 };
 
+// The base's member bodies are compiled once, in NotesNav.cpp.
+extern template struct gen::NotesNavBase<NotesNav>;
+
 } // namespace notes

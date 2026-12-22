@@ -64,8 +64,9 @@ contract; `codegen_template` holds the text.
 ## Measurements
 
 2026-12-22, Clang 21, `ci-clang` (`-O3`), Linux. CPU seconds per translation unit are the lowest of three
-interleaved single-job runs on a shared machine; object sizes are exact. "Strong default" is the default
-output with the word `inline` removed from its member definitions (see below); it is a probe, not a mode.
+interleaved single-job runs on a shared machine; object sizes are exact. "Default" is the output of that
+day, whose member definitions were `inline`; "strong default" is without the word, which **is the default
+output since then** ([compile once](../architecture/implementation-log/codegen-compile-once-2026-12-19.md)).
 
 | | Default | Strong default | Data-driven |
 |---|---|---|---|
@@ -77,9 +78,9 @@ output with the word `inline` removed from its member definitions (see below); i
 | Countdown, objects | 304,016 B | 304,016 B | 251,416 B |
 | Gallery (196 components), objects | 16.89 MB | 16.72 MB | 11.79 MB |
 
-- **Where WaveCPage's time went.** Every default member definition is `inline`, and `extern template` does not
-  suppress the implicit instantiation of an inline function. Each parent therefore instantiates and optimises
-  the bodies of its children again, and the compile-once pair of ADR-040 has no effect. Most of the gain is
+- **Where WaveCPage's time went.** Every default member definition was `inline`, and `extern template` does not
+  suppress the implicit instantiation of an inline function. Each parent therefore instantiated and optimised
+  the bodies of its children again, and the compile-once pair of ADR-040 had no effect. Most of the gain is
   that one word; the core gets it because its bodies are not in a header.
 - **Clean gallery build.** The core has two units per component (392, not 196). Total CPU was 362-475 s
   against 437-492 s for the default and 345-427 s for the strong default, on a loaded machine: a small gain,

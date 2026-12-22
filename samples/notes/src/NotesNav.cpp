@@ -12,4 +12,6 @@ void NotesNav::name_changed(const tessera::ui::TextChangeEvent& e) {
     notes().name_changed(std::string(e.value));
 }
 
+template struct gen::NotesNavBase<NotesNav>;
+
 } // namespace notes

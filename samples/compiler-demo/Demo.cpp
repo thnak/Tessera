@@ -16,4 +16,6 @@ void Demo::sync_cleanup() {
     // The demo owns nothing, so the cleanup body is intentionally empty.
 }
 
+template struct gen::DemoBase<Demo>;
+
 } // namespace demo

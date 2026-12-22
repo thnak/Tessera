@@ -323,7 +323,7 @@ std::vector<File> project_files(std::string_view template_name, const Options& o
     files.push_back(file("ui/app.css", app_css(options.app_name, template_name)));
     files.push_back(file("ui/elements.json", elements_json()));
     files.push_back(file("src/App.hpp", app_header(options)));
-    files.push_back(file("src/App.cpp", app_source()));
+    files.push_back(file("src/App.cpp", app_source(options)));
     files.push_back(file("src/main.cpp", main_source(options, library)));
     return files;
 }

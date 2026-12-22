@@ -122,7 +122,7 @@ namespace forward {
       };
     }
     template <class Self>
-    inline void ForwardCounterBase<Self>::build(tessera::ui::Node& parent) {
+    void ForwardCounterBase<Self>::build(tessera::ui::Node& parent) {
       using namespace ForwardCounter_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(3330383718076698049ull + node_id_base_));
@@ -156,42 +156,42 @@ namespace forward {
       parent.add_child(std::move(node_1));
     }
     template <class Self>
-    inline void ForwardCounterBase<Self>::apply_state() {
+    void ForwardCounterBase<Self>::apply_state() {
       using namespace ForwardCounter_detail;
     }
     template <class Self>
-    inline void ForwardCounterBase<Self>::mount() {}
+    void ForwardCounterBase<Self>::mount() {}
     template <class Self>
-    inline void ForwardCounterBase<Self>::update_effects() {}
+    void ForwardCounterBase<Self>::update_effects() {}
     template <class Self>
-    inline void ForwardCounterBase<Self>::unmount() {
+    void ForwardCounterBase<Self>::unmount() {
       using namespace ForwardCounter_detail;
       this->input_3_runtime_.detach();
     }
     template <class Self>
-    inline void ForwardCounterBase<Self>::update() {
+    void ForwardCounterBase<Self>::update() {
       using namespace ForwardCounter_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void ForwardCounterBase<Self>::flush_update() {
+    void ForwardCounterBase<Self>::flush_update() {
       using namespace ForwardCounter_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void ForwardCounterBase<Self>::note_dirty(std::size_t bit) {
+    void ForwardCounterBase<Self>::note_dirty(std::size_t bit) {
       using namespace ForwardCounter_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void ForwardCounterBase<Self>::mark_all_dirty() {
+    void ForwardCounterBase<Self>::mark_all_dirty() {
       using namespace ForwardCounter_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void ForwardCounterBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ForwardCounterBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace ForwardCounter_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -200,32 +200,32 @@ namespace forward {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void ForwardCounterBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ForwardCounterBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace ForwardCounter_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void ForwardCounterBase<Self>::schedule_update() {
+    void ForwardCounterBase<Self>::schedule_update() {
       using namespace ForwardCounter_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void ForwardCounterBase<Self>::set_n(int value) {
+    void ForwardCounterBase<Self>::set_n(int value) {
       using namespace ForwardCounter_detail;
       if (tessera::ui::assign_state(state_n_, std::move(value), dirty_, kBit_state_n_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot ForwardCounterBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot ForwardCounterBase<Self>::snapshot_state() const {
       using namespace ForwardCounter_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::n", state_n_));
       return snapshot;
     }
     template <class Self>
-    inline tessera::ui::text::EditController& ForwardCounterBase<Self>::text_input_editor(std::size_t index) {
+    tessera::ui::text::EditController& ForwardCounterBase<Self>::text_input_editor(std::size_t index) {
       using namespace ForwardCounter_detail;
       switch (index) {
         case 0u:
@@ -234,7 +234,7 @@ namespace forward {
       return input_3_editor_;
     }
     template <class Self>
-    inline std::size_t ForwardCounterBase<Self>::text_input_change_events(std::size_t index) const {
+    std::size_t ForwardCounterBase<Self>::text_input_change_events(std::size_t index) const {
       using namespace ForwardCounter_detail;
       switch (index) {
         case 0u:
@@ -243,7 +243,7 @@ namespace forward {
       return input_3_runtime_.change_events();
     }
     template <class Self>
-    inline void ForwardCounterBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void ForwardCounterBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace ForwardCounter_detail;
       (void)event;
       const tessera::ui::StateBatch tessera_batch;
@@ -253,7 +253,7 @@ namespace forward {
       }
     }
     template <class Self>
-    inline void ForwardCounterBase<Self>::handler_2(const tessera::ui::TextChangeEvent& e) {
+    void ForwardCounterBase<Self>::handler_2(const tessera::ui::TextChangeEvent& e) {
       using namespace ForwardCounter_detail;
       (void)e;
       if (prop_onText_) {

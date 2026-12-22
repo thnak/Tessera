@@ -276,7 +276,7 @@ namespace topnav_demo {
       };
     }
     template <class Self>
-    inline void TopNavItemBase<Self>::build(tessera::ui::Node& parent) {
+    void TopNavItemBase<Self>::build(tessera::ui::Node& parent) {
       using namespace TopNavItem_detail;
       apply_props();
       // node::1 events={onClick:handler::1}
@@ -318,7 +318,7 @@ namespace topnav_demo {
       apply_state();
     }
     template <class Self>
-    inline void TopNavItemBase<Self>::apply_props() {
+    void TopNavItemBase<Self>::apply_props() {
       using namespace TopNavItem_detail;
       // comp::Icon instance (pre-order index 3) props.
       if (dirty_.intersects(kDirty_prop_3_name)) {
@@ -334,7 +334,7 @@ namespace topnav_demo {
       }
     }
     template <class Self>
-    inline void TopNavItemBase<Self>::apply_state() {
+    void TopNavItemBase<Self>::apply_state() {
       using namespace TopNavItem_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
@@ -453,7 +453,7 @@ namespace topnav_demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void TopNavItemBase<Self>::apply_children_1() {
+    void TopNavItemBase<Self>::apply_children_1() {
       using namespace TopNavItem_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -483,43 +483,43 @@ namespace topnav_demo {
       ++position; // a static child is attached by build()
     }
     template <class Self>
-    inline void TopNavItemBase<Self>::mount() {
+    void TopNavItemBase<Self>::mount() {
       using namespace TopNavItem_detail;
       child_3_.mount();
     }
     template <class Self>
-    inline void TopNavItemBase<Self>::update_effects() {
+    void TopNavItemBase<Self>::update_effects() {
       using namespace TopNavItem_detail;
     }
     template <class Self>
-    inline void TopNavItemBase<Self>::unmount() {
+    void TopNavItemBase<Self>::unmount() {
       using namespace TopNavItem_detail;
       child_3_.unmount();
     }
     template <class Self>
-    inline void TopNavItemBase<Self>::update() {
+    void TopNavItemBase<Self>::update() {
       using namespace TopNavItem_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void TopNavItemBase<Self>::flush_update() {
+    void TopNavItemBase<Self>::flush_update() {
       using namespace TopNavItem_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void TopNavItemBase<Self>::note_dirty(std::size_t bit) {
+    void TopNavItemBase<Self>::note_dirty(std::size_t bit) {
       using namespace TopNavItem_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void TopNavItemBase<Self>::mark_all_dirty() {
+    void TopNavItemBase<Self>::mark_all_dirty() {
       using namespace TopNavItem_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void TopNavItemBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void TopNavItemBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace TopNavItem_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -529,25 +529,25 @@ namespace topnav_demo {
       child_3_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void TopNavItemBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void TopNavItemBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace TopNavItem_detail;
       child_3_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void TopNavItemBase<Self>::schedule_update() {
+    void TopNavItemBase<Self>::schedule_update() {
       using namespace TopNavItem_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot TopNavItemBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot TopNavItemBase<Self>::snapshot_state() const {
       using namespace TopNavItem_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;
     }
     template <class Self>
-    inline void TopNavItemBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void TopNavItemBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace TopNavItem_detail;
       (void)event;
       if ((!prop_disabled_)) {

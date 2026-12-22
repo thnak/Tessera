@@ -123,7 +123,7 @@ namespace topnav_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_meta_1_className = tessera::ui::DirtyMask<1>::of({0});
     }
     template <class Self>
-    inline void TopNavFlexBase<Self>::build(tessera::ui::Node& parent) {
+    void TopNavFlexBase<Self>::build(tessera::ui::Node& parent) {
       using namespace TopNavFlex_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(7047657464663672900ull + node_id_base_));
@@ -135,7 +135,7 @@ namespace topnav_demo {
       apply_state();
     }
     template <class Self>
-    inline void TopNavFlexBase<Self>::apply_state() {
+    void TopNavFlexBase<Self>::apply_state() {
       using namespace TopNavFlex_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_meta_1_aria_hidden)) {
@@ -161,35 +161,35 @@ namespace topnav_demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void TopNavFlexBase<Self>::mount() {}
+    void TopNavFlexBase<Self>::mount() {}
     template <class Self>
-    inline void TopNavFlexBase<Self>::update_effects() {}
+    void TopNavFlexBase<Self>::update_effects() {}
     template <class Self>
-    inline void TopNavFlexBase<Self>::unmount() {}
+    void TopNavFlexBase<Self>::unmount() {}
     template <class Self>
-    inline void TopNavFlexBase<Self>::update() {
+    void TopNavFlexBase<Self>::update() {
       using namespace TopNavFlex_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void TopNavFlexBase<Self>::flush_update() {
+    void TopNavFlexBase<Self>::flush_update() {
       using namespace TopNavFlex_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void TopNavFlexBase<Self>::note_dirty(std::size_t bit) {
+    void TopNavFlexBase<Self>::note_dirty(std::size_t bit) {
       using namespace TopNavFlex_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void TopNavFlexBase<Self>::mark_all_dirty() {
+    void TopNavFlexBase<Self>::mark_all_dirty() {
       using namespace TopNavFlex_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void TopNavFlexBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void TopNavFlexBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace TopNavFlex_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -198,18 +198,18 @@ namespace topnav_demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void TopNavFlexBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void TopNavFlexBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace TopNavFlex_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void TopNavFlexBase<Self>::schedule_update() {
+    void TopNavFlexBase<Self>::schedule_update() {
       using namespace TopNavFlex_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot TopNavFlexBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot TopNavFlexBase<Self>::snapshot_state() const {
       using namespace TopNavFlex_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

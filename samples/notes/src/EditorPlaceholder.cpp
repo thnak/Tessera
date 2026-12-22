@@ -4,3 +4,9 @@
 // nothing to define.
 
 #include "EditorPlaceholder.hpp"
+
+namespace notes {
+
+template struct gen::EditorPlaceholderBase<EditorPlaceholder>;
+
+} // namespace notes

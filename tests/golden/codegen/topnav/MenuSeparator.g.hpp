@@ -125,7 +125,7 @@ namespace topnav_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_meta_1_role = tessera::ui::DirtyMask<1>::of({0});
     }
     template <class Self>
-    inline void MenuSeparatorBase<Self>::build(tessera::ui::Node& parent) {
+    void MenuSeparatorBase<Self>::build(tessera::ui::Node& parent) {
       using namespace MenuSeparator_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(125797838576326371ull + node_id_base_));
@@ -138,7 +138,7 @@ namespace topnav_demo {
       apply_state();
     }
     template <class Self>
-    inline void MenuSeparatorBase<Self>::apply_state() {
+    void MenuSeparatorBase<Self>::apply_state() {
       using namespace MenuSeparator_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_meta_1_aria_hidden)) {
@@ -164,35 +164,35 @@ namespace topnav_demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void MenuSeparatorBase<Self>::mount() {}
+    void MenuSeparatorBase<Self>::mount() {}
     template <class Self>
-    inline void MenuSeparatorBase<Self>::update_effects() {}
+    void MenuSeparatorBase<Self>::update_effects() {}
     template <class Self>
-    inline void MenuSeparatorBase<Self>::unmount() {}
+    void MenuSeparatorBase<Self>::unmount() {}
     template <class Self>
-    inline void MenuSeparatorBase<Self>::update() {
+    void MenuSeparatorBase<Self>::update() {
       using namespace MenuSeparator_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void MenuSeparatorBase<Self>::flush_update() {
+    void MenuSeparatorBase<Self>::flush_update() {
       using namespace MenuSeparator_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void MenuSeparatorBase<Self>::note_dirty(std::size_t bit) {
+    void MenuSeparatorBase<Self>::note_dirty(std::size_t bit) {
       using namespace MenuSeparator_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void MenuSeparatorBase<Self>::mark_all_dirty() {
+    void MenuSeparatorBase<Self>::mark_all_dirty() {
       using namespace MenuSeparator_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void MenuSeparatorBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void MenuSeparatorBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace MenuSeparator_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -201,18 +201,18 @@ namespace topnav_demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void MenuSeparatorBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void MenuSeparatorBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace MenuSeparator_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void MenuSeparatorBase<Self>::schedule_update() {
+    void MenuSeparatorBase<Self>::schedule_update() {
       using namespace MenuSeparator_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot MenuSeparatorBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot MenuSeparatorBase<Self>::snapshot_state() const {
       using namespace MenuSeparator_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

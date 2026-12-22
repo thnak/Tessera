@@ -346,12 +346,12 @@ namespace scrollspy_demo {
       };
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::build(tessera::ui::Node& parent) {
+    void ScrollSpyBase<Self>::build(tessera::ui::Node& parent) {
       using namespace ScrollSpy_detail;
       build(parent, {});
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
+    void ScrollSpyBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
       using namespace ScrollSpy_detail;
       if (!state_active_seeded_) {
         state_active_seeded_ = true;
@@ -406,7 +406,7 @@ namespace scrollspy_demo {
       apply_state();
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::apply_props() {
+    void ScrollSpyBase<Self>::apply_props() {
       using namespace ScrollSpy_detail;
       // comp::Outline instance (pre-order index 3) props.
       if (dirty_.intersects(kDirty_prop_3_label)) {
@@ -422,7 +422,7 @@ namespace scrollspy_demo {
       }
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::apply_state() {
+    void ScrollSpyBase<Self>::apply_state() {
       using namespace ScrollSpy_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
@@ -450,7 +450,7 @@ namespace scrollspy_demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::apply_children_3() {
+    void ScrollSpyBase<Self>::apply_children_3() {
       using namespace ScrollSpy_detail;
       if (children_parent_3_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_3_;
@@ -466,7 +466,7 @@ namespace scrollspy_demo {
       this->child_3_.set_slot_count(position - slot_start);
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> ScrollSpyBase<Self>::build_item_4(const std::string& id, std::size_t tessera_index, std::size_t tessera_id_slot, ScrollSpy_detail::Item_4& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> ScrollSpyBase<Self>::build_item_4(const std::string& id, std::size_t tessera_index, std::size_t tessera_id_slot, ScrollSpy_detail::Item_4& tessera_out) {
       using namespace ScrollSpy_detail;
       (void)id;
       (void)tessera_index;
@@ -494,7 +494,7 @@ namespace scrollspy_demo {
       return node_4;
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::apply_item_4(std::size_t tessera_slot, const std::string& id, std::size_t tessera_index) {
+    void ScrollSpyBase<Self>::apply_item_4(std::size_t tessera_slot, const std::string& id, std::size_t tessera_index) {
       using namespace ScrollSpy_detail;
       (void)id;
       (void)tessera_index;
@@ -531,7 +531,7 @@ namespace scrollspy_demo {
       }
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::apply_list_4(tessera::ui::Node& parent, std::size_t insert_at) {
+    void ScrollSpyBase<Self>::apply_list_4(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace ScrollSpy_detail;
       list_4_parent_ = &parent;
       list_4_insert_at_ = insert_at;
@@ -716,7 +716,7 @@ namespace scrollspy_demo {
       }
     }
     template <class Self>
-    inline bool ScrollSpyBase<Self>::sync_windowed_lists() {
+    bool ScrollSpyBase<Self>::sync_windowed_lists() {
       using namespace ScrollSpy_detail;
       bool tessera_changed = false;
       if (list_4_parent_ != nullptr && list_4_active_ && list_4_geom_) {
@@ -827,7 +827,7 @@ namespace scrollspy_demo {
       return tessera_changed;
     }
     template <class Self>
-    inline bool ScrollSpyBase<Self>::scroll_list_4_to(std::size_t index, float align) {
+    bool ScrollSpyBase<Self>::scroll_list_4_to(std::size_t index, float align) {
       using namespace ScrollSpy_detail;
       if (list_4_parent_ == nullptr || !list_4_active_ || !list_4_geom_ || index >= list_4_geom_->item_count())
           return false;
@@ -843,7 +843,7 @@ namespace scrollspy_demo {
       return tessera::ui::shift_scroll_y(*tessera_probe.scroller, tessera_target - tessera_probe.scroll);
     }
     template <class Self>
-    inline tessera::ui::Node* ScrollSpyBase<Self>::ensure_list_4_row(std::size_t index) {
+    tessera::ui::Node* ScrollSpyBase<Self>::ensure_list_4_row(std::size_t index) {
       using namespace ScrollSpy_detail;
       if (index >= list_4_first_ && index < list_4_first_ + list_4_count_) {
         return list_4_items_[index - list_4_first_].root;
@@ -856,7 +856,7 @@ namespace scrollspy_demo {
       return nullptr;
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::mount() {
+    void ScrollSpyBase<Self>::mount() {
       using namespace ScrollSpy_detail;
       child_3_.mount();
       for (std::size_t tessera_item = 0; tessera_item < list_4_items_.size(); ++tessera_item) {
@@ -869,11 +869,11 @@ namespace scrollspy_demo {
       mounted_ = true;
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::update_effects() {
+    void ScrollSpyBase<Self>::update_effects() {
       using namespace ScrollSpy_detail;
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::unmount() {
+    void ScrollSpyBase<Self>::unmount() {
       using namespace ScrollSpy_detail;
       mounted_ = false;
       for (std::size_t tessera_item = list_4_items_.size(); tessera_item-- > 0;) {
@@ -886,29 +886,29 @@ namespace scrollspy_demo {
       child_3_.unmount();
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::update() {
+    void ScrollSpyBase<Self>::update() {
       using namespace ScrollSpy_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::flush_update() {
+    void ScrollSpyBase<Self>::flush_update() {
       using namespace ScrollSpy_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::note_dirty(std::size_t bit) {
+    void ScrollSpyBase<Self>::note_dirty(std::size_t bit) {
       using namespace ScrollSpy_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::mark_all_dirty() {
+    void ScrollSpyBase<Self>::mark_all_dirty() {
       using namespace ScrollSpy_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ScrollSpyBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace ScrollSpy_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -929,7 +929,7 @@ namespace scrollspy_demo {
       }
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ScrollSpyBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace ScrollSpy_detail;
       child_3_.detach_scheduler(scheduler);
       for (std::size_t tessera_item = list_4_items_.size(); tessera_item-- > 0;) {
@@ -944,12 +944,12 @@ namespace scrollspy_demo {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::schedule_update() {
+    void ScrollSpyBase<Self>::schedule_update() {
       using namespace ScrollSpy_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::set_active(std::string value) {
+    void ScrollSpyBase<Self>::set_active(std::string value) {
       using namespace ScrollSpy_detail;
       state_active_seeded_ = true;
       if (tessera::ui::assign_state(state_active_, std::move(value), dirty_, kBit_state_active_)) {
@@ -957,14 +957,14 @@ namespace scrollspy_demo {
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot ScrollSpyBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot ScrollSpyBase<Self>::snapshot_state() const {
       using namespace ScrollSpy_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::active", state_active_));
       return snapshot;
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::handler_1(const tessera::ui::ScrollEventInfo& e) {
+    void ScrollSpyBase<Self>::handler_1(const tessera::ui::ScrollEventInfo& e) {
       using namespace ScrollSpy_detail;
       (void)e;
       if ((((tessera::ui::length_of(tessera::ui::filter_list(tessera::ui::slice_list(prop_sectionTops_, 0, tessera::ui::length_of(prop_sectionIds_)), [&](const auto& top) { return (((e.offset_y + e.viewport_height) >= (e.content_height - 1)) || ((e.offset_y + prop_lead_) >= top)); })) > 0) ? tessera::ui::list_at(prop_sectionIds_, (tessera::ui::length_of(tessera::ui::filter_list(tessera::ui::slice_list(prop_sectionTops_, 0, tessera::ui::length_of(prop_sectionIds_)), [&](const auto& top) { return (((e.offset_y + e.viewport_height) >= (e.content_height - 1)) || ((e.offset_y + prop_lead_) >= top)); })) - 1)) : "") != state_active_)) {
@@ -973,7 +973,7 @@ namespace scrollspy_demo {
       schedule_update();
     }
     template <class Self>
-    inline void ScrollSpyBase<Self>::handler_2(const std::string& id, int index, const tessera::ui::Event& event) {
+    void ScrollSpyBase<Self>::handler_2(const std::string& id, int index, const tessera::ui::Event& event) {
       using namespace ScrollSpy_detail;
       (void)id;
       (void)index;

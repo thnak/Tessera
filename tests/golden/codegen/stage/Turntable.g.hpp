@@ -141,7 +141,7 @@ namespace demo {
       };
     }
     template <class Self>
-    inline void TurntableBase<Self>::build(tessera::ui::Node& parent) {
+    void TurntableBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Turntable_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1u + node_id_base_));
@@ -170,14 +170,14 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void TurntableBase<Self>::apply_state() {
+    void TurntableBase<Self>::apply_state() {
       using namespace Turntable_detail;
       const auto consumed_dirty = dirty_;
       update_stage_0();
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline tessera::stage::ElementNode TurntableBase<Self>::stage_tree_0() const {
+    tessera::stage::ElementNode TurntableBase<Self>::stage_tree_0() const {
       using namespace Turntable_detail;
       tessera::stage::ElementNode root;
       root.element = "Stage";
@@ -274,7 +274,7 @@ namespace demo {
       return root;
     }
     template <class Self>
-    inline void TurntableBase<Self>::update_stage_0() {
+    void TurntableBase<Self>::update_stage_0() {
       using namespace Turntable_detail;
       tessera::stage::ElementNode next = stage_tree_0();
       if (stage_0_built_ && next == stage_0_tree_) {
@@ -293,35 +293,35 @@ namespace demo {
       stage_0_frames_.bind(std::move(result.frame_bindings));
     }
     template <class Self>
-    inline void TurntableBase<Self>::mount() {}
+    void TurntableBase<Self>::mount() {}
     template <class Self>
-    inline void TurntableBase<Self>::update_effects() {}
+    void TurntableBase<Self>::update_effects() {}
     template <class Self>
-    inline void TurntableBase<Self>::unmount() {}
+    void TurntableBase<Self>::unmount() {}
     template <class Self>
-    inline void TurntableBase<Self>::update() {
+    void TurntableBase<Self>::update() {
       using namespace Turntable_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void TurntableBase<Self>::flush_update() {
+    void TurntableBase<Self>::flush_update() {
       using namespace Turntable_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void TurntableBase<Self>::note_dirty(std::size_t bit) {
+    void TurntableBase<Self>::note_dirty(std::size_t bit) {
       using namespace Turntable_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void TurntableBase<Self>::mark_all_dirty() {
+    void TurntableBase<Self>::mark_all_dirty() {
       using namespace Turntable_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void TurntableBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void TurntableBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Turntable_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -330,32 +330,32 @@ namespace demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void TurntableBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void TurntableBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Turntable_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void TurntableBase<Self>::schedule_update() {
+    void TurntableBase<Self>::schedule_update() {
       using namespace Turntable_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void TurntableBase<Self>::set_speed(float value) {
+    void TurntableBase<Self>::set_speed(float value) {
       using namespace Turntable_detail;
       if (tessera::ui::assign_state(state_speed_, std::move(value), dirty_, kBit_state_speed_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void TurntableBase<Self>::set_lift(int value) {
+    void TurntableBase<Self>::set_lift(int value) {
       using namespace Turntable_detail;
       if (tessera::ui::assign_state(state_lift_, std::move(value), dirty_, kBit_state_lift_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot TurntableBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot TurntableBase<Self>::snapshot_state() const {
       using namespace Turntable_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::speed", state_speed_));
@@ -363,7 +363,7 @@ namespace demo {
       return snapshot;
     }
     template <class Self>
-    inline void TurntableBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void TurntableBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace Turntable_detail;
       (void)event;
       tessera::ui::set_state(state_speed_, static_cast<float>((state_speed_ + 0.1)), dirty_, kBit_state_speed_);

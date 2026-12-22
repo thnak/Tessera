@@ -125,12 +125,12 @@ namespace slots {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_prop_1_header = tessera::ui::DirtyMask<3>::of({1, 2});
     }
     template <class Self>
-    inline void WrapBase<Self>::build(tessera::ui::Node& parent) {
+    void WrapBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Wrap_detail;
       build(parent, {}, {});
     }
     template <class Self>
-    inline void WrapBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot, std::vector<std::unique_ptr<tessera::ui::Node>> slot_title) {
+    void WrapBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot, std::vector<std::unique_ptr<tessera::ui::Node>> slot_title) {
       using namespace Wrap_detail;
       apply_props();
       // node::1 ("comp::Shell" instance, slot children: 3)
@@ -163,7 +163,7 @@ namespace slots {
       apply_state();
     }
     template <class Self>
-    inline void WrapBase<Self>::apply_props() {
+    void WrapBase<Self>::apply_props() {
       using namespace Wrap_detail;
       // comp::Shell instance (pre-order index 1) props.
       if (dirty_.intersects(kDirty_prop_1_header)) {
@@ -174,50 +174,50 @@ namespace slots {
       }
     }
     template <class Self>
-    inline void WrapBase<Self>::apply_state() {
+    void WrapBase<Self>::apply_state() {
       using namespace Wrap_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void WrapBase<Self>::mount() {
+    void WrapBase<Self>::mount() {
       using namespace Wrap_detail;
       child_1_.mount();
     }
     template <class Self>
-    inline void WrapBase<Self>::update_effects() {
+    void WrapBase<Self>::update_effects() {
       using namespace Wrap_detail;
     }
     template <class Self>
-    inline void WrapBase<Self>::unmount() {
+    void WrapBase<Self>::unmount() {
       using namespace Wrap_detail;
       child_1_.unmount();
     }
     template <class Self>
-    inline void WrapBase<Self>::update() {
+    void WrapBase<Self>::update() {
       using namespace Wrap_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void WrapBase<Self>::flush_update() {
+    void WrapBase<Self>::flush_update() {
       using namespace Wrap_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void WrapBase<Self>::note_dirty(std::size_t bit) {
+    void WrapBase<Self>::note_dirty(std::size_t bit) {
       using namespace Wrap_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void WrapBase<Self>::mark_all_dirty() {
+    void WrapBase<Self>::mark_all_dirty() {
       using namespace Wrap_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void WrapBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void WrapBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Wrap_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -227,19 +227,19 @@ namespace slots {
       child_1_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void WrapBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void WrapBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Wrap_detail;
       child_1_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void WrapBase<Self>::schedule_update() {
+    void WrapBase<Self>::schedule_update() {
       using namespace Wrap_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot WrapBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot WrapBase<Self>::snapshot_state() const {
       using namespace Wrap_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

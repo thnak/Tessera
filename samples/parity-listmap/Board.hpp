@@ -15,4 +15,7 @@ private:
     void sum(const tessera::ui::Event& event);
 };
 
+// The base's member bodies are compiled once, in Board.cpp.
+extern template struct gen::BoardBase<Board>;
+
 } // namespace parity_listmap

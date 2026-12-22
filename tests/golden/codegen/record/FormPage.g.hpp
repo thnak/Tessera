@@ -179,7 +179,7 @@ namespace demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<6> kDirty_list_4 = tessera::ui::DirtyMask<6>::of({4, 5});
     }
     template <class Self>
-    inline void FormPageBase<Self>::build(tessera::ui::Node& parent) {
+    void FormPageBase<Self>::build(tessera::ui::Node& parent) {
       using namespace FormPage_detail;
       if (!state_rows_seeded_) {
         state_rows_seeded_ = true;
@@ -204,7 +204,7 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void FormPageBase<Self>::apply_state() {
+    void FormPageBase<Self>::apply_state() {
       using namespace FormPage_detail;
       const auto consumed_dirty = dirty_;
       apply_children_1();
@@ -245,7 +245,7 @@ namespace demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void FormPageBase<Self>::apply_children_1() {
+    void FormPageBase<Self>::apply_children_1() {
       using namespace FormPage_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -259,7 +259,7 @@ namespace demo {
       position += list_4_count_;
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> FormPageBase<Self>::build_item_4(const Entry& row, std::size_t tessera_index, std::size_t tessera_id_slot, FormPage_detail::Item_4& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> FormPageBase<Self>::build_item_4(const Entry& row, std::size_t tessera_index, std::size_t tessera_id_slot, FormPage_detail::Item_4& tessera_out) {
       using namespace FormPage_detail;
       (void)row;
       (void)tessera_index;
@@ -276,7 +276,7 @@ namespace demo {
       return node_4;
     }
     template <class Self>
-    inline void FormPageBase<Self>::apply_item_4(std::size_t tessera_slot, const Entry& row, std::size_t tessera_index) {
+    void FormPageBase<Self>::apply_item_4(std::size_t tessera_slot, const Entry& row, std::size_t tessera_index) {
       using namespace FormPage_detail;
       (void)row;
       (void)tessera_index;
@@ -295,7 +295,7 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void FormPageBase<Self>::apply_list_4(tessera::ui::Node& parent, std::size_t insert_at) {
+    void FormPageBase<Self>::apply_list_4(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace FormPage_detail;
       // Key/order hash first: an unchanged key list allocates nothing and touches no node.
       std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;
@@ -422,35 +422,35 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void FormPageBase<Self>::mount() {}
+    void FormPageBase<Self>::mount() {}
     template <class Self>
-    inline void FormPageBase<Self>::update_effects() {}
+    void FormPageBase<Self>::update_effects() {}
     template <class Self>
-    inline void FormPageBase<Self>::unmount() {}
+    void FormPageBase<Self>::unmount() {}
     template <class Self>
-    inline void FormPageBase<Self>::update() {
+    void FormPageBase<Self>::update() {
       using namespace FormPage_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void FormPageBase<Self>::flush_update() {
+    void FormPageBase<Self>::flush_update() {
       using namespace FormPage_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void FormPageBase<Self>::note_dirty(std::size_t bit) {
+    void FormPageBase<Self>::note_dirty(std::size_t bit) {
       using namespace FormPage_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void FormPageBase<Self>::mark_all_dirty() {
+    void FormPageBase<Self>::mark_all_dirty() {
       using namespace FormPage_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void FormPageBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FormPageBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace FormPage_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -459,18 +459,18 @@ namespace demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void FormPageBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FormPageBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace FormPage_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void FormPageBase<Self>::schedule_update() {
+    void FormPageBase<Self>::schedule_update() {
       using namespace FormPage_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void FormPageBase<Self>::set_form(Form value) {
+    void FormPageBase<Self>::set_form(Form value) {
       using namespace FormPage_detail;
       tessera::ui::forget_state(&state_form_, sizeof(state_form_));
       bool tessera_changed = false;
@@ -492,7 +492,7 @@ namespace demo {
       }
     }
     template <class Self>
-    inline void FormPageBase<Self>::set_rows(std::vector<Entry> value) {
+    void FormPageBase<Self>::set_rows(std::vector<Entry> value) {
       using namespace FormPage_detail;
       state_rows_seeded_ = true;
       if (tessera::ui::assign_state(state_rows_, std::move(value), dirty_, kBit_state_rows_)) {
@@ -500,13 +500,13 @@ namespace demo {
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot FormPageBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot FormPageBase<Self>::snapshot_state() const {
       using namespace FormPage_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;
     }
     template <class Self>
-    inline void FormPageBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void FormPageBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace FormPage_detail;
       (void)event;
       {
@@ -520,7 +520,7 @@ namespace demo {
       schedule_update();
     }
     template <class Self>
-    inline void FormPageBase<Self>::handler_2(const tessera::ui::Event& event) {
+    void FormPageBase<Self>::handler_2(const tessera::ui::Event& event) {
       using namespace FormPage_detail;
       (void)event;
       {

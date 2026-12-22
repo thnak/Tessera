@@ -506,12 +506,12 @@ namespace topnav_demo {
       };
     }
     template <class Self>
-    inline void TopNavBase<Self>::build(tessera::ui::Node& parent) {
+    void TopNavBase<Self>::build(tessera::ui::Node& parent) {
       using namespace TopNav_detail;
       build(parent, {});
     }
     template <class Self>
-    inline void TopNavBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
+    void TopNavBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
       using namespace TopNav_detail;
       apply_props();
       // node::1
@@ -603,7 +603,7 @@ namespace topnav_demo {
       apply_state();
     }
     template <class Self>
-    inline void TopNavBase<Self>::apply_props() {
+    void TopNavBase<Self>::apply_props() {
       using namespace TopNav_detail;
       // comp::Icon instance (pre-order index 4) props.
       if (dirty_.intersects(kDirty_prop_4_name)) {
@@ -652,7 +652,7 @@ namespace topnav_demo {
       }
     }
     template <class Self>
-    inline void TopNavBase<Self>::apply_state() {
+    void TopNavBase<Self>::apply_state() {
       using namespace TopNav_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
@@ -732,7 +732,7 @@ namespace topnav_demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void TopNavBase<Self>::apply_children_1() {
+    void TopNavBase<Self>::apply_children_1() {
       using namespace TopNav_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -805,7 +805,7 @@ namespace topnav_demo {
       }
     }
     template <class Self>
-    inline void TopNavBase<Self>::apply_children_2() {
+    void TopNavBase<Self>::apply_children_2() {
       using namespace TopNav_detail;
       if (children_parent_2_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_2_;
@@ -856,7 +856,7 @@ namespace topnav_demo {
       }
     }
     template <class Self>
-    inline void TopNavBase<Self>::apply_children_8() {
+    void TopNavBase<Self>::apply_children_8() {
       using namespace TopNav_detail;
       if (children_parent_8_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_8_;
@@ -886,7 +886,7 @@ namespace topnav_demo {
       }
     }
     template <class Self>
-    inline void TopNavBase<Self>::apply_children_9() {
+    void TopNavBase<Self>::apply_children_9() {
       using namespace TopNav_detail;
       if (children_parent_9_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_9_;
@@ -898,7 +898,7 @@ namespace topnav_demo {
       position += list_10_count_;
     }
     template <class Self>
-    inline void TopNavBase<Self>::apply_children_12() {
+    void TopNavBase<Self>::apply_children_12() {
       using namespace TopNav_detail;
       if (children_parent_12_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_12_;
@@ -910,7 +910,7 @@ namespace topnav_demo {
       position += list_13_count_;
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> TopNavBase<Self>::build_item_10(const std::string& name, std::size_t tessera_index, std::size_t tessera_id_slot, TopNav_detail::Item_10& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> TopNavBase<Self>::build_item_10(const std::string& name, std::size_t tessera_index, std::size_t tessera_id_slot, TopNav_detail::Item_10& tessera_out) {
       using namespace TopNav_detail;
       (void)name;
       (void)tessera_index;
@@ -940,7 +940,7 @@ namespace topnav_demo {
       return node_10;
     }
     template <class Self>
-    inline void TopNavBase<Self>::apply_item_10(std::size_t tessera_slot, const std::string& name, std::size_t tessera_index) {
+    void TopNavBase<Self>::apply_item_10(std::size_t tessera_slot, const std::string& name, std::size_t tessera_index) {
       using namespace TopNav_detail;
       (void)name;
       (void)tessera_index;
@@ -984,7 +984,7 @@ namespace topnav_demo {
       }
     }
     template <class Self>
-    inline void TopNavBase<Self>::apply_list_10(tessera::ui::Node& parent, std::size_t insert_at) {
+    void TopNavBase<Self>::apply_list_10(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace TopNav_detail;
       // Key/order hash first: an unchanged key list allocates nothing and touches no node.
       std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;
@@ -1124,7 +1124,7 @@ namespace topnav_demo {
       }
     }
     template <class Self>
-    inline std::unique_ptr<tessera::ui::Node> TopNavBase<Self>::build_item_13(const std::string& name, std::size_t tessera_index, std::size_t tessera_id_slot, TopNav_detail::Item_13& tessera_out) {
+    std::unique_ptr<tessera::ui::Node> TopNavBase<Self>::build_item_13(const std::string& name, std::size_t tessera_index, std::size_t tessera_id_slot, TopNav_detail::Item_13& tessera_out) {
       using namespace TopNav_detail;
       (void)name;
       (void)tessera_index;
@@ -1156,7 +1156,7 @@ namespace topnav_demo {
       return node_13;
     }
     template <class Self>
-    inline void TopNavBase<Self>::apply_item_13(std::size_t tessera_slot, const std::string& name, std::size_t tessera_index) {
+    void TopNavBase<Self>::apply_item_13(std::size_t tessera_slot, const std::string& name, std::size_t tessera_index) {
       using namespace TopNav_detail;
       (void)name;
       (void)tessera_index;
@@ -1184,7 +1184,7 @@ namespace topnav_demo {
       }
     }
     template <class Self>
-    inline void TopNavBase<Self>::apply_list_13(tessera::ui::Node& parent, std::size_t insert_at) {
+    void TopNavBase<Self>::apply_list_13(tessera::ui::Node& parent, std::size_t insert_at) {
       using namespace TopNav_detail;
       // Key/order hash first: an unchanged key list allocates nothing and touches no node.
       std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;
@@ -1326,7 +1326,7 @@ namespace topnav_demo {
       }
     }
     template <class Self>
-    inline void TopNavBase<Self>::mount() {
+    void TopNavBase<Self>::mount() {
       using namespace TopNav_detail;
       child_4_.mount();
       tessera::appfw::mount_child(child_11_, mount_context_);
@@ -1347,11 +1347,11 @@ namespace topnav_demo {
       mounted_ = true;
     }
     template <class Self>
-    inline void TopNavBase<Self>::update_effects() {
+    void TopNavBase<Self>::update_effects() {
       using namespace TopNav_detail;
     }
     template <class Self>
-    inline void TopNavBase<Self>::unmount() {
+    void TopNavBase<Self>::unmount() {
       using namespace TopNav_detail;
       mounted_ = false;
       for (std::size_t tessera_item = list_10_items_.size(); tessera_item-- > 0;) {
@@ -1373,30 +1373,30 @@ namespace topnav_demo {
       mount_context_ = nullptr;
     }
     template <class Self>
-    inline void TopNavBase<Self>::update() {
+    void TopNavBase<Self>::update() {
       using namespace TopNav_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void TopNavBase<Self>::flush_update() {
+    void TopNavBase<Self>::flush_update() {
       using namespace TopNav_detail;
       update_behavior_options();
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void TopNavBase<Self>::note_dirty(std::size_t bit) {
+    void TopNavBase<Self>::note_dirty(std::size_t bit) {
       using namespace TopNav_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void TopNavBase<Self>::mark_all_dirty() {
+    void TopNavBase<Self>::mark_all_dirty() {
       using namespace TopNav_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void TopNavBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void TopNavBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace TopNav_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -1422,7 +1422,7 @@ namespace topnav_demo {
       }
     }
     template <class Self>
-    inline void TopNavBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void TopNavBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace TopNav_detail;
       child_11_.detach_scheduler(scheduler);
       child_4_.detach_scheduler(scheduler);
@@ -1445,18 +1445,18 @@ namespace topnav_demo {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void TopNavBase<Self>::schedule_update() {
+    void TopNavBase<Self>::schedule_update() {
       using namespace TopNav_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot TopNavBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot TopNavBase<Self>::snapshot_state() const {
       using namespace TopNav_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;
     }
     template <class Self>
-    inline void TopNavBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
+    void TopNavBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
       using namespace TopNav_detail;
       const tessera::ui::behavior::Services services = tessera::ui::behavior::make_services(router);
       const std::array<tessera::ui::Node*, 1> targets_beh_overflow_{ref_row_};
@@ -1474,7 +1474,7 @@ namespace topnav_demo {
       }
     }
     template <class Self>
-    inline void TopNavBase<Self>::refresh_behaviors() {
+    void TopNavBase<Self>::refresh_behaviors() {
       using namespace TopNav_detail;
       std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_overflow_count());
@@ -1498,7 +1498,7 @@ namespace topnav_demo {
       }
     }
     template <class Self>
-    inline bool TopNavBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
+    bool TopNavBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
       using namespace TopNav_detail;
       for (std::size_t tessera_item = 0; tessera_item < list_13_items_.size(); ++tessera_item) {
         auto& tessera_slot = list_13_items_[tessera_item];
@@ -1510,7 +1510,7 @@ namespace topnav_demo {
       return false;
     }
     template <class Self>
-    inline void TopNavBase<Self>::detach_behaviors() {
+    void TopNavBase<Self>::detach_behaviors() {
       using namespace TopNav_detail;
       for (std::size_t tessera_item = list_13_items_.size(); tessera_item-- > 0;) {
         auto& tessera_slot = list_13_items_[tessera_item];
@@ -1523,7 +1523,7 @@ namespace topnav_demo {
       this->beh_overflow_.detach();
     }
     template <class Self>
-    inline void TopNavBase<Self>::tick_behaviors(double now_s) {
+    void TopNavBase<Self>::tick_behaviors(double now_s) {
       using namespace TopNav_detail;
       std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
       outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_overflow_count());
@@ -1545,7 +1545,7 @@ namespace topnav_demo {
       }
     }
     template <class Self>
-    inline void TopNavBase<Self>::update_behavior_options() {
+    void TopNavBase<Self>::update_behavior_options() {
       using namespace TopNav_detail;
       args_beh_overflow_.clear();
       args_beh_overflow_.push_back(tessera::ui::behavior::make_arg(prop_moreReserved_));
@@ -1553,7 +1553,7 @@ namespace topnav_demo {
       this->beh_overflow_.update(tessera::ui::behavior::ArgsView{args_beh_overflow_});
     }
     template <class Self>
-    inline void TopNavBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void TopNavBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace TopNav_detail;
       (void)event;
       if (prop_onProduct_) {
@@ -1565,7 +1565,7 @@ namespace topnav_demo {
       schedule_update();
     }
     template <class Self>
-    inline void TopNavBase<Self>::handler_2(int i, const tessera::ui::Event& event) {
+    void TopNavBase<Self>::handler_2(int i, const tessera::ui::Event& event) {
       using namespace TopNav_detail;
       (void)i;
       (void)event;
@@ -1578,7 +1578,7 @@ namespace topnav_demo {
       schedule_update();
     }
     template <class Self>
-    inline void TopNavBase<Self>::handler_3(int i, const tessera::ui::Event& event) {
+    void TopNavBase<Self>::handler_3(int i, const tessera::ui::Event& event) {
       using namespace TopNav_detail;
       (void)i;
       (void)event;
@@ -1592,19 +1592,19 @@ namespace topnav_demo {
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto TopNavBase<Self>::tessera_expr_1() const {
+    auto TopNavBase<Self>::tessera_expr_1() const {
       using namespace TopNav_detail;
       return (((tessera::ui::length_of(prop_items_) > 0) ? (tessera::ui::length_of(prop_items_) - ((tessera::ui::length_of(prop_items_) > 0) ? std::clamp(static_cast<int>(beh_overflow_count()), 0, tessera::ui::length_of(prop_items_)) : 0)) : 0));
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto TopNavBase<Self>::tessera_expr_2() const {
+    auto TopNavBase<Self>::tessera_expr_2() const {
       using namespace TopNav_detail;
       return ((tessera_expr_1() > 0));
     }
     // A pure subexpression shared by every use (see expr_hoist.hpp).
     template <class Self>
-    inline auto TopNavBase<Self>::tessera_expr_3() const {
+    auto TopNavBase<Self>::tessera_expr_3() const {
       using namespace TopNav_detail;
       return ((beh_overflow_overflowing() || tessera_expr_2()));
     }

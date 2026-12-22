@@ -182,7 +182,7 @@ namespace carousel_demo {
       };
     }
     template <class Self>
-    inline void PageControlDotBase<Self>::build(tessera::ui::Node& parent) {
+    void PageControlDotBase<Self>::build(tessera::ui::Node& parent) {
       using namespace PageControlDot_detail;
       // node::1 events={onClick:handler::1}
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(14117348528718551531ull + node_id_base_));
@@ -205,7 +205,7 @@ namespace carousel_demo {
       apply_state();
     }
     template <class Self>
-    inline void PageControlDotBase<Self>::apply_state() {
+    void PageControlDotBase<Self>::apply_state() {
       using namespace PageControlDot_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_meta_1_className)) {
@@ -287,35 +287,35 @@ namespace carousel_demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void PageControlDotBase<Self>::mount() {}
+    void PageControlDotBase<Self>::mount() {}
     template <class Self>
-    inline void PageControlDotBase<Self>::update_effects() {}
+    void PageControlDotBase<Self>::update_effects() {}
     template <class Self>
-    inline void PageControlDotBase<Self>::unmount() {}
+    void PageControlDotBase<Self>::unmount() {}
     template <class Self>
-    inline void PageControlDotBase<Self>::update() {
+    void PageControlDotBase<Self>::update() {
       using namespace PageControlDot_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void PageControlDotBase<Self>::flush_update() {
+    void PageControlDotBase<Self>::flush_update() {
       using namespace PageControlDot_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void PageControlDotBase<Self>::note_dirty(std::size_t bit) {
+    void PageControlDotBase<Self>::note_dirty(std::size_t bit) {
       using namespace PageControlDot_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void PageControlDotBase<Self>::mark_all_dirty() {
+    void PageControlDotBase<Self>::mark_all_dirty() {
       using namespace PageControlDot_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void PageControlDotBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PageControlDotBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace PageControlDot_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -324,24 +324,24 @@ namespace carousel_demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void PageControlDotBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PageControlDotBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace PageControlDot_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void PageControlDotBase<Self>::schedule_update() {
+    void PageControlDotBase<Self>::schedule_update() {
       using namespace PageControlDot_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot PageControlDotBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot PageControlDotBase<Self>::snapshot_state() const {
       using namespace PageControlDot_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;
     }
     template <class Self>
-    inline void PageControlDotBase<Self>::handler_1(const tessera::ui::Event& event) {
+    void PageControlDotBase<Self>::handler_1(const tessera::ui::Event& event) {
       using namespace PageControlDot_detail;
       (void)event;
       if ((!prop_current_)) {

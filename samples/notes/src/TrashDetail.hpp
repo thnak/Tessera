@@ -12,4 +12,7 @@ class TrashDetail final : public gen::TrashDetailBase<TrashDetail> {
     friend struct gen::TrashDetailBase<TrashDetail>;
 };
 
+// The base's member bodies are compiled once, in TrashDetail.cpp.
+extern template struct gen::TrashDetailBase<TrashDetail>;
+
 } // namespace notes

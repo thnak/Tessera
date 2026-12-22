@@ -267,7 +267,7 @@ namespace pending {
       };
     }
     template <class Self>
-    inline void ProviderFeedBase<Self>::build(tessera::ui::Node& parent) {
+    void ProviderFeedBase<Self>::build(tessera::ui::Node& parent) {
       using namespace ProviderFeed_detail;
       static_assert(!std::is_same_v<decltype(&Self::row), decltype(&ProviderFeedBase<Self>::row)> &&
                         std::is_convertible_v<decltype(&Self::row), void (Self::*)()>,
@@ -302,7 +302,7 @@ namespace pending {
       apply_state();
     }
     template <class Self>
-    inline void ProviderFeedBase<Self>::apply_state() {
+    void ProviderFeedBase<Self>::apply_state() {
       using namespace ProviderFeed_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_text_2)) {
@@ -358,41 +358,41 @@ namespace pending {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void ProviderFeedBase<Self>::bind_res_row(const tessera::ui::pending::ResourceView& view) {
+    void ProviderFeedBase<Self>::bind_res_row(const tessera::ui::pending::ResourceView& view) {
       using namespace ProviderFeed_detail;
       res_row_view_ = view;
       res_row_manual_ = true;
       pending_sync();
     }
     template <class Self>
-    inline tessera::ui::pending::ResourceState ProviderFeedBase<Self>::res_row_state() const noexcept {
+    tessera::ui::pending::ResourceState ProviderFeedBase<Self>::res_row_state() const noexcept {
       using namespace ProviderFeed_detail;
       return res_row_view_.read();
     }
     template <class Self>
-    inline const char* ProviderFeedBase<Self>::res_row_status() const noexcept {
+    const char* ProviderFeedBase<Self>::res_row_status() const noexcept {
       using namespace ProviderFeed_detail;
       return res_row_view_.read().status();
     }
     template <class Self>
-    inline void ProviderFeedBase<Self>::bind_res_count(const tessera::ui::pending::ResourceView& view) {
+    void ProviderFeedBase<Self>::bind_res_count(const tessera::ui::pending::ResourceView& view) {
       using namespace ProviderFeed_detail;
       res_count_view_ = view;
       res_count_manual_ = true;
       pending_sync();
     }
     template <class Self>
-    inline tessera::ui::pending::ResourceState ProviderFeedBase<Self>::res_count_state() const noexcept {
+    tessera::ui::pending::ResourceState ProviderFeedBase<Self>::res_count_state() const noexcept {
       using namespace ProviderFeed_detail;
       return res_count_view_.read();
     }
     template <class Self>
-    inline const char* ProviderFeedBase<Self>::res_count_status() const noexcept {
+    const char* ProviderFeedBase<Self>::res_count_status() const noexcept {
       using namespace ProviderFeed_detail;
       return res_count_view_.read().status();
     }
     template <class Self>
-    inline bool ProviderFeedBase<Self>::pending_sync_run() {
+    bool ProviderFeedBase<Self>::pending_sync_run() {
       using namespace ProviderFeed_detail;
       const tessera::ui::pending::ResourceState res_row_now = res_row_view_.read();
       const tessera::ui::pending::ResourceState res_count_now = res_count_view_.read();
@@ -411,7 +411,7 @@ namespace pending {
       return pending_changed;
     }
     template <class Self>
-    inline void ProviderFeedBase<Self>::pending_sync() {
+    void ProviderFeedBase<Self>::pending_sync() {
       using namespace ProviderFeed_detail;
       (void)sync_resource_keys();
       if (pending_sync_run()) {
@@ -419,7 +419,7 @@ namespace pending {
       }
     }
     template <class Self>
-    inline bool ProviderFeedBase<Self>::sync_resource_keys() {
+    bool ProviderFeedBase<Self>::sync_resource_keys() {
       using namespace ProviderFeed_detail;
       bool rebound = false;
       // `res::row`: bound through the service when it is a
@@ -455,27 +455,27 @@ namespace pending {
       return rebound;
     }
     template <class Self>
-    inline bool ProviderFeedBase<Self>::pending_is_pending() const {
+    bool ProviderFeedBase<Self>::pending_is_pending() const {
       using namespace ProviderFeed_detail;
       return pending_transition_.pending();
     }
     template <class Self>
-    inline bool ProviderFeedBase<Self>::pending_fallback_live() const {
+    bool ProviderFeedBase<Self>::pending_fallback_live() const {
       using namespace ProviderFeed_detail;
       return false;
     }
     template <class Self>
-    inline void ProviderFeedBase<Self>::run_marked_set() {
+    void ProviderFeedBase<Self>::run_marked_set() {
       using namespace ProviderFeed_detail;
       handler_next(tessera::ui::click_event(tessera::ui::Event{}));
     }
     template <class Self>
-    inline void ProviderFeedBase<Self>::mount() {
+    void ProviderFeedBase<Self>::mount() {
       using namespace ProviderFeed_detail;
       update_effects();
     }
     template <class Self>
-    inline void ProviderFeedBase<Self>::update_effects() {
+    void ProviderFeedBase<Self>::update_effects() {
       using namespace ProviderFeed_detail;
       // effect::row (bind::row)
       if (tessera::ui::effect_needs_run(effect_row_state_, Thunks<Self>::dep_hash_0(*this))) {
@@ -484,13 +484,13 @@ namespace pending {
       apply_state();
     }
     template <class Self>
-    inline void ProviderFeedBase<Self>::update() {
+    void ProviderFeedBase<Self>::update() {
       using namespace ProviderFeed_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void ProviderFeedBase<Self>::flush_update() {
+    void ProviderFeedBase<Self>::flush_update() {
       using namespace ProviderFeed_detail;
       (void)sync_resource_keys();
       (void)pending_sync_run();
@@ -498,22 +498,22 @@ namespace pending {
       apply_state();
     }
     template <class Self>
-    inline void ProviderFeedBase<Self>::unmount() {
+    void ProviderFeedBase<Self>::unmount() {
       using namespace ProviderFeed_detail;
       tessera::ui::effect_mark_cleaned(effect_row_state_);
     }
     template <class Self>
-    inline void ProviderFeedBase<Self>::note_dirty(std::size_t bit) {
+    void ProviderFeedBase<Self>::note_dirty(std::size_t bit) {
       using namespace ProviderFeed_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void ProviderFeedBase<Self>::mark_all_dirty() {
+    void ProviderFeedBase<Self>::mark_all_dirty() {
       using namespace ProviderFeed_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void ProviderFeedBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ProviderFeedBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace ProviderFeed_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -522,32 +522,32 @@ namespace pending {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void ProviderFeedBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void ProviderFeedBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace ProviderFeed_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void ProviderFeedBase<Self>::schedule_update() {
+    void ProviderFeedBase<Self>::schedule_update() {
       using namespace ProviderFeed_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void ProviderFeedBase<Self>::set_id(int value) {
+    void ProviderFeedBase<Self>::set_id(int value) {
       using namespace ProviderFeed_detail;
       if (tessera::ui::assign_state(state_id_, std::move(value), dirty_, kBit_state_id_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot ProviderFeedBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot ProviderFeedBase<Self>::snapshot_state() const {
       using namespace ProviderFeed_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::id", state_id_));
       return snapshot;
     }
     template <class Self>
-    inline void ProviderFeedBase<Self>::handler_next(const tessera::ui::ClickEvent& event) {
+    void ProviderFeedBase<Self>::handler_next(const tessera::ui::ClickEvent& event) {
       using namespace ProviderFeed_detail;
       (void)event;
       if (!(state_id_ == 2)) {

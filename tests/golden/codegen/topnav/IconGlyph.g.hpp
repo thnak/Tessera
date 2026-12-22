@@ -337,7 +337,7 @@ namespace topnav_demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_cond_18 = tessera::ui::DirtyMask<2>::of({0, 1});
     }
     template <class Self>
-    inline void IconGlyphBase<Self>::build(tessera::ui::Node& parent) {
+    void IconGlyphBase<Self>::build(tessera::ui::Node& parent) {
       using namespace IconGlyph_detail;
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(5923299496467810858ull + node_id_base_));
@@ -537,7 +537,7 @@ namespace topnav_demo {
       apply_state();
     }
     template <class Self>
-    inline void IconGlyphBase<Self>::apply_state() {
+    void IconGlyphBase<Self>::apply_state() {
       using namespace IconGlyph_detail;
       const auto consumed_dirty = dirty_;
       apply_children_1();
@@ -564,7 +564,7 @@ namespace topnav_demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void IconGlyphBase<Self>::apply_children_1() {
+    void IconGlyphBase<Self>::apply_children_1() {
       using namespace IconGlyph_detail;
       if (children_parent_1_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_1_;
@@ -945,35 +945,35 @@ namespace topnav_demo {
       }
     }
     template <class Self>
-    inline void IconGlyphBase<Self>::mount() {}
+    void IconGlyphBase<Self>::mount() {}
     template <class Self>
-    inline void IconGlyphBase<Self>::update_effects() {}
+    void IconGlyphBase<Self>::update_effects() {}
     template <class Self>
-    inline void IconGlyphBase<Self>::unmount() {}
+    void IconGlyphBase<Self>::unmount() {}
     template <class Self>
-    inline void IconGlyphBase<Self>::update() {
+    void IconGlyphBase<Self>::update() {
       using namespace IconGlyph_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void IconGlyphBase<Self>::flush_update() {
+    void IconGlyphBase<Self>::flush_update() {
       using namespace IconGlyph_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void IconGlyphBase<Self>::note_dirty(std::size_t bit) {
+    void IconGlyphBase<Self>::note_dirty(std::size_t bit) {
       using namespace IconGlyph_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void IconGlyphBase<Self>::mark_all_dirty() {
+    void IconGlyphBase<Self>::mark_all_dirty() {
       using namespace IconGlyph_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void IconGlyphBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void IconGlyphBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace IconGlyph_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -982,18 +982,18 @@ namespace topnav_demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void IconGlyphBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void IconGlyphBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace IconGlyph_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void IconGlyphBase<Self>::schedule_update() {
+    void IconGlyphBase<Self>::schedule_update() {
       using namespace IconGlyph_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot IconGlyphBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot IconGlyphBase<Self>::snapshot_state() const {
       using namespace IconGlyph_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

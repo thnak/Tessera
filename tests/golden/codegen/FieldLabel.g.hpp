@@ -149,7 +149,7 @@ namespace demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_meta_2_className = tessera::ui::DirtyMask<3>::of({0, 2});
     }
     template <class Self>
-    inline void FieldLabelBase<Self>::build(tessera::ui::Node& parent) {
+    void FieldLabelBase<Self>::build(tessera::ui::Node& parent) {
       using namespace FieldLabel_detail;
       // node::1 (the Fragment root, ADR-133: its roots are appended to `parent`)
       tessera::ui::Node* const node_1 = &parent;
@@ -163,7 +163,7 @@ namespace demo {
       apply_state();
     }
     template <class Self>
-    inline void FieldLabelBase<Self>::apply_state() {
+    void FieldLabelBase<Self>::apply_state() {
       using namespace FieldLabel_detail;
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_text_2)) {
@@ -201,35 +201,35 @@ namespace demo {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void FieldLabelBase<Self>::mount() {}
+    void FieldLabelBase<Self>::mount() {}
     template <class Self>
-    inline void FieldLabelBase<Self>::update_effects() {}
+    void FieldLabelBase<Self>::update_effects() {}
     template <class Self>
-    inline void FieldLabelBase<Self>::unmount() {}
+    void FieldLabelBase<Self>::unmount() {}
     template <class Self>
-    inline void FieldLabelBase<Self>::update() {
+    void FieldLabelBase<Self>::update() {
       using namespace FieldLabel_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void FieldLabelBase<Self>::flush_update() {
+    void FieldLabelBase<Self>::flush_update() {
       using namespace FieldLabel_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void FieldLabelBase<Self>::note_dirty(std::size_t bit) {
+    void FieldLabelBase<Self>::note_dirty(std::size_t bit) {
       using namespace FieldLabel_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void FieldLabelBase<Self>::mark_all_dirty() {
+    void FieldLabelBase<Self>::mark_all_dirty() {
       using namespace FieldLabel_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void FieldLabelBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FieldLabelBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace FieldLabel_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -238,18 +238,18 @@ namespace demo {
       scheduler.attach(update_ticket_);
     }
     template <class Self>
-    inline void FieldLabelBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void FieldLabelBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace FieldLabel_detail;
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void FieldLabelBase<Self>::schedule_update() {
+    void FieldLabelBase<Self>::schedule_update() {
       using namespace FieldLabel_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot FieldLabelBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot FieldLabelBase<Self>::snapshot_state() const {
       using namespace FieldLabel_detail;
       tessera::ui::StateSnapshot snapshot;
       return snapshot;

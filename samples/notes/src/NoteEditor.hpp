@@ -21,4 +21,7 @@ class NoteEditor final : public gen::NoteEditorBase<NoteEditor> {
     void tags_changed(const tessera::ui::TextChangeEvent& e);
 };
 
+// The base's member bodies are compiled once, in NoteEditor.cpp.
+extern template struct gen::NoteEditorBase<NoteEditor>;
+
 } // namespace notes

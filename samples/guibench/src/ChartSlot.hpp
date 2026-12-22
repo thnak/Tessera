@@ -12,4 +12,7 @@ class ChartSlot final : public gen::ChartSlotBase<ChartSlot> {
     friend struct gen::ChartSlotBase<ChartSlot>;
 };
 
+// The base's member bodies are compiled once, in ChartSlot.cpp.
+extern template struct gen::ChartSlotBase<ChartSlot>;
+
 } // namespace guibench

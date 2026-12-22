@@ -273,7 +273,7 @@ namespace slots {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<5> kDirty_prop_11_title = tessera::ui::DirtyMask<5>::of({4});
     }
     template <class Self>
-    inline void PageBase<Self>::build(tessera::ui::Node& parent) {
+    void PageBase<Self>::build(tessera::ui::Node& parent) {
       using namespace Page_detail;
       apply_props();
       // node::1
@@ -394,7 +394,7 @@ namespace slots {
       apply_state();
     }
     template <class Self>
-    inline void PageBase<Self>::apply_props() {
+    void PageBase<Self>::apply_props() {
       using namespace Page_detail;
       // comp::Shell instance (pre-order index 2) props.
       if (dirty_.intersects(kDirty_prop_2_header)) {
@@ -436,7 +436,7 @@ namespace slots {
       }
     }
     template <class Self>
-    inline void PageBase<Self>::apply_state() {
+    void PageBase<Self>::apply_state() {
       using namespace Page_detail;
       const auto consumed_dirty = dirty_;
       apply_props();
@@ -475,7 +475,7 @@ namespace slots {
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
-    inline void PageBase<Self>::apply_children_2() {
+    void PageBase<Self>::apply_children_2() {
       using namespace Page_detail;
       if (children_parent_2_ == nullptr) { return; }
       if (tessera::ui::Node* slot_parent = this->child_2_.slot_header_parent(); slot_parent != nullptr) {
@@ -558,7 +558,7 @@ namespace slots {
       }
     }
     template <class Self>
-    inline void PageBase<Self>::apply_children_11() {
+    void PageBase<Self>::apply_children_11() {
       using namespace Page_detail;
       if (children_parent_11_ == nullptr) { return; }
       if (tessera::ui::Node* slot_parent = this->child_11_.slot_parent(); slot_parent != nullptr) {
@@ -592,47 +592,47 @@ namespace slots {
       }
     }
     template <class Self>
-    inline void PageBase<Self>::mount() {
+    void PageBase<Self>::mount() {
       using namespace Page_detail;
       child_2_.mount();
       child_7_.mount();
       child_11_.mount();
     }
     template <class Self>
-    inline void PageBase<Self>::update_effects() {
+    void PageBase<Self>::update_effects() {
       using namespace Page_detail;
     }
     template <class Self>
-    inline void PageBase<Self>::unmount() {
+    void PageBase<Self>::unmount() {
       using namespace Page_detail;
       child_11_.unmount();
       child_7_.unmount();
       child_2_.unmount();
     }
     template <class Self>
-    inline void PageBase<Self>::update() {
+    void PageBase<Self>::update() {
       using namespace Page_detail;
       mark_all_dirty();
       flush_update();
     }
     template <class Self>
-    inline void PageBase<Self>::flush_update() {
+    void PageBase<Self>::flush_update() {
       using namespace Page_detail;
       update_effects();
       apply_state();
     }
     template <class Self>
-    inline void PageBase<Self>::note_dirty(std::size_t bit) {
+    void PageBase<Self>::note_dirty(std::size_t bit) {
       using namespace Page_detail;
       dirty_.set(bit);
     }
     template <class Self>
-    inline void PageBase<Self>::mark_all_dirty() {
+    void PageBase<Self>::mark_all_dirty() {
       using namespace Page_detail;
       dirty_.set_all();
     }
     template <class Self>
-    inline void PageBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PageBase<Self>::attach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Page_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
@@ -644,7 +644,7 @@ namespace slots {
       child_11_.attach_scheduler(scheduler);
     }
     template <class Self>
-    inline void PageBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
+    void PageBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Page_detail;
       child_11_.detach_scheduler(scheduler);
       child_7_.detach_scheduler(scheduler);
@@ -653,40 +653,40 @@ namespace slots {
       tessera::ui::forget_state(this, sizeof(*this));
     }
     template <class Self>
-    inline void PageBase<Self>::schedule_update() {
+    void PageBase<Self>::schedule_update() {
       using namespace Page_detail;
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void PageBase<Self>::set_showHeader(bool value) {
+    void PageBase<Self>::set_showHeader(bool value) {
       using namespace Page_detail;
       if (tessera::ui::assign_state(state_showHeader_, std::move(value), dirty_, kBit_state_showHeader_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void PageBase<Self>::set_alt(bool value) {
+    void PageBase<Self>::set_alt(bool value) {
       using namespace Page_detail;
       if (tessera::ui::assign_state(state_alt_, std::move(value), dirty_, kBit_state_alt_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void PageBase<Self>::set_tab(int value) {
+    void PageBase<Self>::set_tab(int value) {
       using namespace Page_detail;
       if (tessera::ui::assign_state(state_tab_, std::move(value), dirty_, kBit_state_tab_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline void PageBase<Self>::set_label(std::string value) {
+    void PageBase<Self>::set_label(std::string value) {
       using namespace Page_detail;
       if (tessera::ui::assign_state(state_label_, std::move(value), dirty_, kBit_state_label_)) {
         schedule_update();
       }
     }
     template <class Self>
-    inline tessera::ui::StateSnapshot PageBase<Self>::snapshot_state() const {
+    tessera::ui::StateSnapshot PageBase<Self>::snapshot_state() const {
       using namespace Page_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::showHeader", state_showHeader_));

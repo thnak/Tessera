@@ -14,4 +14,6 @@ void App::search_changed(const tessera::ui::TextChangeEvent& e) {
     notes().search(std::string(e.value));
 }
 
+template struct gen::AppBase<App>;
+
 } // namespace notes
