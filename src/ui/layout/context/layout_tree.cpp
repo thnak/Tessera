@@ -4,6 +4,7 @@
 #include "tessera/ui/perf_counters.hpp"
 
 #include <algorithm>
+#include <unordered_set>
 #include <utility>
 
 namespace tessera::ui::layout::ctx {
@@ -23,13 +24,12 @@ void drop_item_lists(LayoutNode* parent) noexcept {
     }
 }
 
-// Compaction moved a node without an edit: repoint the ancestors' lists instead of dropping them,
-// so a clean tree keeps its baselines.
-void repoint_item_lists(LayoutNode* parent, LayoutNode* from, LayoutNode* to) noexcept {
-    for (LayoutNode* node = parent; node != nullptr; node = node->parent) {
-        std::replace(node->items.begin(), node->items.end(), from, to);
-        std::replace(node->line.begin(), node->line.end(), from, to);
-    }
+// Where compaction left `node`: its new address, or itself when it did not move. One lookup is
+// enough because a node moves at most once per compaction: it goes to the lowest hole, so every
+// chunk below its new one is full and that chunk can never be emptied in the same run.
+LayoutNode* moved_to(const LayoutTree::Moves& moves, LayoutNode* node) noexcept {
+    const auto it = moves.find(node);
+    return it == moves.end() ? node : it->second;
 }
 
 } // namespace
@@ -271,17 +271,13 @@ void LayoutTree::splice_children(LayoutNode& parent, std::size_t at, std::size_t
     invalidate_impl(parent, false);
 }
 
-void LayoutTree::relocate(LayoutNode* from, LayoutNode* to) {
+void LayoutTree::relocate(LayoutNode* from, LayoutNode* to, Moves& moves) {
+    moves.emplace(from, to);
     *to = std::move(*from);
-    if (LayoutNode* const parent = to->parent) {
-        const auto it = std::find(parent->children.begin(), parent->children.end(), from);
-        if (it != parent->children.end()) {
-            *it = to;
-        }
-        repoint_item_lists(parent, from, to);
-    }
+    // The lists that name a moved node are repointed once at the end of the compaction, so a child
+    // that moved earlier is still listed here under its old address.
     for (LayoutNode* const child : to->children) {
-        child->parent = to;
+        moved_to(moves, child)->parent = to;
     }
     nodes_[to->id] = to;
     if (root_ == from) {
@@ -289,8 +285,32 @@ void LayoutTree::relocate(LayoutNode* from, LayoutNode* to) {
     }
 }
 
+// Compaction moves nodes without an edit, so the lists that name them (`children`, and the item
+// lists of any ancestor) are repointed instead of dropped and a clean tree keeps its baselines.
+// Each affected list is walked once for the whole run: a table lists every row and cell, and
+// walking it per moved node made a large filter quadratic.
+void LayoutTree::repoint_lists(const Moves& moves) {
+    std::unordered_set<LayoutNode*> seen;
+    const auto repoint = [&](std::vector<LayoutNode*>& list) {
+        compact_links_visited_ += list.size();
+        for (LayoutNode*& entry : list) {
+            entry = moved_to(moves, entry);
+        }
+    };
+    for (const auto& [from, to] : moves) {
+        (void)from;
+        for (LayoutNode* node = to->parent; node != nullptr && seen.insert(node).second;
+             node = node->parent) {
+            repoint(node->children);
+            repoint(node->items);
+            repoint(node->line);
+        }
+    }
+}
+
 std::size_t LayoutTree::compact() {
-    std::size_t moved = 0;
+    compact_links_visited_ = 0;
+    Moves moves;
     while (pool_.chunk_count() > 1) {
         const std::size_t last = pool_.chunk_count() - 1;
         const std::size_t live = pool_.live_in_chunk(last);
@@ -304,12 +324,14 @@ std::size_t LayoutTree::compact() {
         std::size_t cursor = 0;
         while (LayoutNode* const from = pool_.next_live(last, cursor)) {
             LayoutNode* const to = pool_.acquire_below(last);
-            relocate(from, to);
+            relocate(from, to, moves);
             pool_.release(from);
-            ++moved;
         }
     }
-    return moved;
+    if (!moves.empty()) {
+        repoint_lists(moves);
+    }
+    return moves.size();
 }
 
 } // namespace tessera::ui::layout::ctx

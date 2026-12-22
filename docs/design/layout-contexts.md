@@ -286,12 +286,12 @@ chunk is found by binary search of the chunk base addresses; `sizeof(LayoutNode)
 MSVC x64). `acquire` always takes the lowest chunk with a free slot. That is the compaction
 invariant: `LayoutTree::compact` takes the live nodes of the highest chunk, moves each into a hole
 below (the node's links, the id table and the root are patched), releases the old slot, and repeats
-until the highest chunk cannot be emptied; emptied chunks are returned. It is the re-based
-`layout_retained_compact` scenario (1,500 rows of 14 children, most parked: the survivors spread over
-every chunk, then packed into a handful), and it does nothing when the pool is dense. `trim` keeps
-at least 1,024 free slots, or a quarter of the live count, and returns whole trailing chunks beyond
-that. The policy of when to call them (once per pass, gated on sparseness) is slice 7's, with the
-engine.
+until the highest chunk cannot be emptied; emptied chunks are returned. Lists naming moved nodes are
+then repointed, each walked once. It is the re-based `layout_retained_compact` scenario (1,500 rows
+of 14 children, most parked: the survivors spread over every chunk, then packed into a handful), and
+it does nothing when the pool is dense. `trim` keeps at least 1,024 free slots, or a quarter of the
+live count, and returns whole trailing chunks beyond that. The policy of when to call them (once per
+pass, gated on sparseness) is slice 7's, with the engine.
 
 Size budget (ADR-143 section 5, item 6): `sizeof(LayoutNode)` is asserted by a test to stay under
 the sum of today's old engine node and retained node with its aux block (448 + 64 + 320 bytes); the test

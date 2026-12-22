@@ -155,6 +155,64 @@ void compaction() {
     check(out.size.height > 0.0f && calls().leaf > 0, "layout runs on the compacted tree");
 }
 
+// A table lists every row and cell on its own node, so a filter that drops half the rows moves many
+// nodes that one long list names. The lists must follow the moves, and the work must stay
+// proportional to the lists, not to moves times list length.
+void compaction_repoints_lists_once() {
+    constexpr std::size_t kTableRows = 1000;
+    constexpr std::size_t kCells = 5;
+    LayoutTree tree;
+    install(tree);
+    LayoutNode* table = make(tree, 1, ContextKind::Block);
+    tree.set_root(table);
+    for (std::size_t r = 0; r < kTableRows; ++r) {
+        LayoutNode* row = make(tree, 100 + r * 10, ContextKind::Block);
+        attach(tree, *table, *row);
+        for (std::size_t c = 0; c < kCells; ++c) {
+            attach(tree, *row, *make(tree, row->id + 1 + c, ContextKind::Leaf));
+        }
+    }
+    for (std::size_t r = 1; r < kTableRows; r += 2) {
+        tree.destroy_subtree(*tree.find(100 + r * 10));
+    }
+    // The lists a layout pass would have rebuilt after the edit.
+    std::vector<std::uint64_t> listed;
+    std::size_t entries = table->children.size();
+    for (LayoutNode* row : table->children) {
+        table->items.push_back(row);
+        listed.push_back(row->id);
+        row->line = row->children;
+        entries += row->children.size() + row->line.size();
+    }
+    for (LayoutNode* row : table->children) {
+        for (LayoutNode* cell : row->children) {
+            table->items.push_back(cell);
+            listed.push_back(cell->id);
+        }
+    }
+    entries += table->items.size();
+
+    const std::size_t moved = tree.compact();
+    check(moved > kTableRows, "the filter left many nodes to move");
+    check(tree.compact_links_visited() <= entries, "each list is walked at most once");
+
+    table = tree.root();
+    bool items_ok = table->items.size() == listed.size();
+    for (std::size_t i = 0; items_ok && i < listed.size(); ++i) {
+        items_ok = table->items[i] == tree.find(listed[i]);
+    }
+    check(items_ok, "the table's item list names the moved nodes");
+    bool rows_ok = true;
+    for (const LayoutNode* row : table->children) {
+        rows_ok = rows_ok && row == tree.find(row->id) && row->parent == table &&
+                  row->line == row->children;
+        for (const LayoutNode* cell : row->children) {
+            rows_ok = rows_ok && cell == tree.find(cell->id) && cell->parent == row;
+        }
+    }
+    check(rows_ok, "child lists, line lists and parent links agree after the move");
+}
+
 } // namespace
 
 int main() {
@@ -162,6 +220,7 @@ int main() {
     reuse_and_order();
     trimming();
     compaction();
+    compaction_repoints_lists_once();
     if (failures() == 0) {
         tessera::testing::out() << "layout_context_pool: ok\n";
     }

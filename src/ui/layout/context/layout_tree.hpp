@@ -100,6 +100,9 @@ private:
 
 class LayoutTree {
 public:
+    // Old address to new address of every node one compaction moved.
+    using Moves = std::unordered_map<LayoutNode*, LayoutNode*>;
+
     LayoutTree() = default;
     LayoutTree(const LayoutTree&) = delete;
     LayoutTree& operator=(const LayoutTree&) = delete;
@@ -193,6 +196,11 @@ public:
     // Moves the nodes of the highest chunks into holes of lower ones and returns the emptied
     // chunks; returns the number of nodes moved. Cheap when nothing is sparse.
     std::size_t compact();
+    // List entries the last `compact` walked to repoint moved nodes. Tests hold it to the size of
+    // the lists, so the cost cannot grow with moves times siblings again.
+    [[nodiscard]] std::size_t compact_links_visited() const noexcept {
+        return compact_links_visited_;
+    }
     // Frees surplus empty chunks (once per pass, like the retained pool's trim).
     void trim() {
         pool_.trim();
@@ -210,7 +218,8 @@ private:
     static void adjust_above(const LayoutNode& node, std::int64_t delta) noexcept;
     void invalidate_impl(LayoutNode& node, bool style_change) noexcept;
     void destroy_recursive(LayoutNode& node) noexcept;
-    void relocate(LayoutNode* from, LayoutNode* to);
+    void relocate(LayoutNode* from, LayoutNode* to, Moves& moves);
+    void repoint_lists(const Moves& moves);
 
     LayoutNodePool pool_;
     std::unordered_map<std::uint64_t, LayoutNode*> nodes_;
@@ -219,6 +228,7 @@ private:
     ContextCounters counters_;
     text::TextMeasureCache* text_cache_ = nullptr;
     LayoutNode* root_ = nullptr;
+    std::size_t compact_links_visited_ = 0;
     Size viewport_;
 };
 
