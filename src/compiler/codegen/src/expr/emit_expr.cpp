@@ -281,6 +281,12 @@ ExprEmission emit_expr_direct(const ir::Expr& expr, const ir::Component& compone
                     {}};
             }
         }
+        if (expr.op != "&&" && expr.op != "||" && char_pointer_text(*expr.operands[0]) &&
+            char_pointer_text(*expr.operands[1])) {
+            // Both sides are `const char*` in C++ (`(c ? "a" : "b") === "a"`), where the operator
+            // would compare the addresses.
+            left.text = "std::string_view(" + left.text + ")";
+        }
         return ExprEmission{"(" + left.text + " " + expr.op + " " + right.text + ")", {}};
     }
     case ir::ExprKind::Unary: {

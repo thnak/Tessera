@@ -53,4 +53,39 @@ bool string_operand(const ir::Expr& expr, const ir::Component& component,
     return declared_text_type(component, {}, expr.id) == TextValueType::String;
 }
 
+bool char_pointer_text(const ir::Expr& expr) {
+    if (expr.kind == ir::ExprKind::Literal) {
+        return std::get_if<std::string>(&expr.literal) != nullptr;
+    }
+    return expr.kind == ir::ExprKind::Conditional && expr.operands.size() == 3 &&
+           expr.operands[1] && expr.operands[2] && char_pointer_text(*expr.operands[1]) &&
+           char_pointer_text(*expr.operands[2]);
+}
+
+std::string condition_text(const ir::Expr& expr, std::string text) {
+    if (expr.kind != ir::ExprKind::Binary || expr.op != "==" || !text.starts_with('(')) {
+        return text;
+    }
+    // Only a pair that encloses the whole text goes: `(a) == (b)` keeps both.
+    int depth = 0;
+    char quote = '\0';
+    for (std::size_t at = 0; at < text.size(); ++at) {
+        const char c = text[at];
+        if (quote != '\0') {
+            if (c == '\\') {
+                ++at;
+            } else if (c == quote) {
+                quote = '\0';
+            }
+        } else if (c == '"' || c == '\'') {
+            quote = c;
+        } else if (c == '(') {
+            ++depth;
+        } else if (c == ')' && --depth == 0) {
+            return at + 1 == text.size() ? text.substr(1, text.size() - 2) : text;
+        }
+    }
+    return text;
+}
+
 } // namespace tessera::compiler::codegen::internal

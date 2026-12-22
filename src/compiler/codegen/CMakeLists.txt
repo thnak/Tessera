@@ -848,6 +848,12 @@ if (TESSERA_BUILD_TESTS)
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_modulo_tests.cpp
         LIBS tessera_codegen)
 
+    # A conditional of string literals compared with a literal: characters, not addresses.
+    tessera_add_test_executable(codegen_string_compare_tests
+        TEST codegen_string_compare
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_string_compare_tests.cpp
+        LIBS tessera_codegen)
+
     # ADR-085 slice 6: typed inline style setters through the injected style resolver, including
     # generation-time rejection of unknown properties and invalid literals with source location.
     tessera_add_test_executable(codegen_typed_style_tests

@@ -26,6 +26,15 @@ namespace tessera::compiler::codegen::internal {
 [[nodiscard]] bool string_operand(const ir::Expr& expr, const ir::Component& component,
                                   const LocalBindings& locals);
 
+// True when the emitted C++ of `expr` is a `const char*`: a string literal, or a conditional whose
+// branches both are. Defined in `emit_expr_operand.cpp`.
+[[nodiscard]] bool char_pointer_text(const ir::Expr& expr);
+
+// `text`, the emitted C++ of `expr`, as the condition of an `if`: an equality loses its own
+// parentheses, because `if ((a == b))` is an error under -Wparentheses-equality. Defined in
+// `emit_expr_operand.cpp`.
+[[nodiscard]] std::string condition_text(const ir::Expr& expr, std::string text);
+
 // True when the component holds a mixed string `+` whose number operand formats through the
 // per-file `format_value` helpers (issue #1745), so `needs_format` must emit them. Defined in
 // `emit_mixed_concat.cpp`.

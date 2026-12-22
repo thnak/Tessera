@@ -1969,7 +1969,7 @@ namespace pininput_demo {
     inline void PinInputBase<Self>::handler_3(const tessera::ui::KeyEventInfo& e) {
       using namespace PinInput_detail;
       (void)e;
-      if ((tessera::ui::key_is(e, "ArrowRight"))) {
+      if (tessera::ui::key_is(e, "ArrowRight")) {
       if (focus_manager_ != nullptr && ref_r2_ != nullptr) {
       focus_manager_->request_focus(ref_r2_);
       }
@@ -2034,12 +2034,12 @@ namespace pininput_demo {
       focus_manager_->request_focus(ref_r1_);
       }
       }
-      if ((tessera::ui::key_is(e, "ArrowLeft"))) {
+      if (tessera::ui::key_is(e, "ArrowLeft")) {
       if (focus_manager_ != nullptr && ref_r1_ != nullptr) {
       focus_manager_->request_focus(ref_r1_);
       }
       }
-      if ((tessera::ui::key_is(e, "ArrowRight"))) {
+      if (tessera::ui::key_is(e, "ArrowRight")) {
       if (focus_manager_ != nullptr && ref_r3_ != nullptr) {
       focus_manager_->request_focus(ref_r3_);
       }
@@ -2104,12 +2104,12 @@ namespace pininput_demo {
       focus_manager_->request_focus(ref_r2_);
       }
       }
-      if ((tessera::ui::key_is(e, "ArrowLeft"))) {
+      if (tessera::ui::key_is(e, "ArrowLeft")) {
       if (focus_manager_ != nullptr && ref_r2_ != nullptr) {
       focus_manager_->request_focus(ref_r2_);
       }
       }
-      if ((tessera::ui::key_is(e, "ArrowRight"))) {
+      if (tessera::ui::key_is(e, "ArrowRight")) {
       if (focus_manager_ != nullptr && ref_r4_ != nullptr) {
       focus_manager_->request_focus(ref_r4_);
       }
@@ -2174,7 +2174,7 @@ namespace pininput_demo {
       focus_manager_->request_focus(ref_r3_);
       }
       }
-      if ((tessera::ui::key_is(e, "ArrowLeft"))) {
+      if (tessera::ui::key_is(e, "ArrowLeft")) {
       if (focus_manager_ != nullptr && ref_r3_ != nullptr) {
       focus_manager_->request_focus(ref_r3_);
       }
@@ -2244,7 +2244,7 @@ namespace pininput_demo {
       focus_manager_->request_focus(ref_r4_);
       }
       }
-      if ((tessera::ui::key_is(e, "ArrowLeft"))) {
+      if (tessera::ui::key_is(e, "ArrowLeft")) {
       if (focus_manager_ != nullptr && ref_r4_ != nullptr) {
       focus_manager_->request_focus(ref_r4_);
       }
@@ -2314,7 +2314,7 @@ namespace pininput_demo {
       focus_manager_->request_focus(ref_r5_);
       }
       }
-      if ((tessera::ui::key_is(e, "ArrowLeft"))) {
+      if (tessera::ui::key_is(e, "ArrowLeft")) {
       if (focus_manager_ != nullptr && ref_r5_ != nullptr) {
       focus_manager_->request_focus(ref_r5_);
       }

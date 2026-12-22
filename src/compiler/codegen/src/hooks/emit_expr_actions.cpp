@@ -471,7 +471,7 @@ std::optional<std::string> emit_actions(std::span<const ir::Action> actions,
                 error = jump_guard.error;
                 return std::nullopt;
             }
-            body += "if (" + jump_guard.text + ") {\n" + one + "}\n";
+            body += "if (" + condition_text(*action.guard, jump_guard.text) + ") {\n" + one + "}\n";
             continue;
         }
         if (!action.guard) {
@@ -486,7 +486,7 @@ std::optional<std::string> emit_actions(std::span<const ir::Action> actions,
             error = guard.error;
             return std::nullopt;
         }
-        body += "if (" + guard.text + ") {\n" + one + "}\n";
+        body += "if (" + condition_text(*action.guard, guard.text) + ") {\n" + one + "}\n";
     }
     return body;
 }

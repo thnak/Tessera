@@ -172,7 +172,7 @@ bool emit_control_action(const ir::Action& action, const ir::Component& componen
         if (!then_body) {
             return false;
         }
-        body += "if (" + condition.text + ") {\n" + *then_body + "}";
+        body += "if (" + condition_text(*action.guard, condition.text) + ") {\n" + *then_body + "}";
         if (!action.else_actions.empty()) {
             std::optional<std::string> else_body =
                 emit_actions(action.else_actions, component, params, records, error);
