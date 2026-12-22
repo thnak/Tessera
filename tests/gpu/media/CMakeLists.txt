@@ -20,6 +20,12 @@ tessera_add_test_executable(media_foundation_decode_tests TEST media_foundation_
 set_tests_properties(media_foundation_decode PROPERTIES
     SKIP_REGULAR_EXPRESSION "media_foundation: skipped")
 
+tessera_add_test_executable(media_rotation_tests TEST media_rotation
+    SOURCES media_rotation_tests.cpp
+    LIBS tessera_media_test_support)
+set_tests_properties(media_rotation PROPERTIES
+    SKIP_REGULAR_EXPRESSION "media_rotation: skipped")
+
 tessera_add_test_executable(media_network_tests TEST media_network
     SOURCES media_network_tests.cpp
     LIBS tessera_media_test_support tessera_appfw_media)

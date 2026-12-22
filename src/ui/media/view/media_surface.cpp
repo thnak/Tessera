@@ -14,7 +14,28 @@
 
 namespace tessera::ui::media {
 
+namespace gpu = rendering::gpu;
 namespace rhi = rendering::rhi;
+
+namespace {
+
+// The part `shown` of the upright picture, in the axes of the texture that is turned to show it.
+// Both are fractions of the picture.
+[[nodiscard]] rhi::Rect before_turn(const rhi::Rect& shown, gpu::QuarterTurn turn) noexcept {
+    switch (turn) {
+    case gpu::QuarterTurn::Cw90:
+        return {shown.y, 1.0F - shown.right(), shown.height, shown.width};
+    case gpu::QuarterTurn::Cw180:
+        return {1.0F - shown.right(), 1.0F - shown.bottom(), shown.width, shown.height};
+    case gpu::QuarterTurn::Cw270:
+        return {1.0F - shown.bottom(), shown.x, shown.height, shown.width};
+    case gpu::QuarterTurn::None:
+        break;
+    }
+    return shown;
+}
+
+} // namespace
 
 void MediaSurface::set_player(MediaPlayer* player) {
     player_ = player;
@@ -67,6 +88,7 @@ void MediaSurface::refresh(rhi::Device* device) {
             static_cast<float>(frame->visible_width != 0 ? frame->visible_width : extent.width);
         visible_height_ =
             static_cast<float>(frame->visible_height != 0 ? frame->visible_height : extent.height);
+        turn_ = frame->turn;
     }
     if (had_picture || has_picture()) {
         mark_dirty();
@@ -114,8 +136,10 @@ void MediaSurface::paint(const rhi::Rect& box, float opacity, paint::PaintSink& 
     if (current_ == nullptr || !(opacity > 0.0F)) {
         return;
     }
+    const bool swapped = gpu::swaps_axes(turn_);
     const paint::ImagePlacement placement =
-        paint::image_fit_placement(box, visible_width_, visible_height_, fit_);
+        paint::image_fit_placement(box, swapped ? visible_height_ : visible_width_,
+                                   swapped ? visible_width_ : visible_height_, fit_);
     if (!placement.visible) {
         return;
     }
@@ -126,8 +150,9 @@ void MediaSurface::paint(const rhi::Rect& box, float opacity, paint::PaintSink& 
     paint::TextureDraw draw;
     draw.rect = placement.dest;
     draw.external = this;
-    draw.uv = {placement.uv.x * scale_x, placement.uv.y * scale_y, placement.uv.width * scale_x,
-               placement.uv.height * scale_y};
+    const rhi::Rect uv = before_turn(placement.uv, turn_);
+    draw.uv = {uv.x * scale_x, uv.y * scale_y, uv.width * scale_x, uv.height * scale_y};
+    draw.turn = turn_;
     draw.tint = {1.0F, 1.0F, 1.0F, std::clamp(opacity, 0.0F, 1.0F)};
     sink.draw_texture(draw);
 }

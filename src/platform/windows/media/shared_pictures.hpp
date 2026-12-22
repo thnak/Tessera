@@ -29,6 +29,7 @@ struct PictureLayout {
     std::uint32_t visible_height = 0;
     std::int32_t stride = 0; // of a sample in system memory without a pitch of its own
     rendering::rhi::YuvColorInfo color;
+    rendering::gpu::QuarterTurn turn = rendering::gpu::QuarterTurn::None;
 
     [[nodiscard]] rendering::rhi::Extent2D texture_extent() const noexcept {
         return {(visible_width + 1) & ~1U, (visible_height + 1) & ~1U};

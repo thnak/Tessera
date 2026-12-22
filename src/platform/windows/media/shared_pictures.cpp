@@ -143,6 +143,7 @@ HRESULT SharedPictures::write(IMFSample& sample, ui::media::VideoFrame& frame) {
     frame.ready_value = slot.value;
     frame.visible_width = layout_.visible_width;
     frame.visible_height = layout_.visible_height;
+    frame.turn = layout_.turn;
     frame.texture.handle_type = rendering::rhi::ExternalHandleType::D3D11Texture;
     frame.texture.handle = handle_value(slot.texture_handle);
     frame.texture.fence_type = rendering::rhi::ExternalFenceType::D3D12Fence;

@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include "tessera/rendering/gpu/quarter_turn.hpp"
 #include "tessera/ui/media/media_provider.hpp"
 
 #include <array>
@@ -62,6 +63,8 @@ struct FakeSourceSpec {
     double audio_duration = -1.0; // negative = the source's duration
     rendering::rhi::ExternalTextureFormat frame_format =
         rendering::rhi::ExternalTextureFormat::Bgra8Unorm;
+    // The turn the stream asks for; `width` and `height` are the stored picture's.
+    rendering::gpu::QuarterTurn turn = rendering::gpu::QuarterTurn::None;
     // The session fails with `decode_failed` once `pump` reaches this source time.
     double fail_at_seconds = -1.0;
 };

@@ -21,7 +21,8 @@ void Batched2DRenderer::set_nv12_pipeline(rhi::Pipeline* pipeline) {
 
 bool Batched2DRenderer::push_external_texture(const rhi::Rect& rect,
                                               const rhi::ExternalTexture& texture,
-                                              const rhi::Rect& uv, rhi::Color color) {
+                                              const rhi::Rect& uv, rhi::Color color,
+                                              QuarterTurn turn) {
     const bool nv12 = texture.format() == rhi::ExternalTextureFormat::Nv12;
     if (!in_frame_ || (nv12 && external_.nv12_pipeline == nullptr)) {
         return false;
@@ -32,10 +33,13 @@ bool Batched2DRenderer::push_external_texture(const rhi::Rect& rect,
                      {std::min(uv.x, uv.x + uv.width), std::min(uv.y, uv.y + uv.height),
                       std::max(uv.x, uv.x + uv.width), std::max(uv.y, uv.y + uv.height)}});
     external_.emitting = index;
+    // Corners run clockwise, so a clockwise turn brings each one's predecessor to its place.
+    external_.corner_shift = (4U - static_cast<std::uint32_t>(turn)) & 3U;
     quad_pipeline_ = nv12 ? external_.nv12_pipeline : nullptr;
     emit_quad(rect, uv, color, 0.0f, 2.0f, white_texture_);
     quad_pipeline_ = nullptr;
     external_.emitting = kNoExternalQuad;
+    external_.corner_shift = 0;
     if (current_batch_.external != index) {
         external_.quads.pop_back(); // culled: nothing will sample the texture
         return false;

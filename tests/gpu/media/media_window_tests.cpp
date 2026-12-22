@@ -79,6 +79,52 @@ bool shows_its_picture(app::WindowHost& window, VideoComponent& video) {
            shown_number(window) == static_cast<std::uint32_t>(std::lround(frame->pts * 30.0));
 }
 
+// A portrait clip in a window of its shape. The surface has only a width: the clip gives the
+// height.
+void shows_a_turned_clip(const std::filesystem::path& folder,
+                         tessera::rendering::gpu::QuarterTurn turn) {
+    const std::string clip =
+        (folder / ("turn" + std::to_string(static_cast<int>(turn)) + ".mp4")).string();
+    if (!expect(write_test_clip(clip, {.turn = turn, .seconds = 3.0, .audio = false}) ==
+                    ClipResult::Written,
+                "the turned clip is written")) {
+        return;
+    }
+    const bool swapped = tessera::rendering::gpu::swaps_axes(turn);
+    app::WindowOptions options;
+    options.title = "Tessera turned media";
+    options.width = swapped ? kHeight : kWidth;
+    options.height = swapped ? kWidth : kHeight;
+    options.visible = false;
+    options.font_path = TESSERA_TEST_FONT;
+    const std::string width = std::to_string(options.width) + "px";
+    ui::Node root(1);
+    VideoComponent video;
+    video.build(root, clip);
+    app::WindowHost window(root,
+                           ui::style::compile_stylesheet(".tmed { width: " + width +
+                                                         "; position: relative; } .tmed-surface { "
+                                                         "width: " +
+                                                         width + "; }"),
+                           options);
+    app::PlatformMedia media(window);
+    const auto behaviors = app::bind_behaviors(window, video, media.host());
+    video.binding.play();
+    const bool plays = wait_until([&] {
+        (void)window.run(1);
+        return video.binding.player() != nullptr && video.binding.player()->state().position >= 0.5;
+    });
+    if (!expect(plays, "a turned clip plays")) {
+        return;
+    }
+    video.binding.pause();
+    (void)window.run(2);
+    const auto frame = window.capture_frame_target();
+    // In device pixels, so the display's scale is in it.
+    expect(frame && (frame->width < frame->height) == swapped, "the window has the upright shape");
+    expect(shows_its_picture(window, video), "the picture is upright and fills it");
+}
+
 int run() {
     const std::filesystem::path folder =
         std::filesystem::temp_directory_path() / "tessera_media_window";
@@ -139,6 +185,10 @@ int run() {
     (void)window.run(2);
     expect(!video.binding.player()->state().playing && shows_its_picture(window, video),
            "a paused player keeps its picture");
+    using tessera::rendering::gpu::QuarterTurn;
+    for (const QuarterTurn turn : {QuarterTurn::Cw90, QuarterTurn::Cw180, QuarterTurn::Cw270}) {
+        shows_a_turned_clip(folder, turn);
+    }
     if (failures == 0) {
         tessera::testing::out() << "media_window: ok (presented "
                                 << video.binding.player()->video_stats().presented << ", dropped "

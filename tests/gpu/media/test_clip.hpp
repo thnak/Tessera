@@ -9,18 +9,26 @@
 
 #pragma once
 
+#include "tessera/rendering/gpu/quarter_turn.hpp"
+
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace tessera::testing::media {
 
 struct ClipSpec {
+    // Of the stored picture. With a turn, that is the upright one lying on its side, and the MP4
+    // has the display matrix a phone writes.
     std::uint32_t width = 320;
     std::uint32_t height = 180;
+    rendering::gpu::QuarterTurn turn = rendering::gpu::QuarterTurn::None;
     std::uint32_t frame_rate = 30;
     double seconds = 3.0;
     bool video = true;
     bool audio = true;
+    // HEVC Main 10, which needs an encoder few machines have.
+    bool ten_bit = false;
 };
 
 inline constexpr std::uint32_t kClipSampleRate = 48000;
@@ -35,7 +43,17 @@ enum class ClipResult : std::uint8_t {
 // Writes an `.mp4`, `.m4a` or `.mp3` by the extension of `path`; a reason goes to the error stream.
 [[nodiscard]] ClipResult write_test_clip(const std::string& path, const ClipSpec& spec);
 
-// The number in a decoded luma plane of a clip picture.
+// A stored luma plane turned upright, without padding.
+struct UprightLuma {
+    std::vector<std::uint8_t> bytes;
+    std::uint32_t width = 0;
+    std::uint32_t height = 0;
+};
+[[nodiscard]] UprightLuma upright_luma(const std::uint8_t* luma, std::size_t pitch,
+                                       std::uint32_t width, std::uint32_t height,
+                                       rendering::gpu::QuarterTurn turn);
+
+// The number in a decoded luma plane of an upright clip picture.
 [[nodiscard]] std::uint32_t picture_number(const std::uint8_t* luma, std::size_t pitch,
                                            std::uint32_t width, std::uint32_t height);
 

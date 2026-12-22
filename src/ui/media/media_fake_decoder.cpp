@@ -116,6 +116,7 @@ void FakeMediaProvider::pump_video(HandleState& state, const FakeSourceSpec& spe
         frame.texture.extent = {static_cast<std::uint32_t>(spec.width),
                                 static_cast<std::uint32_t>(spec.height)};
         frame.texture.format = spec.frame_format;
+        frame.turn = spec.turn;
         frame.ready_value = *slot;
         if (queue->push(frame) != VideoPushResult::Queued) {
             return;

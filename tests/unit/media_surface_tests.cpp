@@ -10,6 +10,8 @@ using namespace media_view_test;
 
 namespace {
 
+namespace gpu = tessera::rendering::gpu;
+
 bool near(float a, float b) {
     return std::fabs(a - b) < 1e-3F;
 }
@@ -82,6 +84,51 @@ void fit() {
            "fill stretches");
 }
 
+// A phone's portrait clip: stored 640x360, upright 360x640.
+void turned_pictures() {
+    struct Case {
+        gpu::QuarterTurn turn;
+        rhi::Rect top_half; // where "cover" finds the upper half of the upright picture
+    };
+    // In a box as wide as the picture and half as tall, "cover" shows the middle half of the
+    // upright height; a box twice as tall shows the middle quarter of its width.
+    for (const Case& c : {Case{gpu::QuarterTurn::Cw90, {0.25F, 0.0F, 0.5F, 1.0F}},
+                          Case{gpu::QuarterTurn::Cw270, {0.25F, 0.0F, 0.5F, 1.0F}},
+                          Case{gpu::QuarterTurn::Cw180, {0.0F, 0.25F, 1.0F, 0.5F}}}) {
+        FakeSourceSpec spec = movie();
+        spec.turn = c.turn;
+        Scene s(MediaElementKind::Video, spec);
+        s.mount();
+        s.binding.play();
+        s.run(0.1);
+        const bool swapped = gpu::swaps_axes(c.turn);
+        const float width = swapped ? 360.0F : 640.0F;
+        const float height = swapped ? 640.0F : 360.0F;
+        expect(s.binding.player()->info().width == static_cast<int>(width),
+               "the player reports the upright size");
+        bool shaped = false;
+        for (const auto& declaration : s.part("surface").inline_style()) {
+            shaped = shaped || (declaration.property() == ui::style::PropertyId::AspectRatio &&
+                                near(declaration.typed().as_float(), width / height));
+        }
+        expect(shaped, "and the layout gets its shape");
+        DrawSink sink;
+        s.paint(sink, {0.0F, 0.0F, 640.0F, 640.0F});
+        const ui::paint::TextureDraw contain = sink.draws.back();
+        const float scale = 640.0F / std::max(width, height);
+        expect(contain.turn == c.turn && near(contain.rect.width, width * scale) &&
+                   near(contain.rect.height, height * scale) && near(contain.uv.width, 1.0F) &&
+                   near(contain.uv.height, 1.0F),
+               "contain fits the upright shape");
+        s.binding.set_fit("cover");
+        s.paint(sink, {0.0F, 0.0F, width, height / 2.0F});
+        const rhi::Rect uv = sink.draws.back().uv;
+        expect(near(uv.x, c.top_half.x) && near(uv.y, c.top_half.y) &&
+                   near(uv.width, c.top_half.width) && near(uv.height, c.top_half.height),
+               "cover crops along the upright axes");
+    }
+}
+
 void device_loss() {
     Scene s;
     s.binding.set_poster("cover.png");
@@ -127,6 +174,7 @@ int main() {
     repaints_when_the_picture_changes();
     fence_values_go_forward();
     fit();
+    turned_pictures();
     device_loss();
     unsupported_pictures_keep_the_poster();
     return finish();

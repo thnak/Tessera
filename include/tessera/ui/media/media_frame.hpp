@@ -15,6 +15,7 @@
 
 #pragma once
 
+#include "tessera/rendering/gpu/quarter_turn.hpp"
 #include "tessera/rendering/rhi/external_texture.hpp"
 
 #include <array>
@@ -44,6 +45,9 @@ struct VideoFrame {
     // 0 means the whole texture.
     std::uint32_t visible_width = 0;
     std::uint32_t visible_height = 0;
+    // The turn that brings the picture upright (a phone held upright records it lying on its side).
+    // Everything above describes the texture as it is; the renderer turns the quad, not the texels.
+    rendering::gpu::QuarterTurn turn = rendering::gpu::QuarterTurn::None;
 };
 
 struct ReleasedFrame {

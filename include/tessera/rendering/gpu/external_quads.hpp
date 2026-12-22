@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "tessera/rendering/gpu/quarter_turn.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 
 #include <array>
@@ -28,6 +29,9 @@ struct ExternalQuadState {
     std::vector<ExternalQuad> quads;
     // The entry the quad being emitted belongs to.
     std::uint32_t emitting = kNoExternalQuad;
+    // How many corners the texture coordinates of the quad being emitted move on, 0 to 3: a corner
+    // of the rectangle shows the texture's corner that many places further.
+    std::uint32_t corner_shift = 0;
 };
 
 } // namespace tessera::rendering::gpu

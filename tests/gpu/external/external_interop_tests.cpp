@@ -103,7 +103,7 @@ struct Shot {
 };
 
 Shot record(Consumer& consumer, const rhi::ExternalTexture& texture, rhi::Extent2D extent = kExtent,
-            const rhi::Rect& uv = kWhole) {
+            const rhi::Rect& uv = kWhole, gpu::QuarterTurn turn = gpu::QuarterTurn::None) {
     Shot shot;
     rhi::RenderTargetDesc desc;
     desc.extent = extent;
@@ -115,7 +115,8 @@ Shot record(Consumer& consumer, const rhi::ExternalTexture& texture, rhi::Extent
                         static_cast<float>(extent.height)};
     consumer.renderer->begin(*shot.list, *shot.target, desc);
     consumer.renderer->push_rect(all, {1.0f, 0.0f, 0.0f, 1.0f});
-    expect(consumer.renderer->push_external_texture(all, texture, uv, kWhite), "the quad records");
+    expect(consumer.renderer->push_external_texture(all, texture, uv, kWhite, turn),
+           "the quad records");
     consumer.renderer->push_rect({0.0f, 0.0f, 2.0f, 2.0f}, {0.0f, 1.0f, 0.0f, 1.0f});
     consumer.renderer->end();
     shot.list->copy_target_to_buffer(*shot.target, *shot.readback);
@@ -344,6 +345,66 @@ void test_sink_twice(Consumer& consumer) {
     }
 }
 
+// A phone's portrait clip: the quad turns the picture, the texture stays as it was decoded.
+void test_turns(Consumer& consumer) {
+    auto producer = D3d11Producer::create(consumer.caps.adapter_luid,
+                                          rhi::ExternalTextureFormat::Bgra8Unorm, kExtent);
+    if (!expect(producer != nullptr, "turn producer")) {
+        return;
+    }
+    std::vector<std::uint8_t> texels;
+    for (std::uint32_t y = 0; y < kExtent.height; ++y) {
+        for (std::uint32_t x = 0; x < kExtent.width; ++x) {
+            texels.insert(texels.end(), {0, static_cast<std::uint8_t>(y * 5),
+                                         static_cast<std::uint8_t>(x * 4), 255});
+        }
+    }
+    producer->write_bgra(texels);
+    producer->signal(1);
+    auto imported = consumer.device->import_external_texture(producer->desc());
+    if (!expect(imported.has_value(), "turn import")) {
+        return;
+    }
+    std::uint64_t sync = 1;
+    for (const gpu::QuarterTurn turn : {gpu::QuarterTurn::None, gpu::QuarterTurn::Cw90,
+                                        gpu::QuarterTurn::Cw180, gpu::QuarterTurn::Cw270}) {
+        const bool swapped = gpu::swaps_axes(turn);
+        const rhi::Extent2D extent{swapped ? kExtent.height : kExtent.width,
+                                   swapped ? kExtent.width : kExtent.height};
+        Shot shot = record(consumer, **imported, extent, kWhole, turn);
+        (*imported)->acquire(sync);
+        sync = (*imported)->release();
+        shot.list->submit();
+        const std::vector<std::uint8_t> image = shot.pixels();
+        int worst = 0;
+        for (std::uint32_t y = 0; y < kExtent.height; ++y) {
+            for (std::uint32_t x = 0; x < kExtent.width; ++x) {
+                // Where a clockwise turn takes the texel (x, y).
+                std::uint32_t to_x = x;
+                std::uint32_t to_y = y;
+                if (turn == gpu::QuarterTurn::Cw90) {
+                    to_x = kExtent.height - 1 - y;
+                    to_y = x;
+                } else if (turn == gpu::QuarterTurn::Cw180) {
+                    to_x = kExtent.width - 1 - x;
+                    to_y = kExtent.height - 1 - y;
+                } else if (turn == gpu::QuarterTurn::Cw270) {
+                    to_x = y;
+                    to_y = kExtent.width - 1 - x;
+                }
+                if (to_x < 2 && to_y < 2) {
+                    continue; // record() draws a corner over it
+                }
+                const std::size_t at = (static_cast<std::size_t>(to_y) * extent.width + to_x) * 4;
+                worst = std::max({worst, std::abs(image[at] - static_cast<int>(x * 4)),
+                                  std::abs(image[at + 1] - static_cast<int>(y * 5))});
+            }
+        }
+        expect(worst <= 1, "turn " + std::to_string(static_cast<int>(turn)) + " is off by " +
+                               std::to_string(worst));
+    }
+}
+
 // A decoder's coded height is larger than the picture: the padding must not bleed into it.
 void test_crop(Consumer& consumer) {
     constexpr rhi::Extent2D kCoded{64, 64};
@@ -400,6 +461,7 @@ bool run(const char* name, std::unique_ptr<rhi::Device> (*create)(const rhi::Dev
     test_nv12(consumer);
     test_fence(consumer);
     test_sink_twice(consumer);
+    test_turns(consumer);
     test_crop(consumer);
     consumer.device->wait_idle();
     expect(consumer.device->status() == rhi::DeviceStatus::Ready, "the device survived");

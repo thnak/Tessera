@@ -131,8 +131,9 @@ MediaOpenOutcome FakeMediaProvider::finish_open(HandleState& state) {
     outcome.network_activity = true;
     outcome.streaming = spec.stream != MediaStreamKind::Progressive;
     outcome.info.duration = spec.is_live ? kInfiniteDuration : spec.duration;
-    outcome.info.width = spec.width;
-    outcome.info.height = spec.height;
+    const bool swapped = rendering::gpu::swaps_axes(spec.turn);
+    outcome.info.width = swapped ? spec.height : spec.width;
+    outcome.info.height = swapped ? spec.width : spec.height;
     outcome.info.is_live = spec.is_live;
     outcome.info.qualities = spec.qualities;
     outcome.info.audio_tracks = spec.audio_tracks;

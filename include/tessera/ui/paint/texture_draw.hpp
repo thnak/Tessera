@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/rendering/gpu/quarter_turn.hpp"
 #include "tessera/rendering/rhi/geometry.hpp"
 
 namespace tessera::rendering::rhi {
@@ -22,13 +23,15 @@ class ExternalTextureSource;
 // replacing it (the hazard charts and canvas mode (b) both live by).
 //
 // `external` draws the current picture of a producer outside Tessera instead of `texture` (issue
-// #1302, external_texture_source.hpp); the same borrowing rule holds for the source.
+// #1302, external_texture_source.hpp); the same borrowing rule holds for the source. `turn` rotates
+// that picture inside `rect`: `uv` stays in the texture's own axes. Only `external` honors it.
 struct TextureDraw {
     rendering::rhi::Rect rect;
     rendering::rhi::Texture* texture = nullptr;
     rendering::rhi::Rect uv{0.0f, 0.0f, 1.0f, 1.0f};
     rendering::rhi::Color tint{1.0f, 1.0f, 1.0f, 1.0f};
     ExternalTextureSource* external = nullptr;
+    rendering::gpu::QuarterTurn turn = rendering::gpu::QuarterTurn::None;
 };
 
 } // namespace tessera::ui::paint

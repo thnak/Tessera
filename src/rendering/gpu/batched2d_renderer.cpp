@@ -387,8 +387,9 @@ void Batched2DRenderer::emit_quad(const rhi::Rect& rect, const rhi::Rect& uv, rh
         Vertex2D vertex;
         vertex.x = px;
         vertex.y = py;
-        vertex.u = texcoords[index][0];
-        vertex.v = texcoords[index][1];
+        const std::uint32_t corner = (index + external_.corner_shift) & 3U;
+        vertex.u = texcoords[corner][0];
+        vertex.v = texcoords[corner][1];
         vertex.color = packed_color;
         vertex.local_x = locals[index][0];
         vertex.local_y = locals[index][1];

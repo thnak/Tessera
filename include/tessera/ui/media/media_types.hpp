@@ -123,6 +123,7 @@ struct AudioRendition {
 struct MediaInfo {
     // Infinite for a live source (`is_live` true).
     double duration = 0.0;
+    // Of the upright picture: a stream with a quarter turn has the two exchanged.
     int width = 0;
     int height = 0;
     bool is_live = false;

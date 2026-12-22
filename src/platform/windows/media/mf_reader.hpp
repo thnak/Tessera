@@ -7,6 +7,7 @@
 
 #include "mf_api.hpp"
 #include "shared_pictures.hpp"
+#include "tessera/rendering/gpu/quarter_turn.hpp"
 #include "tessera/ui/media/media_types.hpp"
 
 #include <cstdint>
@@ -30,6 +31,10 @@ struct MfSampleRead {
     bool ended = false;
     bool type_changed = false;
 };
+
+// Whether a video processor sits behind the decoder of `reader`. It turns the pictures upright
+// itself, and says so nowhere.
+[[nodiscard]] bool processor_turns_pictures(IMFSourceReader& reader);
 
 class MfReader {
 public:
@@ -66,6 +71,7 @@ private:
     Microsoft::WRL::ComPtr<IMFSourceReader> reader_;
     ui::media::MediaInfo info_;
     double frame_duration_ = 0.0;
+    rendering::gpu::QuarterTurn turn_ = rendering::gpu::QuarterTurn::None;
 };
 
 } // namespace tessera::platform::windows

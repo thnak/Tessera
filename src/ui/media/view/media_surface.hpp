@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/rendering/gpu/quarter_turn.hpp"
 #include "tessera/rendering/rhi/external_texture.hpp"
 #include "tessera/ui/media/media_frame.hpp"
 #include "tessera/ui/paint/external_texture_source.hpp"
@@ -86,6 +87,7 @@ private:
     rendering::rhi::ExternalTexture* current_ = nullptr;
     float visible_width_ = 0.0F;
     float visible_height_ = 0.0F;
+    rendering::gpu::QuarterTurn turn_ = rendering::gpu::QuarterTurn::None;
     bool stale_ = true;
     bool refused_ = false;
 };

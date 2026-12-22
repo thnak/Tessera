@@ -29,7 +29,39 @@ constexpr DWORD kFirstAudio = static_cast<DWORD>(MF_SOURCE_READER_FIRST_AUDIO_ST
     return false;
 }
 
+// What brings the picture upright. The attribute says how far the stored picture was turned
+// counter-clockwise.
+[[nodiscard]] rendering::gpu::QuarterTurn upright_turn(IMFMediaType& type) {
+    switch (MFGetAttributeUINT32(&type, MF_MT_VIDEO_ROTATION, MFVideoRotationFormat_0)) {
+    case MFVideoRotationFormat_90:
+        return rendering::gpu::QuarterTurn::Cw90;
+    case MFVideoRotationFormat_180:
+        return rendering::gpu::QuarterTurn::Cw180;
+    case MFVideoRotationFormat_270:
+        return rendering::gpu::QuarterTurn::Cw270;
+    default:
+        return rendering::gpu::QuarterTurn::None;
+    }
+}
+
 } // namespace
+
+bool processor_turns_pictures(IMFSourceReader& reader) {
+    ComPtr<IMFSourceReaderEx> chain;
+    if (FAILED(reader.QueryInterface(IID_PPV_ARGS(&chain)))) {
+        return false;
+    }
+    ComPtr<IMFTransform> transform;
+    for (DWORD i = 0; SUCCEEDED(chain->GetTransformForStream(kFirstVideo, i, nullptr, &transform));
+         ++i) {
+        ComPtr<IMFVideoProcessorControl> processor;
+        if (SUCCEEDED(transform.As(&processor))) {
+            return true;
+        }
+        transform.Reset();
+    }
+    return false;
+}
 
 std::expected<std::unique_ptr<MfReader>, HRESULT>
 MfReader::open(const MfApi& api, IMFByteStream& stream, const MfReaderOptions& options) {
@@ -97,8 +129,10 @@ void MfReader::describe_video(IMFMediaType& type) {
         width = std::min(width, static_cast<UINT32>(area.Area.cx));
         height = std::min(height, static_cast<UINT32>(area.Area.cy));
     }
-    info_.width = static_cast<int>(width);
-    info_.height = static_cast<int>(height);
+    turn_ = upright_turn(type);
+    const bool swapped = rendering::gpu::swaps_axes(turn_);
+    info_.width = static_cast<int>(swapped ? height : width);
+    info_.height = static_cast<int>(swapped ? width : height);
     UINT32 numerator = 0;
     UINT32 denominator = 0;
     if (SUCCEEDED(MFGetAttributeRatio(&type, MF_MT_FRAME_RATE, &numerator, &denominator)) &&
@@ -204,6 +238,8 @@ HRESULT MfReader::picture_layout(PictureLayout& layout) const {
     }
     layout.stride =
         static_cast<std::int32_t>(MFGetAttributeUINT32(type.Get(), MF_MT_DEFAULT_STRIDE, width));
+    layout.turn =
+        processor_turns_pictures(*reader_.Get()) ? rendering::gpu::QuarterTurn::None : turn_;
     layout.color = color_info(color_tags(*type.Get()), layout.visible_height);
     return layout.visible_width > 0 && layout.visible_height > 0 ? S_OK : MF_E_INVALIDMEDIATYPE;
 }

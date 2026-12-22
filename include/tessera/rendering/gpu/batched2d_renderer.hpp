@@ -255,12 +255,12 @@ public:
     // is ignored, except under a rotated, skewed or mirrored transform: that has no integer device
     // rectangle, so the quad falls back to `push_texture` with the texture's sampler.
     void push_texture_exact(const rhi::Rect& rect, rhi::Texture& texture, rhi::Color color);
-    // Draws an imported texture (RHI 1.37, #1302); `uv` crops decoder padding. True: this list uses
-    // the texture, so call its acquire()/release() before the submission. False: nothing was
-    // recorded (culled, or NV12 without a pipeline); do not call them.
+    // Draws an imported texture (RHI 1.37, #1302), its `uv` part turned by `turn`. True: this list
+    // uses it, so call its acquire()/release() before the submission. False: not recorded.
     [[nodiscard]] bool push_external_texture(const rhi::Rect& rect,
                                              const rhi::ExternalTexture& texture,
-                                             const rhi::Rect& uv, rhi::Color color);
+                                             const rhi::Rect& uv, rhi::Color color,
+                                             QuarterTurn turn = {});
     // `vulkan::batched2d_nv12_pipeline_desc` with the frame's format and samples; between frames.
     void set_nv12_pipeline(rhi::Pipeline* pipeline);
 

@@ -20,9 +20,9 @@ bool push_external_texture(Renderer& renderer, const TextureDraw& draw,
         return false;
     }
     if constexpr (requires {
-                      renderer.push_external_texture(draw.rect, *texture, draw.uv, tint);
+                      renderer.push_external_texture(draw.rect, *texture, draw.uv, tint, draw.turn);
                   }) {
-        if (renderer.push_external_texture(draw.rect, *texture, draw.uv, tint)) {
+        if (renderer.push_external_texture(draw.rect, *texture, draw.uv, tint, draw.turn)) {
             draw.external->external_texture_sampled();
             return true;
         }

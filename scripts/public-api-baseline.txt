@@ -2849,6 +2849,10 @@ class include/tessera/rendering/gpu/offscreen_target_pool.hpp tessera::rendering
 struct include/tessera/rendering/gpu/offscreen_target_pool.hpp tessera::rendering::gpu::OffscreenPoolStats
 struct include/tessera/rendering/gpu/offscreen_target_pool.hpp tessera::rendering::gpu::OffscreenTargetPoolConfig
 
+header include/tessera/rendering/gpu/quarter_turn.hpp
+enum include/tessera/rendering/gpu/quarter_turn.hpp tessera::rendering::gpu::QuarterTurn
+function include/tessera/rendering/gpu/quarter_turn.hpp tessera::rendering::gpu::swaps_axes
+
 header include/tessera/rendering/gpu/shader_ids.hpp
 constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kBatched2dArrayShaderId
 constant include/tessera/rendering/gpu/shader_ids.hpp tessera::rendering::gpu::kBatched2dLcdShaderId
