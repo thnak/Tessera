@@ -38,6 +38,9 @@ tests/unit/library_range_controlled_tests.cpp  # default base and core parity tw
 tests/unit/library_toggle_uncontrolled_tests.cpp  # default base and core parity twin
 tests/unit/codegen_base/Sample.cpp  # the developer class of both forms
 tests/unit/codegen_base/core/instantiate.cpp  # compile-fail fixture, one target per developer class
+tests/unit/codegen_base/private_field/instantiate.cpp  # compile-fail fixture, default base and core twin
+<build>/src/compiler/codegen/codegen_core/sample/Sample.g.cpp  # core sample, base and schedule runtime twins
+samples/gallery/wavec_fixture.cpp  # fixture of the catalogue and WaveC runtime tests
 tests/unit/layout_gate_scene.cpp  # three layout gate tests, different include sets
 tools/codegen/wasm_project_exports.cpp  # each Wasm entry's host type-check library defines its module's exports
 

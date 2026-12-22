@@ -194,11 +194,14 @@ int main() {
         !expect(elapsed < 1.0, "the wake lands long before the 5 s timeout")) {
         return 14;
     }
-    start = tessera::hal::steady_now_seconds();
-    (void)platform->pump(0.05);
-    elapsed = tessera::hal::steady_now_seconds() - start;
-    if (!expect(elapsed >= 0.03,
-                "a consumed burst of wakes leaves nothing pending: the next park blocks")) {
+    // A stray window message can end any one park early; a sticky wake would end all of them.
+    bool blocked = false;
+    for (int attempt = 0; attempt < 5 && !blocked; ++attempt) {
+        start = tessera::hal::steady_now_seconds();
+        (void)platform->pump(0.05);
+        blocked = tessera::hal::steady_now_seconds() - start >= 0.03;
+    }
+    if (!expect(blocked, "a consumed burst of wakes leaves nothing pending: the next park blocks")) {
         return 15;
     }
     constexpr int kTrials = 20;
