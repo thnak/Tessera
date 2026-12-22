@@ -13,6 +13,7 @@
 #include "path_validate.hpp"
 #include "thorvg_path_rasterizer.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <memory>
@@ -233,6 +234,28 @@ constexpr float kTwoThirds = 2.0f / 3.0f;
     return true;
 }
 
+// ThorVG composites over a premultiplied surface and un-premultiplies the whole of it when it is
+// done, but the seam's target is straight alpha and keeps what earlier calls drew. So the pixels
+// that are neither opaque nor clear are premultiplied first; without this each further call over a
+// translucent target un-premultiplies it once more and its colours saturate. The product rounds up
+// because ThorVG's division truncates: the pair is then exact, and many calls do not drift.
+void premultiply(const RasterTarget& target) noexcept {
+    for (std::uint32_t y = 0; y < target.height; ++y) {
+        std::uint8_t* row =
+            target.pixels.data() + static_cast<std::size_t>(y) * target.stride_bytes;
+        for (std::uint32_t x = 0; x < target.width; ++x) {
+            std::uint8_t* pixel = row + static_cast<std::size_t>(x) * 4U;
+            const std::uint32_t alpha = pixel[3];
+            if (alpha == 255U) {
+                continue;
+            }
+            for (int channel = 0; channel < 3; ++channel) {
+                pixel[channel] = static_cast<std::uint8_t>((pixel[channel] * alpha + 254U) / 255U);
+            }
+        }
+    }
+}
+
 class ThorVgPathRasterizer final : public PathRasterizer {
 public:
     ThorVgPathRasterizer() noexcept
@@ -273,6 +296,7 @@ public:
         // ABGR8888S is ThorVG's un-premultiplied 32-bit layout: on little-endian hosts the bytes
         // are R,G,B,A, which is exactly the seam's straight-alpha RGBA8 contract.
         auto* pixels = reinterpret_cast<std::uint32_t*>(target.pixels.data());
+        premultiply(target);
         auto outcome = [&]() -> std::expected<RasterStats, RasterError> {
             if (!ok(canvas->target(pixels, target.stride_bytes / 4U, target.width, target.height,
                                    tvg::ColorSpace::ABGR8888S))) {
