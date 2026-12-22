@@ -1,18 +1,22 @@
 // SPDX-License-Identifier: MIT
 //
-// The CPU reference of the NV12 tests: a pattern with every block a different chroma, and the
-// published YCbCr-to-RGB equations written out per standard, independent of the renderer's derived
-// coefficients (yuv_conversion.hpp).
+// The CPU reference of the NV12 tests: a pattern with every block a different chroma, the chroma
+// reconstruction for each siting, and the published YCbCr-to-RGB equations written out per
+// standard, independent of the renderer's derived coefficients (yuv_conversion.hpp). Gamut and HDR
+// are in color_reference.hpp.
 
 #pragma once
 
+#include "color_reference.hpp"
 #include "tessera/rendering/rhi/external_texture.hpp"
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <string>
 #include <vector>
 
 namespace tessera::testing::external {
@@ -21,11 +25,12 @@ namespace rhi = tessera::rendering::rhi;
 
 using Rgb = std::array<int, 3>;
 
-inline Rgb reference_rgb(int y, int u, int v, rhi::YuvColorInfo info) {
+// The decoded signal in the source's own transfer and primaries, clamped to 0..1.
+inline Light reference_signal(double y, double u, double v, rhi::YuvColorInfo info) {
     const bool limited = info.range == rhi::YuvRange::Limited;
-    const double luma = limited ? (y - 16) / 219.0 : y / 255.0;
-    const double cb = (u - 128) / (limited ? 224.0 : 255.0);
-    const double cr = (v - 128) / (limited ? 224.0 : 255.0);
+    const double luma = limited ? (y - 16.0) / 219.0 : y / 255.0;
+    const double cb = (u - 128.0) / (limited ? 224.0 : 255.0);
+    const double cr = (v - 128.0) / (limited ? 224.0 : 255.0);
     double red = 0.0;
     double green = 0.0;
     double blue = 0.0;
@@ -46,10 +51,29 @@ inline Rgb reference_rgb(int y, int u, int v, rhi::YuvColorInfo info) {
         blue = luma + 1.8814 * cb;
         break;
     }
-    const auto code = [](double value) {
-        return static_cast<int>(std::clamp(value, 0.0, 1.0) * 255.0 + 0.5);
-    };
-    return {code(red), code(green), code(blue)};
+    return {std::clamp(red, 0.0, 1.0), std::clamp(green, 0.0, 1.0), std::clamp(blue, 0.0, 1.0)};
+}
+
+inline Rgb rgb_codes(const Light& signal) {
+    const auto code = [](double value) { return static_cast<int>(value * 255.0 + 0.5); };
+    return {code(signal[0]), code(signal[1]), code(signal[2])};
+}
+
+// What the target shows for a luma and a chroma value, which may lie between two codes.
+inline Rgb reference_rgb(double y, double u, double v, rhi::YuvColorInfo info) {
+    const Light signal = reference_signal(y, u, v, info);
+    const bool hdr = info.transfer != rhi::YuvTransfer::Sdr;
+    const bool bt2020 = info.primaries == rhi::YuvPrimaries::Bt2020 ||
+                        (info.primaries == rhi::YuvPrimaries::Unspecified &&
+                         (hdr || info.matrix == rhi::YuvMatrix::Bt2020));
+    if (!hdr && !bt2020) {
+        return rgb_codes(signal);
+    }
+    const ReferenceTransfer transfer = !hdr ? ReferenceTransfer::Sdr
+                                       : info.transfer == rhi::YuvTransfer::Pq
+                                           ? ReferenceTransfer::Pq
+                                           : ReferenceTransfer::Hlg;
+    return rgb_codes(reference_sdr(signal, transfer, bt2020));
 }
 
 inline bool near_rgb(const Rgb& a, const Rgb& b, int tolerance) {
@@ -66,13 +90,48 @@ struct Nv12Frame {
     [[nodiscard]] int y(std::uint32_t px, std::uint32_t py) const {
         return luma[static_cast<std::size_t>(py) * width + px];
     }
-    [[nodiscard]] int u(std::uint32_t px, std::uint32_t py) const {
-        return chroma[static_cast<std::size_t>(py / 2) * width + (px & ~1U)];
-    }
-    [[nodiscard]] int v(std::uint32_t px, std::uint32_t py) const {
-        return chroma[static_cast<std::size_t>(py / 2) * width + (px | 1U)];
+    // Channel 0 is U, 1 is V; column and row count chroma samples.
+    [[nodiscard]] double chroma_at(std::size_t column, std::size_t row, std::size_t channel) const {
+        return chroma[row * width + column * 2 + channel];
     }
 };
+
+// The chroma at a luma sample, by linear interpolation between the chroma samples around it. Chroma
+// sample n is at luma coordinate 2n on an axis it is co-sited on, and at 2n + 0.5 otherwise.
+struct ReferenceChroma {
+    double value = 0.0;
+    bool blended = false; // from samples that differ
+};
+
+inline ReferenceChroma reference_chroma(const Nv12Frame& frame, std::uint32_t px, std::uint32_t py,
+                                        std::size_t channel, rhi::ChromaSiting siting) {
+    struct Position {
+        std::size_t low = 0;
+        std::size_t high = 0;
+        double weight = 0.0; // of `high`
+    };
+    const auto locate = [](std::uint32_t luma, bool cosited, std::uint32_t count) {
+        const double last = static_cast<double>(count) - 1.0;
+        const double at = std::clamp((luma - (cosited ? 0.0 : 0.5)) / 2.0, 0.0, last);
+        const auto low = static_cast<std::size_t>(at);
+        return Position{low, std::min<std::size_t>(low + 1, count - 1),
+                        at - static_cast<double>(low)};
+    };
+    const Position x = locate(px, siting != rhi::ChromaSiting::Center, frame.width / 2);
+    const Position y = locate(py, siting == rhi::ChromaSiting::TopLeft, frame.height / 2);
+    const double first = frame.chroma_at(x.low, y.low, channel);
+    ReferenceChroma chroma;
+    const auto add = [&](std::size_t column, std::size_t row, double weight) {
+        const double sample = frame.chroma_at(column, row, channel);
+        chroma.value += sample * weight;
+        chroma.blended = chroma.blended || (weight > 0.0 && sample != first);
+    };
+    add(x.low, y.low, (1.0 - x.weight) * (1.0 - y.weight));
+    add(x.high, y.low, x.weight * (1.0 - y.weight));
+    add(x.low, y.high, (1.0 - x.weight) * y.weight);
+    add(x.high, y.high, x.weight * y.weight);
+    return chroma;
+}
 
 inline constexpr std::uint32_t kBlock = 16;
 
@@ -95,22 +154,68 @@ inline Nv12Frame nv12_pattern(std::uint32_t width, std::uint32_t height, std::ui
     return frame;
 }
 
-// True where linear chroma filtering reads one block only, so the block's own value is exact.
-inline bool inside_block(std::uint32_t px, std::uint32_t py) {
-    const auto inner = [](std::uint32_t value) {
-        const std::uint32_t offset = value % kBlock;
-        return offset >= 2 && offset < kBlock - 2;
-    };
-    return inner(px) && inner(py);
+// How far a drawn pixel is from the CPU conversion, as its largest channel difference. Where the
+// chroma is interpolated, the sampler may round it by a code (lavapipe filters in 8 bits), which a
+// saturated or HDR colour magnifies; the pixel may then be anywhere such a chroma gives.
+inline int pixel_error(const Rgb& got, const Nv12Frame& frame, std::uint32_t px, std::uint32_t py,
+                       rhi::YuvColorInfo info) {
+    const ReferenceChroma u = reference_chroma(frame, px, py, 0, info.siting);
+    const ReferenceChroma v = reference_chroma(frame, px, py, 1, info.siting);
+    const double slack = u.blended || v.blended ? 1.0 : 0.0;
+    Rgb low = reference_rgb(frame.y(px, py), u.value, v.value, info);
+    Rgb high = low;
+    for (const double du : {-slack, slack}) {
+        for (const double dv : {-slack, slack}) {
+            const Rgb at = reference_rgb(frame.y(px, py), u.value + du, v.value + dv, info);
+            for (std::size_t channel = 0; channel < 3; ++channel) {
+                low[channel] = std::min(low[channel], at[channel]);
+                high[channel] = std::max(high[channel], at[channel]);
+            }
+        }
+    }
+    int worst = 0;
+    for (std::size_t channel = 0; channel < 3; ++channel) {
+        worst = std::max({worst, low[channel] - got[channel], got[channel] - high[channel]});
+    }
+    return worst;
 }
 
-inline constexpr std::array<rhi::YuvColorInfo, 6> kColorInfos{{
+inline std::string color_label(rhi::YuvColorInfo info) {
+    return "matrix " + std::to_string(static_cast<int>(info.matrix)) + " range " +
+           std::to_string(static_cast<int>(info.range)) + " primaries " +
+           std::to_string(static_cast<int>(info.primaries)) + " transfer " +
+           std::to_string(static_cast<int>(info.transfer)) + " siting " +
+           std::to_string(static_cast<int>(info.siting));
+}
+
+inline constexpr std::array<rhi::YuvColorInfo, 14> kColorInfos{{
     {rhi::YuvMatrix::Bt601, rhi::YuvRange::Limited},
     {rhi::YuvMatrix::Bt601, rhi::YuvRange::Full},
     {rhi::YuvMatrix::Bt709, rhi::YuvRange::Limited},
     {rhi::YuvMatrix::Bt709, rhi::YuvRange::Full},
     {rhi::YuvMatrix::Bt2020, rhi::YuvRange::Limited},
     {rhi::YuvMatrix::Bt2020, rhi::YuvRange::Full},
+    // The other sitings, on the plain path.
+    {rhi::YuvMatrix::Bt709, rhi::YuvRange::Limited, rhi::YuvPrimaries::Unspecified,
+     rhi::YuvTransfer::Sdr, rhi::ChromaSiting::Center},
+    {rhi::YuvMatrix::Bt709, rhi::YuvRange::Limited, rhi::YuvPrimaries::Unspecified,
+     rhi::YuvTransfer::Sdr, rhi::ChromaSiting::TopLeft},
+    // The primaries given apart from the matrix.
+    {rhi::YuvMatrix::Bt2020, rhi::YuvRange::Limited, rhi::YuvPrimaries::Bt709},
+    {rhi::YuvMatrix::Bt709, rhi::YuvRange::Limited, rhi::YuvPrimaries::Bt2020},
+    // HDR: as streams carry it, full range, and with BT.709 primaries.
+    {rhi::YuvMatrix::Bt2020, rhi::YuvRange::Limited, rhi::YuvPrimaries::Bt2020,
+     rhi::YuvTransfer::Pq, rhi::ChromaSiting::TopLeft},
+    {rhi::YuvMatrix::Bt2020, rhi::YuvRange::Limited, rhi::YuvPrimaries::Bt2020,
+     rhi::YuvTransfer::Hlg, rhi::ChromaSiting::TopLeft},
+    {rhi::YuvMatrix::Bt2020, rhi::YuvRange::Full, rhi::YuvPrimaries::Unspecified,
+     rhi::YuvTransfer::Pq},
+    {rhi::YuvMatrix::Bt709, rhi::YuvRange::Limited, rhi::YuvPrimaries::Bt709, rhi::YuvTransfer::Pq},
 }};
+
+// The channel difference a GPU may have. HDR goes through several `pow` calls per channel.
+inline int color_tolerance(rhi::YuvColorInfo info) {
+    return info.transfer == rhi::YuvTransfer::Sdr ? 1 : 2;
+}
 
 } // namespace tessera::testing::external

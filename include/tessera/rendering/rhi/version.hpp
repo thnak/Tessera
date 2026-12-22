@@ -193,7 +193,12 @@ inline constexpr std::uint32_t kRhiVersionMajor = 1;
 // `kMaxExternalTexturesPerList`. All appended with defaults (false, null, 0, throws). The contract
 // of `bind_external_texture` is relaxed (legal inside a render pass), and the acquire/release edges
 // belong to the list that uses the texture, applied at its submission on every backend.
-inline constexpr std::uint32_t kRhiVersionMinor = 37;
+// 1.38 (2026-12-22): additive colour description of external NV12 textures (issue #1902):
+// `YuvPrimaries`, `YuvTransfer`, `ChromaSiting` and the trailing `YuvColorInfo` fields
+// `primaries`, `transfer` and `siting`. Pixel output of an unchanged caller moves in two corrected
+// cases: chroma is left-sited by default (it was sampled as centre-sited; `Center` restores that),
+// and the BT.2020 matrix implies BT.2020 primaries, now converted to BT.709 (`Bt709` opts out).
+inline constexpr std::uint32_t kRhiVersionMinor = 38;
 inline constexpr std::uint32_t kRhiVersion = (kRhiVersionMajor << 16) | kRhiVersionMinor;
 
 } // namespace tessera::rendering::rhi

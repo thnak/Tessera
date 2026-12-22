@@ -2890,6 +2890,7 @@ class include/tessera/rendering/gpu/view_transition_images.hpp tessera::renderin
 header include/tessera/rendering/gpu/yuv_conversion.hpp
 struct include/tessera/rendering/gpu/yuv_conversion.hpp tessera::rendering::gpu::Nv12PushConstants
 struct include/tessera/rendering/gpu/yuv_conversion.hpp tessera::rendering::gpu::YuvToRgb
+function include/tessera/rendering/gpu/yuv_conversion.hpp tessera::rendering::gpu::has_bt2020_primaries
 function include/tessera/rendering/gpu/yuv_conversion.hpp tessera::rendering::gpu::yuv_to_rgb
 
 header include/tessera/rendering/image/image_animation.hpp
@@ -3155,13 +3156,16 @@ class include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi
 struct include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::ExternalTextureCaps
 struct include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::ExternalTextureDesc
 struct include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::YuvColorInfo
+enum include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::ChromaSiting
 enum include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::ExternalFenceType
 enum include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::ExternalHandleType
 enum include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::ExternalTextureError
 enum include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::ExternalTextureFormat
 enum include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::ExternalTextureUsage
 enum include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::YuvMatrix
+enum include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::YuvPrimaries
 enum include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::YuvRange
+enum include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::YuvTransfer
 function include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::valid_external_texture_desc
 constant include/tessera/rendering/rhi/external_texture.hpp tessera::rendering::rhi::kMaxExternalTexturesPerList
 

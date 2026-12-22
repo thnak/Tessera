@@ -15,7 +15,8 @@
 namespace tessera::rendering::gpu {
 
 // One row per output channel: `channel = dot(row, vec4(y, u, v, 1))` over the sampled UNORM values,
-// clamped to 0..1 by the caller. The result is gamma-encoded in the source's own primaries.
+// clamped to 0..1 by the caller. The result is non-linear, in the source's transfer function and
+// primaries.
 struct YuvToRgb {
     std::array<float, 4> red{};
     std::array<float, 4> green{};
@@ -52,15 +53,36 @@ struct YuvToRgb {
     return YuvToRgb{row(0.0, red_v), row(green_u, green_v), row(blue_u, 0.0)};
 }
 
-// The `batched2d_nv12` block: the shared batched2d prefix, the conversion and the uv rectangle the
-// quad shows. Samples are clamped half a texel inside that rectangle, per plane, so a decoder's
-// padding rows never bleed into the picture.
+// Whether the decoded RGB has BT.2020 primaries, with `Unspecified` resolved.
+[[nodiscard]] constexpr bool has_bt2020_primaries(rhi::YuvColorInfo info) noexcept {
+    if (info.primaries == rhi::YuvPrimaries::Unspecified) {
+        return info.matrix == rhi::YuvMatrix::Bt2020 || info.transfer != rhi::YuvTransfer::Sdr;
+    }
+    return info.primaries == rhi::YuvPrimaries::Bt2020;
+}
+
+// The `batched2d_nv12` block: the shared batched2d prefix, the uv rectangle the quad shows and the
+// colour description. Samples are clamped half a texel inside that rectangle, per plane, so a
+// decoder's padding rows never bleed into the picture.
 struct Nv12PushConstants {
     Batched2DPushConstants base;
     YuvToRgb conversion;
     std::array<float, 4> uv_bounds{0.0f, 0.0f, 1.0f, 1.0f}; // min u, min v, max u, max v
+    // Added to the chroma coordinate, in chroma texels: a sample sited on a luma sample is a
+    // quarter chroma texel before the middle of its block, where the texture coordinate puts it.
+    std::array<float, 2> chroma_offset{};
+    float transfer = 0.0f;   // rhi::YuvTransfer
+    float wide_gamut = 0.0f; // 1 converts BT.2020 primaries to BT.709
+
+    constexpr void set_color(rhi::YuvColorInfo info) noexcept {
+        conversion = yuv_to_rgb(info);
+        chroma_offset = {info.siting == rhi::ChromaSiting::Center ? 0.0f : 0.25f,
+                         info.siting == rhi::ChromaSiting::TopLeft ? 0.25f : 0.0f};
+        transfer = static_cast<float>(info.transfer);
+        wide_gamut = has_bt2020_primaries(info) ? 1.0f : 0.0f;
+    }
 };
 
-static_assert(sizeof(Nv12PushConstants) == 80, "must match the shader's 80-byte block");
+static_assert(sizeof(Nv12PushConstants) == 96, "must match the shader's 96-byte block");
 
 } // namespace tessera::rendering::gpu

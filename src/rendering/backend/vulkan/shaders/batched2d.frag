@@ -155,28 +155,116 @@ layout(push_constant) uniform PushConstants {
     float aa_radius;
     uint clip_set;
 #ifdef TESSERA_NV12
-    // Must match Nv12PushConstants (yuv_conversion.hpp, 80 bytes).
+    // Must match Nv12PushConstants (yuv_conversion.hpp, 96 bytes).
     vec4 yuv_red;
     vec4 yuv_green;
     vec4 yuv_blue;
     vec4 uv_bounds; // min u, min v, max u, max v
+    vec2 chroma_offset; // chroma texels
+    float transfer;     // 0 SDR, 1 PQ, 2 HLG
+    float wide_gamut;   // 1 when the source primaries are BT.2020
 #endif
 } pc;
 
 #ifdef TESSERA_NV12
+// Colour of wide-gamut and HDR sources (external-textures.md section 7.1). The target is SDR sRGB.
+// PQ constants: SMPTE ST 2084 (BT.2100 table 4). HLG constants: ARIB STD-B67 (BT.2100 table 5).
+const float kPqM1 = 0.1593017578125;
+const float kPqM2 = 78.84375;
+const float kPqC1 = 0.8359375;
+const float kPqC2 = 18.8515625;
+const float kPqC3 = 18.6875;
+const float kHlgA = 0.17883277;
+const float kHlgB = 0.28466892;
+const float kHlgC = 0.55991073;
+// The tone curve's end points in cd/m2: the assumed mastering peak, and the SDR white it maps to
+// (BT.2408 HDR reference white). The others are derived: PQ(1000), PQ(203) / PQ(1000) and
+// 1.5 * kMaxLum - 0.5.
+const float kSourcePeak = 1000.0;
+const float kSdrWhite = 203.0;
+const float kSourcePeakPq = 0.751827096;
+const float kMaxLum = 0.772370248;
+const float kKneeStart = 0.658555373;
+
+vec3 pq_to_light(vec3 signal) {
+    vec3 p = pow(signal, vec3(1.0 / kPqM2));
+    return 10000.0 * pow(max(p - kPqC1, 0.0) / (kPqC2 - kPqC3 * p), vec3(1.0 / kPqM1));
+}
+
+float light_to_pq(float light) {
+    float y = pow(light / 10000.0, kPqM1);
+    return pow((kPqC1 + kPqC2 * y) / (1.0 + kPqC3 * y), kPqM2);
+}
+
+// Inverse OETF, then the OOTF of a 1000 cd/m2 display (system gamma 1.2).
+vec3 hlg_to_light(vec3 signal) {
+    vec3 scene = mix(signal * signal / 3.0, (exp((signal - kHlgC) / kHlgA) + kHlgB) / 12.0,
+                     step(0.5, signal));
+    float luminance = dot(scene, vec3(0.2627, 0.6780, 0.0593));
+    return kSourcePeak * pow(luminance, 0.2) * scene;
+}
+
+// The BT.2408 annex 5 (formerly BT.2390) EETF with black at 0, on max(R, G, B) so the ratio of the
+// channels, and with it the hue, stays. Returns light relative to SDR white.
+vec3 tone_map(vec3 light) {
+    float peak = max(light.r, max(light.g, light.b));
+    float e1 = min(light_to_pq(peak) / kSourcePeakPq, 1.0);
+    if (e1 < kKneeStart) {
+        return light / kSdrWhite;
+    }
+    float t = (e1 - kKneeStart) / (1.0 - kKneeStart);
+    float t2 = t * t;
+    float t3 = t2 * t;
+    float e2 = (2.0 * t3 - 3.0 * t2 + 1.0) * kKneeStart +
+               (t3 - 2.0 * t2 + t) * (1.0 - kKneeStart) + (3.0 * t2 - 2.0 * t3) * kMaxLum;
+    return light * (pq_to_light(vec3(e2 * kSourcePeakPq)).r / (peak * kSdrWhite));
+}
+
+// IEC 61966-2-1, both directions.
+vec3 srgb_to_linear(vec3 signal) {
+    return mix(signal / 12.92, pow((signal + 0.055) / 1.055, vec3(2.4)), step(0.04045, signal));
+}
+
+vec3 linear_to_srgb(vec3 light) {
+    return mix(light * 12.92, 1.055 * pow(light, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, light));
+}
+
+vec3 nv12_to_sdr(vec3 rgb) {
+    vec3 light;
+    if (pc.transfer > 1.5) {
+        light = tone_map(hlg_to_light(rgb));
+    } else if (pc.transfer > 0.5) {
+        light = tone_map(pq_to_light(rgb));
+    } else {
+        light = srgb_to_linear(rgb);
+    }
+    if (pc.wide_gamut > 0.5) {
+        // BT.2407 section 2: matrix, then a hard clip, so colours inside BT.709 are exact.
+        light = vec3(dot(vec3(1.660491, -0.587641, -0.072850), light),
+                     dot(vec3(-0.124550, 1.132900, -0.008349), light),
+                     dot(vec3(-0.018151, -0.100579, 1.118730), light));
+    }
+    return linear_to_srgb(clamp(light, 0.0, 1.0));
+}
+
 vec4 nv12_convert(float luma, vec2 chroma) {
     vec4 yuv = vec4(luma, chroma, 1.0);
     vec3 rgb = vec3(dot(pc.yuv_red, yuv), dot(pc.yuv_green, yuv), dot(pc.yuv_blue, yuv));
-    return vec4(clamp(rgb, 0.0, 1.0), 1.0);
+    rgb = clamp(rgb, 0.0, 1.0);
+    if (pc.transfer + pc.wide_gamut > 0.5) {
+        rgb = nv12_to_sdr(rgb);
+    }
+    return vec4(rgb, 1.0);
 }
 
 // Each plane is clamped half of its own texel inside the shown rectangle, so linear filtering never
-// reads a texel outside it. Both planes are read at the same uv (centre-sited chroma).
+// reads a texel outside it. The chroma coordinate is moved by its siting first.
 vec4 nv12_sample(vec2 uv) {
     vec2 luma_inset = 0.5 / vec2(textureSize(TESSERA_LUMA, 0));
     vec2 chroma_inset = 0.5 / vec2(textureSize(TESSERA_CHROMA, 0));
     vec2 luma_uv = min(max(uv, pc.uv_bounds.xy + luma_inset), pc.uv_bounds.zw - luma_inset);
-    vec2 chroma_uv = min(max(uv, pc.uv_bounds.xy + chroma_inset), pc.uv_bounds.zw - chroma_inset);
+    vec2 chroma_uv = uv + pc.chroma_offset * (2.0 * chroma_inset);
+    chroma_uv = min(max(chroma_uv, pc.uv_bounds.xy + chroma_inset), pc.uv_bounds.zw - chroma_inset);
     return nv12_convert(texture(TESSERA_LUMA, luma_uv).r, texture(TESSERA_CHROMA, chroma_uv).rg);
 }
 #endif

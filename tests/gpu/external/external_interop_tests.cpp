@@ -127,20 +127,16 @@ Rgb pixel(const std::vector<std::uint8_t>& image, std::uint32_t x, std::uint32_t
     return {image[at], image[at + 1], image[at + 2]};
 }
 
-// The largest channel difference to the CPU conversion, away from chroma block edges.
+// The largest channel difference to the CPU conversion, without the corner record() draws over.
 int worst_nv12(const std::vector<std::uint8_t>& image, const Nv12Frame& frame,
                rhi::YuvColorInfo info) {
     int worst = 0;
     for (std::uint32_t y = 0; y < frame.height; ++y) {
         for (std::uint32_t x = 0; x < frame.width; ++x) {
-            if (!inside_block(x, y)) {
+            if (x < 2 && y < 2) {
                 continue;
             }
-            const Rgb got = pixel(image, x, y);
-            const Rgb want = reference_rgb(frame.y(x, y), frame.u(x, y), frame.v(x, y), info);
-            for (std::size_t channel = 0; channel < 3; ++channel) {
-                worst = std::max(worst, std::abs(got[channel] - want[channel]));
-            }
+            worst = std::max(worst, pixel_error(pixel(image, x, y), frame, x, y, info));
         }
     }
     return worst;
@@ -207,8 +203,7 @@ void test_nv12(Consumer& consumer) {
         (*imported)->acquire(1);
         shot.list->submit();
         const int worst = worst_nv12(shot.pixels(), frame, info);
-        const std::string label = "NV12 matrix " + std::to_string(static_cast<int>(info.matrix)) +
-                                  " range " + std::to_string(static_cast<int>(info.range));
+        const std::string label = "NV12 " + color_label(info);
         expect(worst <= 2, label + " is off by " + std::to_string(worst));
         expect(pixel(shot.pixels(), 0, 0) == Rgb{0, 255, 0}, label + ": the next quad is intact");
         tessera::testing::out() << "external_interop: " << backend_name << " " << label << " worst "

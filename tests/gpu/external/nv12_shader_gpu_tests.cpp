@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
 // The `batched2d_nv12` program on a real Vulkan device, without an import: the two planes are
-// ordinary render targets bound where an NV12 texture's planes go. That runs the conversion for
-// every matrix and range on lavapipe, where no external handle exists, and pins the crop clamp. The
-// import path itself is external_interop_tests.cpp (Windows).
+// ordinary render targets bound where an NV12 texture's planes go. That runs every matrix, range,
+// siting, gamut and transfer on lavapipe, where no external handle exists, and pins the crop clamp.
+// The import path itself is external_interop_tests.cpp (Windows).
 
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/gpu/clip_records.hpp"
@@ -13,6 +13,7 @@
 #include "tessera/testing/err_stream.hpp"
 #include "yuv_reference.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <exception>
@@ -111,7 +112,7 @@ std::vector<std::uint8_t> draw(rhi::Device& device, rhi::Pipeline& pipeline, con
     push.base.viewport_width = width;
     push.base.viewport_height = height;
     push.base.aa_radius = 0.0f;
-    push.conversion = gpu::yuv_to_rgb(info);
+    push.set_color(info);
     push.uv_bounds = uv_bounds;
 
     auto target = device.create_render_target(target_desc(extent));
@@ -138,6 +139,20 @@ std::vector<std::uint8_t> draw(rhi::Device& device, rhi::Pipeline& pipeline, con
     std::vector<std::uint8_t> pixels(bytes);
     readback->read(pixels.data(), bytes);
     return pixels;
+}
+
+// The largest channel difference between the drawn frame and the CPU conversion of `info`.
+int worst_channel(const std::vector<std::uint8_t>& pixels, const Nv12Frame& frame,
+                  rhi::YuvColorInfo info) {
+    int worst = 0;
+    for (std::uint32_t y = 0; y < frame.height; ++y) {
+        for (std::uint32_t x = 0; x < frame.width; ++x) {
+            const std::size_t at = (static_cast<std::size_t>(y) * frame.width + x) * 4;
+            worst = std::max(worst, pixel_error({pixels[at], pixels[at + 1], pixels[at + 2]}, frame,
+                                                x, y, info));
+        }
+    }
+    return worst;
 }
 
 } // namespace
@@ -169,19 +184,19 @@ int main() {
     for (const rhi::YuvColorInfo info : kColorInfos) {
         const std::vector<std::uint8_t> pixels =
             draw(*device, *nv12_pipeline, planes, {64, 48}, info, {0.0f, 0.0f, 1.0f, 1.0f});
-        int worst = 0;
-        for (std::uint32_t y = 0; y < frame.height; ++y) {
-            for (std::uint32_t x = 0; x < frame.width; ++x) {
-                const std::size_t at = (static_cast<std::size_t>(y) * frame.width + x) * 4;
-                const Rgb want = reference_rgb(frame.y(x, y), frame.u(x, y), frame.v(x, y), info);
-                for (std::size_t channel = 0; inside_block(x, y) && channel < 3; ++channel) {
-                    worst = std::max(worst, std::abs(pixels[at + channel] - want[channel]));
-                }
-            }
+        const int worst = worst_channel(pixels, frame, info);
+        tessera::testing::out() << "nv12_shader: " << color_label(info) << " worst " << worst
+                                << "\n";
+        expect(worst <= color_tolerance(info),
+               color_label(info) + " is off by " + std::to_string(worst));
+        // The pattern tells the sitings apart, or the check above would pass for a wrong one.
+        for (const rhi::ChromaSiting siting :
+             {rhi::ChromaSiting::Left, rhi::ChromaSiting::Center, rhi::ChromaSiting::TopLeft}) {
+            rhi::YuvColorInfo other = info;
+            other.siting = siting;
+            expect(siting == info.siting || worst_channel(pixels, frame, other) > 10,
+                   color_label(info) + " cannot be told from another siting");
         }
-        expect(worst <= 1, "matrix " + std::to_string(static_cast<int>(info.matrix)) + " range " +
-                               std::to_string(static_cast<int>(info.range)) + " is off by " +
-                               std::to_string(worst));
     }
 
     // The crop clamp: grey rows above decoder padding of a loud colour, magnified 4x. Without the

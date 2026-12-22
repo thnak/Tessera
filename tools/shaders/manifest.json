@@ -232,7 +232,7 @@
         { "group": 1, "binding": 0, "type": "storage_buffer", "name": "clip_buffer" }
       ],
       "pushConstants": {
-        "size": 80,
+        "size": 96,
         "fields": [
           { "name": "viewport", "type": "float2", "offset": 0 },
           { "name": "aa_radius", "type": "float", "offset": 8 },
@@ -240,7 +240,10 @@
           { "name": "yuv_red", "type": "float4", "offset": 16 },
           { "name": "yuv_green", "type": "float4", "offset": 32 },
           { "name": "yuv_blue", "type": "float4", "offset": 48 },
-          { "name": "uv_bounds", "type": "float4", "offset": 64 }
+          { "name": "uv_bounds", "type": "float4", "offset": 64 },
+          { "name": "chroma_offset", "type": "float2", "offset": 80 },
+          { "name": "transfer", "type": "float", "offset": 88 },
+          { "name": "wide_gamut", "type": "float", "offset": 92 }
         ]
       },
       "tests": [

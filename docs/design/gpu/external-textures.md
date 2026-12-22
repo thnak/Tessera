@@ -1,7 +1,7 @@
 # External texture import
 
-Status: implemented (RHI 1.35 seam, RHI 1.37 NV12 sampling and list use; issue #1302, V1-M3). The
-Windows Vulkan and D3D12 interop is runtime-verified with a D3D11 producer (section 8). The `surface` of a `Video` is the caller
+Status: implemented (RHI 1.35 seam, RHI 1.37 NV12 sampling and list use, RHI 1.38 colour description;
+issues #1302 and #1902, V1-M3). The Windows Vulkan and D3D12 interop is runtime-verified with a D3D11 producer (section 8). The `surface` of a `Video` is the caller
 ([`media-engine/runtime.md`](../media-engine/runtime.md)); no platform decoder feeds it yet.
 
 Companion to [`rhi.md`](rhi.md) section 5.8, which states the contract. This note explains the
@@ -42,7 +42,8 @@ CommandList::bind_external_texture(slot, const ExternalTexture&)
 
 - `ExternalTextureDesc` carries the producer's shared NT handle (`std::uint64_t` plus
   `ExternalHandleType`), the optional shared timeline fence, the luma extent, the format and the
-  YUV color info. `ExternalTextureUsage` names the only supported use (`Sampled`); `RenderTarget`
+  YUV color info (matrix, range, primaries, transfer and chroma siting; section 7.1).
+  `ExternalTextureUsage` names the only supported use (`Sampled`); `RenderTarget`
   exists so a caller that asks for it is refused loudly instead of silently sampled.
 - `ExternalTextureCaps` names the handle families, formats, NV12 import and NV12 **sampling**, and
   whether the shared-fence handshake works. It is the only authority; a caller never infers a
@@ -163,7 +164,8 @@ slot (and, for NV12, the pipeline and push constants).
   vertex color.
 - **Conversion.** `gpu::yuv_to_rgb(YuvColorInfo)` (`yuv_conversion.hpp`) derives the coefficients of
   BT.601, BT.709 or BT.2020 with limited or full range from Kr/Kb. They travel in the push constants
-  with the `uv` bounds; the 80-byte block fits the shared range.
+  with the `uv` bounds, the chroma offset and the transfer; the 96-byte block fits the shared
+  112-byte range, and no other program reads or pays for it.
 - **Crop.** A decoder's coded size is often larger than the picture (1088 rows for 1080). Pass the
   visible part as `uv`: each plane is clamped half a texel of its own inside, so linear filtering
   never pulls the padding in.
@@ -175,9 +177,32 @@ slot (and, for NV12, the pipeline and push constants).
   binds it, a pass declares a `ShaderRead`, and the executor's transition calls `use_external_texture`
   on the list. No other state is accepted, so a graph cannot write one.
 
-Limits, on purpose: chroma is treated as centre-sited (4:2:0 video is usually left-sited, a
-half-luma-texel shift); BT.2020 values are not gamut-mapped to sRGB; PQ and HLG are not expressible;
-4x MSAA works through the pipeline's sample count but has no interop test.
+Limit, on purpose: 4x MSAA works through the pipeline's sample count but has no interop test.
+
+### 7.1 Colour (RHI 1.38, issue #1902)
+
+The target is SDR sRGB. The shader reads `YuvColorInfo` from the import, so a stream whose colour
+description changes needs a new import. BT.601 and BT.709 SDR signals are shown unconverted, as before.
+
+- **Chroma siting.** The chroma coordinate moves by a quarter chroma texel on each co-sited axis:
+  `Left` horizontally, `TopLeft` on both, `Center` not at all. The default is `Left`, what MPEG-2,
+  H.264 and H.265 mean when they give no location. BT.2020 and BT.2100 4:2:0 is top-left; the
+  descriptor does not guess that from the matrix, the producer says it.
+- **Primaries.** `Unspecified` means BT.2020 with the BT.2020 matrix or an HDR transfer, else BT.709.
+  BT.2020 light is multiplied by the BT.2020-to-BT.709 matrix and hard-clipped
+  (Rep. ITU-R BT.2407 section 2): colours inside BT.709 are exact, more saturated ones clip and can
+  shift in hue. SDR signals are linearised and re-encoded with the sRGB curve (IEC 61966-2-1), the one
+  the target is shown with, so greys keep their code.
+- **PQ** (SMPTE ST 2084) is decoded to absolute light. **HLG** (ARIB STD-B67) is decoded with its
+  inverse OETF and the OOTF of a 1000 cd/m2 display, system gamma 1.2. Both as in Rec. ITU-R BT.2100-3.
+- **Tone mapping.** The EETF of Rep. ITU-R BT.2408-8 annex 5 (also in BT.2390-8), applied to
+  max(R, G, B) so hue stays. It maps an assumed 1000 cd/m2 mastering peak to 203 cd/m2, the BT.2408
+  HDR reference white, which is SDR white here. Below about 88 cd/m2 it is the identity. It runs
+  before the gamut matrix.
+
+Limits, on purpose: the mastering peak is a constant (no MaxCLL or ST 2086 field), so PQ highlights
+above 1000 cd/m2 clip to white; the only HDR format is 8-bit NV12, because P010 is not importable; and
+BT.601-era primaries (SMPTE 170M, EBU) are shown as BT.709. HDR output is out of scope.
 
 ## 8. Tests
 
@@ -188,12 +213,14 @@ half-luma-texel shift); BT.2020 values are not gamut-mapped to sRGB; PQ and HLG 
   frame-graph read.
 - `external_fence_edges` covers the merged fence pairs; `media_surface_renderer` draws a `Video`
   surface through the real sink and renderer.
-- `yuv_conversion` checks the coefficients against an independent CPU conversion.
+- `yuv_conversion` checks the coefficients against an independent CPU conversion, the colour block the
+  shader receives, and the HDR reference (`color_reference.hpp`) against published values.
 - `nv12_shader_gpu` runs the shader on any Vulkan device, lavapipe included, with two render targets as
-  the planes: every matrix and range, and the crop clamp.
+  the planes: every matrix, range, siting, gamut and transfer over the whole picture, and the crop clamp.
+  Between two chroma values the reference allows the sampler one code of rounding, which lavapipe uses.
 - `external_texture_backend` checks a real device's capability answer and a refused fake handle.
 - `external_interop` (Windows) runs a D3D11 producer against Vulkan and D3D12: BGRA and NV12 for every
-  matrix and range, the crop, the paint sink with one picture twice in a list, and the fence in both directions with the producer's queue held. It
+  colour description of `nv12_shader_gpu`, the crop, the paint sink with one picture twice in a list, and the fence in both directions with the producer's queue held. It
   fails on any Vulkan validation message. Its optional argument is a device index.
 - `window_video` (Windows, Vulkan with test hooks) draws a producer's NV12 picture in a hidden window,
   before and after an injected device loss.

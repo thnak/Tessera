@@ -11,8 +11,8 @@
 #   field    <surface>  <key>  <type>  <required>  <default>
 # A field that has no Required or Default column in its spec table records "-" in that column.
 version	ir	1
-version	rhi	1.37
-digest	rhi	f3f2a4969a06aab56812a966fd2db96f7855b69bbb7100d86d671a5aad6c0f92
+version	rhi	1.38
+digest	rhi	d5cd4fa4a93d0e9e23db6e789be0ae2470ae594aca166052c8094a9a15418a85
 version	tessera.json	3
 field	ir	ir-v1-expr::6. Binding#2::params	{ name, type }[]	-	-
 field	ir	ir-v1-expr::6. Binding#2::preview	{ actions, return }	-	-

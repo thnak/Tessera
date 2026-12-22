@@ -59,7 +59,7 @@ void Batched2DRenderer::bind_external_batch(const Batch& batch) {
     if (quad.texture->format() == rhi::ExternalTextureFormat::Nv12) {
         Nv12PushConstants push;
         clips_.pack_push_constants(batch.clip_state, extent_, aa_radius(), push.base);
-        push.conversion = yuv_to_rgb(quad.texture->color());
+        push.set_color(quad.texture->color());
         push.uv_bounds = quad.uv_bounds;
         commands_->push_constants(&push, sizeof(push));
     }

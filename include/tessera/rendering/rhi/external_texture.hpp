@@ -37,14 +37,37 @@ enum class ExternalTextureFormat : std::uint8_t {
     Nv12,
 };
 
-// The YUV-to-RGB conversion the descriptor asks for. HDR transfer functions (PQ/HLG) are not
-// expressible in this slice and are reported unsupported rather than approximated.
+// The YUV-to-RGB conversion the descriptor asks for; it applies to NV12 only. A producer copies the
+// fields from the stream and leaves a field at its default when the stream says nothing.
 enum class YuvMatrix : std::uint8_t { Bt601, Bt709, Bt2020 };
 enum class YuvRange : std::uint8_t { Limited, Full };
+// The gamut of the decoded RGB (RHI 1.38). BT.2020 is converted to BT.709, the gamut every draw
+// uses; `Bt709` is also the value for BT.601-era primaries, which are shown unconverted.
+enum class YuvPrimaries : std::uint8_t {
+    Unspecified, // BT.2020 with the BT.2020 matrix or an HDR transfer, else BT.709
+    Bt709,
+    Bt2020,
+};
+// The transfer function of the decoded RGB (RHI 1.38). PQ and HLG are tone-mapped to SDR.
+enum class YuvTransfer : std::uint8_t {
+    Sdr, // BT.601, BT.709 and BT.2020 SDR: shown as the display's own curve
+    Pq,  // SMPTE ST 2084
+    Hlg, // ARIB STD-B67
+};
+// Where a 4:2:0 chroma sample sits in its 2x2 luma block (RHI 1.38; the H.264/H.265
+// `chroma_sample_loc_type` is in the comments).
+enum class ChromaSiting : std::uint8_t {
+    Left,    // 0, on the left column, between the rows: MPEG-2, H.264 and H.265 without a location
+    Center,  // 1, the middle of the block: JPEG and MPEG-1
+    TopLeft, // 2, on the top-left luma sample: BT.2020 and BT.2100 (UHD and HDR) streams
+};
 
 struct YuvColorInfo {
     YuvMatrix matrix = YuvMatrix::Bt709;
     YuvRange range = YuvRange::Limited;
+    YuvPrimaries primaries = YuvPrimaries::Unspecified;
+    YuvTransfer transfer = YuvTransfer::Sdr;
+    ChromaSiting siting = ChromaSiting::Left;
 };
 
 // What an import is for. An external texture is produced elsewhere and sampled only; a descriptor

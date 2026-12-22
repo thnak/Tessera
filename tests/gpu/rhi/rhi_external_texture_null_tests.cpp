@@ -195,6 +195,9 @@ int main() {
     nv12.format = rhi::ExternalTextureFormat::Nv12;
     nv12.color.matrix = rhi::YuvMatrix::Bt2020;
     nv12.color.range = rhi::YuvRange::Full;
+    nv12.color.primaries = rhi::YuvPrimaries::Bt2020;
+    nv12.color.transfer = rhi::YuvTransfer::Pq;
+    nv12.color.siting = rhi::ChromaSiting::TopLeft;
     auto nv12_texture = device->import_external_texture(nv12);
     if (!nv12_texture.has_value() ||
         (*nv12_texture)->format() != rhi::ExternalTextureFormat::Nv12 ||
@@ -271,7 +274,10 @@ int main() {
     const null::NullExternalTextureBind& nv12_record = bind_stats.external_texture_records[1];
     if (nv12_record.format != rhi::ExternalTextureFormat::Nv12 ||
         nv12_record.color.matrix != rhi::YuvMatrix::Bt2020 ||
-        nv12_record.color.range != rhi::YuvRange::Full) {
+        nv12_record.color.range != rhi::YuvRange::Full ||
+        nv12_record.color.primaries != rhi::YuvPrimaries::Bt2020 ||
+        nv12_record.color.transfer != rhi::YuvTransfer::Pq ||
+        nv12_record.color.siting != rhi::ChromaSiting::TopLeft) {
         tessera::testing::err() << "the NV12 bind record mismatch\n";
         return 29;
     }
