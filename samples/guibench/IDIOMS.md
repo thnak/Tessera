@@ -21,24 +21,30 @@ border at y 63, metric cards at x 264 + 252k wide 236, chart card 264..904 x 216
 
 ## Built by hand (no library part used)
 
-- **Sidebar, brand, nav items, badge, user block.** No navigation component fits; plain `View`s with the
-  nav item as a component (`NavRow`). Icons are 16 px squares, as in the spec.
+- **Sidebar, brand, nav items, badge, user block.** Plain `View`s with the nav item as a component
+  (`NavRow`). The library had no navigation component when the app was written; it now has `Sidebar`,
+  `SidebarGroup` and `SidebarItem` (optional icon, count and level). The app keeps its own rows so that the
+  recorded measurements stay comparable, and because the spec's icons are plain 16 px squares, which the
+  library's named `Icon` does not draw.
 - **Top bar** and its controls are absolutely positioned at the spec's coordinates.
 - **Segmented control (Day/Week/Month).** The library `Tabs` has its own look and panels; three `View`s with
-  `role="tab"` match the spec's 64x28 segments exactly.
+  `role="tab"` match the spec's 64x28 segments exactly. The library has had a `SegmentedControl` since
+  2026-12-06; it was not tried here.
 - **Metric cards, the 12-bar sparklines, the 24-slot revenue chart, the progress bars, the avatars, the pills.**
   Built from `View`s. The library also ships `BarChart`, `Sparkline`, `ProgressBar`, `Avatar`, `Badge`
   and `Card`; they were not tried, because the spec fixes per-element geometry (17 px bars in 25 px slots,
   compare mode with two 8 px bars, 120x6 tracks) and counts elements. A faithful "library" variant would
   draw different pixels and have a different node count.
-- **Export menu.** The library has no menu or popover; the menu is an absolutely positioned `View` with a
-  z-index over the content, shown by a service flag. An outside click does not close it (the spec only
-  asks for the button and the items to close it).
+- **Export menu.** An absolutely positioned `View` with a z-index over the content, shown by a service
+  flag. An outside click does not close it (the spec only asks for the button and the items to close it).
+  The library had no menu or popover when the app was written; it now has `Menu` (with `MenuItem`) and
+  `Popover`, which open in the overlay layer and close on Escape and an outside press. The app keeps its own
+  menu so that the recorded measurements stay comparable; a new app should use `Menu`.
 - **Spinner.** The library `Spinner` is a ring with a dot; the spec wants a 24 px filled square with
   radius 6 turning once per second. A `View` with a `@keyframes` rotation, shown while live is on.
-- **Search placeholder.** The text field takes `placeholder` but never paints it (it only reaches the
-  accessibility tree: nothing under `src/ui` draws it). A `Text` laid over the field, with
-  `pointer-events: none`, is shown while the field is empty.
+- **Search placeholder.** A `Text` laid over the field, with `pointer-events: none`, is shown while the field
+  is empty. When the app was written the text field did not paint its `placeholder`; it does now (at half
+  alpha, `src/ui/paint/paint_text_decoration.cpp`), so a new app needs no such `Text`. The app still sets both.
 - **The 100 ms live timer.** There is no timer hook in TSX. `main.cpp` puts a `TimerQueue` on the window
   loop (`group.loop().set_timer_queue`) with a periodic 100 ms timer that calls `DashboardService::tick`
   and requests a frame; the service only owns the tick counter and the live flag.

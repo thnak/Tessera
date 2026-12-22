@@ -281,7 +281,7 @@ capability, never by a suppressed diagnostic.
 | Tour | built (#1616) | stable-id overlay anchor (`anchorId` + `anchorFallback`), anchor ring and scrim cutout on the OverlayHost (`ring`, `cutout`), steps as a record list (ADR-134) |
 | LinkProvider | blocked, spec only | the component and Link/Breadcrumb reading a handler context and binding the `onNavigate` callback prop (compiler handler contexts landed with #1612) |
 | InternationalizationProvider | partial | the runtime locale scope landed (#1613: `LocaleScopeRuntime`, subtree resolution/direction/dirty dependents, scoped formatting); the TSX provider component and its lowering are not built |
-| BottomSheetSwitcher | partial | named and indexed slots landed (ADR-131) and `panels.length` (ADR-134), so an out-of-range `active` shows the first panel; focus move into a swapped panel is not expressible in TSX yet |
+| BottomSheetSwitcher | built | named and indexed slots (ADR-131) and `panels.length` (ADR-134), so an out-of-range `active` shows the first panel; a swap moves focus into the new panel (`<Overlay focusScope>` and `focusFirst()`, `library_bottomsheet_switcher_runtime`) |
 | SankeyChart | built (#1614) | `ChartSurface::make_sankey` and the `type: "sankey"` records; node and link keyboard focus, node drag and ribbon grow-in are not built |
 | Carousel | built (#1617) | scroll rail with previous/next navigation buttons paging through the ref's `scrollBy`, fade edges driven by the live `onScroll` offset, and optional `PageControl` page dots (`pageCount`) driven by that offset |
 | CommandPalette | built (#1610) | `shortcuts[i]` and `groups[i]` read by position (list indexing, ADR-134): per-row key hints and group headings over adjacent runs |
