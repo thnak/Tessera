@@ -61,7 +61,7 @@ state after the dependency changed) are unrepresentable.
    armed, and an armed one is the loop's next wake deadline, never a poll.
 6. **Sugar (implemented, #1526).** `useTimeout(fn, ms[, { keepAlive: true }])`, `useInterval(fn, ms[, { keepAlive:
    true }])` and `useDebouncedValue(v, ms[, { keepAlive: true }])` are not new IR: they are the effects above.
-   `useInterval(tick, d)` is `useEffect(() => { setInterval(tick, d); }, [d])`; `useDebouncedValue` is a state cell
+   `useInterval(tick, d)` is `useEffect(() => { setInterval(tick, d); }, [d])` with the latest `tick` (ADR-153); `useDebouncedValue` is a state cell
    plus an effect that `setTimeout`s the copy and restarts on every change of `v`. They are implemented as a shim
    rewrite (`src/compiler/analyzer/src/shim_timers.cpp`, run by the shim pass before the rules), not as a library hook
    module: custom hooks are not importable from a package yet, and a rewrite adds no runtime. Forms and limits:

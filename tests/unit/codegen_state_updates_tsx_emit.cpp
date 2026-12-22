@@ -7,6 +7,7 @@
 #include "codegen_state_updates_source.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/jsx/parser.hpp"
+#include "tessera/compiler/jsx/shim_expansion.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
 #include "tessera/detail/write_if_changed.hpp"
@@ -37,13 +38,17 @@ int main(int argc, char** argv) {
         return 2;
     }
     const std::string text = kStateUpdatesSource;
-    const jsx::ModuleParseResult parsed = jsx::parse_module(text);
+    jsx::ModuleParseResult parsed = jsx::parse_module(text);
     const jsx::SourceMap map(text);
     if (!parsed.ok()) {
         tessera::testing::err() << "the fixture does not parse\n";
         return 1;
     }
-    const rules::AnalyzedModule analyzed = rules::analyze_module(*parsed.root, map);
+    jsx::DiagnosticSink sink(map, jsx::Limits{});
+    const jsx::ExpansionMetrics metrics =
+        jsx::expand_custom_hooks(*parsed.root, map, jsx::FrontEndOptions{}, sink);
+    const rules::AnalyzedModule analyzed =
+        rules::analyze_module(*parsed.root, map, jsx::Limits{}, nullptr, &metrics.call_sites);
     if (analyzed.has_errors()) {
         tessera::testing::err() << "analysis: " << analyzed.diagnostics.front().code << ": "
                                 << analyzed.diagnostics.front().message << "\n";

@@ -57,6 +57,7 @@ Action clone_action(const Action& in) {
     out.idempotent = in.idempotent;
     out.item = in.item;
     out.keep_alive = in.keep_alive;
+    out.latest_callback = in.latest_callback;
     return out;
 }
 

@@ -93,7 +93,7 @@ void validate_timer_use(ValidationContext& context, const Component& component) 
 // `result` and has no callback.
 void validate_clock_timer(ValidationContext& context, const ComponentScope& scope,
                           const Action& action, const SourceSpan& where) {
-    if (!action.callback.empty()) {
+    if (!action.callback.empty() || action.latest_callback) {
         context.report("TESSERA_IR_MALFORMED", "a `now` timer runs no callback", where);
     }
     const State* cell = nullptr;

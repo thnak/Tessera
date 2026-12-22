@@ -107,7 +107,7 @@ tessera_add_test_executable(codegen_media_tsx_core_tests
 # Render-time state reads and updaters (ADR-153): the emitter is the one of
 # codegen_state_updates_tsx_runtime.
 set(_tessera_core_state_files)
-foreach (_component IN ITEMS Updates Reducing Effects)
+foreach (_component IN ITEMS Updates Reducing Effects Latest)
     list(APPEND _tessera_core_state_files
         ${_tessera_core_dir}/state_updates/${_component}.g.hpp
         ${_tessera_core_dir}/state_updates/${_component}.g.cpp)

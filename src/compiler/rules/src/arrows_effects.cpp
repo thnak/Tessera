@@ -72,9 +72,15 @@ static bool is_timer_callback(const Context& ctx, const Expr& callback) {
            declaration.init->params.empty();
 }
 
-// `setTimeout(cb, ms[, { keepAlive: true }])` / `setInterval(cb, ms[, { keepAlive: true }])`.
+bool is_latest_timer_call(const Context& ctx, const Expr& expr) {
+    return is_global_call(ctx, expr, "tesseraTimeout", "tesseraInterval");
+}
+
+// `setTimeout(cb, ms[, { keepAlive: true }])` / `setInterval(cb, ms[, { keepAlive: true }])`, or
+// the form of either that `useTimeout` / `useInterval` rewrite to.
 bool is_timer_start_call(const Context& ctx, const Expr& expr) {
-    if (!is_global_call(ctx, expr, "setTimeout", "setInterval") ||
+    if ((!is_global_call(ctx, expr, "setTimeout", "setInterval") &&
+         !is_latest_timer_call(ctx, expr)) ||
         (expr.operands.size() != 3 && expr.operands.size() != 4) || !expr.operands[1] ||
         !expr.operands[2] || !is_timer_callback(ctx, *expr.operands[1])) {
         return false;

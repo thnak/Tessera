@@ -235,6 +235,10 @@ struct Action {
     // not written to JSON, so every timer without the option is byte-identical to the IR before
     // it.
     bool keep_alive = false;
+    // `StartTimer` with a callback only: the timer runs the callback of the latest render instead
+    // of the one that armed it (`useInterval` / `useTimeout`, state-updates-v1 section 4). False is
+    // the default, a plain `setInterval` / `setTimeout` closure, and is not written to JSON.
+    bool latest_callback = false;
 };
 
 // Calls `visit(list)` for each nested action list of `action`: the branches of an `If` and the

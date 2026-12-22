@@ -53,9 +53,13 @@ bool emit_clock_action(const ir::Action& action, const std::string& period, std:
 
 // The values a timer callback reads that can be older than the live ones when it fires: the reads
 // its effect does not list as dependencies. A listed one re-arms the timer when it changes, so its
-// live value is the closure's value and needs no copy.
+// live value is the closure's value and needs no copy. A `useInterval` / `useTimeout` timer runs
+// the callback of the latest render, whose values are the live ones.
 std::vector<ir::Param> stale_reads(const ir::Action& action, const ir::Component& component,
                                    const ir::Handler& callback) {
+    if (action.latest_callback) {
+        return {};
+    }
     std::vector<ir::Param> reads = render_reads(callback.actions, component);
     for (const ir::Effect& effect : component.effects) {
         const std::vector<std::string> ids = effect_timer_ids(component, effect);

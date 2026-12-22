@@ -60,6 +60,36 @@ void test_use_interval_restarts_when_the_delay_changes() {
           "the effect depends on the delay");
     const ir::Action* start = find_action(*lowered.nav, ir::ActionKind::StartTimer);
     check(start != nullptr && start->method == "interval", "an interval start");
+    check(start != nullptr && start->latest_callback, "that runs the latest callback");
+}
+
+// What the callback reads is no dependency: the timer runs the callback of the latest render
+// (state-updates-v1 section 4). A plain timer keeps the exact list.
+void test_callback_reads_are_not_dependencies() {
+    constexpr std::string_view kState = "  const [n, setN] = useState<int>(0);\n"
+                                        "  const [period, setPeriod] = useState<int>(1000);\n"
+                                        "  const twice = n * 2;\n";
+    constexpr std::string_view kRoot = "<View onClick={() => setPeriod(500)} />";
+    for (const char* hook : {"useInterval", "useTimeout"}) {
+        Lowered lowered(
+            app(kTessera, std::string(kState) + "  " + hook + "(() => setN(n + twice), period);\n",
+                kRoot));
+        check(lowered.nav != nullptr, "an arrow that reads state lowers");
+        if (lowered.nav == nullptr) {
+            continue;
+        }
+        check(lowered.nav->effects.size() == 1 && lowered.nav->effects[0].deps.size() == 1 &&
+                  lowered.nav->effects[0].deps[0] == "state::period",
+              "only the delay re-arms the timer");
+        const ir::Action* start = find_action(*lowered.nav, ir::ActionKind::StartTimer);
+        check(start != nullptr && start->latest_callback, "the start is marked");
+    }
+    expect_code("a plain interval lists what its callback reads",
+                app(kTessera,
+                    std::string(kState) +
+                        "  useEffect(() => { setInterval(() => setN(n + 1), 1000); }, []);\n",
+                    kRoot),
+                "TESSERA_REACT_EFFECT_DEPS");
 }
 
 void test_use_debounced_value_is_a_cell_and_a_restarting_timeout() {
@@ -75,7 +105,8 @@ void test_use_debounced_value_is_a_cell_and_a_restarting_timeout() {
               lowered.nav->effects[0].deps[0] == "state::query",
           "a change of the source restarts the timer");
     const ir::Action* start = find_action(*lowered.nav, ir::ActionKind::StartTimer);
-    check(start != nullptr && start->method == "timeout", "a timeout start");
+    check(start != nullptr && start->method == "timeout" && !start->latest_callback,
+          "a plain timeout start: a change of the source restarts it");
     check(find_action(*lowered.nav, ir::ActionKind::Set) != nullptr,
           "the timeout copies the value into the cell");
 }
@@ -232,6 +263,7 @@ void test_rejected_forms() {
 int main() {
     test_use_timeout_is_a_one_shot_effect();
     test_use_interval_restarts_when_the_delay_changes();
+    test_callback_reads_are_not_dependencies();
     test_use_debounced_value_is_a_cell_and_a_restarting_timeout();
     test_use_now_is_a_float_cell_and_a_clock_start();
     test_use_now_period_expression_reads_are_dependencies();

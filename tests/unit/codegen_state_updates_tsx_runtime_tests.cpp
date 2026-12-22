@@ -6,6 +6,7 @@
 // the preview uses, which must agree.
 
 #include "Effects.hpp"
+#include "Latest.hpp"
 #include "Reducing.hpp"
 #include "Updates.hpp"
 #include "codegen_state_updates_source.hpp"
@@ -13,6 +14,7 @@
 #include "tessera/appfw/timer_host.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/jsx/parser.hpp"
+#include "tessera/compiler/jsx/shim_expansion.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
 #include "tessera/runtime/clock.hpp"
@@ -147,14 +149,57 @@ void test_effects_and_timers() {
     view.unmount();
 }
 
+// `useInterval` and `useTimeout` run the callback of the latest render, and a render does not
+// restart them: the component renders every 60 ms, less than the period of either timer.
+void test_timer_hooks_run_the_latest_callback() {
+    tessera::runtime::ManualClock clock{0.0};
+    tessera::runtime::TimerQueue queue{8};
+    tessera::appfw::TimerHost host{clock, queue};
+    tessera::appfw::ServiceContext services;
+    check(services.provide<tessera::appfw::TimerHost>(host).has_value() &&
+              services.freeze().has_value(),
+          "the timer host is provided");
+    demo::Latest view;
+    ui::Node root(900);
+    view.prop_step_ = 1;
+    view.build(root);
+    view.mount(services);
+    check(queue.size() == 2, "one interval and one timeout are armed");
+    const auto render = [&] {
+        clock.advance(0.06);
+        queue.fire_due(clock.now_seconds());
+        view.update();
+        click(*root.children()[0]);
+        view.update();
+    };
+    render(); // 60 ms, n = 1
+    check(view.sum() == 0, "not due yet");
+    render(); // 120 ms: the tick at 100 ms adds 1
+    check(view.sum() == 1, "the tick reads the n of the latest render, once per callback");
+    view.prop_step_ = 10; // what a parent's update writes
+    view.update();
+    render(); // 180 ms, n = 3
+    render(); // 240 ms: the tick at 200 ms adds 3 * 10
+    check(view.sum() == 31, "and the latest props and its own last write");
+    check(view.last() == -1, "the timeout is not due");
+    render(); // 300 ms: the timeout at 250 ms reads n = 4
+    check(view.last() == 4, "the timeout reads the latest n, five renders after it was armed");
+    view.unmount();
+    check(queue.size() == 0, "unmount cancels both");
+}
+
 // Runs every inline handler of `Updates` in the evaluator and in the generated component, from the
 // same state, and compares the cells.
 void test_evaluator_agrees() {
     const std::string text = kStateUpdatesSource;
-    const jsx::ModuleParseResult parsed = jsx::parse_module(text);
+    jsx::ModuleParseResult parsed = jsx::parse_module(text);
     const jsx::SourceMap map(text);
     check(parsed.ok(), "the fixture parses");
-    const rules::AnalyzedModule analyzed = rules::analyze_module(*parsed.root, map);
+    jsx::DiagnosticSink sink(map, jsx::Limits{});
+    const jsx::ExpansionMetrics metrics =
+        jsx::expand_custom_hooks(*parsed.root, map, jsx::FrontEndOptions{}, sink);
+    const rules::AnalyzedModule analyzed =
+        rules::analyze_module(*parsed.root, map, jsx::Limits{}, nullptr, &metrics.call_sites);
     const std::vector<lowering::ModuleSource> sources{
         lowering::ModuleSource{"ui/Updates.tsx", parsed.root.get(), &analyzed, &map}};
     lowering::ModuleLoweringResult lowered = lowering::lower_project(sources, "demo");
@@ -212,6 +257,7 @@ int main() {
     test_native_setter_is_immediate();
     test_reducer_runs_on_the_latest_state();
     test_effects_and_timers();
+    test_timer_hooks_run_the_latest_callback();
     test_evaluator_agrees();
     return failures == 0 ? 0 : 1;
 }

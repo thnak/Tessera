@@ -26,6 +26,10 @@ matters: large screens hold hundreds of components.
 5. Refs, observables, environment and animated values stay live.
 6. Async bodies, timers and view-transition updates copy the cells and props they read, with the gaps
    listed in the spec.
+7. `useInterval` and `useTimeout` run the callback of the latest render without restarting the timer
+   (owner, 2026-12-22). The rewrite marks its `startTimer` action `latest`; the generated callback
+   reads the fields, so it costs no copy, and the effect depends on the delay alone. A plain
+   `setInterval` or `setTimeout` in `useEffect` keeps decision 6.
 
 ## Alternatives
 
@@ -33,6 +37,9 @@ matters: large screens hold hundreds of components.
   that exists only inside a handler, and every read site changes.
 - Copying the read cells into locals at the top of each handler. Rejected: it needs analysis in the
   compiler, copies strings and lists on each event, and does not cover several handlers of one event.
+- Keeping the timer hooks a closure of the render that armed them, or listing what they read as
+  dependencies. Rejected: the first makes `useInterval(() => setN(n + 1), 1000)` stop at 1, the second
+  restarts the period on every render; React's own hooks of these names avoid both with a ref.
 - Committing per handler instead of per event. Rejected: a bubbling handler would read state its
   own render never showed.
 

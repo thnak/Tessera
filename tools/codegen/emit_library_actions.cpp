@@ -235,6 +235,9 @@ bool emit_action(std::string& out, const ir::Action& action, std::string& error)
     if (action.keep_alive) {
         out += "            action.keep_alive = true;\n";
     }
+    if (action.latest_callback) {
+        out += "            action.latest_callback = true;\n";
+    }
     out += "            actions.push_back(std::move(action));\n";
     out += "        }\n";
     return true;

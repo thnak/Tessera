@@ -64,7 +64,7 @@ ir::Service timer_host_service(HookState& state, const jsx::Expr& call) {
 // clamped silently. `setTimeout` is not clamped.
 void warn_if_below_clamp(HookState& state, const jsx::Expr& call, const std::string& name,
                          const ir::Expr& delay) {
-    const bool periodic = name == "setInterval" || name == "useNow";
+    const bool periodic = name == "setInterval" || name == "useInterval" || name == "useNow";
     if (!periodic || delay.kind != ir::ExprKind::Literal) {
         return;
     }
@@ -133,13 +133,19 @@ std::optional<std::string> inline_handler_id(const HookState& state, const std::
 }
 
 bool is_timer_start_name(const HookState& state, std::string_view name) {
-    return (name == "setTimeout" || name == "setInterval") &&
+    return (name == "setTimeout" || name == "setInterval" || name == "tesseraTimeout" ||
+            name == "tesseraInterval") &&
            state.context.analysis.find(std::string(name)) == nullptr;
 }
 
 std::optional<ir::Action> lower_timer_start(HookState& state, const jsx::Expr& call,
                                             ComponentNames& names) {
-    const std::string& name = call.operands[0]->text;
+    // `tesseraTimeout` / `tesseraInterval` are what `useTimeout` / `useInterval` rewrite to
+    // (shim_timers.cpp); a message names the hook the author wrote.
+    const std::string& callee = call.operands[0]->text;
+    const bool latest = callee.starts_with("tessera");
+    const bool one_shot = callee.ends_with("Timeout");
+    const std::string name = !latest ? callee : one_shot ? "useTimeout" : "useInterval";
     if (state.out == nullptr || state.in_timer_callback) {
         fail_hook(state, "TESSERA_IR_UNSUPPORTED",
                   "`" + name + "` is only available in a `useEffect` body", call.span, kTimerRule);
@@ -203,8 +209,9 @@ std::optional<ir::Action> lower_timer_start(HookState& state, const jsx::Expr& c
     action.kind = ir::ActionKind::StartTimer;
     action.target = "timer::" + std::to_string(state.next_timer++);
     action.value = std::move(delay);
-    action.method = name == "setTimeout" ? "timeout" : "interval";
+    action.method = one_shot ? "timeout" : "interval";
     action.callback = std::move(handler);
+    action.latest_callback = latest;
     action.keep_alive = keep_option == KeepAliveOption::On;
     return action;
 }

@@ -272,7 +272,7 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
             }
             if (action.kind == ActionKind::ClearTimer) {
                 if (action.value || !action.method.empty() || !action.callback.empty() ||
-                    action.keep_alive) {
+                    action.keep_alive || action.latest_callback) {
                     context.report("TESSERA_IR_MALFORMED",
                                    "a `clearTimer` action carries only its target", where);
                 }

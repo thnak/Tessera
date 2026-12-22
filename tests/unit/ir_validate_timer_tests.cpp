@@ -147,6 +147,16 @@ void test_ownership() {
             });
         },
         kMalformed);
+    expect(
+        "a clear that asks for the latest callback",
+        [](auto& m) {
+            add_timer_effect(m, [](ir::Handler& body) {
+                ir::Action clear = clear_timer("timer::1");
+                clear.latest_callback = true;
+                body.actions.push_back(std::move(clear));
+            });
+        },
+        kMalformed);
 }
 
 // Issue #1611: the `now` clock of `useNow` writes a float state cell and runs no callback.
@@ -197,16 +207,20 @@ void test_json() {
     check(text.find("\"timer\": \"interval\"") != std::string::npos, "with its timer kind");
     check(text.find("\"callback\": \"handler::90\"") != std::string::npos, "and its callback");
     check(text.find("keepAlive") == std::string::npos, "an unmarked timer writes no keepAlive");
+    check(text.find("\"latest\"") == std::string::npos, "nor the latest-callback mark");
     for (ir::Handler& handler : list(module).handlers) {
         for (ir::Action& action : handler.actions) {
             if (action.kind == ir::ActionKind::StartTimer) {
                 action.keep_alive = true;
+                action.latest_callback = true;
             }
         }
     }
     const std::string marked = ir::to_text(ir::to_json(module));
     check(marked.find("\"keepAlive\": true") != std::string::npos,
           "keepAlive true is written when set");
+    check(marked.find("\"latest\": true") != std::string::npos,
+          "the latest-callback mark is written when set");
 }
 
 } // namespace

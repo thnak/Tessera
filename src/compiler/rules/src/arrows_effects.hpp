@@ -13,6 +13,10 @@ namespace tessera::compiler::rules::arrow_detail {
 [[nodiscard]] bool setter_only(const Context& ctx, const jsx::Expr& arrow);
 
 [[nodiscard]] bool is_timer_start_call(const Context& ctx, const jsx::Expr& expr);
+// `tesseraTimeout(cb, ms)` / `tesseraInterval(cb, ms)`, what `useTimeout` and `useInterval` rewrite
+// to: a timer that runs the callback of the latest render, so the callback's reads are no
+// dependencies of the effect (state-updates-v1 section 4).
+[[nodiscard]] bool is_latest_timer_call(const Context& ctx, const jsx::Expr& expr);
 // The first `setTimeout`/`setInterval` call anywhere inside `expr` (a nested callback included),
 // or null. A timer is allowed in an effect body only (ADR-104 decision 1); a handler or a chain
 // continuation that holds one is `TESSERA_JSX_SUBSET_ASYNC` (ADR-124 decision 2).

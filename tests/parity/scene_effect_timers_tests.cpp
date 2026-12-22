@@ -140,6 +140,34 @@ export function Ticker(): Node {
            "no ticks after the interval was cleared (and the cleared timeout never set 99)");
 }
 
+// useInterval runs the callback of the latest render, as the native output does, and a render does
+// not restart it (docs/specs/state-updates-v1.md section 4).
+void test_use_interval_runs_the_latest_callback() {
+    constexpr const char* kSource = R"(
+import { useState, useInterval } from "tessera";
+export function Adder(): Node {
+  const [step, setStep] = useState<int>(1);
+  const [sum, setSum] = useState<int>(0);
+  useInterval(() => setSum(sum + step), 100);
+  return (<View><Text>{sum}</Text><Button onClick={() => setStep(step * 10)}>More</Button></View>);
+}
+)";
+    Fixture fixture;
+    if (!fixture.build(kSource, "Adder")) {
+        return;
+    }
+    cli::PreviewSession& session = *fixture.session;
+    session.advance(100);
+    expect(int_cell(session.state(), "state::sum") == 1, "the first tick adds the first step");
+    session.advance(60);
+    (void)session.click(fixture.button());
+    expect(session.pending_timers() == 1, "the click leaves the interval armed");
+    session.advance(40);
+    expect(int_cell(session.state(), "state::sum") == 11,
+           "the tick at 200 ms adds the new step to the latest sum, got " +
+               std::to_string(int_cell(session.state(), "state::sum")));
+}
+
 // useNow: the cell takes the clock when the effect runs and on every tick; period 0 reads once.
 void test_use_now_reads_clock() {
     constexpr const char* kTicking = R"(
@@ -382,6 +410,7 @@ int main() {
     test_cleanup_disarms_before_deadline();
     test_dep_change_disarms_old_and_arms_new();
     test_interval_repeats_clamps_and_clears();
+    test_use_interval_runs_the_latest_callback();
     test_use_now_reads_clock();
     test_sync_effect_body_and_cleanup_order();
     test_callback_budget_refuses_whole();

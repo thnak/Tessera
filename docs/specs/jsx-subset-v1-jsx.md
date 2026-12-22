@@ -291,14 +291,14 @@ useEffect(() => { setInterval(tick, 1000); }, []); // `tick` is a declared inlin
   deadline, a `Suspended` app holds the timers. An interval below 50 ms runs at 50 ms (ADR-090: not a frame driver).
 - **Sugar.** `useTimeout(fn, ms[, { keepAlive: true }]);` and `useInterval(fn, ms[, { keepAlive: true }]);` as
   component-body statements, and `const d = useDebouncedValue<T>(v, ms[, { keepAlive: true }]);`, are rewritten by the
-  shim pass to the effects above (no new IR): `useEffect(() => { setTimeout(fn, ms[, opts]); }, [ms])`; the debounce is
+  shim pass to the effects above: `useEffect(() => { setTimeout(fn, ms[, opts]); }, [ms])` with a start marked `latest`; the debounce is
   `const [d, set] = useState<T>(v)` plus `useEffect(() => { setTimeout(() => set(v), ms[, opts]); }, [v, ms])`, so a
-  change of `v` or `ms` cancels the pending copy and starts it again. `fn` is an arrow or a declared handler name (a
-  callback that reads state is a declared handler, so the effect needs no extra dependency); `ms` is a number literal
+  change of `v` or `ms` cancels the pending copy and starts it again. `fn` is an arrow or a declared handler name (what
+  it reads is no dependency and never restarts the timer); `ms` is a number literal
   or a name; `v` is a name and `useDebouncedValue` requires its type argument, as `useState` does. Any other shape is
   `TESSERA_SHIM_FORM`: a bound result for the two statement hooks, a compound argument, a missing delay or a malformed
-  option. A project hook of the same name keeps its meaning. Bare names, no import. State the callback reads is the
-  value of the render that armed the timer ([state updates](state-updates-v1.md) section 4).
+  option. A project hook of the same name keeps its meaning. Bare names, no import. The timer runs the
+  callback of the latest render ([state updates](state-updates-v1.md) section 4).
 - **Clock (`useNow`, #1611).** `const now = useNow(ms[, { keepAlive: true }]);` as a component-body statement is the
   blessed way for a component to show time that moves. `now` is a `float`: whole milliseconds on the app clock,
   `TimerHost::now_ms()` (the injected clock, anchored to the Unix epoch by the composition root; `ManualClock` in

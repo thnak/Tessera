@@ -230,7 +230,7 @@ std::vector<Statement> expand(Statement& statement, DiagnosticSink& sink) {
     ExprPtr options = keep_alive_argument(call, keep_option);
     std::vector<std::string> deps;
     add_dep(deps, call.operands[2]);
-    out.push_back(make_timer_effect(hook == "useTimeout" ? "setTimeout" : "setInterval",
+    out.push_back(make_timer_effect(hook == "useTimeout" ? "tesseraTimeout" : "tesseraInterval",
                                     std::move(call.operands[1]), std::move(call.operands[2]),
                                     std::move(options), deps, span));
     return out;

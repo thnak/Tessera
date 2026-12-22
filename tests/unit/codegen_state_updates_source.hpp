@@ -72,4 +72,13 @@ export function Effects() {
   }, []);
   return <Button onClick={() => { setA(1); }}>{b}</Button>;
 }
+export function Latest({ step }: { step: int }) {
+  const [n, setN] = useState<int>(0);
+  const [sum, setSum] = useState<int>(0);
+  const [last, setLast] = useState<int>(-1);
+  const add = () => { setSum(sum + n * step); setSum(sum + n * step); };
+  useInterval(add, 100);
+  useTimeout(() => setLast(n), 250);
+  return <Button onClick={() => setN(n + 1)}>{sum + last}</Button>;
+}
 )tsx";

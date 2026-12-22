@@ -3,6 +3,7 @@
 // Effect dependency arrays are exact (docs/specs/component-model-v1.md section 2): every prop,
 // state variable or animated value the effect body reads is listed, and nothing else is.
 
+#include "arrows_effects.hpp"
 #include "dependency_names.hpp"
 #include "reporter.hpp"
 
@@ -136,8 +137,19 @@ void check_listed(Context& ctx, EffectInfo& effect, const Expr& array,
     }
 }
 
+// What the effect must list. The effect of `useTimeout` / `useInterval` is one call that runs the
+// latest callback, so only its delay re-arms the timer.
+std::vector<std::string> effect_reads(const Context& ctx, const Expr& body) {
+    if (body.kind == ExprKind::Arrow && body.operands.size() == 1 && body.operands[0] &&
+        arrow_detail::is_latest_timer_call(ctx, *body.operands[0]) &&
+        body.operands[0]->operands.size() > 2 && body.operands[0]->operands[2]) {
+        return required_names(ctx, *body.operands[0]->operands[2], true);
+    }
+    return required_names(ctx, body, true);
+}
+
 void check_effect(Context& ctx, EffectInfo& effect) {
-    effect.reads = required_names(ctx, *effect.body, true);
+    effect.reads = effect_reads(ctx, *effect.body);
     if (effect.on_error != nullptr) {
         for (const std::string& read : required_names(ctx, *effect.on_error, true)) {
             if (!contains(effect.reads, read)) {

@@ -61,9 +61,14 @@ A closure keeps the state cells and value props of the render that created it.
 - A `setTimeout`/`setInterval` callback copies the cells and props it reads that its effect does
   not list as dependencies. Only a named handler can read such a value (inline it is
   `TESSERA_REACT_EFFECT_DEPS`): `const tick = () => setN(n + 1)` armed by `setInterval(tick, 1000)`
-  in an effect with `[]` stops at 1, as in React; use `setN((v) => v + 1)`. The `useInterval` and
-  `useTimeout` sugar is that same effect, so it keeps the values too. A listed dependency re-arms
-  the timer when it changes, so its live value is the closure's value and is not copied.
+  in an effect with `[]` stops at 1, as in React; use `setN((v) => v + 1)`. A listed dependency
+  re-arms the timer when it changes, so its live value is the closure's value and is not copied.
+- `useInterval(fn, ms)` and `useTimeout(fn, ms)` run the **latest** `fn`, the one of the most recent
+  render, as the usual React hooks of these names do through a ref: when the timer fires, `fn` reads
+  the state and props last rendered. A render never restarts the timer; only a change of `ms` does. What
+  `fn` reads is therefore no dependency, and an inline arrow may read state:
+  `useInterval(() => setN(n + 1), 1000)` counts up. Each run is a handler of its own (U1 holds in it).
+  `useDebouncedValue` is unchanged: its value is a dependency.
 - A `startViewTransition` update copies what it reads.
 
 Gaps against React:
@@ -85,12 +90,17 @@ Differences from the native output:
 
 - D1. The preview commits after each handler, so a capture or bubble handler of the same event reads
   what an inner handler set. Native handlers share the event's batch.
-- D2. A timer callback and a body resumed after `await` read the current values, not the copies of
-  section 4. Updaters behave the same on both sides.
+- D2. The callback of a plain `setTimeout`/`setInterval` and a body resumed after `await` read the
+  current values, not the copies of section 4. Updaters behave the same on both sides, and so do
+  `useInterval` and `useTimeout`, whose callback reads the current values in the native output too.
+  An evaluator without a session (`Evaluator::run` alone) runs no timer.
 - D3. The evaluator has no `dispatch` action, as before: it refuses a handler that dispatches a
   `useReducer` action (`TESSERA_IR_EVAL_MALFORMED`) and applies nothing of it.
 
 ## 6. IR
+
+A `startTimer` action of `useInterval`/`useTimeout` carries `"latest": true` (additive, written only
+when true): the callback reads live values. Without it the callback is a closure of section 4.
 
 ```json
 { "kind": "set", "target": "state::count", "updater": "v",
@@ -115,5 +125,6 @@ statement opens no batch.
 
 `state_batch` (the SDK type, allocation count, destruction and exceptions inside a batch) and
 `codegen_state_updates_tsx_runtime` (generated handlers, reducers, effects and timers from TSX, and
-the same handlers in the evaluator). `codegen_state_updates_tsx_core` runs the second test on the
+the same handlers in the evaluator; also the timer hooks). `shim_timer_sugar` holds the dependency
+rule and `scene_effect_timers` the timer hooks in the preview. `codegen_state_updates_tsx_core` runs the second test on the
 `--data-driven-template` output.

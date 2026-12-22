@@ -1123,6 +1123,7 @@ if (TESSERA_BUILD_TESTS)
                 add_custom_command(
                     OUTPUT ${_tessera_state_updates_dir}/Updates.g.hpp
                            ${_tessera_state_updates_dir}/Reducing.g.hpp
+                           ${_tessera_state_updates_dir}/Latest.g.hpp
                            ${_tessera_state_updates_dir}/Effects.g.hpp
                     COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_state_updates_dir}
                     COMMAND codegen_state_updates_tsx_emit ${_tessera_state_updates_dir}
@@ -1133,6 +1134,7 @@ if (TESSERA_BUILD_TESTS)
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_state_updates_tsx_runtime_tests.cpp
                             ${_tessera_state_updates_dir}/Updates.g.hpp
                             ${_tessera_state_updates_dir}/Reducing.g.hpp
+                            ${_tessera_state_updates_dir}/Latest.g.hpp
                             ${_tessera_state_updates_dir}/Effects.g.hpp
                     LIBS tessera_scene tessera_appfw_core tessera_ir_eval tessera_lowering
                          tessera_jsx_frontend tessera_react_rules
