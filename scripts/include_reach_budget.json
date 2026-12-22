@@ -110,13 +110,13 @@
     "include/tessera/ui/text/text_measure.hpp": 788,
     "src/compiler/analyzer/include/tessera/compiler/jsx/limits.hpp": 614,
     "src/compiler/analyzer/include/tessera/compiler/jsx/source_map.hpp": 607,
-    "src/compiler/ir/include/tessera/compiler/ir/action.hpp": 800,
-    "src/compiler/ir/include/tessera/compiler/ir/component.hpp": 798,
-    "src/compiler/ir/include/tessera/compiler/ir/expr.hpp": 807,
-    "src/compiler/ir/include/tessera/compiler/ir/module.hpp": 732,
-    "src/compiler/ir/include/tessera/compiler/ir/node.hpp": 800,
-    "src/compiler/ir/include/tessera/compiler/ir/source_span.hpp": 803,
-    "src/compiler/ir/include/tessera/compiler/ir/store.hpp": 732,
-    "src/compiler/ir/include/tessera/compiler/ir/types.hpp": 801
+    "src/compiler/ir/include/tessera/compiler/ir/action.hpp": 801,
+    "src/compiler/ir/include/tessera/compiler/ir/component.hpp": 799,
+    "src/compiler/ir/include/tessera/compiler/ir/expr.hpp": 808,
+    "src/compiler/ir/include/tessera/compiler/ir/module.hpp": 733,
+    "src/compiler/ir/include/tessera/compiler/ir/node.hpp": 801,
+    "src/compiler/ir/include/tessera/compiler/ir/source_span.hpp": 804,
+    "src/compiler/ir/include/tessera/compiler/ir/store.hpp": 733,
+    "src/compiler/ir/include/tessera/compiler/ir/types.hpp": 802
   }
 }

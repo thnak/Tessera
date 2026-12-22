@@ -25,7 +25,10 @@ bool is_record_valued_prop(std::string_view ir_type, std::span<const ir::RecordT
 }
 
 bool expr_is_constant(const ir::Expr& expr) {
-    if (expr.kind == ir::ExprKind::Ref || expr.kind == ir::ExprKind::RecordUpdate) {
+    // A catalog message depends on the locale epoch and a call may read anything, so neither is
+    // constant although it can have only literal operands.
+    if (expr.kind == ir::ExprKind::Ref || expr.kind == ir::ExprKind::RecordUpdate ||
+        expr.kind == ir::ExprKind::Message || expr.kind == ir::ExprKind::Call) {
         return false;
     }
     for (const ir::ExprPtr& operand : expr.operands) {

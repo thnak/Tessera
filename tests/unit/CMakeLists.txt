@@ -4804,6 +4804,13 @@ target_include_directories(aria_codegen_constants_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/src/compiler/codegen/src)
 add_test(NAME aria_codegen_constants COMMAND aria_codegen_constants_tests)
 
+add_executable(codegen_constant_expr_tests
+    codegen_constant_expr_tests.cpp)
+target_link_libraries(codegen_constant_expr_tests PRIVATE tessera_codegen)
+target_include_directories(codegen_constant_expr_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/compiler/codegen/src)
+add_test(NAME codegen_constant_expr COMMAND codegen_constant_expr_tests)
+
 tessera_add_test_executable(static_names_allocation TEST static_names_allocation
     SOURCES static_names_allocation.cpp
     LIBS tessera_scene)
