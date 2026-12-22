@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <iostream>
@@ -203,7 +204,7 @@ int main() {
     constexpr int kTrials = 20;
     std::array<double, kTrials> latency{};
     for (int trial = 0; trial < kTrials; ++trial) {
-        double woke_at = 0.0;
+        std::atomic<double> woke_at{-1.0};
         std::thread trial_waker([&]() {
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
             woke_at = tessera::hal::steady_now_seconds();
@@ -212,8 +213,13 @@ int main() {
             platform->wake();
         });
         start = tessera::hal::steady_now_seconds();
-        (void)platform->pump(5.0);
-        const double returned_at = tessera::hal::steady_now_seconds();
+        // A desktop delivers messages of its own, which end a park too: park again until the
+        // waker has run. A wake that is lost still shows, as the 5 s timeout.
+        double returned_at = 0.0;
+        do {
+            (void)platform->pump(5.0);
+            returned_at = tessera::hal::steady_now_seconds();
+        } while (woke_at.load() < 0.0 && returned_at - start < 1.0);
         trial_waker.join();
         if (!expect(returned_at >= woke_at && returned_at - start < 1.0,
                     "a worker wake ends the park in every trial")) {

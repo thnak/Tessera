@@ -111,11 +111,13 @@ void write_catalog(const Options& options, const fs::path& path,
                    const std::map<std::string, std::string>& merged, std::string_view what,
                    Outcome& outcome) {
     const std::string text = jsx::flat_catalog_json(merged);
-    std::ifstream in(path, std::ios::binary);
-    const std::string current((std::istreambuf_iterator<char>(in)),
-                              std::istreambuf_iterator<char>());
-    if (in && current == text) {
-        return;
+    // Closed before the write below: Windows cannot replace a file a stream still holds open.
+    if (std::ifstream in(path, std::ios::binary); in) {
+        const std::string current((std::istreambuf_iterator<char>(in)),
+                                  std::istreambuf_iterator<char>());
+        if (current == text) {
+            return;
+        }
     }
     if (options.check_only) {
         report(outcome, true,

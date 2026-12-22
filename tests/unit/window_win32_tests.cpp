@@ -135,7 +135,8 @@ int main() {
             return 46;
         }
         static constexpr wchar_t kImmersiveColorSet[] = L"ImmersiveColorSet";
-        PostMessageW(system_hwnd, WM_SETTINGCHANGE, 0,
+        // Sent, not posted: Windows refuses to post a message that carries a pointer.
+        SendMessageW(system_hwnd, WM_SETTINGCHANGE, 0,
                      reinterpret_cast<LPARAM>(kImmersiveColorSet));
         pump_messages(*platform);
         count = platform->poll_system_events(system_events);
@@ -145,7 +146,7 @@ int main() {
                     "the immersive color set becomes ThemeChanged")) {
             return 47;
         }
-        PostMessageW(system_hwnd, WM_SETTINGCHANGE, SPI_SETCLIENTAREAANIMATION, 0);
+        SendMessageW(system_hwnd, WM_SETTINGCHANGE, SPI_SETCLIENTAREAANIMATION, 0);
         pump_messages(*platform);
         count = platform->poll_system_events(system_events);
         if (!expect(count == 1 &&
@@ -153,7 +154,8 @@ int main() {
                     "the animation setting becomes ReducedMotionChanged")) {
             return 48;
         }
-        PostMessageW(system_hwnd, WM_DEVICECHANGE, DBT_DEVICEARRIVAL, 0);
+        // Sent as well: a device event with bit 0x8000 counts as carrying a pointer.
+        SendMessageW(system_hwnd, WM_DEVICECHANGE, DBT_DEVICEARRIVAL, 0);
         pump_messages(*platform);
         count = platform->poll_system_events(system_events);
         if (!expect(count == 1 &&
