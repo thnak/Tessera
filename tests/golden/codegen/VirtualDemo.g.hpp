@@ -458,6 +458,13 @@ namespace vlist {
         std::vector<std::uint64_t> tessera_next_hashes(tessera_window);
         std::vector<bool> tessera_next_set(tessera_window);
         std::size_t tessera_next = 0;
+        std::size_t tessera_spare_slot = tessera_total;
+        const auto tessera_slot_held = [&tessera_old_items](std::size_t tessera_id_slot) {
+          for (const VirtualDemo_detail::Item_4& tessera_old : tessera_old_items) {
+              if (tessera_old.id_slot == tessera_id_slot) { return true; }
+          }
+          return false;
+        };
         for (std::size_t tessera_i = tessera_first; tessera_i < tessera_last; ++tessera_i) {
           const std::string& item = tessera_source[tessera_i];
           std::string tessera_key = format_value(item);
@@ -477,8 +484,16 @@ namespace vlist {
             virtual_3_->insert_child(tessera_next, std::move(tessera_old_nodes[tessera_match]));
           }
           else {
-            // The absolute item index is the NodeId slot: an item keeps its id across scrolls and no two live windows can collide.
-            std::unique_ptr<tessera::ui::Node> tessera_built = build_item_4(item, tessera_i, tessera_i, tessera_next_items[tessera_next]);
+            // The absolute item index is the NodeId slot, so an item keeps its id across scrolls. A row
+            // that already holds it keeps it, and the new one takes a slot past the source.
+            std::size_t tessera_id_slot = tessera_i;
+            if (tessera_slot_held(tessera_id_slot)) {
+              while (tessera_slot_held(tessera_spare_slot)) {
+                ++tessera_spare_slot;
+              }
+              tessera_id_slot = tessera_spare_slot++;
+            }
+            std::unique_ptr<tessera::ui::Node> tessera_built = build_item_4(item, tessera_i, tessera_id_slot, tessera_next_items[tessera_next]);
             tessera_next_items[tessera_next].root = tessera_built.get();
             tessera_next_hashes[tessera_next] = 0;
             tessera_next_set[tessera_next] = false;
@@ -763,6 +778,13 @@ namespace vlist {
         std::vector<std::uint64_t> tessera_next_hashes(tessera_window);
         std::vector<bool> tessera_next_set(tessera_window);
         std::size_t tessera_next = 0;
+        std::size_t tessera_spare_slot = tessera_total;
+        const auto tessera_slot_held = [&tessera_old_items](std::size_t tessera_id_slot) {
+          for (const VirtualDemo_detail::Item_7& tessera_old : tessera_old_items) {
+              if (tessera_old.id_slot == tessera_id_slot) { return true; }
+          }
+          return false;
+        };
         for (std::size_t tessera_i = tessera_first; tessera_i < tessera_last; ++tessera_i) {
           const std::string& cell = tessera_source[tessera_i];
           std::string tessera_key = format_value(cell);
@@ -782,8 +804,16 @@ namespace vlist {
             virtual_6_->insert_child(tessera_next, std::move(tessera_old_nodes[tessera_match]));
           }
           else {
-            // The absolute item index is the NodeId slot: an item keeps its id across scrolls and no two live windows can collide.
-            std::unique_ptr<tessera::ui::Node> tessera_built = build_item_7(cell, tessera_i, tessera_i, tessera_next_items[tessera_next]);
+            // The absolute item index is the NodeId slot, so an item keeps its id across scrolls. A row
+            // that already holds it keeps it, and the new one takes a slot past the source.
+            std::size_t tessera_id_slot = tessera_i;
+            if (tessera_slot_held(tessera_id_slot)) {
+              while (tessera_slot_held(tessera_spare_slot)) {
+                ++tessera_spare_slot;
+              }
+              tessera_id_slot = tessera_spare_slot++;
+            }
+            std::unique_ptr<tessera::ui::Node> tessera_built = build_item_7(cell, tessera_i, tessera_id_slot, tessera_next_items[tessera_next]);
             tessera_next_items[tessera_next].root = tessera_built.get();
             tessera_next_hashes[tessera_next] = 0;
             tessera_next_set[tessera_next] = false;

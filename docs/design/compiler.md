@@ -453,8 +453,8 @@ metadata. Codegen emits:
   range to the data source only, hashes the window's keys first
   (unchanged window â‡’ no allocation, no node access), detaches the current window, reconciles it by
   key (a surviving key reuses its subtree and content hash), builds new items with their **absolute
-  item index** as the NodeId slot (`template id + index * kItemIdStride`, stable across scrolls and
-  unique among live items), then runs the hash-compared per-item content pass.
+  item index** as the NodeId slot (`template id + index * kItemIdStride`, stable across scrolls; a
+  spare slot past the source when a row moved by an edit still holds it, so ids stay unique), then runs the hash-compared per-item content pass.
 
 **Generated scroll wiring (implemented).** Each virtual collection also emits
 `scroll_virtual_<collection>(float& scroll_offset, float viewport_extent)`. The component owns one

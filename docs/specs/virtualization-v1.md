@@ -404,7 +404,8 @@ Rules:
   table and `apply_virtual_<n>(first, last)` (ir-v1.md section 10). The host computes `[first, last)`
   with the `tessera_virtual` geometry and owns the scroll offset; the generated path does not
   reimplement prefix sums. The item key is the template's `key` expression, item nodes take
-  `(template NodeId, absolute item index)` identity, and an unchanged window or unchanged item
+  `(template NodeId, absolute item index)` identity (a row keeps the identity it was built with
+  when its index changes; a new row whose index identity is taken gets a spare one), and an unchanged window or unchanged item
   content marks nothing dirty.
 
 ## 11. Determinism and tests

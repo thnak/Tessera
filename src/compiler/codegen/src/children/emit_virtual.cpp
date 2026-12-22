@@ -120,6 +120,18 @@ bool emit_apply_virtual(CppWriter& writer, const ir::Component& component,
     writer.line("std::vector<std::uint64_t> tessera_next_hashes(tessera_window);");
     writer.line("std::vector<bool> tessera_next_set(tessera_window);");
     writer.line("std::size_t tessera_next = 0;");
+    // A reused row keeps the slot it was built with, which a removal or insertion above it leaves
+    // equal to the index of a different row.
+    writer.line("std::size_t tessera_spare_slot = tessera_total;");
+    writer.line(
+        "const auto tessera_slot_held = [&tessera_old_items](std::size_t tessera_id_slot) {");
+    ++writer.indent;
+    writer.line("for (const Item_" + ordinal + "& tessera_old : tessera_old_items) {");
+    writer.line("    if (tessera_old.id_slot == tessera_id_slot) { return true; }");
+    writer.line("}");
+    writer.line("return false;");
+    --writer.indent;
+    writer.line("};");
     writer.open("for (std::size_t tessera_i = tessera_first; tessera_i < tessera_last; "
                 "++tessera_i)");
     writer.line("const " + collection.element_cpp + "& " + collection.item +
@@ -156,10 +168,20 @@ bool emit_apply_virtual(CppWriter& writer, const ir::Component& component,
     writer.close("");
     writer.line("else {");
     ++writer.indent;
-    writer.line("// The absolute item index is the NodeId slot: an item keeps its id across "
-                "scrolls and no two live windows can collide.");
+    writer.line("// The absolute item index is the NodeId slot, so an item keeps its id across "
+                "scrolls. A row");
+    writer.line("// that already holds it keeps it, and the new one takes a slot past the "
+                "source.");
+    writer.line("std::size_t tessera_id_slot = tessera_i;");
+    writer.open("if (tessera_slot_held(tessera_id_slot))");
+    writer.open("while (tessera_slot_held(tessera_spare_slot))");
+    writer.line("++tessera_spare_slot;");
+    writer.close("");
+    writer.line("tessera_id_slot = tessera_spare_slot++;");
+    writer.close("");
     writer.line("std::unique_ptr<tessera::ui::Node> tessera_built = build_item_" + ordinal + "(" +
-                collection.item + ", tessera_i, tessera_i, tessera_next_items[tessera_next]);");
+                collection.item +
+                ", tessera_i, tessera_id_slot, tessera_next_items[tessera_next]);");
     writer.line("tessera_next_items[tessera_next].root = tessera_built.get();");
     writer.line("tessera_next_hashes[tessera_next] = 0;");
     writer.line("tessera_next_set[tessera_next] = false;");

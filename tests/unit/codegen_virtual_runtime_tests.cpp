@@ -215,6 +215,34 @@ int main() {
               "the grid item NodeId uses the same stride rule");
     }
 
+    // --- 7. A removal or insertion above the window never gives two live rows one NodeId. --------
+    {
+        const auto unique_ids = [&list] {
+            std::vector<ui::NodeId> ids;
+            for (const auto& item : window_of(list)) {
+                ids.push_back(item->id());
+            }
+            std::sort(ids.begin(), ids.end());
+            return std::adjacent_find(ids.begin(), ids.end()) == ids.end();
+        };
+        std::vector<std::string> edited = items;
+        component.apply_virtual_3(0, 5);
+        const ui::NodeId last_id = window_of(list)[4]->id();
+        edited.erase(edited.begin() + 1);
+        component.set_items(edited);
+        component.apply_virtual_3(0, 5);
+        check(window_of(list)[3]->id() == last_id, "a moved row keeps its NodeId");
+        check(unique_ids(), "the row entering at a held index takes another NodeId");
+        edited.insert(edited.begin(), "row-new");
+        component.set_items(edited);
+        component.apply_virtual_3(0, 5);
+        check(unique_ids(), "an insertion keeps the window NodeIds unique");
+        component.apply_virtual_3(20, 25);
+        check(window_of(list)[0]->id() ==
+                  static_cast<ui::NodeId>(kTemplateRootId + 20 * kItemIdStride),
+              "a fresh window takes its absolute-index NodeIds again");
+    }
+
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;

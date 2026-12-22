@@ -156,9 +156,10 @@ void test_generated_shape() {
           "the template reads the loop source list");
     check(!contains(source, "kMaxGeneratedVirtualItems"),
           "the realized window is not clamped to a fixed table");
-    check(contains(source, "build_item_4(item, tessera_i, tessera_i, "
-                           "tessera_next_items[tessera_next]);"),
-          "a new item is built with its absolute index as the NodeId slot");
+    check(contains(source, "std::size_t tessera_id_slot = tessera_i;") &&
+              contains(source, "build_item_4(item, tessera_i, tessera_id_slot, "
+                               "tessera_next_items[tessera_next]);"),
+          "a new item is built with its absolute index as the NodeId slot unless it is held");
     check(contains(source, "virtual_3_->insert_child(tessera_next,"),
           "realized items attach to the collection container");
     check(contains(source, "apply_item_4(tessera_slot, tessera_source[tessera_i], tessera_i);"),
