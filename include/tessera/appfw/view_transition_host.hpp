@@ -17,6 +17,7 @@
 #include "tessera/ui/animation/view_transition_spec.hpp"
 
 #include <functional>
+#include <memory>
 #include <utility>
 
 namespace tessera::appfw {
@@ -28,9 +29,46 @@ public:
     virtual ~ViewTransitionHost() = default;
 
     // Runs `update` inside a transition described by `spec`. The update runs once: now, at the next
-    // tick boundary, or (when the transition is skipped) at once without animation.
+    // tick boundary, or (when the transition is skipped) at once without animation. The component
+    // guards its update with a `ViewTransitionScope`, so running it after the unmount is harmless.
     virtual void start(std::function<void()> update,
                        const ui::animation::ViewTransitionSpec& spec) = 0;
+};
+
+// Ties the updates a component handed to a host to that component. The host runs an update at a
+// later tick boundary, and the component may be unmounted or destroyed before it: a guarded update
+// then does nothing, because the state it would write is gone. A generated component owns one scope
+// and cancels it in `unmount()`; the destructor covers a component dropped without one. UI thread
+// only.
+class ViewTransitionScope {
+public:
+    ViewTransitionScope() = default;
+    ~ViewTransitionScope() = default;
+    // An update captures its owner's address, so a copied or moved owner starts with no updates.
+    ViewTransitionScope(const ViewTransitionScope&) noexcept {}
+    ViewTransitionScope& operator=(const ViewTransitionScope&) noexcept {
+        return *this;
+    }
+
+    [[nodiscard]] std::function<void()> guard(std::function<void()> update) {
+        if (alive_ == nullptr) {
+            alive_ = std::make_shared<char>();
+        }
+        return [alive = std::weak_ptr<char>(alive_), update = std::move(update)] {
+            // Held for the whole call: the update may unmount its own component.
+            if (const std::shared_ptr<char> held = alive.lock(); held != nullptr && update) {
+                update();
+            }
+        };
+    }
+
+    // Every update guarded so far becomes a no-op. A later `guard` starts afresh (a remount).
+    void cancel() noexcept {
+        alive_.reset();
+    }
+
+private:
+    std::shared_ptr<char> alive_; // allocated by the first transition, not by every component
 };
 
 // Applies the update immediately and animates nothing.

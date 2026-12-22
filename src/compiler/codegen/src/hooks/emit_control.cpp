@@ -11,6 +11,7 @@
 #include "expr/emit_expr.hpp"
 #include "plan/emit_dynamic_plan_util.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <optional>
 #include <string>
@@ -44,6 +45,8 @@ bool emit_jump_action(const ir::Action& action, std::string& body) {
 
 namespace {
 
+constexpr const char* kScopeMember = "view_transition_scope_";
+
 // A float literal that C++ reads as `float`: `320` becomes `320.0f`.
 std::string float_literal(double value) {
     char buffer[64];
@@ -70,7 +73,8 @@ std::string cpp_string_literal(const std::string& text) {
 // is a closure the host calls at a tick boundary after this handler returned, so it captures the
 // handler's locals and payload by value; with no host (a headless harness) it runs at once, which
 // is the one thing the update must do either way. It schedules its own update because the
-// handler's trailer ran long before it.
+// handler's trailer ran long before it. The closure holds `this`, so it goes through the
+// component's `ViewTransitionScope`: an unmounted or destroyed component's update does nothing.
 bool emit_view_transition_action(const ir::Action& action, const ir::Component& component,
                                  std::span<const ir::Param> params,
                                  std::span<const ir::RecordType> records, std::string& body,
@@ -114,8 +118,8 @@ bool emit_view_transition_action(const ir::Action& action, const ir::Component& 
         spec += "tessera_vt_spec.reduced_motion = "
                 "tessera::ui::animation::ViewTransitionReducedMotion::Crossfade;\n";
     }
-    body += "{\nauto tessera_vt_update = [=, this] {\n" + *update + "schedule_update();\n};\n" +
-            spec +
+    body += "{\nauto tessera_vt_update = " + std::string(kScopeMember) + ".guard([=, this] {\n" +
+            *update + "schedule_update();\n});\n" + spec +
             "if (auto* const tessera_vt_host = "
             "std::get<tessera::appfw::ViewTransitionHost*>(services_)) {\n"
             "tessera_vt_host->start(tessera_vt_update, tessera_vt_spec);\n"
@@ -124,6 +128,25 @@ bool emit_view_transition_action(const ir::Action& action, const ir::Component& 
 }
 
 } // namespace
+
+bool uses_view_transitions(const ir::Component& component) {
+    return std::ranges::any_of(component.services, [](const ir::Service& service) {
+        return service.type == "tessera::appfw::ViewTransitionHost";
+    });
+}
+
+void emit_view_transition_fields(CppWriter& writer, const ir::Component& component) {
+    if (uses_view_transitions(component)) {
+        writer.line("// ADR-151: a transition's update runs at a later tick; unmount cancels it.");
+        writer.line("tessera::appfw::ViewTransitionScope " + std::string(kScopeMember) + ";");
+    }
+}
+
+void emit_view_transition_unmount(CppWriter& writer, const ir::Component& component) {
+    if (uses_view_transitions(component)) {
+        writer.line(std::string(kScopeMember) + ".cancel();");
+    }
+}
 
 bool emit_control_action(const ir::Action& action, const ir::Component& component,
                          std::span<const ir::Param> params, std::span<const ir::RecordType> records,

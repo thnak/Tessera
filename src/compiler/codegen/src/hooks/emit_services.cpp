@@ -37,6 +37,7 @@
 
 #include "core/emit_common.hpp"
 #include "emit_async_effects.hpp"
+#include "emit_control.hpp"
 #include "emit_observables.hpp"
 #include "emit_resources.hpp"
 #include "emit_services.hpp"
@@ -197,6 +198,7 @@ bool emit_service_fields(CppWriter& writer, const ir::Component& component,
         emit_async_effect_fields(writer, component);
         // ADR-110: a persisted state cell (`useStorage`) holds its subscription here.
         emit_storage_fields(writer, component);
+        emit_view_transition_fields(writer, component);
     }
     if (forwards_services(instances)) {
         writer.line(

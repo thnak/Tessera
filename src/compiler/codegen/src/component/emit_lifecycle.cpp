@@ -9,6 +9,7 @@
 #include "emit_lifecycle.hpp"
 #include "hooks/emit_async_effects.hpp"
 #include "hooks/emit_behavior_options.hpp"
+#include "hooks/emit_control.hpp"
 #include "hooks/emit_item_instances.hpp"
 #include "hooks/emit_observables.hpp"
 #include "hooks/emit_resources.hpp"
@@ -201,6 +202,7 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
         writer.open("void " + component.name + "::unmount()");
         emit_overlay_unmount(writer, plan);
         emit_observable_unmount(writer, component);
+        emit_view_transition_unmount(writer, component);
         emit_async_handler_cancels(writer, component);
         unmount_items();
         instance_calls("unmount", true);
@@ -294,6 +296,7 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
     writer.open("void " + component.name + "::unmount()");
     emit_overlay_unmount(writer, plan);
     emit_observable_unmount(writer, component);
+    emit_view_transition_unmount(writer, component);
     emit_async_handler_cancels(writer, component);
     for (std::size_t i = component.effects.size(); i-- > 0;) {
         const ir::Effect& effect = component.effects[i];

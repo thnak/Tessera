@@ -20,4 +20,11 @@ namespace tessera::compiler::codegen::internal {
                                        std::span<const ir::RecordType> records, std::string& body,
                                        std::string& error);
 
+// ADR-151: `startViewTransition` hands the host a closure over the component. A component that
+// requires the `ViewTransitionHost` owns a `ViewTransitionScope` member and cancels it in
+// `unmount()`; any other component emits not one byte of this.
+[[nodiscard]] bool uses_view_transitions(const ir::Component& component);
+void emit_view_transition_fields(CppWriter& writer, const ir::Component& component);
+void emit_view_transition_unmount(CppWriter& writer, const ir::Component& component);
+
 } // namespace tessera::compiler::codegen::internal

@@ -136,6 +136,11 @@ public:
 ```
 
 - `UpdateFn` is a synchronous `void()` called on the UI thread at a tick boundary.
+- The update belongs to the component whose handler started it. If that component is unmounted or
+  destroyed before the tick boundary, the update does not run (the state it would write is gone);
+  the transition itself goes on for the other queued updates. Generated code ensures this with the
+  component's `appfw::ViewTransitionScope`. Developer C++ that captures its own component wraps the
+  update with a scope of its own.
 - `Completion` values are delivered through the bounded completion queue defined in
   [ADR-021](../../decisions/ADR-021-async-runtime.md). No detached tasks are used.
 - If `update` throws, the exception goes to the nearest error boundary

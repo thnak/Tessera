@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "emit_control.hpp"
 #include "emit_observables.hpp"
 #include "emit_storage.hpp"
 
@@ -24,7 +25,8 @@ bool uses_storage(const ir::Component& component) {
 }
 
 bool uses_mount_services(const ir::Component& component) {
-    return uses_observables(component) || uses_storage(component);
+    return uses_observables(component) || uses_storage(component) ||
+           uses_view_transitions(component);
 }
 
 void emit_storage_fields(CppWriter& writer, const ir::Component& component) {

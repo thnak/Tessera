@@ -1229,6 +1229,7 @@ constant include/tessera/appfw/timer_host.hpp tessera::appfw::kMinTimerIntervalM
 header include/tessera/appfw/view_transition_host.hpp
 class include/tessera/appfw/view_transition_host.hpp tessera::appfw::ImmediateViewTransitionHost
 class include/tessera/appfw/view_transition_host.hpp tessera::appfw::ViewTransitionHost
+class include/tessera/appfw/view_transition_host.hpp tessera::appfw::ViewTransitionScope
 
 header include/tessera/appfw/websocket_frame.hpp
 class include/tessera/appfw/websocket_frame.hpp tessera::appfw::WebSocketFrameDecoder

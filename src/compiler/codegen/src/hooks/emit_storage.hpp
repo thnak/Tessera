@@ -28,7 +28,7 @@ void emit_storage_fields(CppWriter& writer, const ir::Component& component);
 void emit_storage_unmount(CppWriter& writer, const ir::Component& component);
 
 // True when mount()/unmount() have service work to do beyond instances and overlays: an
-// observable subscription or a persisted state (emit_storage.cpp).
+// observable subscription, a persisted state (emit_storage.cpp) or a view transition to cancel.
 [[nodiscard]] bool uses_mount_services(const ir::Component& component);
 
 // ADR-110: the statement that stores a persisted state after a `set` of `target`; empty otherwise.
