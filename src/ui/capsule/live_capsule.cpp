@@ -206,7 +206,8 @@ bool LiveCapsule::sync(const LiveCapsuleEnv& env, float dt) {
             root.set_focusable(true);
             root.set_tab_index(0);
             root.set_inline_style(PropertyId::Position, std::string_view("absolute"));
-            // The overlay host sets `display: block` inline, which outranks `.capsule` in the sheet.
+            // The overlay host sets `display: block` inline, which outranks `.capsule` in the
+            // sheet.
             root.set_inline_style(PropertyId::Display, std::string_view("flex"));
             root.bind_event(
                 EventType::Click,
