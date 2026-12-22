@@ -2,8 +2,8 @@
 
 /* The Drawer look (ADR-064 tier 6): a full-height raised panel against a window edge in the modal
    layer, a header row (title and close) and a body. The scrim belongs to the OverlayHost and is not
-   styled here. Widths are shares of the window layer because the theme has no container-size tokens.
-   Square corners on the edge side are not drawn; the radius is on the inner edge. Theme tokens only. */
+   styled here. Sizes are window units: the overlay entry sizes to its content, so a percentage has nothing
+   to resolve against, and the theme has no container-size tokens. Square corners on the edge side are not drawn; the radius is on the inner edge. Theme tokens only. */
 
 .tdrw-root {
   display: flex;
@@ -13,7 +13,8 @@
   display: flex;
   flex-direction: column;
   row-gap: var(--space-3);
-  height: 100%;
+  box-sizing: border-box;
+  height: 100vh;
   padding-top: var(--space-4);
   padding-bottom: var(--space-4);
   padding-inline-start: var(--space-5);
@@ -40,15 +41,15 @@
 }
 
 .tdrw-sm {
-  width: 25%;
+  width: 25vw;
 }
 
 .tdrw-md {
-  width: 40%;
+  width: 40vw;
 }
 
 .tdrw-lg {
-  width: 60%;
+  width: 60vw;
 }
 
 .tdrw-header {

@@ -271,8 +271,11 @@ void test_boundary() {
     check(trigger != nullptr, "boundary: the More trigger is present when items overflow");
 }
 
+// 320 px of content beside the padding of the bar.
+constexpr float kNarrow = 352.0f;
+
 void test_menu_opens_and_selects() {
-    Fixture f(320.0f);
+    Fixture f(kNarrow);
     const auto inline_now = inline_labels(f);
     check(inline_now.size() < 4,
           "narrow: some destinations overflowed inline: " + join(inline_now));
@@ -331,7 +334,7 @@ void test_menu_opens_and_selects() {
 }
 
 void test_selected_in_menu_names_trigger() {
-    Fixture f(320.0f);
+    Fixture f(kNarrow);
     // The demo starts with tab=1 (Home inline); move the selection into the overflow by picking
     // the last destination from the menu.
     ui::Node* trigger = f.by_role("button", "More");

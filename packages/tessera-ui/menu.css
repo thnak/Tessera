@@ -10,6 +10,7 @@
 .tmenu {
   display: flex;
   flex-direction: row;
+  flex-shrink: 0;
   font-family: var(--font-sans);
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
@@ -29,6 +30,7 @@
   border-color: var(--border-strong);
   border-radius: var(--radius-md);
   background-color: var(--surface);
+  white-space: nowrap;
   cursor: pointer;
 }
 

@@ -33,7 +33,9 @@
   align-items: center;
   justify-content: center;
   position: absolute;
+  z-index: 1;
   top: 50%;
+  margin-top: calc(var(--control-height) * -0.5);
   width: var(--control-height);
   height: var(--control-height);
   border-width: var(--border-width);

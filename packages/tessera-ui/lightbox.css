@@ -13,8 +13,9 @@
   display: flex;
   flex-direction: column;
   row-gap: var(--space-3);
-  width: 90%;
-  height: 90%;
+  box-sizing: border-box;
+  width: 90vw;
+  height: 90vh;
   padding: var(--space-4);
   font-family: var(--font-sans);
   font-size: var(--font-size-body);

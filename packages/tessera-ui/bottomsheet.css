@@ -2,7 +2,7 @@
 
 /* The BottomSheet look (ADR-064 tier 6): a raised panel against the bottom window edge in the modal
    layer, rounded on its top corners, a centred handle bar and the content. The scrim belongs to the
-   OverlayHost and is not styled here. Heights are shares of the window layer because the theme has no
+   OverlayHost and is not styled here. Sizes are shares of the window because the theme has no
    container-size tokens; `auto` sizes to the content. Theme tokens only. */
 
 .tbsh-root {
@@ -13,7 +13,8 @@
   display: flex;
   flex-direction: column;
   row-gap: var(--space-2);
-  width: 100%;
+  box-sizing: border-box;
+  width: 100vw;
   padding-top: var(--space-2);
   padding-bottom: var(--space-4);
   padding-inline-start: var(--space-5);
@@ -32,11 +33,11 @@
 }
 
 .tbsh-half {
-  height: 50%;
+  height: 50vh;
 }
 
 .tbsh-tall {
-  height: 85%;
+  height: 85vh;
 }
 
 .tbsh-handle {

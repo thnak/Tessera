@@ -3,7 +3,7 @@
 /* The CodeBlock look (docs/specs/components/CodeBlock.md): a bordered sunken panel with a header bar
    (title, language tag, copy button) over a column of mono rows. The gutter is shown by `tcbk-nums` and
    hidden by `tcbk-nonums`; a highlighted row (`tcbk-hl`) gets the accent-subtle surface and an inline-start
-   bar so it never rests on colour alone. Rows do not wrap: a long line scrolls with the body. Theme
+   bar so it never rests on colour alone. Rows keep their spaces (indentation) and do not wrap: a long line scrolls with the body. Theme
    tokens only. */
 
 .tcbk {
@@ -84,5 +84,5 @@
 }
 
 .tcbk-line {
-  white-space: nowrap;
+  white-space: pre;
 }
