@@ -13,12 +13,15 @@ namespace tessera::rendering::path {
 std::unique_ptr<GpuPathRasterizer::Impl::Flight> GpuPathRasterizer::Impl::pack_and_record() {
     const std::uint32_t count = static_cast<std::uint32_t>(pending.size());
     const Totals total = totals_of(pending);
-    // A per-raster dash phase rewrites the dash records after the arena upload, so a batch with one
-    // re-uploads its geometry instead of reading the resident copy (the encoding itself is still
-    // shared; issue #1322).
-    const bool all_resident =
-        arena && std::all_of(pending.begin(), pending.end(),
-                             [](const Job& job) { return job.resident && job.dash_phase.empty(); });
+    // The buffers are bound once per batch, so geometry is read from the arena only when every job
+    // is resident. A per-raster dash phase changes nothing but the dash records (issue #1322): a
+    // batch with one uploads those (a few words per path) and still reads the edges and strokes
+    // from the arena.
+    const bool all_resident = arena && std::all_of(pending.begin(), pending.end(),
+                                                   [](const Job& job) { return job.resident; });
+    const bool dashes_resident =
+        all_resident && std::all_of(pending.begin(), pending.end(),
+                                    [](const Job& job) { return job.dash_phase.empty(); });
     const auto words = [](std::uint64_t value, std::size_t minimum) {
         return std::max<std::size_t>(static_cast<std::size_t>(value), minimum) *
                sizeof(std::uint32_t);
@@ -30,6 +33,8 @@ std::unique_ptr<GpuPathRasterizer::Impl::Flight> GpuPathRasterizer::Impl::pack_a
     if (!all_resident) {
         flight->buffers[kSegs] = acquire_buffer(words(total.segs, kGpuSegWords), false);
         flight->buffers[kStrokes] = acquire_buffer(words(total.strokes, kGpuStrokeWords), false);
+    }
+    if (!dashes_resident) {
         flight->buffers[kDashes] = acquire_buffer(words(total.dashes, kGpuDashWords), false);
     }
     flight->buffers[kPaths] = acquire_buffer(words(total.paths, kGpuPathWords), false);
@@ -57,19 +62,19 @@ std::unique_ptr<GpuPathRasterizer::Impl::Flight> GpuPathRasterizer::Impl::pack_a
         const Job& job = pending[index];
         PathRasterJob& record = records[index];
         record.push = job.layout.push;
-        record.seg_base =
-            job.resident && all_resident ? job.slice.segs : static_cast<std::uint32_t>(base.segs);
+        record.seg_base = all_resident ? job.slice.segs : static_cast<std::uint32_t>(base.segs);
         record.path_base = static_cast<std::uint32_t>(base.paths);
         record.work_base = static_cast<std::uint32_t>(base.work);
         record.out_base = static_cast<std::uint32_t>(base.output);
-        record.stroke_base = job.resident && all_resident
-                                 ? job.slice.strokes
-                                 : static_cast<std::uint32_t>(base.strokes);
-        record.dash_base = job.resident && all_resident ? job.slice.dashes
-                                                        : static_cast<std::uint32_t>(base.dashes);
+        record.stroke_base =
+            all_resident ? job.slice.strokes : static_cast<std::uint32_t>(base.strokes);
+        record.dash_base =
+            dashes_resident ? job.slice.dashes : static_cast<std::uint32_t>(base.dashes);
         if (!all_resident) {
             put(kSegs, job.scene->segs, base.segs);
             put(kStrokes, job.scene->strokes, base.strokes);
+        }
+        if (!dashes_resident) {
             if (job.dash_phase.empty()) {
                 put(kDashes, job.scene->dashes, base.dashes);
             } else {
@@ -122,10 +127,9 @@ std::unique_ptr<GpuPathRasterizer::Impl::Flight> GpuPathRasterizer::Impl::pack_a
     const auto bind_all = [&](const rhi::ComputePipeline& pipeline) {
         list.bind_compute_pipeline(pipeline);
         for (std::uint32_t binding = 0; binding < kBufferCount; ++binding) {
-            const bool resident = flight->uses_arena &&
-                                  (binding == kSegs || binding == kStrokes || binding == kDashes);
-            list.bind_compute_buffer(binding,
-                                     resident ? arena->buffer(binding) : *flight->buffers[binding]);
+            // A binding the flight brought no buffer for is the arena's.
+            list.bind_compute_buffer(binding, flight->buffers[binding] ? *flight->buffers[binding]
+                                                                       : arena->buffer(binding));
         }
         list.compute_push_constants(&job_base, sizeof(job_base));
     };

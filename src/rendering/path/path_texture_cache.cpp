@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+#include "path_texture_key_hash.hpp"
+#include "phase_texture_pool.hpp"
 #include "tessera/rendering/path/gpu_path_document.hpp"
 #include "tessera/rendering/path/path_model.hpp"
 #include "tessera/rendering/path/path_renderer.hpp"
@@ -25,39 +27,6 @@ constexpr std::uint32_t kBytesPerPixel = 4;
 // Hard guard against degenerate requests. A 16384-pixel edge keeps width/height products and
 // `uint32_t` row pitches well inside range; anything larger is a caller bug, not a cache policy.
 constexpr std::uint32_t kMaxRasterExtent = 16384;
-
-// FNV-1a over the key fields, mixed explicitly so struct padding never enters the hash (the hash
-// only affects bucket placement, but a padding-dependent hash would be non-deterministic).
-[[nodiscard]] std::size_t hash_key(const PathTextureKey& key) noexcept {
-    std::uint64_t hash = 1469598103934665603ULL;
-    const auto mix = [&hash](std::uint64_t value) { hash = (hash ^ value) * 1099511628211ULL; };
-    mix(key.path_id);
-    mix(key.path_version);
-    mix(key.width);
-    mix(key.scale_milli);
-    mix(key.height);
-    mix(static_cast<std::uint64_t>(key.fill_rule));
-    mix(key.fill.present ? 1U : 0U);
-    mix(key.fill.rgba);
-    mix(key.fill.gradient_hash);
-    mix(key.stroke.present ? 1U : 0U);
-    mix(key.stroke.rgba);
-    mix(key.stroke.gradient_hash);
-    mix(key.stroke.width_milli);
-    mix(key.stroke.miter_milli);
-    mix(static_cast<std::uint64_t>(key.stroke.cap));
-    mix(static_cast<std::uint64_t>(key.stroke.join));
-    mix(key.document ? 1U : 0U);
-    mix(key.document_geometry_id);
-    mix(key.document_geometry_version);
-    return static_cast<std::size_t>(hash);
-}
-
-struct PathTextureKeyHash {
-    [[nodiscard]] std::size_t operator()(const PathTextureKey& key) const noexcept {
-        return hash_key(key);
-    }
-};
 
 [[nodiscard]] PathTextureError map_raster_error(RasterError error) noexcept {
     switch (error) {
@@ -92,7 +61,9 @@ struct PathTextureCache::Impl {
          PathTextureCacheConfig cache_config)
         : device(target_device),
           rasterizer(path_rasterizer),
-          config(cache_config) {
+          config(cache_config),
+          // Half of each LRU bound on top: room for the animations of a window, still bounded.
+          phases(std::max(1U, cache_config.max_entries / 2U), cache_config.max_bytes / 2U) {
         config.max_entries = std::max(1U, config.max_entries);
         config.max_bytes = std::max<std::uint64_t>(kBytesPerPixel, config.max_bytes);
     }
@@ -120,6 +91,7 @@ struct PathTextureCache::Impl {
         entries.clear(); // unique_ptr destruction is the only release path: RHI owns the memory
         index.clear();
         bytes = 0;
+        phases.clear();
         retired.clear(); // loss/invalidate: nothing recorded against these textures can still run
         retired_bytes = 0;
         // Queued GPU rasters point at textures that were just destroyed.
@@ -199,6 +171,7 @@ struct PathTextureCache::Impl {
         for (const PathTextureKey& key : waiting) {
             const auto found = index.find(key);
             if (found == index.end()) {
+                phases.invalidate(key);
                 continue;
             }
             const auto entry = found->second;
@@ -208,6 +181,27 @@ struct PathTextureCache::Impl {
             entries.erase(entry);
         }
         return false;
+    }
+
+    // Makes the raster just produced the texture served for `key`. `created` is null when the
+    // pixels went into the texture `slot` already had.
+    [[nodiscard]] CachedPathTexture store(const PathTextureKey& key,
+                                          std::unique_ptr<rhi::Texture> created,
+                                          rhi::Extent2D extent, std::uint64_t entry_bytes,
+                                          PhaseTexturePool::Slot* slot) {
+        if (created != nullptr) {
+            ++stats.uploads;
+        } else {
+            ++stats.phase_reuses;
+        }
+        if (slot == nullptr) {
+            return insert_entry(key, std::move(created), extent, entry_bytes);
+        }
+        if (created != nullptr) {
+            slot->texture = std::move(created);
+        }
+        slot->valid = true;
+        return CachedPathTexture{slot->texture.get(), extent};
     }
 
     // The GPU route for one miss: nothing when the policy keeps it on the CPU or the rasterizer
@@ -220,7 +214,8 @@ struct PathTextureCache::Impl {
     // buckets falls back to pre-scaled shapes.
     [[nodiscard]] std::optional<CachedPathTexture>
     try_gpu(const PathTextureKey& key, std::span<const PathShape> shapes, float scale,
-            rhi::Extent2D extent, std::uint64_t entry_bytes, std::span<const float> dash_phase) {
+            rhi::Extent2D extent, std::uint64_t entry_bytes, std::span<const float> dash_phase,
+            PhaseTexturePool::Slot* slot) {
         if (gpu == nullptr || !gpu_encodes_paints(shapes)) {
             return std::nullopt; // no GPU route, or gradient paints stay on the CPU (#1159)
         }
@@ -229,13 +224,17 @@ struct PathTextureCache::Impl {
         if (decision.route != RasterRoute::gpu) {
             return std::nullopt;
         }
-        std::unique_ptr<rhi::Texture> texture;
-        try {
-            texture = device.create_texture(base_texture_desc(extent));
-        } catch (const std::exception&) {
-            return std::nullopt;
+        std::unique_ptr<rhi::Texture> created;
+        rhi::Texture* target = slot != nullptr ? slot->texture.get() : nullptr;
+        if (target == nullptr) {
+            try {
+                created = device.create_texture(base_texture_desc(extent));
+            } catch (const std::exception&) {
+                return std::nullopt;
+            }
+            target = created.get();
         }
-        if (!texture) {
+        if (target == nullptr) {
             return std::nullopt;
         }
         const std::uint64_t max_nodes = route.mode == RasterRouteMode::gpu_when_possible
@@ -251,8 +250,8 @@ struct PathTextureCache::Impl {
             }
         }
         const auto enqueue = [&] {
-            return document ? gpu->enqueue(document, scale, *texture, extent, max_nodes, dash_phase)
-                            : gpu->enqueue(scaled, *texture, extent, max_nodes);
+            return document ? gpu->enqueue(document, scale, *target, extent, max_nodes, dash_phase)
+                            : gpu->enqueue(scaled, *target, extent, max_nodes);
         };
         auto queued = enqueue();
         if (!queued.has_value() && queued.error() == GpuRasterError::batch_full) {
@@ -266,14 +265,14 @@ struct PathTextureCache::Impl {
             return std::nullopt;
         }
         ++stats.gpu_rasterizations;
-        ++stats.uploads;
         gpu_pending.push_back(key);
-        return insert_entry(key, std::move(texture), extent, entry_bytes);
+        return store(key, std::move(created), extent, entry_bytes, slot);
     }
 
     [[nodiscard]] std::expected<CachedPathTexture, PathTextureError>
     rasterize_and_upload(const PathTextureKey& key, std::span<const PathShape> shapes,
-                         rhi::Extent2D extent, std::span<const float> dash_phase) {
+                         rhi::Extent2D extent, std::span<const float> dash_phase,
+                         PhaseTexturePool::Slot* slot) {
         const std::uint64_t row_bytes = static_cast<std::uint64_t>(extent.width) * kBytesPerPixel;
         const std::uint64_t entry_bytes = row_bytes * extent.height;
 
@@ -281,7 +280,7 @@ struct PathTextureCache::Impl {
         // box restores the authored stroke width. A whole document is scaled as a unit; the rule is
         // shared with CPU-side sinks through path_scale.hpp.
         const float scale = static_cast<float>(key.scale_milli) / 1000.0f;
-        if (auto gpu_texture = try_gpu(key, shapes, scale, extent, entry_bytes, dash_phase)) {
+        if (auto gpu_texture = try_gpu(key, shapes, scale, extent, entry_bytes, dash_phase, slot)) {
             return *gpu_texture;
         }
         const std::vector<PathShape> scaled_storage = scale_path_shapes(shapes, scale);
@@ -302,23 +301,26 @@ struct PathTextureCache::Impl {
         desc.pixels = pixels.data();
         desc.row_pitch = static_cast<std::size_t>(row_bytes);
 
-        std::unique_ptr<rhi::Texture> texture;
+        std::unique_ptr<rhi::Texture> created;
         try {
-            texture = device.create_texture(desc);
+            if (slot != nullptr && slot->texture != nullptr) {
+                slot->texture->write(pixels.data(), pixels.size());
+                return store(key, nullptr, extent, entry_bytes, slot);
+            }
+            created = device.create_texture(desc);
         } catch (const std::exception&) {
             return std::unexpected(PathTextureError::upload_failed);
         }
-        if (!texture) {
+        if (!created) {
             return std::unexpected(PathTextureError::upload_failed);
         }
-        ++stats.uploads;
-
-        return insert_entry(key, std::move(texture), extent, entry_bytes);
+        return store(key, std::move(created), extent, entry_bytes, slot);
     }
 
     rhi::Device& device;
     PathRasterizer& rasterizer;
     PathTextureCacheConfig config;
+    PhaseTexturePool phases; // the moving dash phases, outside the LRU
 
     // Front = most recently used; eviction always takes the back, so the order is total and
     // deterministic for a fixed request sequence.
@@ -368,6 +370,13 @@ PathTextureCache::acquire(const PathTextureKey& key, std::span<const PathShape> 
         ++impl_->stats.hits;
         return CachedPathTexture{found->second->texture.get(), found->second->extent};
     }
+    const bool phased = !dash_phase.empty() && key.document_geometry_id != 0U;
+    if (phased) {
+        if (const PhaseTexturePool::Slot* slot = impl_->phases.find(key)) {
+            ++impl_->stats.hits;
+            return CachedPathTexture{slot->texture.get(), slot->extent};
+        }
+    }
     ++impl_->stats.misses;
 
     if (key.width == 0U || key.height == 0U || key.scale_milli == 0U) {
@@ -386,8 +395,10 @@ PathTextureCache::acquire(const PathTextureKey& key, std::span<const PathShape> 
         return std::unexpected(PathTextureError::entry_too_large);
     }
 
-    return impl_->rasterize_and_upload(key, shapes, rhi::Extent2D{extent_width, extent_height},
-                                       dash_phase);
+    const rhi::Extent2D extent{extent_width, extent_height};
+    PhaseTexturePool::Slot* const slot =
+        phased ? impl_->phases.prepare(key, extent, entry_bytes) : nullptr;
+    return impl_->rasterize_and_upload(key, shapes, extent, dash_phase, slot);
 }
 
 void PathTextureCache::set_gpu_rasterizer(GpuPathRasterizer* gpu, RasterRouteConfig route) {
@@ -415,6 +426,7 @@ void PathTextureCache::end_frame() {
     if (impl_->gpu != nullptr) {
         impl_->gpu->collect();
     }
+    impl_->phases.end_epoch();
     // A texture whose GPU copy was submitted this frame is kept until the next one.
     std::erase_if(impl_->retired, [&](Impl::Retired& parked) {
         if (parked.gpu_inflight) {
@@ -454,6 +466,8 @@ PathTextureCache::Stats PathTextureCache::stats() const {
     stats.entries = static_cast<std::uint32_t>(impl_->entries.size());
     stats.bytes = impl_->bytes;
     stats.retired = static_cast<std::uint32_t>(impl_->retired.size());
+    stats.phase_textures = static_cast<std::uint32_t>(impl_->phases.size());
+    stats.phase_bytes = impl_->phases.bytes();
     const auto documents = impl_->documents.stats();
     stats.gpu_documents_encoded = documents.misses;
     stats.gpu_document_hits = documents.hits;

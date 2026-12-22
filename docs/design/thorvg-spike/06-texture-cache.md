@@ -55,6 +55,22 @@ All fields are integers; floats are quantized by `make_path_texture_key`, so equ
   `invalid_request`.
 - A hit is a hash lookup plus a list splice: no rasterizer call, no device call, no allocation.
 
+### Moving dash phases
+
+A dash phase changes pixels but not geometry, so an animated `stroke-dashoffset` asks for a new key
+every frame. In the LRU that was one new texture per frame, and the icons were evicted to hold
+phases nobody draws again. When a dashed document (`dash_phase` given and
+`document_geometry_id` set) comes back with another phase, the cache takes it out of the LRU: its
+phases rotate through a few textures of their own (`phase_texture_pool.hpp`), each written again
+only after the frame that drew it finished. The geometry's first phase, and a phase that finds no
+room (the pool is bounded by half of each LRU bound), use the LRU as before, so a dashed icon that
+never moves is an ordinary entry. A resting phase is a hit; textures nobody drew for 120 frames are
+destroyed. `Stats::phase_reuses`, `phase_textures` and `phase_bytes` report it.
+
+On the GPU route a batch with a dash phase uploads its dash records and reads the edges and strokes
+from the resident copy (`gpu_path_rasterizer_pack.cpp`). Tests: `path_phase_reuse`,
+`path_texture_cache_gpu`.
+
 ### Device loss (D7)
 
 - The cache polls `Device::status()` on every `acquire()`. On `Lost` it destroys every texture

@@ -80,7 +80,7 @@ struct GpuPathRasterizer::Impl {
         std::unique_ptr<Slot> slot;
         std::array<std::unique_ptr<rhi::Buffer>, kBufferCount> buffers;
         std::uint32_t jobs = 0;
-        bool uses_arena = false; // bindings 0, 4 and 5 are the arena's, not this flight's
+        bool uses_arena = false; // bindings 0, 4 and maybe 5 are the arena's, not this flight's
     };
 
     Impl(rhi::Device& target_device, GpuPathPipelineDescs pipeline_descs,

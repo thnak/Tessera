@@ -3,8 +3,10 @@
 // PathTextureCache with the GPU rasterizer attached (ADR-071), on a real device: a large raster is
 // queued on the GPU and its texture holds the pixels once flush_gpu() has run; a small one stays on
 // ThorVG; a dense one (here: a bound of one bin node) falls back to the CPU; and a texture evicted
-// while its raster was still queued is submitted first and kept alive one more frame. Skips without
-// a Vulkan device, without compute, or without the ThorVG backend.
+// while its raster was still queued is submitted first and kept alive one more frame. A dash phase
+// that moves every frame writes into the same textures, uploads no edges or strokes again, and
+// paints what a fresh raster of that phase paints. Skips without a Vulkan device, without compute,
+// or without the ThorVG backend.
 
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/path/gpu_path_rasterizer.hpp"
@@ -15,6 +17,7 @@
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/testing/err_stream.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -98,6 +101,98 @@ constexpr std::uint32_t kTargetHeight = 128;
 [[nodiscard]] path::PathTextureKey key_for(std::uint64_t id, std::uint32_t side,
                                            const path::PathShape& shape) {
     return path::make_path_texture_key(id, 1, side, side, 1000, shape);
+}
+
+// A zigzag of 40 strokes, dashed 24 on / 16 off: enough geometry to tell a re-upload from a dash
+// record.
+[[nodiscard]] path::PathShape dashed_zigzag(float phase) {
+    path::PathShape shape;
+    shape.path.segments.push_back({path::SegmentKind::move_to, {4, 4}, {}, {}});
+    for (int line = 1; line <= 40; ++line) {
+        shape.path.segments.push_back({path::SegmentKind::line_to,
+                                       {line % 2 == 0 ? 4.0f : 124.0f, 4.0f + 3.0f * line},
+                                       {},
+                                       {}});
+    }
+    path::StrokeStyle stroke({255, 255, 255, 255}, 2.0f);
+    stroke.dash = {24.0f, 16.0f};
+    stroke.dash_offset = phase;
+    shape.paint.stroke = stroke;
+    return shape;
+}
+
+[[nodiscard]] path::PathTextureKey phase_key(std::uint64_t phase) {
+    path::PathTextureKey key;
+    key.path_id = 9000 + phase;
+    key.path_version = 1;
+    key.width = 128;
+    key.height = 128;
+    key.document = true;
+    key.document_geometry_id = 9;
+    key.document_geometry_version = 1;
+    return key;
+}
+
+[[nodiscard]] bool moving_dash_phase(rhi::Device& device, path::PathRasterizer& cpu) {
+    path::GpuPathRasterizer gpu_rasterizer(device, vk::path_raster_pipeline_descs());
+    path::RasterRouteConfig route;
+    route.mode = path::RasterRouteMode::gpu_when_possible;
+    path::PathTextureCache cache(device, cpu, {});
+    cache.set_gpu_rasterizer(&gpu_rasterizer, route);
+
+    bool ok = true;
+    path::CachedPathTexture last;
+    std::uint64_t first_bytes = 0;
+    std::uint64_t steady_bytes = 0;
+    constexpr std::uint64_t kFrames = 12;
+    for (std::uint64_t frame = 0; frame < kFrames; ++frame) {
+        const std::array<float, 1> phase{static_cast<float>(frame) * 3.0f};
+        const std::uint64_t before = gpu_rasterizer.stats().uploaded_bytes;
+        const auto texture = cache.acquire(phase_key(frame), dashed_zigzag(phase[0]), phase);
+        ok = expect(texture.has_value(), "a dash phase is rasterized") && ok;
+        ok = expect(cache.flush_gpu().has_value(), "flush the phase") && ok;
+        device.wait_idle();
+        cache.end_frame();
+        steady_bytes = gpu_rasterizer.stats().uploaded_bytes - before;
+        first_bytes = frame == 0 ? steady_bytes : first_bytes;
+        if (texture.has_value()) {
+            last = *texture;
+        }
+    }
+    const auto stats = cache.stats();
+    tessera::testing::out() << "path_texture_cache_gpu: dash phase upload first=" << first_bytes
+                            << " steady=" << steady_bytes << " bytes, textures=" << stats.uploads
+                            << " reuses=" << stats.phase_reuses << "\n";
+    ok = expect(stats.gpu_rasterizations == kFrames && stats.gpu_documents_encoded == 1,
+                "every phase is a device raster of one encoded document") &&
+         ok;
+    ok = expect(stats.uploads <= 4 && stats.phase_reuses >= kFrames - 4,
+                "the phases rotate through a few textures") &&
+         ok;
+    ok = expect(steady_bytes < 512 && steady_bytes * 4 < first_bytes,
+                "a later phase uploads its records, not the geometry") &&
+         ok;
+
+    // The reused texture holds exactly what a first raster of the last phase holds.
+    path::GpuPathRasterizer fresh_rasterizer(device, vk::path_raster_pipeline_descs());
+    path::PathTextureCache fresh(device, cpu, {});
+    fresh.set_gpu_rasterizer(&fresh_rasterizer, route);
+    const std::array<float, 1> phase{static_cast<float>(kFrames - 1) * 3.0f};
+    const auto expected = fresh.acquire(phase_key(kFrames - 1), dashed_zigzag(phase[0]), phase);
+    ok =
+        expect(expected.has_value() && fresh.flush_gpu().has_value(), "the reference raster") && ok;
+    device.wait_idle();
+    if (expected.has_value() && last.texture != nullptr) {
+        const auto want = draw(device, *expected->texture, expected->extent);
+        const auto got = draw(device, *last.texture, last.extent);
+        ok = expect(want == got, "a reused texture shows the same pixels as a new one") && ok;
+        ok = expect(std::any_of(got.begin(), got.end(),
+                                [](std::uint8_t value) { return value > 0 && value < 255; }) &&
+                        is(got, 159, 127, 0, 0, 0),
+                    "and those pixels are strokes, not a blank") &&
+             ok;
+    }
+    return ok;
 }
 
 bool run(rhi::Device& device, path::PathRasterizer& cpu) {
@@ -241,7 +336,7 @@ int main() {
     }
     const auto cpu = path::make_path_rasterizer(path::PathBackend::thorvg);
     try {
-        if (!run(*device, *cpu)) {
+        if (!run(*device, *cpu) || !moving_dash_phase(*device, *cpu)) {
             tessera::testing::err() << "path_texture_cache_gpu: FAILED\n";
             return 1;
         }

@@ -4,6 +4,7 @@ add_library(tessera_path STATIC
     path_rasterizer.cpp
     path_scale.cpp
     path_texture_cache.cpp
+    phase_texture_pool.cpp
     path_texture_key.cpp
     gpu_path_encoder.cpp
     gpu_path_arena.cpp
@@ -75,6 +76,11 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/path_texture_cache_tests.cpp)
     target_link_libraries(path_texture_cache_tests PRIVATE tessera_path)
     add_test(NAME path_texture_cache COMMAND path_texture_cache_tests)
+
+    add_executable(path_phase_reuse_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/path_phase_reuse_tests.cpp)
+    target_link_libraries(path_phase_reuse_tests PRIVATE tessera_path)
+    add_test(NAME path_phase_reuse COMMAND path_phase_reuse_tests)
 
     add_executable(path_renderer_seam_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/path_renderer_seam_tests.cpp)

@@ -58,6 +58,10 @@ enum class PathTextureError : std::uint8_t {
 //   destroyed early (`Stats::forced_releases`).
 // - Eviction is deterministic: least-recently-used first (a hit moves an entry to the front, a
 //   miss appends at the front), so a fixed request sequence always evicts the same entries.
+// - A dashed document whose phase moves (`dash_phase` given, same `document_geometry_id`, another
+//   key than last time) leaves the LRU alone: its phases rotate through a few textures of their
+//   own, each written again only after the frame that drew it finished. They are bounded by half of
+//   each LRU bound; past that, or for a geometry's first phase, the LRU serves the key.
 // - Device loss (D7): the cache polls `Device::status()`. On `Lost` it drops every texture through
 //   the RHI and returns `device_lost`; after the device returns to `Ready` the observed
 //   `generation()` bumps and the next acquire re-rasterizes. Callers that see the loss themselves
@@ -82,6 +86,11 @@ public:
         std::uint32_t entries = 0;
         std::uint32_t retired = 0; // evicted textures parked until end_frame()
         std::uint64_t bytes = 0;   // sum of entry pixel bytes
+        // Moving dash phases (see the contract above): rasters written into a texture an earlier
+        // phase used, and the textures held for them outside `entries`/`bytes`.
+        std::uint64_t phase_reuses = 0;
+        std::uint32_t phase_textures = 0;
+        std::uint64_t phase_bytes = 0;
     };
 
     PathTextureCache(rhi::Device& device, PathRasterizer& rasterizer,
