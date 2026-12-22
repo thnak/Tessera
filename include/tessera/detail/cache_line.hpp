@@ -90,8 +90,24 @@ inline constexpr std::size_t kRecordCeiling = kCacheLine;
 template<class T> [[nodiscard]] consteval bool fits_cache_line() {
     return sizeof(T) <= kRecordCeiling && alignof(T) <= kCacheLine;
 }
-template<class T> [[nodiscard]] consteval bool is_slab_group() {
-    return sizeof(T) == kRecordCeiling && alignof(T) == kCacheLine;
+
+// The bytes a standard container adds here over its size in a shipping build. MSVC's Debug library
+// (`_ITERATOR_DEBUG_LEVEL` 2) keeps an 8-byte iterator-checking pointer in every container, so a
+// record that holds one inline is that much larger there although no member of ours grew. A budget
+// for a record on its own heap block adds this measured growth, which is zero everywhere else, and
+// so still fails in every configuration when the record itself grows. Do not use it for a record
+// that is placed by a fixed stride (a `NodeParts` slot): that one must fit in every build.
+inline constexpr std::size_t kShippingVectorBytes = 24;
+template<class Container>
+[[nodiscard]] consteval std::size_t container_growth(std::size_t shipping_bytes) {
+    return sizeof(Container) > shipping_bytes ? sizeof(Container) - shipping_bytes : 0;
+}
+
+// `growth` is the sum of `container_growth` over the containers `T` holds inline: `T` is one line,
+// or the whole lines that one line plus the growth rounds up to.
+template<class T> [[nodiscard]] consteval bool is_slab_group(std::size_t growth = 0) {
+    const std::size_t lines = (kRecordCeiling + growth + kCacheLine - 1) / kCacheLine;
+    return sizeof(T) == lines * kCacheLine && alignof(T) == kCacheLine;
 }
 
 } // namespace tessera::detail
@@ -99,8 +115,9 @@ template<class T> [[nodiscard]] consteval bool is_slab_group() {
 #define TESSERA_CACHE_LINE_GROUP(T)                                                                \
     static_assert(::tessera::detail::fits_cache_line<T>(),                                         \
                   #T " is a per-node record group: it must fit one 64-byte cache line")
-#define TESSERA_CACHE_LINE_SLAB_GROUP(T)                                                           \
-    static_assert(::tessera::detail::is_slab_group<T>(),                                           \
+// The optional second argument is the `growth` of `is_slab_group`.
+#define TESSERA_CACHE_LINE_SLAB_GROUP(T, ...)                                                      \
+    static_assert(::tessera::detail::is_slab_group<T>(__VA_ARGS__),                                \
                   #T " lives in an array or a slab: it must be exactly one aligned cache line")
 
 // MSVC's C4324 ("structure was padded due to alignment specifier") fires on any struct that

@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/detail/cache_line.hpp"
 #include "tessera/detail/copy_ptr.hpp"
 #include "tessera/rendering/path/path_model.hpp"
 #include "tessera/rendering/rhi/geometry.hpp"
@@ -117,7 +118,9 @@ struct PaintRecordTail {
     std::unique_ptr<std::vector<std::vector<rendering::path::PathSegment>>> paths;
 };
 // 88 bytes: two side-table vectors plus the clip slot, plus the boxed path table pointer.
-static_assert(sizeof(PaintRecordTail) <= 88);
+static_assert(sizeof(PaintRecordTail) <=
+              88 + 2 * tessera::detail::container_growth<std::vector<GradientPayload>>(
+                           tessera::detail::kShippingVectorBytes));
 
 // The per-record op counts, 32-bit so the group is one cache line (44 bytes).
 struct PaintRecordCounts {

@@ -84,6 +84,22 @@ static_assert(sizeof(ui::InputQueue) >= 2 * detail::kSharingLine,
 static_assert(sizeof(gpu::Vertex2D) == detail::kCacheLine, "a vertex is one cache line");
 static_assert(alignof(gpu::Vertex2D) == detail::kCacheLine, "a vertex starts on a cache line");
 
+// The slab rule and the growth a checked standard library is allowed (MSVC Debug adds 8 bytes to a
+// vector): a member of ours that grows is refused with and without it.
+template<std::size_t Bytes> struct alignas(detail::kCacheLine) SlabOf {
+    std::byte bytes[Bytes];
+};
+struct ShippingContainer {
+    std::byte bytes[detail::kShippingVectorBytes];
+};
+struct CheckedContainer {
+    std::byte bytes[detail::kShippingVectorBytes + 8];
+};
+static_assert(detail::container_growth<ShippingContainer>(detail::kShippingVectorBytes) == 0);
+static_assert(detail::container_growth<CheckedContainer>(detail::kShippingVectorBytes) == 8);
+static_assert(detail::is_slab_group<SlabOf<64>>() && !detail::is_slab_group<SlabOf<72>>());
+static_assert(detail::is_slab_group<SlabOf<72>>(8) && !detail::is_slab_group<SlabOf<136>>(8));
+
 // C3: the metrics registry's hot array is a dense `std::atomic<std::uint64_t>` array, so a line
 // holds eight counters. The cold name/kind/used record is separate and is not part of the hot
 // stride.

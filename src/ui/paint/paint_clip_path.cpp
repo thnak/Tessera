@@ -223,7 +223,7 @@ std::optional<NodeClip> clip_path_shape(const style::ComputedStyle& style, const
         }
         out.kind = NodeClip::Kind::Polygon;
         out.flags = shape.even_odd ? rendering::gpu::clip::kRecordFlagEvenOdd : 0U;
-        out.vertices = shape.vertices;
+        out.set_vertices(shape.vertices);
         if (!shape.vertices.empty()) {
             float min_x = shape.vertices.front().x;
             float max_x = min_x;

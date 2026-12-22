@@ -1446,11 +1446,13 @@ function include/tessera/detail/aligned_alloc.hpp tessera::detail::aligned_relea
 header include/tessera/detail/cache_line.hpp
 struct include/tessera/detail/cache_line.hpp tessera::detail::CacheLine
 function include/tessera/detail/cache_line.hpp tessera::detail::cache_line_is_exact
+function include/tessera/detail/cache_line.hpp tessera::detail::container_growth
 function include/tessera/detail/cache_line.hpp tessera::detail::fits_cache_line
 function include/tessera/detail/cache_line.hpp tessera::detail::is_slab_group
 constant include/tessera/detail/cache_line.hpp tessera::detail::kCacheLine
 constant include/tessera/detail/cache_line.hpp tessera::detail::kRecordCeiling
 constant include/tessera/detail/cache_line.hpp tessera::detail::kSharingLine
+constant include/tessera/detail/cache_line.hpp tessera::detail::kShippingVectorBytes
 
 header include/tessera/detail/copy_ptr.hpp
 class include/tessera/detail/copy_ptr.hpp tessera::detail::CopyPtr

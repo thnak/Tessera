@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/detail/cache_line.hpp"
 #include "tessera/detail/copy_ptr.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 
@@ -97,7 +98,9 @@ private:
     tessera::detail::CopyPtr<SubtreeRecordTables> tables_;
 };
 
-static_assert(sizeof(SubtreeRecord) <= 176,
+static_assert(sizeof(SubtreeRecord) <=
+                  176 + tessera::detail::container_growth<std::vector<PaintOp>>(
+                            tessera::detail::kShippingVectorBytes),
               "the node ledger ceiling; side tables ride behind tables_ (issue #615)");
 
 struct SubtreePaintCacheStats {

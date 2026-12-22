@@ -432,6 +432,9 @@ private:
 };
 
 TESSERA_CACHE_LINE_GROUP(PaintData);
-TESSERA_CACHE_LINE_SLAB_GROUP(PaintDataTextBlock);
+// `spans` is inline; the block has its own allocation, so its checked-library growth is harmless.
+TESSERA_CACHE_LINE_SLAB_GROUP(PaintDataTextBlock,
+                              ::tessera::detail::container_growth<std::vector<PaintSpan>>(
+                                  ::tessera::detail::kShippingVectorBytes));
 
 } // namespace tessera::ui

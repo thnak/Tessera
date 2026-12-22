@@ -43,38 +43,12 @@ void NodeGeometryApi::set_text_fits_box(bool fits) {
     invalidate_subtree_paint_bounds();
 }
 
-namespace {
-
-bool same_clip_shape(const NodeClip& lhs, const NodeClip& rhs) {
-    if (lhs.kind != rhs.kind || lhs.x != rhs.x || lhs.y != rhs.y || lhs.width != rhs.width ||
-        lhs.height != rhs.height || lhs.flags != rhs.flags) {
-        return false;
-    }
-    for (int index = 0; index < 4; ++index) {
-        if (lhs.radii[index] != rhs.radii[index]) {
-            return false;
-        }
-    }
-    if (lhs.vertices.size() != rhs.vertices.size()) {
-        return false;
-    }
-    for (std::size_t index = 0; index < lhs.vertices.size(); ++index) {
-        if (lhs.vertices[index].x != rhs.vertices[index].x ||
-            lhs.vertices[index].y != rhs.vertices[index].y) {
-            return false;
-        }
-    }
-    return true;
-}
-
-} // namespace
-
 void NodeGeometryApi::set_clip_shape(NodeClip shape) {
     Node& self = node();
     // Not write_slot: its probe pass would move `shape` before the real store runs.
     bool changed = false;
     if (NodeClip* stored = self.parts_->find<NodeClip>()) {
-        changed = !same_clip_shape(*stored, shape);
+        changed = !stored->same_shape(shape);
         if (changed) {
             *stored = std::move(shape);
         }

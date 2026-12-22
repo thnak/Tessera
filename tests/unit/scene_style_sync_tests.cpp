@@ -231,6 +231,19 @@ bool clip_path_polygon_and_inset_hit_testing() {
     sync_scene_style(root, styles);
     bool ok = expect(box.hit_test(10, 10), "polygon: inside the triangle hits") &&
               expect(!box.hit_test(90, 90), "polygon: past the hypotenuse misses");
+    // The stored vertices are owned: slots added later move the node's block, the shape stays.
+    box.set_automation_id(7);
+    box.set_z_index(3);
+    ok = expect(box.hit_test(10, 10) && !box.hit_test(90, 90) && box.automation_id() == 7,
+                "polygon: the shape survives a move of the node's block") &&
+         ok;
+    ok =
+        expect(sync_scene_style(root, styles).changed_clip == 0, "the same polygon is no change") &&
+        ok;
+    styles.set(2, styled({{"clip-path", "polygon(0 0, 50% 0, 0 100%)"}}));
+    ok = expect(sync_scene_style(root, styles).changed_clip == 1 && !box.hit_test(60, 10),
+                "one moved vertex is a new shape") &&
+         ok;
     styles.set(2, styled({{"clip-path", "inset(20px round 10px)"}}));
     sync_scene_style(root, styles);
     ok = expect(box.hit_test(50, 50), "inset: the middle hits") &&

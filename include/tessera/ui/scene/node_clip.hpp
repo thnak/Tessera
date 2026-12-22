@@ -4,8 +4,10 @@
 
 #include "tessera/rendering/gpu/clip_records.hpp"
 
+#include <cstddef>
 #include <cstdint>
-#include <vector>
+#include <memory>
+#include <span>
 
 namespace tessera::ui {
 
@@ -17,7 +19,10 @@ namespace tessera::ui {
 // contains every point, which is the unclipped rule.
 //
 // Vertices are owned so a polygon outlives the style string it was parsed from; over-limit
-// polygons (>256 vertices) degrade to their bounding box, the renderer's conservative rule.
+// polygons (>256 vertices) degrade to their bounding box, the renderer's conservative rule. They
+// are a plain array and a count, not a `std::vector`: the record lives in a 64-byte slot of the
+// node's block, and a vector is 32 bytes instead of 24 with MSVC's Debug iterator checks, which
+// would make the record 72 bytes there and overlap the next slot.
 struct NodeClip {
     enum class Kind : std::uint8_t { None, RoundedRect, Ellipse, Polygon };
 
@@ -33,7 +38,12 @@ struct NodeClip {
     // Ellipse: radii (width/2, height/2 by the bounding box).
     // Polygon: `even_odd` selects the fill rule; flags mirror the renderer's record.
     std::uint32_t flags = 0;
-    std::vector<rendering::gpu::clip::ClipVertex> vertices;
+
+    // Polygon only: the owned vertex run, replaced as a whole.
+    [[nodiscard]] std::span<const rendering::gpu::clip::ClipVertex> vertices() const noexcept {
+        return {vertices_.get(), vertices_ ? vertex_count_ : std::size_t{0}};
+    }
+    void set_vertices(std::span<const rendering::gpu::clip::ClipVertex> vertices);
 
     [[nodiscard]] bool is_none() const noexcept {
         return kind == Kind::None;
@@ -41,6 +51,13 @@ struct NodeClip {
 
     // True when the box-local point is inside the shape (the renderer's hard rule).
     [[nodiscard]] bool contains(float local_x, float local_y) const;
+
+    // Exact equality: the same kind, box, radii, flags and vertices.
+    [[nodiscard]] bool same_shape(const NodeClip& other) const noexcept;
+
+private:
+    std::unique_ptr<rendering::gpu::clip::ClipVertex[]> vertices_;
+    std::uint32_t vertex_count_ = 0;
 };
 
 } // namespace tessera::ui

@@ -24,6 +24,7 @@ is a clean layout to optimize from. This note is the inventory behind that rule.
 | Where | What |
 |---|---|
 | `include/tessera/detail/cache_line.hpp` | `kRecordCeiling` (64), `TESSERA_CACHE_LINE_GROUP(T)` (fits one line) and `TESSERA_CACHE_LINE_SLAB_GROUP(T)` (exactly one aligned line); a compile error names the type |
+| the same header, `container_growth` and `TESSERA_CACHE_LINE_SLAB_GROUP(T, growth)` | the bytes a checked standard library adds to an inline container (MSVC Debug: 32-byte vector instead of 24; zero in every shipping build). Only a record on its own heap block may add it to its budget (`PaintDataTextBlock`, `PaintRecordTail`, `SubtreeRecord`). A `NodeParts` slot has a fixed 64-byte stride, so it must fit in every configuration: `NodeClip` holds its vertices as an array and a count for that reason |
 | the type's own header | the macro, next to the definition, so a growth fails the build of whatever includes it |
 | `tests/benchmarks/memory/node_ledger_probe.cpp` (CTest `node_ledger`) | `group` rows: the line is the ceiling, whatever the history. `over_line` rows: a record that is still above a line, with the size it has now as its ceiling (it cannot grow while it waits); the probe also fails when an `over_line` record reaches 64, so the row is turned into a `group` row instead of lingering |
 | `tests/unit/retained_groups_tests.cpp` | layout facts, a round trip through every group, slot reuse resetting every group, a randomized differential against the from-scratch layout |
