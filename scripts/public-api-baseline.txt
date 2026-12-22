@@ -9809,9 +9809,11 @@ prop packages/tessera-ui/SidebarGroup.tsx SidebarGroup.children
 prop packages/tessera-ui/SidebarGroup.tsx SidebarGroup.label
 
 component packages/tessera-ui/SidebarItem.tsx SidebarItem
+prop packages/tessera-ui/SidebarItem.tsx SidebarItem.count
 prop packages/tessera-ui/SidebarItem.tsx SidebarItem.disabled
 prop packages/tessera-ui/SidebarItem.tsx SidebarItem.icon
 prop packages/tessera-ui/SidebarItem.tsx SidebarItem.label
+prop packages/tessera-ui/SidebarItem.tsx SidebarItem.level
 prop packages/tessera-ui/SidebarItem.tsx SidebarItem.onSelect
 prop packages/tessera-ui/SidebarItem.tsx SidebarItem.selected
 

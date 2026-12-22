@@ -4680,6 +4680,14 @@ tessera_add_test_executable(library_two_pane_runtime_tests TEST library_two_pane
     LIBS tessera_app tessera_runtime tessera_hal_window
     DEFS TESSERA_TWO_PANE_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/two-pane.css")
 
+# SidebarItem's optional icon, count and level: indent, trailing count and the collapsed rail.
+tessera_add_test_executable(library_sidebar_layout_tests TEST library_sidebar_layout
+    SOURCES library_sidebar_layout_tests.cpp
+    LIBS tessera_app tessera_runtime tessera_style_theme
+    DEFS
+        TESSERA_SIDEBAR_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/sidebar.css"
+        TESSERA_INSTRUMENT_THEME="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument.theme.json")
+
 # Issue #302: overlay layers, handles, hit order, modal scrim/focus/semantics through a real AppHost.
 tessera_add_test_executable(overlay_host_tests TEST overlay_host
     SOURCES overlay_host_tests.cpp

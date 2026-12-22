@@ -122,6 +122,11 @@ export function WaveAPage() {
             onSelect={() => setPage(1)}
           />
         </SidebarGroup>
+        <SidebarGroup label="Folders">
+          <SidebarItem label="Inbox" count="12" onSelect={() => setPage(2)} />
+          <SidebarItem label="Work" count="0" level={1} onSelect={() => setPage(4)} />
+          <SidebarItem label="Plans" icon="tabler:check" level={2} onSelect={() => setPage(5)} />
+        </SidebarGroup>
       </Sidebar>
       <BottomNavigation label="Primary">
         <BottomNavigationItem

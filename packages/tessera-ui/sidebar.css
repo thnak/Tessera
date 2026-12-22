@@ -3,7 +3,9 @@
 /* The Sidebar and NavigationRail look (issue #240, ADR-047 item 5): a column on a raised surface,
    the selected item marked by a sunken fill and an accent icon, theme tokens only. `tsb-expanded`
    and `tsb-collapsed` carry the width; `tsbi-on`/`tsbi-off` the selection; `tsbi-disabled`
-   replaces `tsbi-enabled` (no rule). The collapsed rail hides labels through a descendant rule. */
+   replaces `tsbi-enabled` (no rule). `tsbi-level-1` to `-3` start a nested item at 20, 32 and 48px
+   instead of 8 (`tsbi-level-0` has no rule). The collapsed rail hides labels and counts through descendant rules
+   and drops the indent; an item without an icon (`tsbi-bare`) keeps its label there, cut to fit. */
 
 .tsb {
   display: flex;
@@ -67,18 +69,46 @@
   cursor: pointer;
 }
 
+.tsbi-level-1 {
+  padding-inline-start: var(--space-5);
+}
+
+.tsbi-level-2 {
+  padding-inline-start: var(--space-8);
+}
+
+.tsbi-level-3 {
+  padding-inline-start: var(--space-12);
+}
+
 .tsb-collapsed .tsbi {
   justify-content: center;
   width: var(--control-height);
   padding: 0px;
+  padding-inline-start: 0px;
 }
 
-.tsb-collapsed .tsbi-label {
+.tsb-collapsed .tsbi-label,
+.tsb-collapsed .tsbi-count {
   display: none;
+}
+
+.tsb-collapsed .tsbi-bare .tsbi-label {
+  display: block;
+  min-width: 0px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--font-size-label);
 }
 
 .tsbi-label {
   flex-grow: 1;
+}
+
+.tsbi-count {
+  flex-shrink: 0;
+  font-size: var(--font-size-label);
 }
 
 .tsbi-on {

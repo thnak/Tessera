@@ -8,6 +8,10 @@
     <SidebarItem label="Settings" icon="lucide:settings" selected={section === "settings"} onSelect={() => setSection("settings")} />
     <SidebarItem label="Billing" icon="lucide:credit-card" onSelect={() => setSection("billing")} disabled={true} />
   </SidebarGroup>
+  <SidebarGroup label="Folders">
+    <SidebarItem label="Work" count="12" onSelect={() => setSection("work")} />
+    <SidebarItem label="Plans" count="0" level={1} onSelect={() => setSection("plans")} />
+  </SidebarGroup>
 </Sidebar>
 plus a toggle that flips collapsed (render once expanded and once collapsed).
 (adjust icon names to the emitted icon set)
@@ -18,4 +22,7 @@ plus a toggle that flips collapsed (render once expanded and once collapsed).
 - role group named "Admin"
 - click/Enter/Space on an item calls onSelect; disabled "Billing" does not and reports aria-disabled
 - collapsed: items keep their names; labels are display:none (collapsed class tsb-collapsed)
+- icon is optional: "Work" draws no icon box; in the rail it keeps its cut label (tsbi-bare)
+- count is drawn at the trailing edge ("0" too) and is the aria-describedby text; hidden in the rail
+- level starts the content at 8, 20, 32 or 48px (tsbi-level-1 to -3), clamped to 0..3; no indent in the rail
 - Needs descendant selectors (.tsb-collapsed .tsbi-label) to work in the stylesheet engine
