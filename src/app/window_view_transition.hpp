@@ -47,6 +47,9 @@ struct WindowHost::Impl::ViewTransition final : appfw::ViewTransitionHost {
 
     void init();
     void release();
+    // Waits for the submitted capture lists until `deadline` (steady seconds), then drops them.
+    // Teardown and device replacement only: the frame fences do not cover these lists.
+    void drain_captures(double deadline);
     static void flush_vectors(void* context);
 
     // The one place the window begins a host frame: refreshes the window facts, rotates the

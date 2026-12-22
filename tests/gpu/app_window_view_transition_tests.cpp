@@ -11,8 +11,7 @@
 //  3. a zero `viewTransitionMaxMb` skips with `budget` and a Warn record, still applying the state
 //     change and drawing the new UI directly;
 //  4. hiding the window skips with `hidden` (never pause) and resuming draws the new UI directly;
-//  5. without a readable frame target the transition ends with `capture` and the new UI is drawn
-//     directly.
+//  5. a window without a readable frame target still transitions.
 //
 // Skips when the platform has no window backend or no presentation surface (and the lavapipe lane
 // runs it under a virtual display, like the other app-window tests).
@@ -457,6 +456,31 @@ bool check_shared_element_moves() {
                   "at progress 1 the group sits at its new rectangle");
 }
 
+// 7: back to back across the pre-warm: submitted frames may still read the previous images.
+bool check_transitions_across_the_prewarm() {
+    Node root(1);
+    style_old_root(root);
+    tessera::runtime::ManualClock clock(0.0);
+    WindowHost host(root, compile_stylesheet("View { width: 64px; height: 48px; }"),
+                    base_options(&clock));
+    bool ok = true;
+    for (int run = 0; ok && host.available() && run < 12; ++run) {
+        const char* const color = run % 2 == 0 ? "#0000ff" : "#ff0000";
+        auto handle = host.start_view_transition(
+            [&root, color] {
+                root.set_inline_style(tessera::ui::style::PropertyId::BackgroundColor, color);
+            },
+            linear_spec(ViewTransitionEffect::CircleReveal, 10.0f));
+        for (std::uint32_t pump = 0; pump < kMaxPumps && !handle.finished.resolved(); ++pump) {
+            (void)host.pump_once();
+            clock.advance(0.01);
+        }
+        ok = handle.finished.resolved() &&
+             handle.finished.reason() == ViewTransitionSkipReason::None;
+    }
+    return expect(ok, "every transition finishes normally");
+}
+
 } // namespace
 
 int main() {
@@ -466,6 +490,7 @@ int main() {
     ok = check_hidden_skip_and_resume_redraw() && ok;
     ok = check_transition_without_a_readable_target() && ok;
     ok = check_shared_element_moves() && ok;
+    ok = check_transitions_across_the_prewarm() && ok;
     if (!ok) {
         tessera::testing::err() << "app_window_view_transition: FAILED\n";
         return 1;

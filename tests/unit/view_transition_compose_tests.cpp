@@ -340,6 +340,29 @@ bool check_circle_clip_records_the_sdf_composite() {
            expect(rig.compositor.layer_draws() == 1 && rig.compositor.composes() == 1, "counters");
 }
 
+// A pre-warmed clip pipeline arrives after the compositor exists. It is lent to the live one: the
+// images a submitted frame may still read stay where they are, and nothing is rebuilt.
+bool check_a_late_circle_pipeline_keeps_the_images() {
+    Rig rig(/*pool_bytes=*/0, /*circle_clip=*/false);
+    if (!expect(ready_rig(rig), "rig ready")) {
+        return false;
+    }
+    const rhi::RenderTarget* const old_image = rig.images.old_image();
+    const std::uint64_t held = rig.glass.pool_stats().bytes;
+    const auto late = rig.device->create_pipeline(rhi::PipelineDesc{});
+    rig.compositor.set_circle_clip_pipeline(late.get());
+    gpu::ViewTransitionComposePlan plan;
+    plan.new_layer.z_index = 2;
+    plan.new_layer.circle_clip = true;
+    plan.new_layer.circle_radius = 12.0f;
+    return expect(rig.compositor.circle_clip_supported(), "the late pipeline is used") &&
+           expect(rig.images.old_image() == old_image && rig.glass.pool_stats().bytes == held,
+                  "no target was destroyed or created") &&
+           expect(rig.compositor.compose(rig.frame_context(), plan) ==
+                      ViewTransitionComposeStatus::Composed,
+                  "the circle clip composes");
+}
+
 bool check_shader_constants_pack_and_fold_the_opaque_base() {
     gpu::ViewTransitionComposePlan plan;
     plan.old_layer.opacity = 0.25f;
@@ -427,6 +450,7 @@ int main() {
     ok = check_circle_clip_and_size_mismatch_record_nothing() && ok;
     ok = check_circle_clip_without_a_pipeline_is_unsupported() && ok;
     ok = check_circle_clip_records_the_sdf_composite() && ok;
+    ok = check_a_late_circle_pipeline_keeps_the_images() && ok;
     ok = check_shader_constants_pack_and_fold_the_opaque_base() && ok;
     ok = check_release_retires_behind_the_frames_in_flight() && ok;
     ok = check_release_complete_frees_at_once() && ok;

@@ -43,6 +43,9 @@ void WindowHost::Impl::release_in_flight(double budget_seconds) {
         }
         commands.reset();
     }
+    if (view_transition != nullptr) {
+        view_transition->drain_captures(deadline);
+    }
 }
 
 // Recreates the swapchain at the window's current physical size. OutOfDate means the surface

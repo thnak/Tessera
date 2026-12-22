@@ -7,6 +7,7 @@
 // keeps the loop awake only while composing.
 
 #include "tessera/app/view_transition_gpu.hpp"
+#include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/ui/animation/view_transition.hpp"
 #include "tessera/ui/frame/view_transition_host.hpp"
 #include "window_config.hpp"
@@ -68,6 +69,17 @@ void WindowHost::Impl::ViewTransition::init() {
     frame_index = 0;
 }
 
+void WindowHost::Impl::ViewTransition::drain_captures(double deadline) {
+    for (auto& list : captures) {
+        while (list != nullptr && !list->is_complete() && hal::steady_now_seconds() < deadline) {
+            (void)list->wait(detail::kPollSliceMs);
+        }
+    }
+    captures.clear();
+}
+
+// Destroys the renderer's targets at once, so the caller has drained the GPU first
+// (`release_in_flight`) or the device generation is lost.
 void WindowHost::Impl::ViewTransition::release() {
     if (gpu != nullptr && owner.host != nullptr) {
         animation::ViewTransitionController& controller = owner.host->view_transitions();
