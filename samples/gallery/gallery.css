@@ -149,7 +149,7 @@ DataGridEditRow {
   flex-basis: 180px;
   flex-grow: 0;
 }
-/* The catalogue pages (content, layout): a row of equal columns, a
+/* The catalogue pages (content, layout, fields): a row of equal columns, a
    bordered frame for components that fill their parent, and the few boxes a demo needs. */
 .g-columns {
   display: flex;
@@ -242,4 +242,11 @@ DataGridEditRow {
 .g-stack {
   display: flex;
   flex-direction: column;
+}
+
+/* Fields page: the space between the fields of the form. */
+.g-form .form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }

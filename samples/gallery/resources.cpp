@@ -119,7 +119,16 @@ std::optional<Resources> load_resources() {
                              "overflow-list.css",
                              "resizable.css",
                              "scrollable-area.css",
-                             "two-pane.css"}) {
+                             "two-pane.css",
+                             "checkbox-list.css",
+                             "card-action.css",
+                             "file-input.css",
+                             "input-group.css",
+                             "list-input.css",
+                             "number-input.css",
+                             "selector.css",
+                             "tokenizer.css",
+                             "typeahead.css"}) {
         const auto sheet =
             read_file((std::string(TESSERA_GALLERY_WIDGETS_DIR) + "/" + name).c_str());
         if (!sheet) {

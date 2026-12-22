@@ -175,8 +175,8 @@ Gaps against sections 3 to 6:
 - **A component has one tab stop only through its parent.** `useListFocus` sets the group on the
   target's subtree; the Selector's listbox is a child of the overlay content, so the group target is
   the listbox node the component builds inside the `<Overlay>`, not the trigger.
-- **No evidence.** Every section 8 row is an evidence gap; there is no gallery page, golden or test
-  name for a Selector.
+- **Little evidence.** Shown on the gallery Fields page (goldens `fields_light` and `fields_dark`); every other section 8 row is an evidence
+  gap.
 - **The popup is unreachable by `::part()`.** A part is matched only below its component host
   ([component-parts-v1](../../specs/component-parts-v1.md) section 2), and the popup is mounted in the
   overlay layer, not under the trigger. The listbox is styled through a stable class on the content

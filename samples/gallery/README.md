@@ -8,10 +8,11 @@ The catalogue pages show library components the pages above do not, by theme:
 
 - `ContentPage` (`--page content`): Code, Kbd, Label, Citation, LineClamp, Blockquote, MetadataList, CodeBlock, Timestamp, Timer, Thumbnail, AspectRatio, AvatarGroup and the MediaTheme and SyntaxTheme scopes.
 - `LayoutPage` (`--page layout`): AppBar, Layout, Grid, Center, TwoPane, Resizable, ScrollableArea, OverflowList, ButtonGroup, Item, Indicator and CircleCheckIndicator.
+- `FieldsPage` (`--page fields`): Form, Field, InputGroup, NumberInput, PasswordInput, SearchInput, Selector, Typeahead, Tokenizer, ListInput, FileInput, CheckboxList, ToggleButton, ClickableCard, SelectableCard and SelectableCardGroup.
 
 Adding one is a name in `_gallery_catalogue_page_names` (`CMakeLists.txt`), its components and sheets in the two lists
 under it, the sheets in `resources.cpp` and a row in `page_table.hpp`. `gallery_catalogue_runtime` drives them headless
-and the `<page>_*` goldens pin their look. Limits: the pictures (`assets/images.manifest`) draw on the native build only, because the web app driver has no image stack.
+and the `<page>_*` goldens pin their look. Limits: the pictures (`assets/images.manifest`) draw on the native build only, because the web app driver has no image stack; `FileInput` has no OS file picker, so the page fakes the pick.
 
 `InstrumentPage` (`--page instrument`, #1885) ports the Controls screen of
 `tools/reference/instrument-mock` on top of the material layer: `instrument-material.theme.json` is a

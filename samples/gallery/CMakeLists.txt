@@ -57,18 +57,21 @@ set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptySta
 # The catalogue pages (every library component no other page shows), one file per theme. A page named here
 # is copied, generated and compiled; its components and sheets go in the two lists below, its row in
 # page_table.hpp. scripts/check_sample_outputs.py reads the same lists.
-set(_gallery_catalogue_page_names ContentPage LayoutPage)
+set(_gallery_catalogue_page_names ContentPage LayoutPage FieldsPage)
 set(_gallery_catalogue_components
     AspectRatio AvatarGroup Blockquote Citation Code CodeBlock HoverCard Kbd Label LineClamp
     MediaTheme MetadataItem MetadataList SyntaxTheme Thumbnail Timer Timestamp AppBar ButtonGroup
     Center CircleCheckIndicator Grid Indicator Item Layout OverflowList Resizable ScrollableArea
-    ToggleButton TwoPane)
+    ToggleButton TwoPane CheckboxList ClickableCard Field FileInput Form InputGroup ListInput
+    ListInputRow NumberInput PasswordInput SearchInput SelectableCard SelectableCardGroup Selector
+    Tokenizer TokenizerToken Typeahead)
 set(_gallery_catalogue_css
     aspect-ratio.css avatar-group.css blockquote.css citation.css code.css codeblock.css
     hovercard.css kbd.css label.css line-clamp.css media-theme.css metadata-list.css
     syntax-theme.css thumbnail.css timer.css timestamp.css app-bar.css button-group.css center.css
     circle-check.css grid.css indicator.css item.css page-layout.css overflow-list.css resizable.css
-    scrollable-area.css two-pane.css)
+    scrollable-area.css two-pane.css checkbox-list.css card-action.css file-input.css
+    input-group.css list-input.css number-input.css selector.css tokenizer.css typeahead.css)
 list(APPEND _gallery_widget_names ${_gallery_catalogue_components})
 set(_gallery_catalogue_pages)
 set(_gallery_catalogue_srcs)
@@ -914,7 +917,9 @@ if (TESSERA_BUILD_TESTS)
         "layout_light|--page layout --theme instrument-light --width 640 --height 1060"
         "layout_dark|--page layout --theme instrument-dark --width 640 --height 1060"
         "layout_rtl|--page layout --rtl --width 640 --height 1060"
-        "layout_fold|--page layout --device fold --width 720 --height 1060")
+        "layout_fold|--page layout --device fold --width 720 --height 1060"
+        "fields_light|--page fields --theme instrument-light --width 680 --height 1264"
+        "fields_dark|--page fields --theme instrument-dark --width 680 --height 1264")
     foreach (_case IN LISTS _gallery_cases)
         string(REPLACE "|" ";" _parts "${_case}")
         list(GET _parts 0 _name)

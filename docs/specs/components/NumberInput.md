@@ -58,7 +58,7 @@ change, the same controlled/uncontrolled shape `TextField` uses.
 | FR1 | The component MUST own one `int` value, seeded from `defaultValue` and clamped to `[min, max]` on every read. | One source of truth; a seed outside the range still shows the bound. |
 | FR2 | Typing MUST store a draft without committing it; blur and Enter MUST parse the whole draft with the strict parse (`parseIntOr`, #803), clamp it, and commit it. | A partial number (`12abc`) must not silently read `12`; committing on every keystroke would fight the caret. |
 | FR3 | A step MUST clamp the next value and MUST be a no-op at the matching bound (no wrap). | A stepper that wraps from `max` to `min` is a data-entry hazard. |
-| FR4 | `onChange` MUST fire only when the committed value differs from the current one, and after the value moves. | A no-op edit is not a change; a caller reading its own state sees the old value, as with `Slider`. |
+| FR4 | `onChange` MUST fire only when the committed value differs from the current one, and with the value being committed. | A no-op edit is not a change. The handler reports before it moves its own state, because a later statement of a handler reads the state a setter already wrote ([`ir-v1.md`](../ir-v1.md): actions run in order). |
 | FR5 | The component MUST keep the draft only while an edit is open: a step or a commit clears it, so the field shows the committed value again. | A stale draft would show text the value no longer is. |
 | AV1 | A theme may restyle every part; it may not change the strict parse or the clamp. | The value contract is behavior; the chrome is the look. |
 | PR1 | The component MUST allocate one box, one row, two steps and one input; the draft is one string, nothing per frame. | A settings form holds many numeric fields. |
@@ -130,8 +130,8 @@ Gaps against sections 3 to 6:
 - **No decimal or localized input.** The value is an `int` and the parse is the locale-independent
   strict one; a decimal or a grouping separator is rejected by that parse (which falls back to the
   current value), as `i18n-v1.md` requires instead of guessing.
-- **No gallery page or golden.** The test proves lowering, identity, validation and the clamp; there
-  is no rendered page yet.
+- **Stepping only at run time.** Shown on the gallery Fields page (goldens `fields_light` and `fields_dark`), with a runtime check in `gallery_catalogue_runtime`
+  of a step; typed commit is not exercised.
 - **No step-and-hold repeat.** A held step clicks once; a repeat needs the press-and-hold timer
   that the pointer API does not yet expose for this component.
 

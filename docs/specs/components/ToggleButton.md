@@ -114,7 +114,7 @@ fill. `library_toggle_button` lowers it as a project (it keeps `useState`, so th
 writer rejects it), assigns identity, validates, generates, and checks the sheet's on state.
 
 Gaps: no runtime toggle test (the click/keyboard path is not exercised), no disabled or precedence
-test, no accessibility snapshot, no gallery page or theme golden.
+test, no accessibility snapshot. Shown on the gallery Fields page (goldens `fields_light` and `fields_dark`).
 
 ## 10. Decisions and open questions
 

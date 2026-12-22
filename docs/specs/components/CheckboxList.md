@@ -121,8 +121,8 @@ Gaps against sections 3 to 6:
   `TESSERA_IR_UNSUPPORTED` for `(index:int)=>bool`). The rows are uncontrolled, and `checkedIndex`
   seeds one row.
 - **Only one seed.** A caller that wants several rows pre-checked needs the controlled mode above.
-- **No gallery page or golden.** The test proves lowering, identity, validation and the sheet; there
-  is no rendered page, theme golden or accessibility snapshot yet.
+- **No accessibility snapshot.** Shown on the gallery Fields page (goldens `fields_light` and `fields_dark`), with a runtime check in `gallery_catalogue_runtime`;
+  the unit test proves lowering, identity, validation and the sheet.
 - **Not windowed.** A row keeps state, so a windowed list would lose it; the list is not windowed and
   is meant for a settings pane, not thousands of rows.
 
