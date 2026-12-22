@@ -35,7 +35,7 @@ shows both.
 | Provider | `src/platform/windows/media/mf_provider.cpp` | The UI-thread side of `MediaProvider`; leaves commands for the sessions |
 | Session | `mf_session.*` | The commands and results the two threads share |
 | Decode loop | `decode_loop*.cpp` | One thread per open source: opens, decodes, delivers, recovers |
-| Reader | `mf_reader.*` | `IMFSourceReader` with one video and one audio stream |
+| Reader | `mf_reader.*`, `mf_color.*` | `IMFSourceReader` with one video and one audio stream |
 | Shared pictures | `shared_pictures.*` | The NV12 textures and fences lent to the renderer |
 | Decode device | `decode_device.*` | A D3D11 device per adapter, shared by the sessions |
 | Byte stream | `mf_byte_stream.*` | `IMFByteStream` over a `MediaByteSource` |
@@ -50,7 +50,10 @@ why once.
 
 The source reader decodes on the GPU (DXVA) into slices of its own texture array. Each picture is
 copied on the GPU, cropped to its visible size, into one of at most eight shared NV12 textures. They are
-made when they are first needed. The loop queues `Signal(ready_value)`, flushes, and only then
+made when they are first needed. The stream's colour tags (matrix, range, primaries, transfer, chroma
+siting) go with every picture; an untagged stream is BT.709 from 720 rows up and BT.601 below. They describe the picture the reader
+delivers, after a conversion of its own. A stream that changes them gets a new pool, because an import
+keeps the colours it was made with. The loop queues `Signal(ready_value)`, flushes, and only then
 pushes the frame ([external textures](../gpu/external-textures.md)). Where the decoder gives pictures in
 CPU memory (no hardware decoder, the software adapter), the picture is uploaded into the same textures.
 
@@ -120,5 +123,5 @@ yet: a rotation in the file (portrait phone clips lie on their side) and pixels 
 The clips are written by the system's own encoders when the test runs. The tests skip on a machine without
 the codecs, and play without sound on one without an audio device.
 
-**Not verified:** Intel and NVIDIA drivers, a real GPU reset, HEVC/VP9/AV1, HE-AAC, more than two
+**Not verified:** Intel and NVIDIA drivers, a real GPU reset, HEVC/VP9/AV1 and with them HDR, HE-AAC, more than two
 channels, a Windows N edition.

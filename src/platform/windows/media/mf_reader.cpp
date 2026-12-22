@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "mf_color.hpp"
 #include "mf_reader.hpp"
 
 #include <algorithm>
@@ -10,38 +11,10 @@ namespace tessera::platform::windows {
 namespace {
 
 using Microsoft::WRL::ComPtr;
-using rendering::rhi::YuvMatrix;
-using rendering::rhi::YuvRange;
 
 constexpr double kTicksPerSecond = 1e7; // Media Foundation counts in 100 ns
 constexpr DWORD kFirstVideo = static_cast<DWORD>(MF_SOURCE_READER_FIRST_VIDEO_STREAM);
 constexpr DWORD kFirstAudio = static_cast<DWORD>(MF_SOURCE_READER_FIRST_AUDIO_STREAM);
-
-[[nodiscard]] rendering::rhi::YuvColorInfo color_info(IMFMediaType& type, std::uint32_t height) {
-    rendering::rhi::YuvColorInfo color;
-    switch (MFGetAttributeUINT32(&type, MF_MT_YUV_MATRIX, MFVideoTransferMatrix_Unknown)) {
-    case MFVideoTransferMatrix_BT709:
-        color.matrix = YuvMatrix::Bt709;
-        break;
-    case MFVideoTransferMatrix_BT601:
-    case MFVideoTransferMatrix_SMPTE240M:
-        color.matrix = YuvMatrix::Bt601;
-        break;
-    case MFVideoTransferMatrix_BT2020_10:
-    case MFVideoTransferMatrix_BT2020_12:
-        color.matrix = YuvMatrix::Bt2020;
-        break;
-    default:
-        // An untagged stream: high definition is BT.709, anything smaller BT.601.
-        color.matrix = height >= 720 ? YuvMatrix::Bt709 : YuvMatrix::Bt601;
-        break;
-    }
-    color.range = MFGetAttributeUINT32(&type, MF_MT_VIDEO_NOMINAL_RANGE, MFNominalRange_Unknown) ==
-                          MFNominalRange_0_255
-                      ? YuvRange::Full
-                      : YuvRange::Limited;
-    return color;
-}
 
 // The visible part of the coded picture; false when the type names none.
 [[nodiscard]] bool display_area(IMFMediaType& type, MFVideoArea& area) {
@@ -231,7 +204,7 @@ HRESULT MfReader::picture_layout(PictureLayout& layout) const {
     }
     layout.stride =
         static_cast<std::int32_t>(MFGetAttributeUINT32(type.Get(), MF_MT_DEFAULT_STRIDE, width));
-    layout.color = color_info(*type.Get(), layout.visible_height);
+    layout.color = color_info(color_tags(*type.Get()), layout.visible_height);
     return layout.visible_width > 0 && layout.visible_height > 0 ? S_OK : MF_E_INVALIDMEDIATYPE;
 }
 

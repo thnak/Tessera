@@ -17,6 +17,7 @@ if (WIN32)
         ${_tessera_mf_dir}/decode_loop_open.cpp
         ${_tessera_mf_dir}/mf_api.cpp
         ${_tessera_mf_dir}/mf_byte_stream.cpp
+        ${_tessera_mf_dir}/mf_color.cpp
         ${_tessera_mf_dir}/mf_error.cpp
         ${_tessera_mf_dir}/mf_provider.cpp
         ${_tessera_mf_dir}/mf_reader.cpp

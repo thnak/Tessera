@@ -7,6 +7,7 @@
 //
 // Skips where Windows has no Media Foundation or no H.264 encoder to make the clip with.
 
+#include "mf_color.hpp"
 #include "mf_reader.hpp"
 #include "playback_support.hpp"
 #include "shared_pictures.hpp"
@@ -308,6 +309,39 @@ void closes_at_any_time(MediaProvider& provider, const std::string& clip) {
     }
 }
 
+void keeps_the_color_tags() {
+    using namespace tessera::rendering::rhi;
+    namespace windows = tessera::platform::windows;
+    using windows::MfColorTags;
+    const YuvColorInfo untagged = windows::color_info(MfColorTags{}, 1080);
+    expect(untagged.matrix == YuvMatrix::Bt709 && untagged.range == YuvRange::Limited &&
+               untagged.primaries == YuvPrimaries::Unspecified &&
+               untagged.transfer == YuvTransfer::Sdr && untagged.siting == ChromaSiting::Left &&
+               windows::color_info(MfColorTags{}, 480).matrix == YuvMatrix::Bt601,
+           "an untagged stream has the usual colours of its size");
+    const YuvColorInfo hdr = windows::color_info(
+        MfColorTags{MFVideoTransferMatrix_BT2020_10, MFNominalRange_16_235, MFVideoPrimaries_BT2020,
+                    MFVideoTransFunc_2084, MFVideoChromaSubsampling_Cosited},
+        2160);
+    expect(hdr.matrix == YuvMatrix::Bt2020 && hdr.primaries == YuvPrimaries::Bt2020 &&
+               hdr.transfer == YuvTransfer::Pq && hdr.siting == ChromaSiting::TopLeft,
+           "an HDR stream says so");
+    const YuvColorInfo jpeg = windows::color_info(
+        MfColorTags{MFVideoTransferMatrix_BT601, MFNominalRange_0_255, MFVideoPrimaries_BT709,
+                    MFVideoTransFunc_sRGB, MFVideoChromaSubsampling_MPEG1},
+        720);
+    expect(jpeg.matrix == YuvMatrix::Bt601 && jpeg.range == YuvRange::Full &&
+               jpeg.primaries == YuvPrimaries::Bt709 && jpeg.siting == ChromaSiting::Center,
+           "a camera's full-range stream keeps its centred chroma");
+    expect(windows::color_info(MfColorTags{.siting = MFVideoChromaSubsampling_MPEG2}, 720).siting ==
+               ChromaSiting::Left,
+           "MPEG-2 chroma sits on the left column");
+    const YuvColorInfo hlg = windows::color_info(
+        MfColorTags{.primaries = MFVideoPrimaries_BT2020, .transfer = MFVideoTransFunc_HLG}, 2160);
+    expect(hlg.transfer == YuvTransfer::Hlg && hlg.siting == ChromaSiting::TopLeft,
+           "BT.2020 without a siting is cosited both ways");
+}
+
 int run() {
     Files files;
     files.folder = std::filesystem::temp_directory_path() / "tessera_mf_decode";
@@ -334,6 +368,7 @@ int run() {
     const bool has_mp3 = write_test_clip(files.music, music) == ClipResult::Written;
     std::ofstream(files.garbage, std::ios::binary) << std::string(100'000, 'x');
 
+    keeps_the_color_tags();
     const std::vector<std::uint64_t> adapters = adapter_luids();
     for (const std::uint64_t luid : adapters) {
         std::unique_ptr<PictureReader> reader = PictureReader::create(luid);
