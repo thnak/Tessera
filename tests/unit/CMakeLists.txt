@@ -5594,6 +5594,10 @@ tessera_add_test_executable(media_sync_tests TEST media_sync
     SOURCES media_sync_tests.cpp
     LIBS tessera_media tessera_hal_audio tessera_diagnostics)
 
+tessera_add_test_executable(media_audio_device_tests TEST media_audio_device
+    SOURCES media_audio_device_tests.cpp
+    LIBS tessera_media tessera_hal_audio tessera_diagnostics)
+
 # The buffer and clock of a device stream (#1303); the test plays the device.
 tessera_add_test_executable(audio_stream_queue_tests TEST audio_stream_queue
     SOURCES audio_stream_queue_tests.cpp

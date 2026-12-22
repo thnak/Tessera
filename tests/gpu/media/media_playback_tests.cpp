@@ -32,8 +32,9 @@ constexpr double kFrame = 1.0 / 30.0;
 // The player as a window drives it: a tick when it asked for one or when a provider wakes it.
 class Playback {
 public:
-    explicit Playback(const std::string& clip)
-        : output_(tessera::hal::create_audio_output()),
+    explicit Playback(const std::string& clip, std::unique_ptr<tessera::hal::AudioOutput> output =
+                                                   tessera::hal::create_audio_output())
+        : output_(std::move(output)),
           service({.audio = output_.get(), .logger = &logger_}) {
         logger_.add_sink(log);
         (void)service.add_provider(std::string(platform_media_provider_id()),
@@ -192,6 +193,131 @@ void pauses_seeks_and_loops(const std::string& clip) {
     expect(play.count(MediaEventKind::Error) == 0, "no error");
 }
 
+// The machine's device with a plug the test can pull. A new plug position is a new real stream.
+struct Plug {
+    std::atomic<bool> present{true};
+    std::atomic<unsigned> changes{0};
+};
+class PluggedStream final : public tessera::hal::AudioStream {
+public:
+    PluggedStream(tessera::hal::AudioOutput& output, const tessera::hal::AudioStreamConfig& config,
+                  Plug& plug)
+        : output_(output),
+          config_(config),
+          plug_(plug),
+          seen_(plug.changes),
+          inner_(std::move(*output.open(config))) {}
+    [[nodiscard]] tessera::hal::AudioFormat format() const override {
+        return config_.format;
+    }
+    [[nodiscard]] std::size_t write(std::span<const float> interleaved) override {
+        return lost() ? 0 : inner_->write(interleaved);
+    }
+    [[nodiscard]] std::size_t writable_frames() const override {
+        return lost() ? 0 : inner_->writable_frames();
+    }
+    void start() override {
+        running_ = true;
+        inner_->start();
+    }
+    void stop() override {
+        running_ = false;
+        inner_->stop();
+    }
+    void flush() override {
+        inner_->flush();
+    }
+    void set_gain(float gain) override {
+        gain_ = gain;
+        inner_->set_gain(gain);
+    }
+    [[nodiscard]] tessera::hal::AudioClock clock() const override {
+        return inner_->clock();
+    }
+    [[nodiscard]] bool lost() const override {
+        return seen_ != plug_.changes || inner_->lost();
+    }
+    [[nodiscard]] bool recover() override {
+        if (!plug_.present) {
+            return false;
+        }
+        if (seen_ == plug_.changes) {
+            return inner_->recover();
+        }
+        seen_ = plug_.changes;
+        inner_ = std::move(*output_.open(config_));
+        inner_->set_gain(gain_);
+        if (running_) {
+            inner_->start();
+        }
+        return true;
+    }
+
+private:
+    tessera::hal::AudioOutput& output_;
+    tessera::hal::AudioStreamConfig config_;
+    Plug& plug_;
+    unsigned seen_;
+    std::unique_ptr<tessera::hal::AudioStream> inner_;
+    float gain_ = 1.0f;
+    bool running_ = false;
+};
+class PluggedOutput final : public tessera::hal::AudioOutput {
+public:
+    explicit PluggedOutput(Plug& plug)
+        : plug_(plug) {}
+    [[nodiscard]] std::expected<std::unique_ptr<tessera::hal::AudioStream>,
+                                tessera::hal::AudioOutputError>
+    open(const tessera::hal::AudioStreamConfig& config) override {
+        return std::make_unique<PluggedStream>(*output_, config, plug_);
+    }
+
+private:
+    Plug& plug_;
+    std::unique_ptr<tessera::hal::AudioOutput> output_ = tessera::hal::create_audio_output();
+};
+
+void survives_its_device(const std::string& clip) {
+    Plug plug;
+    Playback play(clip, std::make_unique<PluggedOutput>(plug));
+    (void)play.player->play();
+    if (!expect(play.run(10.0, [&] { return play.position() > 0.5; }), "it plays")) {
+        return;
+    }
+    // The position against the wall clock: how far one tick may stray, and all of them together.
+    const double wall = play.clock.now_seconds() - play.position();
+    play.events.clear();
+    double last = play.position();
+    double worst = 0.0;
+    bool forward = true;
+    const auto watch = [&] {
+        forward = forward && play.position() >= last;
+        last = play.position();
+        worst = std::max(worst, std::fabs(play.clock.now_seconds() - last - wall));
+        return false;
+    };
+    play.worst_lag = 0.0;
+    const std::uint64_t dropped = play.player->video_stats().dropped_late;
+    plug.present = false;
+    ++plug.changes;
+    (void)play.run(1.2, watch);
+    plug.present = true;
+    (void)play.run(1.2, watch);
+    ++plug.changes; // the default device changes
+    (void)play.run(1.2, watch);
+    tessera::testing::out() << "media_playback: without a device and back, worst distance to the "
+                               "wall clock "
+                            << worst * 1000.0 << " ms, worst picture lag "
+                            << play.worst_lag * 1000.0 << " ms, dropped "
+                            << play.player->video_stats().dropped_late - dropped << "\n";
+    expect(forward && worst < 0.06, "the position neither stops nor jumps");
+    expect(play.worst_lag < 0.05 && play.player->video_stats().dropped_late - dropped <= 5,
+           "nor does the picture");
+    expect(play.player->state().playing && play.count(MediaEventKind::PlayingChange) == 0 &&
+               play.count(MediaEventKind::Buffering) == 0 && play.count(MediaEventKind::Error) == 0,
+           "and the application hears nothing of it");
+}
+
 int run() {
     const std::filesystem::path folder =
         std::filesystem::temp_directory_path() / "tessera_media_playback";
@@ -203,6 +329,10 @@ int run() {
     }
     plays_to_the_end(clip);
     pauses_seeks_and_loops(clip);
+    const std::string longer = (folder / "longer.mp4").string();
+    if (expect(write_test_clip(longer, {.seconds = 6.0}) == ClipResult::Written, "a longer clip")) {
+        survives_its_device(longer);
+    }
     if (failures == 0) {
         tessera::testing::out() << "media_playback: ok\n";
     }

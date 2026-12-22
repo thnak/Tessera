@@ -61,6 +61,13 @@ public:
     [[nodiscard]] bool lost() const override {
         return state_->queue.lost();
     }
+    [[nodiscard]] bool recover() override {
+        if (!state_->queue.recover()) {
+            return false;
+        }
+        state_->wake();
+        return true;
+    }
 
 private:
     std::shared_ptr<WasapiStreamState> state_;

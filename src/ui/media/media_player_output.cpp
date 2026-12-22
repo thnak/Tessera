@@ -17,6 +17,8 @@ namespace {
 
 // While the clock waits for sound the next block may arrive without a wake, so look again soon.
 constexpr double kAudioWaitPollSeconds = 0.05;
+// A change of the default device takes a moment and is not worth a word.
+constexpr double kAudioLossReportSeconds = 1.0;
 
 } // namespace
 
@@ -45,12 +47,18 @@ void MediaPlayer::close_outputs() {
     }
     outputs_ = {};
     audio_silent_ = false;
+    audio_lost_since_.reset();
     media_clock_.stop();
     epoch_ = 0;
 }
 
 void MediaPlayer::start_audio() {
-    if (!info_.audio || outputs_.audio == nullptr || outputs_.audio->opened()) {
+    if (!info_.audio || outputs_.audio == nullptr) {
+        return;
+    }
+    // Playing again is a moment to try a new stream, whatever happened to the old one.
+    const bool replace = outputs_.audio->silent() && !outputs_.audio->joining();
+    if (outputs_.audio->opened() && !replace) {
         return;
     }
     if (config_.audio_output == nullptr) {
@@ -59,7 +67,7 @@ void MediaPlayer::start_audio() {
     }
     if (const std::expected<void, hal::AudioOutputError> opened =
             outputs_.audio->open(*config_.audio_output, *info_.audio);
-        !opened) {
+        !opened && !replace) {
         // The picture still plays, on the pacer clock.
         outputs_.audio->discard_all(*info_.audio);
         audio_silent_ = true;
@@ -104,12 +112,11 @@ void MediaPlayer::begin_epoch(double position, double now) {
 }
 
 void MediaPlayer::advance_position(double now, double live_edge) {
-    if (outputs_.audio != nullptr && outputs_.audio->take_lost()) {
-        audio_silent_ = true;
-        log_once(audio_logged_, "TESSERA_MEDIA_AUDIO_DEVICE_LOST",
-                 "the audio device is gone; playing without sound");
+    if (outputs_.audio->take_lost()) {
+        audio_lost_since_ = now;
     }
     const double position = media_clock_.advance(now, *outputs_.audio);
+    follow_audio(position, now);
     if (!state_.playing) {
         return;
     }
@@ -118,6 +125,21 @@ void MediaPlayer::advance_position(double now, double live_edge) {
         state_.position = std::min(position, live_edge);
     } else if (state_.duration > 0.0 && position >= state_.duration) {
         finish_or_loop(now);
+    }
+}
+
+void MediaPlayer::follow_audio(double position, double now) {
+    if (!audio_lost_since_) {
+        return;
+    }
+    // Without pictures the next tick may be as far away as the next `onTimeUpdate`.
+    const double tick = outputs_.video != nullptr ? 0.0 : config_.time_update_interval_seconds;
+    outputs_.audio->follow(position, kAudioBufferSeconds + tick);
+    if (!outputs_.audio->silent()) {
+        audio_lost_since_.reset();
+    } else if (now - *audio_lost_since_ >= kAudioLossReportSeconds) {
+        log_once(audio_logged_, "TESSERA_MEDIA_AUDIO_DEVICE_LOST",
+                 "there is no audio device; playing without sound until there is one");
     }
 }
 
@@ -177,6 +199,9 @@ double MediaPlayer::next_wake() const {
         return now + kAudioWaitPollSeconds;
     }
     double wake = std::max(now, last_time_update_at_ + config_.time_update_interval_seconds);
+    if (outputs_.audio != nullptr && outputs_.audio->joining()) {
+        wake = std::min(wake, now + kAudioWaitPollSeconds); // a few times, until the device runs
+    }
     if (!state_.is_live && state_.duration > state_.position) {
         wake = std::min(wake, now + state_.duration - state_.position);
     }

@@ -6,8 +6,9 @@
 //
 // Threads. `write` and `writable_frames` are called from one producer (decode) thread at a time;
 // everything else from the UI thread. `write` and `flush` are never concurrent: the caller
-// (`ui::media::AudioTrack`) serializes them. `clock` and `lost` may run beside a `write`. No call
-// blocks on the device: a backend owns its device thread and a ring between it and `write`.
+// (`ui::media::AudioTrack`) serializes them, `recover` too. `clock` and `lost` may run beside a
+// `write`. No call blocks on the device: a backend owns its device thread and a ring between it and
+// `write`.
 //
 // Samples are interleaved 32-bit float. A backend that needs another device format converts and
 // resamples itself, so a source never fails for a sample-rate mismatch.
@@ -78,9 +79,17 @@ public:
     virtual void set_gain(float gain) = 0;
 
     [[nodiscard]] virtual AudioClock clock() const = 0;
-    // True once the endpoint is gone (unplugged, driver reset). A lost stream plays nothing and its
-    // clock stands still; the owner drops it and opens a new one.
+    // True once the endpoint is gone: unplugged, disabled, reset, or no longer the default one. It
+    // is reported before the backend opens the next one, takes nothing more and drops what was
+    // queued; the clock stands still. It stays true until `recover` succeeds.
     [[nodiscard]] virtual bool lost() const = 0;
+    // Moves a lost stream to the endpoint that is the default now. True when there is one: the
+    // stream is then as after a `flush`, with its gain, and still started when it was. False while
+    // there is none, or from a backend that cannot do it. Cheap enough for every tick. A backend
+    // learns of a new endpoint from the system's notifications, never by polling.
+    [[nodiscard]] virtual bool recover() {
+        return false;
+    }
 };
 
 struct AudioStreamConfig {
@@ -98,7 +107,8 @@ public:
     AudioOutput& operator=(const AudioOutput&) = delete;
 
     // Opens a stopped stream on the default endpoint. UI thread; must not wait for the device (a
-    // backend that needs time returns a stream whose clock starts late).
+    // backend that needs time returns a stream whose clock starts late). A backend that can
+    // `recover` succeeds without an endpoint and returns a stream that is `lost`.
     [[nodiscard]] virtual std::expected<std::unique_ptr<AudioStream>, AudioOutputError>
     open(const AudioStreamConfig& config) = 0;
 };

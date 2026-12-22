@@ -61,6 +61,10 @@ void AudioStreamQueue::stop(double now) {
 
 void AudioStreamQueue::flush() {
     const std::lock_guard lock(mutex_);
+    flush_locked();
+}
+
+void AudioStreamQueue::flush_locked() {
     ++generation_;
     head_ = 0;
     queued_ = 0;
@@ -104,6 +108,16 @@ std::uint64_t AudioStreamQueue::clock_locked(double now) const {
 bool AudioStreamQueue::lost() const {
     const std::lock_guard lock(mutex_);
     return lost_;
+}
+
+bool AudioStreamQueue::recover() {
+    const std::lock_guard lock(mutex_);
+    if (lost_ && offered_) {
+        flush_locked();
+        lost_ = false;
+        offered_ = false;
+    }
+    return !lost_;
 }
 
 AudioStreamQueue::Command AudioStreamQueue::command() const {
@@ -162,7 +176,14 @@ std::uint64_t AudioStreamQueue::submitted_frames() const {
 void AudioStreamQueue::mark_lost() {
     const std::lock_guard lock(mutex_);
     lost_ = true;
+    offered_ = false;
     advancing_ = false;
+    queued_ = 0;
+}
+
+void AudioStreamQueue::offer_endpoint() {
+    const std::lock_guard lock(mutex_);
+    offered_ = lost_;
 }
 
 } // namespace tessera::hal

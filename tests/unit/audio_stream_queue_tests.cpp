@@ -111,6 +111,30 @@ void a_replaced_device_goes_on() {
            "a lost stream takes nothing and stands still");
 }
 
+void a_lost_stream_recovers() {
+    hal::AudioStreamQueue queue(config());
+    std::vector<float> out;
+    queue.offer_endpoint();
+    expect(queue.recover() && !queue.lost(), "nothing to recover from");
+    queue.start();
+    (void)queue.write(ramp(100, 0));
+    (void)pull(queue, 40, out);
+    queue.mark_lost();
+    expect(!queue.recover() && queue.command().queued_frames == 0,
+           "no endpoint yet, and the old sound is dropped");
+    queue.offer_endpoint();
+    expect(queue.lost(), "an endpoint alone changes nothing: the owner has to see the loss");
+    const std::uint64_t old = queue.command().generation;
+    expect(queue.recover() && !queue.lost() && queue.clock(9.0).played_frames == 0 &&
+               queue.command().generation != old && queue.command().running &&
+               queue.write(ramp(200, 0)) == 100,
+           "the owner starts over, still running");
+    queue.mark_lost();
+    queue.offer_endpoint();
+    queue.mark_lost();
+    expect(!queue.recover(), "an endpoint that went away again is no offer");
+}
+
 void a_gain_change_is_ramped() {
     hal::AudioStreamQueue queue(config());
     const std::vector<float> ones(200, 1.0f);
@@ -135,6 +159,7 @@ int main() {
     the_ring_wraps();
     the_clock_follows_the_reports();
     a_replaced_device_goes_on();
+    a_lost_stream_recovers();
     a_gain_change_is_ramped();
     return failures == 0 ? 0 : 1;
 }

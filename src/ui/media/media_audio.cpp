@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <utility>
 
 namespace tessera::ui::media {
@@ -12,6 +13,9 @@ namespace {
 // A block that starts within this of where the previous one ended is contiguous: container
 // timestamps are rounded (MP4 AAC to the timescale, Media Foundation to 100 ns).
 constexpr double kContiguousSeconds = 0.005;
+// A device clock that has come this far runs steadily; the first reports of a new one may not.
+constexpr double kSettledSeconds = 0.02;
+constexpr double kNever = -std::numeric_limits<double>::infinity();
 
 } // namespace
 
@@ -30,13 +34,66 @@ AudioWriteResult AudioTrack::write(const AudioBlock& block) {
     if (stream_ == nullptr || offered == 0) {
         return {AudioWriteResult::Status::Ok, 0};
     }
-    const std::size_t taken =
-        std::min(stream_->write(block.interleaved.first(offered * format_.channels)), offered);
-    if (taken > 0) {
-        add_anchor(block.pts);
-        written_frames_ += taken;
+    if (sound_ != Sound::Attached) {
+        return {AudioWriteResult::Status::Ok, write_silent(block, offered)};
     }
-    return {AudioWriteResult::Status::Ok, taken};
+    std::size_t late = 0;
+    if (aligning_) {
+        const std::optional<std::size_t> skipped = align(block, offered);
+        if (!skipped || *skipped == offered) {
+            return {AudioWriteResult::Status::Ok, skipped.value_or(0)};
+        }
+        late = *skipped;
+    }
+    const std::size_t left = offered - late;
+    const std::size_t taken = std::min(
+        stream_->write(block.interleaved.subspan(late * format_.channels, left * format_.channels)),
+        left);
+    if (taken > 0) {
+        add_anchor(block.pts + static_cast<double>(late) / format_.sample_rate);
+        written_frames_ += taken;
+        aligning_ = false;
+    }
+    return {AudioWriteResult::Status::Ok, late + taken};
+}
+
+std::size_t AudioTrack::write_silent(const AudioBlock& block, std::size_t offered) const {
+    const double frames = std::floor((silent_until_ - block.pts) * format_.sample_rate);
+    return frames > 0.0 ? static_cast<std::size_t>(std::min(frames, static_cast<double>(offered)))
+                        : 0;
+}
+
+std::optional<std::size_t> AudioTrack::align(const AudioBlock& block, std::size_t offered) {
+    const Anchor& joined = anchors_[0];
+    const double next = joined.pts + static_cast<double>(written_frames_ - joined.frame) /
+                                         static_cast<double>(format_.sample_rate);
+    const double early = std::round((block.pts - next) * format_.sample_rate);
+    if (early <= 0.0) {
+        return static_cast<std::size_t>(std::min(-early, static_cast<double>(offered)));
+    }
+    // A gap longer than the buffer is filled in as many calls as it takes.
+    const auto gap =
+        static_cast<std::size_t>(std::min(early, static_cast<double>(stream_->writable_frames())));
+    if (write_silence(gap) == gap && static_cast<double>(gap) >= early) {
+        return 0;
+    }
+    return std::nullopt;
+}
+
+std::size_t AudioTrack::write_silence(std::size_t frames) {
+    static constexpr std::array<float, 2048> kSilence{};
+    std::size_t written = 0;
+    while (written < frames) {
+        const std::size_t part = std::min(frames - written, kSilence.size() / format_.channels);
+        const std::size_t taken =
+            stream_->write(std::span<const float>(kSilence).first(part * format_.channels));
+        written += taken;
+        if (taken < part) {
+            break;
+        }
+    }
+    written_frames_ += written;
+    return written;
 }
 
 void AudioTrack::add_anchor(double pts) {
@@ -95,14 +152,20 @@ std::expected<void, hal::AudioOutputError> AudioTrack::open(hal::AudioOutput& ou
     }
     {
         const std::lock_guard lock(mutex_);
+        const bool join = stream_ != nullptr && sound_ != Sound::Attached;
         stream_ = std::move(*stream);
         format_ = format;
         discarding_ = false;
+        sound_ = Sound::Attached;
+        aligning_ = false;
         anchor_count_ = 0;
         written_frames_ = 0;
         stream_->set_gain(gain_);
         if (playing_) {
             stream_->start();
+        }
+        if (join) {
+            start_joining();
         }
     }
     notify_producer();
@@ -116,6 +179,8 @@ void AudioTrack::discard_all(const hal::AudioFormat& format) {
         format_ = format;
         format_.channels = std::max<std::uint32_t>(1, format.channels);
         discarding_ = true;
+        sound_ = Sound::Attached;
+        aligning_ = false;
         anchor_count_ = 0;
     }
     notify_producer();
@@ -162,8 +227,13 @@ void AudioTrack::begin_epoch(MediaEpoch epoch) {
         end_of_stream_ = false;
         anchor_count_ = 0;
         written_frames_ = 0;
+        aligning_ = false;
+        silent_until_ = kNever; // until the next `follow` knows the position
         if (stream_ != nullptr) {
             stream_->flush();
+            if (sound_ == Sound::Joining && !stream_->lost()) {
+                sound_ = Sound::Attached; // an epoch starts with its sound, on any device
+            }
         }
     }
     notify_producer();
@@ -184,11 +254,66 @@ bool AudioTrack::take_lost() {
         if (stream_ == nullptr || !stream_->lost()) {
             return false;
         }
-        stream_.reset();
-        discarding_ = true;
+        if (sound_ == Sound::Silent) {
+            return false;
+        }
+        const bool news = sound_ == Sound::Attached;
+        sound_ = Sound::Silent;
+        aligning_ = false;
+        silent_until_ = kNever;
+        if (!news) {
+            return false; // it was lost again before anything was heard
+        }
     }
     notify_producer();
     return true;
+}
+
+void AudioTrack::start_joining() {
+    sound_ = Sound::Joining;
+    aligning_ = false;
+    anchor_count_ = 0;
+    written_frames_ = 0;
+    // A device only counts while it has something to play.
+    (void)write_silence(stream_->writable_frames());
+}
+
+void AudioTrack::follow(double position, double ahead) {
+    {
+        const std::lock_guard lock(mutex_);
+        if (sound_ == Sound::Attached || stream_ == nullptr || !playing_) {
+            return;
+        }
+        silent_until_ = position + ahead;
+        if (sound_ == Sound::Silent) {
+            if (!end_of_stream_ && stream_->recover()) {
+                start_joining();
+            }
+            return;
+        }
+        const std::uint64_t played = stream_->clock().played_frames;
+        const double heard = static_cast<double>(played) / format_.sample_rate;
+        if (stream_->lost() || heard < kSettledSeconds) {
+            (void)write_silence(stream_->writable_frames());
+            return;
+        }
+        // Frame 0 of the silence was at this source time, so the device's position is `position`.
+        anchors_[0] = Anchor{0, position - heard};
+        anchor_count_ = 1;
+        aligning_ = true;
+        sound_ = Sound::Attached;
+    }
+    notify_producer();
+}
+
+bool AudioTrack::silent() const {
+    const std::lock_guard lock(mutex_);
+    return sound_ != Sound::Attached;
+}
+
+bool AudioTrack::joining() const {
+    const std::lock_guard lock(mutex_);
+    return sound_ == Sound::Joining;
 }
 
 bool AudioTrack::opened() const {
@@ -198,7 +323,7 @@ bool AudioTrack::opened() const {
 
 bool AudioTrack::masters_clock() const {
     const std::lock_guard lock(mutex_);
-    if (stream_ == nullptr || closed_ || stream_->lost()) {
+    if (stream_ == nullptr || closed_ || sound_ != Sound::Attached || stream_->lost()) {
         return false;
     }
     return !(end_of_stream_ && stream_->clock().played_frames >= written_frames_);
@@ -224,7 +349,7 @@ std::optional<double> AudioTrack::position() const {
 
 bool AudioTrack::starved() const {
     const std::lock_guard lock(mutex_);
-    return stream_ != nullptr && !end_of_stream_ &&
+    return stream_ != nullptr && !end_of_stream_ && sound_ == Sound::Attached &&
            stream_->clock().played_frames >= written_frames_;
 }
 

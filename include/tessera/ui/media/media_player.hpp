@@ -221,11 +221,13 @@ private:
     void create_outputs();
     void close_outputs();
     void start_audio();
-    // Playing again after the sound was lost or never opened: tries the device again, and restarts
-    // the epoch when there is one, because the provider dropped the sound in between.
+    // Playing again after no stream could be opened: tries again, and restarts the epoch when there
+    // is one, because the provider skipped the sound in between.
     [[nodiscard]] std::expected<void, MediaError> restore_audio(double now);
     void begin_epoch(double position, double now);
     void advance_position(double now, double live_edge);
+    // Brings the sound back once there is an audio device again; the position is not touched.
+    void follow_audio(double position, double now);
     void finish_or_loop(double now);
     void update_picture();
     void apply_gain();
@@ -311,7 +313,8 @@ private:
     bool rate_logged_ = false;
     bool autoplay_logged_ = false;
     bool audio_logged_ = false;
-    bool audio_silent_ = false; // the source has sound, but no device plays it
+    bool audio_silent_ = false; // the source has sound, but no stream could be opened
+    std::optional<double> audio_lost_since_;
 };
 
 } // namespace tessera::ui::media

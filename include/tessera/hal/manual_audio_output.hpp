@@ -27,12 +27,14 @@ struct ManualAudioStreamState {
     double carry_frames = 0.0;        // the fraction of a frame left by the last advance
     bool running = false;
     bool lost = false;
+    bool recoverable = false; // lost, but there is an endpoint again
     bool closed = false;
     float gain = 1.0f;
     std::size_t starts = 0;
     std::size_t stops = 0;
     std::size_t flushes = 0;
     std::size_t underruns = 0; // advances that wanted more frames than were queued
+    std::size_t recoveries = 0;
 };
 
 class ManualAudioOutput final : public AudioOutput {
@@ -48,8 +50,11 @@ public:
     void fail_opens(std::optional<AudioOutputError> error) noexcept {
         open_error_ = error;
     }
-    // The endpoint disappears: every open stream reports `lost()`.
+    // The endpoint disappears: every open stream reports `lost()`, and so does a new one.
     void lose_device();
+    // There is an endpoint again. A lost stream plays once its owner calls `recover()`. Right after
+    // `lose_device()` this is a change of the default endpoint.
+    void restore_device();
 
     // Every stream opened so far, in open order.
     [[nodiscard]] std::span<const std::shared_ptr<ManualAudioStreamState>>
@@ -60,6 +65,7 @@ public:
 private:
     std::vector<std::shared_ptr<ManualAudioStreamState>> streams_;
     std::optional<AudioOutputError> open_error_;
+    bool absent_ = false;
 };
 
 } // namespace tessera::hal

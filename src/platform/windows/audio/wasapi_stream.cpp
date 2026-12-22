@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-#include "wasapi_client.hpp"
 #include "wasapi_stream.hpp"
 
 #include <algorithm>
@@ -12,8 +11,9 @@ namespace {
 
 using Microsoft::WRL::ComPtr;
 
-// A running device signals every 10 ms; silence for this long means it is gone.
-constexpr DWORD kDeviceTimeoutMs = 2000;
+// A running device signals every 10 ms; silence for this long means it is gone. The system usually
+// says so much earlier.
+constexpr DWORD kDeviceTimeoutMs = 500;
 // Periods without a sample to play before the device is stopped.
 constexpr unsigned kDryPeriods = 50;
 // When a device goes away, Windows needs a moment to name the next default one.
@@ -31,7 +31,10 @@ public:
     IFACEMETHODIMP OnDefaultDeviceChanged(EDataFlow flow, ERole role, LPCWSTR) override {
         if (flow == eRender && role == eConsole) {
             state_->endpoint_changed.store(true, std::memory_order_release);
-            state_->wake();
+            // A stopped stream looks when it is started; until then nobody needs to wake.
+            if (state_->queue.command().running) {
+                state_->wake();
+            }
         }
         return S_OK;
     }
@@ -58,28 +61,18 @@ public:
         : state_(state),
           channels_(state->queue.format().channels) {}
     ~DeviceLoop() {
-        if (watcher_ != nullptr) {
-            (void)enumerator_->UnregisterEndpointNotificationCallback(watcher_.Get());
-        }
+        disconnect();
     }
     DeviceLoop(const DeviceLoop&) = delete;
     DeviceLoop& operator=(const DeviceLoop&) = delete;
 
-    // False when no sound can be played any more.
-    [[nodiscard]] bool run() {
-        if (!state_->command || !ready_ ||
-            FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL,
-                                    IID_PPV_ARGS(&enumerator_)))) {
-            return false;
-        }
-        watcher_ = Microsoft::WRL::Make<EndpointWatcher>(state_);
-        if (FAILED(enumerator_->RegisterEndpointNotificationCallback(watcher_.Get()))) {
-            watcher_.Reset(); // playback works, it only does not follow a change
-        }
+    // Until the stream is closed.
+    void run() {
+        connect();
         for (;;) {
             const hal::AudioStreamQueue::Command command = state_->queue.command();
             if (command.closed) {
-                return true;
+                return;
             }
             if (command.generation != generation_) {
                 begin_generation(command.generation);
@@ -90,12 +83,55 @@ public:
                 continue;
             }
             if (!play()) {
-                return false;
+                wait_for_endpoint();
             }
         }
     }
 
 private:
+    void connect() {
+        if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL,
+                                    IID_PPV_ARGS(&enumerator_)))) {
+            return; // the audio service is down; the next call of the owner tries again
+        }
+        watcher_ = Microsoft::WRL::Make<EndpointWatcher>(state_);
+        if (watcher_ != nullptr &&
+            FAILED(enumerator_->RegisterEndpointNotificationCallback(watcher_.Get()))) {
+            watcher_.Reset(); // playback works, it only does not follow a change
+        }
+    }
+
+    void disconnect() {
+        if (watcher_ != nullptr) {
+            (void)enumerator_->UnregisterEndpointNotificationCallback(watcher_.Get());
+        }
+        watcher_.Reset();
+        enumerator_.Reset();
+    }
+
+    // Nothing can be played now. Sleeps, without a timer, until something may have changed.
+    void wait_for_endpoint() {
+        WaitForSingleObject(state_->command.get(), INFINITE);
+        if (state_->endpoint_changed.load(std::memory_order_acquire)) {
+            return;
+        }
+        // A play or a seek. One try, with a new connection in case the audio service restarted.
+        failures_ = kMaxFailures;
+        disconnect();
+        connect();
+    }
+
+    // The endpoint is gone or no longer the one to play on. A stream that was playing is lost right
+    // here and not when the next one is open, so the picture does not wait for it.
+    void drop_client() {
+        if (started_) {
+            state_->queue.mark_lost();
+        }
+        client_.reset();
+        started_ = false;
+        state_->dry.store(true, std::memory_order_release);
+    }
+
     void begin_generation(std::uint64_t generation) {
         generation_ = generation;
         base_ = 0;
@@ -116,17 +152,21 @@ private:
     // One round of a running stream: fill, start, report, wait.
     [[nodiscard]] bool play() {
         if (state_->endpoint_changed.exchange(false, std::memory_order_acq_rel)) {
-            client_.reset();
+            drop_client();
+            failures_ = 0;
+            expected_ = true;
         }
         if (client_ == nullptr && !open()) {
-            // A machine without a device says so at once; one that just lost it gets a retry.
-            return state_->endpoints_opened.load(std::memory_order_relaxed) > 0 && retry();
+            state_->queue.mark_lost();
+            // Only a machine that just lost or got a device has something to wait for.
+            return expected_ && retry();
         }
         // Whether the device has something to play after this round.
         bool sounding = false;
         if (FAILED(fill(sounding)) || FAILED(advance(sounding))) {
             // Unplugged, disabled or reset by its driver: the next round opens the new default.
-            client_.reset();
+            drop_client();
+            state_->queue.mark_lost();
             return retry();
         }
         if (!started_) {
@@ -135,7 +175,7 @@ private:
         }
         const HANDLE events[] = {state_->command.get(), ready_.get()};
         if (WaitForMultipleObjects(2, events, FALSE, kDeviceTimeoutMs) == WAIT_TIMEOUT) {
-            client_.reset();
+            drop_client();
             return retry();
         }
         return true;
@@ -153,15 +193,22 @@ private:
 
     [[nodiscard]] bool open() {
         started_ = false;
-        // What the previous device still held is skipped, a few milliseconds at most.
+        if (enumerator_ == nullptr || !ready_) {
+            return false;
+        }
+        // A stream that was stopped when its device changed keeps its samples. What the previous
+        // device still held is skipped, a few milliseconds at most.
         state_->queue.skip_submitted(generation_);
         base_ = state_->queue.submitted_frames();
-        auto opened = WasapiClient::open(*enumerator_.Get(), state_->queue.format(), ready_.get());
+        auto opened = state_->open_endpoint.load(std::memory_order_acquire)(
+            *enumerator_.Get(), state_->queue.format(), ready_.get());
         if (!opened) {
             return false;
         }
         client_ = std::move(*opened);
+        expected_ = true;
         state_->endpoints_opened.fetch_add(1, std::memory_order_relaxed);
+        state_->queue.offer_endpoint();
         return true;
     }
 
@@ -232,6 +279,7 @@ private:
     unsigned dry_periods_ = 0;
     unsigned failures_ = 0;
     bool started_ = false;
+    bool expected_ = false; // there was an endpoint, or the system announced one
 };
 
 // Raises the thread to the multimedia class. Loaded by name: avrt.dll is part of every Windows, but
@@ -272,17 +320,13 @@ private:
 } // namespace
 
 void run_wasapi_stream(const std::shared_ptr<WasapiStreamState>& state) noexcept {
-    bool playable = false;
     try {
         const ComApartment apartment;
         const AudioPriority priority;
         DeviceLoop loop(state);
-        playable = loop.run();
+        loop.run();
     } catch (...) {
-        playable = false; // out of memory; the stream reports itself lost and the picture plays on
-    }
-    if (!playable) {
-        state->queue.mark_lost();
+        state->queue.mark_lost(); // out of memory; the picture plays on
     }
 }
 

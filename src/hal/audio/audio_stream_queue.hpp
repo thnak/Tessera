@@ -38,6 +38,8 @@ public:
     void close();
     [[nodiscard]] AudioClock clock(double now) const;
     [[nodiscard]] bool lost() const;
+    // Starts over on the endpoint the device side has offered; false while there is none.
+    [[nodiscard]] bool recover();
 
     // --- device side ---------------------------------------------------------------------------
     struct Command {
@@ -54,10 +56,14 @@ public:
     // The device was replaced: what it still held is not going to be heard, so count it as heard.
     void skip_submitted(std::uint64_t generation);
     [[nodiscard]] std::uint64_t submitted_frames() const;
+    // The endpoint is gone. What was queued is dropped, and the owner has to `recover`.
     void mark_lost();
+    // An endpoint is open and waits for the owner. Nothing to do for a stream that was not lost.
+    void offer_endpoint();
 
 private:
     [[nodiscard]] std::uint64_t clock_locked(double now) const;
+    void flush_locked();
 
     mutable std::mutex mutex_;
     AudioFormat format_;
@@ -79,6 +85,7 @@ private:
     bool running_ = false;
     bool closed_ = false;
     bool lost_ = false;
+    bool offered_ = false; // lost, but there is an endpoint again
 };
 
 } // namespace tessera::hal

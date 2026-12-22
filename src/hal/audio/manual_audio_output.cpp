@@ -66,6 +66,15 @@ public:
     [[nodiscard]] bool lost() const override {
         return state_->lost;
     }
+    [[nodiscard]] bool recover() override {
+        if (state_->lost && state_->recoverable) {
+            state_->lost = false;
+            state_->recoverable = false;
+            ++state_->recoveries;
+            flush();
+        }
+        return !state_->lost;
+    }
 
 private:
     std::shared_ptr<ManualAudioStreamState> state_;
@@ -83,6 +92,7 @@ ManualAudioOutput::open(const AudioStreamConfig& config) {
     }
     auto state = std::make_shared<ManualAudioStreamState>();
     state->config = config;
+    state->lost = absent_;
     streams_.push_back(state);
     return std::make_unique<ManualAudioStream>(std::move(state));
 }
@@ -110,11 +120,19 @@ void ManualAudioOutput::advance(double seconds) {
 }
 
 void ManualAudioOutput::lose_device() {
+    absent_ = true;
     for (const std::shared_ptr<ManualAudioStreamState>& stream : streams_) {
         if (!stream->closed) {
             stream->lost = true;
-            stream->running = false;
+            stream->recoverable = false;
         }
+    }
+}
+
+void ManualAudioOutput::restore_device() {
+    absent_ = false;
+    for (const std::shared_ptr<ManualAudioStreamState>& stream : streams_) {
+        stream->recoverable = stream->lost && !stream->closed;
     }
 }
 

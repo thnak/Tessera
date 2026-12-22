@@ -2,8 +2,11 @@
 //
 // The WASAPI output on the machine's default device (issue #1303, Windows): the clock runs at the
 // speed of the wall clock, stands still while the stream is stopped or starved, restarts with a
-// flush and survives a change of the endpoint. Plays a tone at 1% of full scale for a few seconds.
-// Skips on a machine without an audio device.
+// flush, and a stream finds its next endpoint by itself. Plays a tone at 1% of full scale for a few
+// seconds. Skips on a machine without an audio device.
+//
+// The system's own notification needs a person who unplugs something; here the test announces the
+// change, and a function that finds no endpoint stands for a machine without one.
 
 #include "../../../src/platform/windows/worker_set.hpp"
 #include "tessera/hal/platform_audio_output.hpp"
@@ -11,6 +14,7 @@
 #include "wasapi_stream.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -141,38 +145,126 @@ int stream_contract() {
     return 0;
 }
 
-// The same thread body, with the test in the place of the endpoint notification.
-void follows_an_endpoint_change() {
-    windows::WorkerSet workers;
-    auto state =
+std::atomic<unsigned> refusals{0};
+std::expected<std::unique_ptr<windows::WasapiClient>, HRESULT>
+no_endpoint(IMMDeviceEnumerator&, const hal::AudioFormat&, HANDLE) {
+    ++refusals;
+    return std::unexpected(HRESULT_FROM_WIN32(ERROR_NOT_FOUND));
+}
+
+// The same thread body, with the test in the place of the notification and of the player.
+struct Stream {
+    std::shared_ptr<windows::WasapiStreamState> state =
         std::make_shared<windows::WasapiStreamState>(hal::AudioStreamConfig{{kRate, 2}, 0.2});
-    workers.run([state] { windows::run_wasapi_stream(state); });
-    state->queue.start();
-    state->wake();
+    windows::WorkerSet workers;
     Tone tone;
-    const double start = now();
-    unsigned changes = 0;
-    std::uint64_t at_change = 0;
-    while (now() - start < 1.5) {
-        tone.feed(state->queue);
-        if (state->dry.load()) {
-            state->wake();
-        }
-        if (changes == 0 && now() - start > 0.6) {
-            at_change = state->queue.clock(now()).played_frames;
-            state->endpoint_changed.store(true);
-            state->wake();
-            ++changes;
-        }
-        sleep_ms(5);
+    unsigned recoveries = 0;
+
+    explicit Stream(windows::OpenEndpoint open = &windows::WasapiClient::open) {
+        state->open_endpoint.store(open);
+        workers.run([state = state] { windows::run_wasapi_stream(state); });
+        state->queue.start();
+        state->wake();
     }
-    const std::uint64_t played = state->queue.clock(now()).played_frames;
-    expect(state->endpoints_opened.load() == 2, "the new default endpoint is opened");
-    expect(!state->queue.lost() && at_change > 0 && seconds(played - at_change) > 0.6 &&
-               played <= tone.written,
-           "and playback goes on there");
-    state->queue.close();
-    state->wake();
+    ~Stream() {
+        state->queue.close();
+        state->wake();
+    }
+    Stream(const Stream&) = delete;
+    Stream& operator=(const Stream&) = delete;
+
+    void announce_change() const {
+        state->endpoint_changed.store(true);
+        state->wake();
+    }
+    // A player's tick every few milliseconds.
+    void run(double duration) {
+        const double end = now() + duration;
+        while (now() < end) {
+            if (state->queue.lost() && state->queue.recover()) {
+                ++recoveries;
+                tone.written = 0;
+                state->wake();
+            }
+            const std::uint64_t before = tone.written;
+            tone.feed(state->queue);
+            if (tone.written > before && state->dry.load()) {
+                state->wake();
+            }
+            sleep_ms(5);
+        }
+    }
+    [[nodiscard]] double played() const {
+        return seconds(state->queue.clock(now()).played_frames);
+    }
+};
+
+void follows_an_endpoint_change() {
+    Stream stream;
+    stream.run(0.6);
+    expect(stream.played() > 0.3, "it plays");
+    stream.announce_change();
+    const double changed = now();
+    while (!stream.state->queue.lost() && now() - changed < 1.0) {
+        sleep_ms(1);
+    }
+    const double noticed = now() - changed;
+    expect(noticed < 0.1, "the player learns at once, not when the next endpoint is open");
+    while (!stream.state->queue.recover() && now() - changed < 5.0) {
+        sleep_ms(1);
+    }
+    stream.tone.written = 0;
+    tessera::testing::out() << "wasapi_output: lost after " << noticed * 1000.0
+                            << " ms, the next endpoint after " << (now() - changed) * 1000.0
+                            << " ms\n";
+    stream.run(0.8);
+    expect(stream.state->endpoints_opened.load() == 2 && !stream.state->queue.lost() &&
+               stream.played() > 0.5,
+           "and the sound goes on there");
+
+    // Stopped while the endpoint changes: nothing is lost, and nothing is opened before the start.
+    stream.run(0.05);
+    stream.state->queue.stop(now());
+    stream.state->wake();
+    sleep_ms(50);
+    const double held = stream.played();
+    stream.state->endpoint_changed.store(true);
+    sleep_ms(200);
+    expect(stream.state->endpoints_opened.load() == 2, "a stopped stream opens nothing");
+    stream.state->queue.start();
+    stream.state->wake();
+    stream.run(0.6);
+    expect(stream.state->endpoints_opened.load() == 3 && stream.recoveries == 0 &&
+               stream.played() > held + 0.3,
+           "it starts on the new endpoint with what it had");
+}
+
+void waits_for_an_endpoint() {
+    Stream stream;
+    stream.run(0.4);
+    stream.state->open_endpoint.store(&no_endpoint);
+    stream.announce_change();
+    stream.run(1.5);
+    expect(stream.state->queue.lost() && stream.recoveries == 0, "the last endpoint is gone");
+    const unsigned tries = refusals.load();
+    expect(tries > 1 && tries < 15, "the system gets a second to name the next one");
+    stream.run(0.5);
+    expect(refusals.load() == tries, "and then nobody looks any more");
+    stream.state->open_endpoint.store(&windows::WasapiClient::open);
+    stream.announce_change();
+    stream.run(0.8);
+    expect(stream.recoveries == 1 && stream.played() > 0.4, "an announced endpoint is used");
+
+    refusals = 0;
+    Stream silent(&no_endpoint);
+    sleep_ms(500);
+    // Twice when the thread was already looking as the start woke it.
+    expect(silent.state->queue.lost() && refusals.load() <= 2,
+           "a machine without a device says so at once and then sleeps");
+    silent.state->open_endpoint.store(&windows::WasapiClient::open);
+    silent.announce_change();
+    silent.run(0.8);
+    expect(silent.recoveries == 1 && silent.played() > 0.4, "until it gets its first one");
 }
 
 } // namespace
@@ -183,6 +275,7 @@ int main() {
         return 0;
     }
     follows_an_endpoint_change();
+    waits_for_an_endpoint();
     if (failures == 0) {
         tessera::testing::out() << "wasapi_output: ok\n";
     }

@@ -9,6 +9,12 @@
 // `MediaClock` turns that into one position. While the track has sound to play, the position is the
 // device's. Without sound (no audio track, no device, the audio ended before the video) it runs on
 // the pacer clock from wherever it was, so playback never stops because the sound did.
+//
+// When the endpoint goes away the track is silent: it takes blocks at the pace of the position and
+// drops them, so the provider stays where the picture is. When there is one again, the device first
+// plays silence while the pacer clock still counts. As soon as its own clock runs, the two are
+// matched and the next blocks are placed at their time, so the position neither stops nor jumps and
+// nobody has to seek.
 
 #pragma once
 
@@ -62,10 +68,13 @@ public:
     // interval. While it is not, the provider waits for the call without a timer.
     void set_producer_notify(std::function<void()> notify);
     [[nodiscard]] bool playing() const;
-    // Nobody hears this epoch: the provider may skip its audio altogether.
+    // Nobody is ever going to hear this source: the provider may skip its audio altogether. A track
+    // that waits for an endpoint is not discarding; its provider goes on writing.
     [[nodiscard]] bool discarding() const;
 
     // --- player side (UI thread) ---------------------------------------------------------------
+    // Of a silent track: replaces the stream, and the sound joins at the position. An error then
+    // leaves the track silent.
     [[nodiscard]] std::expected<void, hal::AudioOutputError> open(hal::AudioOutput& output,
                                                                   const hal::AudioFormat& format);
     // No device will play this track: take and drop every block, so the decoder keeps running.
@@ -74,9 +83,16 @@ public:
     void set_gain(float gain);
     void begin_epoch(MediaEpoch epoch);
     void close();
-    // Drops a stream whose endpoint is gone and keeps the track in the discarding state. Returns
-    // true once per loss.
+    // Notices that the endpoint is gone and makes the track silent. Returns true once per loss.
     [[nodiscard]] bool take_lost();
+    // Each tick of a playing track, with the position the clock has now: lets the sound of a silent
+    // one join again. `ahead` is how far past the position it takes blocks, in seconds; it has to
+    // cover the time to the next call. Does nothing for a track that sounds.
+    void follow(double position, double ahead);
+    // The endpoint is gone and has not been replaced yet.
+    [[nodiscard]] bool silent() const;
+    // There is an endpoint again, and `follow` is needed soon to match the clocks.
+    [[nodiscard]] bool joining() const;
 
     [[nodiscard]] bool opened() const;
     // True while the device is the clock: a live stream whose epoch still has sound to play.
@@ -95,8 +111,21 @@ private:
     // Gaps inside one buffered span. A stream with more keeps the newest anchors.
     static constexpr std::size_t kMaxAnchors = 8;
 
+    enum class Sound : std::uint8_t {
+        Attached, // the stream plays what is written and is the clock
+        Silent,   // the endpoint is gone; blocks are dropped
+        Joining,  // the stream plays silence until its clock runs; blocks are dropped
+    };
+
     void notify_producer() const;
     void add_anchor(double pts);
+    void start_joining();
+    // Writes up to `frames` of silence and returns how many the stream took.
+    std::size_t write_silence(std::size_t frames);
+    [[nodiscard]] std::size_t write_silent(const AudioBlock& block, std::size_t offered) const;
+    // Brings the stream to the block's time after a join. Returns the frames of the block that are
+    // late, or nothing while the stream has no room for the silence before it.
+    [[nodiscard]] std::optional<std::size_t> align(const AudioBlock& block, std::size_t offered);
 
     mutable std::mutex mutex_;
     std::unique_ptr<hal::AudioStream> stream_;
@@ -106,6 +135,9 @@ private:
     std::uint64_t written_frames_ = 0;
     MediaEpoch epoch_ = 0;
     float gain_ = 1.0f;
+    Sound sound_ = Sound::Attached;
+    double silent_until_ = 0.0; // the source time up to which a silent track takes blocks
+    bool aligning_ = false;     // the stream's next frame is not at the next block's time yet
     bool playing_ = false;
     bool discarding_ = false;
     bool end_of_stream_ = false;

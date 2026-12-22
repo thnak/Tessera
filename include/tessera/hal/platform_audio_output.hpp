@@ -15,7 +15,8 @@ namespace tessera::hal {
 // destructor waits for their device threads to end.
 //
 // The endpoint is opened on the stream's own thread, so `open` succeeds without one: a machine with
-// no audio device answers with a stream that reports `lost()` shortly after its first `start`.
+// no audio device answers with a stream that reports `lost()` shortly after its first `start`, and
+// that can `recover()` once there is one.
 [[nodiscard]] std::unique_ptr<AudioOutput> create_audio_output();
 
 } // namespace tessera::hal
