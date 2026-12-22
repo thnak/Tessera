@@ -480,14 +480,7 @@ void interpolate_paint_samples_into(PaintSamples& result, const PaintSamples& pr
             out.backdrop_filter = target.raw_paint->backdrop_filter;
             out.mask_image = target.raw_paint->mask_image;
             out.background_repeat = target.raw_paint->background_repeat;
-            if (target.raw_paint->path_data) {
-                const std::string& from =
-                    src && src->path_data ? *src->path_data : *target.raw_paint->path_data;
-                std::string mixed;
-                animation::interpolate_keyframe_value_into(
-                    mixed, "d", from, *target.raw_paint->path_data, fraction, nullptr);
-                out.path_data = std::move(mixed);
-            }
+            out.path_data = target.raw_paint->path_data; // only text that is not path data
             if (!out.empty()) {
                 blended.raw_paint =
                     std::make_shared<const style::SampledRawPaintValues>(std::move(out));

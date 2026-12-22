@@ -68,7 +68,8 @@ Interpolate:
   `stroke-dashoffset` as a number/length and `stroke-dasharray` as a repeated length list; `d`
   morphs only when both values have the same command list, otherwise the pair is rejected with
   `TESSERA_SVG_PATH_MORPH` and the `from` value is held (CSS Masking 1 section 6.4) rather than
-  flipped at 50 %
+  flipped at 50 %. A sampled `d` reaches paint as typed path data, never as CSS text: every frame's
+  text is different, and text set on a computed style is interned for the process lifetime
 
 Discrete properties (display, visibility) use step semantics; do not interpolate them.
 

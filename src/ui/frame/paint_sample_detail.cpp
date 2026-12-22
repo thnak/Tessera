@@ -56,6 +56,7 @@ bool paint_only_property(style::PropertyId id) noexcept {
     case style::PropertyId::BackdropFilter:
     case style::PropertyId::WebkitBackdropFilter:
     case style::PropertyId::MaskImage:
+    case style::PropertyId::D:
         return true;
     default:
         return false;
@@ -85,6 +86,8 @@ bool paint_field_present(const style::SampledPaintValues& values, style::Propert
         return values.backdrop_filter.has_value();
     case style::PropertyId::MaskImage:
         return values.mask_image.has_value();
+    case style::PropertyId::D:
+        return values.path_data.has_value();
     default:
         return false;
     }
@@ -113,6 +116,8 @@ bool raw_field_present(const style::SampledRawPaintValues& values, style::Proper
         return values.backdrop_filter.has_value();
     case style::PropertyId::MaskImage:
         return values.mask_image.has_value();
+    case style::PropertyId::D:
+        return values.path_data.has_value();
     default:
         return false;
     }
@@ -154,6 +159,9 @@ void extract_paint_value(const style::Declaration& declaration, style::PropertyI
             break;
         case style::PropertyId::MaskImage:
             raw.mask_image = value;
+            break;
+        case style::PropertyId::D:
+            raw.path_data = value;
             break;
         default:
             break;
@@ -252,6 +260,15 @@ void extract_paint_value(const style::Declaration& declaration, style::PropertyI
             raw_fallback();
         }
         return;
+    case style::PropertyId::D:
+        if (const auto value = declaration_aggregate<style::PathDataValue>(
+                declaration, style::AggregateKind::PathData)) {
+            typed.path_data = *value;
+            have_typed = true;
+        } else {
+            raw_fallback();
+        }
+        return;
     default:
         return;
     }
@@ -300,6 +317,9 @@ merge_paint_values(const std::shared_ptr<const style::SampledPaintValues>& base,
     if (extra.mask_image) {
         merged.mask_image = std::move(extra.mask_image);
     }
+    if (extra.path_data) {
+        merged.path_data = std::move(extra.path_data);
+    }
     return std::make_shared<const style::SampledPaintValues>(std::move(merged));
 }
 
@@ -345,6 +365,9 @@ merge_raw_values(const std::shared_ptr<const style::SampledRawPaintValues>& base
     }
     if (extra.mask_image) {
         merged.mask_image = std::move(extra.mask_image);
+    }
+    if (extra.path_data) {
+        merged.path_data = std::move(extra.path_data);
     }
     return std::make_shared<const style::SampledRawPaintValues>(std::move(merged));
 }

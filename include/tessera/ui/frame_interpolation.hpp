@@ -33,7 +33,7 @@
 namespace tessera::ui::frame {
 
 // The interpolated CSS text of the SVG presentation properties (issue #1322). They ride as text
-// because paint already reads each one from the computed style (`fill`, `stroke`, `d`,
+// because paint already reads each one from the computed style (`fill`, `stroke`,
 // `stroke-dasharray`, `stroke-dashoffset`), including the `none`/`currentColor` keywords the typed
 // paint overlay cannot express on its own. A steady frame stores the sampler's canonical text.
 struct SvgPaintSample {
@@ -41,10 +41,9 @@ struct SvgPaintSample {
     std::optional<std::string> stroke;
     std::optional<std::string> stroke_dashoffset;
     std::optional<std::string> stroke_dasharray;
-    std::optional<std::string> d;
 
     [[nodiscard]] bool empty() const noexcept {
-        return !fill && !stroke && !stroke_dashoffset && !stroke_dasharray && !d;
+        return !fill && !stroke && !stroke_dashoffset && !stroke_dasharray;
     }
 };
 

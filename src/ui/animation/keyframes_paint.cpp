@@ -102,8 +102,8 @@ void store_raw_paint(PaintState& state, style::PropertyId id, std::string_view t
         state.raw.mask_image = value;
         break;
     case style::PropertyId::D:
-        state.raw.path_data = value;
-        break;
+        store_path_text(state, text);
+        return;
     default:
         break;
     }

@@ -44,9 +44,6 @@ capture_svg_paint(const std::vector<style::Declaration>& declarations) {
         case style::PropertyId::StrokeDasharray:
             svg.stroke_dasharray = declaration.value;
             break;
-        case style::PropertyId::D:
-            svg.d = declaration.value;
-            break;
         default:
             break;
         }
@@ -71,7 +68,6 @@ blend_svg_paint(const SvgPaintSample* source, const std::shared_ptr<const SvgPai
                                        target->stroke_dashoffset, "stroke-dashoffset", fraction);
     out.stroke_dasharray = blend_text(source ? source->stroke_dasharray : std::nullopt,
                                       target->stroke_dasharray, "stroke-dasharray", fraction);
-    out.d = blend_text(source ? source->d : std::nullopt, target->d, "d", fraction);
     return std::make_shared<const SvgPaintSample>(std::move(out));
 }
 

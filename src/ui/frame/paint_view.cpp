@@ -62,9 +62,6 @@ void InterpolationPaintView::overlay_style(NodeId node, style::ComputedStyle& st
         if (svg.stroke_dasharray) {
             style.set("stroke-dasharray", *svg.stroke_dasharray);
         }
-        if (svg.d) {
-            style.set("d", *svg.d);
-        }
     }
     if (sample.raw_paint) {
         const style::SampledRawPaintValues& raw = *sample.raw_paint;
