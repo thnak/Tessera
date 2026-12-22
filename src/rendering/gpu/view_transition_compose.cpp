@@ -84,6 +84,20 @@ bool ViewTransitionCompositor::circle_clip_supported() const {
            glass_->device().supports_second_sampled_target();
 }
 
+bool ViewTransitionCompositor::covers(const ViewTransitionComposePlan& plan, rhi::Extent2D extent) {
+    if (plan.old_layer.circle_clip || plan.new_layer.circle_clip) {
+        return true;
+    }
+    const ViewTransitionLayer& base =
+        plan.old_layer.z_index <= plan.new_layer.z_index ? plan.old_layer : plan.new_layer;
+    if (!plan.opaque_base && !(base.opacity >= 1.0f)) {
+        return false;
+    }
+    const rhi::Scissor region = layer_region(base, extent, {});
+    return round_px(base.translate_x) == 0 && round_px(base.translate_y) == 0 &&
+           region.width == extent.width && region.height == extent.height && region.width != 0;
+}
+
 void ViewTransitionCompositor::begin_frame(std::uint64_t frame_index) {
     frame_index_ = frame_index;
 }

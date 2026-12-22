@@ -7,9 +7,9 @@
 //
 // Teardown order is the contract. `shutdown()` cancels the read, schedules the final blob write and
 // returns; `drain()` then runs the executor's bounded shutdown (ADR-147) so the write lands before
-// the device dies. Neither calls `Device::wait_idle()`. The service must be destroyed (or drained)
-// before the group's device: an abandoned worker at process exit is the one documented exception
-// (ADR-147) and is not a steady-state path.
+// the device dies. Neither calls `Device::wait_idle()`. The service must be destroyed before the
+// group's device. A device that is replaced while the app runs must not wait for the worker at
+// all: `RetiredDevices` (device_retirement.hpp) keeps the pair alive until the worker is done.
 //
 // Private to `src/app`: the public seams are `appfw::PipelineCacheHost` (observable lifecycle) and
 // `appfw::PipelinePrewarm` (scheduling), both unit-tested without a window.
@@ -67,15 +67,16 @@ public:
         return persistent_;
     }
 
-    // Queues the optional pipelines (glass mask/mask_out/mask_xor/blend and the view transition)
-    // for the first time this format is presented. Idempotent; a caller that disables the cache
-    // creates those pipelines synchronously instead.
+    // Creates the optional glass pipelines and queues the two transition pipelines (root composite
+    // and shared-element group), which no first frame can need, for the first time this format is
+    // presented. Idempotent; a caller that disables the cache creates those pipelines synchronously
+    // instead.
     void configure_presentation(tessera::rendering::rhi::Device& device,
                                 tessera::rendering::rhi::TextureFormat format);
 
     // Call once per frame after a frame presented: starts the scheduler on the first presented
     // frame (once the persisted blob was applied, if its read is still in flight) and installs a
-    // finished view-transition pipeline between frames.
+    // finished transition pipeline between frames.
     void on_frame_presented();
 
     // Installs a finished pre-warm build without a presented frame. A static scene presents
@@ -87,6 +88,9 @@ public:
     // Official optional pipeline accessors: null until pre-warm built (and installed) them.
     [[nodiscard]] tessera::rendering::rhi::Pipeline* view_transition() const noexcept {
         return view_transition_.get();
+    }
+    [[nodiscard]] tessera::rendering::rhi::Pipeline* shared_element() const noexcept {
+        return shared_element_.get();
     }
     [[nodiscard]] tessera::rendering::rhi::Pipeline* glass_mask() const noexcept {
         return glass_mask_.get();
@@ -104,14 +108,18 @@ public:
     // Releases the optional pipelines and forgets this format (call when the presentation is
     // released). A persistent scheduler with no build in flight is recreated so the next format
     // can queue again; if a build is still running it is cancelled and the next configuration
-    // builds the view transition synchronously instead.
+    // builds the transition pipelines synchronously instead.
     void reset_presentation();
 
-    // Teardown: cancel the read, schedule the final write, return immediately.
+    // Teardown: cancel the read, schedule the final write, return immediately. Idempotent.
     void shutdown(tessera::rendering::rhi::Device* device);
-    // Runs the executor's bounded shutdown so the final write completes (or is abandoned at the
-    // deadline). Never waits on the GPU.
-    void drain();
+    // True when no worker runs or holds a task, so drain() returns without waiting.
+    [[nodiscard]] bool idle() const;
+    // Runs the executor's bounded shutdown (at most kDrainDeadlineSeconds) so the final write
+    // completes. False: a worker is stuck and was abandoned, so it still uses this service and the
+    // device; neither may be destroyed. Never waits on the GPU.
+    static constexpr double kDrainDeadlineSeconds = 0.5;
+    bool drain();
 
     [[nodiscard]] appfw::PipelineCacheCounters counters() const noexcept {
         return host_ != nullptr ? host_->counters() : appfw::PipelineCacheCounters{};
@@ -121,6 +129,7 @@ public:
 
 private:
     PipelineCacheService() = default;
+    void create_prewarm();
 
     std::unique_ptr<tessera::hal::FileSystem> files_;
     std::unique_ptr<tessera::runtime::WorkerIoExecutor> executor_;
@@ -128,13 +137,16 @@ private:
     std::unique_ptr<tessera::appfw::PipelineCacheHost> host_;
     std::unique_ptr<tessera::appfw::PipelinePrewarm> prewarm_;
     bool persistent_ = false;
+    bool shut_down_ = false;
     bool configured_ = false;
     bool started_ = false;
     tessera::rendering::rhi::TextureFormat format_ =
         tessera::rendering::rhi::TextureFormat::R8G8B8A8Unorm;
     using Token = tessera::appfw::PipelinePrewarm::Token;
     Token view_transition_token_ = tessera::appfw::PipelinePrewarm::kInvalidToken;
+    Token shared_element_token_ = tessera::appfw::PipelinePrewarm::kInvalidToken;
     std::unique_ptr<tessera::rendering::rhi::Pipeline> view_transition_;
+    std::unique_ptr<tessera::rendering::rhi::Pipeline> shared_element_;
     std::unique_ptr<tessera::rendering::rhi::Pipeline> glass_mask_;
     std::unique_ptr<tessera::rendering::rhi::Pipeline> glass_mask_out_;
     std::unique_ptr<tessera::rendering::rhi::Pipeline> glass_mask_xor_;
@@ -149,10 +161,12 @@ create_pipeline_cache_for_app(std::string_view app_name, std::string_view cache_
                               tessera::rendering::rhi::Device& device,
                               tessera::runtime::CompletionQueue& completions) noexcept;
 
-// Shutdown + bounded executor drain + delivery of the completions the drain posted, while the
-// device is alive. Never calls `Device::wait_idle()`.
+// Teardown at the end of the group: shutdown, bounded drain and delivery of the completions the
+// drain posted, while the device is alive. Never calls `Device::wait_idle()`. When a worker had to
+// be abandoned, the service and the device are given up (leaked at process exit) rather than freed
+// under it.
 void release_pipeline_cache_service(std::unique_ptr<PipelineCacheService>& service,
-                                    tessera::rendering::rhi::Device* device,
+                                    std::unique_ptr<tessera::rendering::rhi::Device>& device,
                                     tessera::runtime::CompletionQueue& completions) noexcept;
 
 } // namespace tessera::app::detail

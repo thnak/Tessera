@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "device_retirement.hpp"
 #include "tessera/appfw/async_effect_host.hpp"
 #include "tessera/appfw/task_scope.hpp"
 #include "tessera/diagnostics/metrics.hpp"
@@ -30,6 +31,8 @@ namespace tessera::app::detail {
 struct WindowAsyncEffects {
     // Declared first so the scope and host, which borrow it, are destroyed before it.
     runtime::CompletionQueue completions;
+    // Replaced device generations whose cache worker has not finished yet (device_retirement.hpp).
+    RetiredDevices retired;
     appfw::TaskScope scope;
     appfw::AsyncEffectHost host;
     diagnostics::Logger* logger = nullptr;

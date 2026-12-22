@@ -220,6 +220,44 @@ bool check_slide_translates_and_clips_to_the_window() {
                   "new image entering from the right shows 16 px");
 }
 
+// covers() lets a caller skip painting under the composite, so it must be false whenever one pixel
+// of what the target held before could show.
+bool check_covers_only_when_the_base_hides_the_window() {
+    using gpu::ViewTransitionCompositor;
+    const auto covers = [](auto change) {
+        gpu::ViewTransitionComposePlan plan;
+        plan.old_layer.z_index = 1;
+        plan.new_layer.z_index = 2;
+        change(plan);
+        return ViewTransitionCompositor::covers(plan, rhi::Extent2D{kW, kH});
+    };
+    using Plan = gpu::ViewTransitionComposePlan;
+    return expect(covers([](Plan& p) { p.new_layer.opacity = 0.5f; }), "crossfade covers") &&
+           expect(covers([](Plan& p) { p.new_layer.inset_right = 40.0f; }), "wipe covers") &&
+           expect(covers([](Plan& p) {
+                      p.new_layer.circle_clip = true;
+                      p.old_layer.translate_x = 9.0f;
+                  }),
+                  "the clip pass writes every pixel") &&
+           expect(!covers([](Plan& p) {
+               p.old_layer.translate_x = -16.0f;
+               p.new_layer.translate_x = 48.0f;
+           }),
+                  "a slide may leave a gap") &&
+           expect(!covers([](Plan& p) { p.old_layer.inset_top = 1.0f; }), "a cut base") &&
+           expect(!covers([](Plan& p) {
+               p.old_layer.z_index = 3;
+               p.new_layer.translate_y = 4.0f;
+           }),
+                  "the new image is the base when it is lower") &&
+           expect(!covers([](Plan& p) {
+               p.opaque_base = false;
+               p.old_layer.opacity = 0.9f;
+           }),
+                  "a translucent base") &&
+           expect(!ViewTransitionCompositor::covers(Plan{}, rhi::Extent2D{}), "no window");
+}
+
 bool check_invisible_layers_still_reopen_the_pass() {
     Rig rig;
     if (!expect(ready_rig(rig), "rig ready")) {
@@ -384,6 +422,7 @@ int main() {
     ok = check_crossfade_draws_an_opaque_base_then_the_new_image() && ok;
     ok = check_wipe_cuts_the_new_image_by_its_inset() && ok;
     ok = check_slide_translates_and_clips_to_the_window() && ok;
+    ok = check_covers_only_when_the_base_hides_the_window() && ok;
     ok = check_invisible_layers_still_reopen_the_pass() && ok;
     ok = check_circle_clip_and_size_mismatch_record_nothing() && ok;
     ok = check_circle_clip_without_a_pipeline_is_unsupported() && ok;

@@ -32,6 +32,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <utility>
 
 namespace tessera::appfw {
 
@@ -63,6 +64,13 @@ public:
 
     // Queues a build and returns its stable token, or nullopt when full or already started.
     [[nodiscard]] std::optional<Token> add(Build build);
+
+    // Called on the UI thread, when the completion queue is drained, after each build finished (not
+    // after cancel() or destruction). A caller that collects there installs every pipeline and
+    // starts the next build without another presented frame. Set it before starting.
+    void set_on_built(std::function<void()> on_built) {
+        on_built_ = std::move(on_built);
+    }
 
     // Call once, after the first frame presented and after a pending pipeline cache read finished
     // (`PipelineCacheHost::when_load_finished`): applying the blob replaces the driver cache a
@@ -100,6 +108,7 @@ private:
 
     std::shared_ptr<State> state_;
     runtime::IoTaskExecutor* executor_ = nullptr;
+    std::function<void()> on_built_;
     bool started_ = false;
 };
 

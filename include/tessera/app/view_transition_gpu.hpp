@@ -114,14 +114,17 @@ public:
     }
     void release() override;
 
+    // The driver reports that every submitted capture list finished: the renderer slots their
+    // passes took are free again, so the renderer's rings go back to their normal length.
+    void note_captures_idle();
+    // The optional pipelines, once a background build finished them (both borrowed). Call it while
+    // no transition runs, so an effect never changes halfway.
+    void set_pipelines(rhi::Pipeline* circle_clip, rhi::Pipeline* group) noexcept {
+        compositor_.set_circle_clip_pipeline(circle_clip);
+        groups_.set_group_pipeline(group);
+    }
     // True when a capture hooked during this begin_frame() recorded into a command list that the
     // frame must submit (take it and append the normal paint/composite before submitting).
-    // The driver reports that every submitted capture list finished: the slots are free again.
-    void note_captures_idle() noexcept {
-        if (pending_ == nullptr) {
-            pending_passes_ = 0;
-        }
-    }
     [[nodiscard]] bool has_pending_commands() const noexcept {
         return pending_ != nullptr;
     }
@@ -129,11 +132,16 @@ public:
         return std::move(pending_);
     }
 
-    // Records the root composite and every sampled group into `destination` (loaded, not cleared).
-    // The destination pass must be closed on entry (after the frame renderer's end()) and stays
-    // closed on return.
+    // True when this frame's root composite writes every pixel of the destination opaquely, so
+    // painting the UI under it would be wasted. False for a slide (the base image leaves part of
+    // the window uncovered), a style override that moves or cuts it, and a translucent window.
+    [[nodiscard]] bool covers_destination();
+    // Records the root composite and every sampled group into `destination`. With `painted` the
+    // target is loaded; without it (only after covers_destination()) the first pass opens it as
+    // `destination_desc` says. The destination pass must be closed on entry (after the frame
+    // renderer's end()) and stays closed on return. False: the caller paints the new UI.
     [[nodiscard]] bool compose(rhi::CommandList& commands, const rhi::RenderTarget& destination,
-                               const rhi::RenderTargetDesc& destination_desc);
+                               const rhi::RenderTargetDesc& destination_desc, bool painted = true);
 
     [[nodiscard]] bool supported() const noexcept;
     [[nodiscard]] std::uint64_t charged_bytes() const;
@@ -191,6 +199,8 @@ private:
                                     const ui::Node& node, float rect_x, float rect_y, float rect_w,
                                     float rect_h, bool into_new);
     void ensure_pool_frame();
+    // The root pair's plan with the pseudo-element overrides applied; null when nothing composes.
+    [[nodiscard]] std::optional<rendering::gpu::ViewTransitionComposePlan> root_plan();
 
     rhi::Device* device_ = nullptr;
     rendering::gpu::Batched2DRenderer* renderer_ = nullptr;
@@ -226,6 +236,8 @@ private:
     PseudoPaint root_old_;
     PseudoPaint root_new_;
     std::vector<GroupOverride> overrides_;
+    // Built by covers_destination() and used by the compose() that follows it.
+    std::optional<rendering::gpu::ViewTransitionComposePlan> next_plan_;
 };
 
 } // namespace tessera::app

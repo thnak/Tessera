@@ -7,7 +7,6 @@
 // keeps the loop awake only while composing.
 
 #include "tessera/app/view_transition_gpu.hpp"
-#include "tessera/rendering/vulkan/shared_element_pipeline.hpp"
 #include "tessera/ui/animation/view_transition.hpp"
 #include "tessera/ui/frame/view_transition_host.hpp"
 #include "window_config.hpp"
@@ -18,7 +17,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <exception>
 #include <functional>
 #include <memory>
 #include <utility>
@@ -46,28 +44,18 @@ void WindowHost::Impl::ViewTransition::init() {
         owner.host == nullptr || owner.renderer() == nullptr || owner.sink() == nullptr) {
         return;
     }
-    const rhi::TextureFormat format = owner.swapchain->format();
-    try {
-        group_pipeline = owner.device->create_pipeline(
-            rendering::vulkan::shared_element_group_pipeline_desc(format));
-    } catch (const std::exception&) {
-        // A backend without the group program draws the root pair only; shared elements then
-        // fade with the root instead of moving, which is a missing optional pipeline, not a
-        // failure.
-        group_pipeline.reset();
-    }
     ViewTransitionGpuConfig config;
     config.max_bytes = window_offscreen_max_bytes(owner.options.runtime);
-    config.format = format;
+    config.format = owner.swapchain->format();
     // Retirement is counted in submitted frames (frame_index below), and a target is stamped with
     // the number of the frame being prepared, so a target is only free once one frame more than
     // the slot contract has been submitted after its last use.
     config.frames_in_flight = detail::kFramesInFlight + 1;
     config.max_shared_elements = owner.options.runtime.view_transition_max_shared_elements;
     config.circle_clip_pipeline = owner.group->view_transition_pipeline();
-    circle_pipeline = config.circle_clip_pipeline;
-    auto renderer = std::make_unique<ViewTransitionGpu>(
-        *owner.device, *owner.renderer(), *owner.sink(), group_pipeline.get(), config);
+    auto renderer =
+        std::make_unique<ViewTransitionGpu>(*owner.device, *owner.renderer(), *owner.sink(),
+                                            owner.group->shared_element_pipeline(), config);
     if (!renderer->supported()) {
         return;
     }
@@ -96,8 +84,6 @@ void WindowHost::Impl::ViewTransition::release() {
     gpu.reset();
     reporter.reset();
     captures.clear();
-    circle_pipeline = nullptr;
-    group_pipeline.reset();
     frame_index = 0;
 }
 
@@ -221,13 +207,17 @@ void WindowHost::Impl::ViewTransition::flush_captures() {
     }
 }
 
+bool WindowHost::Impl::ViewTransition::covers_window() {
+    return composing() && gpu->covers_destination();
+}
+
 bool WindowHost::Impl::ViewTransition::compose(rhi::CommandList& commands,
                                                const rhi::RenderTarget& target,
-                                               const rhi::RenderTargetDesc& desc) {
+                                               const rhi::RenderTargetDesc& desc, bool painted) {
     if (!composing()) {
         return false;
     }
-    if (!gpu->compose(commands, target, desc)) {
+    if (!gpu->compose(commands, target, desc, painted)) {
         // compose() aborts the controller itself when the compositor refused; a plain false (a
         // multisampled target, no images) leaves it composing, so end it here.
         if (owner.host->view_transitions().state() == animation::ViewTransitionState::Composing) {
@@ -251,6 +241,8 @@ void WindowHost::Impl::ViewTransition::trim() {
             return;
         }
     }
+    captures.clear();
+    gpu->note_captures_idle();
     gpu->trim(true);
 }
 
@@ -273,12 +265,12 @@ WindowHost::start_view_transition(std::function<void()> update,
         impl_->view_transition->gpu == nullptr || impl_->host == nullptr) {
         return {};
     }
-    // The circle-clip program is pre-warmed after the first frame (ADR-145), so a driver built
-    // before it existed rebuilds once, while no transition runs, to pick it up.
-    if (impl_->view_transition->circle_pipeline == nullptr &&
-        impl_->group->view_transition_pipeline() != nullptr &&
-        impl_->host->view_transitions().state() == animation::ViewTransitionState::Idle) {
-        impl_->view_transition->init();
+    // Both optional programs are pre-warmed after the first frame (ADR-145), so the renderer picks
+    // them up here, while no transition runs. A transition started earlier degrades instead of
+    // waiting: a circle to a cross-fade, shared elements to fading with the root.
+    if (impl_->host->view_transitions().state() == animation::ViewTransitionState::Idle) {
+        impl_->view_transition->gpu->set_pipelines(impl_->group->view_transition_pipeline(),
+                                                   impl_->group->shared_element_pipeline());
     }
     animation::ViewTransitionHandle handle =
         impl_->host->start_view_transition(std::move(update), spec);

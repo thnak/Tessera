@@ -93,20 +93,25 @@ directory (`pipelines` kind, 16 MiB / 4 entries / 8 MiB blob, inside a 32 MiB st
 completes cannot delay the first frame, and the frame path has no wait API to call. On completion
 the host applies the blob through the device; `load_hit`/`load_miss`/`load_corrupt`/
 `load_rejected`/`load_failed` are counters, so every cold-path branch is observable. Teardown
-serializes the blob, posts the write on the same lane and lets the executor's bounded shutdown land
-it (ADR-147); `Device::wait_idle()` is never called, and a pre-warm build still inside
+serializes the blob, posts the write on the same lane and lets the executor's bounded shutdown (at
+most 0.5 s here) land it (ADR-147); `Device::wait_idle()` is never called, and a pre-warm build still inside
 `create_pipeline` at teardown skips that launch's write instead of serializing a driver cache
-concurrently. The service keys the default window path on the device/driver identity, the app id
+concurrently. If that deadline passes at exit, the service and the device are given up rather than
+freed under the worker. A device replaced while the app runs is never waited for: the old device and
+its service are parked (`RetiredDevices`, `src/app/device_retirement.hpp`) and freed from the loop
+once the worker is idle. The service keys the default window path on the device/driver identity, the app id
 (the window title) and the framework/RHI version; an app with its own release version wires
 `appfw::PipelineCacheHost` directly with a full `PipelineCacheContext`.
 
 **Pre-warm scheduler (issue #1860).** `appfw::PipelinePrewarm` queues builds before the first frame
 and starts them only after a frame has presented. One build runs at a time on the background lane,
-so pipeline creation never contends with the UI thread (or a driver pipeline cache) and device
-recovery drains it before replacing the device. Results are collected on the UI thread between
-frames; `collect()` allocates nothing when nothing is ready, a throwing build is counted `failed`
+so pipeline creation never contends with the UI thread (or a driver pipeline cache). Results are
+collected on the UI thread, by the build's own completion or between frames, so a static scene
+installs all of them without another present; `collect()` allocates nothing when nothing is ready, a throwing build is counted `failed`
 and the queue continues, and `pending()`/`busy()` expose the outstanding work. The window device
-pre-warms the **view-transition composite**, which no first frame can need. The optional glass set
+pre-warms the **view-transition composite** and the **shared-element group** pipeline, which no first
+frame can need. A transition started before they are installed degrades instead of waiting: a circle
+to a cross-fade, shared elements to fading with the root. The optional glass set
 (`mask`/`mask-out`/`mask-xor`/`blend`) stays synchronous: a first frame can legitimately use
 `mask-image` or `mix-blend-mode`, and the scheduler cannot know it will not, so deferring it would
 change first-frame pixels. This conservative reading is recorded here.

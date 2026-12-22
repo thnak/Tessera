@@ -9,6 +9,7 @@
 //    without losing earlier ranges.
 //  - GlassCompositor reports what it needs before it can run, and records nothing when it cannot.
 
+#include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/gpu/clip_state_table.hpp"
 #include "tessera/rendering/gpu/glass_compositor.hpp"
 #include "tessera/rendering/gpu/vertex_arena.hpp"
@@ -256,6 +257,65 @@ bool check_arena_rotates_slots() {
                   "the third frame reuses the first slot after the window rotates");
 }
 
+// A capture that needed a longer rotation gives the extra buffers back, and the frames begun last
+// keep theirs: the next frames reuse the slots in the same order as before.
+bool check_arena_shrinks_to_the_most_recent_slots() {
+    Fixture fixture;
+    gpu::VertexArena arena(*fixture.device, 64, 2);
+    arena.reserve_slots(6);
+    rhi::Buffer* buffers[7] = {};
+    for (int frame = 0; frame < 7; ++frame) {
+        arena.begin_frame();
+        arena.push_vertex(vertex(static_cast<float>(frame)));
+        buffers[frame] = arena.upload().buffer;
+        arena.clear();
+    }
+    if (!expect(arena.slot_count() == 6 && buffers[6] == buffers[0], "six slots rotate")) {
+        return false;
+    }
+    arena.shrink_slots(8);
+    const bool longer_is_a_no_op = arena.slot_count() == 6;
+    arena.shrink_slots(2);
+    rhi::Buffer* after[2] = {};
+    for (rhi::Buffer*& buffer : after) {
+        arena.begin_frame();
+        arena.push_vertex(vertex(1.0f));
+        buffer = arena.upload().buffer;
+        arena.clear();
+    }
+    return expect(longer_is_a_no_op, "a shorter rotation is left alone") &&
+           expect(arena.slot_count() == 2, "the rotation is back to frames_in_flight") &&
+           expect(after[0] == buffers[5] && after[1] == buffers[6],
+                  "the two frames begun last keep their buffers, oldest first");
+}
+
+// Two windows share one renderer: the ring goes back only when the last capture ended.
+bool check_renderer_returns_reserved_slots() {
+    Fixture fixture;
+    auto pipeline = fixture.device->create_pipeline(rhi::PipelineDesc{});
+    auto white = fixture.device->create_texture(
+        rhi::TextureDesc{rhi::Extent2D{1, 1}, rhi::TextureFormat::R8G8B8A8Unorm});
+    gpu::Batched2DConfig config;
+    config.frames_in_flight = 2;
+    gpu::Batched2DRenderer renderer(*fixture.device, *pipeline, *white, config);
+    const std::uint32_t base = renderer.frame_slots();
+    renderer.begin_slot_reservation();
+    renderer.reserve_frame_slots(5);
+    renderer.begin_slot_reservation();
+    renderer.reserve_frame_slots(7);
+    const std::uint32_t grown = renderer.frame_slots();
+    renderer.end_slot_reservation(true);
+    const std::uint32_t still_held = renderer.frame_slots();
+    renderer.end_slot_reservation(false);
+    const std::uint32_t maybe_running = renderer.frame_slots();
+    renderer.begin_slot_reservation();
+    renderer.end_slot_reservation(true);
+    return expect(base == 2 && grown == 7, "a reservation grows the ring") &&
+           expect(still_held == 7, "another window still holds it") &&
+           expect(maybe_running == 7, "unfinished lists keep their buffers") &&
+           expect(renderer.frame_slots() == 2, "the last finished capture returns the memory");
+}
+
 bool check_arena_cancel_does_not_consume_a_slot() {
     Fixture fixture;
     gpu::VertexArena arena(*fixture.device, 64, 2);
@@ -349,6 +409,8 @@ int main() {
     ok = check_arena_appends_within_a_frame() && ok;
     ok = check_arena_grows_without_losing_earlier_ranges() && ok;
     ok = check_arena_rotates_slots() && ok;
+    ok = check_arena_shrinks_to_the_most_recent_slots() && ok;
+    ok = check_renderer_returns_reserved_slots() && ok;
     ok = check_arena_cancel_does_not_consume_a_slot() && ok;
     ok = check_compositor_reports_unsupported_without_pipelines() && ok;
     ok = check_compositor_reports_unsupported_without_pool() && ok;

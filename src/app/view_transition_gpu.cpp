@@ -8,6 +8,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
+#include <utility>
 
 namespace tessera::app {
 namespace gpu = tessera::rendering::gpu;
@@ -23,6 +25,8 @@ struct SeamContext {
     static void resume(void* context) {
         auto* seam = static_cast<SeamContext*>(context);
         seam->commands->begin_render_pass(*seam->target, seam->desc);
+        // Only the first pass may open an unpainted target; the next ones add to it.
+        seam->desc.load_op = rhi::LoadOp::Load;
     }
 };
 
@@ -48,6 +52,9 @@ ViewTransitionGpu::ViewTransitionGpu(rhi::Device& device, gpu::Batched2DRenderer
 
 ViewTransitionGpu::~ViewTransitionGpu() {
     detach();
+    if (pending_passes_ != 0) {
+        renderer_->end_slot_reservation(false);
+    }
     groups_.release_all(false);
     images_.release();
 }
@@ -76,6 +83,13 @@ void ViewTransitionGpu::begin_frame(std::uint64_t frame_index) {
     pool_.begin_frame(frame_index, std::max(config_.frames_in_flight, 1u), config_.format);
     compositor_.begin_frame(frame_index_);
     pool_started_ = true;
+}
+
+void ViewTransitionGpu::note_captures_idle() {
+    if (pending_ == nullptr && pending_passes_ != 0) {
+        pending_passes_ = 0;
+        renderer_->end_slot_reservation(true);
+    }
 }
 
 void ViewTransitionGpu::ensure_pool_frame() {
@@ -152,22 +166,20 @@ ViewTransitionGpu::find_override(std::string_view name) const {
     return nullptr;
 }
 
-bool ViewTransitionGpu::compose(rhi::CommandList& commands, const rhi::RenderTarget& destination,
-                                const rhi::RenderTargetDesc& destination_desc) {
-    if (broken_ || host_ == nullptr || !supported() || !images_.held() ||
-        destination.sample_count() != 1) {
-        return false;
+std::optional<gpu::ViewTransitionComposePlan> ViewTransitionGpu::root_plan() {
+    if (broken_ || host_ == nullptr || !supported() || !images_.held()) {
+        return std::nullopt;
     }
-    auto& controller = host_->view_transitions();
+    const auto& controller = host_->view_transitions();
     if (controller.state() != ui::animation::ViewTransitionState::Composing) {
-        return false;
+        return std::nullopt;
     }
     const float scale = device_scale_ > 0.0f ? device_scale_ : 1.0f;
     resolve_overrides();
     ui::frame::ViewTransitionFramePlan plan = ui::frame::plan_view_transition_frame(
         controller, images_, scale, compositor_.circle_clip_supported());
     if (plan.kind != ui::frame::ViewTransitionFrameKind::Compose) {
-        return false;
+        return std::nullopt;
     }
     const auto apply_root = [&](ViewTransitionLayer& layer, const PseudoPaint& image,
                                 const PseudoPaint& group, const PseudoPaint& pair) {
@@ -192,10 +204,32 @@ bool ViewTransitionGpu::compose(rhi::CommandList& commands, const rhi::RenderTar
     };
     apply_root(plan.compose.old_layer, root_old_, root_group_, root_pair_);
     apply_root(plan.compose.new_layer, root_new_, root_group_, root_pair_);
+    return plan.compose;
+}
+
+bool ViewTransitionGpu::covers_destination() {
+    next_plan_ = root_plan();
+    // The images are as opaque as the colour they were cleared to.
+    return next_plan_.has_value() && images_.old_captured() && images_.new_rendered() &&
+           config_.clear_color.a >= 1.0f &&
+           gpu::ViewTransitionCompositor::covers(*next_plan_, images_.extent());
+}
+
+bool ViewTransitionGpu::compose(rhi::CommandList& commands, const rhi::RenderTarget& destination,
+                                const rhi::RenderTargetDesc& destination_desc, bool painted) {
+    std::optional<gpu::ViewTransitionComposePlan> plan = std::exchange(next_plan_, std::nullopt);
+    if (!plan.has_value()) {
+        plan = root_plan();
+    }
+    if (!plan.has_value() || destination.sample_count() != 1) {
+        return false;
+    }
+    auto& controller = host_->view_transitions();
+    const float scale = device_scale_ > 0.0f ? device_scale_ : 1.0f;
 
     rhi::RenderTargetDesc load = destination_desc;
     load.load_op = rhi::LoadOp::Load;
-    SeamContext seam{&commands, &destination, load};
+    SeamContext seam{&commands, &destination, painted ? load : destination_desc};
     gpu::GlassCompositor::FrameContext frame;
     frame.commands = &commands;
     frame.target = &destination;
@@ -203,7 +237,7 @@ bool ViewTransitionGpu::compose(rhi::CommandList& commands, const rhi::RenderTar
     frame.extent = destination.extent();
     frame.scissor = rhi::Scissor{0, 0, destination.extent().width, destination.extent().height};
     frame.seam = gpu::GlassCompositor::PassSeam{&seam, &SeamContext::resume};
-    const gpu::ViewTransitionComposeStatus status = compositor_.compose(frame, plan.compose);
+    const gpu::ViewTransitionComposeStatus status = compositor_.compose(frame, *plan);
     if (status != gpu::ViewTransitionComposeStatus::Composed) {
         controller.abort(ui::animation::ViewTransitionSkipReason::Capture);
         return false;

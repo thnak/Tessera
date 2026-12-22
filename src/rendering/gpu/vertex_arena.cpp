@@ -36,6 +36,17 @@ void VertexArena::reserve_slots(std::uint32_t slots) {
     }
 }
 
+void VertexArena::shrink_slots(std::uint32_t slots) {
+    if (slots == 0 || slot_count() <= slots) {
+        return;
+    }
+    // Oldest first, so the next begin_frame() (slot 0) takes the slot that has rested longest.
+    const auto oldest = static_cast<std::ptrdiff_t>((slot_index_ + 1) % slots_.size());
+    std::rotate(slots_.begin(), slots_.begin() + oldest, slots_.end());
+    slots_.erase(slots_.begin(), slots_.end() - static_cast<std::ptrdiff_t>(slots));
+    slot_index_ = slots - 1;
+}
+
 void VertexArena::begin_frame() {
     slot_index_ = (slot_index_ + 1) % static_cast<std::uint32_t>(slots_.size());
     FrameSlot& slot = slots_[slot_index_];

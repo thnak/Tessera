@@ -225,10 +225,14 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         # The shared device, per-device caches and runtime loop one app's windows present through
         # (issue #228, docs/design/multi-window.md).
         window_device.cpp
+        window_device_pipelines.cpp
         # The app-side pipeline cache wiring (ADR-145, issue #1860): the background store read,
         # the teardown write and the optional-pipeline pre-warm scheduler.
         pipeline_cache_service.cpp
         pipeline_cache_service.hpp
+        # A replaced device generation is freed from the loop once its cache worker is done.
+        device_retirement.cpp
+        device_retirement.hpp
         # The group's async effect services (ADR-104 follow-up 3, issue #1524).
         window_async_effects.cpp
         window_async_effects.hpp

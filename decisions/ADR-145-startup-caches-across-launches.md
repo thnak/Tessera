@@ -166,5 +166,6 @@ The following constraints follow from the decisions and are part of the decision
 - Asset pipeline/codegen: BC7/ASTC transcoder at build time (dependency review, `dependencies.md`,
   `THIRD_PARTY_NOTICES.md`) and the critical-glyph pre-raster step, with upload-without-decode and
   no-first-frame-rasterization counters.
-- Pipeline cache app wiring and pre-warm scheduler: landed (issue #1860). Remaining: the
+- Pipeline cache app wiring and pre-warm scheduler: landed (issue #1860). The shared-element group
+  pipeline is pre-warmed too, and a replaced device is retired without joining its cache worker. Remaining: the
   cold/second-launch perf report on Windows and Linux.

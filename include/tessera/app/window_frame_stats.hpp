@@ -54,6 +54,7 @@ struct WindowFrameStats {
     // scene on every present, so this is the plan's verdict: a resume after a pause repaints fully.
     std::uint32_t full_repaints = 0;
     // Paint pass of the last painted frame (`runtime.cullDraws`): nodes painted, subtrees skipped.
+    // Both are 0 in a frame whose view transition hides the window: the UI is not painted then.
     std::uint32_t painted_nodes = 0;
     std::uint32_t culled_subtrees = 0;
     // Vector (SVG) draws painted, and how the shared vector stack rasterized them: misses queued on

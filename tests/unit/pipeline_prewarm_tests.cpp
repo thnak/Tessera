@@ -242,6 +242,38 @@ int main() {
                "the cancelled queue posts no further build");
     }
 
+    {
+        // The built callback alone drives the whole queue, so a static scene needs no present.
+        std::size_t installed = 0;
+        int calls = 0;
+        {
+            PipelinePrewarm prewarm(executor);
+            prewarm.set_on_built([&] {
+                PipelinePrewarm::Built results[4];
+                ++calls;
+                installed += prewarm.collect(results);
+            });
+            (void)prewarm.add([&] { return build_pipeline(*device); });
+            (void)prewarm.add([&] { return build_pipeline(*device); });
+            (void)prewarm.start_after_first_frame();
+            for (int round = 0; round < 4; ++round) {
+                (void)executor.run(1);
+                (void)executor.run_completions(4);
+            }
+            expect(calls == 2 && installed == 2 && prewarm.pending() == 0,
+                   "each finished build is collected and starts the next one");
+        }
+        {
+            PipelinePrewarm prewarm(executor);
+            prewarm.set_on_built([&] { ++calls; });
+            (void)prewarm.add([&] { return build_pipeline(*device); });
+            (void)prewarm.start_after_first_frame();
+            (void)executor.run(1);
+        }
+        (void)executor.run_completions(4);
+        expect(calls == 2, "a destroyed scheduler's callback never runs");
+    }
+
     if (failures != 0) {
         tessera::testing::err() << "pipeline_prewarm: " << failures << " failure(s)\n";
         return 1;

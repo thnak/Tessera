@@ -71,20 +71,11 @@ diagnostics::UiThreadWatchdog* WindowDevice::ui_thread_watchdog() noexcept {
     return ui_watchdog_.get();
 }
 
-rhi::Pipeline* WindowDevice::view_transition_pipeline() noexcept {
-    // ADR-145: owned by the pipeline cache service, which either builds it synchronously (no cache
-    // directory) or pre-warms it after the first frame.
-    if (pipeline_cache_ == nullptr) {
-        return nullptr;
-    }
-    pipeline_cache_->collect_ready();
-    return pipeline_cache_->view_transition();
-}
-
 WindowDevice::~WindowDevice() {
     // ADR-145: serialize and post the blob, then drain the bounded executor so the write lands
     // before the device and its store die. No device-wide wait is involved.
-    detail::release_pipeline_cache_service(pipeline_cache_, device_.get(), async_->completions);
+    detail::release_pipeline_cache_service(pipeline_cache_, device_, async_->completions);
+    async_->retired.finish(async_->completions);
     uninstall_network_images();
     // The loop borrows the recovery controller, so it is detached before the controller dies. A
     // window that outlives its group is a caller bug, but the detach keeps teardown from reading a
@@ -162,15 +153,6 @@ std::size_t WindowDevice::pump_windows_once() {
     }
     service_pipeline_cache(presented);
     return presented;
-}
-
-void WindowDevice::service_pipeline_cache(std::size_t presented) {
-    if (pipeline_cache_ == nullptr || presented == 0) {
-        return;
-    }
-    // Starts the optional build after the first presented frame and installs it between frames.
-    // Allocation-free when nothing is ready.
-    pipeline_cache_->on_frame_presented();
 }
 
 WindowDevice::RunStats WindowDevice::run_windows(std::uint32_t max_frames) {
@@ -382,10 +364,13 @@ bool WindowDevice::replace_device(const WindowDeviceOptions& options) {
         loop_->set_device_recovery(nullptr);
     }
     recovery_.reset();
-    // The cache store and every pre-warm build belong to the old device generation: write its
-    // blob, join the executor, then replace the device.
-    detail::release_pipeline_cache_service(pipeline_cache_, device_.get(), async_->completions);
+    // The cache store and every pre-warm build belong to the old device generation. Its worker
+    // writes the blob; the old pair is parked until that is done, so the UI thread never joins it.
+    if (pipeline_cache_ != nullptr) {
+        pipeline_cache_->shutdown(device_.get());
+    }
     release_presentation();
+    async_->retired.retire(std::move(device_), std::move(pipeline_cache_));
     try {
         device_ = detail::create_device(options.validation, options.surface, options.backend);
     } catch (const std::exception&) {
@@ -393,6 +378,7 @@ bool WindowDevice::replace_device(const WindowDeviceOptions& options) {
         // recovery attempt reports a value instead of unwinding the driver (ADR-025 boundary).
         device_.reset();
     }
+    async_->retired.poll(async_->completions);
     if (device_ == nullptr) {
         return false;
     }
@@ -400,8 +386,11 @@ bool WindowDevice::replace_device(const WindowDeviceOptions& options) {
     if (loop_ != nullptr) {
         loop_->set_device_recovery(recovery_.get());
     }
+    // Two stores never share one directory: no persistence while the old worker still writes.
+    const bool persist = !async_->retired.pending();
     pipeline_cache_ = detail::create_pipeline_cache_for_app(
-        options.app_name, options.image_cache_directory, *device_, async_->completions);
+        persist ? options.app_name : "", persist ? options.image_cache_directory : "", *device_,
+        async_->completions);
     return true;
 }
 

@@ -98,6 +98,7 @@ void WindowDevice::pump_async_completions() {
         return;
     }
     runtime::CompletionQueue& queue = async_->completions;
+    async_->retired.poll(queue);
     // With the loop draining this queue itself (the common case) its tick already ran it.
     if (loop_->completion_queue() == &queue || queue.empty()) {
         return;

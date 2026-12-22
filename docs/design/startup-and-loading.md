@@ -239,7 +239,7 @@ Never unload pinned/in-use resources; retire GPU resources after frames in fligh
   teardown and drained by the executor's bounded shutdown, never by `Device::wait_idle()`. The
   **pre-warm scheduler** ([`PipelinePrewarm`](../../include/tessera/appfw/pipeline_prewarm.hpp)) is
   started after the first presented frame and builds the pipelines that frame cannot need (the
-  view-transition composite) one at a time on the background lane; the optional glass set is still
+  view-transition composite and the shared-element group) one at a time on the background lane; the optional glass set is still
   created synchronously because a first frame can use `mask-image`/`mix-blend-mode`. The remaining
   startup-cache work is the build-time texture/glyph transcode and the cold-versus-second-launch
   measurement (Windows D3D12/Vulkan, Linux lavapipe) with its perf report.

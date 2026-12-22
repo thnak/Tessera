@@ -100,6 +100,15 @@ public:
     // True when a layer with a circle/inset clip can compose: the SDF clip pipeline exists with a
     // single-sample layout and the device can bind a second sampled target (RHI 1.27).
     [[nodiscard]] bool circle_clip_supported() const;
+    // Replaces the optional circle-clip pipeline (borrowed), for a caller that builds it later.
+    void set_circle_clip_pipeline(rhi::Pipeline* pipeline) noexcept {
+        circle_clip_pipeline_ = pipeline;
+    }
+
+    // True when compose() writes every pixel of an `extent` target opaquely, given opaque images:
+    // the clip pass always does (it does not blend), otherwise the lower layer must be opaque,
+    // unmoved and uncut. What the target held before does not show then.
+    [[nodiscard]] static bool covers(const ViewTransitionComposePlan& plan, rhi::Extent2D extent);
 
     // Copies `presented` (the target holding the last presented frame) into A. False, recording
     // nothing, when images are not held, `presented` is presentable or multisampled, or its

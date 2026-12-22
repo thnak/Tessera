@@ -2094,6 +2094,17 @@ if (TARGET tessera_app_window)
     set_tests_properties(app_window_view_transition PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped")
 
+    # What the transition frames cost: no UI paint under a covering composite, and the renderer's
+    # ring back at its normal length afterwards.
+    add_executable(app_window_transition_cost_tests
+        app_window_transition_cost_tests.cpp)
+    target_compile_definitions(app_window_transition_cost_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_transition_cost_tests PRIVATE tessera_app_window tessera_runtime)
+    add_test(NAME app_window_transition_cost COMMAND app_window_transition_cost_tests)
+    set_tests_properties(app_window_transition_cost PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped")
+
     # The app-facing underlay/overlay hooks on the real window path (ADR-146 landing 4, issue
     # #1850): a red underlay clear and a white overlay quad around the UI prove the
     # underlay -> UI -> overlay readback order, a non-requesting hook presents nothing, and

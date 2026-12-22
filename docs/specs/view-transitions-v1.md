@@ -412,9 +412,13 @@ caller-supplied simulation time (a `ManualClock` in the tests):
 | Parsing developer `::view-transition-*` rules and `@keyframes` overrides, CSS `clip-path` subset | not implemented; only the built-in effects exist |
 | Shader effects, `ui/effects.json`, DSL lowering and Tier-1 rule, goldens, headless tests, diagnostics records | not implemented |
 
-Compositor requirements (owner-accepted 2026-12-16, revised for #1811): the compositor draws over the
+Compositor requirements (owner-accepted 2026-12-16, revised for #1811): the compositor replaces the
 painted new UI, so the target it composes into must be single-sample, non-presentable and the
-window's extent. The window driver gives it the persistent frame target when `runtime.frameTarget`
+window's extent. A frame whose root composite hides the whole window skips painting the UI under it
+(`stats().painted_nodes` is 0): the circle clip pass always does, any other effect does when its lower
+image is opaque, unmoved and uncut. `slide`, a style override that moves or cuts that image, and a
+translucent window still paint the UI first, and so does a frame whose composite is refused. The
+extra vertex and clip buffers the capture passes need go back when the capture lists have finished. The window driver gives it the persistent frame target when `runtime.frameTarget`
 is `always`, and a window-sized offscreen target (blitted to the image) otherwise; a multisampled or
 adaptively scaled frame, or a compositor that refuses the target, ends the transition with the
 `capture` skip and the new UI is drawn directly. Both root images are rendered offscreen by

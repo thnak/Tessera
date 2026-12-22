@@ -54,12 +54,15 @@ public:
                        const rhi::RenderTargetDesc& desc, const RedrawPlan& plan);
     void end();
 
-    // Makes the vertex and clip-buffer rotation at least `passes` deep. Every begin() takes a
-    // fresh slot, so a caller recording more passes into one command list than frames_in_flight
-    // (shared-element group snapshots, ADR-126 era view transitions) must reserve first, or later
-    // passes overwrite the vertex and clip data earlier passes still reference. Call it between
-    // frames; it only ever grows.
+    // Makes the vertex and clip-buffer rotation at least `passes` deep. Every begin() takes a slot,
+    // so a caller recording more passes into one list than frames_in_flight (shared-element
+    // snapshots) reserves first, or later passes overwrite what earlier ones still reference. Such
+    // a caller holds the reservation; the last end returns the ring to frames_in_flight. Between
+    // frames only. `lists_done` false: its lists may still run, so the ring stays long for now.
+    void begin_slot_reservation();
     void reserve_frame_slots(std::uint32_t passes);
+    void end_slot_reservation(bool lists_done);
+    [[nodiscard]] std::uint32_t frame_slots() const;
 
     // --- Isolated-layer seam (docs/design/gpu/offscreen-layers.md, issue #242) -----------------
     // Ends the current render pass without finishing the frame: pending geometry is flushed, the
@@ -458,6 +461,7 @@ private:
     // The pipeline the command list has bound (null after binds outside flush(), forcing a rebind).
     rhi::Pipeline* bound_pipeline_ = nullptr;
     VertexArena vertices_;
+    std::uint32_t slot_reservations_ = 0;
 
     Batched2DConfig config_;
     rhi::Extent2D extent_;

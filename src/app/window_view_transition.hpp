@@ -34,7 +34,7 @@ namespace tessera::app {
 
 // Builds and drives the transition renderer on the current device generation. Declaration order of
 // the ownership members is dependency order for destruction: the capture lists and the reporter go
-// before the renderer, which goes before the pipeline it draws groups with.
+// before the renderer. The device group owns the pipelines, null until pre-warmed (ADR-145).
 struct WindowHost::Impl::ViewTransition final : appfw::ViewTransitionHost {
     explicit ViewTransition(WindowHost::Impl& source);
     ~ViewTransition() override;
@@ -69,17 +69,17 @@ struct WindowHost::Impl::ViewTransition final : appfw::ViewTransitionHost {
     // pool's frame proof does not cover these lists (they are not tied to the frame fences), so
     // nothing they touch may be retired or trimmed until they finish.
     [[nodiscard]] bool captures_pending() const;
-    // Records the root pair and every group over the painted new UI. False aborts the transition
-    // with `capture`.
+    // True when this frame's composite hides the whole window, so the UI need not be painted.
+    [[nodiscard]] bool covers_window();
+    // Records the root pair and every group over the painted new UI, or, with `painted` false
+    // (after covers_window()), as the first thing in the target. False aborts the transition with
+    // `capture`.
     [[nodiscard]] bool compose(rhi::CommandList& commands, const rhi::RenderTarget& target,
-                               const rhi::RenderTargetDesc& desc);
+                               const rhi::RenderTargetDesc& desc, bool painted = true);
     // Frees retired transition images once no frame is in flight (settled idle path).
     void trim();
 
     WindowHost::Impl& owner;
-    std::unique_ptr<rhi::Pipeline> group_pipeline;
-    rhi::Pipeline* circle_pipeline =
-        nullptr; // borrowed from the device group; null until pre-warmed
     std::unique_ptr<ViewTransitionGpu> gpu;
     std::unique_ptr<ui::frame::ViewTransitionReporter> reporter;
     std::vector<std::unique_ptr<rhi::CommandList>> captures;

@@ -105,6 +105,18 @@ void PipelinePrewarm::post_next() {
         ++state_->running;
     }
     std::shared_ptr<State> state = state_;
+    std::function<void()> completion;
+    if (on_built_) {
+        completion = [state, on_built = on_built_] {
+            {
+                const std::lock_guard<std::mutex> lock(state->mutex);
+                if (state->cancelled) {
+                    return; // the owner of the callback may be gone
+                }
+            }
+            on_built();
+        };
+    }
     const bool posted = executor_->post(
         runtime::IoTask{[state, index] {
                             Build build;
@@ -144,8 +156,7 @@ void PipelinePrewarm::post_next() {
                             slot.state = SlotState::Ready;
                             ++state->ready;
                         },
-                        {},
-                        runtime::IoLane::Background});
+                        std::move(completion), runtime::IoLane::Background});
     if (!posted) {
         const std::lock_guard<std::mutex> lock(state_->mutex);
         State::Slot& slot = state_->slots[index];

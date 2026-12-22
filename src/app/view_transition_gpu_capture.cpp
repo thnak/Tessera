@@ -58,6 +58,9 @@ rhi::RenderTargetDesc target_desc(const rhi::RenderTarget& target, rhi::Color cl
 void ViewTransitionGpu::reserve_pass_slot() {
     // All passes of a capture share one command list that is submitted later, so none may reuse a
     // slot another pass of the list still reads.
+    if (pending_passes_ == 0) {
+        renderer_->begin_slot_reservation();
+    }
     ++pending_passes_;
     renderer_->reserve_frame_slots(pending_passes_ + std::max(config_.frames_in_flight, 1u));
 }

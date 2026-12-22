@@ -115,6 +115,15 @@ WindowOptions base_options(tessera::runtime::Clock* transition_clock) {
     return options;
 }
 
+// The two transition programs are pre-warmed on a worker after the first frame (ADR-145); a
+// transition started before they are installed degrades, so give the builds time to finish.
+void let_prewarm_finish(WindowHost& host) {
+    for (int warm = 0; warm < 100; ++warm) {
+        (void)host.pump_once();
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+}
+
 ViewTransitionSpec linear_spec(ViewTransitionEffect effect, float duration_ms) {
     ViewTransitionSpec spec;
     spec.effect = effect;
@@ -151,13 +160,7 @@ bool check_circle_reveal_frames_and_zero_presents_after_finish() {
     const auto old_corner = corner_pixel(*old_frame);
     const auto old_center = center_pixel(*old_frame);
 
-    // The circle-clip program is pre-warmed on a worker after the first frame (ADR-145); a
-    // transition started before it is installed degrades to a cross-fade, so give the build time to
-    // finish.
-    for (int warm = 0; warm < 100; ++warm) {
-        (void)host.pump_once();
-        std::this_thread::sleep_for(std::chrono::milliseconds(5));
-    }
+    let_prewarm_finish(host);
 
     int applied = 0;
     auto handle = host.start_view_transition(
@@ -407,6 +410,7 @@ bool check_shared_element_moves() {
     if (!pump_until_present(host, initial, "the initial shared-element frame presented")) {
         return false;
     }
+    let_prewarm_finish(host);
     // Captured frames keep the swapchain's channel order, BGRA or RGBA depending on the driver
     // (an RTX 4060 on Windows picks RGBA), so red is whichever outer byte is high.
     const auto is_red = [](std::array<std::uint8_t, 4> p) {

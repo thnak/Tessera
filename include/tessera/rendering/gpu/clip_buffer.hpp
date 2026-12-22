@@ -42,9 +42,14 @@ public:
     // False means the caller keeps the push-constant path (ADR-068 section 5).
     [[nodiscard]] bool supported() const;
 
-    // Grows the rotation to at least `slots` buffers (never shrinks); see
-    // VertexArena::reserve_slots.
+    // Grows the rotation to at least `slots` buffers, and gives the extra ones back; see
+    // VertexArena::reserve_slots and VertexArena::shrink_slots.
     void reserve_slots(std::uint32_t slots);
+    void shrink_slots(std::uint32_t slots);
+
+    [[nodiscard]] std::uint32_t slot_count() const {
+        return static_cast<std::uint32_t>(slots_.size());
+    }
 
     // Rotates to the next slot and forgets what the previous frame uploaded. Called at frame start.
     void begin_frame();

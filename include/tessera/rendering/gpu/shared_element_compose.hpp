@@ -96,6 +96,10 @@ public:
     // True when the group pipeline exists single-sampled and the device can bind the second
     // sampled target the group shader reads.
     [[nodiscard]] bool supported() const;
+    // Replaces the group pipeline (borrowed), for a caller that builds it later.
+    void set_group_pipeline(rhi::Pipeline* pipeline) noexcept {
+        group_pipeline_ = pipeline;
+    }
 
     // Creates a group snapshot of `extent_px` at each side's own rect extent. The size is
     // charged to the pool and the byte budget together with the root pair; Budget is returned

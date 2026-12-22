@@ -22,6 +22,21 @@ namespace hal = tessera::hal;
 namespace rhi = tessera::rendering::rhi;
 
 void WindowHost::Impl::record_frame_paint_pass(detail::FrameGraphFrameState& state) {
+    // A transition whose root image hides the whole window replaces the paint pass: the UI under it
+    // would never show. A refusal records nothing, so the new UI is painted below as usual.
+    if (state.view_transition_compose && state.paint_target != nullptr &&
+        view_transition != nullptr && view_transition->covers_window()) {
+        rhi::RenderTargetDesc desc = state.desc;
+        if (state.underlay_pass.hook != nullptr) {
+            desc.load_op = rhi::LoadOp::Load;
+        }
+        if (view_transition->compose(*state.commands, *state.paint_target, desc, false)) {
+            stats.painted_nodes = 0;
+            stats.culled_subtrees = 0;
+            return;
+        }
+        state.view_transition_compose = false;
+    }
     const rendering::RedrawPlan& plan = frame_target.device_plan();
     if (state.partial) {
         rhi::RenderTargetDesc load = state.desc;

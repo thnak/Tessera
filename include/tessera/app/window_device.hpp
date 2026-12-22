@@ -289,6 +289,7 @@ public:
     // cross-fade at the host. ADR-145: this is one of the pipelines pre-warmed after the first
     // frame, so it is also null until then.
     [[nodiscard]] rhi::Pipeline* view_transition_pipeline() noexcept;
+    [[nodiscard]] rhi::Pipeline* shared_element_pipeline() noexcept; // the same rules (ADR-139)
     [[nodiscard]] rhi::Texture* white() noexcept {
         return white_.get();
     }

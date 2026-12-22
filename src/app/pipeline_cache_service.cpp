@@ -4,6 +4,7 @@
 #include "tessera/appfw/net_image_host.hpp" // platform_cache_root
 #include "tessera/appfw/storage_cache.hpp"
 #include "tessera/hal/filesystem.hpp"
+#include "tessera/rendering/vulkan/shared_element_pipeline.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/worker_io_executor.hpp"
 #include "window_internal.hpp"
@@ -48,6 +49,7 @@ PipelineCacheService::create(const Config& config, rhi::Device& device,
         executor_config.background_queue_capacity = 16;
         executor_config.background_priority = tessera::runtime::CompletionPriority::Background;
         executor_config.use_native_background_priority = true;
+        executor_config.shutdown_deadline_seconds = kDrainDeadlineSeconds;
         service->executor_ = std::make_unique<tessera::runtime::WorkerIoExecutor>(
             completions, std::move(executor_config));
 
@@ -69,7 +71,7 @@ PipelineCacheService::create(const Config& config, rhi::Device& device,
         context.framework_version = config.framework_version;
         service->host_ = std::make_unique<tessera::appfw::PipelineCacheHost>(
             *service->store_, device, std::move(context));
-        service->prewarm_ = std::make_unique<tessera::appfw::PipelinePrewarm>(*service->executor_);
+        service->create_prewarm();
         // Startup never waits: the read is queued here and applied when the loop drains the
         // completion, while the first frame runs cold.
         (void)service->host_->start_load();
@@ -90,6 +92,13 @@ PipelineCacheService::~PipelineCacheService() {
     }
 }
 
+void PipelineCacheService::create_prewarm() {
+    prewarm_ = std::make_unique<tessera::appfw::PipelinePrewarm>(*executor_);
+    // Installs each build when it finishes and starts the next one: a static scene presents nothing
+    // that would. Not called after cancel(), which the destructor runs, so `this` is alive.
+    prewarm_->set_on_built([this] { collect_ready(); });
+}
+
 void PipelineCacheService::configure_presentation(rhi::Device& device, rhi::TextureFormat format) {
     if (configured_) {
         if (format_ == format) {
@@ -101,36 +110,39 @@ void PipelineCacheService::configure_presentation(rhi::Device& device, rhi::Text
     format_ = format;
     // The optional glass set is created synchronously even when persistence is on: the first frame
     // can legitimately use `mask-image` or `mix-blend-mode`, so the scheduler cannot know it is
-    // not needed. Only the view-transition composite - impossible on a first frame, since no
-    // transition can have started - is "the rest" queued for pre-warm. This conservative reading
+    // not needed. Only the two transition pipelines - impossible on a first frame, since no
+    // transition can have started - are "the rest" queued for pre-warm. This conservative reading
     // keeps first-frame pixels byte-identical with and without the cache (recorded in ADR-145's
     // landing notes).
     glass_mask_ = create_optional_glass_pipeline(device, format, rhi::BlendMode::DestinationIn);
     glass_mask_out_ = create_optional_glass_pipeline(device, format, rhi::BlendMode::SourceOut);
     glass_mask_xor_ = create_optional_glass_pipeline(device, format, rhi::BlendMode::Xor);
     glass_blend_ = create_optional_glass_pipeline(device, format, rhi::BlendMode::None, true);
-    const auto create_view_transition = [&device, format] {
-        try {
-            return device.create_pipeline(
-                tessera::rendering::vulkan::view_transition_pipeline_desc(format));
-        } catch (const std::exception&) {
-            // A device without the second sampled target degrades circle-reveal to a cross-fade;
-            // that is a missing optional pipeline, not a failure.
-            return std::unique_ptr<rhi::Pipeline>{};
+    // A device without the second sampled target degrades: circle-reveal to a cross-fade, shared
+    // elements to fading with the root. That is a missing optional pipeline, not a failure.
+    const auto queue_or_create = [this, &device](rhi::PipelineDesc desc, Token& token,
+                                                 std::unique_ptr<rhi::Pipeline>& pipeline) {
+        auto build = [&device, desc = std::move(desc)]() -> std::unique_ptr<rhi::Pipeline> {
+            try {
+                return device.create_pipeline(desc);
+            } catch (const std::exception&) {
+                return nullptr;
+            }
+        };
+        token = tessera::appfw::PipelinePrewarm::kInvalidToken;
+        if (persistent_ && prewarm_ != nullptr) {
+            token = prewarm_->add(build).value_or(tessera::appfw::PipelinePrewarm::kInvalidToken);
+        }
+        if (token == tessera::appfw::PipelinePrewarm::kInvalidToken) {
+            // No scheduler, or one a previous release cancelled: build now rather than leaving the
+            // pipeline absent for this generation.
+            pipeline = build();
         }
     };
-    if (!persistent_ || prewarm_ == nullptr) {
-        view_transition_ = create_view_transition();
-        return;
-    }
-    view_transition_token_ =
-        prewarm_->add([create_view_transition] { return create_view_transition(); })
-            .value_or(tessera::appfw::PipelinePrewarm::kInvalidToken);
-    if (view_transition_token_ == tessera::appfw::PipelinePrewarm::kInvalidToken) {
-        // The scheduler was cancelled by a previous release and cannot accept builds: build the
-        // optional pipeline synchronously rather than leaving it absent for this generation.
-        view_transition_ = create_view_transition();
-    }
+    queue_or_create(tessera::rendering::vulkan::view_transition_pipeline_desc(format),
+                    view_transition_token_, view_transition_);
+    queue_or_create(tessera::rendering::vulkan::shared_element_group_pipeline_desc(format),
+                    shared_element_token_, shared_element_);
 }
 
 void PipelineCacheService::reset_presentation() {
@@ -139,7 +151,9 @@ void PipelineCacheService::reset_presentation() {
     glass_mask_xor_.reset();
     glass_blend_.reset();
     view_transition_.reset();
+    shared_element_.reset();
     view_transition_token_ = tessera::appfw::PipelinePrewarm::kInvalidToken;
+    shared_element_token_ = tessera::appfw::PipelinePrewarm::kInvalidToken;
     configured_ = false;
     started_ = false;
     if (!persistent_ || prewarm_ == nullptr) {
@@ -152,7 +166,7 @@ void PipelineCacheService::reset_presentation() {
         return;
     }
     if (executor_ != nullptr) {
-        prewarm_ = std::make_unique<tessera::appfw::PipelinePrewarm>(*executor_);
+        create_prewarm();
     }
 }
 
@@ -187,11 +201,16 @@ void PipelineCacheService::collect_ready() {
         tessera::appfw::PipelinePrewarm::Built& ready = built[index];
         if (ready.token == view_transition_token_ && ready.pipeline != nullptr) {
             view_transition_ = std::move(ready.pipeline);
+        } else if (ready.token == shared_element_token_ && ready.pipeline != nullptr) {
+            shared_element_ = std::move(ready.pipeline);
         }
     }
 }
 
 void PipelineCacheService::shutdown(rhi::Device* device) {
+    if (std::exchange(shut_down_, true)) {
+        return;
+    }
     if (prewarm_ != nullptr) {
         prewarm_->cancel();
         if (prewarm_->busy()) {
@@ -213,10 +232,13 @@ void PipelineCacheService::shutdown(rhi::Device* device) {
     }
 }
 
-void PipelineCacheService::drain() {
-    if (executor_ != nullptr) {
-        (void)executor_->shutdown();
-    }
+bool PipelineCacheService::idle() const {
+    return executor_ == nullptr || executor_->stats().in_flight == 0;
+}
+
+bool PipelineCacheService::drain() {
+    return executor_ == nullptr ||
+           executor_->shutdown() == tessera::runtime::ShutdownOutcome::Drained;
 }
 
 std::size_t PipelineCacheService::pipelines_pending() const noexcept {
@@ -243,16 +265,25 @@ create_pipeline_cache_for_app(std::string_view app_name, std::string_view cache_
 }
 
 void release_pipeline_cache_service(std::unique_ptr<PipelineCacheService>& service,
-                                    rhi::Device* device,
+                                    std::unique_ptr<rhi::Device>& device,
                                     tessera::runtime::CompletionQueue& completions) noexcept {
     if (service == nullptr) {
         return;
     }
-    service->shutdown(device);
-    service->drain();
-    // Apply the completions the drain posted while the device is still alive; destroying the
-    // queue first would drop them, but a queued completion must never outlive the device.
-    (void)completions.run(64);
+    service->shutdown(device.get());
+    if (!service->drain()) {
+        (void)service.release();
+        (void)device.release();
+        return;
+    }
+    // Deliver the completions the worker posted while the service and the device are still alive.
+    // They sit in the background lane, in order, so everything up to this marker is enough,
+    // however much other work the app has queued. A refused marker (full queue) drains it all.
+    bool delivered = false;
+    (void)completions.post(tessera::runtime::CompletionPriority::Background,
+                           [&delivered] { delivered = true; });
+    while (!delivered && completions.run(1) != 0) {
+    }
     service.reset();
 }
 

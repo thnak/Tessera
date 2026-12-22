@@ -180,6 +180,25 @@ void Batched2DRenderer::reserve_frame_slots(std::uint32_t passes) {
     clip_buffer_.reserve_slots(passes);
 }
 
+void Batched2DRenderer::begin_slot_reservation() {
+    ++slot_reservations_;
+}
+
+void Batched2DRenderer::end_slot_reservation(bool lists_done) {
+    if (slot_reservations_ > 0) {
+        --slot_reservations_;
+    }
+    if (slot_reservations_ == 0 && lists_done && !in_frame_) {
+        const std::uint32_t slots = std::max(config_.frames_in_flight, 1U);
+        vertices_.shrink_slots(slots);
+        clip_buffer_.shrink_slots(slots);
+    }
+}
+
+std::uint32_t Batched2DRenderer::frame_slots() const {
+    return std::max(vertices_.slot_count(), clip_buffer_.slot_count());
+}
+
 void Batched2DRenderer::end() {
     if (!in_frame_) {
         return;

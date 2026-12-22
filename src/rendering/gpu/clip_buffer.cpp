@@ -35,6 +35,19 @@ void ClipBuffer::reserve_slots(std::uint32_t slots) {
     }
 }
 
+void ClipBuffer::shrink_slots(std::uint32_t slots) {
+    if (slots == 0 || slot_count() <= slots) {
+        return;
+    }
+    const auto oldest = static_cast<std::ptrdiff_t>((slot_index_ + 1) % slots_.size());
+    std::rotate(slots_.begin(), slots_.begin() + oldest, slots_.end());
+    slots_.erase(slots_.begin(), slots_.end() - static_cast<std::ptrdiff_t>(slots));
+    slot_index_ = slots - 1;
+    if (current_ != nullptr) {
+        current_ = &slots_[slot_index_];
+    }
+}
+
 void ClipBuffer::begin_frame() {
     slot_index_ = (slot_index_ + 1) % slots_.size();
     current_ = &slots_[slot_index_];
