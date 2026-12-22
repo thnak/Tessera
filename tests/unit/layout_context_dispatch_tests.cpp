@@ -242,6 +242,20 @@ void absolute_positioning() {
     check(s.tree.counters().dispatched == 1, "a clean frame does not visit absolute children");
 }
 
+// CSS 2.2 section 10.3.7: with an auto width and only one inset the box is shrink-to-fit, so
+// `right` puts the content at the edge instead of stretching it over the containing block.
+void absolute_shrinks_to_fit() {
+    Scene s;
+    ResolvedStyle corner;
+    corner.inset_right = 5.0f;
+    corner.inset_top = 0.0f;
+    LayoutNode* badge = abs_node(s, 25, Position::Absolute, corner);
+    attach(s.tree, *s.root, *badge);
+    (void)compute_child_layout(s.tree, *s.root, perform(200.0f, 100.0f));
+    check(badge->layout.size == Size{10.0f, 10.0f}, "an auto width is the content's");
+    check(badge->layout.position == Point{185.0f, 0.0f}, "the right edge keeps its inset");
+}
+
 void absolute_through_static_and_positioned() {
     Scene s;
     LayoutNode* wrapper = make(s.tree, 30, ContextKind::Block);
@@ -322,6 +336,7 @@ int main() {
     viewport_change();
     hidden_nodes();
     absolute_positioning();
+    absolute_shrinks_to_fit();
     absolute_through_static_and_positioned();
     wide_clean_node_keeps_many_measurements();
     if (failures() == 0) {

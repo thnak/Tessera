@@ -211,7 +211,9 @@ void place_absolute(LayoutTree& tree, const ContainingBlock& block, LayoutNode& 
         if (child.kind == ContextKind::Hidden) {
             return;
         }
-        if (is_undefined(child_width)) {
+        // An auto width with at most one inset is shrink-to-fit: the block's width was only the
+        // limit the content was measured against.
+        if (is_undefined(child_width) || fit_content_width) {
             child_width = measured.size.width + margin_row;
         }
         if (is_undefined(child_height)) {
