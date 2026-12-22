@@ -174,7 +174,7 @@ async function settle(before, timeoutMs = 4000) {
 }
 
 // The page under test: a `page` class whose background a width breakpoint changes, and a state cell
-// so "the preview did not re-run" has something to keep.
+// so "the preview did not re-run" has something to keep (read by the page: an unread cell is dropped).
 // The `.page` node is addressed by its computed `uiId`, read from the scene snapshot at run time:
 // an `automationId` would have to equal that hash and cannot be predicted (issue #849).
 
@@ -182,7 +182,7 @@ const SOURCE = `export function Screen(): Node {
   const [count, setCount] = useState<int>(7);
   return (
     <View className="page">
-      <Text className="title">Viewport</Text>
+      <Text className="title">Viewport {count}</Text>
       <Button>Go</Button>
     </View>
   );
