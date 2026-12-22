@@ -107,13 +107,14 @@ const ir::Store* find_store(const ir::Component& component, const ir::IrModule& 
 } // namespace
 
 bool seed_component_scope(const ir::Component& component, eval::Scope& scope, std::string& error,
-                          const ir::IrModule* module) {
+                          const ir::IrModule* module, eval::WorkMeter* work) {
     // The state cells first, in declaration order, from their initializers: a node expression reads
     // them through `state::<name>` (ir-v1 section 4), so the scope must exist before the walk. This
     // is the evaluator's `initial_scope()` rule (tests/parity/parity_runner.cpp), kept in step with
     // it by construction: both build the scope from the declared cells and their initial
     // expressions.
     eval::Evaluator evaluator;
+    evaluator.set_work_meter(work);
     if (module != nullptr) {
         evaluator.set_record_types(&module->types);
     }
@@ -249,7 +250,14 @@ SceneBuildResult build_scene(const ir::Component& component, ui::Node& root, eva
     // A caller with no session keeps no instance state: the scopes live for this build only, so the
     // frames in the result must not be used after it returns.
     InstanceScopes local;
-    if (!internal::seed_component_scope(component, scope, result.error, module)) {
+    eval::WorkMeter meter{.limit = limits.max_total_work};
+    eval::WorkMeter* const work = limits.max_total_work != 0 ? &meter : nullptr;
+    const auto finish = [&] {
+        result.work = meter.used;
+        result.work_spent = !result.error.empty() && meter.spent();
+    };
+    if (!internal::seed_component_scope(component, scope, result.error, module, work)) {
+        finish();
         return result;
     }
     if (pending != nullptr && pending->configured()) {
@@ -264,7 +272,7 @@ SceneBuildResult build_scene(const ir::Component& component, ui::Node& root, eva
         }
     }
     internal::Builder builder(root, scope, result, module,
-                              instances != nullptr ? instances : &local, limits);
+                              instances != nullptr ? instances : &local, limits, work);
     builder.set_pending(pending);
     if (messages != nullptr) {
         builder.set_messages(*messages);
@@ -272,6 +280,7 @@ SceneBuildResult build_scene(const ir::Component& component, ui::Node& root, eva
     // A failed build leaves `error` set for the caller; the tree is discarded, because a partially
     // built tree would be a snapshot of a program that does not exist.
     (void)builder.build(component);
+    finish();
     return result;
 }
 

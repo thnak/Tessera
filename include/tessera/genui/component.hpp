@@ -60,6 +60,8 @@ struct Limits {
     std::size_t max_value_bytes = 64 * 1024;
     std::size_t max_handler_steps = 10000;
     std::size_t max_handler_depth = 128;
+    // Evaluation work of one whole build, over every node (`GENUI_LIMIT_BUILD_STEPS`).
+    std::size_t max_build_steps = 1'000'000;
     std::size_t max_effect_runs = 64;
     std::size_t max_unit_files = 16;
     std::size_t max_unit_graph_bytes = 256 * 1024;
@@ -81,11 +83,22 @@ struct Diagnostic {
 // reads a wall clock on its own, so a test with a fake clock is deterministic.
 using Clock = std::function<std::uint64_t()>;
 
+// One TSX file of the `tessera-ui` package, by its path inside the package (`Card.tsx`).
+struct PackageFile {
+    std::string path;
+    std::string text;
+};
+
 class GenUi {
 public:
     struct Options {
         Profile profile = Profile::Untrusted;
         Limits limits;
+        // The `tessera-ui` sources a `Trusted` source may import. The component opens no file: a
+        // host that wants the package loads it (off the UI thread) and passes the texts here.
+        // Without them an import resolves through the compiled registry, as it always does for
+        // `Untrusted`, which ignores this field.
+        std::vector<PackageFile> package_sources;
         // The compiled components the source may instantiate. Empty means the profile's default:
         // the registry allow list for `Untrusted`, every registered component for `Trusted`.
         std::vector<std::string> allow_components;
@@ -108,6 +121,10 @@ public:
     // leaves the component unbuilt and reports GENUI_LABEL on the first use (the diagnostic is
     // assertable instead of a crash, and the constructor stays noexcept-free).
     explicit GenUi(Options options);
+    // Destroying, or moving over, a mounted component takes its host node out of the scene and its
+    // ticket off the scheduler. The scene may also go first: the component then counts as not
+    // mounted, keeps its source and state, and may be built again. Both are allowed from inside
+    // `Options::on_action`. The scheduler must outlive the attachment (or `detach_scheduler`).
     ~GenUi();
     GenUi(const GenUi&) = delete;
     GenUi& operator=(const GenUi&) = delete;
@@ -168,7 +185,7 @@ public:
 
 private:
     struct Impl;
-    std::unique_ptr<Impl> impl_;
+    std::shared_ptr<Impl> impl_; // shared only with the callback frames that may outlive this
 };
 
 } // namespace tessera::genui

@@ -170,8 +170,11 @@ public:
     // The host's stable mount node (ADR-122 decision 4's `GenUi` component): moves the current
     // tree's children under `host` and keeps the host as the instance's observable root, so every
     // later successful build replaces the children there and a failed build leaves them alone. The
-    // host outlives the instance and owns the tree; `host` should start empty.
+    // host owns the tree; it outlives the instance or calls `unmount` first. It starts empty.
     void mount_into(ui::Node& host);
+    // The host node is being destroyed: forget it and the tree it held. The scope stays, so the
+    // next `flush()` builds a fresh tree.
+    void unmount() noexcept;
 
     [[nodiscard]] bool built() const noexcept {
         return root_ref() != nullptr;
@@ -181,6 +184,10 @@ public:
     }
     [[nodiscard]] ui::automation::UiSnapshot snapshot() const;
     [[nodiscard]] std::string snapshot_json() const;
+    // The evaluation work of the last build, accepted or not (`SandboxLimits::max_build_steps`).
+    [[nodiscard]] std::size_t build_steps() const noexcept {
+        return build_steps_;
+    }
     [[nodiscard]] std::size_t node_count() const noexcept {
         return nodes_;
     }
@@ -269,12 +276,13 @@ private:
     cli::InstanceScopes instances_;
     eval::Evaluator evaluator_;
     std::unique_ptr<ui::Node> root_;
-    // The host's node after `mount_into`; borrowed, outlives the instance.
+    // The host's node after `mount_into`; borrowed until `unmount` or the instance's end.
     ui::Node* external_root_ = nullptr;
     std::deque<std::string> strings_;
     std::vector<cli::SceneInstanceFrame> frames_;
     std::vector<cli::SceneBuildResult::SceneEventHandler> handlers_;
     std::size_t nodes_ = 0;
+    std::size_t build_steps_ = 0;
     std::size_t rebuilds_ = 0;
     // The compiled-component boundary value structs of the last update (ADR-140 section 4).
     std::vector<CompiledProps> compiled_props_;

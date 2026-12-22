@@ -39,6 +39,7 @@ std::expected<Value, EvalError> Evaluator::eval_lambda(const ir::Expr& expr, con
     function.body = expr.operands[0].get();
     function.captured.reserve(scope.size());
     for (const auto& [name, value] : scope) {
+        note_copied(value);
         function.captured.emplace_back(name, value);
     }
     // Deterministic capture order, so an evaluation is reproducible independent of hash order.
@@ -68,6 +69,7 @@ std::expected<Value, EvalError> Evaluator::apply_function(const FunctionValue& f
     Scope inner;
     inner.reserve(function.captured.size() + args.size());
     for (const auto& [name, value] : function.captured) {
+        note_copied(value);
         inner.insert_or_assign(name, value);
     }
     for (std::size_t i = 0; i < args.size(); ++i) {

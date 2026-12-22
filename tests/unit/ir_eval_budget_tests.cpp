@@ -255,6 +255,35 @@ bool diagnostics_are_repeatable() {
     return ok;
 }
 
+// The total cap (WorkMeter): `reset_steps()` starts a new expression budget and leaves the meter
+// alone, two evaluators can share one meter, and a spent meter refuses everything after it.
+bool a_work_meter_spans_expressions() {
+    const ir::ExprPtr text = ir::make_ref("state::s");
+    const eval::Scope scope{{"state::s", eval::Value::of_string(std::string(8 * 1024, 'x'))}};
+    eval::WorkMeter meter{.limit = 20};
+    eval::Evaluator first;
+    eval::Evaluator second;
+    first.set_work_meter(&meter);
+    second.set_work_meter(&meter);
+    bool ok = expect(first.evaluate(*text, scope).has_value() && meter.used == 9,
+                     "one node plus eight copied kilobytes are nine units");
+    first.reset_steps();
+    ok = expect(second.evaluate(*text, scope).has_value() && meter.used == 18,
+                "the meter adds up over evaluators and resets") &&
+         ok;
+    const auto refused = first.evaluate(*text, scope);
+    ok = expect(!refused && refused.error().code == "TESSERA_IR_EVAL_BUDGET" && meter.spent(),
+                "the evaluation that passes the limit is refused") &&
+         ok;
+    ok = expect(!second.evaluate(*ir::make_literal(std::int64_t{1}), scope),
+                "a spent meter refuses the cheapest expression too") &&
+         ok;
+    second.set_work_meter(nullptr);
+    return expect(second.evaluate(*text, scope).has_value(),
+                  "without a meter nothing is refused") &&
+           ok;
+}
+
 } // namespace
 
 int main() {
@@ -262,6 +291,7 @@ int main() {
     ok = configured_caps() && ok;
     ok = unlimited_and_zero_fields() && ok;
     ok = diagnostics_are_repeatable() && ok;
+    ok = a_work_meter_spans_expressions() && ok;
     if (!ok) {
         return 1;
     }

@@ -34,18 +34,21 @@ namespace tessera::compiler::codegen::cli::internal {
 // edit). With `module`, an `obs::` read of a zustand-shim store is seeded with the store's initial
 // state (issue #1102), so the preview shows what the generated service starts with.
 [[nodiscard]] bool seed_component_scope(const ir::Component& component, eval::Scope& scope,
-                                        std::string& error, const ir::IrModule* module = nullptr);
+                                        std::string& error, const ir::IrModule* module = nullptr,
+                                        eval::WorkMeter* work = nullptr);
 
 class Builder final {
 public:
     Builder(ui::Node& root, eval::Scope& scope, SceneBuildResult& result,
             const ir::IrModule* module = nullptr, InstanceScopes* instances = nullptr,
-            SceneBuildLimits limits = {})
+            SceneBuildLimits limits = {}, eval::WorkMeter* work = nullptr)
         : root_(root),
           scope_(&scope),
           result_(result),
           module_(module),
-          instances_(instances) {
+          instances_(instances),
+          work_(work) {
+        evaluator_.set_work_meter(work_);
         next_node_id_ = limits.first_node_id;
         max_nodes_ = limits.max_nodes;
         max_depth_ = limits.max_depth;
@@ -186,6 +189,8 @@ private:
     // The instances being built, innermost last: each entry is the caller's state to return to.
     std::vector<CallerFrame> frames_;
     InstanceScopes* instances_ = nullptr;
+    // The build's total work, shared with the evaluators that seed instance state. Null: no cap.
+    eval::WorkMeter* work_ = nullptr;
     // Non-zero inside a callee: a hash of the instance path, mixed into automation ids so two
     // instances of one component do not share the ids of its nodes (and the ids survive a rebuild).
     std::uint64_t salt_ = 0;

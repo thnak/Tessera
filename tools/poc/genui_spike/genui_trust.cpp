@@ -39,6 +39,7 @@ SandboxLimits loose_limits() {
     loose.max_value_bytes = loose.max_value_bytes * kLooseFactor;
     loose.max_handler_steps = loose.max_handler_steps * kLooseFactor;
     loose.max_handler_depth = loose.max_handler_depth * kLooseFactor;
+    loose.max_build_steps = loose.max_build_steps * kLooseFactor;
     loose.max_effect_runs = loose.max_effect_runs * kLooseFactor;
     loose.max_unit_files = loose.max_unit_files * kLooseFactor;
     loose.max_unit_graph_bytes = loose.max_unit_graph_bytes * kLooseFactor;
@@ -58,6 +59,7 @@ SandboxLimits tighten(const SandboxLimits& requested, const SandboxLimits& ceili
     out.max_value_bytes = tighter(requested.max_value_bytes, ceiling.max_value_bytes);
     out.max_handler_steps = tighter(requested.max_handler_steps, ceiling.max_handler_steps);
     out.max_handler_depth = tighter(requested.max_handler_depth, ceiling.max_handler_depth);
+    out.max_build_steps = tighter(requested.max_build_steps, ceiling.max_build_steps);
     out.max_effect_runs = tighter(requested.max_effect_runs, ceiling.max_effect_runs);
     out.max_unit_files = tighter(requested.max_unit_files, ceiling.max_unit_files);
     out.max_unit_graph_bytes =

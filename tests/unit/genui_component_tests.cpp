@@ -304,6 +304,18 @@ void test_named_limits_trip_and_keep_the_previous_tree() {
     }
     {
         Fixture app;
+        app.options.limits.max_build_steps = 50;
+        app.build();
+        check(app.genui->set_source(kOther), "a small source fits a small build budget");
+        app.settle_frame();
+        check(!app.genui->set_source(kCard), "a build over the total step budget is refused");
+        check(app.genui->last_error()->code == "GENUI_LIMIT_BUILD_STEPS",
+              "the build limit is named, got " + app.genui->last_error()->code);
+        app.settle_frame();
+        check(texts(app.root()) == "Second source", "the previous tree survives the build limit");
+    }
+    {
+        Fixture app;
         std::uint64_t now = 0;
         app.options.clock = [&now] { return now += 1000; };
         app.options.limits.max_stage_ns = 1;

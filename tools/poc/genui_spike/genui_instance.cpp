@@ -221,11 +221,19 @@ std::optional<Diagnostic> Instance::build() {
     // The handler budget (value bytes, steps, expression depth) bounds handlers, not the render
     // expressions a build evaluates: a shallow handler budget must not stop a form from rendering
     // (genui_spike_limits). The build keeps the evaluator's default per-expression budget and is
-    // bounded by the node and depth ceilings above.
+    // bounded by the node and depth ceilings above and by the total work cap: the per-expression
+    // budget times the node ceiling is far more than a frame can spend.
+    build_limits.max_total_work = options_.limits.max_build_steps;
     cli::SceneBuildResult built = cli::build_scene(unit_->selected(), *next, scope_, &unit_->module,
                                                    &instances_, nullptr, nullptr, build_limits);
     const auto built_at = now_of(options_.clock);
     times_.build_ns = built_at - started;
+    build_steps_ = built.work;
+    if (built.work_spent) {
+        return diag("GENUI_LIMIT_BUILD_STEPS", "build",
+                    "the build needs more than " + std::to_string(options_.limits.max_build_steps) +
+                        " evaluation steps: " + built.error);
+    }
     if (!built.error.empty()) {
         // The builder's own ceilings are the first to trip when a host narrows them; name the
         // sandbox's codes rather than leaking the preview's prose.
@@ -330,6 +338,10 @@ void Instance::mount_into(ui::Node& host) {
         root_.reset();
     }
     external_root_ = &host;
+}
+
+void Instance::unmount() noexcept {
+    external_root_ = nullptr;
 }
 
 std::optional<Diagnostic> Instance::flush() {

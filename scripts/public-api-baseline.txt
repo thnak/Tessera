@@ -1941,6 +1941,7 @@ header include/tessera/genui/component.hpp
 class include/tessera/genui/component.hpp tessera::genui::GenUi
 struct include/tessera/genui/component.hpp tessera::genui::Diagnostic
 struct include/tessera/genui/component.hpp tessera::genui::Limits
+struct include/tessera/genui/component.hpp tessera::genui::PackageFile
 enum include/tessera/genui/component.hpp tessera::genui::Profile
 alias include/tessera/genui/component.hpp tessera::genui::Clock
 

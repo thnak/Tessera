@@ -66,8 +66,8 @@ int main() {
         }
         std::cout << "\n";
     };
-    genui::GenUi component(options);
     ui::Node root(1);
+    genui::GenUi component(options);
     component.build(root);
     if (!component.set_source(kSource)) {
         const auto& error = component.last_error();

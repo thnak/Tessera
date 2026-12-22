@@ -5599,3 +5599,8 @@ tessera_add_test_executable(compositor_layer_producer_tests TEST compositor_laye
 tessera_add_test_executable(genui_component_tests TEST genui_component
     SOURCES genui_component_tests.cpp
     LIBS tessera_genui tessera_testing)
+# Its lifetime: the scene, a move assignment or `on_action` may end the component in any order. Links
+# the library alone, so it also checks that no source-tree path reaches an app.
+tessera_add_test_executable(genui_component_lifetime_tests TEST genui_component_lifetime
+    SOURCES genui_component_lifetime_tests.cpp
+    LIBS tessera_genui)

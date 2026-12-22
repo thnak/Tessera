@@ -111,6 +111,9 @@ std::expected<void, EvalError> Evaluator::charge_steps(std::size_t count) {
                                          "the handler ran more steps than the budget allows"});
     }
     steps_ += count;
+    if (meter_ != nullptr) {
+        meter_->note(count);
+    }
     return {};
 }
 

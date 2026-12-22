@@ -257,7 +257,9 @@ default-constructed evaluator; `Budget::unlimited()` is the explicit opt-out for
 needs the old unbounded evaluation. `Evaluator::budget()` reports the installed contract and
 `Evaluator::steps()` the counter; a host resets steps per dispatch. Exceeding steps or value bytes
 is `TESSERA_IR_EVAL_BUDGET`, exceeding depth is `TESSERA_IR_EVAL_DEPTH`, and a refused action or
-store leaves no partial write. The budget bounds the evaluator, not the language: generated C++
+store leaves no partial write. A host that evaluates many expressions of untrusted source also sets
+a `WorkMeter`, a total that `reset_steps()` does not restart; past it every evaluation is
+`TESSERA_IR_EVAL_BUDGET`. The budget bounds the evaluator, not the language: generated C++
 has no equivalent cap, so the differential property of sections 4.1 and 4.2 holds for programs
 inside the budget.
 

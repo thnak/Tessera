@@ -303,6 +303,7 @@ ms for a dashboard).
 | tokens, nesting depth, components | parser limits, `jsx-subset-v1` section 15 | `GENUI_PARSE` with `TESSERA_JSX_LIMIT_*` |
 | scene nodes (2,048) and depth | after the build | `GENUI_LIMIT_NODES`, previous tree kept |
 | value size (64 KiB), handler steps (10,000) and expression depth (128) | evaluator budget contract (ADR-140 section 5, now on by default) | `GENUI_HANDLER`, state unchanged |
+| build work (1,000,000 units: nodes evaluated, list elements visited, values copied) | one meter over the whole build, never reset per expression | `GENUI_LIMIT_BUILD_STEPS`, previous tree kept |
 | stage time | injected clock, between stages | `GENUI_LIMIT_TIME` |
 | imports, components, URLs | policy | `GENUI_IMPORT_DENIED`, `GENUI_COMPONENT_DENIED`, `GENUI_URL_DENIED` |
 
@@ -532,7 +533,16 @@ the front end's size. `tests/unit/genui_component_tests.cpp` drives it over `Tes
   top-level expression. ADR-140 section 5 defines the budget as steps since `reset_steps()`, one
   expression, but the builder never reset it, so a large but ordinary package component
   (`HeatmapCalendar`, `WeekStrip`) accumulated a whole tree's steps and tripped the handler budget
-  while evaluating a prop. The node and depth ceilings still bound the tree.
+  while evaluating a prop. The node and depth ceilings bound the tree, and `max_build_steps` bounds
+  the work of all its expressions together (`eval::WorkMeter`, `GENUI_LIMIT_BUILD_STEPS`): a
+  per-expression budget alone multiplies by the node count, enough to block the UI thread.
+- **Package sources.** `tessera_genui` opens no file and contains no source-tree path. A trusted
+  host passes the `tessera-ui` TSX in `Options::package_sources`; the untrusted profile ignores it
+  and resolves through the compiled registry. The checkout paths the tests and benchmarks read are
+  compile definitions of `tessera_genui_fixtures`, which no app links.
+- **Lifetime.** The scene may be destroyed before the component (it then counts as not mounted and can
+  be built again), a move assignment releases the replaced component's node and ticket, and
+  `on_action` may destroy or replace the component it is called from.
 - **What this slice does not do.** Streaming with keyed reconcile (a complete `set_source`
   rebuilds; a partial tail that does not parse leaves the last good tree), `GenUiHost`
   dormancy/caches, and service brokerage. The interpreted-tier superset is not enabled for the

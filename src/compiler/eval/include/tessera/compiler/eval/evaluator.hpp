@@ -5,6 +5,7 @@
 #include "tessera/compiler/eval/pending.hpp"
 #include "tessera/compiler/eval/stdlib.hpp"
 #include "tessera/compiler/eval/value.hpp"
+#include "tessera/compiler/eval/work_meter.hpp"
 #include "tessera/compiler/ir/action.hpp"
 #include "tessera/compiler/ir/expr.hpp"
 #include "tessera/compiler/ir/types.hpp"
@@ -165,6 +166,12 @@ public:
     [[nodiscard]] std::size_t steps() const noexcept {
         return steps_;
     }
+    // Charges every evaluation to `meter` as well, which `reset_steps()` does not touch: the total
+    // cap over many expressions (work_meter.hpp). Once it is spent every evaluation is refused with
+    // `TESSERA_IR_EVAL_BUDGET`. Null (the default) measures nothing.
+    void set_work_meter(WorkMeter* meter) noexcept {
+        meter_ = meter;
+    }
 
     // Marks the state or animated cell `id` as a 32 bit `float` (#1887 slice 3b): every store into
     // it rounds the number to binary32, as the generated C++ `float` field does. The arithmetic of
@@ -277,8 +284,15 @@ private:
     // A marked setter starts its transition before it assigns: each `useDeferredValue` first
     // settles on the value it shows now, then the mark begins.
     void start_transition(const std::string& target, const Scope& scope);
+    // Every recursive evaluation: charges the work meter around `eval_expr` (evaluator_budget.cpp).
     [[nodiscard]] std::expected<Value, EvalError> eval(const ir::Expr& expr, const Scope& scope,
                                                        std::size_t depth);
+    [[nodiscard]] std::expected<Value, EvalError> eval_expr(const ir::Expr& expr,
+                                                            const Scope& scope, std::size_t depth);
+    // A copy of `scope` for a list operation's item locals. The copy is as large as the state, so
+    // it is charged to the work meter; a spent meter stops the next evaluation.
+    [[nodiscard]] Scope copy_scope(const Scope& scope);
+    void note_copied(const Value& value) noexcept;
     [[nodiscard]] std::expected<Value, EvalError>
     eval_binary(const ir::Expr& expr, const Scope& scope, std::size_t depth);
     [[nodiscard]] std::expected<Value, EvalError>
@@ -341,6 +355,7 @@ private:
     void* message_resolver_context_ = nullptr;
     Budget budget_{};
     std::size_t steps_ = 0;
+    WorkMeter* meter_ = nullptr;
     ServiceCallSink service_sink_ = nullptr;
     void* service_sink_context_ = nullptr;
     const runtime::Clock* clock_ = nullptr;

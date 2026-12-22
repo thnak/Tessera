@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <deque>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -47,6 +48,7 @@ gs::SandboxLimits to_spike(const Limits& limits) {
     out.max_value_bytes = limits.max_value_bytes;
     out.max_handler_steps = limits.max_handler_steps;
     out.max_handler_depth = limits.max_handler_depth;
+    out.max_build_steps = limits.max_build_steps;
     out.max_effect_runs = limits.max_effect_runs;
     out.max_unit_files = limits.max_unit_files;
     out.max_unit_graph_bytes = limits.max_unit_graph_bytes;
@@ -69,7 +71,32 @@ ui::Node* find_automation_id(ui::Node& node, std::uint64_t id) {
 
 } // namespace
 
-struct GenUi::Impl {
+// Shared so a callback may destroy (or move over) the `GenUi` it was called from: the frames below
+// `on_action` hold a reference and check `disposed` before they touch anything else.
+struct GenUi::Impl : std::enable_shared_from_this<GenUi::Impl> {
+    // The node the app's scene owns. The scene may be destroyed before the component (members and
+    // locals die in either order), so the node reports its own end instead of being borrowed
+    // blindly; every later access sees "not mounted".
+    class HostNode final : public ui::Node {
+    public:
+        HostNode(ui::NodeId id, Impl& owner)
+            : ui::Node(id),
+              owner_(&owner) {}
+        ~HostNode() override {
+            if (owner_ != nullptr) {
+                owner_->on_host_destroyed();
+            }
+        }
+        void forget_owner() noexcept {
+            owner_ = nullptr;
+        }
+        HostNode(const HostNode&) = delete;
+        HostNode& operator=(const HostNode&) = delete;
+
+    private:
+        Impl* owner_; // null once the component is gone and the app kept the node
+    };
+
     struct QueuedAction {
         std::string name;
         eval::Value payload;
@@ -82,12 +109,55 @@ struct GenUi::Impl {
     explicit Impl(Options value)
         : options(std::move(value)) {
         style = gs::HostStyle::create({}, 320.0f, 240.0f);
-        // A source tree build stages the package TSX so the trusted profile can lower it (the
-        // untrusted profile never reads it: its imports resolve through the compiled registry).
-        // An installed app has no source tree, which is the empty set the registry path expects.
-#ifdef TESSERA_GENUI_PACKAGE_DIR
-        package = gs::PackageSources::from_directory(TESSERA_GENUI_PACKAGE_DIR);
-#endif
+        // Only the trusted profile lowers package TSX, and only what the host passed. The untrusted
+        // profile resolves its imports through the compiled registry, so it stages nothing.
+        if (options.profile == Profile::Trusted) {
+            for (PackageFile& file : options.package_sources) {
+                package.add(std::string(gs::PackageSources::kRoot) + "/" + file.path,
+                            std::move(file.text));
+            }
+        }
+        options.package_sources = {};
+    }
+    Impl(const Impl&) = delete;
+    Impl& operator=(const Impl&) = delete;
+
+    // The scene destroyed the host node (or `release()` did). The sandbox keeps its source and
+    // state, so a later `build()` mounts it again.
+    void on_host_destroyed() noexcept {
+        host = nullptr;
+        mounted = false;
+        slots.clear(); // the nodes bound to them are being destroyed with the host
+        if (instance != nullptr) {
+            instance->unmount();
+        }
+    }
+
+    // Leaves the scheduler and the scene: what the destructor and a move assignment owe the app.
+    void release() {
+        disposed = true;
+        detach();
+        if (host == nullptr) {
+            return;
+        }
+        unbind_clicks();
+        if (ui::Node* const parent = host->parent(); parent != nullptr) {
+            (void)parent->remove_child(*host); // destroys the subtree and clears `host`
+        }
+        if (host != nullptr) {
+            // The app took the node out of the scene and holds it: leave it an inert tree.
+            host->forget_owner();
+            host = nullptr;
+        }
+    }
+
+    void detach() {
+        if (scheduler != nullptr) {
+            // The component is created and destroyed on one thread with its window (TestApp and the
+            // generated bases have the same rule); the scheduler outlives the ticket it owns.
+            scheduler->detach(ticket);
+            scheduler = nullptr;
+        }
     }
 
     [[nodiscard]] ui::NodeId host_id() const noexcept {
@@ -237,8 +307,9 @@ struct GenUi::Impl {
         slot->owner->ticket.schedule();
     }
 
+    // `on_action` may destroy this component; the caller holds a reference and checks `disposed`.
     void deliver_actions() {
-        while (!actions.empty()) {
+        while (!disposed && !actions.empty()) {
             QueuedAction action = std::move(actions.front());
             actions.pop_front();
             if (options.on_action) {
@@ -251,9 +322,10 @@ struct GenUi::Impl {
     // callbacks the rebuild raised. `on_action` may call `set_source`; that is deferred to the end
     // so the evaluator and this instance are never replaced mid-callback.
     void tick() {
-        if (updating) {
+        if (updating || disposed) {
             return;
         }
+        const std::shared_ptr<Impl> self = shared_from_this();
         updating = true;
         if (!presses.empty()) {
             std::vector<std::uint64_t> ids;
@@ -276,6 +348,9 @@ struct GenUi::Impl {
         // After the flush: it can replace the nodes too.
         bind_clicks();
         deliver_actions();
+        if (disposed) {
+            return;
+        }
         if (pending_source) {
             std::string next = std::move(*pending_source);
             pending_source.reset();
@@ -292,17 +367,15 @@ struct GenUi::Impl {
     std::string source;
     std::optional<Diagnostic> error;
     std::size_t revision = 0;
-    // The host node: owned until `build()` hands it to the app, borrowed afterwards.
-    std::unique_ptr<ui::Node> owned_host;
-    ui::Node* host = nullptr;
-    // The app node the host was added under; the component removes it on destruction so no scene
-    // binding outlives the click slots it points at.
-    ui::Node* parent = nullptr;
+    // The host node, owned by the app's scene; null before `build()` and after the scene dropped
+    // it.
+    HostNode* host = nullptr;
     ui::NodeId node_id_base = 0;
     std::uint64_t built_base = 0;
     bool label_ok = false;
     bool mounted = false;
     bool updating = false;
+    bool disposed = false; // the GenUi is gone; only frames still unwinding hold this
     std::optional<std::string> pending_source;
     std::deque<QueuedAction> actions;
     std::vector<std::uint64_t> presses;
@@ -314,7 +387,7 @@ struct GenUi::Impl {
 };
 
 GenUi::GenUi(Options options)
-    : impl_(std::make_unique<Impl>(std::move(options))) {
+    : impl_(std::make_shared<Impl>(std::move(options))) {
     impl_->label_ok = !impl_->options.label.empty();
     if (!impl_->label_ok) {
         impl_->error = Diagnostic{"GENUI_LABEL", "policy",
@@ -326,26 +399,33 @@ GenUi::GenUi(Options options)
 }
 
 GenUi::~GenUi() {
-    detach_scheduler();
-    if (impl_ != nullptr && impl_->parent != nullptr && impl_->host != nullptr) {
-        // The app owns the host node now; removing it destroys the subtree (and every event
-        // binding whose context is a click slot in this component).
-        (void)impl_->parent->remove_child(*impl_->host);
-        impl_->host = nullptr;
-        impl_->parent = nullptr;
+    if (impl_ != nullptr) {
+        impl_->release();
     }
 }
 
 GenUi::GenUi(GenUi&&) noexcept = default;
-GenUi& GenUi::operator=(GenUi&&) noexcept = default;
+
+GenUi& GenUi::operator=(GenUi&& other) noexcept {
+    if (this != &other) {
+        // The replaced component leaves the scene and the scheduler exactly as a destroyed one.
+        const std::shared_ptr<Impl> replaced = std::move(impl_);
+        impl_ = std::move(other.impl_);
+        node_id_base_ = other.node_id_base_;
+        if (replaced != nullptr) {
+            replaced->release();
+        }
+    }
+    return *this;
+}
 
 void GenUi::build(ui::Node& parent) {
     if (impl_->mounted) {
         return;
     }
     impl_->node_id_base = node_id_base_;
-    impl_->owned_host = std::make_unique<ui::Node>(impl_->host_id());
-    ui::Node& host = *impl_->owned_host;
+    auto owned_host = std::make_unique<Impl::HostNode>(impl_->host_id(), *impl_);
+    ui::Node& host = *owned_host;
     host.set_element_kind("View");
     host.set_role("group");
     (void)host.set_aria("aria-label", impl_->options.label);
@@ -353,8 +433,8 @@ void GenUi::build(ui::Node& parent) {
     // section 6.6). It is set for the node's lifetime: a region that stops being live would drop
     // the next update from the announcement stream.
     (void)host.set_aria("aria-live", "polite");
-    impl_->host = &parent.add_child(std::move(impl_->owned_host));
-    impl_->parent = &parent;
+    impl_->host = owned_host.get();
+    parent.add_child(std::move(owned_host));
     impl_->mounted = true;
     if (impl_->instance != nullptr) {
         // The id base is set by the host between construction and `build()`; a tree built before
@@ -371,6 +451,13 @@ void GenUi::build(ui::Node& parent) {
                 }
             }
         }
+        // Mounted before under a scene that is gone: its nodes went with that scene, the state did
+        // not, so build the tree again from it.
+        if (!impl_->instance->built()) {
+            if (auto failed = impl_->instance->flush()) {
+                impl_->error = from_spike(*failed);
+            }
+        }
         impl_->instance->mount_into(*impl_->host);
         impl_->bind_clicks();
     }
@@ -384,11 +471,8 @@ void GenUi::attach_scheduler(ui::UpdateScheduler& scheduler) {
 }
 
 void GenUi::detach_scheduler() {
-    if (impl_ != nullptr && impl_->scheduler != nullptr) {
-        // The component is created and destroyed on one thread with its window (TestApp and the
-        // generated bases have the same rule); the scheduler outlives the ticket it owns.
-        impl_->scheduler->detach(impl_->ticket);
-        impl_->scheduler = nullptr;
+    if (impl_ != nullptr) {
+        impl_->detach();
     }
 }
 
@@ -445,12 +529,14 @@ bool GenUi::press(std::uint64_t automation_id) {
     if (impl_ == nullptr || impl_->instance == nullptr) {
         return false;
     }
-    const gs::ClickResult result = impl_->instance->press(automation_id);
+    // `on_action` may destroy this component, so nothing after it reads `impl_`.
+    const std::shared_ptr<Impl> self = impl_;
+    const gs::ClickResult result = self->instance->press(automation_id);
     if (result.error) {
-        impl_->error = from_spike(*result.error);
+        self->error = from_spike(*result.error);
     }
-    impl_->bind_clicks();
-    impl_->deliver_actions();
+    self->bind_clicks();
+    self->deliver_actions();
     return result.found;
 }
 

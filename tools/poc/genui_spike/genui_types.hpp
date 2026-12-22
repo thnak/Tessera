@@ -38,6 +38,11 @@ struct SandboxLimits {
     std::size_t max_value_bytes = 64 * 1024;
     std::size_t max_handler_steps = 10000;
     std::size_t max_handler_depth = 128;
+    // The work of one whole build (eval::WorkMeter): expressions evaluated, list elements visited
+    // and values copied, over every node. The evaluator's step budget restarts for each expression,
+    // so without this cap a source of cheap-looking expressions multiplies it by the node count and
+    // blocks the UI thread for minutes (ADR-127).
+    std::size_t max_build_steps = 1'000'000;
     // Starts of async effects per instance; a loop that keeps changing its own dependency stops
     // here.
     std::size_t max_effect_runs = 64;

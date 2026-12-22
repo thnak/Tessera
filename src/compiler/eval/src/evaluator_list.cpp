@@ -156,7 +156,7 @@ std::expected<Value, EvalError> Evaluator::eval_list_sort(const ir::Expr& expr, 
             if (auto charged = charge_step(); !charged) {
                 return std::unexpected(std::move(charged.error()));
             }
-            Scope inner = scope;
+            Scope inner = copy_scope(scope);
             inner[expr.id] = item;
             auto key = eval(*expr.operands[1], inner, depth + 1);
             if (!key) {
@@ -196,7 +196,7 @@ std::expected<Value, EvalError> Evaluator::eval_list_sort(const ir::Expr& expr, 
         }
         auto done = stable_sort_items(
             values, [&](const Value& a, const Value& b) -> std::expected<bool, EvalError> {
-                Scope inner = scope;
+                Scope inner = copy_scope(scope);
                 inner[expr.id] = a;
                 inner[expr.id2] = b;
                 auto held = eval(*expr.operands[1], inner, depth + 1);
@@ -244,7 +244,7 @@ std::expected<Value, EvalError> Evaluator::eval_list_map(const ir::Expr& expr, c
         if (auto charged = charge_step(); !charged) {
             return std::unexpected(std::move(charged.error()));
         }
-        Scope inner = scope;
+        Scope inner = copy_scope(scope);
         inner[expr.id] = (*items)[index];
         if (!expr.id2.empty()) {
             inner[expr.id2] = Value::of_int(static_cast<std::int32_t>(index));
@@ -287,7 +287,7 @@ std::expected<Value, EvalError> Evaluator::eval_list_reduce(const ir::Expr& expr
         if (auto charged = charge_step(); !charged) {
             return std::unexpected(std::move(charged.error()));
         }
-        Scope inner = scope;
+        Scope inner = copy_scope(scope);
         inner[expr.id] = *acc;
         inner[expr.id2] = item;
         auto folded = eval(*expr.operands[2], inner, depth + 1);
@@ -322,7 +322,7 @@ Evaluator::eval_list_find_index(const ir::Expr& expr, const Scope& scope, std::s
         if (auto charged = charge_step(); !charged) {
             return std::unexpected(std::move(charged.error()));
         }
-        Scope inner = scope;
+        Scope inner = copy_scope(scope);
         inner[expr.id] = (*items)[index];
         if (!expr.id2.empty()) {
             inner[expr.id2] = Value::of_int(static_cast<std::int32_t>(index));
@@ -468,7 +468,7 @@ std::expected<Value, EvalError> Evaluator::eval_list_filter(const ir::Expr& expr
         if (auto charged = charge_step(); !charged) {
             return std::unexpected(std::move(charged.error()));
         }
-        Scope inner = scope;
+        Scope inner = copy_scope(scope);
         inner[expr.id] = item;
         auto held = eval(*expr.operands[1], inner, depth + 1);
         if (!held) {

@@ -288,6 +288,47 @@ void test_a_depth_budget_refuses_a_handler_expression() {
           "the refused handler left the seat count at its initial value");
 }
 
+// Each expression below stays under the per-expression step budget, which restarts at every node,
+// so only a total over the build stops the tree from blocking the UI thread.
+void test_a_build_has_a_total_step_cap() {
+    const std::string rows = repeat("1,", 399) + "1";
+    const std::string node = "<View style={{ width: rows.filter((x) => x > 0).length }} />\n";
+    const auto source = [&](std::size_t nodes) {
+        return "import { useState } from \"tessera\";\nexport function A() {\n"
+               "  const [rows, setRows] = useState<int[]>([" +
+               rows + "]);\n  return <View>\n" + repeat(node, nodes) + "</View>;\n}\n";
+    };
+    Sandbox one = make(source(1));
+    check(one.ok(), "one such node builds: " + one.error.code + " " + one.error.detail);
+    Sandbox many = make(source(300));
+    check(!many.ok() && many.error.code == "GENUI_LIMIT_BUILD_STEPS",
+          "300 of them stop at the build cap, got " + (many.ok() ? "ok" : many.error.code));
+
+    // A state initializer runs in its own evaluator and counts all the same.
+    std::string cells = "import { useState } from \"tessera\";\n"
+                        "function Cell({ rows }: { rows: int[] }) {\n"
+                        "  const [n, setN] = useState<int>(rows.filter((x) => x > 0).length);\n"
+                        "  return <Text>{n}</Text>;\n}\nexport function A() {\n"
+                        "  const [rows, setRows] = useState<int[]>([" +
+                        rows + "]);\n  return <View>\n" + repeat("<Cell rows={rows} />\n", 300) +
+                        "</View>;\n}\n";
+    gs::CompileOptions options;
+    options.component = "A";
+    Sandbox seeded = make(cells, options);
+    check(!seeded.ok() && seeded.error.code == "GENUI_LIMIT_BUILD_STEPS",
+          "300 costly initializers stop at the build cap, got " +
+              (seeded.ok() ? "ok" : seeded.error.code + " " + seeded.error.detail));
+
+    // The cap must not be near what real sources need.
+    for (const char* name : {"card", "form", "dashboard"}) {
+        Sandbox box = make(gs::fixture(name));
+        check(box.ok() && box.instance->build_steps() > 0 &&
+                  box.instance->build_steps() * 20 < gs::SandboxLimits{}.max_build_steps,
+              std::string(name) + " needs under a twentieth of the cap, used " +
+                  std::to_string(box.ok() ? box.instance->build_steps() : 0));
+    }
+}
+
 void test_the_time_limit_uses_the_injected_clock() {
     std::uint64_t ticks = 0;
     gs::CompileOptions options;
@@ -369,6 +410,7 @@ int main() {
     test_a_growing_handler_hits_the_budget();
     test_the_evaluator_budget_is_a_contract_by_default();
     test_a_depth_budget_refuses_a_handler_expression();
+    test_a_build_has_a_total_step_cap();
     test_the_time_limit_uses_the_injected_clock();
     test_mutated_sources_always_answer();
     return finish("genui_spike_limits_tests");

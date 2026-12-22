@@ -61,6 +61,10 @@ struct SceneBuildResult {
     // tree would be a snapshot of a program that does not exist.
     std::string error;
     std::size_t nodes = 0;
+    // What the build charged against `SceneBuildLimits::max_total_work`, and whether that cap is
+    // why `error` is set. The count is zero when no cap was given.
+    std::size_t work = 0;
+    bool work_spent = false;
     // One entry per built scene node that declares an IR event, in build order: the scene node's
     // automation id (`uiId`) and the IR handler id per event name. The scene graph stores a
     // type-erased C callback (`Node::bind_event`), so the mapping from a dispatched scene event
@@ -167,6 +171,11 @@ struct SceneBuildLimits {
     std::size_t max_value_bytes = eval::Evaluator::kDefaultMaxValueBytes;
     std::size_t max_steps = eval::Evaluator::kDefaultMaxSteps;
     std::size_t max_depth_expr = eval::Evaluator::kDefaultMaxDepth;
+    // The work of the whole build (eval::WorkMeter): state initializers and every node, prop, key
+    // and condition expression together. Zero, the preview's default, sets no cap; a host that
+    // builds source it did not write sets one, because the per-expression budget above multiplies
+    // by the number of expressions (ADR-127).
+    std::size_t max_total_work = 0;
 };
 
 [[nodiscard]] SceneBuildResult build_scene(const ir::Component& component, ui::Node& root,

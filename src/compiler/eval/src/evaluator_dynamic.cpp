@@ -106,7 +106,7 @@ std::expected<Value, EvalError> Evaluator::eval_type_guard(const ir::Expr& expr,
     if (!value) {
         return value;
     }
-    Scope inner = scope;
+    Scope inner = copy_scope(scope);
     inner[expr.id] = *value;
     auto held = eval(*expr.operands[1], inner, depth + 1);
     if (!held) {

@@ -21,7 +21,6 @@ add_library(tessera_genui STATIC
     genui_css.cpp
     genui_effects.cpp
     genui_compile.cpp
-    genui_fixtures.cpp
     genui_hot_reload.cpp
     genui_instance.cpp
     genui_package_fs.cpp
@@ -35,9 +34,6 @@ target_include_directories(tessera_genui PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${PROJECT_SOURCE_DIR}/include)
 target_compile_definitions(tessera_genui PUBLIC
-    TESSERA_GENUI_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
-    TESSERA_GENUI_PACKAGE_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui"
-    TESSERA_GENUI_EXPECTED_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
     $<$<OR:$<CONFIG:Debug>,$<BOOL:${TESSERA_GENUI_HOT_RELOAD}>>:TESSERA_GENUI_HOT_RELOAD>)
 target_link_libraries(tessera_genui PUBLIC
     tessera_message_format
@@ -50,14 +46,24 @@ target_link_libraries(tessera_genui PUBLIC
     tessera_ir_ids
     tessera_ir_eval)
 
+# Test and benchmark inputs read from this checkout. The source-tree paths live here and nowhere
+# else: an app links `tessera_genui` alone, so its binary neither names nor reads the build machine's
+# directories; it passes package sources through `GenUi::Options::package_sources`.
+add_library(tessera_genui_fixtures STATIC genui_fixtures.cpp)
+target_compile_definitions(tessera_genui_fixtures PUBLIC
+    TESSERA_GENUI_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
+    TESSERA_GENUI_PACKAGE_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui"
+    TESSERA_GENUI_EXPECTED_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(tessera_genui_fixtures PUBLIC tessera_genui)
+
 add_executable(genui_spike_bench bench_main.cpp)
-target_link_libraries(genui_spike_bench PRIVATE tessera_genui)
+target_link_libraries(genui_spike_bench PRIVATE tessera_genui_fixtures)
 
 # ADR-140 section 5 (#1802): the evaluator benchmark and the 120 Hz frame-budget threshold. A
 # measurement executable, never registered with ctest; the counting operator new measures heap
 # allocations per update and per handler.
 add_executable(genui_eval_bench eval_bench.cpp)
-target_link_libraries(genui_eval_bench PRIVATE tessera_genui)
+target_link_libraries(genui_eval_bench PRIVATE tessera_genui_fixtures)
 target_compile_features(genui_eval_bench PRIVATE cxx_std_23)
 tessera_allow_allocator_override(genui_eval_bench)
 
@@ -67,16 +73,16 @@ tessera_allow_allocator_override(genui_eval_bench)
 add_executable(genui_size_base size/size_base.cpp)
 target_link_libraries(genui_size_base PRIVATE tessera_layout tessera_style_stylesheet tessera_scene tessera_automation_scene)
 add_executable(genui_size_compile size/size_compile.cpp)
-target_link_libraries(genui_size_compile PRIVATE tessera_genui tessera_layout tessera_style_stylesheet tessera_scene
+target_link_libraries(genui_size_compile PRIVATE tessera_genui_fixtures tessera_layout tessera_style_stylesheet tessera_scene
     tessera_automation_scene)
 add_executable(genui_size_full size/size_full.cpp)
-target_link_libraries(genui_size_full PRIVATE tessera_genui tessera_layout tessera_scene
+target_link_libraries(genui_size_full PRIVATE tessera_genui_fixtures tessera_layout tessera_scene
     tessera_automation_scene)
 
 if (TESSERA_BUILD_TESTS)
     foreach (_name IN ITEMS genui_spike genui_spike_corpus genui_spike_limits genui_spike_coverage genui_spike_gaps genui_spike_service genui_spike_effects genui_spike_css genui_spike_registry genui_spike_trust genui_spike_hot_reload)
         add_executable(${_name}_tests ${PROJECT_SOURCE_DIR}/tests/unit/${_name}_tests.cpp)
-        target_link_libraries(${_name}_tests PRIVATE tessera_genui)
+        target_link_libraries(${_name}_tests PRIVATE tessera_genui_fixtures)
         add_test(NAME ${_name} COMMAND ${_name}_tests)
     endforeach ()
 endif ()
