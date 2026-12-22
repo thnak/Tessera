@@ -93,6 +93,7 @@ private:
     unsigned recoveries_ = 0;
     unsigned pictures_since_recovery_ = 0;
     bool picture_shown_ = false; // the epoch has delivered one
+    bool priming_ = true;        // the pictures of a new epoch are not queued yet
     bool decoding_ = false;      // the decoders exist
     bool reposition_ = false;    // the reader is not at the epoch's position yet
     bool announced_ = false;

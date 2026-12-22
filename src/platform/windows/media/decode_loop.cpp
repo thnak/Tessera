@@ -102,6 +102,7 @@ void DecodeLoop::begin_epoch(const MfSession::Seek& seek) {
     audio_ = {};
     skipped_.Reset();
     picture_shown_ = false;
+    priming_ = true;
     for (Track* const track : {&video_track_, &audio_track_}) {
         track->ended = !track->active;
         track->reported = false;
@@ -120,16 +121,22 @@ HRESULT DecodeLoop::step(bool& progress) {
     take_back_pictures();
     progress = deliver_picture();
     progress = deliver_audio() || progress;
-    // Sound first: a gap in it is heard, a late picture is only dropped.
-    if (audio_track_.active && !audio_track_.ended && !outputs_.audio->discarding() &&
-        audio_.empty(info_.audio->channels)) {
-        progress = true;
-        return read_audio();
-    }
-    if (video_track_.active && !video_track_.ended && !picture_ &&
-        (pictures_ == nullptr || pictures_->has_room())) {
+    const bool wants_sound = audio_track_.active && !audio_track_.ended &&
+                             !outputs_.audio->discarding() && audio_.empty(info_.audio->channels);
+    const bool wants_picture = video_track_.active && !video_track_.ended && !picture_ &&
+                               (pictures_ == nullptr || pictures_->has_room());
+    // The sound starts the clock, so after a seek it waits until the picture queue is full:
+    // decoding from a key frame far back or asking a server takes a while, and every picture of
+    // that while would be late. From then on the sound comes first: a gap in it is heard, a late
+    // picture is only dropped.
+    priming_ = priming_ && wants_picture;
+    if (wants_picture && (priming_ || !wants_sound)) {
         progress = true;
         return read_picture();
+    }
+    if (wants_sound) {
+        progress = true;
+        return read_audio();
     }
     progress = report_ends() || progress;
     return S_OK;
