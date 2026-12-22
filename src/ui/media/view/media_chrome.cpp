@@ -17,6 +17,13 @@ namespace {
 // capsule range (1 << 61). The UI thread is the only builder.
 NodeId g_next_node_id = (NodeId{1} << 60) | (NodeId{1} << 59);
 
+// A press reaches only the node it hits, so the parts a control is drawn with stay out of its way.
+// The style is what counts in a window: the cascade writes the flag again and inherits it.
+void ignore_presses(Node& node) {
+    node.set_pointer_events(false);
+    (void)node.set_inline_style_text("pointer-events", "none");
+}
+
 } // namespace
 
 // The first child of the element. It dies with the scene around it, which is how the binding learns
@@ -105,7 +112,7 @@ Node& MediaChrome::add_button(Node& parent, std::string_view classes, std::strin
     (void)button.bind_event(EventType::Click, click, this);
     if (!icon.empty()) {
         Node& image = add(button, "Path", "tmed-icon");
-        image.set_pointer_events(false);
+        ignore_presses(image);
         (void)image.set_aria(AriaKey::Hidden, "true");
         set_icon(button, icon);
     }
@@ -166,11 +173,12 @@ void MediaChrome::build_controls(Node& host) {
     seek_->set_role(AriaRole::Slider);
     seek_->set_focusable(true);
     Node& track = add(*seek_, "View", "tmed-track");
-    track.set_pointer_events(false);
     seek_buffered_ = &add(track, "View", "tmed-buffered");
     seek_fill_ = &add(track, "View", "tmed-fill");
     seek_thumb_ = &add(*seek_, "View", "tmed-thumb", "seek-thumb");
-    seek_thumb_->set_pointer_events(false);
+    for (Node* const part : {&track, seek_buffered_, seek_fill_, seek_thumb_}) {
+        ignore_presses(*part);
+    }
     for (const EventType type : {EventType::PointerDown, EventType::PointerMove,
                                  EventType::PointerUp, EventType::PointerCancel}) {
         (void)seek_->bind_event(type, &MediaChrome::on_seek_pointer, this);
@@ -192,8 +200,9 @@ void MediaChrome::build_controls(Node& host) {
     (void)volume_->set_aria(AriaKey::ValueMin, "0");
     (void)volume_->set_aria(AriaKey::ValueMax, "100");
     Node& volume_track = add(*volume_, "View", "tmed-track");
-    volume_track.set_pointer_events(false);
     volume_fill_ = &add(volume_track, "View", "tmed-fill");
+    ignore_presses(volume_track);
+    ignore_presses(*volume_fill_);
     for (const EventType type : {EventType::PointerDown, EventType::PointerMove,
                                  EventType::PointerUp, EventType::PointerCancel}) {
         (void)volume_->bind_event(type, &MediaChrome::on_volume_pointer, this);

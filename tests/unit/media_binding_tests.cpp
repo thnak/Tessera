@@ -134,6 +134,14 @@ void seek_bar_drag() {
     expect(s.provider->counters().seeks == seeks + 1 &&
                std::llround(s.binding.player()->state().position) == 150,
            "letting go seeks once");
+
+    // A press reaches the node it hits and no other, so nothing inside the bar may take one.
+    const auto takes_presses = [](const auto& self, const ui::Node& node) -> bool {
+        return std::any_of(node.children().begin(), node.children().end(), [&](const auto& child) {
+            return child->pointer_events() || self(self, *child);
+        });
+    };
+    expect(!takes_presses(takes_presses, s.part("seek-bar")), "the fill is not in the way");
 }
 
 void removed_nodes_stop_playback() {
