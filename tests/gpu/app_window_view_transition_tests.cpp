@@ -24,10 +24,12 @@
 #include "tessera/ui/dirty.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
+#include "window_frame_pixels.hpp"
 
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -46,6 +48,11 @@ using tessera::FrameTargetMode;
 using tessera::app::CapturedFrame;
 using tessera::app::WindowHost;
 using tessera::app::WindowOptions;
+using tessera::testing::beside_center;
+using tessera::testing::center_pixel;
+using tessera::testing::corner_pixel;
+using tessera::testing::hex_color;
+using tessera::testing::pixel_at;
 using tessera::ui::Node;
 using tessera::ui::animation::ViewTransitionEffect;
 using tessera::ui::animation::ViewTransitionSkipReason;
@@ -61,31 +68,6 @@ bool expect(bool condition, const char* message) {
         tessera::testing::err() << "app_window_view_transition: " << message << "\n";
     }
     return condition;
-}
-
-std::array<std::uint8_t, 4> pixel_at(const CapturedFrame& frame, std::uint32_t x, std::uint32_t y) {
-    const std::size_t index = (static_cast<std::size_t>(y) * frame.width + x) * 4U;
-    return {frame.rgba[index], frame.rgba[index + 1], frame.rgba[index + 2], frame.rgba[index + 3]};
-}
-
-std::array<std::uint8_t, 4> center_pixel(const CapturedFrame& frame) {
-    // The window-sized region: an oversized swapchain (vulkan_present_scaling.hpp) makes the frame
-    // target larger than the window, with the scene in its top-left corner.
-    return pixel_at(frame, std::min(frame.width, kW) / 2, std::min(frame.height, kH) / 2);
-}
-
-std::array<std::uint8_t, 4> corner_pixel(const CapturedFrame& frame) {
-    return pixel_at(frame, 2, 2);
-}
-
-std::string hex_color(std::array<std::uint8_t, 4> pixel) {
-    static constexpr char kHex[] = "0123456789abcdef";
-    std::string out;
-    for (std::size_t i = 0; i < pixel.size(); ++i) {
-        out.push_back(kHex[pixel[i] >> 4]);
-        out.push_back(kHex[pixel[i] & 0x0f]);
-    }
-    return out;
 }
 
 bool pump_until_present(WindowHost& host, std::uint32_t before, const char* message) {
@@ -156,8 +138,8 @@ bool check_circle_reveal_frames_and_zero_presents_after_finish() {
                 "the readable frame target holds the old UI")) {
         return false;
     }
-    const auto old_corner = corner_pixel(*old_frame);
-    const auto old_center = center_pixel(*old_frame);
+    const auto old_corner = corner_pixel(host, *old_frame);
+    const auto old_center = center_pixel(host, *old_frame);
 
     let_prewarm_finish(host);
 
@@ -179,7 +161,7 @@ bool check_circle_reveal_frames_and_zero_presents_after_finish() {
         return false;
     }
     const auto at_zero = host.capture_frame_target();
-    if (!expect(at_zero.has_value() && center_pixel(*at_zero) == old_center,
+    if (!expect(at_zero.has_value() && center_pixel(host, *at_zero) == old_center,
                 "at progress 0 only the old image shows")) {
         return false;
     }
@@ -194,8 +176,8 @@ bool check_circle_reveal_frames_and_zero_presents_after_finish() {
     if (!expect(at_half.has_value(), "the mid-progress frame is readable")) {
         return false;
     }
-    const auto mid_center = center_pixel(*at_half);
-    const auto mid_corner = corner_pixel(*at_half);
+    const auto mid_center = center_pixel(host, *at_half);
+    const auto mid_corner = corner_pixel(host, *at_half);
     if (!expect(mid_center != old_center,
                 "at progress 0.5 the circle centre shows the new image") ||
         !expect(mid_corner == old_corner, "at progress 0.5 the corner still shows the old image")) {
@@ -203,6 +185,16 @@ bool check_circle_reveal_frames_and_zero_presents_after_finish() {
                                 << hex_color(old_center) << " mid_center=" << hex_color(mid_center)
                                 << " old_corner=" << hex_color(old_corner)
                                 << " mid_corner=" << hex_color(mid_corner) << "\n";
+        return false;
+    }
+    // The circle is centred on the window and half its final radius (the distance to a corner).
+    const float radius = 0.5f * std::hypot(host.host().width() * 0.5f, host.host().height() * 0.5f);
+    const auto inside = beside_center(host, *at_half, radius * 0.8f);
+    const auto outside = beside_center(host, *at_half, radius * 1.2f);
+    if (!expect(inside[0] == mid_center && inside[1] == mid_center,
+                "at progress 0.5 the new image shows up to the circle's radius") ||
+        !expect(outside[0] == old_center && outside[1] == old_center,
+                "at progress 0.5 the old image shows past the circle's radius")) {
         return false;
     }
 
@@ -213,8 +205,8 @@ bool check_circle_reveal_frames_and_zero_presents_after_finish() {
         return false;
     }
     const auto full_new = host.capture_frame_target();
-    if (!expect(full_new.has_value() && center_pixel(*full_new) == mid_center &&
-                    corner_pixel(*full_new) == mid_center,
+    if (!expect(full_new.has_value() && center_pixel(host, *full_new) == mid_center &&
+                    corner_pixel(host, *full_new) == mid_center,
                 "at progress 1 the new image covers the window")) {
         return false;
     }
@@ -263,7 +255,7 @@ bool check_budget_skip_and_diagnostic() {
     if (!expect(old_frame.has_value(), "old frame readable")) {
         return false;
     }
-    const auto old_center = center_pixel(*old_frame);
+    const auto old_center = center_pixel(host, *old_frame);
 
     int applied = 0;
     auto handle = host.start_view_transition(
@@ -288,7 +280,7 @@ bool check_budget_skip_and_diagnostic() {
     return expect(applied == 1 && handle.finished.resolved() &&
                       handle.finished.reason() == ViewTransitionSkipReason::Budget,
                   "the update ran and the skip reason is budget") &&
-           expect(new_frame.has_value() && center_pixel(*new_frame) != old_center,
+           expect(new_frame.has_value() && center_pixel(host, *new_frame) != old_center,
                   "the new UI was drawn directly") &&
            expect(logged, "a Warn record names the budget skip");
 }
@@ -311,7 +303,7 @@ bool check_hidden_skip_and_resume_redraw() {
     if (!expect(old_frame.has_value(), "old frame readable")) {
         return false;
     }
-    const auto old_center = center_pixel(*old_frame);
+    const auto old_center = center_pixel(host, *old_frame);
     auto handle = host.start_view_transition(
         [&root] {
             root.set_inline_style(tessera::ui::style::PropertyId::BackgroundColor, "#00ffff");
@@ -338,7 +330,7 @@ bool check_hidden_skip_and_resume_redraw() {
         return false;
     }
     const auto resumed = host.capture_frame_target();
-    return expect(resumed.has_value() && center_pixel(*resumed) != old_center,
+    return expect(resumed.has_value() && center_pixel(host, *resumed) != old_center,
                   "resume shows the committed new UI, never the stale image");
 }
 
@@ -429,8 +421,8 @@ bool check_shared_element_moves() {
         return false;
     }
     const auto at_zero = host.capture_frame_target();
-    if (!expect(at_zero.has_value() && is_red(pixel_at(*at_zero, 12, 24)) &&
-                    is_white(pixel_at(*at_zero, 30, 24)),
+    if (!expect(at_zero.has_value() && is_red(pixel_at(host, *at_zero, 12.0f, 24.0f)) &&
+                    is_white(pixel_at(host, *at_zero, 30.0f, 24.0f)),
                 "at progress 0 the group sits at its old rectangle")) {
         return false;
     }
@@ -440,8 +432,9 @@ bool check_shared_element_moves() {
         return false;
     }
     const auto at_half = host.capture_frame_target();
-    if (!expect(at_half.has_value() && is_red(pixel_at(*at_half, 30, 24)) &&
-                    is_white(pixel_at(*at_half, 12, 24)) && is_white(pixel_at(*at_half, 52, 24)),
+    if (!expect(at_half.has_value() && is_red(pixel_at(host, *at_half, 30.0f, 24.0f)) &&
+                    is_white(pixel_at(host, *at_half, 12.0f, 24.0f)) &&
+                    is_white(pixel_at(host, *at_half, 52.0f, 24.0f)),
                 "at progress 0.5 the group is between the old and the new rectangle")) {
         return false;
     }
@@ -451,8 +444,8 @@ bool check_shared_element_moves() {
         return false;
     }
     const auto at_end = host.capture_frame_target();
-    return expect(at_end.has_value() && is_red(pixel_at(*at_end, 52, 24)) &&
-                      is_white(pixel_at(*at_end, 12, 24)),
+    return expect(at_end.has_value() && is_red(pixel_at(host, *at_end, 52.0f, 24.0f)) &&
+                      is_white(pixel_at(host, *at_end, 12.0f, 24.0f)),
                   "at progress 1 the group sits at its new rectangle");
 }
 
