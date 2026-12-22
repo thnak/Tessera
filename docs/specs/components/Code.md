@@ -94,7 +94,7 @@ directly. It owns the inline look only.
 both this and `Kbd`, assigns identity, validates, generates, and checks the span rule and the mono
 face.
 
-Gaps: no gallery page, theme golden, layout test for a long identifier, or accessibility snapshot.
+Shown on the gallery Content page (goldens `content_light` and `content_dark`). Gaps: no layout test for a long identifier, or accessibility snapshot.
 A code block (multi-line, highlighted) is out of v1 and not part of this component.
 
 ## 10. Decisions and open questions

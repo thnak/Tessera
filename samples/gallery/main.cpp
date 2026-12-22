@@ -27,7 +27,8 @@
 //                      foundations (Heading, VisuallyHidden, Stack; #240) or
 //                      wavec (the overlay and date components; click a trigger with --click) or
 //                      datagrid (DataGrid; #1531) or instrument (the Instrument material layer and
-//                      the Controls screen; #1885)
+//                      the Controls screen; #1885) or one of the catalogue pages, which show
+//                      components the pages above do not: content
 //   --device D         none (default), notch, gesture, keyboard or fold: scripts the window metrics
 //                      a SafeArea reads (insets, cutout, keyboard, hinge) and, unless --width and
 //                      --height are given, the window size of that device
@@ -45,8 +46,10 @@
 //   initial state
 
 #include "args.hpp"
+#include "capture_state.hpp"
 #include "charts_host.hpp"
 #include "form_module.hpp"
+#include "gallery_assets.hpp"
 #include "gallery_vector_assets.hpp"
 #include "golden.hpp"
 #include "page_table.hpp"
@@ -60,23 +63,21 @@
 #include "tessera/ui/assets/asset_bundle.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
-#include "tessera/ui/style/selector/pseudo_state.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
 #include <array>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
+#include <memory>
 #include <optional>
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <vector>
 
 namespace {
-
-namespace style = tessera::ui::style;
-using tessera::ui::Node;
 
 using gallery::Args;
 
@@ -84,86 +85,12 @@ using gallery::Args;
 // `kRootId` and `Scene` live in page_table.hpp now (issue #528): the table builds every page, so
 // the root id and the page-in-a-root shape have to be visible to it.
 
+using gallery::apply_click;
+using gallery::apply_state;
 using gallery::load_resources;
 using gallery::make_sheet;
 using gallery::Resources;
 using gallery::root_classes;
-
-void collect_buttons(Node& node, std::vector<Node*>& out) {
-    if (node.role() == "button" && node.focusable() &&
-        !style::has_state(node.pseudo_state(), style::PseudoState::Disabled) &&
-        node.class_name().find("tbtn-disabled") == std::string_view::npos) {
-        out.push_back(&node);
-    }
-    for (const auto& child : node.children()) {
-        collect_buttons(*child, out);
-    }
-}
-
-// Forces the requested pseudo-state on every enabled Button; the stylesheet rules are the ones a
-// real pointer or keyboard focus would trigger.
-void apply_state(Node& root, std::string_view state) {
-    style::PseudoState bits = style::PseudoState::None;
-    if (state == "hover") {
-        bits = style::PseudoState::Hover;
-    } else if (state == "active") {
-        bits = style::PseudoState::Hover | style::PseudoState::Active;
-    } else if (state == "focus") {
-        bits = style::PseudoState::Focus | style::PseudoState::FocusVisible;
-    }
-    if (bits == style::PseudoState::None) {
-        return;
-    }
-    std::vector<Node*> buttons;
-    collect_buttons(root, buttons);
-    for (Node* button : buttons) {
-        button->set_pseudo_state(bits, true);
-    }
-}
-
-bool has_class(const Node& node, std::string_view token) {
-    std::string_view classes = node.class_name();
-    while (!classes.empty()) {
-        const std::size_t end = classes.find(' ');
-        const std::string_view word = classes.substr(0, end);
-        if (word == token) {
-            return true;
-        }
-        classes = end == std::string_view::npos ? std::string_view{} : classes.substr(end + 1);
-    }
-    return false;
-}
-
-Node* find_by_class(Node& node, std::string_view token, int& skip) {
-    if (has_class(node, token) && skip-- == 0) {
-        return &node;
-    }
-    for (const auto& child : node.children()) {
-        if (Node* found = find_by_class(*child, token, skip)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
-
-// `--click C[:N]`: activates the Nth node with class C the way an accessibility invoke does, so the
-// page's generated onClick handler runs and its state change reaches the next frame.
-void apply_click(Node& root, const std::string& spec) {
-    if (spec.empty()) {
-        return;
-    }
-    const std::size_t colon = spec.find(':');
-    int skip = colon == std::string::npos ? 0 : std::atoi(spec.c_str() + colon + 1);
-    Node* target = find_by_class(root, std::string_view(spec).substr(0, colon), skip);
-    if (target == nullptr) {
-        std::cerr << "gallery: --click found no node `" << spec << "`\n";
-        std::exit(2);
-    }
-    tessera::ui::Event event;
-    event.type = tessera::ui::EventType::Click;
-    event.click_source = tessera::ui::ClickSource::Accessibility;
-    (void)tessera::ui::dispatch_event_to(*target, event);
-}
 
 // The scripted devices of safe-area-v1 section 9. Sizes are logical pixels.
 struct Device {
@@ -216,6 +143,10 @@ void configure(tessera::app::AppHost& host, const Resources& resources, const Ar
         tessera::hal::WindowMetrics metrics = device->metrics;
         metrics.logical_width = static_cast<std::uint32_t>(args.width);
         metrics.logical_height = static_cast<std::uint32_t>(args.height);
+        if (metrics.fold.separating) {
+            // The hinge crosses the whole window, whatever its height.
+            metrics.fold.hinge_bounds.height = static_cast<float>(args.height);
+        }
         host.set_window_metrics(metrics);
     }
     if (!host.set_theme(args.theme)) {
@@ -246,6 +177,8 @@ int run_capture(const Args& args, const Resources& resources, Scene& scene) {
     options.scheduler = &scene.scheduler;
     const tessera::ui::assets::AssetBundle vector_bundle = gallery::gen::vector_assets::bundle();
     options.vector_assets = &vector_bundle;
+    const tessera::ui::assets::AssetBundle image_bundle = gallery_images::bundle();
+    options.image_assets = &image_bundle;
     tessera::app::AppHost* chart_host = nullptr;
     options.configure_host = [&](tessera::app::AppHost& host) {
         chart_host = &host;
@@ -256,8 +189,10 @@ int run_capture(const Args& args, const Resources& resources, Scene& scene) {
     options.lend_device =
         [&]([[maybe_unused]] tessera::rendering::rhi::Device& device,
             [[maybe_unused]] tessera::rendering::path::PathRasterizer& rasterizer) {
-            if constexpr (std::is_same_v<decltype(scene.page), gallery::ChartsPage>) {
-                charts = std::make_unique<gallery::ChartsHost>(device, rasterizer, scene.root);
+            if constexpr (gallery::kHostsCharts<decltype(scene.page)>) {
+                charts = std::make_unique<gallery::ChartsHost>(
+                    device, scene.root,
+                    gallery::chart_surfaces<decltype(scene.page)>(device, rasterizer));
                 if (chart_host != nullptr) {
                     (void)chart_host->add_tick_host(*charts);
                     (void)chart_host->add_node_paint_hook(*charts->paint_hook());
@@ -274,8 +209,11 @@ int run_capture(const Args& args, const Resources& resources, Scene& scene) {
         }
     };
     options.advance_seconds = static_cast<double>(args.advance_ms) / 1000.0;
+    // The sheet is compiled before the host sees the scripted device, so its hinge is given here.
+    const tessera::ui::style::MediaContext media =
+        tessera::ui::style::with_fold({}, device_for(args.device).value_or(Device{}).metrics.fold);
     const std::optional<tessera::app::CapturedFrame> frame =
-        tessera::app::capture_frame(scene.root, make_sheet(resources), options, [&] {
+        tessera::app::capture_frame(scene.root, make_sheet(resources, media), options, [&] {
             apply_state(scene.root, args.state);
             apply_click(scene.root, gallery::scope_click_spec(resources.form_module, args.click));
         });
@@ -302,6 +240,8 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
     const tessera::ui::assets::AssetBundle vector_bundle = gallery::gen::vector_assets::bundle();
     tessera::app::WindowOptions options;
     options.vector_assets = &vector_bundle;
+    const tessera::ui::assets::AssetBundle image_bundle = gallery_images::bundle();
+    options.image_assets = &image_bundle;
     options.title = "Tessera gallery";
     options.width = static_cast<std::uint32_t>(args.width);
     options.height = static_cast<std::uint32_t>(args.height);
@@ -316,18 +256,19 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
     }
     configure(host.host(), resources, args);
     // Declared after the window so it unmounts first: the entries close on the window's host.
-    const gallery::OverlayMount overlay_mount(scene, host.host().overlays());
+    const gallery::OverlayMount overlay_mount(scene, host.host().overlays(), host.services());
     std::unique_ptr<gallery::ChartsHost> charts;
     std::unique_ptr<tessera::rendering::path::PathRasterizer> chart_rasterizer;
-    if constexpr (std::is_same_v<decltype(scene.page), gallery::ChartsPage>) {
+    if constexpr (gallery::kHostsCharts<decltype(scene.page)>) {
         // WindowHost::device() is the public twin of the capture lane's lend_device (#1703):
         // the charts host its surfaces on the window's own device, in production builds too.
         chart_rasterizer = tessera::rendering::path::make_path_rasterizer(
             tessera::rendering::path::PathBackend::thorvg);
         if (chart_rasterizer != nullptr) {
             if (tessera::rendering::rhi::Device* device = host.device(); device != nullptr) {
-                charts =
-                    std::make_unique<gallery::ChartsHost>(*device, *chart_rasterizer, scene.root);
+                charts = std::make_unique<gallery::ChartsHost>(
+                    *device, scene.root,
+                    gallery::chart_surfaces<decltype(scene.page)>(*device, *chart_rasterizer));
                 (void)host.host().add_tick_host(*charts);
                 (void)host.host().add_node_paint_hook(*charts->paint_hook());
             }
@@ -361,7 +302,8 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
            "settings|"
            "display|"
            "wavea|wavec|waved|wavee|datagrid|"
-           "charts|foundations|widgets|inputs|hotkeys|chart-options|chart-maps] "
+           "charts|foundations|widgets|inputs|hotkeys|chart-options|chart-maps|"
+           "content] "
            "[--device "
            "none|notch|gesture|keyboard|fold]\n"
            "               [--click CLASS[:N]] [--advance-ms N]\n"

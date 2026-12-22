@@ -91,7 +91,7 @@ Inspector side panels and detail cards show many small facts. MetadataList is th
 
 ## 9. Current state
 
-Implemented; gap: the headless interaction test (a gallery page and the (c) expectations belong with the integration step).
+Implemented and shown on the gallery Content page (goldens `content_light` and `content_dark`), with a runtime check in `gallery_catalogue_runtime`.
 
 ## 10. Decisions and open questions
 

@@ -54,6 +54,27 @@ set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptySta
     Dialog DialogHeroHeader AlertDialog Popover Tooltip Menu MenuItem MenuGroup MenuSeparator Select SelectOption SegmentedControl ComboBox MultiSelector MultiSelectorOption ComplexSelector ComplexSelectorOption CommandPalette CommandItem Toast ToastCard ToastRegion ToastRegionBottom Calendar CalendarMonth CalendarRow CalendarDay MonthGrid YearGrid CalendarPresets CalendarPresetItem DatePicker PowerSearch PowerSearchToken PowerSearchTokens PowerSearchEditor TransferList TransferListRow TransferListSelector
     RangeDay RangeRow RangeMonth RangeCalendar DateRangePicker TimeCell TimeColumn TimePanel TimePicker DateTimePicker MonthPicker MonthPickerRow MonthPickerCell YearPicker YearPickerRow YearPickerCell WeekStrip WeekStripDay HeatmapCalendar HeatmapColumn HeatmapCell BannerCalendar BannerSlide AgendaCalendar AgendaRow AgendaDay AgendaDot AgendaItem Countdown
     DataGrid DataGridHeader DataGridHeadCell DataGridRow DataGridCell DataGridNavRow DataGridNavCell)
+# The catalogue pages (every library component no other page shows), one file per theme. A page named here
+# is copied, generated and compiled; its components and sheets go in the two lists below, its row in
+# page_table.hpp. scripts/check_sample_outputs.py reads the same lists.
+set(_gallery_catalogue_page_names ContentPage)
+set(_gallery_catalogue_components
+    AspectRatio AvatarGroup Blockquote Citation Code CodeBlock HoverCard Kbd Label LineClamp
+    MediaTheme MetadataItem MetadataList SyntaxTheme Thumbnail Timer Timestamp)
+set(_gallery_catalogue_css
+    aspect-ratio.css avatar-group.css blockquote.css citation.css code.css codeblock.css
+    hovercard.css kbd.css label.css line-clamp.css media-theme.css metadata-list.css
+    syntax-theme.css thumbnail.css timer.css timestamp.css)
+list(APPEND _gallery_widget_names ${_gallery_catalogue_components})
+set(_gallery_catalogue_pages)
+set(_gallery_catalogue_srcs)
+set(_gallery_catalogue_outputs)
+foreach (_name IN LISTS _gallery_catalogue_page_names)
+    list(APPEND _gallery_catalogue_pages ${CMAKE_CURRENT_SOURCE_DIR}/${_name}.tsx)
+    list(APPEND _gallery_catalogue_srcs ${_gallery_gen}/src/${_name}.tsx)
+    list(APPEND _gallery_catalogue_outputs
+        ${_gallery_gen}/${_name}.g.hpp ${_gallery_gen}/${_name}.hpp ${_gallery_gen}/${_name}.cpp)
+endforeach ()
 set(_gallery_widgets)
 set(_gallery_widget_outputs)
 set(_gallery_widget_srcs)
@@ -180,7 +201,7 @@ set(_gallery_outputs
     ${_gallery_gen}/Spacer.g.hpp ${_gallery_gen}/Spacer.hpp ${_gallery_gen}/Spacer.cpp
     ${_gallery_gen}/gallery_types.hpp ${_gallery_gen}/gallery_style_tables.hpp
     ${_gallery_gen}/gallery_vector_assets.hpp ${_gallery_gen}/automation.manifest.json
-    ${_gallery_widget_outputs})
+    ${_gallery_widget_outputs} ${_gallery_catalogue_outputs})
 include(${CMAKE_CURRENT_LIST_DIR}/data_driven.cmake)
 add_custom_command(
     OUTPUT ${_gallery_outputs}
@@ -207,6 +228,7 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/InstrumentTokenPanel.tsx ${_gallery_gen}/src/InstrumentTokenPanel.tsx
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/TablesPage.tsx ${_gallery_gen}/src/TablesPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_widgets} ${_gallery_gen}/src
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_catalogue_pages} ${_gallery_gen}/src
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${_gallery_gen}/src/WidgetsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_gen}/src/InputsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_tags} ${_gallery_gen}/src
@@ -253,7 +275,7 @@ add_custom_command(
             ${_gallery_gen}/src/Details.tsx ${_gallery_gen}/src/primitives/Progress.tsx
             ${_gallery_gen}/src/primitives/Slider.tsx
             ${_gallery_gen}/src/WidgetsPage.tsx ${_gallery_gen}/src/InputsPage.tsx
-            ${_gallery_widget_srcs}
+            ${_gallery_widget_srcs} ${_gallery_catalogue_srcs}
             ${_gallery_gen}/src/WaveAPage.tsx ${_gallery_gen}/src/WaveCPage.tsx ${_gallery_gen}/src/WaveDPage.tsx ${_gallery_gen}/src/WaveEPage.tsx
             ${_gallery_gen}/src/WaveAPage.tsx ${_gallery_gen}/src/WaveCPage.tsx
             ${_gallery_gen}/src/DataGridPage.tsx ${_gallery_gen}/src/DataGridDemoRow.tsx ${_gallery_gen}/src/DataGridEditRow.tsx
@@ -274,7 +296,7 @@ add_custom_command(
             ${CMAKE_CURRENT_SOURCE_DIR}/SwatchPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/HotkeysPage.tsx
             ${_gallery_icon} ${_gallery_icon_glyph}
             ${CMAKE_CURRENT_SOURCE_DIR}/IconsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/ListsPage.tsx
-            ${CMAKE_CURRENT_SOURCE_DIR}/TablesPage.tsx
+            ${CMAKE_CURRENT_SOURCE_DIR}/TablesPage.tsx ${_gallery_catalogue_pages}
             ${CMAKE_CURRENT_SOURCE_DIR}/form.module.css
     COMMENT "Generating the gallery page"
     VERBATIM)
@@ -375,6 +397,9 @@ if (EMSCRIPTEN)
         instrument.theme.json=${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument.theme.json
         instrument-material.theme.json=${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument-material.theme.json
         IBMPlexSans-Regular.ttf=${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-Regular.ttf)
+    foreach (_sheet IN LISTS _gallery_catalogue_css)
+        list(APPEND _gallery_web_files ${_sheet}=${PROJECT_SOURCE_DIR}/packages/tessera-ui/${_sheet})
+    endforeach ()
     add_executable(gallery_web web_main.cpp resources.cpp form_module.cpp ${_gallery_outputs})
     target_include_directories(gallery_web PRIVATE ${_gallery_gen})
     target_link_libraries(gallery_web PRIVATE
@@ -439,7 +464,7 @@ target_include_directories(gallery_pages PUBLIC ${_gallery_gen})
 # The generated bases are compiled once, in each component's own .cpp (the scaffold's explicit
 # instantiation), so every object here links what the whole base needs, not just what a test calls.
 target_link_libraries(gallery_pages PUBLIC tessera_style_stylesheet tessera_scene tessera_behavior tessera_text_edit tessera_animation
-    tessera_virtual tessera_appfw_core)
+    tessera_virtual tessera_appfw_core tessera_paint)
 target_compile_features(gallery_pages PUBLIC cxx_std_23)
 # Issue #1893: every generated base carries the same framework and standard include set, so a
 # per-target precompiled header removes its parse from all but the first of the ~190 page TUs.
@@ -491,6 +516,10 @@ target_compile_definitions(gallery PRIVATE
     TESSERA_GALLERY_THEME="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument.theme.json"
     TESSERA_GALLERY_MATERIAL_THEME="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument-material.theme.json")
 target_compile_features(gallery PRIVATE cxx_std_23)
+# The pictures `Image` nodes of the content and wavee pages name. Native only: the web app driver
+# has no image stack yet, so those boxes stay empty in gallery_web.
+tessera_embed_assets(gallery MANIFEST ${CMAKE_CURRENT_SOURCE_DIR}/assets/images.manifest
+    NAMESPACE gallery_images)
 
 # The gallery's resource loading and form module, shared by the app and the wave C runtime test; they
 # read the gallery's compile definitions (font, stylesheets, theme), so they take the same ones.
@@ -632,6 +661,20 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(gallery_wavec_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_wavec_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME gallery_wavec_runtime COMMAND gallery_wavec_runtime_tests)
+    # The catalogue pages in the same fixture: roles, state and overlays of the components no other page
+    # shows.
+    add_executable(gallery_catalogue_runtime_tests catalogue_runtime_tests.cpp
+                   catalogue_picker_tests.cpp
+                   wavec_fixture.cpp)
+    target_link_libraries(gallery_catalogue_runtime_tests PRIVATE gallery_pages gallery_resources)
+    target_compile_definitions(gallery_catalogue_runtime_tests PRIVATE ${_gallery_defs})
+    target_link_libraries(gallery_catalogue_runtime_tests PRIVATE tessera_scene tessera_behavior
+        tessera_text_edit tessera_animation tessera_layout tessera_virtual tessera_appfw_core
+        tessera_app_window tessera_style_stylesheet tessera_css_module)
+    target_include_directories(gallery_catalogue_runtime_tests PRIVATE ${_gallery_gen})
+    target_compile_features(gallery_catalogue_runtime_tests PRIVATE cxx_std_23)
+    add_test(NAME gallery_catalogue_runtime COMMAND gallery_catalogue_runtime_tests)
+
     # Headless contract of the foundations components (issue #240): heading levels, the visually
     # hidden text kept in the tree, and Stack parts, through the generated page.
     add_executable(gallery_foundations_runtime_tests foundations_runtime_tests.cpp)
@@ -860,6 +903,10 @@ if (TESSERA_BUILD_TESTS)
         list(APPEND _gallery_cases
             "datagrid_${_theme}|--page datagrid --theme instrument-${_theme} --width 760 --height 880")
     endforeach ()
+    # The catalogue pages: light and dark, plus the states a click or a device shows.
+    list(APPEND _gallery_cases
+        "content_light|--page content --theme instrument-light --width 640 --height 900"
+        "content_dark|--page content --theme instrument-dark --width 640 --height 900")
     foreach (_case IN LISTS _gallery_cases)
         string(REPLACE "|" ";" _parts "${_case}")
         list(GET _parts 0 _name)

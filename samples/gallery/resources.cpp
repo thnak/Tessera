@@ -91,7 +91,23 @@ std::optional<Resources> load_resources() {
                              "agenda-calendar.css",
                              "countdown.css",
                              "datagrid.css",
-                             "segmented.css"}) {
+                             "segmented.css",
+                             "aspect-ratio.css",
+                             "avatar-group.css",
+                             "blockquote.css",
+                             "citation.css",
+                             "code.css",
+                             "codeblock.css",
+                             "hovercard.css",
+                             "kbd.css",
+                             "label.css",
+                             "line-clamp.css",
+                             "media-theme.css",
+                             "metadata-list.css",
+                             "syntax-theme.css",
+                             "thumbnail.css",
+                             "timer.css",
+                             "timestamp.css"}) {
         const auto sheet =
             read_file((std::string(TESSERA_GALLERY_WIDGETS_DIR) + "/" + name).c_str());
         if (!sheet) {
@@ -172,7 +188,7 @@ std::optional<Resources> load_resources() {
     return resources;
 }
 
-style::CompiledStyleSheet make_sheet(const Resources& resources) {
+style::CompiledStyleSheet make_sheet(const Resources& resources, const style::MediaContext& media) {
     const std::vector<style::StylesheetSource> sources{
         {"button.css", &resources.library_sheet, style::Origin::Author, true},
         {"safe-area.css", &resources.safe_area_sheet, style::Origin::Author, true},
@@ -188,7 +204,7 @@ style::CompiledStyleSheet make_sheet(const Resources& resources) {
         {"instrument-controls.css", &resources.instrument_controls_sheet, style::Origin::Author,
          false},
     };
-    return style::CompiledStyleSheet(sources);
+    return style::CompiledStyleSheet(sources, style::PropertyRegistry{}, media);
 }
 
 std::string root_classes(const Args& args) {

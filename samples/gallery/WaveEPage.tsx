@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: MIT
 
 // The wave E gallery page: the creative date components (BannerCalendar captions, AgendaCalendar with event
-// dots and an agenda, Countdown). The month banners are BannerSlide children with literal Image sources;
-// the gallery has no image-asset pipeline yet, so this page shows the calendar with captions only.
+// dots and an agenda, Countdown). The month banners are BannerSlide children with literal Image sources from
+// the sample's own pictures (assets/images.manifest).
 
 import { BannerCalendar } from "./BannerCalendar";
+import { BannerSlide } from "./BannerSlide";
 import { AgendaCalendar } from "./AgendaCalendar";
 import { Countdown } from "./Countdown";
 
 export function WaveEPage() {
   const [sel, setSel] = useState<int>(20261208);
+  const [view, setView] = useState<int>(202612);
   return (
     <View className="g-page">
       <Text className="g-title">Wave E creative date components</Text>
@@ -31,7 +33,45 @@ export function WaveEPage() {
           "First frost",
           "Snowfall",
         ]}
-      />
+        onMonthChange={(ym: int) => setView(ym)}
+      >
+        <BannerSlide month={1} view={view}>
+          <Image src="assets/banners/banner-01.png" alt="" />
+        </BannerSlide>
+        <BannerSlide month={2} view={view}>
+          <Image src="assets/banners/banner-02.png" alt="" />
+        </BannerSlide>
+        <BannerSlide month={3} view={view}>
+          <Image src="assets/banners/banner-03.png" alt="" />
+        </BannerSlide>
+        <BannerSlide month={4} view={view}>
+          <Image src="assets/banners/banner-04.png" alt="" />
+        </BannerSlide>
+        <BannerSlide month={5} view={view}>
+          <Image src="assets/banners/banner-05.png" alt="" />
+        </BannerSlide>
+        <BannerSlide month={6} view={view}>
+          <Image src="assets/banners/banner-06.png" alt="" />
+        </BannerSlide>
+        <BannerSlide month={7} view={view}>
+          <Image src="assets/banners/banner-07.png" alt="" />
+        </BannerSlide>
+        <BannerSlide month={8} view={view}>
+          <Image src="assets/banners/banner-08.png" alt="" />
+        </BannerSlide>
+        <BannerSlide month={9} view={view}>
+          <Image src="assets/banners/banner-09.png" alt="" />
+        </BannerSlide>
+        <BannerSlide month={10} view={view}>
+          <Image src="assets/banners/banner-10.png" alt="" />
+        </BannerSlide>
+        <BannerSlide month={11} view={view}>
+          <Image src="assets/banners/banner-11.png" alt="" />
+        </BannerSlide>
+        <BannerSlide month={12} view={view}>
+          <Image src="assets/banners/banner-12.png" alt="" />
+        </BannerSlide>
+      </BannerCalendar>
       <AgendaCalendar
         label="Team calendar"
         controlled

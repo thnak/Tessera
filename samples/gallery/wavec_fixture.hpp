@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
-// The fixture of the wave C runtime tests: the generated `WaveCPage` in the gallery's own `Scene`,
-// the window's AppHost over the real gallery stylesheets and theme (so overlay placement and the
-// toast's CSS timer are the real ones), an InputPump with the overlay filter the window installs,
-// the behavior binding that makes the library Buttons live, and a manual clock. No GPU.
+// The fixture of the wave C and catalogue runtime tests: a generated page in the gallery's own
+// `Scene`, the window's AppHost over the real gallery stylesheets and theme (so overlay placement
+// and the toast's CSS timer are the real ones), an InputPump with the overlay filter the window
+// installs, the behavior binding that makes the library Buttons live, and a manual clock. No GPU.
 #pragma once
 
 #include "page_table.hpp"
@@ -14,6 +14,7 @@
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/ui/input_pump.hpp"
 #include "tessera/ui/key_code.hpp"
+#include "tessera/ui/layout/layout_read_model.hpp"
 #include "tessera/ui/overlay/overlay.hpp"
 #include "tessera/ui/scene/node.hpp"
 
@@ -56,6 +57,17 @@ public:
         tick_ = hook;
         tick_user_ = user;
     }
+    // The committed layout and the hook after it, once the host exists: what a behavior that
+    // measures reads (`useOverflow`).
+    void set_app_host(tessera::app::AppHost* host) {
+        host_ = host;
+    }
+    [[nodiscard]] const ui::layout::LayoutReadModel& layout_read_model() const {
+        return host_->layout_read_model();
+    }
+    void set_post_layout_hook(void (*hook)(void*), void* user) {
+        host_->set_post_layout_hook(hook, user);
+    }
     void tick(double now_s) const {
         if (tick_ != nullptr) {
             tick_(tick_user_, now_s);
@@ -64,25 +76,24 @@ public:
 
 private:
     ui::InputPump& pump_;
+    tessera::app::AppHost* host_ = nullptr;
     void (*tick_)(void*, double) = nullptr;
     void* tick_user_ = nullptr;
 };
 
-class Fixture {
+// Everything but the page type: a derived `PageFixture` owns the scene and starts it.
+class FixtureBase {
 public:
-    Fixture();
-    ~Fixture();
-    Fixture(const Fixture&) = delete;
-    Fixture& operator=(const Fixture&) = delete;
+    FixtureBase() = default;
+    ~FixtureBase() = default;
+    FixtureBase(const FixtureBase&) = delete;
+    FixtureBase& operator=(const FixtureBase&) = delete;
 
     [[nodiscard]] bool ok() const {
         return host_ != nullptr;
     }
-    [[nodiscard]] gallery::WaveCPage& page() {
-        return scene_.page;
-    }
     [[nodiscard]] ui::Node& root() {
-        return scene_.root;
+        return *root_;
     }
     [[nodiscard]] ui::OverlayHost& overlays() {
         return host_->overlays();
@@ -110,6 +121,8 @@ public:
     void edit_text(std::string_view committed);
     void press_at(float x, float y);
     void click(ui::Node& node);
+    // A press of the secondary button: what opens a context menu.
+    void secondary_press_at(float x, float y);
     void click_at(float x, float y);
     void hover(ui::Node& node);
     void hover_at(float x, float y);
@@ -126,21 +139,64 @@ public:
                                     ui::Node* within = nullptr);
     [[nodiscard]] ui::Node* by_class(std::string_view name, ui::Node* within = nullptr);
 
+protected:
+    // The window half of main.cpp's drivers: sheets, theme, scheduler, input and overlay filter
+    // over `root`. False when a resource is missing.
+    bool start(ui::Node& root, ui::UpdateScheduler& scheduler);
+    [[nodiscard]] BehaviorHost& behavior_host() {
+        return behavior_host_;
+    }
+
 private:
     void pump();
     [[nodiscard]] ui::InputEvent pointer(ui::InputEventType type, float x, float y) const;
 
     std::optional<gallery::Resources> resources_;
-    gallery::Scene<gallery::WaveCPage> scene_;
+    ui::Node* root_ = nullptr;
     std::string classes_;
     tessera::runtime::ManualClock clock_;
     tessera::runtime::RuntimeLoop loop_{clock_};
     std::unique_ptr<tessera::app::AppHost> host_;
     ui::InputPump pump_;
     BehaviorHost behavior_host_{pump_};
-    std::unique_ptr<tessera::app::HostBehaviorBinding<gallery::WaveCPage, BehaviorHost>> behaviors_;
     double now_ = 0.0;
 };
+
+// The scene is a base so it outlives the host in `FixtureBase`.
+template<typename Page> struct SceneHolder {
+    gallery::Scene<Page> scene;
+};
+
+// One generated page, mounted over the window's overlay host with its behaviors bound.
+template<typename Page> class PageFixture : private SceneHolder<Page>, public FixtureBase {
+public:
+    PageFixture() {
+        if (!start(this->scene.root, this->scene.scheduler)) {
+            return;
+        }
+        // What main.cpp's drivers do: the page mounts over the window's overlay host.
+        this->scene.mount_overlays(overlays());
+        behaviors_ = std::make_unique<tessera::app::HostBehaviorBinding<Page, BehaviorHost>>(
+            behavior_host(), page());
+        frame(0.0);
+        frame(0.0);
+    }
+    ~PageFixture() {
+        behaviors_.reset();
+        this->scene.unmount_overlays();
+    }
+    PageFixture(const PageFixture&) = delete;
+    PageFixture& operator=(const PageFixture&) = delete;
+
+    [[nodiscard]] Page& page() {
+        return this->scene.page;
+    }
+
+private:
+    std::unique_ptr<tessera::app::HostBehaviorBinding<Page, BehaviorHost>> behaviors_;
+};
+
+using Fixture = PageFixture<gallery::WaveCPage>;
 
 // The test groups: overlays (wavec_overlay_tests.cpp), forms and dates (wavec_runtime_tests.cpp).
 void test_dialog();

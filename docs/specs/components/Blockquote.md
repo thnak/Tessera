@@ -83,7 +83,7 @@ Composes `View` and `Text`; Children slot. No hooks. Family: Content; `Markdown`
 
 ## 9. Current state
 
-Implemented. Gap: no gallery page or headless test.
+Implemented. Shown on the gallery Content page (goldens `content_light` and `content_dark`). Gap: no headless test.
 
 ## 10. Decisions and open questions
 

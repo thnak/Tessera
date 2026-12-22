@@ -8,6 +8,7 @@
 
 #include "args.hpp"
 #include "form_module.hpp"
+#include "tessera/ui/style/query/media_query.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 #include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
 
@@ -43,7 +44,9 @@ struct Resources {
 // Reads every file; prints the reason and returns nullopt when one cannot be read or parsed.
 [[nodiscard]] std::optional<Resources> load_resources();
 
-[[nodiscard]] tessera::ui::style::CompiledStyleSheet make_sheet(const Resources& resources);
+// `media` is what the sheet's `@media` rules answer for (the default is a plain desktop window).
+[[nodiscard]] tessera::ui::style::CompiledStyleSheet
+make_sheet(const Resources& resources, const tessera::ui::style::MediaContext& media = {});
 
 [[nodiscard]] std::string root_classes(const Args& args);
 

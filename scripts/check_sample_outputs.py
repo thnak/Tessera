@@ -211,6 +211,8 @@ def _gallery_inputs(cmake_text: str) -> Tuple[List[str], List[str]]:
     joined = " ".join(rest)
     tail = joined[joined.index("--namespace gallery") :]
     explicit = re.findall(r"\$\{_gallery_gen\}/src/([A-Za-z0-9_./-]+?\.tsx)", tail)
+    # The catalogue pages reach the command through a list, not one token each.
+    explicit += ["{}.tsx".format(name) for name in variables.get("_gallery_catalogue_page_names", [])]
     return explicit, variables.get("_gallery_widget_names", [])
 
 
@@ -279,6 +281,9 @@ def _stage_gallery(scratch: Path, explicit: Sequence[str], widget_names: Sequenc
         text = (gallery / "CMakeLists.txt").read_text(encoding="utf-8")
         variables, _ = evaluate_cmake(text, "samples/gallery/CMakeLists.txt")
         return [Path(value).name for value in variables.get(variable, [])]
+
+    for name in filenames("_gallery_catalogue_pages"):
+        copy_one(gallery / name, name)
 
     for group in (
         "_gallery_controls", "_gallery_tags", "_gallery_display",

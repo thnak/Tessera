@@ -94,7 +94,7 @@ activate anything), not a Code span (the inline code primitive) and not the shor
 `packages/tessera-ui/Kbd.tsx` and `kbd.css` implement the cap. `library_kbd_code` lowers both this
 and `Code`, assigns identity, validates, generates, and checks the cap rule and the mono face.
 
-Gaps: no gallery page, theme golden, layout test for a long chord, or accessibility snapshot. A
+Shown on the gallery Content page (goldens `content_light` and `content_dark`). Gaps: no layout test for a long chord, or accessibility snapshot. A
 symbol-only key (⇧, ⌘) relies on the caller's text, which is AR2 by design.
 
 ## 10. Decisions and open questions

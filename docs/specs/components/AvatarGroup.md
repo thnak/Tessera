@@ -84,7 +84,7 @@ Composes `View` and `Text`; takes `Avatar` as Children. No hooks. Family: Conten
 
 ## 9. Current state
 
-Implemented; the lowering test pins the prop record. Gap: no gallery page or headless test. Overlap is not drawn (gap only) until the engine supports a negative margin on the first-child pattern without a first-child selector.
+Implemented; the lowering test pins the prop record. Shown on the gallery Content page (goldens `content_light` and `content_dark`). Gap: overlap is not drawn (gap only) until the engine supports a negative margin on the first-child pattern without a first-child selector.
 
 ## 10. Decisions and open questions
 

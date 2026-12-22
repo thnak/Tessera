@@ -95,7 +95,7 @@ Composes `CopyButton` (which composes `Icon`), `View`, `Text`. The caller pairs 
 
 ## 9. Current state
 
-Implemented without syntax colouring. Gaps: no highlighter (post-V1), no virtualization for very long files, no horizontal scroll golden, no gallery page.
+Implemented without syntax colouring. Shown on the gallery Content page (goldens `content_light` and `content_dark`). Gaps: no highlighter (post-V1), no virtualization for very long files, no horizontal scroll golden.
 
 ## 10. Decisions and open questions
 

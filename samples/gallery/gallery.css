@@ -149,3 +149,48 @@ DataGridEditRow {
   flex-basis: 180px;
   flex-grow: 0;
 }
+/* The catalogue pages (content): a row of equal columns, a
+   bordered frame for components that fill their parent, and the few boxes a demo needs. */
+.g-columns {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.g-columns > * {
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0px;
+  min-width: 0px;
+}
+
+/* Content page: the syntax scope read by a caller, and a caption over a picture. */
+.g-syntax {
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background-color: var(--syntax-surface);
+  color: var(--syntax-text);
+}
+
+.g-syntax-keyword {
+  color: var(--syntax-keyword);
+}
+
+.g-syntax-string {
+  color: var(--syntax-string);
+}
+
+.g-media-image {
+  width: 100%;
+  height: 100%;
+}
+
+.g-media-caption {
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--media-scrim);
+  color: var(--media-on-scrim);
+}

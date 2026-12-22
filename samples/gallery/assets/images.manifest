@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MIT
+# The sample banners (generate_banners.py) the pages name by asset path.
+assets/banners/banner-01.png = banners/banner-01.png
+assets/banners/banner-02.png = banners/banner-02.png
+assets/banners/banner-03.png = banners/banner-03.png
+assets/banners/banner-04.png = banners/banner-04.png
+assets/banners/banner-05.png = banners/banner-05.png
+assets/banners/banner-06.png = banners/banner-06.png
+assets/banners/banner-07.png = banners/banner-07.png
+assets/banners/banner-08.png = banners/banner-08.png
+assets/banners/banner-09.png = banners/banner-09.png
+assets/banners/banner-10.png = banners/banner-10.png
+assets/banners/banner-11.png = banners/banner-11.png
+assets/banners/banner-12.png = banners/banner-12.png

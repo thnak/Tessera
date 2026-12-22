@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: MIT
 //
-// The charts page's developer C++ (issue #1076): the five surface boxes of `ChartsPage`
-// (LineChart, AreaChart, Sparkline, PieChart, DonutChart) are empty TSX boxes; this host makes
-// the real `ChartSurface` rasters the spec says fill them, attaches each by id, seeds one static
-// series, and ticks the `ChartSurfaceHost` once so the first frame draws the data. It holds no
-// device of its own: the surfaces borrow the capture rig's (or the window group's) device and the
-// one ThorVG rasterizer the driver lends, both of which outlive it.
+// The developer C++ of the pages with chart surfaces (issue #1076): the surface boxes of
+// `ChartsPage` (LineChart, AreaChart, Sparkline, PieChart, DonutChart) are empty TSX boxes;
+// `chart_surfaces<Page>` makes the real `ChartSurface` rasters the spec says fill them, and
+// `ChartsHost` attaches each by id and ticks the `ChartSurfaceHost` once so the first frame draws
+// the data. It holds no device of its own: the surfaces borrow the capture rig's (or the window
+// group's) device and the one ThorVG rasterizer the driver lends, both of which outlive it.
 
 #pragma once
 
+#include "ChartsPage.hpp"
 #include "tessera/rendering/path/path_model.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/rendering/rhi/device.hpp"
@@ -24,6 +25,9 @@
 #include <array>
 #include <memory>
 #include <string>
+#include <type_traits>
+#include <utility>
+#include <vector>
 
 namespace gallery {
 
@@ -32,24 +36,109 @@ namespace gallery {
 inline constexpr std::array<float, 9> kTrendValues{12.0F, 28.0F, 22.0F, 41.0F, 55.0F,
                                                    47.0F, 63.0F, 78.0F, 69.0F};
 
+// A surface and the id of the box it fills.
+struct HostedSurface {
+    std::string id;
+    std::unique_ptr<tessera::ui::chart::ChartSurface> surface;
+};
+
+inline tessera::ui::chart::LineChartConfig line_config(float value_max) {
+    tessera::ui::chart::LineChartConfig config;
+    config.width = 320;
+    config.height = 144;
+    config.pixels_per_second = 20.0;
+    config.value_min = 0.0F;
+    config.value_max = value_max;
+    config.stroke = tessera::rendering::path::StrokeStyle{
+        tessera::rendering::path::Rgba8{11, 92, 173, 255}, 2.0F,
+        tessera::rendering::path::LineCap::round, tessera::rendering::path::LineJoin::round, 4.0F};
+    return config;
+}
+
+inline void seed_trend(tessera::ui::chart::ChartSeriesRing& ring) {
+    // 2 s spacing at 20 px/s puts the 9 samples across 320 px, so the line spans the plot
+    // instead of bunching at its left edge (the raster maps time to columns, not count).
+    double time = 0.0;
+    for (const float value : kTrendValues) {
+        (void)ring.append(tessera::ui::chart::ChartSample{time, value});
+        time += 2.0;
+    }
+}
+
+// The five boxes of ChartsPage.
+inline std::vector<HostedSurface>
+charts_page_surfaces(tessera::rendering::rhi::Device& device,
+                     tessera::rendering::path::PathRasterizer& rasterizer) {
+    std::array<std::unique_ptr<tessera::ui::chart::ChartSurface>, 5> result;
+    result[0] = tessera::ui::chart::ChartSurface::make_line(device, rasterizer, line_config(100.0F),
+                                                            64, "CPU load");
+    seed_trend(result[0]->series());
+    result[1] = tessera::ui::chart::ChartSurface::make_area(device, rasterizer, line_config(100.0F),
+                                                            64, "Memory use");
+    seed_trend(result[1]->series());
+    tessera::ui::chart::SparklineConfig spark;
+    spark.width = 120;
+    spark.height = 32;
+    spark.stroke = tessera::rendering::path::StrokeStyle{
+        tessera::rendering::path::Rgba8{26, 107, 58, 255}, 1.5F,
+        tessera::rendering::path::LineCap::round, tessera::rendering::path::LineJoin::round, 4.0F};
+    result[2] = tessera::ui::chart::ChartSurface::make_sparkline(device, rasterizer, spark, 64,
+                                                                 "Requests trend");
+    seed_trend(result[2]->series());
+    const std::array<tessera::rendering::path::Rgba8, 4> colors{
+        tessera::rendering::path::Rgba8{11, 92, 173, 255},
+        tessera::rendering::path::Rgba8{26, 107, 58, 255},
+        tessera::rendering::path::Rgba8{138, 90, 0, 255},
+        tessera::rendering::path::Rgba8{179, 38, 30, 255}};
+    const std::array<std::string, 4> labels{"Healthy", "Peak", "Degraded", "Down"};
+    const std::array<float, 4> values{42.0F, 27.0F, 19.0F, 12.0F};
+    tessera::ui::chart::PieChartConfig pie;
+    pie.width = 160;
+    pie.height = 160;
+    pie.colors.assign(colors.begin(), colors.end());
+    pie.labels.assign(labels.begin(), labels.end());
+    result[3] =
+        tessera::ui::chart::ChartSurface::make_pie(device, rasterizer, pie, "Traffic share");
+    tessera::ui::chart::PieChartConfig donut = pie;
+    donut.inner_ratio = 0.55F;
+    result[4] =
+        tessera::ui::chart::ChartSurface::make_pie(device, rasterizer, donut, "Storage share");
+    for (std::size_t index = 0; index < values.size(); ++index) {
+        (void)result[3]->set_value(index, values[index]);
+        (void)result[4]->set_value(index, values[index]);
+    }
+    std::vector<HostedSurface> surfaces;
+    const std::array<const char*, 5> ids{"cpu-chart", "mem-chart", "requests-spark", "share-pie",
+                                         "share-donut"};
+    for (std::size_t index = 0; index < ids.size(); ++index) {
+        surfaces.push_back({ids[index], std::move(result[index])});
+    }
+    return surfaces;
+}
+
+// Whether a page has surface boxes the driver must fill, and the surfaces that fill them.
+template<typename Page> inline constexpr bool kHostsCharts = std::is_same_v<Page, ChartsPage>;
+
+template<typename Page>
+std::vector<HostedSurface> chart_surfaces(tessera::rendering::rhi::Device& device,
+                                          tessera::rendering::path::PathRasterizer& rasterizer) {
+    static_assert(kHostsCharts<Page>);
+    return charts_page_surfaces(device, rasterizer);
+}
+
 class ChartsHost final : public tessera::ui::frame::TickHost {
 public:
-    ChartsHost(tessera::rendering::rhi::Device& device,
-               tessera::rendering::path::PathRasterizer& rasterizer, tessera::ui::Node& root)
+    ChartsHost(tessera::rendering::rhi::Device& device, tessera::ui::Node& root,
+               std::vector<HostedSurface> surfaces)
         : device_(&device),
-          surfaces_(make_surfaces(device, rasterizer)) {
+          surfaces_(std::move(surfaces)) {
         tessera::ui::chart::ChartHostConfig config;
         config.a11y_interval_seconds = 0.0;
         host_ = std::make_unique<tessera::ui::chart::ChartSurfaceHost>(config);
         host_->set_in_pass_paint(true);
-        const auto attach = [&](const char* id, std::size_t index) {
-            (void)host_->attach_by_id(root, id, *surfaces_[index]);
-        };
-        attach("cpu-chart", 0);
-        attach("mem-chart", 1);
-        attach("requests-spark", 2);
-        attach("share-pie", 3);
-        attach("share-donut", 4);
+        for (const HostedSurface& hosted : surfaces_) {
+            (void)host_->attach_by_id(root, hosted.id, *hosted.surface);
+        }
         ticked_ = host_->tick(0.0, &device);
     }
 
@@ -63,10 +152,8 @@ public:
             return;
         }
         reduced_motion_ = enabled;
-        for (const auto& surface : surfaces_) {
-            if (surface != nullptr) {
-                surface->set_reduced_motion(enabled);
-            }
+        for (const HostedSurface& hosted : surfaces_) {
+            hosted.surface->set_reduced_motion(enabled);
         }
     }
 
@@ -82,9 +169,8 @@ public:
         if (host_ == nullptr) {
             return;
         }
-        for (const char* id :
-             {"cpu-chart", "mem-chart", "requests-spark", "share-pie", "share-donut"}) {
-            detach_by_id(root, id);
+        for (const HostedSurface& hosted : surfaces_) {
+            detach_by_id(root, hosted.id);
         }
     }
 
@@ -99,84 +185,7 @@ public:
     }
 
 private:
-    struct Surfaces {
-        std::unique_ptr<tessera::ui::chart::ChartSurface> line;
-        std::unique_ptr<tessera::ui::chart::ChartSurface> area;
-        std::unique_ptr<tessera::ui::chart::ChartSurface> spark;
-        std::unique_ptr<tessera::ui::chart::ChartSurface> pie;
-        std::unique_ptr<tessera::ui::chart::ChartSurface> donut;
-    };
-
-    static tessera::ui::chart::LineChartConfig line_config(float value_max) {
-        tessera::ui::chart::LineChartConfig config;
-        config.width = 320;
-        config.height = 144;
-        config.pixels_per_second = 20.0;
-        config.value_min = 0.0F;
-        config.value_max = value_max;
-        config.stroke =
-            tessera::rendering::path::StrokeStyle{tessera::rendering::path::Rgba8{11, 92, 173, 255},
-                                                  2.0F, tessera::rendering::path::LineCap::round,
-                                                  tessera::rendering::path::LineJoin::round, 4.0F};
-        return config;
-    }
-
-    static void seed_trend(tessera::ui::chart::ChartSeriesRing& ring) {
-        // 2 s spacing at 20 px/s puts the 9 samples across 320 px, so the line spans the plot
-        // instead of bunching at its left edge (the raster maps time to columns, not count).
-        double time = 0.0;
-        for (const float value : kTrendValues) {
-            (void)ring.append(tessera::ui::chart::ChartSample{time, value});
-            time += 2.0;
-        }
-    }
-
-    static std::array<std::unique_ptr<tessera::ui::chart::ChartSurface>, 5>
-    make_surfaces(tessera::rendering::rhi::Device& device,
-                  tessera::rendering::path::PathRasterizer& rasterizer) {
-        std::array<std::unique_ptr<tessera::ui::chart::ChartSurface>, 5> result;
-        result[0] = tessera::ui::chart::ChartSurface::make_line(
-            device, rasterizer, line_config(100.0F), 64, "CPU load");
-        seed_trend(result[0]->series());
-        result[1] = tessera::ui::chart::ChartSurface::make_area(
-            device, rasterizer, line_config(100.0F), 64, "Memory use");
-        seed_trend(result[1]->series());
-        tessera::ui::chart::SparklineConfig spark;
-        spark.width = 120;
-        spark.height = 32;
-        spark.stroke =
-            tessera::rendering::path::StrokeStyle{tessera::rendering::path::Rgba8{26, 107, 58, 255},
-                                                  1.5F, tessera::rendering::path::LineCap::round,
-                                                  tessera::rendering::path::LineJoin::round, 4.0F};
-        result[2] = tessera::ui::chart::ChartSurface::make_sparkline(device, rasterizer, spark, 64,
-                                                                     "Requests trend");
-        seed_trend(result[2]->series());
-        const std::array<tessera::rendering::path::Rgba8, 4> colors{
-            tessera::rendering::path::Rgba8{11, 92, 173, 255},
-            tessera::rendering::path::Rgba8{26, 107, 58, 255},
-            tessera::rendering::path::Rgba8{138, 90, 0, 255},
-            tessera::rendering::path::Rgba8{179, 38, 30, 255}};
-        const std::array<std::string, 4> labels{"Healthy", "Peak", "Degraded", "Down"};
-        const std::array<float, 4> values{42.0F, 27.0F, 19.0F, 12.0F};
-        tessera::ui::chart::PieChartConfig pie;
-        pie.width = 160;
-        pie.height = 160;
-        pie.colors.assign(colors.begin(), colors.end());
-        pie.labels.assign(labels.begin(), labels.end());
-        result[3] =
-            tessera::ui::chart::ChartSurface::make_pie(device, rasterizer, pie, "Traffic share");
-        tessera::ui::chart::PieChartConfig donut = pie;
-        donut.inner_ratio = 0.55F;
-        result[4] =
-            tessera::ui::chart::ChartSurface::make_pie(device, rasterizer, donut, "Storage share");
-        for (std::size_t index = 0; index < values.size(); ++index) {
-            (void)result[3]->set_value(index, values[index]);
-            (void)result[4]->set_value(index, values[index]);
-        }
-        return result;
-    }
-
-    void detach_by_id(tessera::ui::Node& node, const char* id) {
+    void detach_by_id(tessera::ui::Node& node, const std::string& id) {
         if (node.element_id() == id) {
             host_->detach(node);
             return;
@@ -187,7 +196,7 @@ private:
     }
 
     tessera::rendering::rhi::Device* device_ = nullptr;
-    std::array<std::unique_ptr<tessera::ui::chart::ChartSurface>, 5> surfaces_;
+    std::vector<HostedSurface> surfaces_;
     std::unique_ptr<tessera::ui::chart::ChartSurfaceHost> host_;
     tessera::ui::chart::ChartHostTick ticked_{};
     bool reduced_motion_ = false;

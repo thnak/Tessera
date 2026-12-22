@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: MIT
+//
+// Shared by the catalogue runtime tests: the test groups and the small readers they use over the
+// wave C fixture (wavec_fixture.hpp).
+#pragma once
+
+#include "wavec_fixture.hpp"
+
+#include <string>
+
+namespace catalogue {
+
+namespace ui = tessera::ui;
+using wavec::aria;
+using wavec::check;
+
+// The text a node paints, or "<none>".
+[[nodiscard]] inline std::string text_of(const ui::Node* node) {
+    return node != nullptr && node->paint_data().has_value() ? node->paint_data()->text
+                                                             : std::string("<none>");
+}
+
+// catalogue_picker_tests.cpp
+void test_range_calendar();
+void test_banner_calendar();
+
+} // namespace catalogue

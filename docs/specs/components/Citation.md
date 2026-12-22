@@ -87,7 +87,7 @@ Composes `View` and `Text`; no hooks. Family: Content (and Navigation by behavio
 
 ## 9. Current state
 
-Implemented. Gap: no gallery page or headless test.
+Implemented. Shown on the gallery Content page (goldens `content_light` and `content_dark`), with a runtime check in `gallery_catalogue_runtime`.
 
 ## 10. Decisions and open questions
 
