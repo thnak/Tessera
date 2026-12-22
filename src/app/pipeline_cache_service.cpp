@@ -57,6 +57,9 @@ PipelineCacheService::create(const Config& config, rhi::Device& device,
         cache_config.max_entries = 16;
         cache_config.max_entry_bytes = kCacheEntryBytes;
         cache_config.kinds.push_back(tessera::appfw::pipeline_cache_kind_config());
+        // The root is the app's whole cache directory (`%LOCALAPPDATA%/<app>` on Windows): only the
+        // `pipelines` subdirectory is this store's to index and evict.
+        cache_config.flat_entries = false;
         service->store_ = std::make_unique<tessera::appfw::CacheStore>(
             std::move(cache_config), *service->executor_, *service->files_);
 

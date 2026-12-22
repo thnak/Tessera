@@ -294,6 +294,34 @@ void scan_attributes_kinds_and_enforces_kind_bounds() {
            "the images kind bound evicted its first name; flat and pipelines survived");
 }
 
+void a_store_on_a_shared_root_never_touches_the_roots_own_files() {
+    CacheConfig config{"/cache", 2 * kEntry, 2, 4096, Durability::BestEffort, {}};
+    config.kinds.push_back(CacheKindConfig{"pipelines", 0, 1, 0});
+    config.flat_entries = false;
+    CacheHarness h(std::move(config));
+    for (const char* name : {"a.db", "b.json", "c.log", "d.lock"}) {
+        h.files.files[std::string("/cache/") + name] = std::string(kEntry, 'x');
+    }
+    h.files.files["/cache/pipelines/p"] = std::string(kEntry, 'x');
+    h.files.files["/cache/pipelines/q"] = std::string(kEntry, 'x');
+    const auto foreign_files_survive = [&] {
+        return h.files.has_file("/cache/a.db") && h.files.has_file("/cache/b.json") &&
+               h.files.has_file("/cache/c.log") && h.files.has_file("/cache/d.lock");
+    };
+    h.cache.scan({}, {});
+    h.run();
+    expect(foreign_files_survive(), "scan deletes no file directly in a shared root");
+    expect(h.cache.stats().entries == 1 && h.cache.stats().evictions == 1 &&
+               !h.files.has_file("/cache/pipelines/p"),
+           "the store's own kind is still indexed and bounded");
+    expect(h.clear().has_value() && foreign_files_survive() && h.cache.stats().entries == 0,
+           "clear removes the kinds and leaves the shared root's files");
+    expect(!h.cache.put("flat", payload('f'), {}, {}) && !h.cache.get("a.db", {}, {}) &&
+               !h.cache.remove("a.db", {}, {}) && !h.cache.clear_kind("", {}, {}),
+           "the flat kind is refused at submit");
+    expect(h.executor.pending_work() == 0 && foreign_files_survive(), "nothing was posted");
+}
+
 } // namespace
 
 int run_cache_tests() {
@@ -310,6 +338,7 @@ int run_cache_tests() {
     no_store_and_sensitive_puts_are_refused();
     clear_removes_all_kinds_and_single_kind_removes_only_that_kind();
     scan_attributes_kinds_and_enforces_kind_bounds();
+    a_store_on_a_shared_root_never_touches_the_roots_own_files();
     return g_failures;
 }
 

@@ -71,6 +71,11 @@ struct CacheConfig {
     // Named kinds with their own budgets (ADR-144). Appended so existing aggregate initialisation
     // with the five fields above stays source-compatible.
     std::vector<CacheKindConfig> kinds;
+    // Whether the files directly in `root` are entries of this store (the flat, empty-kind layout).
+    // Set false when `root` is a directory the store shares with somebody else, such as an app's
+    // cache root: `scan` and `clear` then never list, evict or delete a file directly in `root`,
+    // and an empty-kind put/get/remove/clear is refused at submit like an unregistered kind.
+    bool flat_entries = true;
 };
 
 struct CacheStats {

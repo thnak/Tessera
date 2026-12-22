@@ -38,6 +38,10 @@ CacheStore::Impl::Impl(CacheConfig in_config, runtime::IoTaskExecutor& in_execut
     }
 }
 
+bool CacheStore::Impl::accepts_kind(const std::string& kind) const {
+    return kind.empty() ? config.flat_entries : kinds.contains(kind);
+}
+
 std::string CacheStore::Impl::entry_path(std::string_view kind, std::string_view name) const {
     if (kind.empty()) {
         return join_path(config.root, name);
@@ -232,7 +236,7 @@ bool CacheStore::put(std::string kind, std::string name, std::string data,
     std::size_t kind_max_bytes = 0;
     {
         std::lock_guard<std::mutex> lock(impl_->mutex);
-        if (!kind.empty() && impl_->kinds.find(kind) == impl_->kinds.end()) {
+        if (!impl_->accepts_kind(kind)) {
             return false;
         }
         max_entry_bytes = impl_->max_entry_for(kind);
@@ -298,7 +302,7 @@ bool CacheStore::get(std::string kind, std::string name, runtime::CancellationTo
     std::size_t max_entry_bytes = 0;
     {
         std::lock_guard<std::mutex> lock(impl_->mutex);
-        if (!kind.empty() && impl_->kinds.find(kind) == impl_->kinds.end()) {
+        if (!impl_->accepts_kind(kind)) {
             return false;
         }
         max_entry_bytes = impl_->max_entry_for(kind);

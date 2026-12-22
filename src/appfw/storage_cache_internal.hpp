@@ -48,6 +48,9 @@ struct KindState {
 struct CacheStore::Impl {
     Impl(CacheConfig in_config, runtime::IoTaskExecutor& in_executor, hal::FileSystem& in_files);
 
+    // True for a registered kind, and for the empty kind when the store owns its root's files.
+    // `kinds`' key set and `config` are fixed at construction, so this needs no lock.
+    [[nodiscard]] bool accepts_kind(const std::string& kind) const;
     [[nodiscard]] std::string entry_path(std::string_view kind, std::string_view name) const;
     [[nodiscard]] std::size_t max_entry_for(std::string_view kind) const;
     [[nodiscard]] const cache_detail::KindState* kind_state_locked(std::string_view kind) const;

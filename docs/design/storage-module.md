@@ -250,6 +250,10 @@ and `atomic_replace` with `Storage`, and keeps an in-memory index (name, on-disk
   a violated kind's LRU entry is evicted first (so one eviction can relieve both bounds). The
   kind-aware `put`/`get`/`remove` overloads require a registered kind; the existing flat `root`
   layout is the default empty kind and stays compatible.
+- **Shared root.** With `CacheConfig::flat_entries = false` the store owns only its kinds'
+  subdirectories: `scan` and `clear` never list, evict or delete a file directly in `root`, and the
+  empty kind is refused at submit. A store rooted at a directory it does not own alone must set it;
+  the window driver's pipeline cache does, because its root is the app's whole cache directory.
 - **Privacy (ADR-145).** Framework runtime caches are unencrypted and disposable. A put with
   `CacheWritePolicy::no_store` or `app_sensitive` is refused at submit (counted in
   `privacy_refused`), never written or replaced; `clear` removes every kind and `clear_kind` one
@@ -266,7 +270,7 @@ and `atomic_replace` with `Storage`, and keeps an in-memory index (name, on-disk
 Tests: `appfw_storage_migration_tests.cpp` (chain outcomes, upgrade-and-rewrite-once, future version,
 gap/rejecting step, failed rewrite) and `appfw_storage_cache_tests.cpp` (exact byte accounting, entry
 bound, multi-eviction, replacement, corrupt, remove, failed eviction, scan, per-kind and total
-eviction, kind entry bounds, privacy refusal, clear and clear_kind), all on `ManualIoExecutor` and
+eviction, kind entry bounds, privacy refusal, clear and clear_kind, shared root), all on `ManualIoExecutor` and
 the fake file system. The pipeline cache key/persistence path behind `CacheStore` is covered by
 `appfw_pipeline_cache_tests.cpp` ([ADR-145](../../decisions/ADR-145-startup-caches-across-launches.md)).
 

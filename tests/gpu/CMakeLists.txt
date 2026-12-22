@@ -1650,6 +1650,16 @@ endif()
 # App-window driver: windowless capture parity and the hidden-window present smoke. The library is
 # host-only (Vulkan + platform window); the tests skip where those are unavailable.
 if (TARGET tessera_app_window)
+    # ADR-145 (issue #1860): the driver's pipeline cache composition, on the null device.
+    add_executable(pipeline_cache_service_tests
+        pipeline_cache_service_tests.cpp)
+    target_include_directories(pipeline_cache_service_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/app)
+    target_compile_definitions(pipeline_cache_service_tests PRIVATE
+        TESSERA_PIPELINE_CACHE_SCRATCH_DIR="${PROJECT_BINARY_DIR}/pipeline-cache-scratch")
+    target_link_libraries(pipeline_cache_service_tests PRIVATE
+        tessera_app_window tessera_appfw_storage tessera_rhi_null tessera_testing)
+    add_test(NAME pipeline_cache_service COMMAND pipeline_cache_service_tests)
+
     add_executable(app_window_capture_tests
         app_window_capture_tests.cpp)
     target_compile_definitions(app_window_capture_tests PRIVATE

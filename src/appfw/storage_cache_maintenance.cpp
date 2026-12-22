@@ -25,14 +25,15 @@ using detail::join_path;
 } // namespace
 
 // Removes every file of every kind (no filter), the default flat kind (filter == ""), or one
-// named kind. Completion runs once; a missing directory is success.
+// named kind. Files directly in the root belong to the store only with `flat_entries`. Completion
+// runs once; a missing directory is success.
 bool CacheStore::Impl::clear(std::shared_ptr<Impl> self, std::optional<std::string> filter,
                              runtime::CancellationToken token,
                              CacheStore::StatusCallback completion) {
     if (token.cancelled()) {
         return false;
     }
-    if (filter && !filter->empty() && kinds.find(*filter) == kinds.end()) {
+    if (filter && !accepts_kind(*filter)) {
         return false;
     }
     auto outcome = std::make_shared<std::expected<void, StorageError>>();
@@ -46,7 +47,9 @@ bool CacheStore::Impl::clear(std::shared_ptr<Impl> self, std::optional<std::stri
         const std::string& root = impl->config.root;
         std::vector<std::pair<std::string, std::string>> directories; // (kind, dir)
         if (!filter) {
-            directories.emplace_back(std::string(), root);
+            if (impl->config.flat_entries) {
+                directories.emplace_back(std::string(), root);
+            }
             for (const auto& [kind, state] : impl->kinds) {
                 (void)state;
                 directories.emplace_back(kind, join_path(root, kind));
@@ -115,7 +118,7 @@ bool CacheStore::remove(std::string kind, std::string name, runtime::Cancellatio
                         StatusCallback completion) {
     {
         std::lock_guard<std::mutex> lock(impl_->mutex);
-        if (!kind.empty() && impl_->kinds.find(kind) == impl_->kinds.end()) {
+        if (!impl_->accepts_kind(kind)) {
             return false;
         }
     }
@@ -186,7 +189,9 @@ bool CacheStore::scan(runtime::CancellationToken token, StatusCallback completio
             }
             return true;
         };
-        if (!collect(std::string(), root, false)) {
+        // A shared root's own files are somebody else's: indexing them would let the bounds below
+        // evict (delete) them.
+        if (impl->config.flat_entries && !collect(std::string(), root, false)) {
             return;
         }
         for (const auto& [kind, state] : impl->kinds) {
