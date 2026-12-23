@@ -443,12 +443,12 @@ behavior; custom elements get raw pinch/rotate ([section 8](custom-elements-v1.m
 ## 6. Sticky, anchoring, and focus
 
 - Sticky headers are constrained to their scroll container and resolved after offset changes.
-- Scroll anchoring (CSS Scroll Anchoring 1, `overflow-anchor`; issue #1861) is implemented in the
-  layout apply: the first live child whose bottom is below the scrollport top is the anchor, and
-  after the children's boxes are written the offset moves so that child keeps its visual position,
-  clamped to the new range. `auto` (initial) enables it, `none` on the container or on the anchor
-  child opts out, and the top of the range is never anchored. Deterministic over the committed
-  layout, no clock or allocation; `scroll_anchor_tests`.
+- Scroll anchoring (CSS Scroll Anchoring 1, `overflow-anchor`; #1861) runs in the layout apply: the
+  anchor is the first node wholly inside the scrollport (looking inside a partly visible one), and
+  the offset moves so it keeps its visual place, zoom included. `none` on the container or on a
+  subtree opts it out, the top of the range is never anchored, and a chat keeps its end in view by
+  opting the messages out and leaving a 1 px sentinel after them. Virtual collections anchor by item
+  key ([`virtualization-v1.md`](virtualization-v1.md) section 6); `scroll_anchor_tests`.
 - Focused/selected item is kept visible on layout/content changes when the item still exists
   after the change. Implemented for focus changes: `FocusManager::request_focus` reveals the target
   in its scrollable ancestors (see section 2.1).
@@ -596,5 +596,4 @@ Gesture props, momentum handoff, physics profiles, anchoring and Scroll pinch/do
 
 - Scrollbar timing and overlay-vs-gutter are decided once for every platform (hold 800 ms, fade 150 ms, overlay; [`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7.4); the thumb, its hold timer and its style properties are implemented (#1274, #1404, #1405).
 - Pull-to-refresh/custom overscroll effects (library, not core).
-- Scroll anchoring heuristics tuned for virtualized lists (the base `overflow-anchor` behavior is
-  implemented; a windowed list's realized-row placeholders still use `Dormancy::anchor_woken`).
+- Scroll anchoring heuristics tuned for virtualized lists (they anchor by key, section 6 there).

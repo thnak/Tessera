@@ -289,6 +289,80 @@ bool probe_eligibility() {
     return expect(near(scroller.scroll_y(), 50.0f), "a null probe leaves the offset alone");
 }
 
+// Items inside a wrapper (`<Scroll><View>{rows}</View></Scroll>`): the wrapper's top never moves,
+// so the anchor has to be found inside it.
+bool anchors_inside_a_wrapper() {
+    Node scroller(40);
+    scroller.set_bounds({0, 0, 100, 100});
+    scroller.set_scrollable_y(true);
+    scroller.set_content_size(100, 400);
+    Node& list = scroller.add_child(std::make_unique<Node>(41));
+    list.set_bounds({0, 0, 100, 400});
+    Node& above = list.add_child(std::make_unique<Node>(42));
+    Node& seen = list.add_child(std::make_unique<Node>(43));
+    above.set_bounds({0, 0, 100, 180});
+    seen.set_bounds({0, 200, 100, 40});
+    (void)scroller.set_scroll_offset(0.0f, 180.0f);
+    const ScrollAnchor probe = probe_scroll_anchor(scroller);
+    if (!expect(probe.node == &seen && near(probe.visual_y, 20.0f),
+                "the first fully visible descendant is the anchor")) {
+        return false;
+    }
+    above.set_bounds({0, 0, 100, 260});
+    seen.set_bounds({0, 260, 100, 40});
+    scroller.set_content_size(100, 460);
+    apply_scroll_anchor(scroller, probe);
+    return expect(near(scroller.scroll_y(), 240.0f), "the offset follows the nested anchor");
+}
+
+// The chat idiom: the messages opt out and a one-pixel sentinel after them is the only anchor, so
+// a list scrolled to its end follows new messages.
+bool a_chat_follows_its_end() {
+    Node scroller(50);
+    scroller.set_bounds({0, 0, 100, 100});
+    scroller.set_scrollable_y(true);
+    scroller.set_content_size(100, 301);
+    Node& messages = scroller.add_child(std::make_unique<Node>(51));
+    messages.set_bounds({0, 0, 100, 300});
+    messages.set_overflow_anchor(OverflowAnchor::None);
+    Node& end = scroller.add_child(std::make_unique<Node>(52));
+    end.set_bounds({0, 300, 100, 1});
+    (void)scroller.set_scroll_offset(0.0f, 201.0f);
+    const ScrollAnchor probe = probe_scroll_anchor(scroller);
+    if (!expect(probe.node == &end, "the sentinel is the anchor")) {
+        return false;
+    }
+    messages.set_bounds({0, 0, 100, 350});
+    end.set_bounds({0, 350, 100, 1});
+    scroller.set_content_size(100, 351);
+    apply_scroll_anchor(scroller, probe);
+    return expect(near(scroller.scroll_y(), 251.0f), "the end stays in view");
+}
+
+// A zoomed container scrolls in scaled units; the anchor keeps its place on screen.
+bool anchors_under_zoom() {
+    Node scroller(60);
+    scroller.set_bounds({0, 0, 100, 100});
+    scroller.set_zoomable(true);
+    scroller.set_content_size(100, 400);
+    Node& above = scroller.add_child(std::make_unique<Node>(61));
+    Node& seen = scroller.add_child(std::make_unique<Node>(62));
+    above.set_bounds({0, 0, 100, 100});
+    seen.set_bounds({0, 100, 100, 300});
+    (void)scroller.set_zoom(2.0f);
+    (void)scroller.set_scroll_offset(0.0f, 220.0f);
+    const ScrollAnchor probe = probe_scroll_anchor(scroller);
+    if (!expect(probe.node == &seen && near(probe.visual_y, -20.0f),
+                "the anchor is measured on the scaled content")) {
+        return false;
+    }
+    above.set_bounds({0, 0, 100, 150});
+    seen.set_bounds({0, 150, 100, 300});
+    scroller.set_content_size(100, 450);
+    apply_scroll_anchor(scroller, probe);
+    return expect(near(scroller.scroll_y(), 320.0f), "the scaled offset follows the anchor");
+}
+
 } // namespace
 
 int main() {
@@ -302,5 +376,8 @@ int main() {
     ok = the_top_of_the_range_is_not_anchored() && ok;
     ok = incremental_apply_anchors() && ok;
     ok = probe_eligibility() && ok;
+    ok = anchors_inside_a_wrapper() && ok;
+    ok = a_chat_follows_its_end() && ok;
+    ok = anchors_under_zoom() && ok;
     return ok ? 0 : 1;
 }

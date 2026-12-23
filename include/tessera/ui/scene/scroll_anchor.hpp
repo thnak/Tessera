@@ -24,8 +24,8 @@ namespace tessera::ui {
 class Node;
 
 struct ScrollAnchor {
-    const Node* node = nullptr; // the anchor child; null when anchoring does not apply
-    float visual_y = 0.0f;      // its content-space top minus the scroll offset at probe time
+    const Node* node = nullptr; // the anchor; null when anchoring does not apply
+    float visual_y = 0.0f;      // its top relative to the scrollport top at probe time
 };
 
 // The anchor for a container in its current (pre-apply) committed layout, or a null probe.
