@@ -40,7 +40,7 @@ struct Harness {
         desc.color_format = rhi::TextureFormat::R8G8B8A8Unorm;
         desc.push_constant_size = sizeof(gpu::Batched2DPushConstants);
         desc.storage_buffer = true;
-        desc.blend = rhi::BlendMode::Opaque;
+        desc.blend = rhi::BlendMode::None;
         pipeline = device.create_pipeline(desc);
         const std::array<std::uint8_t, 4> pixel{255, 255, 255, 255};
         rhi::TextureDesc white_desc;

@@ -161,16 +161,17 @@ void through_uploader_and_graph(Harness& harness) {
     resource.side_effect = true;
     const auto id = graph.add_resource(resource);
     expect(id.has_value() && converter.add_pass(graph, *id, *target).has_value(), "graph pass");
-    const auto plan = fg::CompiledFrameGraph::compile(graph, {});
-    expect(plan.has_value(), "graph compiles");
-    if (!plan) {
+    fg::CompiledFrameGraph plan({4, 4, 8, 4, 16, 16});
+    const bool compiled = plan.compile(graph, fg::CompileDesc{}).has_value();
+    expect(compiled, "graph compiles");
+    if (!compiled) {
         return;
     }
     std::array<fg::FrameGraphResourceBinding, 1> bindings{};
     bindings[0].texture = target.get();
     std::array<rhi::ResourceStateTransition, 16> scratch{};
     auto commands = harness.device.create_command_list();
-    expect(fg::record_frame_graph(*plan, *commands, bindings, scratch), "graph records");
+    expect(fg::record_frame_graph(plan, *commands, bindings, scratch), "graph records");
     commands->submit();
     harness.device.wait_idle();
     harness.compare("graph", harness.read(*target, 0, 0, desc.width, desc.height), expected, 0);
