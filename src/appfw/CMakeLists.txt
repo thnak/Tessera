@@ -289,6 +289,8 @@ add_library(tessera_appfw_net STATIC
     query_mutation.cpp
     query_mutation_port.cpp
     http_interceptors.cpp
+    # The TSX `fetch` shim's host and typed decoding (ADR-075 section 2).
+    fetch_host.cpp
     # The opt-in cookie jar and its HttpService wrapper (ADR-112); nothing uses it unless wrapped.
     cookie_jar.cpp
     # The libcurl back end's error table (issue #836): pure, so every lane tests it.
@@ -331,8 +333,9 @@ target_include_directories(tessera_appfw_net PUBLIC
 
 target_compile_features(tessera_appfw_net PUBLIC cxx_std_23)
 
+# `tessera_harness` is PUBLIC: `fetch_host.hpp` decodes JSON in a header generated code includes.
 target_link_libraries(tessera_appfw_net
-    PUBLIC tessera_appfw_core tessera_runtime)
+    PUBLIC tessera_appfw_core tessera_runtime tessera_harness)
 
 # Network images (#1300, docs/design/network-images.md): the `RemoteImageSource` a network `Image`
 # binds to. It joins net (the fetch), storage (the disk cache) and the image codec's header probe, so
@@ -951,7 +954,8 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_data_layer_query_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_data_layer_mutation_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_data_layer_interceptor_tests.cpp
-        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_data_layer_port_tests.cpp)
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_data_layer_port_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_data_layer_fetch_tests.cpp)
     target_include_directories(appfw_data_layer_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(appfw_data_layer_tests PRIVATE tessera_appfw_net tessera_runtime)
