@@ -63,10 +63,15 @@ std::string_view ua_stylesheet_text() noexcept {
     // the row groups and rows set to `middle` (the table itself does too, standing in for the
     // implicit `tbody` a browser inserts around bare rows); `th` is bold and centred.
     //
-    // States (issue #606): Chrome fades a disabled control to 30% of its face, border and text (the
-    // disabled rules come after hover/active so a disabled button does not react), and draws the
-    // `:focus-visible` ring as a 2px #101010 outline. The engine has no `outline`, so the ring is a
-    // zero-blur 2px `box-shadow` spread, the same pixels around the border box (outline-offset 0).
+    // States (issue #606, measured with scripts/ua_audit/states.mjs): Chrome fades a disabled
+    // control to 30% of its face, border and text (the disabled rules come after hover/active so a
+    // disabled control does not react), and draws the `:focus-visible` ring as a 2px #101010
+    // outline on any focused element. On a button or text field the pixels of that ring lie over
+    // the border and inside it, hence the negative offset. A link is an `a` with an `href`, as in a
+    // browser: an `a` without one is plain text.
+    //
+    // `figure`, nested lists and monospace tags: Chrome's `figure { margin: 1em 40px }`, no
+    // vertical margin on a list inside a list, and 13px (0.8125em) for `code`, `kbd` and `pre`.
     return "View { display: block; }\n"
            "Text[role=\"heading\"] { display: block; font-weight: 700; }\n"
            "Text[aria-level=\"1\"] { font-size: 2em; margin: 0.67em 0; }\n"
@@ -76,8 +81,12 @@ std::string_view ua_stylesheet_text() noexcept {
            "Text[aria-level=\"5\"] { font-size: 0.83em; margin: 1.67em 0; }\n"
            "Text[aria-level=\"6\"] { font-size: 0.67em; margin: 2.33em 0; }\n"
            "Text[role=\"paragraph\"] { display: block; margin: 1em 0; }\n"
-           "Text[role=\"link\"] { color: #0000ee; text-decoration: underline; }\n"
+           "a[aria-href] { color: #0000ee; text-decoration: underline; cursor: pointer; }\n"
+           "a[aria-href]:active { color: #ff0000; }\n"
            "ul, ol, menu { margin: 1em 0; padding-left: 40px; }\n"
+           ":is(ul, ol, menu) :is(ul, ol, menu) { margin-top: 0; margin-bottom: 0; }\n"
+           "figure { margin: 1em 40px; }\n"
+           "code, kbd, pre { font-size: 0.8125em; }\n"
            "ul, menu { list-style-type: disc; }\n"
            "ol { list-style-type: decimal; }\n"
            "ul ul, ol ul { list-style-type: circle; }\n"
@@ -105,19 +114,24 @@ std::string_view ua_stylesheet_text() noexcept {
            "#000000; "
            "background-color: #efefef; border: 1px solid #767676; border-radius: 2px; }\n"
            "Button:hover { background-color: #e5e5e5; border-color: #4f4f4f; }\n"
-           "Button:active { background-color: #f5f5f5; border-color: #767676; }\n"
+           "Button:active { background-color: #f5f5f5; border-color: #8d8d8d; }\n"
            "Button:disabled { color: rgba(16, 16, 16, 0.3); "
            "background-color: rgba(239, 239, 239, 0.3); border-color: rgba(118, 118, 118, 0.3); }\n"
+           ":focus-visible { outline: 2px solid #101010; }\n"
            "Button:focus-visible, TextInput:focus-visible, TextArea:focus-visible "
-           "{ box-shadow: 0 0 0 2px #101010; }\n"
+           "{ outline-offset: -2px; }\n"
+           "TextInput:hover, TextArea:hover { border-color: #4f4f4f; }\n"
            "TextInput:disabled, TextArea:disabled { color: #545454; "
-           "background-color: rgba(239, 239, 239, 0.3); border-color: rgba(118, 118, 118, 0.3); }\n"
+           "background-color: rgba(239, 239, 239, 0.3); border-color: rgba(118, 118, 118, 0.3); "
+           "cursor: default; }\n"
            "TextInput { min-width: 168px; "
-           "min-height: 16px; padding: 2px 3px; font-size: 13.3333px; color: #000000; "
+           "min-height: 16px; padding: 2px 3px; font-size: 13.3333px; color: #000000; cursor: "
+           "text; "
            "background-color: #ffffff; overflow: hidden; "
            "border: 1px solid #767676; border-radius: 2px; }\n"
            "TextArea { min-width: 153px; "
-           "min-height: 32px; padding: 2px 3px; font-size: 13.3333px; color: #000000; "
+           "min-height: 32px; padding: 2px 3px; font-size: 13.3333px; color: #000000; cursor: "
+           "text; "
            "background-color: #ffffff; overflow: hidden; "
            "border: 1px solid #767676; border-radius: 2px; }\n";
 }

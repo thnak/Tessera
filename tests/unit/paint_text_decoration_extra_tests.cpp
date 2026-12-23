@@ -56,8 +56,8 @@ public:
     }
 };
 
-// Issue #1101: an empty field paints its placeholder at half alpha; a value or a composition
-// replaces it.
+// Issue #1101: an empty field paints its placeholder faded (#606: Chrome's #757575 on white); a
+// value or a composition replaces it.
 bool test_placeholder() {
     StubStyles styles;
     styles.set(1, decoration_style());
@@ -71,8 +71,8 @@ bool test_placeholder() {
     paint_scene(node, styles, empty);
     const Event* hint = empty.first(EventKind::Text);
     bool ok = expect(hint != nullptr && hint->text == "Search", "an empty field paints its hint");
-    ok = expect(hint != nullptr && hint->color.a > 0.49f && hint->color.a < 0.51f,
-                "the hint is painted at half alpha") &&
+    ok = expect(hint != nullptr && hint->color.a > 0.54f && hint->color.a < 0.55f,
+                "the hint is painted at Chrome's placeholder weight") &&
          ok;
     ok = expect(empty.count(EventKind::Fill) == 1, "the caret still draws over the hint") && ok;
 

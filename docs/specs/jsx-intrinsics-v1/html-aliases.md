@@ -13,7 +13,7 @@ against it.
    unknown. Component names stay uppercase (`TESSERA_JSX_SUBSET_COMPONENT_NAME`), so there is no collision.
 2. **The alias adds no style of its own.** Its look comes from the user-agent stylesheet
    ([ADR-063](../../../decisions/ADR-063-browser-matching-user-agent-defaults.md),
-   [`ua-audit.md`](../../reference/ua-audit.md)), which reproduces the browser defaults (`h1` large and bold, `div` a block, `ul` indented) and is overridden by any author rule.
+   [`ua-audit.md`](../../reference/ua-audit.md)), which reproduces the browser defaults (`h1` large and bold, `div` a block, `ul` and `figure` indented, `code` 13px, an `a` with an `href` blue and underlined) and is overridden by any author rule.
    The one exception is the inline-emphasis group of section 2 (`b`, `strong`, `i`, `em`, `code`,
    and the ADR-059 group A tags `u`, `s`, `small`, `mark`, `kbd`, `sub`, `sup`, `cite`, `pre`):
    those tags inject only the run style that names their meaning, because a span with no visual

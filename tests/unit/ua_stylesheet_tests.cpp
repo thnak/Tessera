@@ -141,13 +141,30 @@ int main() {
     const style::ComputedStyle paragraph = compute_for("Text", "", {{"role", "paragraph"}});
     ok &= value_is(paragraph, "margin-top", "1em");
 
-    // A link is blue and underlined. A real `ul`/`ol` (matched through the tag the alias keeps)
-    // keeps Chrome's margin and 40px start padding; the `role="list"` attribute alone does not, so
-    // a hand-written `<View role="list">` and a `VirtualList`/`VirtualGrid` root stay bare
-    // (issue #1252).
-    const style::ComputedStyle link = compute_for("Text", "", {{"role", "link"}});
+    // A link (an `a` with an `href`) is blue, underlined and has the pointer cursor; a real
+    // `ul`/`ol` (matched through the tag the alias keeps) keeps Chrome's margin and 40px start
+    // padding; the `role="list"` attribute alone does not, so a hand-written `<View role="list">`
+    // and a `VirtualList`/`VirtualGrid` root stay bare (issue #1252).
+    const style::ComputedStyle link =
+        compute_for("Text", "", {{"role", "link"}, {"aria-href", "/a"}}, false, "a");
     ok &= value_is(link, "color", "#0000ee");
     ok &= value_is(link, "text-decoration-line", "underline");
+    ok &= value_is(link, "cursor", "pointer");
+    ok &= value_is(
+        compute_for("Text", "", {{"aria-href", "/a"}}, false, "a", style::PseudoState::Active),
+        "color", "#ff0000");
+    // An `a` without `href`, and a hand-written `role="link"`, are plain text as in a browser.
+    for (const style::ComputedStyle& plain :
+         {compute_for("Text", "", {{"role", "link"}}, false, "a"),
+          compute_for("Text", "", {{"role", "link"}})}) {
+        ok &= expect(plain.find("color") == nullptr || *plain.find("color") != "#0000ee",
+                     "no href, no link colour");
+    }
+
+    // A list inside a list has no vertical margin; `figure` is indented; monospace tags are 13px.
+    ok &= value_is(compute_for("View", "", {}, false, "figure"), "margin-left", "40px");
+    ok &= value_is(compute_for("Text", "", {}, false, "code"), "font-size", "13px");
+    ok &= value_is(compute_for("Text", "", {}, false, "kbd"), "font-size", "13px");
     const style::ComputedStyle unordered = compute_for("View", "", {}, false, "ul");
     ok &= value_is(unordered, "padding-left", "40px");
     ok &= value_is(unordered, "margin-top", "1em");
@@ -239,11 +256,29 @@ int main() {
     ok &= value_is(disabled, "color", "rgba(16, 16, 16, 0.3)");
     ok &= value_is(compute_for("TextInput", "", {}, false, {}, style::PseudoState::Disabled),
                    "color", "#545454");
-    ok &= value_is(compute_for("TextInput", "", {}, false, {}, style::PseudoState::FocusVisible),
-                   "box-shadow", "0 0 0 2px #101010");
-    ok &= expect(compute_for("TextInput", "").find("box-shadow") == nullptr ||
-                     *compute_for("TextInput", "").find("box-shadow") == "none",
+    const style::ComputedStyle focused =
+        compute_for("TextInput", "", {}, false, {}, style::PseudoState::FocusVisible);
+    ok &= value_is(focused, "outline-style", "solid");
+    ok &= value_is(focused, "outline-width", "2px");
+    ok &= value_is(focused, "outline-color", "#101010");
+    ok &= value_is(focused, "outline-offset", "-2px");
+    // Any focused element draws the ring, outside its box unless it is a button or a text field.
+    const style::ComputedStyle focused_view =
+        compute_for("View", "", {}, false, {}, style::PseudoState::FocusVisible);
+    ok &= value_is(focused_view, "outline-style", "solid");
+    ok &= expect(focused_view.find("outline-offset") == nullptr ||
+                     *focused_view.find("outline-offset") == "0",
+                 "a plain element's ring starts at its border box");
+    ok &= expect(compute_for("TextInput", "").find("outline-style") == nullptr ||
+                     *compute_for("TextInput", "").find("outline-style") == "none",
                  "no focus ring without :focus-visible");
+    ok &= value_is(compute_for("Button", "", {}, false, {}, style::PseudoState::Active),
+                   "border-top-color", "#8d8d8d");
+    ok &= value_is(compute_for("TextInput", "", {}, false, {}, style::PseudoState::Hover),
+                   "border-top-color", "#4f4f4f");
+    ok &= value_is(input, "cursor", "text");
+    ok &= value_is(compute_for("TextArea", "", {}, false, {}, style::PseudoState::Disabled),
+                   "cursor", "default");
 
     // Every author declaration wins over the user-agent one, with the weakest possible selector,
     // and the user-agent defaults the author did not touch stay.

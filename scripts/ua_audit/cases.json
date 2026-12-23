@@ -97,13 +97,17 @@
       "id": "input",
       "html": "<input />",
       "tsx": "<input />",
-      "ignore": ["width"]
+      "ignore": [
+        "width"
+      ]
     },
     {
       "id": "textarea",
       "html": "<textarea></textarea>",
       "tsx": "<textarea />",
-      "ignore": ["width"]
+      "ignore": [
+        "width"
+      ]
     },
     {
       "id": "section",
@@ -114,6 +118,192 @@
       "id": "nav",
       "html": "<nav>Text</nav>",
       "tsx": "<nav>Text</nav>"
+    },
+    {
+      "id": "article",
+      "html": "<article>Text</article>",
+      "tsx": "<article>Text</article>"
+    },
+    {
+      "id": "main",
+      "html": "<main>Text</main>",
+      "tsx": "<main>Text</main>"
+    },
+    {
+      "id": "header",
+      "html": "<header>Text</header>",
+      "tsx": "<header>Text</header>"
+    },
+    {
+      "id": "footer",
+      "html": "<footer>Text</footer>",
+      "tsx": "<footer>Text</footer>"
+    },
+    {
+      "id": "aside",
+      "html": "<aside>Text</aside>",
+      "tsx": "<aside>Text</aside>"
+    },
+    {
+      "id": "figure",
+      "html": "<figure>Text</figure>",
+      "tsx": "<figure>Text</figure>"
+    },
+    {
+      "id": "figcaption",
+      "html": "<figcaption>Text</figcaption>",
+      "tsx": "<figcaption>Text</figcaption>"
+    },
+    {
+      "id": "b",
+      "html": "<b>Text</b>",
+      "tsx": "<b>Text</b>"
+    },
+    {
+      "id": "i",
+      "html": "<i>Text</i>",
+      "tsx": "<i>Text</i>"
+    },
+    {
+      "id": "u",
+      "html": "<u>Text</u>",
+      "tsx": "<u>Text</u>"
+    },
+    {
+      "id": "s",
+      "html": "<s>Text</s>",
+      "tsx": "<s>Text</s>"
+    },
+    {
+      "id": "small",
+      "html": "<small>Text</small>",
+      "tsx": "<small>Text</small>"
+    },
+    {
+      "id": "mark",
+      "html": "<mark>Text</mark>",
+      "tsx": "<mark>Text</mark>"
+    },
+    {
+      "id": "kbd",
+      "html": "<kbd>Text</kbd>",
+      "tsx": "<kbd>Text</kbd>"
+    },
+    {
+      "id": "sub",
+      "html": "<sub>Text</sub>",
+      "tsx": "<sub>Text</sub>"
+    },
+    {
+      "id": "sup",
+      "html": "<sup>Text</sup>",
+      "tsx": "<sup>Text</sup>"
+    },
+    {
+      "id": "cite",
+      "html": "<cite>Text</cite>",
+      "tsx": "<cite>Text</cite>"
+    },
+    {
+      "id": "abbr",
+      "html": "<abbr>Text</abbr>",
+      "tsx": "<abbr>Text</abbr>"
+    },
+    {
+      "id": "q",
+      "html": "<q>Text</q>",
+      "tsx": "<q>Text</q>"
+    },
+    {
+      "id": "pre",
+      "html": "<pre>Text</pre>",
+      "tsx": "<pre>Text</pre>"
+    },
+    {
+      "id": "blockquote",
+      "html": "<blockquote>Text</blockquote>",
+      "tsx": "<blockquote>Text</blockquote>"
+    },
+    {
+      "id": "br",
+      "html": "<div>a<br/>b</div>",
+      "tsx": "<div>a<br/>b</div>"
+    },
+    {
+      "id": "hr",
+      "html": "<hr/>",
+      "tsx": "<hr/>"
+    },
+    {
+      "id": "menu",
+      "html": "<menu><li>One</li></menu>",
+      "tsx": "<menu><li>One</li></menu>"
+    },
+    {
+      "id": "li",
+      "html": "<li>One</li>",
+      "tsx": "<li>One</li>"
+    },
+    {
+      "id": "ul-nested",
+      "html": "<ul><li>One<ul><li>Two</li></ul></li></ul>",
+      "tsx": "<ul><li>One<ul><li>Two</li></ul></li></ul>"
+    },
+    {
+      "id": "img",
+      "html": "<img src=\"x.png\" alt=\"\" width=\"100\" height=\"50\"/>",
+      "tsx": "<img src=\"x.png\" alt=\"\" width=\"100\" height=\"50\"/>"
+    },
+    {
+      "id": "table",
+      "html": "<table><tbody><tr><th>A</th><td>B</td></tr></tbody></table>",
+      "tsx": "<table><tbody><tr><th>A</th><td>B</td></tr></tbody></table>",
+      "ignore": [
+        "width"
+      ]
+    },
+    {
+      "id": "caption",
+      "html": "<table><caption>C</caption><tbody><tr><td>B</td></tr></tbody></table>",
+      "tsx": "<table><caption>C</caption><tbody><tr><td>B</td></tr></tbody></table>",
+      "ignore": [
+        "width",
+        "y",
+        "height"
+      ]
+    },
+    {
+      "id": "password",
+      "html": "<input type=\"password\"/>",
+      "tsx": "<input type=\"password\"/>",
+      "ignore": [
+        "width"
+      ]
+    },
+    {
+      "id": "input-ph",
+      "html": "<input placeholder=\"Name\"/>",
+      "tsx": "<input placeholder=\"Name\"/>",
+      "ignore": [
+        "width"
+      ]
+    },
+    {
+      "id": "textarea-rows",
+      "html": "<textarea rows=\"5\"></textarea>",
+      "tsx": "<textarea rows={5} />",
+      "ignore": [
+        "width"
+      ]
+    },
+    {
+      "id": "h1-in-section",
+      "html": "<section><h1>Text</h1></section>",
+      "tsx": "<section><h1>Text</h1></section>",
+      "ignore": [
+        "y",
+        "height"
+      ]
     }
   ]
 }

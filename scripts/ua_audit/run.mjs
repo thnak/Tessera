@@ -75,11 +75,12 @@ for (const c of spec.cases) {
   // An inline element's own box is its font's content area (ascent+descent), which no line-height
   // changes, and Tessera has no inline boxes at all, so for those the comparison is the wrapper's
   // height: the space the element takes in flow, which is what a layout feels.
-  const inline = chrome.display === 'inline';
+  // A replaced element (`img`) has a real box although it is inline, like a control.
+  const inline = chrome.display === 'inline' && !c.html.startsWith('<img');
   // An inline-block control (button, input, textarea) sits on a line box, whose descender gap
   // grows the wrapper by a few px that no flex column reproduces: compare the control's own box.
   const keys = inline ? ['wrapperHeight']
-    : chrome.display === 'inline-block' ? ['x', 'width', 'height']
+    : chrome.display === 'inline-block' || chrome.display === 'inline' ? ['x', 'width', 'height']
     : ['wrapperHeight', 'x', 'y', 'width', 'height'];
   const d = keys.filter((k) => !(c.ignore || []).includes(k)).map((k) => Math.abs(chrome[k] - tess[k]));
   rows.push({ id: c.id, chrome: Object.fromEntries(Object.entries(chrome).map(([k, v]) => [k, typeof v === 'number' ? round(v) : v])),

@@ -11,11 +11,16 @@
 
 The cases are in `scripts/ua_audit/cases.json`. A row is `same` when the wrapper height (the space the element takes in flow) matches within 0.5px, and, for a block, the element's own box as well. For an inline-block control the control's own box is compared, since the line box's descender gap cannot exist in a flex column.
 
+`scripts/ua_audit/states.mjs` measures the controls and links in Chromium per state (default, hover,
+active, focus-visible, disabled): computed values plus the painted pixels across the left edge,
+because the `auto` focus ring is not what its computed value says. The values the sheet copies are
+pinned in `tests/unit/ua_stylesheet_tests.cpp`; Tessera's side is not pixel-compared per state.
+
 ```text
 node scripts/ua_audit/run.mjs --chrome <chrome.exe> --preview build/ninja-msvc/src/compiler/codegen/tessera_scene_preview.exe
 ```
 
-Playwright is not a repository dependency (set `NODE_PATH` to a directory that has it). Text ink and per-state looks are measured by the pixel method used for #602; this harness covers geometry, which is where most of the gaps were.
+Playwright is not a repository dependency (set `NODE_PATH` to a directory that has it). This harness covers geometry, which is where most of the gaps were.
 
 ## Results
 
@@ -32,28 +37,54 @@ Box size at a 400px viewport, 16px root, before and after this change.
 | `textarea` | 161 x 38 | **0 x 0** | same |
 | `button` | height 22, 13.33px font, grey face | 25px, no face | same height, face and hover/active |
 | `p` | margin 16px 0 | no margin | same (`role="paragraph"`) |
+| `figure` | margin 16px 40px | no margin | same |
+| list inside a list (two items) | 38px high | 70px | same |
+| `pre` | 13px font, 15.6px high | 16px font, 19.2px | same (`code`, `kbd`: same font size) |
+| `textarea rows={5}` | 86px high | 38px in the preview | same |
+| `input type="password"` | a masked field | rejected: `type` unknown | same (`secure`) |
+| `img width height` | 100 x 50 | rejected: `width` unknown | same |
+
+The state measurements (Chromium 1255, DPR 1):
+
+| Element, state | Chromium | Before | After |
+|---|---|---|---|
+| `button:active` border | `#8d8d8d` | `#767676` | same |
+| `input`, `textarea` hover border | `#4f4f4f` | `#767676` | same |
+| Focus ring on a control | 2px `#101010` over the border and inside | `box-shadow` outside it | `outline` with `outline-offset: -2px` |
+| Focus ring on a link or a `tabIndex` box | 2px `#101010` outside | none | `outline` |
+| Cursor on a field / a link / a disabled field | text / pointer / default | arrow | same |
+| `a[href]:active` | `#ff0000` | `#0000ee` | same |
+| `a` without `href` | plain text | blue, underlined | plain |
+| Placeholder | `#757575` | `#808080` (half alpha) | `#757575` on white (black at 138/255) |
 
 "Before" for a project that has any author CSS: the preview's fallback sheet hid most of these for a project with none.
 
 ## Fixed
 
 - `View { display: block; }`: a `div` is block, not a flex row.
+- `figure` has Chrome's `margin: 1em 40px`; a list inside a list has no vertical margin; `code`, `kbd` and `pre` are 13px (0.8125em), Chrome's size for `font-family: monospace`.
+- Links are `a[aria-href]`: an `a` without `href`, and a hand-written `role="link"`, are plain text as in a browser. The pointer cursor and the red active colour go with them.
+- `:focus-visible` draws the ring on every focused element as a real `outline`, so an author `outline: none` or their own outline replaces it (the component library's rings no longer paint over a second UA ring).
+- The HTML rewrites the alias table declared but lowering lacked: `input type` (`secure`, `inputMode`, a named error for other types) and `img width`/`height`. `textarea rows` is sized per line in the preview as in generated code.
 - `h1`-`h6`: bold, size and margin per level. The level reaches the style engine as `aria-level`, which the alias now injects ([`html-aliases.md`](../specs/jsx-intrinsics-v1/html-aliases.md)), and the style tree exposes `role` and `aria-*` as attributes, so `[role="list"]` and `[aria-level="2"]` select as in a browser.
 - `p`: the alias injects `role="paragraph"` (a new role token, a11y role and AT-SPI/UIA mapping), so `p` is told apart from `span` and gets the 16px margin.
-- `ul`/`ol` margin and indent, links blue and underlined; list markers (`disc`/`circle`/`square` by depth, `decimal` for `ol`) drawn by the items (issue #541). The indent is scoped to the alias tag `ul`/`ol`, not to `role="list"`: a hand-written `<View role="list">` or a `VirtualList`/`VirtualGrid` root (which also carries the role) keeps no list indent or margin (issue #1252). `<menu>` (#1210) is the browser's inline list of commands: Chrome styles it exactly like `ul`, so it shares the margin, indent and `disc` marker through its alias tag; its `role="menu"` alone (a hand-written popup) keeps no indent, as with `ul`.
+- `ul`/`ol` margin and indent, links with an `href` blue and underlined; list markers (`disc`/`circle`/`square` by depth, `decimal` for `ol`) drawn by the items (issue #541). The indent is scoped to the alias tag `ul`/`ol`, not to `role="list"`: a hand-written `<View role="list">` or a `VirtualList`/`VirtualGrid` root (which also carries the role) keeps no list indent or margin (issue #1252). `<menu>` (#1210) is the browser's inline list of commands: Chrome styles it exactly like `ul`, so it shares the margin, indent and `disc` marker through its alias tag; its `role="menu"` alone (a hand-written popup) keeps no indent, as with `ul`.
 - Canvas background: the window root has no background of its own, so the app root view's opaque `background-color` is laid over the whole window first (`PaintContext::canvas`, `canvas_background`), as a browser propagates the root/`body` background to the canvas. The view keeps its laid-out box; a translucent colour is not propagated (it would blend twice), and the root's own background wins. The host latches a full redraw when the colour changes.
 - `pre`, `blockquote`, `hr` (issue #541): `pre` is a block with a 1em vertical margin (its monospace face and `white-space: pre` are the alias's own defaults), `blockquote` has `margin: 1em 40px`, and `hr` is a zero-height box with a 1px dark top and light bottom edge (Chrome's `inset` rule) and a 0.5em margin. They select by the tag the alias keeps, as they have no role.
 - `Button`, `TextInput`, `TextArea`: a size, a 1px border, radius 2px, the 13.33px control font, black on a light face, and the Chrome hover and active colours for `Button`. `Button` shrinks to its own width in a block parent (inline-block) but stretches as a flex item of a flex container, as in Chrome: its `align-self` is a marker the layout resolves per parent (issue #1018). `TextInput`/`TextArea` use `min-width`/`min-height` (border-box 176x22, 161x38, written content-box: 168x16, 153x32; the fields are content-box as in Chrome, issue #973) and stay stretchable, so a field in a flex column fills it as in a browser; the one difference is that a bare input in a block parent fills the row instead of 176px (a named exception below).
 
-- States: `Button:disabled`, `TextInput:disabled`, `TextArea:disabled` fade to Chrome's 30% face, border and text (after hover/active, so a disabled button does not react); `:focus-visible` draws Chrome's 2px #101010 ring on the three controls as a zero-blur `box-shadow` spread, since the engine has no `outline`.
+- States: `Button:disabled`, `TextInput:disabled`, `TextArea:disabled` fade to Chrome's 30% face, border and text (after hover/active, so a disabled control does not react); `Button` has the hover and active colours and the fields the hover border.
 
 ## Open (not fixed, with a reason)
 
 | Gap | Why it is open |
 |---|---|
-
-| Placeholder and selection colours | Not measured yet; needs the per-state pixel method and typed input in the Studio (#601). |
-| Pixel-measured per-state look against Chromium | The rules below take Chrome's UA values from its sheet, not from a pixel diff; the per-state ink measurement of #602 still has to confirm them. |
+| The window root has no 8px margin | A browser's `body` has `margin: 8px`. It is possible here, so it is not an exception, but it moves every app's layout: owner decision (issue #606). |
+| Text selection highlight | Headless Chromium paints the inactive highlight, so the focused default was not measured. |
+| `::placeholder` colour | The selector never matches (the paint pass fades the text colour), so an author cannot recolour it. |
+| `input autoComplete`, `textarea wrap="soft"/"off"` | Declared rewrites that lowering does not apply yet; they do not change the look. |
+| `select` | Not mapped yet (#1132). |
+| Tessera's per-state pixels | Only Chromium's side is measured per state; the engine's values are pinned by unit tests. |
 
 ## Exceptions (impossible or deliberately different)
 
@@ -62,9 +93,13 @@ Box size at a 400px viewport, 16px root, before and after this change.
 | Adjacent block margins do not collapse | Layout is a flex column per container; margin collapsing is a block-formatting-context rule with no equivalent. Two stacked headings sit further apart than in a browser. |
 | Markers are on the left; `::marker` and `counter()` were not modelled | `inside` flows the marker into the first line of the item's first Text ([`list-style-inside.md`](../design/list-style-inside.md)); `list-style-image` draws a 1 em square ([`list-style-image.md`](../design/list-style-image.md)); `::marker`, the counter longhands, `content: counter()`/`counters()` and `display: list-item` are in [`counters.md`](../design/counters.md); the rest is in [`list-style.md`](../design/list-style.md). |
 | No inline boxes: `span`, `a`, `strong`, `em`, `code` are blocks | Text flows as one block per element, so two adjacent inline elements stack. Inline formatting is a separate feature. |
-| `code`, `kbd` and `pre` are not monospace | The V1 font stack has one face; a monospace face is a font-bundling decision. |
+| `code`, `kbd`, `pre` and `textarea` are not monospace | The default app font stack has one face; a monospace face is a font-bundling decision. |
+| `small`, `sub`, `sup`, `code`, `kbd` outside `Text` take their own smaller line | No inline boxes: in a browser the parent's line stays 16px high. |
+| An `img` in a block has no line-box descender gap | Same inline-box limit: the image's own box matches. |
+| A block's first child margin does not collapse through its parent | Margin collapsing, as above. |
+| Visited links are not purple | There is no browsing history. |
+| A disabled field's placeholder is the faded disabled text colour | Chrome keeps `#757575`; the placeholder has no selector to hold its own colour. |
 | Two inline-block controls side by side stack | Same inline-flow limit: a column cannot place them on one line. |
-| `outline` / `outline-offset` on the focus ring | The engine has no `outline` property; the ring is a 2px `box-shadow` spread (same pixels at `outline-offset: 0`, but it follows the radius, and an author `box-shadow` replaces it). |
 | Colour scheme | The UA colours are Chrome's light-scheme values (black on light, link `#0000ee`); a dark scheme needs `color-scheme` support. |
 | A bare `input`/`textarea` in a block parent fills the row | A browser sizes an inline-block input to 176px; here a block is a stretching column, and a fixed width would stop fields stretching in flex layouts (the gallery's form). The audit ignores `width` for these two. |
 | Text width of controls | The width of a button follows the text measurer; the harness uses the test font, so widths differ by font and are not compared. |
