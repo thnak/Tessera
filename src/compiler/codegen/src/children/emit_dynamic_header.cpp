@@ -254,7 +254,8 @@ void emit_dynamic_fields(CppWriter& writer, const DynamicPlan& plan) {
             writer.line("std::uint64_t " + table + "_geometry_hash_ = 0;");
             writer.line("bool " + table + "_geometry_set_ = false;");
             writer.line("std::uint64_t " + table + "_geometry_seeds_ = 0;");
-            writer.line("// The item at the viewport top and the ones after it, by key hash (section 6).");
+            writer.line(
+                "// The item at the viewport top and the ones after it, by key hash (section 6).");
             writer.line("std::size_t " + table + "_anchor_item_ = 0;");
             writer.line("std::array<std::uint64_t, 8> " + table + "_anchor_keys_{};");
             writer.line("std::size_t " + table + "_anchor_count_ = 0;");

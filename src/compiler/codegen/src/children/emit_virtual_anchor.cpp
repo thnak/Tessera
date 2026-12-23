@@ -20,8 +20,7 @@ bool emit_virtual_anchor_find(CppWriter& writer, const ir::Component& component,
     LocalBindings locals;
     locals.push_back(LocalBinding{collection.item, collection.item, collection.element_type});
     if (!collection.index.empty()) {
-        locals.push_back(
-            LocalBinding{collection.index, "static_cast<int>(tessera_i)", "int"});
+        locals.push_back(LocalBinding{collection.index, "static_cast<int>(tessera_i)", "int"});
     }
     writer.line("// Key anchoring (virtualization-v1.md section 6): find the item that was at the");
     writer.line("// viewport top, or the next one that survived.");
@@ -105,7 +104,8 @@ void emit_virtual_anchor_record(CppWriter& writer, const ListTemplate& collectio
     writer.open("for (std::size_t tessera_i = " + table +
                 "_anchor_item_; tessera_i < tessera_total && " + table + "_anchor_count_ < " +
                 table + "_anchor_keys_.size(); ++tessera_i)");
-    writer.line(table + "_anchor_keys_[" + table + "_anchor_count_++] = tessera_key_hash(tessera_i);");
+    writer.line(table + "_anchor_keys_[" + table +
+                "_anchor_count_++] = tessera_key_hash(tessera_i);");
     writer.close("");
 }
 

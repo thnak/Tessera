@@ -13,9 +13,9 @@ namespace {
 // offset that did not visibly move.
 constexpr float kAnchorEpsilon = 0.01f;
 
-// The anchor among `parent`'s descendants: CSS Scroll Anchoring 1 takes the first node in tree order
-// that is fully inside the viewport, and looks inside one that is only partly visible. `top` is the
-// parent's content-space top and [`view_top`, `view_bottom`) the viewport in that space.
+// The anchor among `parent`'s descendants: CSS Scroll Anchoring 1 takes the first node in tree
+// order that is fully inside the viewport, and looks inside one that is only partly visible. `top`
+// is the parent's content-space top and [`view_top`, `view_bottom`) the viewport in that space.
 const Node* select_anchor(const Node& parent, float top, float view_top, float view_bottom,
                           float& anchor_top) noexcept {
     for (const auto& child : parent.live_children()) {
@@ -78,8 +78,8 @@ ScrollAnchor probe_scroll_anchor(const Node& container) noexcept {
                            container.scrollport_bottom());
     const float zoom = container.zoom();
     float top = 0.0f;
-    const Node* anchor = select_anchor(container, 0.0f, offset / zoom,
-                                       (offset + viewport_height) / zoom, top);
+    const Node* anchor =
+        select_anchor(container, 0.0f, offset / zoom, (offset + viewport_height) / zoom, top);
     if (anchor == nullptr) {
         return {};
     }
@@ -90,8 +90,7 @@ void apply_scroll_anchor(Node& container, const ScrollAnchor& probe) {
     if (probe.node == nullptr) {
         return;
     }
-    const float desired =
-        content_top(container, *probe.node) * container.zoom() - probe.visual_y;
+    const float desired = content_top(container, *probe.node) * container.zoom() - probe.visual_y;
     if (!std::isfinite(desired) || std::fabs(desired - container.scroll_y()) <= kAnchorEpsilon) {
         return;
     }

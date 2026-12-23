@@ -74,9 +74,10 @@ struct Fixture {
         testing::TestApp::Config out;
         out.width = 320.0f;
         out.height = 800.0f;
-        out.stylesheet = "VirtualList { display: flex; flex-direction: column; height: 300px; flex-shrink: 0; } "
-                         "VirtualList > View { flex-shrink: 0; height: 32px; } "
-                         "VirtualGrid { height: 100px; flex-shrink: 0; }";
+        out.stylesheet =
+            "VirtualList { display: flex; flex-direction: column; height: 300px; flex-shrink: 0; } "
+            "VirtualList > View { flex-shrink: 0; height: 32px; } "
+            "VirtualGrid { height: 100px; flex-shrink: 0; }";
         return out;
     }
 
@@ -112,8 +113,8 @@ void test_scrolling_is_continuous() {
         f.scroll_by(step);
         const Top top = top_row(*f.list);
         const std::string expected = "row-" + std::to_string(index * 5) + " # 0";
-        check(top.text == expected, "scroll step " + std::to_string(index) + " shows " +
-                                        expected + ", got " + top.text);
+        check(top.text == expected,
+              "scroll step " + std::to_string(index) + " shows " + expected + ", got " + top.text);
         check(std::fabs(top.y) < 0.5f, "the row keeps its place at the top");
     }
 }
