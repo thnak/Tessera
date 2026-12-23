@@ -2,7 +2,7 @@
 //
 // Non-sRGB interpolation between animation keyframes (issue #1313, CSS Color 4 section 12):
 // `color_interpolation_space` derives the space from the authored keyframe colours (legacy -> sRGB,
-// the same modern space -> that space, anything else -> oklab), and both the typed and the text
+// anything with a modern colour -> oklab), and both the typed and the text
 // sampling paths blend in it. Deterministic: no clock, fonts, network or GPU.
 
 #include "tessera/foundation/value/color_value.hpp"
@@ -78,52 +78,15 @@ bool selects_the_space_from_the_authored_syntax() {
     good = expect(space("#ff0000", "hsl(240 100% 50%)") == Space::Srgb,
                   "hex and hsl are both legacy") &&
            good;
-    good = expect(space("oklch(0.6 0.2 30)", "oklch(0.7 0.1 200)") == Space::Oklch,
-                  "two oklch colours interpolate in oklch") &&
-           good;
-    good = expect(space("oklab(0.6 0.2 0.1)", "oklab(0.7 0.1 0.2)") == Space::Oklab,
-                  "two oklab colours interpolate in oklab") &&
-           good;
-    good = expect(space("lab(50 40 30)", "lab(70 10 20)") == Space::Lab, "two lab colours") && good;
-    good =
-        expect(space("lch(50 40 30)", "lch(70 10 200)") == Space::Lch, "two lch colours") && good;
-    good = expect(space("color(srgb-linear 0.2 0.3 0.4)", "color(srgb-linear 0.6 0.7 0.8)") ==
-                      Space::SrgbLinear,
-                  "two srgb-linear colours") &&
-           good;
-    // Different spaces take the CSS default, oklab.
-    good = expect(space("oklch(0.6 0.2 30)", "oklab(0.7 0.1 0.2)") == Space::Oklab,
-                  "different modern spaces fall back to oklab") &&
-           good;
-    good = expect(space("red", "oklch(0.6 0.2 30)") == Space::Oklab,
-                  "legacy and modern fall back to oklab") &&
-           good;
-    // A `color-mix()` result is in its interpolation space, so two mixes in the same space blend
-    // there; an unsupported mix space takes the oklab fallback.
-    good = expect(space("color-mix(in oklch, red, blue)", "color-mix(in oklch, red, white)") ==
-                      Space::Oklch,
-                  "color-mix(in oklch) results interpolate in oklch") &&
-           good;
-    good = expect(space("color-mix(in srgb, red, blue)", "color-mix(in srgb, red, white)") ==
-                      Space::Srgb,
-                  "color-mix(in srgb) results interpolate in sRGB") &&
-           good;
-    good =
-        expect(space("color-mix(in hwb, red, blue)", "color-mix(in hwb, red, white)") == Space::Hwb,
-               "color-mix(in hwb) results interpolate in hwb") &&
-        good;
-    good = expect(space("color-mix(in oklch, red, blue)", "oklch(0.6 0.2 30)") == Space::Oklch,
-                  "a mix result and a matching space agree") &&
-           good;
-    good = expect(space("color-mix(in display-p3, red, blue)",
-                        "color-mix(in display-p3, red, white)") == Space::Oklab,
-                  "an unsupported mix space falls back to oklab") &&
-           good;
-    // A space the engine cannot blend in is "some modern space": two of them take oklab rather
-    // than lying about blend space.
-    good = expect(space("color(display-p3 1 0 0)", "color(display-p3 0 0 1)") == Space::Oklab,
-                  "an unsupported predefined space falls back to oklab") &&
-           good;
+    good = expect(space("hwb(0 0% 0%)", "transparent") == Space::Srgb, "hwb is legacy") && good;
+    // Chromium blends any pair with a modern colour in oklab, two of one space included.
+    for (const std::string_view modern :
+         {"oklch(0.6 0.2 30)", "oklab(0.6 0.2 0.1)", "lab(50 40 30)", "lch(50 40 30)",
+          "color(srgb 1 0 0)", "color(display-p3 1 0 0)", "color-mix(in srgb, red, blue)",
+          "oklch(from red l c h)"}) {
+        good = expect(space(modern, modern) == Space::Oklab, "modern pair is oklab") && good;
+        good = expect(space("red", modern) == Space::Oklab, "legacy and modern is oklab") && good;
+    }
     // `currentcolor` has no resolved value here.
     good = expect(!space("currentcolor", "red").has_value(), "currentcolor is not interpolable") &&
            good;
@@ -138,20 +101,20 @@ bool blends_in_the_selected_space() {
                            red, blue, 0.5f, ColorInterpolationSpace::Srgb) ==
                            tessera::ui::style::interpolate_color(red, blue, 0.5f),
                        "srgb matches interpolate_color");
-    // The shared primitive means an oklch blend equals `color-mix(in oklch, ...)` exactly.
-    const ColorRgba ok = parsed("color-mix(in oklch, red, blue)");
-    const ColorRgba oklch = tessera::ui::style::interpolate_color_in_space(
-        red, blue, 0.5f, ColorInterpolationSpace::Oklch);
-    good = expect(std::abs(ok.r - oklch.r) < 0.002f && std::abs(ok.g - oklch.g) < 0.002f &&
-                      std::abs(ok.b - oklch.b) < 0.002f,
-                  "oklch blend matches color-mix(in oklch)") &&
+    // The shared primitive means an oklab blend equals `color-mix(in oklab, ...)` exactly.
+    const ColorRgba mixed = parsed("color-mix(in oklab, red, blue)");
+    const ColorRgba oklab = tessera::ui::style::interpolate_color_in_space(
+        red, blue, 0.5f, ColorInterpolationSpace::Oklab);
+    good = expect(std::abs(mixed.r - oklab.r) < 0.002f && std::abs(mixed.g - oklab.g) < 0.002f &&
+                      std::abs(mixed.b - oklab.b) < 0.002f,
+                  "oklab blend matches color-mix(in oklab)") &&
            good;
-    // The oklch sweep differs from the sRGB midpoint, which is the whole point of the feature.
-    const ColorRgba srgb = tessera::ui::style::interpolate_color(red, blue, 0.5f);
-    good = expect(std::abs(ok.r - srgb.r) > 0.01f || std::abs(ok.g - srgb.g) > 0.01f ||
-                      std::abs(ok.b - srgb.b) > 0.01f,
-                  "oklch midpoint differs from the sRGB midpoint") &&
-           good;
+    // Chromium 159 computes `oklab(0.539974 0.0962087 -0.0928316)` halfway from red to blue.
+    const ColorRgba chromium = parsed("oklab(0.539974 0.0962087 -0.0928316)");
+    good =
+        expect(std::abs(chromium.r - oklab.r) < 0.002f && std::abs(chromium.b - oklab.b) < 0.002f,
+               "oklab midpoint matches Chromium") &&
+        good;
     // Premultiplied alpha survives: a transparent end keeps the visible colour.
     const ColorRgba fade = tessera::ui::style::interpolate_color_in_space(
         ColorRgba{0, 0, 0, 0}, ColorRgba{1, 1, 1, 1}, 0.5f, ColorInterpolationSpace::Srgb);
@@ -160,21 +123,21 @@ bool blends_in_the_selected_space() {
     return good;
 }
 
-bool keyframe_text_and_typed_paths_blend_in_oklch() {
+bool keyframe_text_and_typed_paths_blend_in_oklab() {
     constexpr std::string_view kFrom = "oklch(0.63 0.26 29)";
     constexpr std::string_view kTo = "oklch(0.45 0.31 264)";
     const std::string expected =
         tessera::ui::style::format_color(tessera::ui::style::interpolate_color_in_space(
-            parsed(kFrom), parsed(kTo), 0.5f, ColorInterpolationSpace::Oklch));
+            parsed(kFrom), parsed(kTo), 0.5f, ColorInterpolationSpace::Oklab));
     const std::string srgb = tessera::ui::style::format_color(
         tessera::ui::style::interpolate_color(parsed(kFrom), parsed(kTo), 0.5f));
     bool good =
         expect(sampled_value(sample_half(kFrom, kTo, false), "background-color") == expected,
-               "text fallback blends oklch keyframes in oklch");
+               "text fallback blends oklch keyframes in oklab");
     good = expect(sampled_value(sample_half(kFrom, kTo, true), "background-color") == expected,
-                  "typed keyframes blend oklch in oklch") &&
+                  "typed keyframes blend oklch in oklab") &&
            good;
-    good = expect(expected != srgb, "the oklch path is observably not the sRGB blend") && good;
+    good = expect(expected != srgb, "the oklab path is observably not the sRGB blend") && good;
     return good;
 }
 
@@ -197,7 +160,7 @@ bool legacy_keyframes_stay_in_srgb() {
 int main() {
     bool good = selects_the_space_from_the_authored_syntax();
     good = blends_in_the_selected_space() && good;
-    good = keyframe_text_and_typed_paths_blend_in_oklch() && good;
+    good = keyframe_text_and_typed_paths_blend_in_oklab() && good;
     good = legacy_keyframes_stay_in_srgb() && good;
     tessera::testing::out() << "color_interpolation: " << (good ? "ok" : "FAILED") << "\n";
     return good ? 0 : 1;

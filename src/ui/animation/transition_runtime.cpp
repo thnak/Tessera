@@ -130,6 +130,31 @@ bool is_discrete_change(std::string_view from, std::string_view to) {
            (is_intrinsic_keyword(to) && !is_keyword(from));
 }
 
+bool is_modern_color(const style::ComputedStyle& style, style::PropertyId id) {
+    const std::optional<style::ComputedValue> typed = style.find_typed(id);
+    return typed && typed->unit == style::Unit::ModernColor;
+}
+
+// A computed colour prints as `rgb()`, which reads as legacy. When either end was authored in a
+// modern syntax, the endpoints are rewritten as `color(srgb ...)` so the sampler blends them in
+// oklab (CSS Color 4 section 12).
+void keep_modern_colors(std::string& from, std::string& to) {
+    const style::ColorParseResult start = style::parse_color(from);
+    const style::ColorParseResult end = style::parse_color(to);
+    if (!start.ok || !end.ok) {
+        return;
+    }
+    const auto modern = [](const style::ColorRgba& color) {
+        char buffer[128] = {};
+        std::snprintf(buffer, sizeof(buffer), "color(srgb %.6g %.6g %.6g / %.6g)",
+                      static_cast<double>(color.r), static_cast<double>(color.g),
+                      static_cast<double>(color.b), static_cast<double>(color.a));
+        return std::string(buffer);
+    };
+    from = modern(start.color);
+    to = modern(end.color);
+}
+
 } // namespace
 
 const TransitionSpec* find_transition(const std::vector<TransitionSpec>& transitions,
@@ -303,6 +328,10 @@ std::vector<AnimationId> start_style_transitions(AnimationRuntime& runtime, std:
                 // either end is), so it needs no `allow-discrete`.
                 continue;
             }
+        }
+        if (id != style::PropertyId::Count &&
+            (is_modern_color(before, id) || is_modern_color(after, id))) {
+            keep_modern_colors(from, to);
         }
         const AnimationId animation_id = start_transition_values(
             runtime, target, *transition, std::string(property), from, to, on_complete);

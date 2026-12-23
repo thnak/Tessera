@@ -2303,7 +2303,7 @@ tessera_add_test_executable(transition_longhand_tests TEST transition_longhand
 
 tessera_add_test_executable(transition_behavior_tests TEST transition_behavior
     SOURCES transition_behavior_tests.cpp
-    LIBS tessera_animation tessera_style_properties)
+    LIBS tessera_animation tessera_style_properties tessera_style_stylesheet)
 
 tessera_add_test_executable(animation_composition_tests TEST animation_composition
     SOURCES animation_composition_tests.cpp

@@ -43,36 +43,27 @@ inline constexpr int kMaxColorFunctionDepth = 16;
 ColorParseResult parse_color(std::string_view text, const ColorContext& context = {},
                              int depth = 0);
 
-// The spaces the engine can interpolate two colours in (CSS Color 5 section 4.1, shared with
-// `color-mix()`): `srgb`, `srgb-linear`, `lab`, `lch`, `oklab`, `oklch` and `hwb`.
+// The spaces two sampled colours interpolate in.
 enum class ColorInterpolationSpace : std::uint8_t {
     Srgb,
-    SrgbLinear,
-    Lab,
-    Lch,
     Oklab,
-    Oklch,
-    Hwb,
 };
 
+// Whether `text` is written in a modern colour syntax: `lab()`, `lch()`, `oklab()`, `oklch()`,
+// `color()` or `color-mix()`. A named colour, `#hex`, `transparent`, `rgb()`, `hsl()` and
+// `hwb()` are legacy.
+[[nodiscard]] bool is_modern_color_syntax(std::string_view text);
+
 // The interpolation space CSS Color 4 section 12 selects for two authored colour texts, used by
-// animation sampling between keyframes:
-// - two legacy colours (hex, a named colour, `rgb()`, `hsl()`, `hwb()`, `transparent`) interpolate
-//   in sRGB, the historical default;
-// - two colours in the same modern space among the spaces above interpolate in that space
-//   (`lab()` with `lab()`, `oklch()` with `oklch()`, two `color(srgb-linear ...)`, two
-//   `color-mix(in oklch, ...)` results, and so on);
-// - any other pair interpolates in `oklab`, the CSS default when the spaces differ.
-// A `color()` predefined space the engine cannot blend in (`display-p3`, `xyz`, ...) is treated as
-// "some modern space": two of the same fall back to `oklab` rather than lying about the space.
-// Nullopt when either text is not a colour this engine can resolve (`currentcolor`); the caller
-// then keeps its discrete fallback.
+// keyframe and transition sampling: two legacy colours interpolate in sRGB, any other pair in
+// `oklab` (Chromium does so even for two colours of one modern space). Nullopt for
+// `currentcolor`; the caller then keeps its discrete fallback.
 [[nodiscard]] std::optional<ColorInterpolationSpace>
 color_interpolation_space(std::string_view from, std::string_view to);
 
-// Interpolates `from` (weight 0) toward `to` (weight 1) in `space`, premultiplied by alpha, with
-// polar spaces taking the shorter hue arc. Both are resolved sRGB colours; the conversion into
-// `space` and back is the one `color-mix()` uses, so an in-gamut authored colour round-trips.
+// Interpolates `from` (weight 0) toward `to` (weight 1) in `space`, premultiplied by alpha. Both
+// are resolved sRGB colours; the conversion into `space` and back is the one `color-mix()` uses, so
+// an in-gamut authored colour round-trips.
 [[nodiscard]] ColorRgba interpolate_color_in_space(const ColorRgba& from, const ColorRgba& to,
                                                    float t, ColorInterpolationSpace space);
 

@@ -365,6 +365,7 @@ std::optional<ComputedValue> parse_typed_value_impl(PropertyId property, std::st
             const ColorParseResult color = parse_color(text);
             if (color.ok) {
                 value.tag = inline_values ? ValueTag::InlineColor : ValueTag::Color;
+                value.unit = is_modern_color_syntax(text) ? Unit::ModernColor : Unit::None;
                 value.payload = tables.colors.intern(color.color);
                 return value;
             }
@@ -436,6 +437,7 @@ std::optional<ComputedValue> parse_typed_token_value(std::string_view text, Type
         const ColorParseResult color = parse_color(text);
         if (color.ok) {
             value.tag = ValueTag::Color;
+            value.unit = is_modern_color_syntax(text) ? Unit::ModernColor : Unit::None;
             value.payload = tables.colors.intern(color.color);
             return value;
         }

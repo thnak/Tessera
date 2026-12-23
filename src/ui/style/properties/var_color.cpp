@@ -108,6 +108,7 @@ void resolve_color_functions(ComputedStyle& style, const ComputedStyle* parent,
     struct Update {
         std::string property;
         std::optional<std::string> value;
+        bool modern = false;
     };
     std::vector<Update> updates;
     const auto consider = [&](std::string_view property, std::string_view value) {
@@ -152,7 +153,10 @@ void resolve_color_functions(ComputedStyle& style, const ComputedStyle* parent,
             return;
         }
         if (resolved != value) {
-            updates.push_back(Update{std::string(property), std::move(resolved)});
+            // `color-mix()` and relative colours are modern; `light-dark()` keeps its branch.
+            const bool modern = value.find("color-mix(") != std::string_view::npos ||
+                                value.find("(from ") != std::string_view::npos;
+            updates.push_back(Update{std::string(property), std::move(resolved), modern});
         }
     };
     for (const auto& [property, value] : style.raw_delta()) {
@@ -172,7 +176,17 @@ void resolve_color_functions(ComputedStyle& style, const ComputedStyle* parent,
         if (update.value) {
             // `set` types a concrete colour/aggregate result once, at computed-value time, so the
             // steady read path never parses (ADR-085 slice 7f).
+            const PropertyId id = property_id(update.property);
+            const bool modern = update.modern;
             style.set(std::move(update.property), std::move(*update.value));
+            // The substituted text is `rgb()`; the value stays a modern colour (CSS Color 4).
+            if (const auto typed = style.find_typed(id);
+                modern && typed &&
+                (typed->tag == ValueTag::Color || typed->tag == ValueTag::InlineColor)) {
+                ComputedValue retagged = *typed;
+                retagged.unit = Unit::ModernColor;
+                style.set_typed(id, retagged);
+            }
         } else {
             style.erase(update.property);
         }

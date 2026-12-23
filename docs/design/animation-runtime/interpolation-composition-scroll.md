@@ -146,29 +146,31 @@ never applies to the after-change style and is never memoised. Rules nested unde
 `@supports`, `@layer`, `@scope` and `@container` keep the flag. Tests: `starting_style`,
 `static_stylesheet`, `stylesheet_blob`.
 
-**Colour interpolation outside sRGB** (issue #1313). `color_interpolation_space` (`color.hpp`) reads
-the authored syntax of the two keyframe colours, as CSS Color 4 section 12 does: legacy colours
-(hex, named, `rgb()`/`hsl()`/`hwb()`, `transparent`) blend in sRGB, two colours sharing a modern
-space blend in that space (`oklab`, `oklch`, `lab`, `lch`, `srgb-linear`, `hwb`, and a
-`color-mix(in <space>)` result's own space), and any other pair blends in `oklab`. Both the typed
-sample and the text fallback call `interpolate_color_in_space`, which shares the premultiplied,
-shorter-hue-arc mixer that `color-mix()` uses; `may_be_color` now recognises
-`lab`/`lch`/`oklab`/`oklch`/`hwb`/`color`, so an `oklch()` keyframe reaches the colour path instead
-of flipping discretely. A transition still interpolates in sRGB: its endpoints come from
-`ComputedStyle::value_text`, which canonicalizes to `rgb(...)` text, so the authored space is
-already gone (a follow-up needs a space-retaining computed colour). A colour space the engine cannot
-blend in (`display-p3`, `xyz`, ...) falls back to `oklab`, not sRGB. Tests: `color_interpolation`.
+**Colour interpolation outside sRGB** (issue #1313). `color_interpolation_space` (`color.hpp`)
+follows Chromium (measured on 159): two legacy colours (hex, named, `rgb()`/`hsl()`/`hwb()`,
+`transparent`) blend in sRGB, and any pair with a modern colour blends in `oklab`, two `oklch()`
+colours included. A computed colour prints as `rgb()`, so the typed value carries
+`Unit::ModernColor` when it was written in a modern syntax (or came from `color-mix()` or relative
+colour syntax), and `start_style_transitions` rewrites such a pair as `color(srgb ...)` for the
+sampler. Endpoints are already gamut-mapped to sRGB, so an out-of-gamut colour is approximate, and
+a `light-dark()` result counts as legacy. Tests: `color_interpolation`, `transition_behavior`.
+
+**`display`** (issue #1313). With `transition-behavior: allow-discrete`, a change to `none` keeps the
+old value for the whole run (the other value holds for 0 < t < 1). The style stage holds the node
+through the same `VisibilityHold` as `visibility` (only the node's own run counts), and the sampled
+`display` reaches layout through `LayoutMotion`'s overlay on any node, so the box stays until the run
+ends. A change from `none` applies at once; `@starting-style` covers the entry. Reduced motion keeps
+the short duration of an accompanying opacity fade. A transition on `overlay` does not exist. Tests:
+`visibility_transition`, `layout_animation_size`.
 
 **Not implemented, and why**
 
-- `display` transitions: layout reads `display` from the computed style, so keeping a node laid out
-  until its exit finishes needs a layout-side overlay, not only the scene flag `visibility` uses.
 - `calc-size()` arithmetic (for example `calc-size(auto, size * 2)`): only the identity form
   resolves (see `interpolate-size` above); evaluating `size` inside a calculation needs used-value
   arithmetic the engine does not model.
-- `offset-path`, `offset-distance`, `offset-rotate`: there is no runtime CSS path-data or
-  basic-shape parser (the only loader decodes full SVG through Thorvg) and no motion transform in
-  the style sync; `MotionPath` samples geometry for the figure host but has no CSS consumer.
+- `offset-path`, `offset-distance`, `offset-rotate`: the properties are not registered and the
+  style sync and paint samples compose no motion transform. `path()` data could reuse the `d`
+  parser (`path_data_from_text`) and `MotionPath`, which has no CSS consumer yet.
 
 Animating registered custom properties (#1307) and `will-change` (parse-only) ship; see
 [`stylesheet-property-status-v1.md`](../../specs/stylesheet-property-status-v1.md).

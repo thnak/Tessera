@@ -71,7 +71,8 @@ Interpolate:
   flipped at 50 %. A sampled `d` reaches paint as typed path data, never as CSS text: every frame's
   text is different, and text set on a computed style is interned for the process lifetime
 
-Discrete properties (display, visibility) use step semantics; do not interpolate them.
+Discrete properties (display, visibility) use step semantics; do not interpolate them
+(`display` and `visibility` keep the shown value for the whole run).
 
 ## 4. Transitions
 
@@ -190,7 +191,7 @@ Record:
 
 ## 11. Deferred/open questions
 
-- Discrete `display`/`visibility` exit transitions, `calc-size()` arithmetic and `offset-path`
+- `calc-size()` arithmetic and `offset-path`
   (`@starting-style` entry transitions, `animation-composition`, `transition-behavior` and
   `interpolate-size` ship; see
   [animation-runtime/ section 17](animation-runtime/interpolation-composition-scroll.md#17-composition-and-transition-behavior-issue-1313)).

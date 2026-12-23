@@ -10,10 +10,9 @@ tick boundary. Easing supports linear, `ease*` presets, the `step-start`/`step-e
 with zero, one or two percentage
 positions; the first stop defaults to 0%, the last to 100%, positions clamp to the largest earlier
 position, unpositioned stops are spaced evenly, outputs may overshoot 0..1, and input outside the
-stop range extrapolates along the end segments; fewer than two stops or any junk is invalid); matching color keyframes interpolate in the space
-CSS Color 4 section 12 selects from the authored colours (legacy colours in sRGB, a shared modern
-space such as `oklch` in that space, otherwise `oklab`; a transition's canonical computed style is
-sRGB text, so transitions stay sRGB). `Spring` integrates
+stop range extrapolates along the end segments; fewer than two stops or any junk is invalid); colour keyframes and
+transitions interpolate as CSS Color 4 section 12 and Chromium do (two legacy colours in sRGB, any
+pair with a modern colour in `oklab`). `Spring` integrates
 stiffness/damping/mass with semi-implicit Euler, preserves
 position/velocity on retarget, and snaps to target below epsilon thresholds. `SpringRuntime` turns
 active spring entries into property declarations, retargets them, and reports dirty/wake state.
@@ -118,7 +117,7 @@ tick(dt):
 ## 4. Curves, springs, and tokens
 
 - Easing: linear, ease*, cubic-bezier, steps; color interpolation follows CSS Color 4 section 12
-  (legacy colours in sRGB, a shared modern space in that space, otherwise `oklab`).
+  (two legacy colours in sRGB, any pair with a modern colour in `oklab`).
 - Springs: damped harmonic oscillator integrated at fixed dt (semi-implicit Euler).
 - Standard duration tokens: `fast` 120 ms, `normal` 200 ms, `slow` 320 ms (defaults of the bundled component library, [`component-library.md`](../design/component-library.md);
   apps may override).
@@ -271,7 +270,7 @@ Reduced motion/accessibility:
 - `animation-composition`, `transition-behavior`, `interpolate-size` and `@starting-style` entry
   transitions ship; see
   [animation-runtime/ section 17](../design/animation-runtime/interpolation-composition-scroll.md#17-composition-and-transition-behavior-issue-1313)
-  for what is left (discrete `display` exit transitions, `calc-size()` arithmetic, `offset-path`).
+  for what is left (`calc-size()` arithmetic, `offset-path`).
   Animation of layout properties is specified for bounded cases in
   [`element-transitions-v1.md`](element-transitions-v1.md) section 3.7.
 - Wide-gamut colour storage: a value outside sRGB is gamut-mapped on parse, so interpolating one is

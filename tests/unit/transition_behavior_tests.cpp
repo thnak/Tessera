@@ -3,13 +3,17 @@
 // `transition-behavior` (issue #1313): a keyword-to-keyword change transitions only with
 // `allow-discrete`; everything the interpolator handles is unaffected.
 
+#include "tessera/foundation/value/color_value.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/animation/animation_style.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/animation/style_overlay.hpp"
 #include "tessera/ui/animation/transition_runtime.hpp"
+#include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
+#include "tessera/ui/style/selector/selector_match.hpp"
+#include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
 #include <string>
 
@@ -106,6 +110,36 @@ int main() {
     timing.easing = {tessera::ui::animation::EasingKind::Linear};
     const auto mid = tessera::ui::animation::sample_keyframes(fade, timing, 0.9);
     expect(mid.size() == 1 && mid[0].value == "visible", "visibility holds visible until the end");
+
+    // A transition between modern colours blends in oklab, not in the sRGB of their canonical
+    // computed text (CSS Color 4 section 12; values as Chromium 159 computes them).
+    const auto midpoint = [](const char* from, const char* to) {
+        ComputedStyle start;
+        start.set("color", from);
+        ComputedStyle end;
+        end.set("color", to);
+        std::size_t count = 0;
+        return at(start, end, "color 1s linear", nullptr, "color", 0.5, count);
+    };
+    const std::string oklab = tessera::ui::style::format_color(
+        tessera::ui::style::parse_color("oklab(0.539974 0.0962087 -0.0928316)").color);
+    expect(midpoint("color(srgb 1 0 0)", "blue") == oklab, "color() to a name blends in oklab");
+    expect(midpoint("color-mix(in srgb, red, red)", "blue") == oklab, "a mix result is modern");
+    expect(midpoint("red", "blue") == "rgb(128, 0, 128)", "legacy colours stay in sRGB");
+
+    const auto sheet = tessera::ui::style::compile_stylesheet(
+        ".a { color: red; } .b { color: oklch(from blue l c h); }"
+        ".c { --tone: blue; color: color-mix(in srgb, var(--tone), var(--tone)); }");
+    for (const char* cls : {"b", "c"}) {
+        std::size_t count = 0;
+        tessera::ui::style::StyleNode element;
+        element.set_classes({"a"});
+        const ComputedStyle start = sheet.compute(element, nullptr);
+        element.set_classes({cls});
+        expect(at(start, sheet.compute(element, nullptr), "color 1s linear", nullptr, "color", 0.5,
+                  count) == oklab,
+               "a cascaded relative colour or mix is modern");
+    }
 
     tessera::ui::style::PropertyRegistry registry;
     expect(registry.supported("transition-behavior") && registry.supported("animation-composition"),

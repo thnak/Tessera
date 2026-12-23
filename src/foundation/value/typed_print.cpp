@@ -66,6 +66,7 @@ ComputedValue rebase_typed_value(ComputedValue value, const TypedTables* source,
     case ValueTag::Color: {
         ComputedValue inline_value = inline_color_value(source->colors.at(value.payload));
         inline_value.id = value.id;
+        inline_value.unit = value.unit;
         return inline_value;
     }
     case ValueTag::Ref: {
@@ -143,6 +144,7 @@ std::string_view unit_suffix(Unit unit) noexcept {
                : unit == Unit::Dvmax ? "dvmax"
                                      : "vmax";
     case Unit::None:
+    case Unit::ModernColor:
         return {};
     }
     return {};

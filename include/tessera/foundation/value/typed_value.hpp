@@ -67,6 +67,9 @@ enum class Unit : std::uint8_t {
     Dvh,
     Dvmin,
     Dvmax,
+    // Colour values only: written in a modern syntax (lab(), oklch(), color(), color-mix(),
+    // relative colour), which makes a transition interpolate in oklab (issue #1313).
+    ModernColor,
 };
 
 // One declared value, eight bytes. The payload's meaning follows `tag`.
