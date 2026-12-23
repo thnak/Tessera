@@ -426,6 +426,7 @@ if (EMSCRIPTEN)
         tessera_animation
         tessera_style
         tessera_css_module
+        tessera_markdown
         tessera_appfw_core)
     target_compile_definitions(gallery_web PRIVATE
         TESSERA_GALLERY_FONT="/gallery/IBMPlexSans-Regular.ttf"
