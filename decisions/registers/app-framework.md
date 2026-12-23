@@ -17,6 +17,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-050](../ADR-050/README.md) — Application-framework layer above the UI runtime (lifecycle, services, task scopes, app state, native render surfaces) — **Implemented** (amended by ADR-138, ADR-142).
 - [ADR-052](../ADR-052-networking-platform-stacks.md) — Networking uses the platform HTTP stacks behind one `fetch`-shaped interface — **Implemented**.
 - [ADR-067](../ADR-067-pending-ui-transitions-suspense-lazy.md) — Pending UI: `useResource`, `Suspense`, transitions, deferred values and `lazy` — **Implemented**.
+- [ADR-075](../ADR-075-fetch-shim-and-query-layer.md) — Server data in TSX: a `fetch` shim and a query layer, both over the one net client — **Accepted**.
 - [ADR-082](../ADR-082-add-on-packages-and-extension-api.md) — Add-ons: build-time extension packages, a versioned Extension API, and a runtime sandbox spike — **Accepted**.
 - [ADR-105](../ADR-105-router-guards-and-query.md) — Router guards, query params and Navigate: a blocker on the controller, a query on the entry, navigate-on-mount as a component — **Implemented**.
 - [ADR-106](../ADR-106-i18n-shim-namespaces-typed-keys-defaults.md) — The i18n shim gains namespaces, literal-union keys, default values and an i18next catalog import — **Implemented**.
@@ -31,7 +32,6 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 
 ### Proposed
 
-- [ADR-075](../ADR-075-fetch-shim-and-query-layer.md) — Server data in TSX: a `fetch` shim and a query layer, both over the one net client — **Proposed**.
 - [ADR-129](../ADR-129-openapi-services.md) — OpenAPI to typed services at build time (no runtime spec parsing) — **Proposed**.
 <!-- generated:register-decisions:end -->
 

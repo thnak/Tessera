@@ -132,7 +132,7 @@ answers it in the source spec or design note.
 | [ADR-072](ADR-072-rhi-copy-buffer-to-texture.md) | RHI 1.17, copy a buffer into a texture inside a command list | Implemented | rendering |
 | [ADR-073](ADR-073-window-presets-in-project-config.md) | Window presets declared in tessera.json | Proposed | platform |
 | [ADR-074](ADR-074-stylesheet-environment-w3c-names-and-tessera-prefix.md) | Stylesheet environment: W3C names where they exist, `--tessera-` names where they do not | Implemented | styling |
-| [ADR-075](ADR-075-fetch-shim-and-query-layer.md) | Server data in TSX: a `fetch` shim and a query layer, both over the one net client | Proposed | app-framework |
+| [ADR-075](ADR-075-fetch-shim-and-query-layer.md) | Server data in TSX: a `fetch` shim and a query layer, both over the one net client | Accepted | app-framework |
 | [ADR-076](ADR-076-per-fragment-gradients.md) | Per-fragment gradients, RHI 1.20 | Implemented | rendering |
 | [ADR-077](ADR-077-tessera-cli-design-time.md) | One `tessera` command for design time: verbs over the existing drivers, a native `watch` loop, no second engine | Proposed | tooling |
 | [ADR-078](ADR-078-secret-storage-platform-keystore.md) | Secret storage: a SecretStore over the platform keystore, no insecure fallback | Implemented | platform |

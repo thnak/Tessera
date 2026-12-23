@@ -1,10 +1,10 @@
 # ADR-075: Server data in TSX: a `fetch` shim and a query layer, both over the one net client
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-26
 - Area: app-framework
 - Issues: none
-- Evidence: Proposed with the runtime half landed in [http_service.hpp](../include/tessera/appfw/http_service.hpp) and [query-v1.md](../docs/specs/query-v1.md); the variant-type answer is the open question before acceptance.
+- Evidence: Accepted with the runtime half landed in [http_service.hpp](../include/tessera/appfw/http_service.hpp) and [query-v1.md](../docs/specs/query-v1.md); the variant-type question stays open and `json<T>()` rejects variants until it is decided.
 - Related: [ADR-058](ADR-058-react-vite-port-compatibility-tiers.md) (class B shim packages; its
   server-data row and section 5 step 5 are what this ADR schedules),
   [ADR-052](ADR-052-networking-platform-stacks.md) (platform HTTP stacks),
@@ -18,7 +18,7 @@
 - Terms: the **net client** is `NetClient` over a `NetTransport`. A **HTTP service** is the abstract
   interface an app resolves with `useService` (section 1). A **query** is a keyed, cached resource read
   (async-data-v1 section 1).
-- History: Proposed (2026-11-26). The owner decided on 2026-11-26: the `fetch` shim is in; the query layer is **V1**; the `.then` chain is the V1 surface; `json()` carries its type at the call; `queryKey` scope is mandatory; `HttpService` lives next to `NetClient` in `appfw`. One question (variant types, below) is still open before this is Accepted.
+- History: Proposed (2026-11-26); **Accepted** by the owner (2026-12-23). The owner decided on 2026-11-26: the `fetch` shim is in; the query layer is **V1**; the `.then` chain is the V1 surface; `json()` carries its type at the call; `queryKey` scope is mandatory; `HttpService` lives next to `NetClient` in `appfw`. Accepted by the owner on 2026-12-23; the variant-type question below stays open and does not block the rest.
 
 ## Context
 
