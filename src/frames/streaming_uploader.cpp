@@ -55,7 +55,8 @@ void fill(void* argument) noexcept {
             slot.staging->write(source, desc.byte_size(), 0);
         } else {
             for (std::uint32_t row = 0; row < desc.height; ++row) {
-                slot.staging->write(source + row * desc.pitch(), desc.row_bytes(), row * slot.pitch);
+                slot.staging->write(source + row * desc.pitch(), desc.row_bytes(),
+                                    row * slot.pitch);
             }
         }
     } catch (const std::exception&) {
@@ -131,7 +132,8 @@ UploadStatus StreamingUploader::begin(ImageHandle frame, rhi::Texture& destinati
     const ImageDesc& desc = frame.desc();
     const std::optional<rhi::TextureFormat> format = upload_format(desc.format);
     if (!format || destination.format() != *format || destination.extent().width != desc.width ||
-        destination.extent().height != desc.height || !core.device->supports_buffer_texture_copy()) {
+        destination.extent().height != desc.height ||
+        !core.device->supports_buffer_texture_copy()) {
         return UploadStatus::Unsupported;
     }
     Slot* const slot = core.free_slot();
@@ -238,7 +240,8 @@ bool StreamingUploader::idle() const noexcept {
 UploadStats StreamingUploader::stats() const noexcept {
     UploadStats stats = core_->stats;
     for (const Slot& slot : core_->slots) {
-        stats.queue_depth += slot.state.load(std::memory_order_acquire) != SlotState::Free ? 1U : 0U;
+        stats.queue_depth +=
+            slot.state.load(std::memory_order_acquire) != SlotState::Free ? 1U : 0U;
     }
     return stats;
 }

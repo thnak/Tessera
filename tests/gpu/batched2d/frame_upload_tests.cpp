@@ -78,7 +78,6 @@ constexpr std::uint32_t kHeight = 24;
     return pixels;
 }
 
-
 struct Worker {
     std::vector<std::thread> threads;
     static bool post(void* self, void (*job)(void*) noexcept, void* argument) {

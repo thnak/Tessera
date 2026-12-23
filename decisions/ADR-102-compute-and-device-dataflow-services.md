@@ -4,7 +4,7 @@
 - Date: 2026-12-08
 - Area: runtime
 - Issues: none
-- Evidence: Accepted (S1/S2 landed, S2b-S9 future): [capture_pipeline.cpp](../src/appfw/capture_pipeline.cpp) and the device/compute service modules implement the first dataflow slices.
+- Evidence: Accepted (S1/S2 landed, S2b handle types partly landed (#1837), S3-S9 future): [capture_pipeline.cpp](../src/appfw/capture_pipeline.cpp) and the device/compute service modules implement the first dataflow slices.
 - Related: [ADR-050](ADR-050/README.md) (services, task scopes, observables, native surfaces),
   [ADR-028](ADR-028-custom-native-elements.md) (custom elements, no runtime shader compilation),
   [ADR-049](ADR-049-backend-extensibility.md) (RHI versioning), [ADR-082](ADR-082-add-on-packages-and-extension-api.md) (add-ons),

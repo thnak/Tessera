@@ -23,7 +23,8 @@ TextureSink::~TextureSink() {
 
 bool TextureSink::fits(const ImageDesc& desc) const noexcept {
     return texture_ != nullptr && texture_->extent().width == desc.width &&
-           texture_->extent().height == desc.height && texture_->format() == upload_format(desc.format);
+           texture_->extent().height == desc.height &&
+           texture_->format() == upload_format(desc.format);
 }
 
 void TextureSink::start_upload() {

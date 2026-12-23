@@ -1,9 +1,9 @@
 # Frame handles and sources: how pixels reach TSX without bytes
 
-Status: **proposal** (2026-12-08), part of the [compute and device dataflow](compute-dataflow.md) design and
-[ADR-102](../../decisions/ADR-102-compute-and-device-dataflow-services.md) (Proposed). Types, the `<Image>` extension and
-the `<video>` source below do not exist yet; `Image`, `image_source.hpp`, `image_load.hpp`, the RHI partial-texel upload
-and buffer-to-texture copy do.
+Status: **partly implemented** (#1837), part of the [compute and device dataflow](compute-dataflow.md) design and
+[ADR-102](../../decisions/ADR-102-compute-and-device-dataflow-services.md) (Accepted). The C++ handle types, the source, the
+store and the CPU upload path exist (section 2). `ImageData`, GPU-backed handles, the `<Image>` extension and the
+`<video source>` id below do not exist yet.
 
 ## 1. The browser analogues
 
@@ -56,6 +56,23 @@ total bytes, oldest unreferenced evicted first, counted). Ids are not secrets an
 **Why not bytes in TSX.** A byte array in an expression would be a blob in the IR, a copy per binding and a
 serialization across the ADR-024 boundary; the IR has no blob type and gets none.
 
-## 2. Open points
+## 2. What exists
 
-Owner questions 9 and the slices S2b and S9b of [compute-dataflow.md](compute-dataflow.md) section 11 own the decisions.
+In [`include/tessera/frames/`](../../include/tessera/frames/image.hpp); the CPU path is one copy into staging, or none
+before it when the producer's own buffer is borrowed.
+
+| Type | Behaviour |
+|---|---|
+| `ImagePool`, `ImageWriter`, `ImageHandle` | fixed slots, atomic reference counts, no allocation per frame; `borrow` wraps producer memory |
+| `FrameSource`, `FrameMailbox` | up to 8 sinks, each latest-wins (default) or keep-oldest, drops counted, one wake per waiting frame |
+| `ImageStore` | bounded by entries and bytes, evicts the oldest unheld entry; `tessera-image:<id>.<gen>` names (owner answer, #1839) |
+| `StreamingUploader` | ring of reused staging buffers (2 by default, one frame each), asynchronous submit, `is_complete()` polling, optional worker for the row copy |
+| `TextureSink` | the surface sink: source to texture, with drop, queue depth, byte and source-to-present latency counters |
+
+Limits: a frame must fit one texture and be Gray8, RGBA8 or BGRA8 (tiles: #1835; 16-bit grey, RGB and Bayer need the
+conversion stage, #1836). Copies run on the graphics queue, because the RHI has no transfer queue. Importing host
+memory into the API and GPU-backed handles (#1302) are not built. Nothing in the app layer drives a sink yet.
+
+## 3. Open points
+
+The slice S9b of [compute-dataflow.md](compute-dataflow.md) section 11 owns the TSX side.

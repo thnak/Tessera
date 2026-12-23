@@ -59,7 +59,8 @@ void borrowed_memory_is_released_once() {
     {
         frames::ImagePool pool(1, 0);
         outlives = pool.borrow(
-            kDesc, {}, pixels, [](void* count) noexcept { ++*static_cast<int*>(count); }, &released);
+            kDesc, {}, pixels, [](void* count) noexcept { ++*static_cast<int*>(count); },
+            &released);
         expect(outlives.pixels().data() == pixels, "borrowing copies nothing");
         expect(!pool.acquire(kDesc, {}), "a borrow-only pool has no storage");
     }
@@ -73,8 +74,8 @@ void drop_policy_per_sink() {
     frames::FrameSource source;
     int wakes = 0;
     frames::FrameMailbox latest(
-        frames::DropPolicy::LatestWins,
-        [](void* count) noexcept { ++*static_cast<int*>(count); }, &wakes);
+        frames::DropPolicy::LatestWins, [](void* count) noexcept { ++*static_cast<int*>(count); },
+        &wakes);
     frames::FrameMailbox oldest(frames::DropPolicy::KeepOldest);
     expect(source.subscribe(latest) && source.subscribe(oldest), "two sinks");
     expect(!source.subscribe(latest), "a sink subscribes once");
@@ -143,9 +144,9 @@ void store_is_bounded_and_stale_ids_resolve_to_none() {
     const auto src = frames::format_image_src({41, 3});
     expect(src.view() == "tessera-image:41.3", "the Q9 scheme");
     expect(frames::parse_image_src(src.view()) == frames::ImageId{41, 3}, "round trip");
-    for (const char* bad : {"tessera-image:", "tessera-image:4", "tessera-image:4.0",
-                            "tessera-image:4.1x", "tessera-image:-1.1", "asset.png",
-                            "tessera-image:99999999999.1"}) {
+    for (const char* bad :
+         {"tessera-image:", "tessera-image:4", "tessera-image:4.0", "tessera-image:4.1x",
+          "tessera-image:-1.1", "asset.png", "tessera-image:99999999999.1"}) {
         expect(!frames::parse_image_src(bad), bad);
     }
 }

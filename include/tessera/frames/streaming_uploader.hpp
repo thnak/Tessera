@@ -26,7 +26,7 @@
 namespace tessera::frames {
 
 struct UploadConfig {
-    std::uint32_t slots = 2; // each holds one whole frame of staging memory
+    std::uint32_t slots = 2;           // each holds one whole frame of staging memory
     std::size_t max_staging_bytes = 0; // all slots together; 0 = unbounded
     // Runs `job(argument)` off the UI thread; false means it could not be queued and the copy
     // runs inline. The owner drains that executor before it destroys the device.
