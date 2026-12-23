@@ -3,9 +3,9 @@
 // Handler statements the compiled tier rewrites to forms it already lowers (issue #1533):
 //
 //   switch (x) { ... }                  ->  if/else if/else            (parser_switch.cpp)
-//   xs.forEach((x) => body);            ->  for (const x of xs.values()) body, `return;` -> `continue;`
-//   const { a, b: c } = row;            ->  const a = row.a; const c = row.b;
-//   for (const { a } of rows) body      ->  for (const tsr_row of rows) { const a = tsr_row.a; body }
+//   xs.forEach((x) => body);            ->  for (const x of xs.values()) body, `return;` ->
+//   `continue;` const { a, b: c } = row;            ->  const a = row.a; const c = row.b; for
+//   (const { a } of rows) body      ->  for (const tsr_row of rows) { const a = tsr_row.a; body }
 //
 // The interpreted tier runs these natively and is left alone.
 

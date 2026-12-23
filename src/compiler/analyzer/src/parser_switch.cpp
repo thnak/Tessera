@@ -128,7 +128,6 @@ ExprPtr Parser::desugar_switch(Expr& node) {
     return chain;
 }
 
-
 // `switch (subject) { case <literal>: <statements> ... }` (ADR-066 item 4). Only the reducer form
 // needs it: one `switch` on the action's `type`, each case returning a record. A `default` clause
 // is accepted and must be last, because a closed action union has no other case to fall to.

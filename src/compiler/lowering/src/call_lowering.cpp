@@ -442,26 +442,8 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
              callee.span);
         return nullptr;
     }
-    // ADR-111 item 4: `new Set()` is the empty list; `new Set(list)` keeps the first of each
-    // equal member. A literal array is folded here, so its repeats never reach the state.
     if (expr.boolean && callee.text == "Set") {
-        if (expr.operands.size() == 1) {
-            return ir::make_array({});
-        }
-        if (!expr.operands[1]) {
-            fail(state, kMalformed, "a `new Set` argument is missing", expr.span);
-            return nullptr;
-        }
-        ir::ExprPtr members = lower_expr(state, *expr.operands[1]);
-        if (!members) {
-            return members;
-        }
-        if (members->kind == ir::ExprKind::Array && drop_repeated_literals(*members)) {
-            return members;
-        }
-        std::vector<ir::ExprPtr> args;
-        args.push_back(std::move(members));
-        return ir::make_call("unique", std::move(args));
+        return lower_new_set(state, expr);
     }
     if (callee.text == "tesseraMessage") {
         return lower_message(state, expr);

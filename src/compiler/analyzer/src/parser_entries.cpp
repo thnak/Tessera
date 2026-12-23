@@ -148,7 +148,8 @@ bool is_entries_method(const Expr& expr) {
     return callee.kind == ExprKind::Member && callee.text == "entries" &&
            callee.operands.size() == 1 && callee.operands[0] &&
            is_plain_reference(*callee.operands[0]) &&
-           !(callee.operands[0]->kind == ExprKind::Identifier && callee.operands[0]->text == "Object");
+           !(callee.operands[0]->kind == ExprKind::Identifier &&
+             callee.operands[0]->text == "Object");
 }
 
 // A map iterates as its entries, so `m` and `m.entries()` are `Object.entries(m)`.

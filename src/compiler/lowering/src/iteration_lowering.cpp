@@ -20,17 +20,16 @@ namespace {
 
 // The equality `unique_list` applies at run time, for two literals of one kind.
 bool same_literal(const ir::LiteralValue& left, const ir::LiteralValue& right) {
-    return left.index() == right.index() &&
-           std::visit(
-               [&](const auto& value) {
-                   using T = std::remove_cvref_t<decltype(value)>;
-                   if constexpr (std::is_same_v<T, ir::Null>) {
-                       return true;
-                   } else {
-                       return value == std::get<T>(right);
-                   }
-               },
-               left);
+    return left.index() == right.index() && std::visit(
+                                                [&](const auto& value) {
+                                                    using T = std::remove_cvref_t<decltype(value)>;
+                                                    if constexpr (std::is_same_v<T, ir::Null>) {
+                                                        return true;
+                                                    } else {
+                                                        return value == std::get<T>(right);
+                                                    }
+                                                },
+                                                left);
 }
 
 bool is_map(const std::string& type) {
@@ -84,6 +83,10 @@ ir::ExprPtr lower_array_from(LoweringState& state, const jsx::Expr& call) {
 
 } // namespace
 
+namespace {
+
+// Removes the repeats of a literal array. False, leaving it alone, when an element is not a
+// literal.
 bool drop_repeated_literals(ir::Expr& array) {
     for (const ir::ExprPtr& element : array.operands) {
         if (!element || element->kind != ir::ExprKind::Literal) {
@@ -101,6 +104,26 @@ bool drop_repeated_literals(ir::Expr& array) {
     }
     array.operands = std::move(kept);
     return true;
+}
+
+} // namespace
+
+ir::ExprPtr lower_new_set(LoweringState& state, const jsx::Expr& call) {
+    if (call.operands.size() == 1) {
+        return ir::make_array({});
+    }
+    if (!call.operands[1]) {
+        fail(state, "TESSERA_IR_MALFORMED", "a `new Set` argument is missing", call.span);
+        return nullptr;
+    }
+    ir::ExprPtr members = lower_expr(state, *call.operands[1]);
+    // A literal array is folded here, so its repeats never reach the state.
+    if (!members || (members->kind == ir::ExprKind::Array && drop_repeated_literals(*members))) {
+        return members;
+    }
+    std::vector<ir::ExprPtr> args;
+    args.push_back(std::move(members));
+    return ir::make_call("unique", std::move(args));
 }
 
 std::optional<ir::ExprPtr> lower_iteration_call(LoweringState& state, const jsx::Expr& call,

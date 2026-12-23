@@ -228,7 +228,8 @@ private:
     bool allow_entry_param_ = false;
     bool parse_entry_pattern(EntryNames& names);
     bool as_object_entries(ExprPtr& source);
-    // Whether `expr` is a list of entries: `Object.entries(m)`, `m.entries()` or a `.filter` of one.
+    // Whether `expr` is a list of entries: `Object.entries(m)`, `m.entries()` or a `.filter` of
+    // one.
     [[nodiscard]] bool is_entry_source(const Expr& expr) const {
         return is_object_entries(expr) || is_entries_method(expr) || entry_chains_.contains(&expr);
     }
@@ -448,7 +449,9 @@ private:
     };
     class SwitchScope {
     public:
-        explicit SwitchScope(Parser& parser) : parser_(parser), outer_(parser.switch_depth_) {
+        explicit SwitchScope(Parser& parser)
+            : parser_(parser),
+              outer_(parser.switch_depth_) {
             parser.switch_depth_ = parser.loop_depth_;
         }
         ~SwitchScope() {

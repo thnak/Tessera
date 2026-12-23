@@ -125,9 +125,9 @@ lower_dynamic_call(LoweringState& state, const jsx::Expr& expr, const jsx::Expr&
                                         const jsx::Expr& receiver);
 [[nodiscard]] ir::ExprPtr lower_object_keys(LoweringState& state, const jsx::Expr& call);
 [[nodiscard]] ir::ExprPtr lower_object_values(LoweringState& state, const jsx::Expr& call);
-// Removes the repeats of a literal array, the members `new Set([...])` keeps. False, leaving it
-// alone, when an element is not a literal.
-[[nodiscard]] bool drop_repeated_literals(ir::Expr& array);
+// ADR-111 item 4: `new Set()` is the empty list and `new Set(list)` keeps the first of each equal
+// member (iteration_lowering.cpp).
+[[nodiscard]] ir::ExprPtr lower_new_set(LoweringState& state, const jsx::Expr& call);
 // Issue #1533: the map and set iteration methods (iteration_lowering.cpp). Nullopt when `call` is
 // none of them.
 [[nodiscard]] std::optional<ir::ExprPtr>

@@ -85,7 +85,8 @@ ExprPtr Parser::parse_for_of_statement() {
     if (entries && !as_object_entries(source)) {
         fail("TESSERA_JSX_SUBSET_STATEMENT",
              "a `[key, value]` loop item is read from a map: `Object.entries(m)`, `m` or "
-             "`m.entries()`", item_span,
+             "`m.entries()`",
+             item_span,
              "name the item and read its fields: `for (const row of rows) { ... row.id ... }`");
         return nullptr;
     }
@@ -104,8 +105,7 @@ ExprPtr Parser::parse_for_of_statement() {
             !append_field_consts(*item, field_names, field_spans, statements)) {
             return nullptr;
         }
-        body->operands.insert(body->operands.begin(),
-                              std::make_move_iterator(statements.begin()),
+        body->operands.insert(body->operands.begin(), std::make_move_iterator(statements.begin()),
                               std::make_move_iterator(statements.end()));
     }
     loop->operands.push_back(std::move(source));

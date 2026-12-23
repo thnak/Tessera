@@ -72,10 +72,10 @@ void test_switch_refusals() {
 }
 
 void test_for_each_is_a_loop() {
-    const std::string text = lowered_text(
-        "    items.forEach((x) => { if (x === \"\") return; setN(n + 1); });\n"
-        "    m.forEach((v) => setN(v));\n"
-        "    picked.forEach((p) => setN(2));\n");
+    const std::string text =
+        lowered_text("    items.forEach((x) => { if (x === \"\") return; setN(n + 1); });\n"
+                     "    m.forEach((v) => setN(v));\n"
+                     "    picked.forEach((p) => setN(2));\n");
     check(contains(text, "forEach x of {\"kind\":\"ref\",\"id\":\"state::items\"}"),
           "a list walks itself: " + text);
     check(contains(text, "continue"), "a bare return is continue: " + text);
@@ -86,20 +86,19 @@ void test_for_each_is_a_loop() {
 void test_for_each_refusals() {
     constexpr std::string_view kMethod = "TESSERA_JSX_SUBSET_ARRAY_METHOD";
     check(refusal("    items.forEach((x, i) => setN(i));\n") == kMethod, "an index parameter");
-    check(refusal("    const r = items.forEach((x) => setN(1));\n") == kMethod,
-          "a value position");
+    check(refusal("    const r = items.forEach((x) => setN(1));\n") == kMethod, "a value position");
     check(refusal("    items.forEach((x) => { return x; });\n") == "TESSERA_JSX_SUBSET_STATEMENT",
           "a returned value");
 }
 
 void test_map_and_set_iteration() {
-    const std::string text = lowered_text(
-        "    for (const v of m.values()) { setN(v); }\n"
-        "    for (const k of m.keys()) { setN(1); }\n"
-        "    for (const [k, v] of m) { setN(v); }\n"
-        "    for (const [k] of m.entries()) { setN(1); }\n"
-        "    setN(Array.from(picked).length + [...m.values()].length);\n"
-        "    setN(Object.entries(m).filter(([k, v]) => v > 0).length);\n");
+    const std::string text =
+        lowered_text("    for (const v of m.values()) { setN(v); }\n"
+                     "    for (const k of m.keys()) { setN(1); }\n"
+                     "    for (const [k, v] of m) { setN(v); }\n"
+                     "    for (const [k] of m.entries()) { setN(1); }\n"
+                     "    setN(Array.from(picked).length + [...m.values()].length);\n"
+                     "    setN(Object.entries(m).filter(([k, v]) => v > 0).length);\n");
     check(contains(text, "forEach v of {\"kind\":\"call\",\"callee\":\"mapValues\""),
           "m.values(): " + text);
     check(contains(text, "forEach k of {\"kind\":\"call\",\"callee\":\"mapKeys\""),
