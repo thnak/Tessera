@@ -2907,6 +2907,21 @@ if (TESSERA_BUILD_TESTS)
         # `onEndReached` edge/throttle state.
         add_test(NAME codegen_virtual_geometry_runtime
             COMMAND codegen_virtual_geometry_runtime_tests)
+
+        # The same generated list under the real frame loop (issue #1861): the top row holds
+        # still while the window moves and while rows change above it.
+        if (TARGET tessera_testing)
+            add_executable(codegen_virtual_anchor_runtime_tests
+                ${PROJECT_SOURCE_DIR}/tests/unit/codegen_virtual_anchor_runtime_tests.cpp)
+            target_include_directories(codegen_virtual_anchor_runtime_tests PRIVATE
+                ${_tessera_codegen_golden_dir}
+                ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
+            target_link_libraries(codegen_virtual_anchor_runtime_tests PRIVATE
+                tessera_testing tessera_scene tessera_virtual)
+            target_compile_features(codegen_virtual_anchor_runtime_tests PRIVATE cxx_std_23)
+            add_test(NAME codegen_virtual_anchor_runtime
+                COMMAND codegen_virtual_anchor_runtime_tests)
+        endif ()
     endif ()
 
     # Prop-driven structural options on virtual collections: `orientation`/`columns`/`overscan`

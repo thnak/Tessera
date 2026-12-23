@@ -19,6 +19,13 @@ ScrollAnchor probe_scroll_anchor(const Node& container) noexcept {
     if (!container.scrollable_y() || container.overflow_anchor() == OverflowAnchor::None) {
         return {};
     }
+    // A virtual collection lays out only its realized window and keeps the offset relative to it:
+    // rows move in that space whenever the window does, with nothing moving on screen. The
+    // collection anchors itself by item key (virtualization-v1.md section 6).
+    if (container.element_kind() == ElementKind::VirtualList ||
+        container.element_kind() == ElementKind::VirtualGrid) {
+        return {};
+    }
     const float offset = container.scroll_y();
     if (!(offset > 0.0f)) {
         return {};
