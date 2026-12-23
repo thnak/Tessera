@@ -237,10 +237,10 @@ events (counted) and wakes the loop; `poll_system_events()` coalesces per `(type
 
 Process sources: the Win32 message-only window (`win32_system_window.*`) receives `WM_DISPLAYCHANGE`, `WM_SETTINGCHANGE`,
 `WM_THEMECHANGED` and monitor `WM_DEVICECHANGE`, and a hidden top-level window (broadcasts skip message-only ones) turns
-`WM_SETTINGCHANGE` "Environment" into `EnvironmentChanged` (Settings, no payload, no frame; [config-v1](config-v1.md), Windows
-only). X11's process observer maps RandR output events and its `AppearanceState` watcher publishes appearance deltas; Wayland's
-shared `WaylandOutputs` publishes output changes plus appearance deltas. Win32 power/session/generic-device and Linux
-udev/logind mappings remain #1849; other platforms inject.
+`WM_SETTINGCHANGE` "Environment" into `EnvironmentChanged` (Settings, no payload, no frame; [config-v1](config-v1.md), Windows only).
+X11's process observer maps RandR output events and its `AppearanceState` watcher publishes appearance deltas; Wayland's shared
+`WaylandOutputs` publishes output changes plus appearance deltas. Win32 power/session/generic-device and Linux udev/logind mappings
+remain #1849; other platforms inject.
 
 `WindowHost` drains `poll_system_events()` once per tick beside window events and forwards the
 ordered batch to `LifecycleSink::on_system_events`; `appfw::Application::dispatch_system_events`
