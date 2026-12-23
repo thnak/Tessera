@@ -13,6 +13,8 @@ add_library(tessera_text STATIC
     size_runs.cpp
     freetype_metrics.cpp
     glyph_atlas.cpp
+    glyph_page.cpp
+    glyph_page_build.cpp
     glyph_prewarm.cpp
     glyph_raster.cpp
     scale_glyph_atlas.cpp

@@ -47,6 +47,7 @@ void WindowDevice::finish_text_presentation() {
     // The text stack owns the glyph atlas textures, so it is recreated with the device generation
     // instead of reusing an atlas whose images died with the old device. The faces are the group's.
     text_ = std::make_unique<detail::TextStack>(*device_, group_fonts().faces(), true);
+    text_->renderer->set_glyph_page(glyph_page_);
     sink_ = std::make_unique<ui::paint::Batched2DSink>(
         *renderer_, text_->renderer.get(), text_->shaper.get(),
         vector_->available() ? vector_->config(1.0f) : ui::paint::VectorPaintConfig{},

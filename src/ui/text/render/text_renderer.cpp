@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/scale/render_scale.hpp"
+#include "tessera/ui/text/glyph_page.hpp"
 #include "tessera/ui/text/glyph_prewarm.hpp"
 #include "tessera/ui/text/scale_glyph_atlas.hpp"
 #include "tessera/ui/text/text_renderer.hpp"
@@ -73,6 +74,7 @@ struct TextRenderer::Impl {
             // textures go with it; the next draw at that step rebuilds them on demand.
             scale_atlas.invalidate(render_scale);
             textures[ladder_index(render_scale)].clear();
+            page_seeded[ladder_index(render_scale)] = false;
         }
         render_scale = quantized;
         active_step = ladder_index(quantized);
@@ -86,6 +88,7 @@ struct TextRenderer::Impl {
             return;
         }
         scale_atlas.set_hinting(hinting);
+        page_seeded = {};
         for (std::vector<PageTexture>& step : textures) {
             step.clear();
         }
@@ -99,6 +102,7 @@ struct TextRenderer::Impl {
             return;
         }
         scale_atlas.set_aa_mode(aa_mode);
+        page_seeded = {};
         for (std::vector<PageTexture>& step : textures) {
             step.clear();
         }
@@ -119,6 +123,9 @@ struct TextRenderer::Impl {
     std::vector<GlyphAtlasEntry> entries;
     std::vector<std::uint16_t> used_pages;
     GlyphPrewarm prewarm;
+    std::span<const std::uint8_t> glyph_page;
+    // Which steps' current atlases already took the glyph page.
+    std::array<bool, scale::kRenderScaleStepCount> page_seeded{};
     float pending_scale = scale::kMinRenderScale;
     // The hinting, AA mode and glyph-origin rule the pending step switches to when it lands. A
     // plain scale step carries the current ones, so it changes nothing but the scale.
@@ -142,6 +149,11 @@ TextRenderer::~TextRenderer() = default;
 
 void TextRenderer::begin_frame() {
     impl_->scale_atlas.begin_frame();
+}
+
+void TextRenderer::set_glyph_page(std::span<const std::uint8_t> page) noexcept {
+    impl_->glyph_page = page;
+    impl_->page_seeded = {};
 }
 
 void TextRenderer::set_render_scale(float render_scale) {
@@ -304,6 +316,12 @@ float TextRenderer::draw(rendering::gpu::Batched2DRenderer& renderer, const Shap
 
     GlyphAtlas& atlas = *impl_->active;
     std::vector<Impl::PageTexture>& page_textures = impl_->textures[impl_->active_step];
+    // At the first draw rather than on selection: the window settles hinting and AA mode after it
+    // selects the scale, and each of those starts the atlas over.
+    if (!impl_->page_seeded[impl_->active_step]) {
+        impl_->page_seeded[impl_->active_step] = true;
+        static_cast<void>(seed_glyph_atlas(atlas, impl_->glyph_page, render_scale));
+    }
 
     // Insert every glyph before touching GPU resources so each page is uploaded at most once for
     // this run.

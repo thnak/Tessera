@@ -462,6 +462,12 @@ if (TESSERA_BUILD_TOOLS)
     add_subdirectory(tools/fmt)
 endif ()
 add_subdirectory(tools/identity)
+# The host half of `tessera_prebake_glyphs` (ADR-145 decision 1, issue #1860). A cross-compile
+# links an empty page, so it needs no tool.
+include(cmake/TesseraGlyphs.cmake)
+if (NOT CMAKE_CROSSCOMPILING)
+    add_subdirectory(tools/glyphs)
+endif ()
 
 # docs/specs/shader-manifest-v1.md sections 1 and 5: the manifest is a repository build input and
 # `tessera_schema` validates it before glslc. The checker target must exist before the Vulkan

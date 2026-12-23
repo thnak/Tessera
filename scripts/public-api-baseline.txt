@@ -8158,6 +8158,7 @@ struct include/tessera/ui/text/font_face.hpp tessera::ui::text::FontError
 struct include/tessera/ui/text/font_face.hpp tessera::ui::text::FontFaceMetrics
 struct include/tessera/ui/text/font_face.hpp tessera::ui::text::detail::FontFaceState
 enum include/tessera/ui/text/font_face.hpp tessera::ui::text::FontErrorCode
+function include/tessera/ui/text/font_face.hpp tessera::ui::text::freetype_version
 constant include/tessera/ui/text/font_face.hpp tessera::ui::text::kMaxFontBytes
 
 header include/tessera/ui/text/font_features.hpp
@@ -8200,6 +8201,12 @@ struct include/tessera/ui/text/glyph_atlas.hpp tessera::ui::text::GlyphAtlasEntr
 struct include/tessera/ui/text/glyph_atlas.hpp tessera::ui::text::GlyphAtlasKey
 struct include/tessera/ui/text/glyph_atlas.hpp tessera::ui::text::GlyphAtlasRect
 struct include/tessera/ui/text/glyph_atlas.hpp tessera::ui::text::GlyphAtlasStats
+
+header include/tessera/ui/text/glyph_page.hpp
+struct include/tessera/ui/text/glyph_page.hpp tessera::ui::text::GlyphPageRequest
+function include/tessera/ui/text/glyph_page.hpp tessera::ui::text::build_glyph_page
+function include/tessera/ui/text/glyph_page.hpp tessera::ui::text::seed_glyph_atlas
+constant include/tessera/ui/text/glyph_page.hpp tessera::ui::text::kMaxGlyphPageRecords
 
 header include/tessera/ui/text/glyph_prewarm.hpp
 class include/tessera/ui/text/glyph_prewarm.hpp tessera::ui::text::GlyphPrewarm

@@ -25,6 +25,7 @@
 include_guard(GLOBAL)
 
 include("${CMAKE_CURRENT_LIST_DIR}/TesseraAssets.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/TesseraGlyphs.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/TesseraAddOns.cmake" OPTIONAL)
 # The generated-component precompiled header (issue #1893); installed next to this file in the SDK.
 include("${CMAKE_CURRENT_LIST_DIR}/tessera_component_pch.cmake")

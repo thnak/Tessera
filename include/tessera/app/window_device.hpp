@@ -92,13 +92,13 @@ struct WindowDeviceOptions {
     std::string font_path;
     // More faces of the same family (a bold file), picked per run by CSS `font-weight`.
     std::vector<std::string> extra_font_paths;
+    std::span<const std::uint8_t> glyph_page;
     // As `WindowOptions::blocking_font_load`, for the faces named above.
     bool blocking_font_load = false;
     // Where those faces are read; null uses a private I/O worker. Borrowed: it must outlive the
     // load and be drained on the windows' thread (a `ManualIoExecutor` in tests).
     runtime::IoTaskExecutor* font_executor = nullptr;
-    // The RHI backend. `Null` records commands instead of presenting and needs no surface (the
-    // platform window stays real).
+    // `Null` records commands instead of presenting and needs no surface (the window stays real).
     rhi::Backend backend = rhi::Backend::Vulkan;
     // Network images (#1300, docs/design/network-images.md section 7): the device installs a lazy
     // `appfw::NetImageHost` as the UI thread's `RemoteImageSource` when none is installed; true
@@ -111,8 +111,7 @@ struct WindowDeviceOptions {
     // UI-thread watchdog stall threshold in seconds; non-finite/non-positive uses the 0.5 s
     // default.
     double ui_stall_threshold_seconds = 0.5;
-    // Names the app's directory under the platform cache base (`platform_cache_root`). The
-    // single-window `WindowHost` passes its title.
+    // The app's directory under `platform_cache_root`; a lone `WindowHost` passes its title.
     std::string app_name;
     // Overrides the cache directory. Empty means `platform_cache_root(app_name)`, and memory only
     // when the platform has no cache base.
@@ -468,6 +467,7 @@ private:
     std::unique_ptr<rhi::Texture> white_;
     std::unique_ptr<rendering::gpu::Batched2DRenderer> renderer_;
     std::unique_ptr<detail::GroupFonts> fonts_; // the faces outlive device generations
+    std::span<const std::uint8_t> glyph_page_;
     std::unique_ptr<detail::TextStack> text_;
     // Borrowed by the sink, so declared before it: destroyed after it.
     std::unique_ptr<detail::VectorStack> vector_;

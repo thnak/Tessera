@@ -58,6 +58,7 @@ WindowDevice::WindowDevice(const WindowDeviceOptions& options)
     loop_->set_timer_queue(&timers_);
     loop_->set_completion_queue(&async_->completions);
     set_completion_wake(&async_->completions);
+    glyph_page_ = options.glyph_page;
     recovery_ = std::make_unique<runtime::DeviceRecoveryController>(*device_);
     loop_->set_device_recovery(recovery_.get());
     install_network_images(options);
@@ -228,6 +229,9 @@ bool WindowDevice::ensure_presentation(rhi::TextureFormat format, const WindowOp
     // worker and the text stack and sink follow it (`poll_fonts`). Throws once a load failed.
     group_fonts().start({options.font_path, options.extra_font_paths, options.font_data,
                          options.blocking_font_load, nullptr});
+    if (glyph_page_.empty()) {
+        glyph_page_ = options.glyph_page;
+    }
     if (renderer_ != nullptr) {
         // Two windows in one group must present through one format: the pipelines are created
         // against it, and a second format would need a second pipeline set, which is exactly the

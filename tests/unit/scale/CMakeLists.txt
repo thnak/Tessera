@@ -25,6 +25,23 @@ target_link_libraries(scale_atlas_tests PRIVATE tessera_text)
 
 add_test(NAME scale_atlas COMMAND scale_atlas_tests "${TESSERA_FONT_FIXTURE}")
 
+# The build-time glyph page (ADR-145 decision 1). The test links its own page through
+# tessera_prebake_glyphs, so the CMake function and the tool are covered.
+if (TARGET tessera_glyph_bake)
+    add_executable(glyph_page_tests glyph_page_tests.cpp)
+    target_link_libraries(glyph_page_tests PRIVATE tessera_text_render tessera_rhi_null)
+    tessera_prebake_glyphs(glyph_page_tests
+        FONTS "${TESSERA_FONT_FIXTURE}"
+        SIZES 14 16
+        SCALES 1.0 1.5
+        TEXT_FILE "${CMAKE_CURRENT_SOURCE_DIR}/glyph_page_text.txt")
+    get_filename_component(_glyph_font_dir "${TESSERA_FONT_FIXTURE}" DIRECTORY)
+    add_test(NAME glyph_page COMMAND glyph_page_tests
+        "${TESSERA_FONT_FIXTURE}"
+        "${_glyph_font_dir}/NotoSansHebrew-Regular.ttf"
+        "${CMAKE_CURRENT_SOURCE_DIR}/glyph_page_text.txt")
+endif ()
+
 # Text consumes the AA policy: hinting by scale and quarter-pixel glyph origins
 # (display-aware-rendering.md S5 and S6). The fixture font is resolved by the parent directory.
 add_executable(text_aa_policy_tests

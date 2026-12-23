@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <vector>
 
 namespace tessera::ui::text {
@@ -37,6 +38,10 @@ public:
     TextRenderer& operator=(const TextRenderer&) = delete;
 
     void begin_frame();
+
+    // A build-time glyph page (glyph_page.hpp), borrowed for the life of the renderer. Each atlas
+    // that matches it takes its glyphs before its first draw, so those rasterize nothing.
+    void set_glyph_page(std::span<const std::uint8_t> page) noexcept;
 
     // Quantizes through scale::quantize_render_scale and switches the active atlas. Switching to
     // the step already active is a no-op, so no glyph is rebuilt; switching to a different step

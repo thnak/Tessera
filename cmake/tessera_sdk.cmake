@@ -10,6 +10,7 @@
 #   lib/tessera_deps/...               static third-party archives referenced by the framework
 #   bin/tessera_codegen[.exe]          TSX -> C++ compiler (build-host tool)
 #   bin/tessera_identity[.exe]         app identity generator (build-host tool)
+#   bin/tessera_glyph_bake[.exe]       build-time glyph page (build-host tool)
 #   lib/cmake/Tessera/TesseraConfig.cmake, TesseraTargets.cmake, TesseraDeps.cmake, TesseraApp.cmake
 #   share/tessera/packages/...         bundled tessera-ui and tessera-fonts packages
 #   share/tessera/licenses/...         LICENSE, third-party notices, bundle and SBOM (tessera_packaging)
@@ -72,7 +73,7 @@ function(_tessera_sdk_collect dir collected_var)
     if (_src MATCHES "^${PROJECT_SOURCE_DIR}/(tests|samples)(/|$)" OR
         _src MATCHES "^${PROJECT_SOURCE_DIR}/tools/(poc|bench|corpus|mcp|port-check|schema_dump|fmt|icons|shaders)(/|$)")
         set(_skip TRUE)
-    elseif (_src MATCHES "^${PROJECT_SOURCE_DIR}/tools/" AND NOT _src MATCHES "^${PROJECT_SOURCE_DIR}/tools/identity(/|$)")
+    elseif (_src MATCHES "^${PROJECT_SOURCE_DIR}/tools/" AND NOT _src MATCHES "^${PROJECT_SOURCE_DIR}/tools/(identity|glyphs)(/|$)")
         set(_skip TRUE)
     endif ()
     if (NOT _skip)
@@ -82,7 +83,8 @@ function(_tessera_sdk_collect dir collected_var)
                 continue()
             endif ()
             if (_type STREQUAL "EXECUTABLE")
-                if (_target STREQUAL "tessera_codegen_cli" OR _target STREQUAL "tessera_identity_cli")
+                if (_target STREQUAL "tessera_codegen_cli" OR _target STREQUAL "tessera_identity_cli" OR
+                    _target STREQUAL "tessera_glyph_bake")
                     list(APPEND _collected "${_target}|${_src}")
                 endif ()
                 continue()
@@ -415,6 +417,7 @@ endforeach ()
 install(FILES
     "${PROJECT_SOURCE_DIR}/cmake/TesseraApp.cmake"
     "${PROJECT_SOURCE_DIR}/cmake/TesseraAssets.cmake"
+    "${PROJECT_SOURCE_DIR}/cmake/TesseraGlyphs.cmake"
     "${PROJECT_SOURCE_DIR}/cmake/tessera_app_variant.cmake"
     "${PROJECT_SOURCE_DIR}/cmake/TesseraAddOns.cmake"
     "${PROJECT_SOURCE_DIR}/cmake/embed_assets.cmake"

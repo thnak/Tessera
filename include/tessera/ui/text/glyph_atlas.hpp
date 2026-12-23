@@ -125,6 +125,13 @@ public:
     [[nodiscard]] std::size_t face_count() const {
         return rasterizers_.size();
     }
+    // `FontFace::identity` of face `face`; 0 outside the stack.
+    [[nodiscard]] std::uint64_t face_identity(std::uint16_t face) const noexcept {
+        return face < rasterizers_.size() ? rasterizers_[face]->face().identity() : 0;
+    }
+    [[nodiscard]] GlyphHinting hinting() const noexcept {
+        return config_.hinting;
+    }
 
     void begin_frame();
     void touch(const GlyphAtlasEntry& entry);

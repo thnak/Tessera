@@ -7,6 +7,7 @@
 #include FT_FREETYPE_H
 #include FT_TRUETYPE_TABLES_H
 
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -205,6 +206,29 @@ int FontFace::weight() const noexcept {
         return static_cast<int>(os2->usWeightClass);
     }
     return (state_->face->style_flags & FT_STYLE_FLAG_BOLD) != 0 ? 700 : 400;
+}
+
+std::uint64_t FontFace::identity() const noexcept {
+    if (!valid()) {
+        return 0;
+    }
+    std::uint64_t hash = 14695981039346656037ULL; // FNV-1a
+    const auto mix = [&hash](std::uint64_t byte) { hash = (hash ^ byte) * 1099511628211ULL; };
+    const std::span<const std::uint8_t> bytes = data();
+    // An sfnt directory holds a checksum per table, so it stands for the whole file without
+    // reading it; another container hashes the same leading bytes plus the size.
+    constexpr std::size_t kDirectoryBytes = 12 + 16 * 64;
+    for (const std::uint8_t byte : bytes.first(std::min(bytes.size(), kDirectoryBytes))) {
+        mix(byte);
+    }
+    mix(bytes.size());
+    mix(static_cast<std::uint64_t>(state_->face->face_index));
+    mix(static_cast<std::uint64_t>(state_->face->num_glyphs));
+    return hash;
+}
+
+std::uint32_t freetype_version() noexcept {
+    return (FREETYPE_MAJOR << 16U) | (FREETYPE_MINOR << 8U) | FREETYPE_PATCH;
 }
 
 std::span<const std::uint8_t> FontFace::data() const noexcept {

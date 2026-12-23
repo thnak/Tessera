@@ -45,6 +45,9 @@ namespace detail {
 struct FontFaceState;
 }
 
+// The FreeType library this build rasterizes with, as major << 16 | minor << 8 | patch.
+[[nodiscard]] std::uint32_t freetype_version() noexcept;
+
 // A loaded, immutable font face. Copies share the underlying FreeType state; a face is safe to
 // hand to several consumers but is not safe to use from several threads at once.
 class FontFace {
@@ -80,6 +83,10 @@ public:
     // rasterize while the original keeps serving the UI thread. It reads only the immutable bytes,
     // so it may run on any thread; the clone is then owned by that thread alone. Copies the bytes.
     [[nodiscard]] std::expected<FontFace, FontError> clone_independent() const;
+
+    // A cheap value that changes when the font file or the face index does: the glyph ids of two
+    // faces with one identity mean the same glyphs. Reads the table directory only.
+    [[nodiscard]] std::uint64_t identity() const noexcept;
 
     // The original font file bytes; shapers parse the same pinned asset that FreeType loaded.
     [[nodiscard]] std::span<const std::uint8_t> data() const noexcept;

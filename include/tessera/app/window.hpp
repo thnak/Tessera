@@ -83,9 +83,10 @@ struct WindowOptions {
     double refresh_hz = 0.0;
     std::string font_path;
     std::vector<std::string> extra_font_paths; // more weights, picked per run by `font-weight`
-    // Faces in memory (an embedded bundle), primary first; non-empty replaces both paths. Borrowed:
-    // they must outlive the window group.
+    // Faces in memory (an embedded bundle), primary first; non-empty replaces both paths. Borrowed,
+    // like `glyph_page` (`tessera_prebake_glyphs`, ADR-145): they must outlive the window group.
     std::vector<std::span<const std::uint8_t>> font_data;
+    std::span<const std::uint8_t> glyph_page;
     // Paths are read on an I/O worker and the first frame waits for them (#1859). True reads them
     // in the constructor, for a headless or test driver whose first iteration must present.
     bool blocking_font_load = false;
@@ -98,9 +99,8 @@ struct WindowOptions {
     // order).
     const ui::assets::AssetBundle* vector_assets = nullptr;
     const ui::assets::ComposedAssetBundle* vector_bundles = nullptr;
-    // Build the path texture cache for foreign PaintSink::draw_path calls (issue #1723) even when
-    // no vector bundle is set: without it (and without a bundle) a path draw is a no-op in the
-    // Batched2DSink. Set it when a CanvasSurface paints paths.
+    // Build the path texture cache for foreign PaintSink::draw_path calls (issue #1723, a
+    // CanvasSurface painting paths) even with no vector bundle; without either, they are no-ops.
     bool path_resources = false;
     // The embedded raster images an `Image` node's `src` names (the generated `images::bundle()`,
     // #1299). Borrowed, like `vector_assets`; unset makes an image draw a no-op. A device-wide
