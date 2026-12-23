@@ -67,10 +67,10 @@ before it when the producer's own buffer is borrowed.
 | `FrameSource`, `FrameMailbox` | up to 8 sinks, each latest-wins (default) or keep-oldest, drops counted, one wake per waiting frame |
 | `ImageStore` | bounded by entries and bytes, evicts the oldest unheld entry; `tessera-image:<id>.<gen>` names (owner answer, #1839) |
 | `StreamingUploader` | ring of reused staging buffers (2 by default, one frame each), asynchronous submit, `is_complete()` polling, optional worker for the row copy |
+| `FrameConverter` | GPU conversion and debayer of the formats with no byte-for-byte texture ([frame-conversion.md](gpu/frame-conversion.md)) |
 | `TextureSink` | the surface sink: source to texture, with drop, queue depth, byte and source-to-present latency counters |
 
-Limits: a frame must fit one texture and be Gray8, RGBA8 or BGRA8 (tiles: #1835; 16-bit grey, RGB and Bayer need the
-conversion stage, #1836). Copies run on the graphics queue, because the RHI has no transfer queue. Importing host
+Limits: a frame must fit one texture (tiles: #1835). Copies run on the graphics queue, because the RHI has no transfer queue. Importing host
 memory into the API and GPU-backed handles (#1302) are not built. Nothing in the app layer drives a sink yet.
 
 ## 3. Open points

@@ -23,6 +23,7 @@ or asset decoding. Those have their own docs.
 | [`rhi.md`](rhi.md) | Device/resource/command contract, lifetime, errors |
 | [`external-textures.md`](external-textures.md) | External texture import (RHI 1.35/1.37/1.38/1.39, #1302, #1902): the handle seam, capabilities, shared-fence handshake, NV12 sampling, video colour (siting, gamut, HDR to SDR), and what is verified |
 | [`frames.md`](frames.md) | Frame lifecycle, in-flight frames, barriers, uploads, resize |
+| [`frame-conversion.md`](frame-conversion.md) | GPU pixel-format conversion and debayer for camera and video frames: declared layouts, banding, capability query (#1836) |
 | [`frame-graph.md`](frame-graph.md) | Frame graph above the RHI replacing the four frame paths, and OS compositor layers for special surfaces (ADR-146, #1854) |
 | [`render-thread.md`](render-thread.md) | Render-thread vs UI-thread recording spike: current single-thread recording, measured splits, ADR-021/determinism cost, recommendation (#1855) |
 | [`resources.md`](resources.md) | Buffers/textures/targets/samplers/memory |
