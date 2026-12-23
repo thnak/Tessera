@@ -6,7 +6,9 @@
 #include <array>
 #include <cstdint>
 #include <iterator>
+#include <memory>
 #include <new>
+#include <vector>
 
 namespace tessera::ui::layout::ctx {
 

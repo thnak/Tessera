@@ -6,6 +6,7 @@
 #include "reads/emit_dirty.hpp"
 
 #include <algorithm>
+#include <optional>
 #include <utility>
 
 namespace tessera::compiler::codegen::internal {

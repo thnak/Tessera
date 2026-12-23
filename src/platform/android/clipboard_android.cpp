@@ -19,6 +19,8 @@
 #include "clipboard_internal.hpp"
 
 #include <jni.h>
+#include <expected>
+#include <memory>
 #include <mutex>
 #include <string>
 

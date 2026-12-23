@@ -2,6 +2,8 @@
 
 #include "context/context_types.hpp"
 
+#include <optional>
+
 namespace tessera::ui::layout::ctx {
 
 namespace {

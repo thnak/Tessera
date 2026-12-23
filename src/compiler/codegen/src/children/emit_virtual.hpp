@@ -6,7 +6,9 @@
 
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
+#include <vector>
 
 // IR -> generated C++ for VirtualList/VirtualGrid item templates (ir-v1.md section 3.5,
 // virtualization-v1.md section 10):

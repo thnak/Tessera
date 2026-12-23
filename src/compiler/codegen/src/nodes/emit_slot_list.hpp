@@ -6,6 +6,7 @@
 #include "emit_node.hpp"
 #include "plan/emit_dynamic.hpp"
 
+#include <span>
 #include <string>
 
 // Retained per-item slot lists (issue #1191, docs/design/compiler-node-state.md section 6.1 as

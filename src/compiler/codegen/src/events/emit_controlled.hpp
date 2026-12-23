@@ -5,6 +5,7 @@
 #include "core/codegen_internal.hpp"
 
 #include <cstdint>
+#include <span>
 #include <string>
 #include <vector>
 

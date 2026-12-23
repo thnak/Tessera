@@ -4,6 +4,7 @@
 #include "emit_observables.hpp"
 #include "emit_storage.hpp"
 
+#include <optional>
 #include <string>
 
 namespace tessera::compiler::codegen::internal {

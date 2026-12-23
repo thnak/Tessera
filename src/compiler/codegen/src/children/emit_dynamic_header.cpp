@@ -16,6 +16,7 @@
 #include "props/emit_props.hpp"
 
 #include <algorithm>
+#include <memory>
 #include <string>
 
 namespace tessera::compiler::codegen::internal {

@@ -29,6 +29,7 @@
 #include "hooks/emit_environment.hpp"
 
 #include <map>
+#include <optional>
 #include <span>
 #include <string>
 #include <utility>

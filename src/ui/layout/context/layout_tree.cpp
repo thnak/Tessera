@@ -4,8 +4,10 @@
 #include "tessera/ui/perf_counters.hpp"
 
 #include <algorithm>
+#include <span>
 #include <unordered_set>
 #include <utility>
+#include <vector>
 
 namespace tessera::ui::layout::ctx {
 

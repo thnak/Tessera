@@ -17,6 +17,7 @@
 #include "tessera/testing/err_stream.hpp"
 
 #include <array>
+#include <span>
 #include <string>
 #include <string_view>
 

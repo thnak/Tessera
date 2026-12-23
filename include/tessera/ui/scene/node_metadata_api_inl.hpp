@@ -2,6 +2,9 @@
 
 #pragma once
 
+#include <optional>
+#include <span>
+
 // Inline half of `NodeMetadataApi`. Included only by `node.hpp`, after `Node` is complete. Do not
 // include this file directly.
 

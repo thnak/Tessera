@@ -2,6 +2,8 @@
 
 #include "emit_event_flow.hpp"
 
+#include <vector>
+
 namespace tessera::compiler::codegen::internal {
 namespace {
 

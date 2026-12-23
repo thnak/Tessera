@@ -11,7 +11,9 @@
 #include "genui_spike_support.hpp"
 #include "tessera/compiler/services/manifest_types.hpp"
 
+#include <expected>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 

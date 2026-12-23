@@ -24,6 +24,7 @@
 #include "stylesheet_benchmark_assets.hpp"
 
 #include <cstdio>
+#include <expected>
 #include <optional>
 #include <string_view>
 

@@ -3,6 +3,8 @@
 #include "context/node_layout_cache.hpp"
 
 #include <cmath>
+#include <memory>
+#include <optional>
 
 namespace tessera::ui::layout::ctx {
 

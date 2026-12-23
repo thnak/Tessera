@@ -6,6 +6,7 @@
 #include "reads/emit_dirty.hpp"
 
 #include <cstdint>
+#include <map>
 #include <span>
 #include <string>
 #include <string_view>

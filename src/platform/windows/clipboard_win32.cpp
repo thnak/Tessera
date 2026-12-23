@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <cstring>
+#include <expected>
+#include <memory>
 #include <windows.h>
 
 namespace tessera::hal {

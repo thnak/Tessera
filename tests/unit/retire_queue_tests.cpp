@@ -8,6 +8,7 @@
 #include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <utility>
 #include <vector>

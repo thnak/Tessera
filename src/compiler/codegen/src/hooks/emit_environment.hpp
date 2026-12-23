@@ -5,6 +5,7 @@
 #include "core/codegen_internal.hpp"
 #include "reads/emit_dirty.hpp"
 
+#include <span>
 #include <string>
 
 // `environment` hook values in the generated base (docs/specs/jsx-subset-v1.md section 7.1, issue

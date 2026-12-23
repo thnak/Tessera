@@ -13,6 +13,8 @@
 
 #include "window_accessibility_win.hpp"
 
+#include <optional>
+
 namespace tessera::hal::detail {
 
 std::optional<std::intptr_t> answer_accessibility_get_object(void* window, std::uintptr_t wparam,

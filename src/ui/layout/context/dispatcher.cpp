@@ -4,6 +4,7 @@
 #include "context/style_math.hpp"
 
 #include <cstddef>
+#include <vector>
 
 namespace tessera::ui::layout::ctx {
 

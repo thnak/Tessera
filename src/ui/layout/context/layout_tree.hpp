@@ -17,6 +17,7 @@
 #include <iterator>
 #include <span>
 #include <unordered_map>
+#include <vector>
 
 namespace tessera::ui::text {
 class TextMeasureCache;
