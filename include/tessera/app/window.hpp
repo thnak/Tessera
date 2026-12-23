@@ -66,17 +66,15 @@ class TextInputRuntime;
 namespace tessera::app {
 
 class WindowCompositorLayers;
-
-// Window creation and presentation options for WindowHost. A font is required (`font_data` or
-// `font_path`): the 2D sink shapes text through the loaded face.
+// Options for WindowHost; the 2D sink requires a font (`font_data` or `font_path`).
 struct WindowOptions {
     std::string title = "Tessera";
     std::uint32_t width = 900;
     std::uint32_t height = 620;
     bool visible = true;
     bool vsync = true;
-    // Present-rate cap: 0 = uncapped (display/vsync is the practical limit). A non-zero cap makes
-    // the loop park on the pacer deadline instead of presenting early; invalid values are rejected.
+    // Present-rate cap, 0 = uncapped: a capped loop parks on the pacer deadline instead of
+    // presenting early; invalid values are rejected.
     double max_fps = 0.0;
     // The display refresh, in Hz; 0 = unknown. A caller normally leaves this at 0: the host
     // resolves it once from the platform (the window's monitor on Windows, the active RandR CRTC
@@ -85,9 +83,12 @@ struct WindowOptions {
     double refresh_hz = 0.0;
     std::string font_path;
     std::vector<std::string> extra_font_paths; // more weights, picked per run by `font-weight`
-    // Faces already in memory (an embedded bundle), primary first. Non-empty replaces both paths,
-    // so window creation reads no font file (#1859). Borrowed: they must outlive the window group.
+    // Faces in memory (an embedded bundle), primary first; non-empty replaces both paths. Borrowed:
+    // they must outlive the window group.
     std::vector<std::span<const std::uint8_t>> font_data;
+    // Paths are read on an I/O worker and the first frame waits for them (#1859). True reads them
+    // in the constructor, for a headless or test driver whose first iteration must present.
+    bool blocking_font_load = false;
     std::shared_ptr<const ui::text::TextMeasurer> text_measurer;
     // The embedded assets a `Path` / SVG node names (the generated `vector_assets()` bundle, the
     // project manifest bundle, or both composed). Borrowed: they must outlive the window group.
@@ -101,12 +102,11 @@ struct WindowOptions {
     // no vector bundle is set: without it (and without a bundle) a path draw is a no-op in the
     // Batched2DSink. Set it when a CanvasSurface paints paths.
     bool path_resources = false;
-    // The embedded raster images an `Image` node's `src` names (the generated `images::bundle()`
-    // of issue #1299). Borrowed, like `vector_assets`: it must outlive the window group. With it
-    // unset an image draw is the sink's documented no-op. A device-wide input, so every window of
-    // a group paints the same images.
+    // The embedded raster images an `Image` node's `src` names (the generated `images::bundle()`,
+    // #1299). Borrowed, like `vector_assets`; unset makes an image draw a no-op. A device-wide
+    // input, so every window of a group paints the same images.
     const ui::assets::AssetBundle* image_assets = nullptr;
-    // Enables the Khronos validation layer (and synchronization validation). Off in production.
+    // The Khronos validation layer (and synchronization validation). Off in production.
     bool validation = false;
     // Borrowed time source for the host-owned caret blink (docs/specs/text-editing-v1.md section
     // 12). Null keeps the HAL monotonic clock; tests inject a ManualClock so blink phases are

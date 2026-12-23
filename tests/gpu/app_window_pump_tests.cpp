@@ -122,6 +122,7 @@ void frame_tick(void* user, double) {
 int group_loop_checks() {
     tessera::app::WindowDeviceOptions device;
     device.font_path = TESSERA_TEST_FONT;
+    device.blocking_font_load = true;
     tessera::app::WindowDevice group(device);
     if (!group.available()) {
         return 0; // the caller skips on no device/surface
@@ -151,6 +152,7 @@ int group_loop_checks() {
     options.height = 200;
     options.visible = true;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
     auto group_root = make_root();
     WindowHost member(*group_root, compile_stylesheet("Text { font-size: 16px; }"), options, group);
     if (!member.available()) {
@@ -220,6 +222,7 @@ int main() {
     options.height = 200;
     options.visible = false;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
     // The only clock this seam can inject: the caret and behavior deadlines. Frame dt and pacing
     // stay on the steady clock, as they do for run().
     options.clock = &clock;

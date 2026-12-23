@@ -218,6 +218,11 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         window_chrome_wire.cpp
         window_cursor.hpp
         window_ime.cpp
+        # Font faces loaded off the UI thread and the first-frame hold (issue #1859).
+        font_faces.hpp
+        font_load.cpp
+        font_load.hpp
+        window_fonts.cpp
         window_text_input_rect.cpp
         window_text_input_rect.hpp
         window_text_input_surrounding.cpp

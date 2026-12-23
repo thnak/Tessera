@@ -204,6 +204,7 @@ class include/tessera/app/window_compositor_layers.hpp tessera::app::WindowHost
 header include/tessera/app/window_device.hpp
 class include/tessera/app/window_device.hpp tessera::app::WindowDevice
 class include/tessera/app/window_device.hpp tessera::app::WindowHost
+class include/tessera/app/window_device.hpp tessera::app::detail::GroupFonts
 class include/tessera/app/window_device.hpp tessera::app::detail::ImageStack
 class include/tessera/app/window_device.hpp tessera::app::detail::PipelineCacheService
 class include/tessera/app/window_device.hpp tessera::app::detail::TextStack

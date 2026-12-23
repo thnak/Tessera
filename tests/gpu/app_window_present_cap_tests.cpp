@@ -101,6 +101,7 @@ int main() {
     options.height = 200;
     options.visible = false;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
     options.validation = true;
     // The step-3 inputs: a pinned display refresh and no configured cap, so the divisor base is the
     // refresh itself and the documented sequence is 30, 20, 15, 12 Hz.

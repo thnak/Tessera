@@ -178,7 +178,17 @@ WindowHost::Impl::Impl(
     config.width = static_cast<float>(metrics.logical_width);
     config.height = static_cast<float>(metrics.logical_height);
     config.dpi_scale = metrics.dpi_scale;
-    config.text_measurer = detail::layout_measurer(options.text_measurer, *text());
+    config.text_measurer = options.text_measurer;
+    if (text() != nullptr) {
+        config.text_measurer = detail::layout_measurer(options.text_measurer, *text());
+    } else {
+        // The faces are still loading: hold the first frame (window_fonts.cpp).
+        font_hold.active = true;
+        if (config.text_measurer == nullptr) {
+            font_hold.measurer = std::make_shared<detail::DeferredTextMeasurer>();
+            config.text_measurer = font_hold.measurer;
+        }
+    }
     // The OS appearance (issue #187) is read once from the process platform, the one normalized
     // source for both preferences on every backend: Windows answers from
     // SPI_GETCLIENTAREAANIMATION + AppsUseLightTheme, Linux from the settings portal (or the GTK
@@ -342,8 +352,6 @@ void WindowHost::construct_impl(
     WindowDeviceOptions device_options;
     device_options.validation = options.validation;
     device_options.surface = rhi::SurfacePlatform::Auto;
-    device_options.font_path = options.font_path;
-    device_options.extra_font_paths = options.extra_font_paths;
     // The private group's activity registry (app/activity_guard.hpp) publishes through the same
     // borrowed diagnostics collaborators the offscreen reporter uses, so a single-window app
     // that supplied a logger/metrics pair sees the `app.activity.*` series there too.

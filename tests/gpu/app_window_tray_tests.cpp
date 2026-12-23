@@ -81,12 +81,14 @@ WindowOptions window_options(std::string title, bool visible) {
     options.height = 200;
     options.visible = visible;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
     return options;
 }
 
 WindowDeviceOptions device_options() {
     WindowDeviceOptions options;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
     return options;
 }
 

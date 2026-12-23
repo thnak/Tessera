@@ -133,6 +133,7 @@ tessera::app::WindowOptions options(tessera::runtime::Clock* clock, bool visible
     }
     result.vsync = true;
     result.font_path = TESSERA_SAMPLE_FONT;
+    result.blocking_font_load = !visible; // scripted runs pump frame by frame
     result.view_transition_clock = clock;
     return result;
 }

@@ -77,6 +77,7 @@ int main() {
     options.height = 200;
     options.visible = false;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
 
     WindowHost host(root, tessera::ui::style::compile_stylesheet("Text { font-size: 16px; }"),
                     options);

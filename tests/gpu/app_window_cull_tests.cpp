@@ -86,6 +86,7 @@ Painted paint_list(bool cull_draws) {
     options.height = 200;
     options.visible = false;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
     options.runtime.cull_draws = cull_draws;
 
     // overflow-y keeps the list inside its 200 px box; each row is a clipped-by-the-list subtree.

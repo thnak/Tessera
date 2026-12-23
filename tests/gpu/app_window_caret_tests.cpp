@@ -105,6 +105,7 @@ int main() {
     options.height = 200;
     options.visible = false;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
     options.clock = &clock;
 
     WindowHost host(root, compile_stylesheet("Text { font-size: 16px; }"), options);

@@ -114,6 +114,7 @@ int main() {
     options.height = 240;
     options.visible = false;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
     options.validation = true;
     options.vector_assets = &bundle;
 

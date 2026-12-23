@@ -227,6 +227,7 @@ int main() {
     options.height = 200;
     options.visible = false;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
     options.validation = true;
     options.runtime.frame_target = FrameTargetMode::Always;
     options.runtime.frame_budget_ms = 16.0;

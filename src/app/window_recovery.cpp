@@ -123,6 +123,8 @@ bool WindowHost::Impl::create_presentation() {
     // recovery calls this again, which is why the policy is not applied from the constructor
     // instead.
     apply_aa_policy(metrics);
+    // A hold that outlived a device loss ends here once the faces are in.
+    settle_fonts();
     // The view-transition driver is per presentation generation: its pool and composite pipeline
     // are bound to the swapchain format and device generation, so it is rebuilt with them.
     if (view_transition != nullptr) {
@@ -183,8 +185,6 @@ bool WindowHost::Impl::replace_device() {
     WindowDeviceOptions device_options;
     device_options.validation = options.validation;
     device_options.surface = detail::surface_platform_for(window->window_system());
-    device_options.font_path = options.font_path;
-    device_options.extra_font_paths = options.extra_font_paths;
     if (!group->replace_device(device_options)) {
         return false;
     }

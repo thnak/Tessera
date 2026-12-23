@@ -169,6 +169,7 @@ int main() {
     options.height = 320;
     options.visible = false;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
     options.validation = true;
     // `always` keeps the persistent, readable frame target: every painted frame goes through it, so
     // capture_frame_target() observes the underlay, the UI and the overlay together.

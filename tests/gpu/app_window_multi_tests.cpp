@@ -93,6 +93,7 @@ WindowOptions window_options(std::string title, std::uint32_t width, std::uint32
     options.height = height;
     options.visible = false;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
     return options;
 }
 
@@ -109,6 +110,7 @@ void test_null_backend_shares_one_device() {
     // real device.
     WindowDeviceOptions device_options;
     device_options.font_path = TESSERA_TEST_FONT;
+    device_options.blocking_font_load = true;
     device_options.backend = tessera::rendering::rhi::Backend::Null;
     WindowDevice group(device_options);
     if (!group.available()) {
@@ -142,6 +144,7 @@ void test_a_window_joins_a_group_that_already_has_a_wake() {
     // before the host could answer `window()`, and crashed. The notes sample hit it.
     WindowDeviceOptions device_options;
     device_options.font_path = TESSERA_TEST_FONT;
+    device_options.blocking_font_load = true;
     WindowDevice group(device_options);
     if (!group.available()) {
         tessera::testing::out() << "app_window_multi: skipped (no usable device)\n";
@@ -162,6 +165,7 @@ void test_a_window_joins_a_group_that_already_has_a_wake() {
 void test_two_windows_share_one_device() {
     WindowDeviceOptions device_options;
     device_options.font_path = TESSERA_TEST_FONT;
+    device_options.blocking_font_load = true;
     WindowDevice group(device_options);
     if (!group.available()) {
         tessera::testing::out() << "app_window_multi: skipped (no usable device)\n";
@@ -204,6 +208,7 @@ void test_two_windows_share_one_device() {
 void test_closing_one_leaves_the_other() {
     WindowDeviceOptions device_options;
     device_options.font_path = TESSERA_TEST_FONT;
+    device_options.blocking_font_load = true;
     WindowDevice group(device_options);
     if (!group.available()) {
         tessera::testing::out() << "app_window_multi: skipped (no usable device)\n";
@@ -236,6 +241,7 @@ void test_closing_one_leaves_the_other() {
 void test_resize_does_not_relayout_the_other() {
     WindowDeviceOptions device_options;
     device_options.font_path = TESSERA_TEST_FONT;
+    device_options.blocking_font_load = true;
     WindowDevice group(device_options);
     if (!group.available()) {
         tessera::testing::out() << "app_window_multi: skipped (no usable device)\n";
@@ -279,6 +285,7 @@ void test_resize_does_not_relayout_the_other() {
 void test_a_second_window_adopts_the_group_rate() {
     WindowDeviceOptions device_options;
     device_options.font_path = TESSERA_TEST_FONT;
+    device_options.blocking_font_load = true;
     WindowDevice group(device_options);
     if (!group.available()) {
         tessera::testing::out() << "app_window_multi: skipped (no usable device)\n";
@@ -317,6 +324,7 @@ void test_single_window_host_exposes_its_owned_device() {
     // `test_null_backend_shares_one_device`.
     WindowDeviceOptions probe_options;
     probe_options.font_path = TESSERA_TEST_FONT;
+    probe_options.blocking_font_load = true;
     probe_options.backend = tessera::rendering::rhi::Backend::Vulkan;
     WindowDevice probe(probe_options);
     auto root = make_root(1, "single");
@@ -359,6 +367,7 @@ void test_unavailable_group_device_is_null() {
     set_env("VK_ICD_FILENAMES", "/nonexistent/tessera-no-such-icd.json");
     WindowDeviceOptions device_options;
     device_options.font_path = TESSERA_TEST_FONT;
+    device_options.blocking_font_load = true;
     device_options.backend = tessera::rendering::rhi::Backend::Vulkan;
     WindowDevice group(device_options);
     if (saved != nullptr) {

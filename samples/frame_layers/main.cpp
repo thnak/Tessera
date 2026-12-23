@@ -149,6 +149,7 @@ public:
         options.height = frame_layers::kHeight;
         options.visible = !args.hidden;
         options.font_path = args.font;
+        options.blocking_font_load = args.hidden; // the scripted run pumps frame by frame
         // `always` keeps the readable persistent frame target that capture_frame_target() reads.
         options.runtime.frame_target = tessera::FrameTargetMode::Always;
         host_ = std::make_unique<app::WindowHost>(scene.root, frame_layers::stylesheet(), options);

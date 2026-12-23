@@ -396,6 +396,10 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
         return false;
     }
 
+    if (font_hold.active) { // the first frame waits for the fonts; a due behavior timer still ticks
+        (void)service_behavior_deadline(caret_now_seconds());
+        return false;
+    }
     // Caret tick before the frame decision; an inactive blink is skipped, a flip marks it dirty.
     tick_caret();
     tick_text_scale();

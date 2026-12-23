@@ -389,7 +389,8 @@ bool WindowHost::Impl::poll_layer_hooks() {
     // declares no damage regions: repainting a subset could leave its changed pixels stale, and a
     // full plan is always correct. Mere registration is not a request, so a settled scene with a
     // non-requesting hook keeps its idle park and presents nothing.
-    bool requested = false;
+    // A font hold that just ended is a request too: the iteration's tick was taken before it.
+    bool requested = std::exchange(font_hold.frame_due, false);
     for (const FrameLayerHook* hook : {&underlay_hook, &overlay_hook}) {
         if (hook->active() && hook->wants_frame != nullptr && hook->wants_frame(hook->user)) {
             requested = true;

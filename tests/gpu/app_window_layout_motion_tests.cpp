@@ -80,6 +80,7 @@ WindowOptions window_options() {
     options.height = 120;
     options.visible = false; // offscreen/CI pattern: still presents
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
     options.runtime.adaptive_quality = false;
     return options;
 }

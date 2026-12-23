@@ -74,6 +74,7 @@ WindowOptions window_options(std::string title, std::uint32_t width, std::uint32
     options.height = height;
     options.visible = false;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
     return options;
 }
 
@@ -111,6 +112,7 @@ struct TwoWindows {
     static WindowDeviceOptions device_options() {
         WindowDeviceOptions options;
         options.font_path = TESSERA_TEST_FONT;
+        options.blocking_font_load = true;
         return options;
     }
 
@@ -234,6 +236,7 @@ void test_a_single_window_group_is_unchanged() {
     // multi-window path is a strict generalisation and not a second code path.
     WindowDeviceOptions options;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
     WindowDevice group(options);
     if (!group.available()) {
         tessera::testing::out() << "app_window_multi_loop: skipped (no usable device)\n";

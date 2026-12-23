@@ -61,6 +61,14 @@ WindowDevice::WindowDevice(const WindowDeviceOptions& options)
     recovery_ = std::make_unique<runtime::DeviceRecoveryController>(*device_);
     loop_->set_device_recovery(recovery_.get());
     install_network_images(options);
+    // A group that names its faces starts loading them now, ahead of the first window.
+    if (!options.font_path.empty()) {
+        group_fonts().start({options.font_path,
+                             options.extra_font_paths,
+                             {},
+                             options.blocking_font_load,
+                             options.font_executor});
+    }
     // ADR-145: queue the persisted-blob read now; the first frame runs cold and the completion
     // applies the blob when the loop drains it.
     pipeline_cache_ = detail::create_pipeline_cache_for_app(
@@ -84,6 +92,7 @@ WindowDevice::~WindowDevice() {
         loop_->set_device_recovery(nullptr);
     }
     release_presentation();
+    fonts_.reset();               // abandons a load still in a read after the executor's deadline
     async_->report_abandonment(); // every pool this group owned is gone by now
 }
 
@@ -153,6 +162,9 @@ std::size_t WindowDevice::pump_windows_once() {
         pacer_.present(hal::steady_now_seconds());
     }
     service_pipeline_cache(presented);
+    if (run_mode_ == RunMode::None) {
+        throw_if_fonts_failed(); // a run reports it after the platform loop has returned
+    }
     return presented;
 }
 
@@ -168,6 +180,7 @@ WindowDevice::RunStats WindowDevice::run_windows(std::uint32_t max_frames) {
         stats.stopped = true;
         return stats;
     }
+    throw_if_fonts_failed();
     if (max_frames > 0 && window_list_size_ == 0) {
         return stats;
     }
@@ -183,6 +196,7 @@ WindowDevice::RunStats WindowDevice::run_windows(std::uint32_t max_frames) {
     platform_->set_client(nullptr);
     run_mode_ = RunMode::None;
     stats = run_stats_;
+    throw_if_fonts_failed();
     return stats;
 }
 
@@ -210,6 +224,10 @@ bool WindowDevice::ensure_presentation(rhi::TextureFormat format, const WindowOp
     if (device_ == nullptr) {
         return false;
     }
+    // The first window to get here names the faces unless the group did; a path load runs on a
+    // worker and the text stack and sink follow it (`poll_fonts`). Throws once a load failed.
+    group_fonts().start({options.font_path, options.extra_font_paths, options.font_data,
+                         options.blocking_font_load, nullptr});
     if (renderer_ != nullptr) {
         // Two windows in one group must present through one format: the pipelines are created
         // against it, and a second format would need a second pipeline set, which is exactly the
@@ -287,10 +305,6 @@ bool WindowDevice::ensure_presentation(rhi::TextureFormat format, const WindowOp
             pipeline_cache_ != nullptr ? pipeline_cache_->glass_mask_xor() : nullptr,
             pipeline_cache_ != nullptr ? pipeline_cache_->glass_blend() : nullptr});
     renderer_->set_lcd_pipeline(lcd_pipeline_.get());
-    // The text stack owns the glyph atlas textures, so it is recreated with the device generation
-    // instead of reusing an atlas whose images died with the old device.
-    text_ = std::make_unique<detail::TextStack>(*device_, options.font_path,
-                                                options.extra_font_paths, true, options.font_data);
     // The vector stack is built against this device and format, so it lives and dies with them: a
     // device generation change rebuilds it (and its GPU pipelines) with the rest.
     vector_ = std::make_unique<detail::VectorStack>(
@@ -312,10 +326,9 @@ bool WindowDevice::ensure_presentation(rhi::TextureFormat format, const WindowOp
     if (loop_ != nullptr) {
         loop_->set_io_health(async_->io_health.get(), image_->executor());
     }
-    sink_ = std::make_unique<ui::paint::Batched2DSink>(
-        *renderer_, text_->renderer.get(), text_->shaper.get(),
-        vector_->available() ? vector_->config(1.0f) : ui::paint::VectorPaintConfig{},
-        image_->available() ? image_->config(1.0f) : ui::paint::ImagePaintConfig{});
+    if (fonts_->ready()) {
+        finish_text_presentation();
+    }
     return true;
 }
 
@@ -359,18 +372,6 @@ void WindowDevice::release_presentation() {
     format_ = rhi::TextureFormat::R8G8B8A8Unorm;
     has_format_ = false;
     presentation_sample_count_ = 1;
-}
-
-bool WindowDevice::ensure_nv12_pipeline() {
-    if (nv12_pipeline_ != nullptr) {
-        return true;
-    }
-    if (renderer_ == nullptr || !device_->external_texture_caps().nv12_sampling) {
-        return false;
-    }
-    nv12_pipeline_ = detail::create_nv12_pipeline(*device_, format_, presentation_sample_count_);
-    renderer_->set_nv12_pipeline(nv12_pipeline_.get());
-    return nv12_pipeline_ != nullptr;
 }
 
 bool WindowDevice::replace_device(const WindowDeviceOptions& options) {

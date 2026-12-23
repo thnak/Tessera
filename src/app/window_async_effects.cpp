@@ -120,6 +120,7 @@ appfw::AsyncEffectHost& WindowDevice::async_effect_host() noexcept {
 
 void WindowDevice::pump_async_completions() {
     constexpr std::size_t kDrainBudget = 64;
+    poll_fonts();
     if (async_ == nullptr || loop_ == nullptr) {
         return;
     }

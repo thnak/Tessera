@@ -209,8 +209,7 @@ edge now warms them on a worker instead:
 - `WindowOptions::font_data` (and `CaptureOptions::font_data`) takes faces already in memory,
   primary first, typically bytes embedded in the binary. A non-empty list replaces `font_path` and
   `extra_font_paths`, so creating the window reads no font file. The spans are borrowed until the
-  window group dies, because device recovery rebuilds the text stack from them. An app that passes
-  paths still reads them on the UI thread (section 5).
+  window group dies. Faces from memory are loaded on the caller's thread: there is no file I/O.
 - `runtime::abandonment_totals()`
   ([`worker_executor.hpp`](../../include/tessera/runtime/worker_executor.hpp)) counts, process-wide,
   the workers and queued tasks every abandoned shutdown left behind. `~WindowDevice` compares it with
@@ -219,10 +218,39 @@ edge now warms them on a worker instead:
   `Warn`. An app pool destroyed while the group lives is included; one destroyed after it is only in
   the process totals, and two groups that overlap in time each see both.
 
+## 3.5 Font paths off the UI thread (implemented)
+
+Owner decision of 2026-12-23: a window whose faces come from `font_path` / `extra_font_paths` holds
+its first frame until they are loaded. There are no placeholder metrics, so nothing reflows.
+
+- The group (`detail::GroupFonts`, [`font_load.hpp`](../../src/app/font_load.hpp)) reads and parses
+  the faces as one `IoTask` on the interactive lane of a private one-worker `WorkerIoExecutor`, or
+  of `WindowDeviceOptions::font_executor`. The completion wakes the platform's park.
+- A group that names `WindowDeviceOptions::font_path` starts loading at construction and every
+  window uses those faces; otherwise the first window's own font options name them.
+- While loading, events, input, timers, completions, behavior deadlines and device-loss recovery
+  run. No layout, paint or present happens, and the park ignores the pacer and the loop's render
+  request, so a waiting window does not spin. The host's layout measurer is a forwarding one until
+  the faces arrive; an explicit `text_measurer` is kept, and the frame still waits, because paint
+  needs the faces.
+- The loaded faces stay with the group, so a device replacement rebuilds the text stack without
+  reading a file again.
+- A missing or bad face throws the same `std::runtime_error` text as before, once, from the driver
+  call that observes it (`run`, `run_windows`, `pump_once`, `run_once`, `pump_windows_once`); a
+  run ends first, so nothing unwinds through the platform loop. The group's windows become
+  unavailable and a later window of the group throws in its constructor. An empty path still
+  throws at construction.
+- Closing during a load cancels it. A worker stuck in a read is abandoned at the executor's
+  shutdown deadline (section 3) and counted like any other abandonment.
+- Synchronous loaders: `font_data` (no file), windowless capture (`capture_frame`), the web driver
+  (single-threaded), and any window or group with `blocking_font_load`, which a headless or test
+  driver sets when its first iteration must present.
+
 ## 4. Test map
 
 | Test | Proves |
 |---|---|
+| `app_window_font_load` | `ManualIoExecutor`: nothing is laid out or presented before the completion, input and a timer are handled meanwhile, the group park and a group run do not spin, the first frame is one full repaint with the real face, a missing face throws from `pump_once` and from a later constructor, and a window closed with the load pending is safe; on the real worker `run` wakes and presents, throws for a missing face, and a window closes mid-load |
 | `worker_executor_tests` | drained shutdown joins and reports `Drained`; a latch-blocked worker is abandoned at the deadline, its queued task is dropped and never runs, the outcome is idempotent, the stuck task still returns safely after release |
 | `worker_io_executor_tests` | manual per-lane bounds/stats and interactive-first drain; production background saturation rejects only background and an interactive job runs on its own worker while background is blocked; stuck background worker abandoned at the shared deadline drops its queued task and late completion, releases its slot, and rejects new work |
 | `appfw_storage_tests` | storage/cache round trips and cancellation still work through `ManualIoExecutor` with `CacheStore` on the background lane; the suite also covers the manual executor capacity bound and a throwing body |
@@ -250,7 +278,7 @@ No test uses a wall clock for an assertion: the blocked tasks wait on latches/pr
 |---|---|---|
 | Linux io_uring arm for cancellable file I/O; Android/Web notes | landed (`io_uring_file.cpp` ring + `IORING_OP_ASYNC_CANCEL` in-flight cancellation + lazy probe and counted chunk fallback, test `hal_filesystem_io_uring_tests`); Android and Emscripten keep the fallback by construction, so the arm is not applicable there | HAL platform TUs |
 | Manual Windows throttled-disk check | open (Win32 overlapped + `CancelIoEx` landed with `appfw_storage_inflight_cancel_tests`) | HAL platform TUs |
-| Async image decode in paint sinks (placeholder until decode completes) and async font loading in `TextStack` | image decode landed (`AsyncImageDecoder` + `ImageDecodeCache::lookup`/`store` + `ImagePaintConfig::async`, test `async_image_decode_tests`); fonts from memory landed (section 3.4); loading `font_path` off the UI thread is open and needs an owner choice of what to paint until the face arrives, since a placeholder-first swap reflows content-sized text | rendering/text sinks |
+| Async image decode in paint sinks (placeholder until decode completes) and async font loading in `TextStack` | image decode landed (`AsyncImageDecoder` + `ImageDecodeCache::lookup`/`store` + `ImagePaintConfig::async`, test `async_image_decode_tests`); fonts from memory (section 3.4) and font paths off the UI thread (section 3.5) landed | rendering/text sinks |
 | Prefetch on reactivation and early cache trim on memory pressure | prefetch landed (`ReactivationPrefetcher` + `prefetch_pages`, wired on the window resume edge for the image bundle blob and font buffers, test `reactivation_prefetch_tests`); on a pressure hint the settled window releases its offscreen targets, image textures and free heap pages without presenting (`window_offscreen.cpp`, test `app_window_memory_pressure`); decoded pixels, glyph atlas and path textures are kept | platform/runtime |
 | Host wiring of `IoHealthMetrics::publish()` (and an executor's `Stats`) into the app's per-tick diagnostics | landed (`RuntimeLoop::set_io_health`, attached to the window device's image decode/prefetch pool, test `runtime_loop`) | app host |
 | Continuous-writer back-pressure adopted by concrete journals/recording writers | policy landed (`IoBackPressurePolicy`, test `io_health_backpressure`); each writer adopts it when its module lands (#1834) | appfw/media |

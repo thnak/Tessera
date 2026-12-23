@@ -41,6 +41,7 @@ int main() {
     options.height = 160;
     options.visible = false;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
     tessera::app::WindowHost host(root, tessera::ui::style::compile_stylesheet("View { }"),
                                   options);
     if (!host.available()) {

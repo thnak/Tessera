@@ -53,6 +53,18 @@ bool expect(bool condition, const char* message) {
     return diag::MetricsRegistry::kInvalidMetric;
 }
 
+// The pool's own warnings. A loaded machine can also log a UI-thread stall (`app` category) from
+// the group's watchdog into the same logger, which says nothing about the pool.
+[[nodiscard]] std::vector<diag::LogRecord> gpu_records(const diag::MemoryLogSink& sink) {
+    std::vector<diag::LogRecord> records;
+    for (const diag::LogRecord& record : sink.records()) {
+        if (record.category == diag::LogCategory::Gpu) {
+            records.push_back(record);
+        }
+    }
+    return records;
+}
+
 struct Outcome {
     bool available = false;
     tessera::app::WindowFrameStats stats;
@@ -70,6 +82,7 @@ Outcome run(std::uint32_t max_targets, diag::Logger& logger, diag::MetricsRegist
     options.height = 400;
     options.visible = false;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
     options.runtime.glass_max_blur_targets = max_targets;
     options.logger = &logger;
     options.metrics = &metrics;
@@ -108,6 +121,7 @@ bool idle_trim() {
     options.height = 400;
     options.visible = false;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
     options.logger = &logger;
     options.metrics = &metrics;
     options.runtime.offscreen_idle_seconds = 0.15;
@@ -171,7 +185,7 @@ int main() {
         if (!expect(roomy.stats.presented >= 3, "the masked scene presents") ||
             !expect(roomy.stats.offscreen_peak_live == 2,
                     "six masked boxes need two live targets, not twelve") ||
-            !expect(roomy.stats.offscreen_refused == 0 && sink.records().empty(),
+            !expect(roomy.stats.offscreen_refused == 0 && gpu_records(sink).empty(),
                     "nothing was refused, nothing was logged") ||
             !expect(metric_value(metrics, "gpu.offscreen.refused") == 0,
                     "the refusal counter exists and reads zero")) {
@@ -191,10 +205,12 @@ int main() {
             !expect(metric_value(metrics, "gpu.offscreen.refused") ==
                         starved.stats.offscreen_refused,
                     "and so is the metric") ||
-            !expect(sink.records().size() == 1, "exactly one warning for the whole run") ||
-            !expect(sink.records().front().message.find("TESSERA_GPU_OFFSCREEN_EXHAUSTED") == 0 &&
-                        sink.records().front().category == diag::LogCategory::Gpu,
+            !expect(gpu_records(sink).size() == 1, "exactly one warning for the whole run") ||
+            !expect(gpu_records(sink).front().message.find("TESSERA_GPU_OFFSCREEN_EXHAUSTED") == 0,
                     "carrying the code, in the gpu category")) {
+            tessera::testing::err() << "app_window_offscreen: frames=" << starved.stats.frames
+                                    << " presented=" << starved.stats.presented
+                                    << " refused=" << starved.stats.offscreen_refused << "\n";
             return 2;
         }
     }

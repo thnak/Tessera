@@ -3,12 +3,10 @@
 // `WindowDevice`: the one GPU device, cache set and runtime loop an app's windows share (issue
 // #228, ADR-050 answer 3); ownership table and reasoning in docs/design/multi-window.md.
 //
-// **Why this type exists.** Before it, each `WindowHost` built its own device, loop, pacer and
-// per-device caches: two windows meant two devices, two glyph atlases and two pipeline sets, and
-// `run()` blocked per window. **What lives here**: an object created against the *device* or the
-// *swapchain format* is shared (renderer, text stack, pipelines); one created against a *surface*
-// or *scene* stays in `WindowHost` (swapchain, `AppHost`, input pump, accessibility). **The one
-// number this changes**: the renderer's frame ring holds `frames_in_flight * window_count` frames
+// **What lives here**: an object created against the *device* or the *swapchain format* is shared
+// (renderer, text stack, pipelines); one created against a *surface* or *scene* stays in
+// `WindowHost` (swapchain, `AppHost`, input pump, accessibility). **The one number this changes**:
+// the renderer's frame ring holds `frames_in_flight * window_count` frames
 // (`renderer_frames_in_flight()`). **Threading.** Everything here runs on the UI thread; nothing
 // waits, sleeps, joins or detaches (ADR-021).
 
@@ -26,6 +24,7 @@
 #include "tessera/runtime/config.hpp"
 #include "tessera/runtime/device_recovery.hpp"
 #include "tessera/runtime/frame_pacer.hpp"
+#include "tessera/runtime/io_task_executor.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/runtime/steady_clock.hpp"
 #include "tessera/runtime/timer_queue.hpp"
@@ -49,21 +48,18 @@ namespace tessera::app {
 
 namespace rhi = tessera::rendering::rhi;
 
-// Forward-declared: `WindowOptions` lives in window.hpp, which includes this header. The two
-// functions that take it are defined in the .cpp, so the incomplete type is enough here.
+// `WindowOptions` lives in window.hpp, which includes this header.
 struct WindowOptions;
 struct WindowDeviceOptions;
-// The windows this device drives (issue #180). `WindowHost` is declared in window.hpp, which
-// includes this header, so the list holds pointers to the incomplete type and only the .cpp that
-// drives them needs the definition.
+// The windows this device drives (issue #180); declared in window.hpp, so pointers only here.
 class WindowHost;
-
 namespace detail {
 class TextStack;
 class VectorStack;
 class ImageStack;
 struct WindowAsyncEffects;
 class PipelineCacheService;
+class GroupFonts;
 } // namespace detail
 } // namespace tessera::app
 
@@ -82,37 +78,33 @@ class RemoteImageSource;
 
 namespace tessera::app {
 
-// What a shared `WindowDevice` is created with (issue #228, docs/design/multi-window.md). It is the
-// subset of `WindowOptions` that describes the *device* rather than a window: the validation layer,
-// the presentation family, and the font the shared text stack loads. Everything else - title, size,
-// vsync, the runtime config, the scene - is per window and stays in `WindowOptions`.
-//
-// A single-window app never names this type: the `WindowHost` constructor that takes only
-// `WindowOptions` builds a private one-window group from the matching fields, which is exactly the
-// pre-refactor behaviour.
+// What a shared `WindowDevice` is created with (issue #228, docs/design/multi-window.md): the part
+// of `WindowOptions` that describes the *device* rather than a window. A single-window app never
+// names this type: the `WindowHost` constructor that takes only `WindowOptions` builds a private
+// one-window group from the matching fields.
 struct WindowDeviceOptions {
-    // Creates the backend device with the Khronos validation layer (and synchronization validation)
-    // enabled. Off in production; GPU tests turn it on to prove a frame run is validation-clean.
+    // The Khronos validation layer (and synchronization validation). Off in production.
     bool validation = false;
-    // The presentation family the device builds surfaces for. `Auto` keeps the environment-based
-    // resolution, which is what a caller with no window yet wants.
+    // The presentation family the device builds surfaces for; `Auto` asks the environment.
     rhi::SurfacePlatform surface = rhi::SurfacePlatform::Auto;
-    // The shared text stack's font. Empty means the window's own `font_path`: a one-window group
-    // passes it per window; a multi-window group names it once so every window shares the face.
+    // The shared text stack's font, loaded from construction on and used for every window. Empty
+    // means the first window's own font options.
     std::string font_path;
-    // More faces of the same family (a bold file): picked per run by CSS `font-weight` from the
-    // weight each file declares. Same "empty means the window's own" rule as `font_path`.
+    // More faces of the same family (a bold file), picked per run by CSS `font-weight`.
     std::vector<std::string> extra_font_paths;
-    // The RHI backend. `Vulkan` is production; `Null` records commands instead of presenting and
-    // needs no surface (a null-backend group still creates a real platform window for lifecycle,
-    // input and metrics coverage).
+    // As `WindowOptions::blocking_font_load`, for the faces named above.
+    bool blocking_font_load = false;
+    // Where those faces are read; null uses a private I/O worker. Borrowed: it must outlive the
+    // load and be drained on the windows' thread (a `ManualIoExecutor` in tests).
+    runtime::IoTaskExecutor* font_executor = nullptr;
+    // The RHI backend. `Null` records commands instead of presenting and needs no surface (the
+    // platform window stays real).
     rhi::Backend backend = rhi::Backend::Vulkan;
     // Network images (#1300, docs/design/network-images.md section 7): the device installs a lazy
     // `appfw::NetImageHost` as the UI thread's `RemoteImageSource` when none is installed; true
     // builds transport/cache only for the first image, false leaves the source to the app.
     bool network_images = true;
-    // Borrowed diagnostics collaborators for activity, async effects and the watchdog; all may be
-    // null. A caller-provided group keeps its own pointers and stall threshold.
+    // Borrowed diagnostics for activity, async effects and the watchdog; all may be null.
     diagnostics::Logger* logger = nullptr;
     diagnostics::MetricsRegistry* metrics = nullptr;
     diagnostics::TraceRecorder* trace = nullptr;
@@ -425,6 +417,14 @@ public:
     }
 
 private:
+    friend class WindowHost; // the first-frame font hold (issue #1859, window_fonts.cpp)
+    detail::GroupFonts& group_fonts();
+    [[nodiscard]] bool fonts_loading() const noexcept;
+    [[nodiscard]] bool fonts_failed() const noexcept;
+    void throw_if_fonts_failed(); // once
+    void poll_fonts();
+    void finish_text_presentation();
+
     // The group's process platform (ADR-142): owns the OS connection, loop and wake. Declared
     // first so services that take it (TimerHost) can borrow it during construction.
     std::unique_ptr<hal::Platform> platform_;
@@ -467,6 +467,7 @@ private:
     std::unique_ptr<detail::PipelineCacheService> pipeline_cache_; // ADR-145 (#1860)
     std::unique_ptr<rhi::Texture> white_;
     std::unique_ptr<rendering::gpu::Batched2DRenderer> renderer_;
+    std::unique_ptr<detail::GroupFonts> fonts_; // the faces outlive device generations
     std::unique_ptr<detail::TextStack> text_;
     // Borrowed by the sink, so declared before it: destroyed after it.
     std::unique_ptr<detail::VectorStack> vector_;

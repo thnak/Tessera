@@ -88,6 +88,7 @@ WindowOptions base_options(tessera::runtime::Clock* transition_clock) {
     options.height = kH;
     options.visible = false;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
     options.runtime.frame_target = FrameTargetMode::Always;
     // Deterministic: the adaptive-quality controller's effect flip latches an unrelated full
     // repaint on the next tick, which would break the zero-presents-after-Finished assertion.

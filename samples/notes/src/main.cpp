@@ -220,6 +220,7 @@ int main(int argc, char** argv) {
     options.font_path = font;
     // A script redraws as fast as it can, which flickers; it runs in a hidden window unless --show.
     options.visible = script.empty() || show;
+    options.blocking_font_load = !script.empty(); // the script pumps frame by frame
     if (draw_cache_mb >= 0) {
         options.runtime.draw_list_cache_budget_mb = static_cast<std::uint32_t>(draw_cache_mb);
     }

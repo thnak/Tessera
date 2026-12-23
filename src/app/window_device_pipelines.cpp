@@ -6,6 +6,7 @@
 
 #include "pipeline_cache_service.hpp"
 #include "tessera/app/window_device.hpp"
+#include "window_internal.hpp"
 
 #include <cstddef>
 
@@ -36,6 +37,18 @@ void WindowDevice::service_pipeline_cache(std::size_t presented) {
     // Starts the optional build after the first presented frame and installs it between frames.
     // Allocation-free when nothing is ready.
     pipeline_cache_->on_frame_presented();
+}
+
+bool WindowDevice::ensure_nv12_pipeline() {
+    if (nv12_pipeline_ != nullptr) {
+        return true;
+    }
+    if (renderer_ == nullptr || !device_->external_texture_caps().nv12_sampling) {
+        return false;
+    }
+    nv12_pipeline_ = detail::create_nv12_pipeline(*device_, format_, presentation_sample_count_);
+    renderer_->set_nv12_pipeline(nv12_pipeline_.get());
+    return nv12_pipeline_ != nullptr;
 }
 
 } // namespace tessera::app

@@ -120,6 +120,7 @@ ArmResult run_arm(bool pause_when_occluded, const char* arm_name) {
     options.height = 200;
     options.visible = false;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
     options.runtime.pause_when_occluded = pause_when_occluded;
 
     WindowHost host(scene.root, compile_stylesheet("Text { font-size: 16px; }"), options);

@@ -125,6 +125,7 @@ int main() {
     options.height = 200;
     options.visible = false;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
     options.clock = &clock;
     options.caret_active = &policy_active;
     options.caret_active_user = &policy;

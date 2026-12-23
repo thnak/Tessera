@@ -168,6 +168,7 @@ void window_reresolves_on_a_breakpoint_crossing() {
     options.height = 400;
     options.visible = false;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
 
     tessera::app::WindowHost host(scene.root, prepared, options);
     if (!host.available()) {

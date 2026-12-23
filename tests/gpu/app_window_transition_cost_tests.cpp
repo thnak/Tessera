@@ -91,6 +91,7 @@ bool check_effect(ViewTransitionEffect effect, const std::string& name, bool pai
     tessera::runtime::ManualClock clock(0.0);
     WindowDeviceOptions device_options;
     device_options.font_path = TESSERA_TEST_FONT;
+    device_options.blocking_font_load = true;
     WindowDevice group(device_options); // no app name: the transition programs exist at once
     WindowOptions options;
     options.title = "Tessera transition cost";
@@ -98,6 +99,7 @@ bool check_effect(ViewTransitionEffect effect, const std::string& name, bool pai
     options.height = 48;
     options.visible = false;
     options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
     options.runtime.frame_target = tessera::FrameTargetMode::Always;
     options.runtime.adaptive_quality = false;
     options.view_transition_clock = &clock;

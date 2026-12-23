@@ -5,6 +5,7 @@
 #pragma once
 
 #include "accessibility_host.hpp"
+#include "font_load.hpp"
 #include "frame_target.hpp"
 #include "frame_time_probe.hpp"
 #include "scaled_targets.hpp"
@@ -51,8 +52,6 @@
 #include <variant>
 namespace tessera::app {
 namespace rhi = tessera::rendering::rhi;
-// The frame-slot/event-batch constants and teardown budgets live in their own private header
-// (window_impl_constants.hpp), split out for the file-size budget.
 struct WindowHost::Impl {
     // `group` is the shared device this window presents through (issue #228), borrowed, and must
     // outlive the host. A single-window caller never names it: the `WindowHost` constructor taking
@@ -124,9 +123,8 @@ struct WindowHost::Impl {
     bool live_retry_ = false;        // a dropped live frame (busy, throttled) retries next tick
     LiveRecreateBudget live_budget_; // swapchain recreations during a drag
     // --- the shared caches (issue #228) ------------------------------------------------------
-    // These are views into `group`, never owned here. They are accessors rather than members so the
-    // frame path cannot accidentally hold a stale pointer across a device generation: every read
-    // goes through the group, which is the object that replaces them.
+    // Views into `group`, never owned: accessors, so the frame path cannot hold a stale pointer
+    // across a device generation.
     [[nodiscard]] rendering::gpu::Batched2DRenderer* renderer() noexcept {
         return group != nullptr ? group->renderer() : nullptr;
     }
@@ -295,7 +293,7 @@ struct WindowHost::Impl {
                              FrameFailureGuard& failures);
     bool service_recovery(RecoveryPolicy& policy, FrameFailureGuard& failures);
 
-    // --- full-screen (window-chrome-v1.md section 13, issue #232) ----------------------------
+    // --- full-screen (window-chrome-v1.md section 13, issue #232) ---
     // Requests the mode from the platform and reports the unsupported path once. The platform
     // restores its own pre-full-screen bounds, so nothing here caches a rectangle.
     void set_fullscreen(bool fullscreen);
@@ -422,6 +420,8 @@ struct WindowHost::Impl {
     // before the AppHost its snapshot source borrows. `~Impl` also stops it explicitly.
     std::unique_ptr<AccessibilityHost> accessibility;
 
+    detail::FontHold font_hold; // the first frame waits for the faces (window_fonts.cpp)
+    void settle_fonts();        // ends the hold once the group's load has succeeded or failed
     ui::InputPump pump;
     bool auto_focus_applied = false;
     WindowFrameStats stats;

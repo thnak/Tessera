@@ -267,7 +267,7 @@ The normative record is [ADR-147](../../decisions/ADR-147-disk-saturation-io-lan
   outcome counted. The app host publishes the executor's health once per tick through
   `RuntimeLoop::set_io_health`, so the `io.<lane>.*` series reaches the registry with no second
   timer.
-- **Remaining.** Async font loading and early cache trim on pressure follow in later slices; the
+- **Remaining.** Early cache trim on pressure follows in later slices; the
   manual Windows throttled-disk check is still open. Android and Emscripten keep the bounded-chunk
   fallback, so the io_uring arm is not applicable there. See
   [`disk-saturation.md`](disk-saturation.md) section 5.

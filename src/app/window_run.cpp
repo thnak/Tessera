@@ -125,6 +125,7 @@ void WindowHost::Impl::end_run() {
 
 WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
     if (!begin_run(max_frames)) {
+        group->throw_if_fonts_failed();
         return stats;
     }
     // The OS's modal resize loop stops the main loop while an edge is dragged; the platform calls
@@ -135,6 +136,7 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
     }
     window->set_live_frame_callback({});
     end_run();
+    group->throw_if_fonts_failed();
     return stats;
 }
 
@@ -216,6 +218,19 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
             return false;
         }
         run_state.wait_seconds = 0.0;
+        return false;
+    }
+    // Holding the first frame for the fonts: events, input and timers ran above; nothing is laid
+    // out or presented, and the park ends on the load's wake, never on the pacer.
+    if (font_hold.active) {
+        ++stats.idle_waits;
+        last_tick_seconds_ = hal::steady_now_seconds();
+        const double behavior_wait = behavior_wait_seconds(caret_now_seconds());
+        const double caret_wait = caret_wait_seconds();
+        run_state.wait_seconds = idle_wait_settled_seconds(
+            pacer->ready(last_tick_seconds_), loop->next_timer_wait_seconds(),
+            behavior_wait < caret_wait ? behavior_wait : caret_wait,
+            group->activity_registry().has_active());
         return false;
     }
     if (frame_plan.shape == detail::LayerFrameShape::Idle) {
@@ -380,6 +395,10 @@ void WindowHost::Impl::live_resize_frame_body() {
         return;
     }
     pump_input();
+    if (font_hold.active) {
+        group->pump_async_completions();
+        return;
+    }
     if (event_count > 0 || live_retry_) {
         loop->mark_render_dirty();
     }

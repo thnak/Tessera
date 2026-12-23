@@ -181,6 +181,7 @@ void run_mode(FrameTargetMode mode, const Options& options) {
     window.visible = !options.hidden;
     window.vsync = options.vsync;
     window.font_path = TESSERA_TEST_FONT;
+    window.blocking_font_load = true;
     window.runtime.frame_target = mode;
     window.runtime.adaptive_quality = false; // keep every frame at full quality
     WindowHost host(page.root, ui::style::compile_stylesheet(kSheet), window);

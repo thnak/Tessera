@@ -79,7 +79,11 @@ void WindowHost::Impl::call_frame_hook() {
 }
 
 bool WindowHost::pump_once() {
-    return impl_->pump_once(true);
+    const bool presented = impl_->pump_once(true);
+    if (impl_->group != nullptr) {
+        impl_->group->throw_if_fonts_failed();
+    }
+    return presented;
 }
 
 void WindowHost::pump_live_frame() {

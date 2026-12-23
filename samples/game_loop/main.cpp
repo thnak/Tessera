@@ -131,6 +131,7 @@ struct Session {
         options.height = game_loop::kHeight;
         options.visible = !(args.hidden || args.smoke);
         options.font_path = TESSERA_SAMPLE_FONT;
+        options.blocking_font_load = args.smoke; // the headless check pumps for its first frame
         host = std::make_unique<app::WindowHost>(root, game_loop::stylesheet(), options);
         if (host->available()) {
             host->set_lifecycle_sink(&close);

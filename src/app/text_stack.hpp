@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "font_faces.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/reactivation_prefetch.hpp"
@@ -19,7 +20,6 @@
 
 #include <memory>
 #include <span>
-#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -41,17 +41,12 @@ public:
     TextStack(rhi::Device& device, const std::string& font_path,
               const std::vector<std::string>& extra_font_paths = {}, bool async_scale = true,
               std::span<const std::span<const std::uint8_t>> font_data = {})
-        : face(font_data.empty() ? load(font_path) : load(font_data.front())) {
-        faces.push_back(face);
-        if (!font_data.empty()) {
-            for (const std::span<const std::uint8_t> extra : font_data.subspan(1)) {
-                faces.push_back(load(extra));
-            }
-        } else {
-            for (const std::string& extra : extra_font_paths) {
-                faces.push_back(load(extra));
-            }
-        }
+        : TextStack(device, load_font_faces(font_path, extra_font_paths, font_data), async_scale) {}
+
+    // Over faces already loaded (primary first, at least one): reads no file.
+    TextStack(rhi::Device& device, std::vector<ui::text::FontFace> loaded_faces, bool async_scale)
+        : face(loaded_faces.at(0)),
+          faces(std::move(loaded_faces)) {
         std::vector<ui::text::GlyphRasterizer*> raster_stack;
         rasterizers.reserve(faces.size());
         for (const ui::text::FontFace& loaded : faces) {
@@ -166,28 +161,6 @@ public:
     // Stable per-face id for the paint text-layout cache key; distinct from the stub's id 0 so stub
     // and real-face line boxes can never mix in one cache.
     static constexpr std::uint32_t kPaintMetricsId = 1;
-
-private:
-    static ui::text::FontFace load(std::span<const std::uint8_t> bytes) {
-        auto loaded = ui::text::FontFace::load_from_memory(bytes);
-        if (!loaded) {
-            throw std::runtime_error("tessera app window: failed to load embedded font: " +
-                                     loaded.error().message);
-        }
-        return *loaded;
-    }
-
-    static ui::text::FontFace load(const std::string& path) {
-        if (path.empty()) {
-            throw std::invalid_argument("tessera app window: a font path is required");
-        }
-        auto loaded = ui::text::FontFace::load_from_file(path);
-        if (!loaded) {
-            throw std::runtime_error("tessera app window: failed to load font " + path + ": " +
-                                     loaded.error().message);
-        }
-        return *loaded;
-    }
 };
 
 } // namespace tessera::app::detail

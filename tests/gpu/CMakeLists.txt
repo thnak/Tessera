@@ -1948,6 +1948,16 @@ if (TARGET tessera_app_window)
     add_test(NAME app_window_watchdog COMMAND app_window_watchdog_tests)
     set_tests_properties(app_window_watchdog PROPERTIES SKIP_REGULAR_EXPRESSION "skipped")
 
+    # Issue #1859: faces named by a path load off the UI thread; the window holds its first frame,
+    # keeps handling input and timers, reports a failed load and closes during one.
+    add_executable(app_window_font_load_tests app_window_font_load_tests.cpp)
+    target_compile_definitions(app_window_font_load_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_font_load_tests PRIVATE
+        tessera_app_window tessera_appfw_core tessera_runtime)
+    add_test(NAME app_window_font_load COMMAND app_window_font_load_tests)
+    set_tests_properties(app_window_font_load PROPERTIES SKIP_REGULAR_EXPRESSION "skipped")
+
     # appfw-vs-gpui section 9 item 4: a held ActivityGuard shortens the group park to the activity
     # poll (WindowDevice::next_wait_seconds), and releasing it restores the idle clamp. Null backend.
     add_executable(app_window_activity_tests app_window_activity_tests.cpp)

@@ -105,7 +105,9 @@ bool WindowHost::run_once(double timeout_seconds) {
     }
     // The same bounded iteration `run()` uses, including the startup frame cause, the pause guard
     // and the one-present decision. A settled scene returns false and presents nothing.
-    return impl.pump_once(true);
+    const bool presented = impl.pump_once(true);
+    impl.group->throw_if_fonts_failed();
+    return presented;
 }
 
 void WindowHost::wake() noexcept {
@@ -131,8 +133,11 @@ double WindowDevice::next_wait_seconds() {
     // With no window there is nothing to present, so the pacer is never satisfied and would answer
     // "render now" forever: a tray app's group would spin instead of parking. Only a timer (or a
     // wake, see `set_completion_wake`) can give a window-less group work.
-    const double pacer_wait =
-        window_list_size_ == 0 ? runtime::kNoDeadline : (pace.render_now ? 0.0 : pace.wait_seconds);
+    // Windows holding for their fonts have no frame to pace: the load's wake ends the park.
+    const bool holding = fonts_loading();
+    const double pacer_wait = window_list_size_ == 0 || holding
+                                  ? runtime::kNoDeadline
+                                  : (pace.render_now ? 0.0 : pace.wait_seconds);
     const double timer_wait =
         loop_ != nullptr ? loop_->next_timer_wait_seconds() : runtime::kNoDeadline;
     // Behavior wake deadlines (#1890): the earliest across the group's windows joins the park too,
@@ -167,7 +172,8 @@ double WindowDevice::next_wait_seconds() {
         // are the complete judgement here.)
         // The ActivityGuard poll below still applies when guards are held. A timer due still
         // asks for 0 even when settled - its callback may re-arm frame work.
-        const bool window_wants_frame = loop_ == nullptr || loop_->should_render() || layers_dirty;
+        const bool window_wants_frame =
+            !holding && (loop_ == nullptr || loop_->should_render() || layers_dirty);
         if (timer_or_behavior_wait <= 0.0 || window_wants_frame) {
             return 0.0;
         }
