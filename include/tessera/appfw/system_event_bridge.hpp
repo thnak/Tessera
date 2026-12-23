@@ -93,6 +93,8 @@ enum class SystemEventClass : std::uint8_t {
     case OsEventType::SafeAreaChanged:
     case OsEventType::WorkAreaChanged:
         return SystemEventClass::Display;
+    case OsEventType::EnvironmentChanged:
+        return SystemEventClass::Environment;
     case OsEventType::InputDeviceChanged:
         return SystemEventClass::InputDevice;
     default:
