@@ -133,7 +133,8 @@ int main(int argc, char** argv) {
     {
         std::vector<std::uint8_t> huge(page);
         const std::size_t first_record = 16 + 8 + 8;
-        std::fill_n(huge.begin() + static_cast<std::ptrdiff_t>(first_record + 10), 4, 0xFF);
+        std::fill_n(huge.begin() + static_cast<std::ptrdiff_t>(first_record + 10), 4,
+                    std::uint8_t{0xFF});
         text::GlyphAtlas target(rasterizer, light);
         ok &= expect(text::seed_glyph_atlas(target, huge, 1.0f) == 0, "an oversized record stops");
     }
