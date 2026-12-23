@@ -92,6 +92,7 @@ void VideoFrameQueue::begin_epoch(MediaEpoch epoch) {
                 released_[released_count_++] =
                     ReleasedFrame{stale.pool, stale.slot, stale.ready_value};
             }
+            frames_[head_].pixels.reset();
             head_ = (head_ + 1) % kCapacity;
             --count_;
         }
@@ -116,7 +117,7 @@ std::optional<VideoFrame> VideoFrameQueue::pop() {
         if (count_ == 0) {
             return std::nullopt;
         }
-        frame = frames_[head_];
+        frame = std::move(frames_[head_]); // the queue must not keep a picture alive
         head_ = (head_ + 1) % kCapacity;
         --count_;
     }
@@ -141,6 +142,9 @@ void VideoFrameQueue::close() {
         const std::lock_guard lock(mutex_);
         closed_ = true;
         count_ = 0;
+        for (VideoFrame& frame : frames_) {
+            frame.pixels.reset();
+        }
         consumer_notify_ = nullptr;
     }
     notify_producer();

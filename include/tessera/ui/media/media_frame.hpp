@@ -22,12 +22,23 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <optional>
 
 namespace tessera::ui::media {
 
 using MediaEpoch = std::uint64_t;
+
+// A picture in system memory, for a provider whose decoder cannot lend a texture (Linux,
+// GStreamer). RGBA8, upright (`VideoFrame::turn` is not applied to it), alpha 255. The bytes stay
+// valid for as long as the object lives; the surface uploads them into a texture of its own.
+struct VideoPixels {
+    const std::uint8_t* data = nullptr;
+    std::size_t row_pitch = 0;
+    std::uint32_t width = 0;
+    std::uint32_t height = 0;
+};
 
 struct VideoFrame {
     double pts = 0.0;      // seconds on the source timeline
@@ -38,6 +49,8 @@ struct VideoFrame {
     // device), which is what retires the old imports. One shared fence per slot.
     std::uint64_t pool = 0;
     std::uint32_t slot = 0;
+    // Either `pixels` or `texture` is the picture.
+    std::shared_ptr<const VideoPixels> pixels;
     rendering::rhi::ExternalTextureDesc texture;
     // The value of the slot's fence that marks this picture complete; 0 with no fence.
     std::uint64_t ready_value = 0;

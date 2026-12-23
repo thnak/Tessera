@@ -6372,6 +6372,7 @@ class include/tessera/ui/media/media_frame.hpp tessera::ui::media::VideoFrameQue
 class include/tessera/ui/media/media_frame.hpp tessera::ui::media::VideoFrameScheduler
 struct include/tessera/ui/media/media_frame.hpp tessera::ui::media::ReleasedFrame
 struct include/tessera/ui/media/media_frame.hpp tessera::ui::media::VideoFrame
+struct include/tessera/ui/media/media_frame.hpp tessera::ui::media::VideoPixels
 struct include/tessera/ui/media/media_frame.hpp tessera::ui::media::VideoSchedulerStats
 enum include/tessera/ui/media/media_frame.hpp tessera::ui::media::VideoPushResult
 alias include/tessera/ui/media/media_frame.hpp tessera::ui::media::MediaEpoch

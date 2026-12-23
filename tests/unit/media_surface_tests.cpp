@@ -167,9 +167,33 @@ void unsupported_pictures_keep_the_poster() {
            "sound plays under the poster when the device cannot sample the pictures");
 }
 
+// A provider without shared textures (Linux): the surface uploads the pixels into one texture.
+void pictures_in_memory_are_uploaded() {
+    FakeSourceSpec spec = movie();
+    spec.cpu_pictures = true;
+    Scene s(MediaElementKind::Video, spec);
+    s.mount();
+    s.binding.play();
+    s.run(0.1);
+    DrawSink sink;
+    s.paint(sink, {0.0F, 0.0F, 640.0F, 640.0F});
+    expect(sink.draws.size() == 1 && sink.draws[0].external == nullptr &&
+               sink.draws[0].texture != nullptr && !s.part("poster").visible(),
+           "a picture from memory is drawn as a texture");
+    const rhi::Texture* const texture = sink.draws[0].texture;
+    expect(texture->extent().width == 640 && texture->extent().height == 360 &&
+               near(sink.draws[0].rect.height, 360.0F) && near(sink.draws[0].uv.width, 1.0F),
+           "of the picture's size, fitted like any other");
+    s.run(2.0);
+    s.paint(sink, {0.0F, 0.0F, 640.0F, 640.0F});
+    expect(sink.draws.back().texture == texture, "the texture is written again, not recreated");
+    expect(s.textures().imports == 0, "and nothing is imported");
+}
+
 } // namespace
 
 int main() {
+    pictures_in_memory_are_uploaded();
     pictures_replace_the_poster();
     repaints_when_the_picture_changes();
     fence_values_go_forward();

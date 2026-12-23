@@ -2,6 +2,7 @@
 
 #include "media_surface.hpp"
 #include "tessera/rendering/rhi/device.hpp"
+#include "tessera/rendering/rhi/resources.hpp"
 #include "tessera/ui/dirty.hpp"
 #include "tessera/ui/media/media_player.hpp"
 #include "tessera/ui/paint/image_fit.hpp"
@@ -10,6 +11,7 @@
 #include "tessera/ui/scene/node.hpp"
 
 #include <algorithm>
+#include <exception>
 #include <utility>
 
 namespace tessera::ui::media {
@@ -37,6 +39,9 @@ namespace {
 
 } // namespace
 
+MediaSurface::MediaSurface() = default;
+MediaSurface::~MediaSurface() = default;
+
 void MediaSurface::set_player(MediaPlayer* player) {
     player_ = player;
     drop_imports();
@@ -58,7 +63,11 @@ void MediaSurface::mark_dirty() {
 void MediaSurface::drop_imports() {
     imports_.clear();
     stale_ = true;
-    if (std::exchange(current_, nullptr) != nullptr) {
+    const bool had_picture = has_picture();
+    current_ = nullptr;
+    shown_upload_ = nullptr;
+    upload_.reset();
+    if (had_picture) {
         mark_dirty();
     }
 }
@@ -76,7 +85,15 @@ void MediaSurface::refresh(rhi::Device* device) {
         // Look again at the next tick when only the device is missing.
         stale_ = frame != nullptr;
         current_ = nullptr;
+        shown_upload_ = nullptr;
+    } else if (frame->pixels != nullptr) {
+        current_ = nullptr;
+        shown_upload_ = upload(*device, *frame->pixels);
+        visible_width_ = static_cast<float>(frame->pixels->width);
+        visible_height_ = static_cast<float>(frame->pixels->height);
+        turn_ = gpu::QuarterTurn::None;
     } else {
+        shown_upload_ = nullptr;
         if (session_ != player_->handle() || pool_ != frame->pool) {
             imports_.clear();
             session_ = player_->handle();
@@ -93,6 +110,34 @@ void MediaSurface::refresh(rhi::Device* device) {
     if (had_picture || has_picture()) {
         mark_dirty();
     }
+}
+
+rhi::Texture* MediaSurface::upload(rhi::Device& device, const VideoPixels& pixels) {
+    if (pixels.data == nullptr || pixels.width == 0 || pixels.height == 0) {
+        return nullptr;
+    }
+    try {
+        if (upload_ == nullptr || upload_->extent().width != pixels.width ||
+            upload_->extent().height != pixels.height) {
+            rhi::TextureDesc desc;
+            desc.extent = {pixels.width, pixels.height};
+            desc.format = rhi::TextureFormat::R8G8B8A8Unorm;
+            desc.filter = rhi::Filter::Linear;
+            upload_ = device.create_texture(desc);
+        }
+        upload_->write_region(rhi::TextureRegion{0, 0, pixels.width, pixels.height}, pixels.data,
+                              pixels.row_pitch);
+    } catch (const std::exception&) {
+        upload_.reset();
+        // A lost device is not a refusal: the recovered one uploads again.
+        if (device.status() == rhi::DeviceStatus::Ready) {
+            refused_ = true;
+        } else {
+            stale_ = true;
+        }
+        return nullptr;
+    }
+    return upload_.get();
 }
 
 rhi::ExternalTexture* MediaSurface::import(rhi::Device& device, const VideoFrame& frame) {
@@ -132,7 +177,7 @@ void MediaSurface::external_texture_sampled() noexcept {
 }
 
 void MediaSurface::paint(const rhi::Rect& box, float opacity, paint::PaintSink& sink) {
-    if (current_ == nullptr || !(opacity > 0.0F)) {
+    if (!has_picture() || !(opacity > 0.0F)) {
         return;
     }
     const bool swapped = gpu::swaps_axes(turn_);
@@ -143,12 +188,16 @@ void MediaSurface::paint(const rhi::Rect& box, float opacity, paint::PaintSink& 
         return;
     }
     // The decoder pads its textures; only the visible part is the picture.
-    const rhi::Extent2D extent = current_->extent();
+    const rhi::Extent2D extent = current_ != nullptr ? current_->extent() : shown_upload_->extent();
     const float scale_x = visible_width_ / static_cast<float>(extent.width);
     const float scale_y = visible_height_ / static_cast<float>(extent.height);
     paint::TextureDraw draw;
     draw.rect = placement.dest;
-    draw.external = this;
+    if (current_ != nullptr) {
+        draw.external = this;
+    } else {
+        draw.texture = shown_upload_; // borrowed: a new picture marks the node dirty
+    }
     const rhi::Rect uv = before_turn(placement.uv, turn_);
     draw.uv = {uv.x * scale_x, uv.y * scale_y, uv.width * scale_x, uv.height * scale_y};
     draw.turn = turn_;

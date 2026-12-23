@@ -63,6 +63,8 @@ struct FakeSourceSpec {
     double audio_duration = -1.0; // negative = the source's duration
     rendering::rhi::ExternalTextureFormat frame_format =
         rendering::rhi::ExternalTextureFormat::Bgra8Unorm;
+    // Pictures in system memory (grey, the level is the slot) instead of textures.
+    bool cpu_pictures = false;
     // The turn the stream asks for; `width` and `height` are the stored picture's.
     rendering::gpu::QuarterTurn turn = rendering::gpu::QuarterTurn::None;
     // The session fails with `decode_failed` once `pump` reaches this source time.

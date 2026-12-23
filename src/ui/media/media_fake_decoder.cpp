@@ -15,6 +15,22 @@ namespace {
 
 constexpr std::size_t kAudioBlockFrames = 1024;
 
+struct FakePicture final : VideoPixels {
+    std::vector<std::uint8_t> bytes;
+};
+
+[[nodiscard]] std::shared_ptr<const VideoPixels> fake_picture(const FakeSourceSpec& spec,
+                                                              std::uint32_t slot) {
+    auto picture = std::make_shared<FakePicture>();
+    picture->width = static_cast<std::uint32_t>(spec.width);
+    picture->height = static_cast<std::uint32_t>(spec.height);
+    picture->row_pitch = std::size_t{picture->width} * 4;
+    picture->bytes.assign(picture->row_pitch * picture->height,
+                          static_cast<std::uint8_t>(16 * (slot + 1)));
+    picture->data = picture->bytes.data();
+    return picture;
+}
+
 } // namespace
 
 void FakeMediaProvider::create_decoder(HandleState& state) {
@@ -118,6 +134,10 @@ void FakeMediaProvider::pump_video(HandleState& state, const FakeSourceSpec& spe
         frame.texture.format = spec.frame_format;
         frame.turn = spec.turn;
         frame.ready_value = *slot;
+        if (spec.cpu_pictures) {
+            frame.texture = {};
+            frame.pixels = fake_picture(spec, frame.slot);
+        }
         if (queue->push(frame) != VideoPushResult::Queued) {
             return;
         }
