@@ -106,6 +106,10 @@ namespace dvirt {
       std::uint64_t virtual_3_geometry_hash_ = 0;
       bool virtual_3_geometry_set_ = false;
       std::uint64_t virtual_3_geometry_seeds_ = 0;
+      // The item at the viewport top and the ones after it, by key hash (section 6).
+      std::size_t virtual_3_anchor_item_ = 0;
+      std::array<std::uint64_t, 8> virtual_3_anchor_keys_{};
+      std::size_t virtual_3_anchor_count_ = 0;
       // `node::6` VirtualGrid geometry (virtualization-v1.md section 10). These are the last seeded values:
       // update_virtual_geometry_6() re-evaluates them from their props/state and re-seeds the geometry below.
       // Declared fixed extent; 0 means variable-size.
@@ -137,6 +141,10 @@ namespace dvirt {
       std::uint64_t virtual_6_geometry_hash_ = 0;
       bool virtual_6_geometry_set_ = false;
       std::uint64_t virtual_6_geometry_seeds_ = 0;
+      // The item at the viewport top and the ones after it, by key hash (section 6).
+      std::size_t virtual_6_anchor_item_ = 0;
+      std::array<std::uint64_t, 8> virtual_6_anchor_keys_{};
+      std::size_t virtual_6_anchor_count_ = 0;
     public:
       void build(tessera::ui::Node& parent);
       // Lifecycle: mount() runs effects once; update_effects() re-runs changed deps;
@@ -532,6 +540,32 @@ namespace dvirt {
         // Loud refusal: drive apply_virtual_3() with a caller-owned geometry instead.
         return false;
       }
+      // Key anchoring (virtualization-v1.md section 6): find the item that was at the
+      // viewport top, or the next one that survived.
+      const auto tessera_key_hash = [&](std::size_t tessera_i) {
+        const std::string& item = tessera_source[tessera_i];
+        std::uint64_t tessera_key_bits = tessera::ui::kEffectHashSeed;
+        tessera_key_bits = tessera::ui::effect_hash(tessera_key_bits, std::string_view(item));
+        return tessera_key_bits;
+      };
+      std::size_t tessera_anchor_from = 0;
+      std::size_t tessera_anchor_to = 0;
+      float tessera_anchor_old_offset = 0.0f;
+      bool tessera_anchor_moved = false;
+      if (virtual_3_anchor_count_ > 0 && tessera_scroll > 0.0f && virtual_3_->overflow_anchor() != tessera::ui::OverflowAnchor::None && !(virtual_3_anchor_item_ < tessera_total && tessera_key_hash(virtual_3_anchor_item_) == virtual_3_anchor_keys_[0])) {
+        for (std::size_t tessera_k = 0; tessera_k < virtual_3_anchor_count_ && !tessera_anchor_moved; ++tessera_k) {
+          for (std::size_t tessera_i = 0; tessera_i < tessera_total; ++tessera_i) {
+            if (tessera_key_hash(tessera_i) == virtual_3_anchor_keys_[tessera_k]) {
+              tessera_anchor_from = virtual_3_anchor_item_ + tessera_k;
+              tessera_anchor_to = tessera_i;
+              tessera_anchor_old_offset =
+                  virtual_3_geometry_.item_offset(tessera_anchor_from);
+              tessera_anchor_moved = true;
+              break;
+            }
+          }
+        }
+      }
       if (tessera_total > virtual_3_geometry_.capacity()) {
         // Grow by doubling (issue #1244): the geometry is rebuilt empty, so it re-seeds
         // and re-measures; allocation happens only when the source outgrows it.
@@ -549,11 +583,33 @@ namespace dvirt {
         virtual_3_geometry_set_ = false;
       }
       const std::size_t tessera_rows = tessera_total;
+      if (tessera_anchor_moved) {
+        // The measured sizes move with their items, so do the window's slots.
+        const std::size_t tessera_row_from = tessera_anchor_from;
+        const std::size_t tessera_row_to = tessera_anchor_to;
+        if (tessera_row_to > tessera_row_from) {
+          (void)virtual_3_geometry_.insert(0, tessera_row_to - tessera_row_from);
+        }
+        else if (tessera_row_to < tessera_row_from) {
+          (void)virtual_3_geometry_.remove(0, tessera_row_from - tessera_row_to);
+        }
+        virtual_3_geometry_count_ = virtual_3_geometry_.item_count();
+        virtual_3_first_ = tessera_anchor_to + virtual_3_first_ > tessera_anchor_from
+            ? tessera_anchor_to + virtual_3_first_ - tessera_anchor_from
+            : 0;
+      }
       if (tessera_rows != virtual_3_geometry_count_) {
         if (!virtual_3_geometry_.set_count(tessera_rows)) {
           return false;
         }
         virtual_3_geometry_count_ = tessera_rows;
+      }
+      if (tessera_anchor_moved) {
+        tessera_scroll +=
+            virtual_3_geometry_.item_offset(tessera_anchor_to) - tessera_anchor_old_offset;
+        if (tessera_scroll < 0.0f) {
+          tessera_scroll = 0.0f;
+        }
       }
       // Geometry props/state can change between frames: the re-seed path re-evaluates
       // them behind a hash guard (one pass, no rebuild while unchanged) and re-anchors
@@ -615,6 +671,12 @@ namespace dvirt {
         virtual_3_->set_content_size(tessera_h ? tessera_content : virtual_3_->bounds().width,
             tessera_h ? virtual_3_->bounds().height : tessera_content);
         virtual_3_gap_px_.apply(*virtual_3_, "gap", virtual_3_geometry_.gap());
+      }
+      virtual_3_anchor_item_ =
+          virtual_3_geometry_.index_at_offset(tessera_scroll);
+      virtual_3_anchor_count_ = 0;
+      for (std::size_t tessera_i = virtual_3_anchor_item_; tessera_i < tessera_total && virtual_3_anchor_count_ < virtual_3_anchor_keys_.size(); ++tessera_i) {
+        virtual_3_anchor_keys_[virtual_3_anchor_count_++] = tessera_key_hash(tessera_i);
       }
       return true;
     }
@@ -841,6 +903,38 @@ namespace dvirt {
         // Loud refusal: drive apply_virtual_6() with a caller-owned geometry instead.
         return false;
       }
+      const std::size_t tessera_columns = static_cast<std::size_t>(virtual_6_columns_);
+      if (tessera_columns == 0) {
+        // Column-width mode has no generated row mapping; the host drives the
+        // window with its own tessera::ui::virtualization::VirtualGridRows.
+        return false;
+      }
+      // Key anchoring (virtualization-v1.md section 6): find the item that was at the
+      // viewport top, or the next one that survived.
+      const auto tessera_key_hash = [&](std::size_t tessera_i) {
+        const std::string& cell = tessera_source[tessera_i];
+        std::uint64_t tessera_key_bits = tessera::ui::kEffectHashSeed;
+        tessera_key_bits = tessera::ui::effect_hash(tessera_key_bits, std::string_view(cell));
+        return tessera_key_bits;
+      };
+      std::size_t tessera_anchor_from = 0;
+      std::size_t tessera_anchor_to = 0;
+      float tessera_anchor_old_offset = 0.0f;
+      bool tessera_anchor_moved = false;
+      if (virtual_6_anchor_count_ > 0 && tessera_scroll > 0.0f && virtual_6_->overflow_anchor() != tessera::ui::OverflowAnchor::None && !(virtual_6_anchor_item_ < tessera_total && tessera_key_hash(virtual_6_anchor_item_) == virtual_6_anchor_keys_[0])) {
+        for (std::size_t tessera_k = 0; tessera_k < virtual_6_anchor_count_ && !tessera_anchor_moved; ++tessera_k) {
+          for (std::size_t tessera_i = 0; tessera_i < tessera_total; ++tessera_i) {
+            if (tessera_key_hash(tessera_i) == virtual_6_anchor_keys_[tessera_k]) {
+              tessera_anchor_from = virtual_6_anchor_item_ + tessera_k;
+              tessera_anchor_to = tessera_i;
+              tessera_anchor_old_offset =
+                  virtual_6_geometry_.item_offset(tessera_anchor_from / tessera_columns);
+              tessera_anchor_moved = true;
+              break;
+            }
+          }
+        }
+      }
       if (tessera_total > virtual_6_geometry_.capacity()) {
         // Grow by doubling (issue #1244): the geometry is rebuilt empty, so it re-seeds
         // and re-measures; allocation happens only when the source outgrows it.
@@ -857,19 +951,35 @@ namespace dvirt {
         virtual_6_geometry_count_ = 0;
         virtual_6_geometry_set_ = false;
       }
-      const std::size_t tessera_columns = static_cast<std::size_t>(virtual_6_columns_);
-      if (tessera_columns == 0) {
-        // Column-width mode has no generated row mapping; the host drives the
-        // window with its own tessera::ui::virtualization::VirtualGridRows.
-        return false;
-      }
       const std::size_t tessera_rows =
-          (tessera_total + tessera_columns - 1) / tessera_columns;
+    (tessera_total + tessera_columns - 1) / tessera_columns;
+      if (tessera_anchor_moved) {
+        // The measured sizes move with their items, so do the window's slots.
+        const std::size_t tessera_row_from = tessera_anchor_from / tessera_columns;
+        const std::size_t tessera_row_to = tessera_anchor_to / tessera_columns;
+        if (tessera_row_to > tessera_row_from) {
+          (void)virtual_6_geometry_.insert(0, tessera_row_to - tessera_row_from);
+        }
+        else if (tessera_row_to < tessera_row_from) {
+          (void)virtual_6_geometry_.remove(0, tessera_row_from - tessera_row_to);
+        }
+        virtual_6_geometry_count_ = virtual_6_geometry_.item_count();
+        virtual_6_first_ = tessera_anchor_to + virtual_6_first_ > tessera_anchor_from
+            ? tessera_anchor_to + virtual_6_first_ - tessera_anchor_from
+            : 0;
+      }
       if (tessera_rows != virtual_6_geometry_count_) {
         if (!virtual_6_geometry_.set_count(tessera_rows)) {
           return false;
         }
         virtual_6_geometry_count_ = tessera_rows;
+      }
+      if (tessera_anchor_moved) {
+        tessera_scroll +=
+            virtual_6_geometry_.item_offset(tessera_anchor_to / tessera_columns) - tessera_anchor_old_offset;
+        if (tessera_scroll < 0.0f) {
+          tessera_scroll = 0.0f;
+        }
       }
       // Geometry props/state can change between frames: the re-seed path re-evaluates
       // them behind a hash guard (one pass, no rebuild while unchanged) and re-anchors
@@ -931,6 +1041,12 @@ namespace dvirt {
         tessera_last = tessera_total;
       }
       apply_virtual_6(tessera_first, tessera_last);
+      virtual_6_anchor_item_ =
+          virtual_6_geometry_.index_at_offset(tessera_scroll) * tessera_columns;
+      virtual_6_anchor_count_ = 0;
+      for (std::size_t tessera_i = virtual_6_anchor_item_; tessera_i < tessera_total && virtual_6_anchor_count_ < virtual_6_anchor_keys_.size(); ++tessera_i) {
+        virtual_6_anchor_keys_[virtual_6_anchor_count_++] = tessera_key_hash(tessera_i);
+      }
       return true;
     }
     template <class Self>

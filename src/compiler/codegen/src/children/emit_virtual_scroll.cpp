@@ -19,6 +19,7 @@
 // not a scene event binding (the host owns the scroll offset and calls it). It never re-implements
 // prefix sums and never allocates after the first application.
 
+#include "emit_virtual_anchor.hpp"
 #include "events/emit_events.hpp"
 #include "expr/emit_expr.hpp"
 #include "plan/emit_dynamic_plan_query.hpp"
@@ -298,7 +299,8 @@ void emit_virtual_sync(CppWriter& writer, const ir::Component& component, const 
 }
 
 bool emit_virtual_scroll(CppWriter& writer, const ir::Component& component,
-                         const ListTemplate& collection, std::string& error) {
+                         std::span<const ir::RecordType> records, const ListTemplate& collection,
+                         std::string& error) {
     const ir::Node& node = *collection.container;
     const bool grid = node.kind == ir::NodeKind::VirtualGrid;
     const bool horizontal = collection.geometry.horizontal;
@@ -330,6 +332,19 @@ bool emit_virtual_scroll(CppWriter& writer, const ir::Component& component,
                 "() with a caller-owned geometry instead.");
     writer.line("return false;");
     writer.close("");
+    // The column count is needed by the anchor search, so it comes before the growth.
+    if (grid) {
+        writer.line("const std::size_t tessera_columns = static_cast<std::size_t>(" + base +
+                    "columns_);");
+        writer.open("if (tessera_columns == 0)");
+        writer.line("// Column-width mode has no generated row mapping; the host drives the");
+        writer.line("// window with its own tessera::ui::virtualization::VirtualGridRows.");
+        writer.line("return false;");
+        writer.close("");
+    }
+    if (!emit_virtual_anchor_find(writer, component, records, collection, error)) {
+        return false;
+    }
     writer.open("if (tessera_total > " + table + "_geometry_.capacity())");
     writer.line("// Grow by doubling (issue #1244): the geometry is rebuilt empty, so it re-seeds");
     writer.line("// and re-measures; allocation happens only when the source outgrows it.");
@@ -346,25 +361,10 @@ bool emit_virtual_scroll(CppWriter& writer, const ir::Component& component,
     writer.line(table + "_geometry_count_ = 0;");
     writer.line(table + "_geometry_set_ = false;");
     writer.close("");
-    if (grid) {
-        writer.line("const std::size_t tessera_columns = static_cast<std::size_t>(" + base +
-                    "columns_);");
-        writer.open("if (tessera_columns == 0)");
-        writer.line("// Column-width mode has no generated row mapping; the host drives the");
-        writer.line("// window with its own tessera::ui::virtualization::VirtualGridRows.");
-        writer.line("return false;");
-        writer.close("");
-        writer.line("const std::size_t tessera_rows =");
-        writer.line("    (tessera_total + tessera_columns - 1) / tessera_columns;");
-    } else {
-        writer.line("const std::size_t tessera_rows = tessera_total;");
-    }
-    writer.open("if (tessera_rows != " + table + "_geometry_count_)");
-    writer.open("if (!" + table + "_geometry_.set_count(tessera_rows))");
-    writer.line("return false;");
-    writer.close("");
-    writer.line(table + "_geometry_count_ = tessera_rows;");
-    writer.close("");
+    writer.line(grid ? "const std::size_t tessera_rows =\n"
+                       "    (tessera_total + tessera_columns - 1) / tessera_columns;"
+                     : "const std::size_t tessera_rows = tessera_total;");
+    emit_virtual_anchor_apply(writer, collection);
     writer.line("// Geometry props/state can change between frames: the re-seed path re-evaluates");
     writer.line(
         "// them behind a hash guard (one pass, no rebuild while unchanged) and re-anchors");
@@ -473,6 +473,7 @@ bool emit_virtual_scroll(CppWriter& writer, const ir::Component& component,
                     "_geometry_.gap());");
         writer.close("");
     }
+    emit_virtual_anchor_record(writer, collection);
     if (collection.events.on_scroll.present) {
         emit_on_scroll_call(writer, collection, table, base, horizontal, horizontal_dynamic);
     }

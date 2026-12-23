@@ -55,6 +55,7 @@ void emit_virtual_sync(CppWriter& writer, const ir::Component& component, const 
 // main-axis bounds, re-anchors again with the section 6 rule, applies the overscanned realized
 // window, then dispatches `onScroll` and the edge-triggered, distance-throttled `onEndReached`.
 [[nodiscard]] bool emit_virtual_scroll(CppWriter& writer, const ir::Component& component,
+                                       std::span<const ir::RecordType> records,
                                        const ListTemplate& collection, std::string& error);
 
 } // namespace tessera::compiler::codegen::internal

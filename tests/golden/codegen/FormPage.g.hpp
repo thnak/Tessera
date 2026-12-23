@@ -140,6 +140,10 @@ namespace demo {
       std::uint64_t virtual_11_geometry_hash_ = 0;
       bool virtual_11_geometry_set_ = false;
       std::uint64_t virtual_11_geometry_seeds_ = 0;
+      // The item at the viewport top and the ones after it, by key hash (section 6).
+      std::size_t virtual_11_anchor_item_ = 0;
+      std::array<std::uint64_t, 8> virtual_11_anchor_keys_{};
+      std::size_t virtual_11_anchor_count_ = 0;
     public:
       // Form instance (pre-order index 2): the generated form-state binding (forms v1 section 5.2).
       // The controller is built on first use so the host can set the config (queue).
@@ -1128,6 +1132,32 @@ namespace demo {
         // Loud refusal: drive apply_virtual_11() with a caller-owned geometry instead.
         return false;
       }
+      // Key anchoring (virtualization-v1.md section 6): find the item that was at the
+      // viewport top, or the next one that survived.
+      const auto tessera_key_hash = [&](std::size_t tessera_i) {
+        const std::string& item = tessera_source[tessera_i];
+        std::uint64_t tessera_key_bits = tessera::ui::kEffectHashSeed;
+        tessera_key_bits = tessera::ui::effect_hash(tessera_key_bits, std::string_view(item));
+        return tessera_key_bits;
+      };
+      std::size_t tessera_anchor_from = 0;
+      std::size_t tessera_anchor_to = 0;
+      float tessera_anchor_old_offset = 0.0f;
+      bool tessera_anchor_moved = false;
+      if (virtual_11_anchor_count_ > 0 && tessera_scroll > 0.0f && virtual_11_->overflow_anchor() != tessera::ui::OverflowAnchor::None && !(virtual_11_anchor_item_ < tessera_total && tessera_key_hash(virtual_11_anchor_item_) == virtual_11_anchor_keys_[0])) {
+        for (std::size_t tessera_k = 0; tessera_k < virtual_11_anchor_count_ && !tessera_anchor_moved; ++tessera_k) {
+          for (std::size_t tessera_i = 0; tessera_i < tessera_total; ++tessera_i) {
+            if (tessera_key_hash(tessera_i) == virtual_11_anchor_keys_[tessera_k]) {
+              tessera_anchor_from = virtual_11_anchor_item_ + tessera_k;
+              tessera_anchor_to = tessera_i;
+              tessera_anchor_old_offset =
+                  virtual_11_geometry_.item_offset(tessera_anchor_from);
+              tessera_anchor_moved = true;
+              break;
+            }
+          }
+        }
+      }
       if (tessera_total > virtual_11_geometry_.capacity()) {
         // Grow by doubling (issue #1244): the geometry is rebuilt empty, so it re-seeds
         // and re-measures; allocation happens only when the source outgrows it.
@@ -1145,11 +1175,33 @@ namespace demo {
         virtual_11_geometry_set_ = false;
       }
       const std::size_t tessera_rows = tessera_total;
+      if (tessera_anchor_moved) {
+        // The measured sizes move with their items, so do the window's slots.
+        const std::size_t tessera_row_from = tessera_anchor_from;
+        const std::size_t tessera_row_to = tessera_anchor_to;
+        if (tessera_row_to > tessera_row_from) {
+          (void)virtual_11_geometry_.insert(0, tessera_row_to - tessera_row_from);
+        }
+        else if (tessera_row_to < tessera_row_from) {
+          (void)virtual_11_geometry_.remove(0, tessera_row_from - tessera_row_to);
+        }
+        virtual_11_geometry_count_ = virtual_11_geometry_.item_count();
+        virtual_11_first_ = tessera_anchor_to + virtual_11_first_ > tessera_anchor_from
+            ? tessera_anchor_to + virtual_11_first_ - tessera_anchor_from
+            : 0;
+      }
       if (tessera_rows != virtual_11_geometry_count_) {
         if (!virtual_11_geometry_.set_count(tessera_rows)) {
           return false;
         }
         virtual_11_geometry_count_ = tessera_rows;
+      }
+      if (tessera_anchor_moved) {
+        tessera_scroll +=
+            virtual_11_geometry_.item_offset(tessera_anchor_to) - tessera_anchor_old_offset;
+        if (tessera_scroll < 0.0f) {
+          tessera_scroll = 0.0f;
+        }
       }
       // Geometry props/state can change between frames: the re-seed path re-evaluates
       // them behind a hash guard (one pass, no rebuild while unchanged) and re-anchors
@@ -1210,6 +1262,12 @@ namespace demo {
         virtual_11_->set_content_size(tessera_h ? tessera_content : virtual_11_->bounds().width,
             tessera_h ? virtual_11_->bounds().height : tessera_content);
         virtual_11_gap_px_.apply(*virtual_11_, "gap", virtual_11_geometry_.gap());
+      }
+      virtual_11_anchor_item_ =
+          virtual_11_geometry_.index_at_offset(tessera_scroll);
+      virtual_11_anchor_count_ = 0;
+      for (std::size_t tessera_i = virtual_11_anchor_item_; tessera_i < tessera_total && virtual_11_anchor_count_ < virtual_11_anchor_keys_.size(); ++tessera_i) {
+        virtual_11_anchor_keys_[virtual_11_anchor_count_++] = tessera_key_hash(tessera_i);
       }
       return true;
     }

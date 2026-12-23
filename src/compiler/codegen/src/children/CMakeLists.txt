@@ -18,6 +18,7 @@ add_library(tessera_codegen_children STATIC
     emit_presence_list.cpp
     emit_presence_list_tick.cpp
     emit_virtual.cpp
+    emit_virtual_anchor.cpp
     emit_virtual_scroll.cpp
     emit_window.cpp
     interpolation.cpp

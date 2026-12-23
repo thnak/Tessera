@@ -206,7 +206,12 @@ nothing: the cap is a refusal, not a growth policy, and the realized window trun
   `scroll_offset` by the same delta, a measured anchor item keeps the offset, an item after the
   anchor changes nothing, and the result is clamped to `[0, total_extent - viewport_extent]`
   (`virtualization::reanchor_scroll`).
-- On data replacement, match by key; missing anchor -> nearest surviving key.
+- On data replacement, match by key; missing anchor -> nearest surviving key. The generated
+  `scroll_virtual_<n>` records the top item and the seven after it by key hash and moves the
+  offset, the measured sizes and the window with the first that survives (issue #1861); at the top
+  of the range, or with `overflow-anchor: none`, the offset stays. The layout apply never anchors a
+  virtual collection: its rows are placed relative to the window. A jump longer than the realized
+  window clamps to it.
 - On a geometry change (a prop/state-driven `estimateSize`/`gap`/`itemSize`/`rowHeight`, section
   10), preserve the anchor the same way: the item at the viewport start keeps its
   viewport-relative offset through `reanchor_scroll` with the old/new prefix sums, the result is

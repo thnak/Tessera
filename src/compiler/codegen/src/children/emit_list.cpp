@@ -411,7 +411,7 @@ bool emit_list_sources(CppWriter& writer, const ir::Component& component,
                 return false;
             }
             emit_update_virtual_geometry(writer, component, list);
-            if (!emit_virtual_scroll(writer, component, list, error)) {
+            if (!emit_virtual_scroll(writer, component, module.types, list, error)) {
                 return false;
             }
             continue;

@@ -11,6 +11,7 @@
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/scroll.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include <string_view>
@@ -85,9 +86,15 @@ struct Fixture {
         }
     }
 
+    // In steps within the realized window: the node's content is the window only, so a longer
+    // jump clamps to it (virtualization-v1.md section 10).
     void scroll_by(float delta) {
-        (void)ui::scroll_by(*list, 0.0f, delta);
-        settle();
+        while (delta > 0.0f) {
+            const float step = std::min(delta, 180.0f);
+            (void)ui::scroll_by(*list, 0.0f, step);
+            settle();
+            delta -= step;
+        }
     }
 
     vlist::VirtualDemo demo;
@@ -111,10 +118,77 @@ void test_scrolling_is_continuous() {
     }
 }
 
+// Rows inserted or removed above the viewport (a chat's history, a trimmed head) leave the row at
+// the top where it was.
+void test_rows_change_above_the_viewport() {
+    Fixture f;
+    f.scroll_by(36.0f * 20.0f + 10.0f);
+    check(top_row(*f.list).text == "row-20 # 0", "scrolled to row 20");
+
+    const auto expect_row_20 = [&f](std::string_view what) {
+        const Top top = top_row(*f.list);
+        check(top.text == "row-20 # 0",
+              std::string(what) + ": row 20 stays on top, got " + top.text);
+        check(std::fabs(top.y + 10.0f) < 0.5f,
+              std::string(what) + ": at the same offset, got " + std::to_string(top.y));
+    };
+
+    std::vector<std::string> items = make_items(-5, 0);
+    const std::vector<std::string> base = make_items(0, 1000);
+    items.insert(items.end(), base.begin(), base.end());
+    f.demo.set_items(items);
+    f.settle();
+    expect_row_20("five rows prepended");
+
+    f.demo.set_items(make_items(10, 1000));
+    f.settle();
+    expect_row_20("fifteen rows removed from the head");
+
+    f.demo.set_items(make_items(10, 2000));
+    f.settle();
+    expect_row_20("rows appended below (the geometry grows)");
+
+    // The top row itself goes: the next surviving row keeps its place.
+    std::vector<std::string> without = make_items(10, 20);
+    const std::vector<std::string> rest = make_items(21, 2000);
+    without.insert(without.end(), rest.begin(), rest.end());
+    f.demo.set_items(without);
+    f.settle();
+    const Top next = top_row(*f.list);
+    // Row 21 stays 26 px below the top, so the row above it (19) shows in the gap.
+    check(next.text == "row-19 # 0", "the row above fills the gap, got " + next.text);
+    check(std::fabs(next.y + 10.0f) < 0.5f,
+          "row 21 keeps its place, so row 19 sits at " + std::to_string(next.y));
+}
+
+// overflow-anchor: none keeps the offset, so the rows move under it.
+void test_opt_out() {
+    Fixture f;
+    f.list->set_overflow_anchor(ui::OverflowAnchor::None);
+    f.scroll_by(36.0f * 20.0f);
+    std::vector<std::string> items = make_items(-5, 1000);
+    f.demo.set_items(items);
+    f.settle();
+    check(top_row(*f.list).text == "row-15 # 0",
+          "with anchoring off the offset stays, got " + top_row(*f.list).text);
+}
+
+// At the top of the range new rows come into view (CSS Scroll Anchoring).
+void test_top_is_not_anchored() {
+    Fixture f;
+    f.demo.set_items(make_items(-5, 1000));
+    f.settle();
+    check(top_row(*f.list).text == "row--5 # 0",
+          "the prepended row shows at the top, got " + top_row(*f.list).text);
+}
+
 } // namespace
 
 int main() {
     test_scrolling_is_continuous();
+    test_rows_change_above_the_viewport();
+    test_opt_out();
+    test_top_is_not_anchored();
     if (failures != 0) {
         testing::err() << failures << " check(s) failed\n";
         return 1;
