@@ -35,7 +35,7 @@
 // JSON should be re-pinned down in the same commit that caused it. Semantic counters (nodes
 // resolved/visited/painted) are lane-independent and share one exact key; allocation/byte block
 // counts are the lane-varying quantity (the alloc_budget.json rule), so those keys carry a
-// _gcc/_msvc suffix the probe selects. The _msvc values at landing are a PROVISIONAL 1.25x
+// _gcc/_msvc/_libcxx suffix the probe selects. The _msvc values at landing are a PROVISIONAL 1.25x
 // allowance over the GCC measurement, not a measurement: the first MSVC run must re-pin them
 // exact (the probe always prints measured-vs-budget).
 //

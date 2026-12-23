@@ -90,8 +90,12 @@ inline void check_true(bool condition, const char* what) {
 
 // The lane whose allocation/byte keys apply (alloc_budget.json's rule: block counts are
 // lane-varying; semantic counters share one exact key).
+// libc++ (the macOS lane) is its own lane: its vector growth policy is not libstdc++'s, so the same
+// frames move a different number of bytes (the structural insert frame, +29% on x86-64 Linux).
 #if defined(_MSC_VER)
 inline constexpr const char* kLane = "msvc";
+#elif defined(_LIBCPP_VERSION)
+inline constexpr const char* kLane = "libcxx";
 #else
 inline constexpr const char* kLane = "gcc";
 #endif
