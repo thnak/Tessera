@@ -240,6 +240,8 @@ Never unload pinned/in-use resources; retire GPU resources after frames in fligh
   **pre-warm scheduler** ([`PipelinePrewarm`](../../include/tessera/appfw/pipeline_prewarm.hpp)) is
   started after the first presented frame and builds the pipelines that frame cannot need (the
   view-transition composite and the shared-element group) one at a time on the background lane; the optional glass set is still
-  created synchronously because a first frame can use `mask-image`/`mix-blend-mode`. The remaining
-  startup-cache work is the build-time texture/glyph transcode and the cold-versus-second-launch
-  measurement (Windows D3D12/Vulkan, Linux lavapipe) with its perf report.
+  created synchronously because a first frame can use `mask-image`/`mix-blend-mode`. The
+  **critical glyphs** are baked by `tessera_prebake_glyphs`
+  ([cache decisions](cache-decisions.md#build-time-glyph-page-adr-145-decision-1-issue-1860), with
+  the Linux numbers). The remaining startup-cache work is the build-time texture transcode and the
+  Windows cold-versus-second-launch measurement.

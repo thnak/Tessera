@@ -116,9 +116,42 @@ to a cross-fade, shared elements to fading with the root. The optional glass set
 `mask-image` or `mix-blend-mode`, and the scheduler cannot know it will not, so deferring it would
 change first-frame pixels. This conservative reading is recorded here.
 
-Remaining: the cold-versus-second-launch measurement (time to first frame, pipeline creation time,
-decode time) on Windows D3D12/Vulkan and Linux lavapipe, with the numbers in a perf report. The
-build-time GPU-texture and critical-glyph work is unchanged.
+Remaining: the cold-versus-second-launch measurement on Windows D3D12/Vulkan, the decode-time
+numbers, and the build-time GPU textures. The Linux lavapipe numbers are below.
+
+## Build-time glyph page (ADR-145 decision 1, issue #1860)
+
+`tessera_prebake_glyphs(app FONTS ... SIZES ... TEXT_FILE ...)` rasterizes the text the first screen
+draws, for the app's font stack, and links the page into the binary; the app passes
+`<ns>::glyph_page()` as `WindowOptions::glyph_page`. The character set is declared, never guessed:
+it is the text file. The tool takes each scale step's hinting and glyph origins from
+`resolve_aa_policy`, the policy a window applies, and bakes grayscale and LCD coverage
+(`GRAYSCALE_ONLY` drops LCD, about three quarters of the bytes). `TextRenderer` seeds an atlas
+before its first draw. A page for another FreeType, font file, hinting or scale step contributes
+nothing ([`glyph_page.hpp`](../../include/tessera/ui/text/glyph_page.hpp)); a cross-compile links
+an empty page.
+
+## Startup measurement, Linux lavapipe
+
+`tessera_startup_probe` ([`tools/perf`](../../tools/perf/startup_probe.cpp)), 15 lines of text at
+14/16/24 px, scale 1.0, Xvfb, clang `ci-clang` preset, 28 threads with other builds running
+(load about 20), Mesa's shader cache warm and held apart from the app's, medians of 25 (minimum in
+parentheses), 2026-12-23:
+
+| Launch | Glyph page | Construct ms | To first present ms |
+|---|---|---|---|
+| cold | no | 267.0 (171.8) | 34.4 (23.9) |
+| cold | yes | 267.3 (173.2) | 33.4 (22.5) |
+| second | no | 268.0 (206.5) | 34.5 (30.4) |
+| second | yes | 267.2 (171.9) | 33.1 (23.1) |
+
+- The first frame rasterizes 254 glyph bitmaps without the page and none with it (atlas
+  `misses`), worth about 1 ms here. The page is 584 KB for these three sizes at one scale.
+- The pipeline cache shows no difference, and lavapipe cannot show one: its blob is 124 bytes.
+  Also, the read is applied when the loop drains its completion, which is after
+  `ensure_presentation` has created the first-frame pipelines, so today the blob can only serve
+  later pipeline creation. Whether to apply an already finished read just before those pipelines
+  needs a measurement on a driver with a real blob.
 
 The related runtime disk caches (decoded images, encoded URL images) use one shared `CacheStore`
 with per-kind budgets, deterministic LRU and no encryption; see ADR-145.
