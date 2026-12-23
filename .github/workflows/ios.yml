@@ -15,7 +15,9 @@ concurrency:
 jobs:
   ios:
     runs-on: macos-latest
-    timeout-minutes: 30
+    # The app build plus the whole-tree simulator test build does not fit in 30 minutes with a
+    # cold ccache, and a job cut off there never saves the cache that would make the next run faster.
+    timeout-minutes: 120
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
