@@ -77,7 +77,7 @@ std::size_t PreviewSession::pending_timers() const noexcept {
 }
 
 std::size_t PreviewSession::pending_tasks() const noexcept {
-    return effect_tasks_.size();
+    return tasks_.pending();
 }
 
 void PreviewSession::run_sync_effect_cleanup(std::size_t index) {
@@ -98,8 +98,8 @@ void PreviewSession::run_sync_effect_cleanup(std::size_t index) {
                 dirty_ = true;
             } else {
                 scope_ = std::move(before);
-                effect_failures_.push_back("the cleanup of effect `" + effect.id +
-                                           "` did not run (an evaluator error or the budget)");
+                tasks_.fail("the cleanup of effect `" + effect.id +
+                            "` did not run (an evaluator error or the budget)");
             }
         }
     }
@@ -116,14 +116,14 @@ void PreviewSession::run_sync_effect(std::size_t index) {
     const ir::Effect& effect = component_.effects[index];
     const ir::Handler* handler = find_handler(component_, effect.handler);
     if (handler == nullptr) {
-        effect_failures_.push_back("the effect `" + effect.id + "` has no handler");
+        tasks_.fail("the effect `" + effect.id + "` has no handler");
         return;
     }
     std::string error;
     {
         const eval::Evaluator::Batch batch(evaluator_); // the whole body is one handler
         if (!run_timer_actions(index, handler->actions, error)) {
-            effect_failures_.push_back(std::move(error));
+            tasks_.fail(std::move(error));
         }
     }
     // The run is live whatever the body did after arming: its cleanup and timers are owed a
@@ -300,7 +300,7 @@ void PreviewSession::run_timer_callback(const std::string& handler_id, std::size
 
 bool PreviewSession::charge_timer_firing() {
     if (advance_budget_ >= options_.max_effect_runs) {
-        effect_failures_.push_back("the effect run limit is spent");
+        tasks_.fail("the effect run limit is spent");
         return false;
     }
     ++advance_budget_;

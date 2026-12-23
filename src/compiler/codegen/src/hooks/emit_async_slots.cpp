@@ -20,24 +20,6 @@ std::string slot_name(const ir::Effect& effect) {
     return member_name(effect.id) + "async_";
 }
 
-// ADR-124 decision 12: a handler replaces its own in-flight run only when every service method it
-// awaits is declared idempotent; one non-idempotent step makes a second start ignored instead.
-bool replaces_run(const std::vector<ir::Action>& actions) {
-    for (const ir::Action& action : actions) {
-        if (action.kind == ir::ActionKind::Await &&
-            (action.method == "call" || action.method == "task") && !action.idempotent) {
-            return false;
-        }
-        bool all = true;
-        ir::for_each_child_list(
-            action, [&](const std::vector<ir::Action>& list) { all = all && replaces_run(list); });
-        if (!all) {
-            return false;
-        }
-    }
-    return true;
-}
-
 } // namespace
 
 std::string handler_slot_name(const ir::Handler& handler) {
@@ -61,7 +43,7 @@ void emit_async_handler_starter(CppWriter& writer, const ir::Component& componen
     writer.line("if (tessera_async_host == nullptr) {");
     writer.line("    return;");
     writer.line("}");
-    if (!replaces_run(handler.actions)) {
+    if (!ir::replaces_running_run(handler.actions)) {
         writer.line("// ADR-124 decision 12: a non-idempotent call is not replaced while it runs.");
         writer.line("if (tessera::appfw::AsyncEffectHost::busy(" + slot + ")) {");
         writer.line("    tessera_async_host->note_ignored();");

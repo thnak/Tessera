@@ -93,7 +93,7 @@ struct Rig {
     std::unique_ptr<gs::Instance> instance;
 
     explicit Rig(std::string_view source = kLookup, std::size_t max_calls = 8,
-                 bool grant_method = true) {
+                 bool grant_method = true, std::string component = {}) {
         if (grant_method) {
             grant.methods["demo.ledger"].insert("totalFor");
         }
@@ -102,6 +102,7 @@ struct Rig {
         broker->register_service("demo.ledger", ledger);
         gs::CompileOptions options;
         options.grant = &granted;
+        options.component = component;
         auto unit = gs::compile(source, gs::repository_package(), options);
         check(unit.has_value(),
               "the source compiles against the granted manifest: " +
@@ -327,6 +328,88 @@ export function A() { const [n, setN] = useState(0); return <Text>{`${n}`}</Text
     check(number.ok(), "a number literal without <T> infers int today");
 }
 
+// ADR-124 in the sandbox: an `async` handler runs as a task, and its awaited call goes through
+// the same broker (grant, budget, log). The `Button` hands it over as a callback prop.
+void test_an_async_handler_runs_as_a_task() {
+    constexpr std::string_view asking =
+        R"tsx(import { useService, useState } from "tessera";
+import { Button } from "tessera-ui/Button";
+export function Ask() {
+  const ledger = useService<Ledger>();
+  const [who, setWho] = useState<string>("Ada");
+  const [line, setLine] = useState<string>("unasked");
+  const ask = async () => {
+    try {
+      const t = await ledger.totalFor(who);
+      setLine(`${who}: ${t}`);
+      setWho("Zed");
+    } catch (e) {
+      setLine(e.message);
+    }
+  };
+  return (
+    <View>
+      <Text>{line}</Text>
+      <Button label="Ask" onPress={ask}><Text>Ask</Text></Button>
+    </View>
+  );
+}
+)tsx";
+    Rig rig(asking);
+    if (!rig.instance) {
+        return;
+    }
+    gs::Instance& view = *rig.instance;
+    check(!view.click("Ask").error && has_text(view, "Ada: 42"),
+          "the awaited result reaches state");
+    check(!view.click("Ask").error && has_text(view, "no such customer"),
+          "a second run catches the service's error");
+    check(rig.broker->log().size() == 2 && view.pending_tasks() == 0 &&
+              view.effect_failures().empty(),
+          "both calls are in the broker's log and both runs ended");
+}
+
+// The run belongs to the instance whose handler started it: a child component's sleep resumes on
+// the child's own state.
+void test_a_child_handler_task_resumes_on_its_own_state() {
+    constexpr std::string_view nested = R"tsx(import { useState } from "tessera";
+import { Button } from "tessera-ui/Button";
+function Blink() {
+  const [line, setLine] = useState<string>("off");
+  const blink = async () => {
+    setLine("waiting");
+    await sleep(100);
+    setLine("on");
+  };
+  return (
+    <View>
+      <Text>{line}</Text>
+      <Button label="Blink" onPress={blink}><Text>Blink</Text></Button>
+    </View>
+  );
+}
+export function Board() {
+  return (
+    <View>
+      <Text>board</Text>
+      <Blink />
+    </View>
+  );
+}
+)tsx";
+    Rig rig(nested, 8, true, "Board");
+    if (!rig.instance) {
+        return;
+    }
+    gs::Instance& view = *rig.instance;
+    check(!view.click("Blink").error && !view.settle() && has_text(view, "waiting") &&
+              view.pending_tasks() == 1,
+          "the child's handler waits at its sleep");
+    view.advance(100);
+    check(!view.settle() && has_text(view, "on") && view.pending_tasks() == 0,
+          "the wake writes the child's state");
+}
+
 } // namespace
 
 int main() {
@@ -335,6 +418,8 @@ int main() {
     test_the_per_frame_budget_covers_awaited_calls();
     test_an_error_nothing_catches_is_reported_to_the_host();
     test_sleep_is_a_step_boundary_and_a_new_dependency_cancels_the_run();
+    test_an_async_handler_runs_as_a_task();
+    test_a_child_handler_task_resumes_on_its_own_state();
     test_a_network_call_nothing_consumes_is_a_diagnostic();
     test_a_state_initializer_that_reads_a_prop_types_without_the_type_argument();
     return finish("genui_spike_effects_tests");

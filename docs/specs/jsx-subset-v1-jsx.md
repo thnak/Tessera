@@ -441,7 +441,7 @@ const save = async () => {
   handler. A new start of the same site cancels the previous run (latest wins) when every awaited method is
   `"idempotent": true`; otherwise a second start while it runs is ignored and counted, and the call is not cancelled.
   Unmount cancels the run, and a cancelled run runs no clause. A refused spawn (closed or full scope) is a counted
-  `Budget` failure of the host. Not yet: parked-row cancellation, the bounded queue of completions of a suspended app,
+  `Budget` failure of the host. A parked row's instances are unmounted. Not yet: the bounded queue of a suspended app,
   the epoch drop of a stale resource response, `await` in loops (rejected by decision, ADR-124 owner decision 4).
 
 ## 13. Diagnostics

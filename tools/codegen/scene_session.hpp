@@ -17,6 +17,7 @@ class PreviewSession;
 #include "scene_text_field.hpp"
 #include "tessera/appfw/timer_host.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
+#include "tessera/compiler/eval/task_runner.hpp"
 #include "tessera/compiler/ir/module.hpp"
 #include "tessera/hal/fold_posture.hpp"
 #include "tessera/runtime/clock.hpp"
@@ -65,7 +66,7 @@ namespace text = tessera::ui::text;
 // **Blocking and threading:** a session is a value the caller owns on one thread. Nothing here
 // starts a thread, waits on a wall clock, touches the filesystem or performs I/O; a page calls it
 // between frames. The scene borrows the IR's strings, so the module and component outlive it.
-class PreviewSession {
+class PreviewSession final : private eval::TaskHost {
 public:
     // The host's synchronous answer to one awaited service call, by `svc::` target and manifest
     // method (see Options::service_request).
@@ -151,7 +152,7 @@ public:
         return effect_runs_;
     }
     [[nodiscard]] const std::vector<std::string>& effect_failures() const noexcept {
-        return effect_failures_;
+        return tasks_.failures();
     }
 
     // Scripted click: find by automation id, then press/release at its centre through the router.
@@ -384,9 +385,13 @@ private:
     [[nodiscard]] bool
     run_captured_actions(std::size_t frame, const std::vector<ir::Action>& actions,
                          const std::vector<std::pair<std::string, eval::Value>>& c);
-    // Async-effect execution (ADR-104, `scene_session_effects.cpp`): drive one suspended run
-    // until it suspends or ends, and run one action block (top level or a try body).
-    enum class EffectFlow { Done, Suspended, Failed };
+    // Async effects and handler tasks (ADR-104, ADR-124, `scene_session_effects.cpp`): the
+    // session is the `eval::TaskHost` its runner works against.
+    [[nodiscard]] bool task_scope_alive(const eval::Scope& scope) const override;
+    [[nodiscard]] bool run_task_action(eval::Scope& scope, const ir::Action& action) override;
+    [[nodiscard]] std::expected<eval::Value, std::string>
+    request_service(const std::string& target, const std::string& method,
+                    const std::vector<eval::Value>& args) override;
     void start_effects();
     // Sync effects and their timers (ADR-104), defined in `scene_session_timers.cpp`: run one
     // sync effect's cleanup (when owed) and timer disarms, run its body unless the run is
@@ -398,12 +403,6 @@ private:
                                          std::string& error);
     void run_timer_callback(const std::string& handler_id, std::size_t effect);
     bool charge_timer_firing();
-    void drive_effect(std::size_t task_index);
-    [[nodiscard]] EffectFlow run_effect_block(const std::vector<ir::Action>& actions,
-                                              std::size_t from, PreviewEffectTask& task,
-                                              std::string& error, bool top);
-    [[nodiscard]] EffectFlow run_effect_try(const ir::Action& action, PreviewEffectTask& task,
-                                            std::string& error);
     void append_cell(ui::StateSnapshot& out, const std::string& id, const std::string& type) const;
 
     const ir::IrModule& module_;
@@ -474,16 +473,14 @@ private:
     // True while `settle_.run()` is on the stack (a nested rebuild must not re-enter it).
     bool in_settle_ = false;
     // Effect state (ADR-104): the suspended runs, the per-effect dependency snapshots, the
-    // starts spent so far, the failures kept for the host, the session clock in milliseconds
-    // (moved only by `advance()`), and the re-entry guard for a drive on the stack.
-    std::vector<PreviewEffectTask> effect_tasks_;
+    // starts spent so far and the re-entry guard for a run on the stack. The runner owns the
+    // session clock of `await sleep` and the failures kept for the host.
+    eval::TaskRunner tasks_{evaluator_, *this};
     std::vector<PreviewEffectDeps> effect_deps_;
     std::size_t effect_runs_ = 0;
-    std::vector<std::string> effect_failures_;
-    std::uint64_t effect_now_ms_ = 0;
     bool in_effect_drive_ = false;
     // The timer stack (ADR-104), wired as `TestApp` wires it: the session's own `ManualClock`
-    // (moved only by `advance()`, in step with `effect_now_ms_`), its queue, and the host the
+    // (moved only by `advance()`, in step with `tasks_`), its queue, and the host the
     // effect bodies arm through. One `TimerSlot` per `timer::<n>` call site, keyed by the id.
     runtime::ManualClock clock_;
     runtime::TimerQueue timers_;

@@ -254,9 +254,11 @@ sentence are done. Slices 1 to 3 landed for service-method chains and async hand
 and the await `idempotent` flag, `irVersion` stays 1), the validator rules, and the handler task in the generated component
 (slot, latest wins or ignore-while-running by the manifest flag, cancel on unmount, `Budget` refusal), tested by
 `codegen_async_chain_tsx_runtime`. Slice 6 landed `Promise.all/race/allSettled` over literal arrays (the `join` action, `TESSERA_JSX_ASYNC_JOIN`, array destructuring for the tuple; see the note on slice 6 below). Open: `fetch` chains
-(slice 4), `useAsyncEffect` completion (slice 5), genui (slice 7), the parked-row cancel, the suspended-app queue of 32
-completions and the resource epoch drop of decision 1.7 (the slot generation is the only epoch today), the design-time
-evaluator semantics, async handlers with parameters, and the remaining spec migration of the checklist.
+(slice 4), `fetch` chains and service chains in `useAsyncEffect` (slice 5), the suspended-app queue of 32 completions
+and the resource epoch drop of decision 1.7 (the slot generation is the only epoch today), async handlers with
+parameters, and the remaining spec migration of the checklist. Design-time semantics (slice 2) and the sandbox run
+path (slice 7) landed as one `eval::TaskRunner` shared by the preview session and GenUi
+([async design](../docs/design/async.md)); parked rows cancel because parking unmounts the row's instances.
 
 0. **Early slice, analyzer only (decision 13).** `TESSERA_JSX_ASYNC_UNCONSUMED`: an unconsumed network or async service call is an error; corpus goldens and `corpus_measure` updated in this slice. The genui sandbox keeps its own check until it lands.
 1. **Analyzer.** Parse and classify the forms; step typing; limits; diagnostics. Tests: `analyzer_async_chain` (one accepted and one rejected fixture per table row), corpus

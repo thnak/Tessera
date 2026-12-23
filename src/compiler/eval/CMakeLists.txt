@@ -33,6 +33,7 @@ add_library(tessera_ir_eval STATIC
     src/stdlib_number.cpp
     src/stdlib_object.cpp
     src/stdlib_string.cpp
+    src/task_runner.cpp
     src/value.cpp)
 
 target_include_directories(tessera_ir_eval

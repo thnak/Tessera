@@ -118,7 +118,7 @@ void PreviewSession::on_size_change(void* context, const ui::layout::SizeChange&
     if (slot->params != nullptr && !slot->params->empty()) {
         with_params[slot->params->front().name] = eval::Value::of_record(std::move(record));
     }
-    if (!slot->session->evaluator_.run(*slot->actions, with_params).has_value()) {
+    if (!slot->session->run_actions(0, *slot->actions, &with_params)) {
         slot->session->unrun_.push_back(slot->handler_id);
         return;
     }

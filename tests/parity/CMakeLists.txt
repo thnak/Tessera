@@ -152,6 +152,11 @@ if (TARGET tessera_scene_preview)
     target_link_libraries(scene_async_effects_tests PRIVATE tessera_scene_preview tessera_parity_runner)
     add_test(NAME scene_async_effects COMMAND scene_async_effects_tests)
 
+    # `async` handlers and promise chains in the preview session (ADR-124, #1571).
+    add_executable(scene_async_handlers_tests scene_async_handlers_tests.cpp)
+    target_link_libraries(scene_async_handlers_tests PRIVATE tessera_scene_preview tessera_parity_runner)
+    add_test(NAME scene_async_handlers COMMAND scene_async_handlers_tests)
+
     # Sync effects and timers in the preview session (ADR-104): `useEffect` bodies run
     # whole, `setTimeout`/`setInterval`/`useNow` arm the session's clock, and `advance()`
     # fires them. Split out of scene_async_effects_tests.cpp at the size limit line.

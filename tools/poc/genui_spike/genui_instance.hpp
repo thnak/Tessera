@@ -9,6 +9,7 @@
 #include "scene_layout.hpp"
 #include "scene_stylesheet.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
+#include "tessera/compiler/eval/task_runner.hpp"
 #include "tessera/ui/automation/snapshot.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
@@ -95,7 +96,7 @@ struct ClickResult {
 // One live sandbox: a scope, a scene tree built from the shared IR, and the handlers that mutate
 // the scope. Single-threaded, like every scene object. The tree is replaced whole on a rebuild and
 // is kept on failure.
-class Instance {
+class Instance final : private eval::TaskHost {
 public:
     struct Options {
         SandboxLimits limits;
@@ -140,10 +141,10 @@ public:
         return effect_runs_;
     }
     [[nodiscard]] std::size_t pending_tasks() const noexcept {
-        return tasks_.size();
+        return tasks_.pending();
     }
     [[nodiscard]] const std::vector<std::string>& effect_failures() const noexcept {
-        return effect_failures_;
+        return tasks_.failures();
     }
 
     // The service channel (ADR-122 decision 5): a plain value stored under its reference id
@@ -236,15 +237,6 @@ public:
 
 private:
     struct CallContext;
-    // One run of an async effect, suspended at an `await sleep`: the top-level action to resume at,
-    // the sandbox time it wakes, and the awaited locals it put in the scope (removed when it ends).
-    struct EffectTask {
-        std::size_t effect = 0;
-        std::size_t next = 0;
-        std::uint64_t wake_at = 0;
-        std::vector<std::string> locals;
-    };
-    enum class Flow { Done, Suspended, Failed };
     // The root every read uses: the host after `mount_into`, otherwise the owned build.
     [[nodiscard]] ui::Node* root_ref() const noexcept {
         return external_root_ != nullptr ? external_root_ : root_.get();
@@ -252,13 +244,15 @@ private:
     // Moves `from`'s children under `to`, replacing what `to` held.
     static void transplant(ui::Node& from, ui::Node& to);
     void start_effects();
-    void drive(std::size_t task_index);
-    [[nodiscard]] Flow run_block(const std::vector<compiler::ir::Action>& actions, std::size_t from,
-                                 EffectTask& task, std::string& error, bool top);
-    [[nodiscard]] Flow run_try(const compiler::ir::Action& action, EffectTask& task,
-                               std::string& error);
-    [[nodiscard]] bool run_actions(std::size_t frame,
-                                   const std::vector<compiler::ir::Action>& actions,
+    // The async effects and handler tasks (`genui_effects.cpp`): the instance is the
+    // `eval::TaskHost` its runner works against.
+    [[nodiscard]] bool task_scope_alive(const eval::Scope& scope) const override;
+    [[nodiscard]] bool run_task_action(eval::Scope& scope,
+                                       const compiler::ir::Action& action) override;
+    [[nodiscard]] std::expected<eval::Value, std::string>
+    request_service(const std::string& target, const std::string& method,
+                    const std::vector<eval::Value>& args) override;
+    [[nodiscard]] bool run_actions(std::size_t frame, std::span<const compiler::ir::Action> actions,
                                    eval::Scope* scope = nullptr);
     static void on_prop_call(void* context, const std::string& target, bool has_payload);
     static void on_prop_payload(void* context, const std::string& target,
@@ -295,9 +289,7 @@ private:
     std::vector<std::string> ran_;
     std::vector<std::string> unrun_;
     std::vector<std::optional<std::vector<eval::Value>>> effect_deps_;
-    std::vector<EffectTask> tasks_;
-    std::vector<std::string> effect_failures_;
-    std::uint64_t now_ms_ = 0;
+    eval::TaskRunner tasks_{evaluator_, *this};
     std::size_t effect_runs_ = 0;
 };
 

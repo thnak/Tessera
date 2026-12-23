@@ -268,4 +268,23 @@ template<typename Visitor> void for_each_child_list(const Action& action, Visito
     return false;
 }
 
+// ADR-124 decision 12: whether a new start of a task with this body replaces the run in flight
+// (every awaited call is idempotent) or is ignored while it runs.
+[[nodiscard]] inline bool replaces_running_run(const std::vector<Action>& actions) {
+    for (const Action& action : actions) {
+        if (action.kind == ActionKind::Await &&
+            (action.method == "call" || action.method == "task") && !action.idempotent) {
+            return false;
+        }
+        bool replaces = true;
+        for_each_child_list(action, [&](const std::vector<Action>& list) {
+            replaces = replaces && replaces_running_run(list);
+        });
+        if (!replaces) {
+            return false;
+        }
+    }
+    return true;
+}
+
 } // namespace tessera::compiler::ir

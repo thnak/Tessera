@@ -340,6 +340,12 @@ tick:
   the generated coroutine as a lazy `runtime::Task<T>` (`CreateTask`); `await pending` moves and awaits it once
   (`Await` of `method` `task`). The task carries the run's `TaskContext`, so a replaced or unmounted run cancels it
   with the rest of its steps; the analyzer and validator reject an unawaited, double-awaited or value-read local.
+- **Design time.** The evaluator treats `await`, `try` and a join as no-ops, so the preview session and the GenUi
+  sandbox host one `eval::TaskRunner` for async effects and handler tasks alike. A service is a synchronous fake
+  (`Options::service_request`, the sandbox broker), `race` resolves to the first child, and `await sleep` is the only
+  suspension, resumed by `advance()`; inside a `try` it is refused by name. A second start follows the manifest's
+  `idempotent` flag, and a run whose instance left the tree is dropped. The GenUi broker resolves services of the
+  root component only.
 - **Async effect host (ADR-104).** `WindowDevice` owns a completion queue, a `TaskScope` and an `AsyncEffectHost`
   over the same clock and timer queue as its `TimerHost` and provides them in `services()`; `TestApp` provides the
   same three over a `ManualClock`. The group loop drains the device queue (and drains it explicitly per tick when a
