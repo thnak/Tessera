@@ -89,39 +89,6 @@ bool lower_boolean_attribute(NodeState& state, const jsx::JsxAttribute& attribut
     return false;
 }
 
-bool lower_media_length(NodeState& state, const jsx::JsxAttribute& attribute, std::string_view name,
-                        ir::Node& node) {
-    std::optional<std::string> text;
-    if (attribute.kind == jsx::JsxAttrKind::String) {
-        text = attribute.string_value;
-    } else if (attribute.kind == jsx::JsxAttrKind::Expression && attribute.expr &&
-               attribute.expr->kind == jsx::ExprKind::Number) {
-        text = px_text(attribute.expr->number);
-        if (!text) {
-            fail_node(state, "TESSERA_IR_LITERAL", "the style number is not finite",
-                      attribute.span);
-            return false;
-        }
-    } else if (attribute.kind == jsx::JsxAttrKind::Expression && attribute.expr &&
-               attribute.expr->kind == jsx::ExprKind::String) {
-        text = attribute.expr->text;
-    }
-    if (!text) {
-        fail_node(state, "TESSERA_IR_UNSUPPORTED",
-                  "`" + std::string(name) + "` on `<video>`/`<audio>` takes a number or a string",
-                  attribute.span, "write `width={320}` or `width=\"320\"`");
-        return false;
-    }
-    if (node.style.find(std::string(name)) != node.style.end()) {
-        fail_node(state, "TESSERA_JSX_PROP_CONFLICT",
-                  "`" + std::string(name) + "` conflicts with `style." + std::string(name) + "`",
-                  attribute.span, "keep one: the attribute or `style={{ ... }}`");
-        return false;
-    }
-    node.style[std::string(name)] = ir::make_literal(std::move(*text) + "px");
-    return true;
-}
-
 bool lower_current_time(NodeState& state, const jsx::JsxAttribute& attribute, ir::Node& node) {
     if (attribute.kind == jsx::JsxAttrKind::Expression && attribute.expr) {
         if (attribute.expr->kind == jsx::ExprKind::Number) {
@@ -234,7 +201,7 @@ std::optional<bool> lower_media_attribute(NodeState& state, const ElementInfo& e
         return false;
     }
     if (name == "width" || name == "height") {
-        return lower_media_length(state, attribute, name, node);
+        return lower_length_attribute(state, element, attribute, name, node);
     }
     if (name == "controls" || name == "loop" || name == "muted") {
         return lower_boolean_attribute(state, attribute, name, node);

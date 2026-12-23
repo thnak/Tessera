@@ -474,9 +474,13 @@ bool lower_attributes(NodeState& state, const jsx::JsxNode& element, const Eleme
         }
         state.has_overlay = true;
     }
-    for (const jsx::JsxAttribute& attribute : element.attributes) {
-        if (!lower_attribute(state, info, attribute, node)) {
-            return false;
+    // Lengths that become style go last, after any `style` object (see is_length_attribute).
+    for (const bool lengths : {false, true}) {
+        for (const jsx::JsxAttribute& attribute : element.attributes) {
+            if (is_length_attribute(info, attribute) == lengths &&
+                !lower_attribute(state, info, attribute, node)) {
+                return false;
+            }
         }
     }
     if (!check_media_attributes(state, element, info)) {

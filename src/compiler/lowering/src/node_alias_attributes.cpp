@@ -38,6 +38,50 @@ std::optional<std::int64_t> static_integer(const jsx::Expr& value) {
     return negative ? -integer : integer;
 }
 
+// `input type="..."` (html-aliases.md section 3.2): the literal is removed and injects the row's
+// props
+// (`secure`, `inputMode`). A prop the author wrote wins. `checkbox`, `radio` and `range` never
+// reach here: they lower onto library components.
+bool lower_input_type(NodeState& state, const schema::AliasRow& alias,
+                      const jsx::JsxAttribute& attribute, ir::Node& node) {
+    std::optional<std::string> text;
+    if (attribute.kind == jsx::JsxAttrKind::String) {
+        text = attribute.string_value;
+    } else if (attribute.kind == jsx::JsxAttrKind::Expression && attribute.expr &&
+               attribute.expr->kind == jsx::ExprKind::String) {
+        text = attribute.expr->text;
+    }
+    if (!text) {
+        fail_node(state, "TESSERA_JSX_PROP_NOT_LITERAL",
+                  "`type` of `<input>` must be a string literal", attribute.span,
+                  "write `type=\"password\"`, or render two inputs");
+        return false;
+    }
+    if (*text == "text") {
+        return true;
+    }
+    for (const schema::AliasTypeMap& row : alias.type_map) {
+        if (row.type != *text) {
+            continue;
+        }
+        for (const schema::AliasInject& inject : row.inject) {
+            const std::string name(inject.name);
+            if (node.props.find(name) == node.props.end()) {
+                put_prop(node, name,
+                         inject.name == "secure" ? ir::make_literal(true)
+                                                 : ir::make_literal(std::string(inject.value)));
+            }
+        }
+        return true;
+    }
+    fail_node(state, "TESSERA_JSX_SUBSET_HTML_INPUT_TYPE",
+              "`<input type=\"" + *text + "\">` is not supported", attribute.span,
+              *text == "submit" || *text == "button"
+                  ? "use `<button>`"
+                  : "use a supported type or a library component");
+    return false;
+}
+
 // A ValueMap attribute whose accepted values all map to nothing (`a target="_blank"`, `a rel`):
 // the literal is checked and dropped, anything else is the alias row's rejection.
 bool drop_alias_value(NodeState& state, const ElementInfo& element,
@@ -179,6 +223,59 @@ bool lower_button_type(NodeState& state, const ElementInfo& element,
 
 } // namespace
 
+// `width`/`height` of `img`, `video` and `audio` (html-aliases.md sections 3.4 and 3.9) become the
+// inline style: a number or a numeric string is dp, a string with a unit keeps it.
+bool lower_length_attribute(NodeState& state, const ElementInfo& element,
+                            const jsx::JsxAttribute& attribute, std::string_view name,
+                            ir::Node& node) {
+    std::optional<std::string> text;
+    if (attribute.kind == jsx::JsxAttrKind::String) {
+        text = attribute.string_value;
+    } else if (attribute.kind == jsx::JsxAttrKind::Expression && attribute.expr &&
+               attribute.expr->kind == jsx::ExprKind::Number) {
+        text = px_text(attribute.expr->number);
+        if (!text) {
+            fail_node(state, "TESSERA_IR_LITERAL", "the style number is not finite",
+                      attribute.span);
+            return false;
+        }
+    } else if (attribute.kind == jsx::JsxAttrKind::Expression && attribute.expr &&
+               attribute.expr->kind == jsx::ExprKind::String) {
+        text = attribute.expr->text;
+    }
+    if (!text) {
+        fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                  "`" + std::string(name) + "` on `<" + std::string(element.alias_tag) +
+                      ">` takes a number or a string",
+                  attribute.span, "write `width={320}` or `width=\"320\"`");
+        return false;
+    }
+    if (node.style.find(std::string(name)) != node.style.end()) {
+        fail_node(state, "TESSERA_JSX_PROP_CONFLICT",
+                  "`" + std::string(name) + "` conflicts with `style." + std::string(name) + "`",
+                  attribute.span, "keep one: the attribute or `style={{ ... }}`");
+        return false;
+    }
+    if (!text->empty() && text->find_first_not_of("0123456789.") == std::string::npos) {
+        *text += "px";
+    }
+    node.style[std::string(name)] = ir::make_literal(std::move(*text));
+    return true;
+}
+
+bool is_length_attribute(const ElementInfo& element, const jsx::JsxAttribute& attribute) {
+    const schema::AliasRow* alias = schema::find_alias(element.alias_tag);
+    if (alias == nullptr) {
+        return false;
+    }
+    for (const schema::AliasAttr& rewrite : alias->attrs) {
+        if (rewrite.name == attribute.name && rewrite.kind == schema::AliasAttrKind::ToStyle) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // #1210: the browser popover attribute family (`popover`, `popovertarget`,
 // `popovertargetaction`, `showPopover`, `hidePopover`, `togglePopover`) names top-layer behavior
 // Tessera does not have; the library `Popover`/`Menu` components over `<Overlay>` are the mapping.
@@ -223,7 +320,13 @@ std::optional<bool> lower_alias_attribute(NodeState& state, const ElementInfo& e
     if (alias == nullptr) {
         return std::nullopt;
     }
+    if (element.alias_tag == "input" && attribute.name == "type") {
+        return lower_input_type(state, *alias, attribute, node);
+    }
     for (const schema::AliasAttr& rewrite : alias->attrs) {
+        if (rewrite.name == attribute.name && rewrite.kind == schema::AliasAttrKind::ToStyle) {
+            return lower_length_attribute(state, element, attribute, rewrite.rename, node);
+        }
         if (rewrite.name == attribute.name && rewrite.kind == schema::AliasAttrKind::ValueMap &&
             element.alias_tag == "a") {
             return drop_alias_value(state, element, rewrite, attribute);

@@ -364,11 +364,15 @@ struct ChildItem {
                                                         const ElementInfo& element,
                                                         const jsx::JsxAttribute& attribute,
                                                         ir::Node& node);
+[[nodiscard]] bool is_length_attribute(const ElementInfo& element,
+                                       const jsx::JsxAttribute& attribute);
+[[nodiscard]] bool lower_length_attribute(NodeState& state, const ElementInfo& element,
+                                          const jsx::JsxAttribute& attribute, std::string_view name,
+                                          ir::Node& node);
 // #1793 (node_media.cpp): `<video>` / `<audio>` attributes. `lower_media_attribute` handles one
 // attribute (nullopt when not a media rewrite); `check_media_attributes` validates the whole
 // element (muted/defaultMuted conflict, autoplay needs muted); `lower_media_children` builds
 // `Node::media_sources` from `<source>` children and warns for deferred `<track>` children.
-// Returns true after handling, false after reporting or when the element is not a media tag.
 [[nodiscard]] std::optional<bool> lower_media_attribute(NodeState& state,
                                                         const ElementInfo& element,
                                                         const jsx::JsxAttribute& attribute,
