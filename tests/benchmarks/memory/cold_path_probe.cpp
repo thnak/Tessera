@@ -27,7 +27,8 @@
 // the 12 001-node scene and theme_switch 40 897 allocs / 8.45 MB, while both structural-churn
 // frames stay cheap in allocations (391 / 49) but the insert frame moves 4.22 MB in 391 blocks.
 // The ms here are this thread's CPU time where the OS gives it (so a preempted run on a loaded
-// machine is not billed), else wall time, and trend-only; the deterministic rows are exact per binary.
+// machine is not billed), else wall time, and trend-only; the deterministic rows are exact per
+// binary.
 //
 // Deterministic rows (alloc/byte counts, ui::perf counter deltas, paint-cache miss counts) are
 // exact per binary and gated with <= against the JSON; a decrease is an improvement and means the
@@ -269,8 +270,9 @@ void print_row(const char* row, const RowRun& run) {
     std::fflush(stdout);
 }
 
-// The frame runs on this thread, so its CPU time is the frame's cost; wall time also counts whatever
-// else the machine ran in the middle of it. Windows keeps wall time: its thread times are too coarse.
+// The frame runs on this thread, so its CPU time is the frame's cost; wall time also counts
+// whatever else the machine ran in the middle of it. Windows keeps wall time: its thread times are
+// too coarse.
 double frame_clock_ms() {
 #if defined(CLOCK_THREAD_CPUTIME_ID)
     timespec now{};
