@@ -5,6 +5,7 @@
 #include "anonymous_table.hpp"
 #include "layout_style.hpp"
 #include "tessera/foundation/value/style_value.hpp"
+#include "tessera/foundation/value/typed_print.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -54,10 +55,11 @@ bool has_stray_child(const LayoutInput& parent) {
 LayoutInput anonymous_table(std::uint64_t id) {
     LayoutInput table;
     table.id = id;
-    table.style.set("display", "table");
-    std::string inline_align;
-    inline_align.assign(kInlineAlignSelf);
-    table.style.set("align-self", std::move(inline_align));
+    // Typed writes: `ComputedStyle::set` parses text and lives in the cascade side, which layout
+    // does not link.
+    table.style.set_typed(style::PropertyId::Display, style::inline_keyword_value("table"));
+    table.style.set_typed(style::PropertyId::AlignSelf,
+                          style::inline_keyword_value(kInlineAlignSelf));
     return table;
 }
 
