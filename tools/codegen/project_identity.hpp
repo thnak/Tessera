@@ -122,6 +122,12 @@ struct ProjectIdentity {
     bool has_config = false;
     std::vector<std::string> config_allowed;
     std::vector<std::pair<std::string, std::string>> config_values;
+    // `net` (project-config-v1.md `net`): `<module>_net.hpp` is emitted only when the object is
+    // present. `overrides.file` is project-relative and empty when no override file is named.
+    bool has_net = false;
+    bool allow_cleartext = false;
+    std::string overrides_file;
+    bool overrides_enabled = true;
     // `compiler.optimize` (default true) and `compiler.passes.<name>` (true for "on"), the settings
     // of the optimize stage (ADR-097, project-config-v1.md `compiler`); document order.
     bool optimize = true;

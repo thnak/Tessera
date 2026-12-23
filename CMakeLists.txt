@@ -183,6 +183,15 @@ option(TESSERA_SHADER_CROSS
 # Fuzz targets (docs/guides/testing.md section 8). OFF leaves every existing lane untouched; the
 # nightly `fuzz.yml` configures it ON under clang, where the harnesses link libFuzzer + ASan. A
 # non-clang compiler builds the same sources as one-shot file runners so they still compile here.
+# The dev-only HTTP host override and its banner (issue #1899). It redirects requests and attaches
+# test credentials, so a shipping build (TESSERA_SHIPPING, set by the release presets) forces it off
+# whatever was asked for.
+option(TESSERA_BUILD_HOST_OVERRIDE "Build the dev-only HTTP host override (never in a release)" OFF)
+option(TESSERA_SHIPPING "A build that ships to users: dev-only features are forced off" OFF)
+if (TESSERA_SHIPPING AND TESSERA_BUILD_HOST_OVERRIDE)
+    message(WARNING "Tessera: TESSERA_BUILD_HOST_OVERRIDE is ignored in a shipping build")
+    set(TESSERA_BUILD_HOST_OVERRIDE OFF)
+endif ()
 option(TESSERA_BUILD_FUZZ "Build libFuzzer fuzz targets (tests/fuzz/, needs clang)" OFF)
 # Vector paths are on by default (ADR-057): the Linux lane already builds and proves this
 # configuration, and the library's Icon and the chart track both need it. The Windows lane pins it

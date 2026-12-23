@@ -143,6 +143,9 @@ case in that stage's tests; it must not be silently dropped.
 ## 6. Services and data
 
 - TLS verification on by default; no insecure fallback.
+- The [dev-only host override](../specs/host-override-v1.md) is compiled out unless a build asks for
+  it and always in a shipping build; it drops the request's own credentials before redirecting, takes
+  tokens only by reference and names itself on screen.
 - Secrets/tokens in the platform keystore; never in config/logs. The abstraction (an async `SecretStore` over a per-platform keystore, no plaintext fallback, Wasm unavailable) is proposed in [ADR-078](../../decisions/ADR-078-secret-storage-platform-keystore.md). Auth/session
   startup behavior is in [`startup-and-loading.md`](startup-and-loading.md).
 - Redact headers, query params, file paths, and user data in logs/crash dumps.

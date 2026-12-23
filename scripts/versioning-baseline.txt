@@ -127,6 +127,7 @@ field	tessera.json	project-config-v1::Top-level::diagnostics	object	no	see [diag
 field	tessera.json	project-config-v1::Top-level::i18n	object	no	see [i18n-v1.md](i18n-v1.md)
 field	tessera.json	project-config-v1::Top-level::loading	object	no	see [resource-lifecycle-v1.md](resource-lifecycle-v1.md)
 field	tessera.json	project-config-v1::Top-level::navigation	object	no	see [navigation-v1.md](navigation-v1.md)
+field	tessera.json	project-config-v1::Top-level::net	object	no	absent
 field	tessera.json	project-config-v1::Top-level::packages	array	no	[]
 field	tessera.json	project-config-v1::Top-level::restore	object	no	see [state-restoration-v1.md](state-restoration-v1.md)
 field	tessera.json	project-config-v1::Top-level::runtime	object	no	see [runtime-config-v1.md](runtime-config-v1.md)

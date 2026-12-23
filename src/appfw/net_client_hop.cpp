@@ -128,6 +128,17 @@ void NetClientImpl::handle_response(NetRecord& record, NetResponse response) {
         const std::uint32_t followed =
             record.machine.attempts() == 0 ? 0 : record.machine.attempts() - 1;
         auto next = follow_redirect(record.request, response, followed);
+        // Section 3 item 8 holds per hop: a permission for one cleartext origin (only
+        // `allow_cleartext_for` can have given it) does not follow a redirect to another.
+        if (next.has_value() && !config_.allow_cleartext) {
+            const auto from = parse_url(record.request.url);
+            const auto to = parse_url(next->url);
+            if (from && to && is_cleartext_scheme(*to) && origin_of(*from) != origin_of(*to)) {
+                resolve(ticket, std::unexpected(NetError{NetErrorKind::Unsupported,
+                                                         "cleartext http is not enabled", 0}));
+                return;
+            }
+        }
         if (next.has_value()) {
             ++diagnostics_.redirects;
             record.request = std::move(*next);

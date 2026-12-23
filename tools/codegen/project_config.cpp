@@ -347,7 +347,8 @@ std::optional<ProjectIdentity> resolve_identity(const Options& options, Outcome&
         return fail(compiler_error);
     }
     std::string config_error;
-    if (!read_config_section(*parsed, identity, config_error)) {
+    if (!read_config_section(*parsed, identity, config_error) ||
+        !read_net_section(*parsed, identity, config_error)) {
         return fail(config_error);
     }
     std::string theme_error;

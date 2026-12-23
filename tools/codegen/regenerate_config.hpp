@@ -18,7 +18,12 @@ namespace tessera::compiler::codegen::cli::internal {
 [[nodiscard]] bool read_config_section(const tessera::harness::JsonValue& config,
                                        ProjectIdentity& identity, std::string& why);
 
-// Appends `<module>_config.hpp` when the project has a `config` object, else nothing.
+// Reads the optional `net` object (`allowCleartext`, `overrides`) into `identity`.
+[[nodiscard]] bool read_net_section(const tessera::harness::JsonValue& config,
+                                    ProjectIdentity& identity, std::string& why);
+
+// Appends `<module>_config.hpp` when the project has a `config` object, and
+// `<module>_net.hpp` when it has a `net` object; else nothing.
 void add_config_file(std::string_view module_name, const ProjectIdentity& identity,
                      std::vector<tessera::compiler::codegen::GeneratedFile>& files);
 

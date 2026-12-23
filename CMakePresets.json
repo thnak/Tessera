@@ -36,7 +36,8 @@
       "displayName": "Ninja Release",
       "generator": "Ninja",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
+        "CMAKE_BUILD_TYPE": "Release",
+        "TESSERA_SHIPPING": "ON"
       }
     },
     {
@@ -65,6 +66,8 @@
       "displayName": "CI Release",
       "cacheVariables": {
         "TESSERA_BUILD_TESTS": "ON",
+        "TESSERA_SHIPPING": "OFF",
+        "TESSERA_BUILD_HOST_OVERRIDE": "ON",
         "TESSERA_ENABLE_TRACING": "ON",
         "TESSERA_ENABLE_ELEMENT_TEST_HOOKS": "ON",
         "TESSERA_PARSE_COUNTERS": "ON",

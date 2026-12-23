@@ -32,6 +32,7 @@ and `get_int` a whole decimal integer, else `wrong_type`. A value is at most 64 
 |---|---|---|
 | `JsonFileConfigSource` | one JSON object, at most 1 MiB. Nested objects join with `.`; a string, number or boolean sets the key; `null` leaves it unset; an array or an object under a declared key is `bad_value`. A missing file is an empty layer | its parent directory |
 | `DirectoryConfigSource` | entries in name order: `*.json` as above, any other file named like a declared key sets it to the file content with one trailing newline removed. Names starting with `.` are skipped; at most 256 used files. A missing directory is an empty layer | the directory |
+| `TextFileConfigSource` | one file's whole content, at most 64 KiB, as the value of one declared key | its parent directory |
 | `ProcessEnvConfigSource` | the declared names, once | never |
 | `MemoryConfigSource` | values set by a test or tool | never |
 

@@ -99,6 +99,23 @@ target_link_libraries(tessera_appfw_config
     PUBLIC tessera_runtime tessera_hal_filesystem tessera_hal_filewatch tessera_scene
     PRIVATE tessera_harness tessera_diagnostics)
 
+# Dev-only host override (issue #1899, docs/specs/host-override-v1.md). Not a runtime switch: with
+# the option off (the default, and forced off by the release presets) this code is in no build.
+if (TESSERA_BUILD_HOST_OVERRIDE)
+    add_library(tessera_appfw_host_override STATIC
+        host_override.cpp
+        host_override_banner.cpp
+        host_override_rules.cpp)
+    target_include_directories(tessera_appfw_host_override PUBLIC
+        ${PROJECT_SOURCE_DIR}/include)
+    target_compile_features(tessera_appfw_host_override PUBLIC cxx_std_23)
+    # An application guards its wiring with this.
+    target_compile_definitions(tessera_appfw_host_override PUBLIC TESSERA_HOST_OVERRIDE=1)
+    target_link_libraries(tessera_appfw_host_override
+        PUBLIC tessera_appfw_config tessera_appfw_net tessera_appfw_secret tessera_scene
+        PRIVATE tessera_harness tessera_diagnostics)
+endif ()
+
 # ADR-050 layer 1 module: `tessera_appfw_storage` (AF7, issue #179). It is a separate static library
 # because ADR-050 section 1 rule 2 makes the layer split an enforced build boundary: an app that does
 # not adopt storage links none of it, and the module's dependency on the HAL file-system seam cannot
@@ -665,6 +682,14 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/hal_file_watcher_tests.cpp)
     target_link_libraries(hal_file_watcher_tests PRIVATE tessera_hal_filewatch)
     add_test(NAME hal_file_watcher COMMAND hal_file_watcher_tests)
+
+    if (TARGET tessera_appfw_host_override)
+        add_executable(appfw_host_override_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/appfw_host_override_tests.cpp)
+        target_link_libraries(appfw_host_override_tests PRIVATE tessera_appfw_host_override
+            tessera_appfw_storage tessera_app tessera_diagnostics)
+        add_test(NAME appfw_host_override COMMAND appfw_host_override_tests)
+    endif()
 
     add_executable(appfw_service_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_service_tests.cpp

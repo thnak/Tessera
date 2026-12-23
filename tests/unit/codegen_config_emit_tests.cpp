@@ -49,6 +49,11 @@ void write_file(const fs::path& path, std::string_view text) {
     return text.find(needle) != std::string_view::npos;
 }
 
+// The index of `needle` in `text`, or npos: used to assert document order.
+[[nodiscard]] std::size_t position_of(std::string_view text, std::string_view needle) {
+    return text.find(needle);
+}
+
 // One fixture project: `ui/App.tsx` plus the `tessera.json` written by `configure`. `run` writes
 // into a fresh `out-<n>` and returns the CLI outcome; `last` is that directory, so a test can
 // assert what reached the disk as well as what `outcome.generated` reported.
@@ -137,6 +142,28 @@ int main() {
         refused(R"({"allowed":[],"other":1})", "an unknown member is rejected");
         refused(R"({"allowed":["a"],"values":{"b":"x"}})", "an undeclared value is rejected");
         refused(R"({"allowed":["a"],"values":{"a":[1]}})", "a non-scalar value is rejected");
+    }
+
+    {
+        Fixture fixture{work / "net", work / "net", 0, {}};
+        fixture.configure(header + R"(,"net":{"allowCleartext":true,)"
+                                   R"("overrides":{"file":"dev/overrides.json"}}})");
+        const cli::Outcome outcome = fixture.run();
+        const cli::GeneratedEntry* file = generated(outcome, "App_net.hpp");
+        check(file != nullptr, "the run generates App_net.hpp");
+        if (file != nullptr) {
+            const std::string& text = file->text;
+            check(contains(text, "kAllowCleartext = true;"), "the cleartext policy");
+            check(position_of(text, "#if defined(TESSERA_HOST_OVERRIDE)") <
+                      position_of(text, "dev/overrides.json"),
+                  "the override path is only in a build with the override");
+        }
+        for (const std::string_view bad :
+             {R"({"overrides":{"file":"../x.json"}})", R"({"overrides":{"file":"/x.json"}})",
+              R"({"overrides":{}})", R"({"allowCleartext":1})", R"({"other":1})"}) {
+            fixture.configure(header + R"(,"net":)" + std::string(bad) + "}");
+            check(fixture.run().exit_code == 1, "a bad net section is rejected");
+        }
     }
 
     if (failures != 0) {

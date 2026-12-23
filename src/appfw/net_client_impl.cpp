@@ -168,7 +168,8 @@ std::expected<NetTicket, NetError> NetClientImpl::submit(NetRequest request,
         record_diagnostic(url.error().kind, redacted_url(request.url));
         return std::unexpected(url.error());
     }
-    if (!config_.allow_cleartext && is_cleartext_scheme(*url)) {
+    if (!config_.allow_cleartext && is_cleartext_scheme(*url) &&
+        !(config_.allow_cleartext_for && config_.allow_cleartext_for(request.url))) {
         // Section 3 item 8: plain http only when the app enables it. Converted to `unsupported`
         // here, not in a back end, so every platform refuses it identically.
         ++diagnostics_.refused;

@@ -189,7 +189,8 @@ The generated service does not create the token; it exposes the interceptor decl
 wires into `InterceptorConfig::request`. A `401` refresh is already the wrapper's job (single-flight,
 retry once; `http_interceptors.hpp`), so the generator does not duplicate it.
 
-**Base URL.** There is no runtime `servers` selection in V1. The base URL is chosen at build
+**Base URL.** There is no runtime `servers` selection in V1; a development build may redirect a
+host with the [dev-only host override](host-override-v1.md), which no shipped binary contains. The base URL is chosen at build
 configuration time. `servers[].variables` are not supported at run time (`TESSERA_OPENAPI_UNSUPPORTED`);
 a `servers[0].url` is used only as the default for the config value, never substituted per request.
 Path templating is resolved at call time from the typed path parameters, with RFC 3986 percent
@@ -197,13 +198,9 @@ encoding of each path segment and query value. `net_url.hpp` deliberately does n
 percent encoding (`include/tessera/appfw/net_url.hpp:20-22`), so the generated request builder
 owns the encoding rather than relying on the URL parser.
 
-**Project-config field (proposal, not an existing field).** `tessera.json` today has no networking
-or OpenAPI section: [`project-config-v1.md`](project-config-v1.md) lists `app`, `window`, `ui`,
-`packages`, `codegen`, `assets`, `build`, `dev`, `runtime`, `loading`, `deepLinks`, `navigation`,
-`restore`, `i18n`, `updates`, `buffers`, `tunables`, `diagnostics`, `dependencies`, `compiler` and
-`permissions`, and `networking-v1.md` section 3 item 8's `net.allowCleartext` has no schema entry
-yet either. V1 therefore proposes (does not assume) two additions, to land in their own
-project-config slice:
+**Project-config field (proposal, not an existing field).** `tessera.json` has no `openapi` section
+([`project-config-v1.md`](project-config-v1.md); `net` exists and carries `allowCleartext`). V1
+proposes (does not assume):
 
 ```json
 {
@@ -212,8 +209,7 @@ project-config slice:
     "outDir": "generated/openapi",
     "baseUrl": "https://api.example.com/v1",
     "services": [{ "tag": "pets", "baseUrl": "https://pets.example.com/v1" }]
-  },
-  "net": { "allowCleartext": false }
+  }
 }
 ```
 

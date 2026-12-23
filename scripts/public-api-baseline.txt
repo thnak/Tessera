@@ -375,6 +375,7 @@ class include/tessera/appfw/config_source.hpp tessera::appfw::DirectoryConfigSou
 class include/tessera/appfw/config_source.hpp tessera::appfw::JsonFileConfigSource
 class include/tessera/appfw/config_source.hpp tessera::appfw::MemoryConfigSource
 class include/tessera/appfw/config_source.hpp tessera::appfw::ProcessEnvConfigSource
+class include/tessera/appfw/config_source.hpp tessera::appfw::TextFileConfigSource
 struct include/tessera/appfw/config_source.hpp tessera::appfw::ConfigError
 enum include/tessera/appfw/config_source.hpp tessera::appfw::ConfigErrorCode
 enum include/tessera/appfw/config_source.hpp tessera::appfw::ConfigLayer
@@ -413,6 +414,21 @@ function include/tessera/appfw/heavy_budget.hpp tessera::appfw::heavy_budget_err
 function include/tessera/appfw/heavy_budget.hpp tessera::appfw::heavy_budget_field_name
 function include/tessera/appfw/heavy_budget.hpp tessera::appfw::validate
 constant include/tessera/appfw/heavy_budget.hpp tessera::appfw::kHeavyBudgetFieldCount
+
+header include/tessera/appfw/host_override.hpp
+class include/tessera/appfw/host_override.hpp tessera::appfw::HostOverrideService
+class include/tessera/appfw/host_override.hpp tessera::appfw::HostOverrideTable
+struct include/tessera/appfw/host_override.hpp tessera::appfw::ActiveOverride
+struct include/tessera/appfw/host_override.hpp tessera::appfw::HostOverrideAuth
+struct include/tessera/appfw/host_override.hpp tessera::appfw::HostOverrideHost
+struct include/tessera/appfw/host_override.hpp tessera::appfw::HostOverrideOptions
+struct include/tessera/appfw/host_override.hpp tessera::appfw::HostOverrideRule
+constant include/tessera/appfw/host_override.hpp tessera::appfw::kHostOverrideKey
+constant include/tessera/appfw/host_override.hpp tessera::appfw::kMaxHostOverrideRules
+
+header include/tessera/appfw/host_override_banner.hpp
+class include/tessera/appfw/host_override_banner.hpp tessera::appfw::HostOverrideBanner
+function include/tessera/appfw/host_override_banner.hpp tessera::appfw::host_override_lines
 
 header include/tessera/appfw/http_interceptors.hpp
 class include/tessera/appfw/http_interceptors.hpp tessera::appfw::InterceptedHttpService

@@ -88,6 +88,15 @@ ConfigError read_error(const hal::FileError& error, std::string_view source) {
                        {}};
 }
 
+// The directory to watch for a file: the parent, because a save by atomic rename replaces the file.
+std::string parent_directory(std::string_view path) {
+    const std::size_t at = last_separator(path);
+    if (at == std::string_view::npos) {
+        return ".";
+    }
+    return std::string(path.substr(0, at == 0 ? 1 : at));
+}
+
 std::optional<std::string> read_environment(const std::string& name) {
 #if defined(_MSC_VER)
     char* buffer = nullptr;
@@ -154,12 +163,7 @@ JsonFileConfigSource::JsonFileConfigSource(hal::FileSystem& files, std::string p
       name_(base_name(path_)) {}
 
 std::string JsonFileConfigSource::watch_directory() const {
-    // The parent, not the file: a save by atomic rename replaces the file.
-    const std::size_t at = last_separator(path_);
-    if (at == std::string_view::npos) {
-        return ".";
-    }
-    return path_.substr(0, at == 0 ? 1 : at);
+    return parent_directory(path_);
 }
 
 std::expected<ConfigValues, ConfigError> JsonFileConfigSource::load(const ConfigKeys& allowed) {
@@ -174,6 +178,33 @@ std::expected<ConfigValues, ConfigError> JsonFileConfigSource::load(const Config
     if (auto merged = merge_json(*text, allowed, name_, values); !merged) {
         return std::unexpected(merged.error());
     }
+    return values;
+}
+
+TextFileConfigSource::TextFileConfigSource(hal::FileSystem& files, std::string path,
+                                           std::string key)
+    : files_(&files),
+      path_(std::move(path)),
+      key_(std::move(key)),
+      name_(base_name(path_)) {}
+
+std::string TextFileConfigSource::watch_directory() const {
+    return parent_directory(path_);
+}
+
+std::expected<ConfigValues, ConfigError> TextFileConfigSource::load(const ConfigKeys& allowed) {
+    ConfigValues values;
+    if (!allowed.contains(key_)) {
+        return values;
+    }
+    hal::FileReadResult text = files_->read(path_, kMaxConfigValueBytes);
+    if (!text) {
+        if (text.error().code == hal::FileErrorCode::NotFound) {
+            return values;
+        }
+        return std::unexpected(read_error(text.error(), name_));
+    }
+    values.emplace(key_, std::move(*text));
     return values;
 }
 

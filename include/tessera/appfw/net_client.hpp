@@ -67,6 +67,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -136,6 +137,9 @@ struct NetClientConfig {
     // Section 3 item 8: plain http is allowed only when the app enables it. A cleartext request
     // with this false is `NetErrorKind::Unsupported` and never reaches the transport.
     bool allow_cleartext = false;
+    // A narrower permission, asked with the request URL when `allow_cleartext` is false: true lets
+    // that one request use plain http (the dev-only host override, issue #1899). Empty by default.
+    std::function<bool(std::string_view url)> allow_cleartext_for;
     // Section 3 item 7: "the library adds no `User-Agent` beyond a fixed `Tessera/<version>`". An
     // empty `user_agent` means that fixed value; `send_default_user_agent = false` means the client
     // adds nothing at all, and a caller that sets its own is never second-guessed.

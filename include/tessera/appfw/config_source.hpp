@@ -161,6 +161,26 @@ private:
     std::optional<ConfigValues> cached_;
 };
 
+// The whole content of one file as the value of one declared key, for a structured document that
+// its reader parses itself but that reloads like any other setting. A missing file leaves the key
+// unset; the file is at most `kMaxConfigValueBytes`.
+class TextFileConfigSource final : public ConfigSource {
+public:
+    TextFileConfigSource(hal::FileSystem& files, std::string path, std::string key);
+
+    [[nodiscard]] std::string_view name() const noexcept override {
+        return name_;
+    }
+    [[nodiscard]] std::string watch_directory() const override;
+    [[nodiscard]] std::expected<ConfigValues, ConfigError> load(const ConfigKeys& allowed) override;
+
+private:
+    hal::FileSystem* files_;
+    std::string path_;
+    std::string key_;
+    std::string name_;
+};
+
 // An in-memory layer for tests and tools. `set` takes effect at the next reload.
 class MemoryConfigSource final : public ConfigSource {
 public:
