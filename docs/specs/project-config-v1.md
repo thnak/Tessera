@@ -33,6 +33,7 @@ File: `tessera.json` at the project root; JSON is the source of truth, the C++ A
 | `diagnostics` | object | no | see [diagnostics-config-v1.md](diagnostics-config-v1.md) | Logging, tracing, profiling, crash |
 | `dependencies` | object | no | empty | Include/link additions |
 | `compiler` | object | no | see [compiler-config-v1.md](compiler-config-v1.md) | Optimize stage: `optimize` and per-pass `passes` switches |
+| `config` | object | no | absent | Declared run-time config keys and project values, [config-v1.md](config-v1.md) section 5 |
 | `permissions` | array | no | `[]` | see [permissions-v1.md](permissions-v1.md) | The permissions the app may request; nothing is on by default |
 
 Unknown fields are **errors** (strict schema). Paths are relative to the project root; absolute paths are rejected.
@@ -88,8 +89,7 @@ Unknown fields are **errors** (strict schema). Paths are relative to the project
 
 ## `packages`
 
-Bare specifiers resolved by the compiler ([`jsx-subset-v1.md`](jsx-subset-v1.md) section 4); empty
-by default. `"tessera"` and `"react"` are never captured by a package root.
+Bare specifiers resolved by the compiler ([`jsx-subset-v1.md`](jsx-subset-v1.md) section 4); empty by default. `"tessera"` and `"react"` are never captured by a package root.
 
 | Field | Type | Required | Notes |
 |---|---|---|---|

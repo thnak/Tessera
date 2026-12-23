@@ -13,6 +13,7 @@
 #include "project_assets.hpp"
 #include "project_identity.hpp"
 #include "regenerate_catalog.hpp"
+#include "regenerate_config.hpp"
 #include "regenerate_optimize.hpp"
 #include "tessera/appfw/permission.hpp"
 #include "tessera/compiler/image_capabilities.hpp"
@@ -344,6 +345,10 @@ std::optional<ProjectIdentity> resolve_identity(const Options& options, Outcome&
     std::string compiler_error;
     if (!read_compiler(*parsed, identity, compiler_error)) {
         return fail(compiler_error);
+    }
+    std::string config_error;
+    if (!read_config_section(*parsed, identity, config_error)) {
+        return fail(config_error);
     }
     std::string theme_error;
     if (!read_asset_path(*parsed, "theme", identity.theme, theme_error)) {

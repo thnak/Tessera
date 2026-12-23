@@ -80,7 +80,7 @@ This page is the map and reading order for the framework.
 
 - [`specs/project-config-v1.md`](specs/project-config-v1.md) — `tessera.json` project schema; the app name, icon, id and generated platform files: [`specs/app-identity-v1.md`](specs/app-identity-v1.md) (ADR-128)
 - [`specs/package-manifest-v1.md`](specs/package-manifest-v1.md) — `tessera-package.json` and package version checks; add-on fields (`requires`, `contributes`, ADR-082): [`specs/add-on-manifest-v1.md`](specs/add-on-manifest-v1.md); Extension API surface, version and conformance: [`specs/extension-api-v1.md`](specs/extension-api-v1.md)
-- [`specs/runtime-config-v1.md`](specs/runtime-config-v1.md) — FPS cap, vsync/VRR, pacing,
+- [`specs/config-v1.md`](specs/config-v1.md) — run-time app config (layers, key allowlist, sources, reload); [rationale](design/config.md). [`specs/runtime-config-v1.md`](specs/runtime-config-v1.md) — FPS cap, vsync/VRR, pacing,
   dirty rendering, resize, async, deterministic mode
 - [`specs/stylesheet-v1.md`](specs/stylesheet-v1.md) — full CSS syntax + semantic matrix
 - [`specs/grid-v1.md`](specs/grid-v1.md) — CSS Grid subset: supported values, track sizing, placement, alignment, engine seam; [`specs/grid-lanes-v1.md`](specs/grid-lanes-v1.md) — `display: grid-lanes`: lanes from the columns template, one measure per item, shortest-lane placement (ADR-143 slice 9)

@@ -344,6 +344,8 @@ add_subdirectory(src/hal/window)
 # timer and window halves rather than under `src/appfw/`, so a later module can use it without
 # depending on the app framework.
 add_subdirectory(src/hal/filesystem)
+# The file/directory change seam behind the app config (issue #1898).
+add_subdirectory(src/hal/filewatch)
 # AF6 (issue #178): the borrowed native-surface view. It sits beside the other hal halves so a
 # renderer can take a surface without depending on the window module that owns the handles.
 add_subdirectory(src/hal/surface)

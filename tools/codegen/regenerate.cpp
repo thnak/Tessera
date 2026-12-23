@@ -14,6 +14,7 @@
 #include "regenerate.hpp"
 #include "regenerate_assets.hpp"
 #include "regenerate_catalog.hpp"
+#include "regenerate_config.hpp"
 #include "regenerate_developer.hpp"
 #include "regenerate_emit.hpp"
 #include "regenerate_images.hpp"
@@ -402,6 +403,7 @@ Outcome run_impl(const Options& options) {
 
     // The supported-locale table (#1234); no `i18n` object emits no file, as before.
     internal::add_locales_file(module.name, *identity, files);
+    internal::add_config_file(module.name, *identity, files);
 
     if (!identity->salt.empty()) {
         // The manifest resolves the numeric ids to names and sources; it is generated, covered by

@@ -5340,6 +5340,25 @@ target_link_libraries(codegen_locales_emit_tests PRIVATE
 
 add_test(NAME codegen_locales_emit COMMAND codegen_locales_emit_tests)
 
+# The generated `<module>_config.hpp` (issue #1898), driven the same way as the locales header.
+add_executable(codegen_config_emit_tests
+    codegen_config_emit_tests.cpp)
+target_link_libraries(codegen_config_emit_tests PRIVATE tessera_codegen_driver tessera_codegen_project tessera_lowering)
+
+target_include_directories(codegen_config_emit_tests
+    PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
+
+target_link_libraries(codegen_config_emit_tests PRIVATE
+    tessera_codegen
+    tessera_harness
+    tessera_services_manifest
+    tessera_ir_ids
+    tessera_lowering
+    tessera_css_module
+    tessera_image)
+
+add_test(NAME codegen_config_emit COMMAND codegen_config_emit_tests)
+
 # The optimize stage (ADR-097, slices 0 and 1). The CLI-facing test is optimize_config, registered
 # beside the other CLI tests in src/compiler/codegen/CMakeLists.txt.
 foreach (_optimize_test pipeline analysis remarks)

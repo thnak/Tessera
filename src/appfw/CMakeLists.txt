@@ -85,6 +85,20 @@ target_link_libraries(tessera_appfw_core
     # already does for the same reason.
     PRIVATE tessera_scene)
 
+# Layered application config (issue #1898, docs/specs/config-v1.md). Its own module: an app that
+# does not adopt it links no JSON reader and no watcher thread.
+add_library(tessera_appfw_config STATIC
+    config.cpp
+    config_source.cpp)
+target_include_directories(tessera_appfw_config PUBLIC
+    ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(tessera_appfw_config PUBLIC cxx_std_23)
+# tessera_scene: `Observable<T>` attaches to the UpdateScheduler; tessera_hal_filesystem and
+# tessera_hal_filewatch are the two OS seams.
+target_link_libraries(tessera_appfw_config
+    PUBLIC tessera_runtime tessera_hal_filesystem tessera_hal_filewatch tessera_scene
+    PRIVATE tessera_harness tessera_diagnostics)
+
 # ADR-050 layer 1 module: `tessera_appfw_storage` (AF7, issue #179). It is a separate static library
 # because ADR-050 section 1 rule 2 makes the layer split an enforced build boundary: an app that does
 # not adopt storage links none of it, and the module's dependency on the HAL file-system seam cannot
@@ -639,6 +653,19 @@ if (TESSERA_BUILD_TESTS)
 
     # The AF1 tests (ADR-050 section 4): deterministic, driven by `ManualClock` and the completion
     # queue, with no wall clock, no sleeps and no network.
+    # Issue #1898: the layered config (hand-driven clock, executor, watcher and file system) and
+    # the native watcher against a real directory under the build tree.
+    add_executable(appfw_config_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_config_tests.cpp)
+    target_link_libraries(appfw_config_tests PRIVATE tessera_appfw_config tessera_appfw_storage
+                                                     tessera_diagnostics)
+    add_test(NAME appfw_config COMMAND appfw_config_tests)
+
+    add_executable(hal_file_watcher_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/hal_file_watcher_tests.cpp)
+    target_link_libraries(hal_file_watcher_tests PRIVATE tessera_hal_filewatch)
+    add_test(NAME hal_file_watcher COMMAND hal_file_watcher_tests)
+
     add_executable(appfw_service_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_service_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_service_context_tests.cpp

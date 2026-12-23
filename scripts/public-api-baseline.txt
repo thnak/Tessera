@@ -351,6 +351,40 @@ constant include/tessera/appfw/capture_types.hpp tessera::appfw::kFormatRgb8
 constant include/tessera/appfw/capture_types.hpp tessera::appfw::kFormatRgba8
 constant include/tessera/appfw/capture_types.hpp tessera::appfw::kFrameMirrored
 
+header include/tessera/appfw/config.hpp
+class include/tessera/appfw/config.hpp tessera::appfw::Config
+class include/tessera/appfw/config.hpp tessera::appfw::ConfigSnapshot
+class include/tessera/appfw/config.hpp tessera::diagnostics::Logger
+class include/tessera/appfw/config.hpp tessera::hal::FileWatcher
+class include/tessera/appfw/config.hpp tessera::runtime::Clock
+class include/tessera/appfw/config.hpp tessera::runtime::CompletionQueue
+class include/tessera/appfw/config.hpp tessera::runtime::IoTaskExecutor
+class include/tessera/appfw/config.hpp tessera::runtime::TimerQueue
+struct include/tessera/appfw/config.hpp tessera::appfw::ConfigHost
+struct include/tessera/appfw/config.hpp tessera::appfw::ConfigOptions
+struct include/tessera/appfw/config.hpp tessera::appfw::ConfigSchema
+
+header include/tessera/appfw/config_key.hpp
+function include/tessera/appfw/config_key.hpp tessera::appfw::is_valid_config_key
+constant include/tessera/appfw/config_key.hpp tessera::appfw::kMaxConfigKeyBytes
+
+header include/tessera/appfw/config_source.hpp
+class include/tessera/appfw/config_source.hpp tessera::appfw::ConfigKeys
+class include/tessera/appfw/config_source.hpp tessera::appfw::ConfigSource
+class include/tessera/appfw/config_source.hpp tessera::appfw::DirectoryConfigSource
+class include/tessera/appfw/config_source.hpp tessera::appfw::JsonFileConfigSource
+class include/tessera/appfw/config_source.hpp tessera::appfw::MemoryConfigSource
+class include/tessera/appfw/config_source.hpp tessera::appfw::ProcessEnvConfigSource
+struct include/tessera/appfw/config_source.hpp tessera::appfw::ConfigError
+enum include/tessera/appfw/config_source.hpp tessera::appfw::ConfigErrorCode
+enum include/tessera/appfw/config_source.hpp tessera::appfw::ConfigLayer
+alias include/tessera/appfw/config_source.hpp tessera::appfw::ConfigValues
+function include/tessera/appfw/config_source.hpp tessera::appfw::config_error_name
+function include/tessera/appfw/config_source.hpp tessera::appfw::describe_config_error
+constant include/tessera/appfw/config_source.hpp tessera::appfw::kMaxConfigDirectoryFiles
+constant include/tessera/appfw/config_source.hpp tessera::appfw::kMaxConfigFileBytes
+constant include/tessera/appfw/config_source.hpp tessera::appfw::kMaxConfigValueBytes
+
 header include/tessera/appfw/cookie_jar.hpp
 class include/tessera/appfw/cookie_jar.hpp tessera::appfw::CookieHttpService
 class include/tessera/appfw/cookie_jar.hpp tessera::appfw::CookieJar
@@ -2085,6 +2119,12 @@ struct include/tessera/hal/event_source.hpp tessera::hal::WakeHandle
 alias include/tessera/hal/event_source.hpp tessera::hal::SourceId
 constant include/tessera/hal/event_source.hpp tessera::hal::kInvalidSourceId
 
+header include/tessera/hal/file_watcher.hpp
+class include/tessera/hal/file_watcher.hpp tessera::hal::FileWatcher
+enum include/tessera/hal/file_watcher.hpp tessera::hal::FileWatchSignal
+alias include/tessera/hal/file_watcher.hpp tessera::hal::FileWatchId
+function include/tessera/hal/file_watcher.hpp tessera::hal::create_native_file_watcher
+
 header include/tessera/hal/filesystem.hpp
 class include/tessera/hal/filesystem.hpp tessera::hal::FileCancellation
 class include/tessera/hal/filesystem.hpp tessera::hal::FileSystem
@@ -2138,6 +2178,9 @@ class include/tessera/hal/manual_compositor.hpp tessera::hal::ManualCompositor
 struct include/tessera/hal/manual_compositor.hpp tessera::hal::LayerCall
 struct include/tessera/hal/manual_compositor.hpp tessera::hal::ManualLayerState
 enum include/tessera/hal/manual_compositor.hpp tessera::hal::LayerCallKind
+
+header include/tessera/hal/manual_file_watcher.hpp
+class include/tessera/hal/manual_file_watcher.hpp tessera::hal::ManualFileWatcher
 
 header include/tessera/hal/manual_platform.hpp
 class include/tessera/hal/manual_platform.hpp tessera::hal::ManualPlatform

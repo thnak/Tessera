@@ -117,6 +117,11 @@ struct ProjectIdentity {
     // `codegen.namespace` (default `<module>::gen`), the namespace of the generated
     // `<module>_locales.hpp`; empty when the config does not name one (issue #1234).
     std::string codegen_namespace;
+    // `config.allowed` and `config.values` (config-v1.md section 5), values as text in document
+    // order; `<module>_config.hpp` is emitted only when the project has a `config` object.
+    bool has_config = false;
+    std::vector<std::string> config_allowed;
+    std::vector<std::pair<std::string, std::string>> config_values;
     // `compiler.optimize` (default true) and `compiler.passes.<name>` (true for "on"), the settings
     // of the optimize stage (ADR-097, project-config-v1.md `compiler`); document order.
     bool optimize = true;
