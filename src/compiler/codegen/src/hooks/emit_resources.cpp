@@ -240,8 +240,8 @@ void emit_resource_declarations(CppWriter& writer, const ir::Component& componen
             // empty value before the first publish or when the view holds another type.
             writer.line("[[nodiscard]] const " + *cpp + "& " + stem + "_data() const noexcept {");
             writer.line("    static const " + *cpp + " kAbsent{};");
-            writer.line("    const " + *cpp + "* value = " + stem + "_view_.read().data_as<" +
-                        *cpp + ">();");
+            writer.line("    const " + *cpp + "* value = " + stem +
+                        "_view_.read().template data_as<" + *cpp + ">();");
             writer.line("    return value != nullptr ? *value : kAbsent;");
             writer.line("}");
         }
