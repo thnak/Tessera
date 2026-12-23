@@ -78,6 +78,12 @@ void typed_put(std::vector<ComputedValue>& values, ComputedValue value) {
     }
 }
 
+// No upper case to fold: `normalize_property` would only copy such a name.
+bool is_lower_name(std::string_view property) noexcept {
+    return std::none_of(property.begin(), property.end(),
+                        [](unsigned char c) { return c >= 'A' && c <= 'Z'; });
+}
+
 } // namespace
 
 const std::vector<std::pair<std::string, std::string>>& ComputedStyle::raw_delta() const {
@@ -158,9 +164,7 @@ std::string ComputedStyle::value_text(PropertyId property) const {
 
 StyleValue ComputedStyle::find(std::string_view property) const {
     // Property names are almost always already lower case; only materialise a copy when not.
-    const bool lower = std::none_of(property.begin(), property.end(),
-                                    [](unsigned char c) { return c >= 'A' && c <= 'Z'; });
-    if (lower) {
+    if (is_lower_name(property)) {
         return find_normalized(property);
     }
     return find_normalized(normalize_property(property));
@@ -210,7 +214,19 @@ StyleValue ComputedStyle::find_normalized(std::string_view normalized) const {
 bool ComputedStyle::contains(std::string_view property) const {
     // The delta only: `initial`/`unset` leave a property to its default, and a caller asking
     // whether this style *holds* the entry must not see the default as one.
+    if (is_lower_name(property)) {
+        return contains_normalized(property);
+    }
     return contains_normalized(normalize_property(property));
+}
+
+bool ComputedStyle::contains(PropertyId property) const {
+    const std::string_view name = property_name(property);
+    const Entries& raw = entries();
+    if (const auto at = lower_bound_in(raw, name); at != raw.end() && at->first == name) {
+        return true;
+    }
+    return properties_ != nullptr && find_typed(property).has_value();
 }
 
 bool ComputedStyle::contains_normalized(std::string_view normalized) const {

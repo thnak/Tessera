@@ -21,8 +21,8 @@ namespace {
 
 using style::ComputedStyle;
 
-bool keyword_is(const ComputedStyle& computed, const char* name, std::string_view keyword) {
-    return detail::read_keyword(computed, name).is(keyword);
+bool keyword_is(const ComputedStyle& computed, style::PropertyId id, std::string_view keyword) {
+    return detail::read_keyword(computed, id).is(keyword);
 }
 
 TablePart table_part_of(const detail::KeywordRead& display) noexcept {
@@ -61,13 +61,13 @@ TablePart table_part_of(const detail::KeywordRead& display) noexcept {
 ResolvedTableFlags resolve_table_flags(const ComputedStyle& computed) {
     ResolvedTableFlags out;
     out.part = table_part_of(detail::read_keyword(computed, style::PropertyId::Display));
-    if (keyword_is(computed, "border-collapse", "collapse")) {
+    if (keyword_is(computed, style::PropertyId::BorderCollapse, "collapse")) {
         out.flags |= table_flags::kCollapse;
     }
-    if (keyword_is(computed, "table-layout", "fixed")) {
+    if (keyword_is(computed, style::PropertyId::TableLayout, "fixed")) {
         out.flags |= table_flags::kFixedLayout;
     }
-    if (keyword_is(computed, "caption-side", "bottom")) {
+    if (keyword_is(computed, style::PropertyId::CaptionSide, "bottom")) {
         out.flags |= table_flags::kCaptionBottom;
     }
     if (detail::read_keyword(computed, style::PropertyId::VerticalAlign).is("baseline")) {

@@ -26,7 +26,7 @@ struct PhysicalEdges {
 // One edge's declared value as layout_style.cpp / layout_block_fill.cpp read it: only when the
 // style holds the property itself, so a registry default is not mistaken for an authored one.
 [[nodiscard]] ContentsForwarding::MarginEdge declared_margin(const style::ComputedStyle& computed,
-                                                             const char* name,
+                                                             style::PropertyId id,
                                                              const LayoutViewport& viewport);
 
 [[nodiscard]] Length margin_edge_length(const ContentsForwarding::MarginEdge& edge);

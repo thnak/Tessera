@@ -87,6 +87,8 @@ public:
     [[nodiscard]] const SampledPaintValues* paint_overlay() const noexcept;
     [[nodiscard]] const std::shared_ptr<const TypedTables>& typed_tables_ptr() const noexcept;
     [[nodiscard]] bool contains(std::string_view property) const;
+    // The same, without the name's case fold and hash: for per-node readers.
+    [[nodiscard]] bool contains(PropertyId property) const;
     // The entries this style holds *itself*, sorted by property name (byte order): a delta over the
     // registry's initial values, not the ~100-entry effective style (issue #735, slice F). A copy
     // is one allocation instead of one per property, and a lookup is a binary search with no key
@@ -251,6 +253,7 @@ public:
         TextShadows,
         Animations,
         Grid,
+        Scroll,
         Count
     };
     template<class T, class Build>

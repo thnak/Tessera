@@ -240,6 +240,17 @@ int main() {
         return 14;
     }
 
+    // The id form answers as the name form does, and the name form ignores case.
+    using tessera::ui::style::PropertyId;
+    CascadeTable held_table;
+    held_table.add(decl("margin-left", "4px", Origin::Author, 1));
+    const ComputedStyle held = compute_style(nullptr, held_table);
+    if (!expect(held.contains(PropertyId::MarginLeft) && held.contains("Margin-Left") &&
+                    !held.contains(PropertyId::MarginTop),
+                "contains by id and by name agree")) {
+        return 32;
+    }
+
     CascadeTable unset_table;
     unset_table.add(decl("color", "unset", Origin::Author, 1));
     unset_table.add(decl("width", "unset", Origin::Author, 2));

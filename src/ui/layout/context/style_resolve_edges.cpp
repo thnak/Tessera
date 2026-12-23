@@ -43,13 +43,13 @@ PhysicalEdges collapse_edges(const Length edges[6], bool rtl, bool auto_defined)
 
 // One edge's declared value as layout_style.cpp / layout_block_fill.cpp read it: only when the
 // style holds the property itself, so a registry default is not mistaken for an authored one.
-ContentsForwarding::MarginEdge declared_margin(const ComputedStyle& computed, const char* name,
+ContentsForwarding::MarginEdge declared_margin(const ComputedStyle& computed, style::PropertyId id,
                                                const LayoutViewport& viewport) {
     ContentsForwarding::MarginEdge out;
-    if (!computed.contains(name)) {
+    if (!computed.contains(id)) {
         return out;
     }
-    const std::optional<Length> length = typed_length(computed, name, viewport);
+    const std::optional<Length> length = typed_length(computed, id, viewport);
     if (!length) {
         return out;
     }

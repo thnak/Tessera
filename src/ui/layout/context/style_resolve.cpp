@@ -29,8 +29,12 @@ using resolve_detail::inline_border_width;
 using resolve_detail::margin_edge_length;
 using resolve_detail::PhysicalEdges;
 
-constexpr const char* kEdgeNames[6] = {"margin-top",  "margin-right",        "margin-bottom",
-                                       "margin-left", "margin-inline-start", "margin-inline-end"};
+// Ids, not names: read for every node under a `display: contents` host, where a name costs a
+// case fold and a hash per read.
+constexpr style::PropertyId kEdgeIds[6] = {
+    style::PropertyId::MarginTop,         style::PropertyId::MarginRight,
+    style::PropertyId::MarginBottom,      style::PropertyId::MarginLeft,
+    style::PropertyId::MarginInlineStart, style::PropertyId::MarginInlineEnd};
 constexpr const char* kPaddingNames[6] = {"padding-top",          "padding-right",
                                           "padding-bottom",       "padding-left",
                                           "padding-inline-start", "padding-inline-end"};
@@ -128,11 +132,11 @@ FlexDirection flex_direction_from(const detail::KeywordRead& value) {
     return FlexDirection::Row;
 }
 
-bool declared_factor(const ComputedStyle& computed, const char* name, float& out) {
-    if (!computed.contains(name)) {
+bool declared_factor(const ComputedStyle& computed, style::PropertyId id, float& out) {
+    if (!computed.contains(id)) {
         return false;
     }
-    const auto typed = computed.effective_typed(style::property_id(name));
+    const auto typed = computed.effective_typed(id);
     if (!typed) {
         return false;
     }
@@ -181,17 +185,17 @@ ContentsForwarding forward_contents(const ComputedStyle& computed,
     ContentsForwarding out = inherited;
     float grow = 0.0f;
     float shrink = 0.0f;
-    if (declared_factor(computed, "flex-grow", grow)) {
+    if (declared_factor(computed, style::PropertyId::FlexGrow, grow)) {
         out.has_grow = true;
         out.grow = grow;
     }
-    if (declared_factor(computed, "flex-shrink", shrink)) {
+    if (declared_factor(computed, style::PropertyId::FlexShrink, shrink)) {
         out.has_shrink = true;
         out.shrink = shrink;
     }
     for (std::size_t i = 0; i < 6; ++i) {
         const ContentsForwarding::MarginEdge edge =
-            declared_margin(computed, kEdgeNames[i], element_viewport);
+            declared_margin(computed, kEdgeIds[i], element_viewport);
         if (edge.declared()) {
             out.margin[i] = edge;
         }
@@ -331,10 +335,12 @@ ResolvedStyle resolve_style(const ComputedStyle& computed, const LayoutViewport&
     }
     float declared_grow = 0.0f;
     float declared_shrink = 0.0f;
-    if (inherited.has_grow && !declared_factor(computed, "flex-grow", declared_grow)) {
+    if (inherited.has_grow &&
+        !declared_factor(computed, style::PropertyId::FlexGrow, declared_grow)) {
         out.flex_grow = inherited.grow;
     }
-    if (inherited.has_shrink && !declared_factor(computed, "flex-shrink", declared_shrink)) {
+    if (inherited.has_shrink &&
+        !declared_factor(computed, style::PropertyId::FlexShrink, declared_shrink)) {
         out.flex_shrink = inherited.shrink;
     }
 
@@ -352,7 +358,7 @@ ResolvedStyle resolve_style(const ComputedStyle& computed, const LayoutViewport&
     Length margin_edges[6];
     for (std::size_t i = 0; i < 6; ++i) {
         const ContentsForwarding::MarginEdge own =
-            declared_margin(computed, kEdgeNames[i], element_viewport);
+            declared_margin(computed, kEdgeIds[i], element_viewport);
         const ContentsForwarding::MarginEdge effective = own.declared() ? own : inherited.margin[i];
         margin_edges[i] = margin_edge_length(effective);
     }

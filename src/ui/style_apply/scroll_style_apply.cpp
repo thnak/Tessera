@@ -120,31 +120,50 @@ ScrollbarLook scrollbar_look_value(const ComputedStyle& style) {
 
 } // namespace
 
+namespace {
+
+// Everything `apply_scroll_style` reads from a style, resolved once per shared style and kept with
+// it: the paint sync applies it to every node it visits, and the property reads cost far more than
+// the comparisons that follow.
+struct ScrollInputs {
+    SnapInputs snap;
+    ScrollBehavior behavior;
+    OverscrollBehavior overscroll;
+    OverscrollEffect effect;
+    OverflowAnchor anchor;
+    ScrollbarLook look;
+};
+
+ScrollInputs resolve_scroll_inputs(const ComputedStyle& style) {
+    return ScrollInputs{resolve_snap_inputs(style),       scroll_behavior_value(style),
+                        overscroll_behavior_value(style), overscroll_effect_value(style),
+                        overflow_anchor_value(style),     scrollbar_look_value(style)};
+}
+
+} // namespace
+
 bool apply_scroll_style(Node& node, const ComputedStyle& style) {
-    bool changed = apply_scroll_snap_style(node, style);
-    const ScrollBehavior behavior = scroll_behavior_value(style);
-    if (behavior != node.scroll_behavior()) {
-        node.set_scroll_behavior(behavior);
+    const ScrollInputs& inputs =
+        style.derived<ScrollInputs>(ComputedStyle::DerivedSlot::Scroll, resolve_scroll_inputs);
+    bool changed = apply_scroll_snap_inputs(node, inputs.snap);
+    if (inputs.behavior != node.scroll_behavior()) {
+        node.set_scroll_behavior(inputs.behavior);
         changed = true;
     }
-    const OverscrollBehavior overscroll = overscroll_behavior_value(style);
-    if (overscroll != node.overscroll_behavior()) {
-        node.set_overscroll_behavior(overscroll);
+    if (inputs.overscroll != node.overscroll_behavior()) {
+        node.set_overscroll_behavior(inputs.overscroll);
         changed = true;
     }
-    const OverscrollEffect effect = overscroll_effect_value(style);
-    if (effect != node.overscroll_effect()) {
-        node.set_overscroll_effect(effect);
+    if (inputs.effect != node.overscroll_effect()) {
+        node.set_overscroll_effect(inputs.effect);
         changed = true;
     }
-    const OverflowAnchor anchor = overflow_anchor_value(style);
-    if (anchor != node.overflow_anchor()) {
-        node.set_overflow_anchor(anchor);
+    if (inputs.anchor != node.overflow_anchor()) {
+        node.set_overflow_anchor(inputs.anchor);
         changed = true;
     }
-    const ScrollbarLook look = scrollbar_look_value(style);
-    if (!(look == node.scrollbar_look())) {
-        node.set_scrollbar_look(look);
+    if (!(inputs.look == node.scrollbar_look())) {
+        node.set_scrollbar_look(inputs.look);
         changed = true;
     }
     return changed;
