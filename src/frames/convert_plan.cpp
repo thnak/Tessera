@@ -15,9 +15,6 @@ namespace gpu = tessera::rendering::gpu;
 
 namespace {
 
-// Output rows of one shader workgroup.
-constexpr std::uint32_t kGroup = 8;
-
 std::uint32_t mode_of(PixelFormat format) noexcept {
     switch (format) {
     case PixelFormat::Gray8:

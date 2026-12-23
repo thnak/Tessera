@@ -156,8 +156,8 @@ void through_uploader_and_graph(Harness& harness) {
     resource.kind = fg::ResourceKind::Texture;
     resource.lifetime = fg::ResourceLifetime::Imported;
     resource.extent = {desc.width, desc.height};
-    resource.initial_state = rhi::ResourceState::ShaderRead;
-    resource.final_state = rhi::ResourceState::ShaderRead;
+    resource.initial_state = fg::ResourceState::ShaderRead;
+    resource.final_state = fg::ResourceState::ShaderRead;
     resource.side_effect = true;
     const auto id = graph.add_resource(resource);
     expect(id.has_value() && converter.add_pass(graph, *id, *target).has_value(), "graph pass");

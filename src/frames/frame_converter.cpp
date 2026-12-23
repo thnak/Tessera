@@ -161,9 +161,10 @@ void FrameConverter::record(rhi::CommandList& commands, rhi::Texture& destinatio
         const detail::Band band = core.plan.band(core.desc, index);
         Core::BandWork& work = core.bands[index];
         // The band before has been copied out of the shared output buffer.
-        const rhi::ResourceStateTransition reuse{.before = rhi::ResourceState::TransferSrc,
-                                                 .after = rhi::ResourceState::StorageWrite,
-                                                 .buffer = core.output.get()};
+        rhi::ResourceStateTransition reuse;
+        reuse.buffer = core.output.get();
+        reuse.before = rhi::ResourceState::TransferSrc;
+        reuse.after = rhi::ResourceState::StorageWrite;
         commands.transition_resources(std::span{&reuse, 1});
         commands.bind_compute_pipeline(*work.pipeline);
         commands.bind_compute_buffer(0, *work.input);
@@ -188,7 +189,7 @@ FrameConverter::add_pass(fg::FrameGraph& graph, fg::ResourceId resource,
     core_->graph_destination = &destination;
     // The copy moves the texture to the transfer layout and back itself, so to the graph the pass
     // writes it in the state it is sampled in.
-    const fg::ResourceAccess write{resource, rhi::ResourceState::ShaderRead};
+    const fg::ResourceAccess write{resource, fg::ResourceState::ShaderRead};
     fg::PassDesc pass;
     pass.kind = fg::PassKind::Compute;
     pass.name = "frame_convert";
