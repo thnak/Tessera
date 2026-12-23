@@ -264,8 +264,9 @@ bool run_wakes_on_the_real_worker(float expected_width) {
 } // namespace
 
 int main() {
-    // Held for the whole run: an X server without -noreset (xvfb-run's default) resets when its last
-    // client leaves and refuses the next connection meanwhile, so a later window would not open.
+    // Held for the whole run: an X server without -noreset (xvfb-run's default) resets when its
+    // last client leaves and refuses the next connection meanwhile, so a later window would not
+    // open.
     const std::unique_ptr<tessera::hal::Platform> display_hold = tessera::hal::create_platform();
     const float width = reference_width();
     if (width <= 0.0f) {
