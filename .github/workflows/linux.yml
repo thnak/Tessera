@@ -336,7 +336,8 @@ jobs:
   # keeps proving both engines produce the same line boxes on the shared corpus.
   icu-text:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # A push that changes compile flags rebuilds everything, and a job cut off saves no cache.
+    timeout-minutes: ${{ github.event_name == 'push' && 90 || 45 }}
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
