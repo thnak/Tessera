@@ -105,6 +105,12 @@ test_dir=/data/local/tmp/tessera
 adb_run shell rm -rf "$test_dir"
 adb_run shell mkdir -p "$test_dir"
 
+# The tests were built from this copy of the sources; the device needs it at the same path.
+src_dir=/data/local/tmp/tessera-src
+[[ -d "$src_dir" ]] || die "source copy not found: $src_dir"
+adb_run shell rm -rf "$src_dir"
+timeout "$ADB_PUSH_TIMEOUT" adb push "$src_dir" /data/local/tmp/ >/dev/null
+
 pushed=0
 for binary in build/android-tests/tests/unit/*_tests build/android-tests/tests/gpu/*_tests; do
     [[ -f "$binary" ]] || die "test binary not found: $binary"
@@ -116,8 +122,8 @@ done
 adb_run shell chmod +x "$test_dir/*_tests"
 
 # Host-only tests: font fixtures, repo-file/golden readers (IR, lowering, schema, rules layering,
-# the CPU golden image readers, theme/status docs, argument-taking font and archive tests) and GPU fixture comparisons need files that only exist in the
-# checkout; the device sandbox has none of them and the host platforms cover these cases.
+# the CPU golden image readers, theme/status docs, argument-taking font and archive tests) and GPU
+# fixture comparisons stay with the host platforms.
 #
 # corpus_measure_tests is host-only for the same reason: the build bakes the absolute
 # TESSERA_CORPUS_DIR/TESSERA_CORPUS_GOLDEN paths into the binary, so on the device it fails with
