@@ -26,7 +26,8 @@
 // The landing numbers are themselves a finding: cold_first_frame costs 168 865 allocs / 27.99 MB on
 // the 12 001-node scene and theme_switch 40 897 allocs / 8.45 MB, while both structural-churn
 // frames stay cheap in allocations (391 / 49) but the insert frame moves 4.22 MB in 391 blocks.
-// Wall ms here are trend-only with >=10x headroom; the deterministic rows are exact per binary.
+// The ms here are this thread's CPU time where the OS gives it (so a preempted run on a loaded
+// machine is not billed), else wall time, and trend-only; the deterministic rows are exact per binary.
 //
 // Deterministic rows (alloc/byte counts, ui::perf counter deltas, paint-cache miss counts) are
 // exact per binary and gated with <= against the JSON; a decrease is an improvement and means the
@@ -66,6 +67,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <map>
 #include <memory>
 #include <new>
@@ -182,7 +184,7 @@ public:
     std::size_t commands = 0;
 };
 
-// One measured frame: allocation/byte counts, wall ms, and what the in-process counters moved.
+// One measured frame: allocation/byte counts, ms, and what the in-process counters moved.
 struct RowRun {
     std::size_t allocs = 0;
     std::size_t bytes = 0;
@@ -267,6 +269,20 @@ void print_row(const char* row, const RowRun& run) {
     std::fflush(stdout);
 }
 
+// The frame runs on this thread, so its CPU time is the frame's cost; wall time also counts whatever
+// else the machine ran in the middle of it. Windows keeps wall time: its thread times are too coarse.
+double frame_clock_ms() {
+#if defined(CLOCK_THREAD_CPUTIME_ID)
+    timespec now{};
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &now);
+    return static_cast<double>(now.tv_sec) * 1e3 + static_cast<double>(now.tv_nsec) / 1e6;
+#else
+    return std::chrono::duration<double, std::milli>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+#endif
+}
+
 // One counted host frame (begin_frame + paint + end_frame). `before`/`after` are the ui::perf
 // snapshots bracketing the window; the paint-cache counters are differenced the same way. The
 // paint phase (paint + end_frame, frame_alloc_probe's paint share) is counted and timed as its
@@ -277,19 +293,17 @@ RowRun run_frame(tessera::app::AppHost& host, CountingSink& sink) {
     const perf::CounterSnapshot before = perf::snapshot();
     const auto cache_before = host.paint_cache_stats();
     counting_begin();
-    const auto t0 = std::chrono::steady_clock::now();
+    const double t0 = frame_clock_ms();
     const tessera::app::HostFrame hf = host.begin_frame(1.0 / 60.0);
     const AllocCount begin_totals = counting_end();
     const auto cache_mid = host.paint_cache_stats();
     counting_begin();
-    const auto tp0 = std::chrono::steady_clock::now();
+    const double tp0 = frame_clock_ms();
     const tessera::ui::frame::FramePaint fp = host.paint(sink);
     host.end_frame();
-    run.paint_ms =
-        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - tp0).count();
+    run.paint_ms = frame_clock_ms() - tp0;
     const AllocCount paint_totals = counting_end();
-    run.ms =
-        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    run.ms = frame_clock_ms() - t0;
     const perf::CounterSnapshot after = perf::snapshot();
     const auto cache_after = host.paint_cache_stats();
     run.allocs = begin_totals.allocs + paint_totals.allocs;

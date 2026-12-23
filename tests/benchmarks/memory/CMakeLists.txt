@@ -332,7 +332,7 @@ set_tests_properties(list_churn PROPERTIES LABELS uninstrumented_baseline SKIP_R
 # churn, theme switch and cache-cold paint on the 12k frame_alloc scene. Deterministic rows
 # (alloc/byte counts, ui::perf deltas, paint-cache misses) are exact per binary and gated against
 # tests/golden/perf/cold_path_budget.json, which the probe reads (no second copy in the binary,
-# the cpu_benchmark rule); wall ms are trend-only with >=10x headroom. A Debug build is a
+# the cpu_benchmark rule); the ms (thread CPU time on Linux) are trend-only. A Debug build is a
 # different claim, so the entry skips there (exit 77) -- copied exactly from cpu_benchmark.
 add_executable(cold_path_probe
     cold_path_probe.cpp)
