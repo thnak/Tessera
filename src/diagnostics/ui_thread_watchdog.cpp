@@ -19,8 +19,10 @@
 // psapi.h must follow windows.h.
 #include <psapi.h>
 #elif !defined(__EMSCRIPTEN__)
-#include <execinfo.h>
 #include <sys/resource.h>
+#if !defined(__ANDROID__)
+#include <execinfo.h>
+#endif
 #endif
 
 namespace tessera::diagnostics {
@@ -41,7 +43,8 @@ std::uint64_t milliseconds_of(double seconds) noexcept {
 }
 
 std::size_t native_stack_capture(std::uintptr_t* frames, std::size_t capacity) noexcept {
-#if defined(__EMSCRIPTEN__)
+// Bionic has backtrace() only from API 33, above the level Android builds target.
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
     (void)frames;
     (void)capacity;
     return 0;
