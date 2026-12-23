@@ -52,8 +52,7 @@ only when their inputs change.
 | Long-running thread primitive, frame ring, latest-value mailbox, cross-thread observable publisher | **exists (S1)** | `appfw/service_thread.hpp`, `appfw/spsc_ring.hpp`, `appfw/latest_mailbox.hpp`, `appfw/observable_publisher.hpp` (section 4) |
 | TSX `NativeSurface` intrinsic, surface host, redraw scheduling | **proposed (AF6 remainder)** | [native-render-surfaces.md](native-render-surfaces.md) |
 | External memory import/export in the RHI | **proposed** | section 5.3 |
-| Frame handle types (`ImageHandle`, `ImageStore`, `FrameSource`) and the CPU upload sink | partly implemented (#1837) | [frame-handles.md](frame-handles.md) section 2 |
-| `<Image>`/`<video>` handle sources | **proposed** | section 5.4 |
+| Frame handles, source, store and CPU upload sink; `<Image>`/`<video>` handle sources | C++ side landed (#1837), TSX **proposed** | [frame-handles.md](frame-handles.md) section 2 |
 
 ## 4. C++-first dataflow (proposal)
 

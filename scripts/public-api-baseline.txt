@@ -2003,6 +2003,45 @@ struct include/tessera/foundation/value/value_fwd.hpp tessera::ui::style::Sample
 struct include/tessera/foundation/value/value_fwd.hpp tessera::ui::style::SampledRawPaintValues
 struct include/tessera/foundation/value/value_fwd.hpp tessera::ui::style::TypedTables
 
+header include/tessera/frames/frame_source.hpp
+class include/tessera/frames/frame_source.hpp tessera::frames::FrameMailbox
+class include/tessera/frames/frame_source.hpp tessera::frames::FrameSource
+enum include/tessera/frames/frame_source.hpp tessera::frames::DropPolicy
+
+header include/tessera/frames/image.hpp
+class include/tessera/frames/image.hpp tessera::frames::ImageHandle
+class include/tessera/frames/image.hpp tessera::frames::ImagePool
+class include/tessera/frames/image.hpp tessera::frames::ImageWriter
+struct include/tessera/frames/image.hpp tessera::frames::ImageDesc
+struct include/tessera/frames/image.hpp tessera::frames::ImageMeta
+struct include/tessera/frames/image.hpp tessera::frames::detail::ImagePoolCore
+struct include/tessera/frames/image.hpp tessera::frames::detail::ImageSlot
+enum include/tessera/frames/image.hpp tessera::frames::PixelFormat
+alias include/tessera/frames/image.hpp tessera::frames::ReleaseBorrowed
+function include/tessera/frames/image.hpp tessera::frames::bytes_per_pixel
+function include/tessera/frames/image.hpp tessera::frames::detail::add_ref
+function include/tessera/frames/image.hpp tessera::frames::detail::drop_ref
+
+header include/tessera/frames/image_store.hpp
+class include/tessera/frames/image_store.hpp tessera::frames::ImageStore
+struct include/tessera/frames/image_store.hpp tessera::frames::ImageId
+struct include/tessera/frames/image_store.hpp tessera::frames::ImageSrc
+function include/tessera/frames/image_store.hpp tessera::frames::format_image_src
+function include/tessera/frames/image_store.hpp tessera::frames::parse_image_src
+constant include/tessera/frames/image_store.hpp tessera::frames::kImageScheme
+
+header include/tessera/frames/streaming_uploader.hpp
+class include/tessera/frames/streaming_uploader.hpp tessera::frames::StreamingUploader
+struct include/tessera/frames/streaming_uploader.hpp tessera::frames::UploadConfig
+struct include/tessera/frames/streaming_uploader.hpp tessera::frames::UploadStats
+enum include/tessera/frames/streaming_uploader.hpp tessera::frames::UploadStatus
+function include/tessera/frames/streaming_uploader.hpp tessera::frames::upload_format
+
+header include/tessera/frames/texture_sink.hpp
+class include/tessera/frames/texture_sink.hpp tessera::frames::TextureSink
+struct include/tessera/frames/texture_sink.hpp tessera::frames::TextureSinkConfig
+struct include/tessera/frames/texture_sink.hpp tessera::frames::TextureSinkStats
+
 header include/tessera/genui/component.hpp
 class include/tessera/genui/component.hpp tessera::genui::GenUi
 struct include/tessera/genui/component.hpp tessera::genui::Diagnostic
