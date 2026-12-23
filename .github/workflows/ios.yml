@@ -61,7 +61,8 @@ jobs:
           -DTESSERA_WARNINGS_AS_ERRORS=ON
 
       - name: Build simulator tests
-        run: cmake --build build/ios-tests --parallel 4
+        # -k: list every failing target in one run, not only the first.
+        run: cmake --build build/ios-tests --parallel 4 -- -k
 
       - name: ccache summary and save
         if: always()
