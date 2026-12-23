@@ -89,7 +89,7 @@ public:
     }
 
 private:
-    platform::windows::WorkerSet workers_;
+    platform::WorkerSet workers_;
 };
 
 } // namespace
