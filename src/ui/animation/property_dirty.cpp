@@ -90,10 +90,13 @@ Dirty dirty_for_property(std::string_view property) {
         // sound answer without walking the declaration graph per frame.
         return Dirty::Style | Dirty::Layout | Dirty::Paint | Dirty::Render;
     }
+    // The scene's hidden flag comes from the style stage, which must run when a held exit
+    // transition finishes (issue #1313).
     if (property == "visibility") {
-        // The scene's hidden flag comes from the style stage, which must run when a held exit
-        // transition finishes (issue #1313).
         return Dirty::Style | Dirty::Paint | Dirty::Render;
+    }
+    if (property == "display") {
+        return Dirty::Style | Dirty::Layout | Dirty::Paint | Dirty::Render;
     }
     if (is_layout_property(property)) {
         return Dirty::Layout | Dirty::Paint | Dirty::Render;

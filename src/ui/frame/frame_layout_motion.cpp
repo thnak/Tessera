@@ -38,7 +38,7 @@ std::size_t FramePipeline::observe_layout_motion(Node& root, paint::StyleProvide
 }
 
 bool FramePipeline::refresh_layout_animation_samples(Node& root) {
-    if (!layout_motion_.enabled()) {
+    if (!layout_motion_.overlays()) {
         return false;
     }
     // `collect_css` rotates its previous map; calling it a second time in one frame replaces the
@@ -63,7 +63,7 @@ void FramePipeline::mark_layout_motion_ids(Node& root) {
 }
 
 void FramePipeline::collect_layout_motion_css(Node& root) {
-    if (!layout_motion_.enabled()) {
+    if (!layout_motion_.overlays()) {
         return;
     }
     motion_ids_.clear();

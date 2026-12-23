@@ -149,6 +149,14 @@ std::string& interpolate_value_into(std::string& out, std::string_view property,
         out.assign("visible");
         return out;
     }
+    if (property == "display" && t > 0.0 && t < 1.0) {
+        // CSS Display 4: between `none` and another value, the other one holds for the whole run.
+        const bool from_none = tessera::detail::trim(from) == "none";
+        if (from_none != (tessera::detail::trim(to) == "none")) {
+            out.assign(from_none ? to : from);
+            return out;
+        }
+    }
     if (property == "box-shadow") {
         if (interpolate_box_shadow_into(out, from, to, t)) {
             return out;

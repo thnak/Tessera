@@ -238,9 +238,39 @@ void no_hold_and_reduced_motion() {
     expect(reduced.menu().style_hidden(), "and then hides");
 }
 
+// `display` with `transition-behavior: allow-discrete` (issue #1313): the node stays rendered
+// until the run ends; without `allow-discrete` it goes at once.
+void display_exit() {
+    const char* const sheet_text =
+        ".menu { display: none; opacity: 0; "
+        "transition: opacity 200ms linear, display 200ms allow-discrete; }"
+        ".menu.open { display: flex; opacity: 1; }";
+    const CompiledStyleSheet sheet = compile_stylesheet(sheet_text);
+    Fixture fixture(sheet);
+    fixture.add_menu("menu open");
+    fixture.set_classes("menu");
+    (void)fixture.frame(0.0);
+    expect(!fixture.menu().style_hidden(), "display: stays rendered on the exit's first frame");
+    expect(!fixture.item().style_hidden(), "display: its child stays with it");
+    expect(near(fixture.frame(0.1), 0.5f), "display: the fade runs");
+    expect(!fixture.menu().style_hidden(), "display: rendered mid-exit");
+    (void)fixture.frame(0.15);
+    expect(fixture.menu().style_hidden(), "display: hidden when the transition finishes");
+    expect(fixture.animations().active() == 0, "display: the runtime settles");
+
+    const CompiledStyleSheet normal = compile_stylesheet(
+        ".menu { display: none; transition: display 200ms; } .menu.open { display: flex; }");
+    Fixture instant(normal);
+    instant.add_menu("menu open");
+    instant.set_classes("menu");
+    (void)instant.frame(0.0);
+    expect(instant.menu().style_hidden(), "display: no hold without allow-discrete");
+}
+
 } // namespace
 
 int main() {
+    display_exit();
     exit_and_entry();
     reversed_exit();
     delayed_hide();

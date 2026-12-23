@@ -17,10 +17,10 @@ namespace tessera::ui::style_apply {
 // must stay valid until the next call.
 using InteractionStyleFn = const style::ComputedStyle& (*)(void* context, const Node& node);
 
-// Asked when a rendered node's style turns `visibility: hidden`: true keeps the node (and its
-// subtree) rendered for now, because a `visibility` transition is running or about to start (CSS
-// Transitions 2: `visibility` stays `visible` for the whole run when either end is). The owner
-// must get the node restyled once that transition finishes. `display: none` is never held.
+// Asked when a rendered node's style turns `visibility: hidden` or `display: none`: true keeps
+// the node (and its subtree) rendered for now, because a transition of that property is running or
+// about to start (`display` only with `transition-behavior: allow-discrete`; both keep the shown
+// value for the whole run). The owner must get the node restyled once that transition finishes.
 struct VisibilityHold {
     bool (*holds)(void* context, const Node& node, const style::ComputedStyle& after) = nullptr;
     void* context = nullptr;

@@ -45,6 +45,8 @@ constexpr std::string_view kSheet =
     ".big { height: 120px; layout-animation: size; }\n"
     ".open { height: 100px; layout-animation: size; }\n"
     ".shut { height: 0px; layout-animation: size; }\n"
+    ".toast { display: flex; height: 40px; transition: display 200ms allow-discrete; }\n"
+    ".toast.gone { display: none; }\n"
     ".box { display: flex; flex-direction: column; height: 200px; }\n"
     ".row { height: 40px; }\n"
     ".inner { height: 50%; }\n"
@@ -139,6 +141,27 @@ void grow_tweens_height_and_reflows_children() {
     check(near(inner.bounds().height, 60.0f, 1.0f), "and the child its natural size");
     step(host, 0.2);
     check(near(item.bounds().height, 120.0f), "nothing keeps running");
+}
+
+// A `display` transition with `allow-discrete` keeps the box, so the siblings move only when it
+// ends (issue #1313); no `layout-animation` is needed.
+void display_exit_keeps_the_box_until_the_end() {
+    Fixture fixture;
+    Node& item = fixture.add("toast");
+    Node& below = fixture.add("row");
+    tessera::app::AppHost host = make_host(fixture);
+    settle(host);
+    check(near(below.bounds().y, 40.0f), "display: initial layout");
+
+    item.set_class_name("toast gone");
+    step(host, 0.0);
+    check(near(item.bounds().height, 40.0f) && near(below.bounds().y, 40.0f),
+          "display: the exit's first frame keeps the box");
+    step(host, 0.1);
+    check(near(below.bounds().y, 40.0f) && !item.style_hidden(), "display: still there mid-run");
+    step(host, 0.15);
+    step(host, 0.0);
+    check(near(below.bounds().y, 0.0f) && item.style_hidden(), "display: gone when it ends");
 }
 
 // A collapse to zero height reflows the later siblings smoothly up to their final place.
@@ -286,6 +309,7 @@ void css_layout_animation_needs_the_opt_in() {
 
 int main() {
     grow_tweens_height_and_reflows_children();
+    display_exit_keeps_the_box_until_the_end();
     shrink_to_zero_reflows_siblings();
     interruption_retargets_from_the_shown_size();
     over_budget_node_snaps_with_a_diagnostic();

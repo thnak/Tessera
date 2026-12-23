@@ -171,11 +171,13 @@ void sync_node(Node& node, InteractionStyleFn compute, void* context, SyncMemo* 
     // V1 hides the whole subtree (a descendant cannot re-enable with `visibility: visible`), which
     // is why the walk stops here instead of descending into a hidden node.
     bool style_hidden = facts.style_hidden;
-    if (style_hidden && !node.style_hidden() && hold.holds != nullptr &&
-        !display_none_value(style.find("display")) &&
-        (held || hold.holds(hold.context, node, style))) {
-        style_hidden = false;
-        held = true;
+    if (style_hidden && !node.style_hidden() && hold.holds != nullptr) {
+        // A held ancestor keeps an inherited `visibility: hidden`, never an own `display: none`.
+        const bool inherited = held && !display_none_value(style.find("display"));
+        if (inherited || hold.holds(hold.context, node, style)) {
+            style_hidden = false;
+            held = true;
+        }
     }
     if (style_hidden != node.style_hidden()) {
         node.set_style_hidden(style_hidden);

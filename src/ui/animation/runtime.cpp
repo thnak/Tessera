@@ -25,9 +25,10 @@ bool is_opacity_only(const style::KeyframeBlock& keyframes) {
                 continue;
             }
             found = true;
-            // `visibility` only delimits the fade it accompanies; dropping its duration would
-            // hide the node before a reduced-motion opacity fade could show.
-            if (declaration.property != "opacity" && declaration.property != "visibility") {
+            // `visibility` and `display` only delimit the fade they accompany; dropping their
+            // duration would hide the node before a reduced-motion opacity fade could show.
+            if (declaration.property != "opacity" && declaration.property != "visibility" &&
+                declaration.property != "display") {
                 return false;
             }
         }

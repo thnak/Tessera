@@ -59,6 +59,8 @@ bool shown_offset(const animation::AnimationRuntime& runtime, animation::Animati
     return false;
 }
 
+constexpr std::string_view kAllowDiscrete = "allow-discrete";
+
 } // namespace
 
 struct LayoutMotion::Walk {
@@ -243,14 +245,18 @@ void LayoutMotion::bind(const style::CompiledStyleSheet& sheet) {
     bound_rules_ = sheet.rules().size();
     enabled_ = false;
     size_enabled_ = false;
+    discrete_ = false;
     for (const style::CompiledRule& rule : sheet.rules()) {
         for (const style::Declaration& declaration : rule.declarations) {
-            if (style::property_id(declaration.property) == style::PropertyId::LayoutAnimation) {
+            const style::PropertyId id = style::property_id(declaration.property);
+            discrete_ = discrete_ || ((id == style::PropertyId::Transition ||
+                                       id == style::PropertyId::TransitionBehavior) &&
+                                      declaration.value.find(kAllowDiscrete) != std::string::npos);
+            if (id == style::PropertyId::LayoutAnimation) {
                 enabled_ = true;
                 if (style::keyword_equals(declaration.value, "size") ||
                     style::keyword_equals(declaration.value, "all")) {
                     size_enabled_ = true;
-                    return;
                 }
             }
         }

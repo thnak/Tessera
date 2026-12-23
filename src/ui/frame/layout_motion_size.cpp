@@ -207,6 +207,19 @@ void LayoutMotion::shape_style(const Node& node, style::ComputedStyle& style) {
     if (overlay == css_.end()) {
         return;
     }
+    // A `display` transition (allow-discrete) keeps its box on any node: it is not an animation of
+    // a layout value, so it needs no `layout-animation`.
+    bool other = false;
+    for (const style::Declaration& declaration : overlay->second) {
+        if (style::keyword_equals(declaration.property, "display")) {
+            style.set(declaration.property, declaration.value);
+        } else {
+            other = true;
+        }
+    }
+    if (!other) {
+        return;
+    }
     if (detail::motion_modes_of(style).size || node.presence_exiting()) {
         for (const style::Declaration& declaration : overlay->second) {
             style.set(declaration.property, declaration.value);
@@ -230,7 +243,8 @@ void LayoutMotion::collect_css(const std::vector<animation::AnimationSample>& sa
     css_.clear();
     for (const animation::AnimationSample& sample : samples) {
         for (const style::Declaration& declaration : sample.declarations) {
-            if (detail::is_motion_layout_property(declaration.property)) {
+            if (detail::is_motion_layout_property(declaration.property) ||
+                style::keyword_equals(declaration.property, "display")) {
                 css_[sample.target].push_back(declaration);
             }
         }

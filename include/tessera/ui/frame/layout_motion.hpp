@@ -62,6 +62,11 @@ public:
         return enabled_;
     }
 
+    // True when animation samples can feed layout: `layout-animation`, or a `display` transition.
+    [[nodiscard]] bool overlays() const noexcept {
+        return enabled_ || discrete_;
+    }
+
     // The next `observe` only records origins and cancels running moves: the layout change it
     // sees (window resize, DPI or fold change, a window shown again, the update of a view
     // transition) lands at once instead of sliding. One-shot.
@@ -185,6 +190,7 @@ private:
     std::size_t bound_rules_ = 0;
     bool enabled_ = false;
     bool snap_ = false;
+    bool discrete_ = false;     // the sheet says `allow-discrete` somewhere
     bool size_enabled_ = false; // the sheet gives some node `size` or `all`
     bool suspended_ = false;
     std::uint32_t budget_ = 64;
