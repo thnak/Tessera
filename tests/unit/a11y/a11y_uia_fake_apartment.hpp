@@ -42,7 +42,12 @@ public:
     void pump() override {
         std::unique_lock lock(mutex_);
         ++pumps_;
+        if (block_pump_) {
+            blocked_in_pump_ = true;
+            cv_.notify_all();
+        }
         cv_.wait(lock, [this] { return !block_pump_; });
+        blocked_in_pump_ = false;
     }
 
     [[nodiscard]] std::string_view name() const override {
@@ -62,6 +67,12 @@ public:
     void close_pump_gate() {
         std::lock_guard lock(mutex_);
         block_pump_ = true;
+    }
+
+    // Returns once the bridge thread is held inside `pump`, so it cannot pick up another job.
+    void wait_until_pump_blocked() {
+        std::unique_lock lock(mutex_);
+        cv_.wait(lock, [this] { return blocked_in_pump_; });
     }
 
     void open_pump_gate() {
@@ -99,6 +110,7 @@ private:
     std::size_t shutdowns_ = 0;
     std::size_t pumps_ = 0;
     bool block_pump_ = false;
+    bool blocked_in_pump_ = false;
 };
 
 } // namespace a11y_uia_test

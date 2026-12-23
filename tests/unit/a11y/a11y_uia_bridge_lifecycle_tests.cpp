@@ -125,14 +125,14 @@ bool client_wait_is_bounded() {
     auto harness = make_harness();
     UiaBridge& bridge = *harness->bridge;
     FakeApartment& apartment = *harness->apartment;
-    // Block the message pump so the worker cannot finish another iteration.
-    apartment.close_pump_gate();
-
     if (!expect(bridge.start().has_value(), "start succeeds") ||
-        !expect(bridge.step().has_value(), "the first step completes before the pump blocks")) {
-        apartment.open_pump_gate();
+        !expect(bridge.step().has_value(), "the first step completes")) {
         return false;
     }
+    // Block the message pump so the worker cannot finish another iteration, and wait until it is
+    // there: a worker still finishing the step's jobs would run the next one too.
+    apartment.close_pump_gate();
+    apartment.wait_until_pump_blocked();
 
     bool ran = false;
     const auto timed_out = bridge.run_on_bridge([&](UiaProvider&) { ran = true; }, 50);
