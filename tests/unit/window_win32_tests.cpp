@@ -38,6 +38,24 @@ bool approx(float value, float expected, float tolerance = 1.0f) {
     return value >= expected - tolerance && value <= expected + tolerance;
 }
 
+HWND find_system_window() {
+    HWND found = nullptr;
+    EnumWindows(
+        [](HWND window, LPARAM out) -> BOOL {
+            wchar_t title[64]{};
+            DWORD owner = 0;
+            GetWindowThreadProcessId(window, &owner);
+            if (owner == GetCurrentProcessId() && GetWindowTextW(window, title, 64) > 0 &&
+                std::wstring_view(title) == L"Tessera.Hal.SystemEvents") {
+                *reinterpret_cast<HWND*>(out) = window;
+                return FALSE;
+            }
+            return TRUE;
+        },
+        reinterpret_cast<LPARAM>(&found));
+    return found;
+}
+
 void pump_messages(tessera::hal::Platform& platform) {
     (void)platform.pump(0.0);
 }
@@ -110,13 +128,14 @@ int main() {
         return 1;
     }
 
-    // ADR-142 landing 4: the process-level message-only window receives display configuration and
+    // ADR-142 landing 4: the process-level system window receives display configuration and
     // appearance notifications into the platform's SystemEvent queue, and injection shares the
     // same ordered/coalesced ring.
     {
-        const HWND system_hwnd = FindWindowExW(HWND_MESSAGE, nullptr, L"Tessera.Hal.Window",
-                                               L"Tessera.Hal.SystemEvents");
-        if (!expect(system_hwnd != nullptr, "the message-only system window exists")) {
+        // EnumWindows lists only top-level windows, which are what a broadcast reaches.
+        const HWND system_hwnd = find_system_window();
+        if (!expect(system_hwnd != nullptr && IsWindowVisible(system_hwnd) == FALSE,
+                    "the hidden top-level system window exists")) {
             return 44;
         }
         std::array<tessera::hal::SystemEvent, 8> system_events{};
@@ -124,23 +143,18 @@ int main() {
                     "a fresh platform has no system events")) {
             return 45;
         }
-        // The environment broadcast needs the hidden top-level window of this process.
-        HWND broadcast_hwnd = nullptr;
-        do {
-            broadcast_hwnd = FindWindowExW(nullptr, broadcast_hwnd, L"Tessera.Hal.Window",
-                                           L"Tessera.Hal.Broadcasts");
-            DWORD owner = 0;
-            GetWindowThreadProcessId(broadcast_hwnd, &owner);
-            if (owner == GetCurrentProcessId()) {
-                break;
-            }
-        } while (broadcast_hwnd != nullptr);
-        if (!expect(broadcast_hwnd != nullptr && IsWindowVisible(broadcast_hwnd) == FALSE,
-                    "the hidden broadcast window exists")) {
+        SendMessageW(system_hwnd, WM_CLOSE, 0, 0);
+        if (!expect(IsWindow(system_hwnd) != FALSE, "an external close keeps the system window")) {
             return 90;
         }
+        SendMessageW(system_hwnd, WM_DEVICECHANGE, DBT_DEVNODES_CHANGED, 0);
+        pump_messages(*platform);
+        if (!expect(platform->poll_system_events(system_events) == 0,
+                    "a device-tree change is not a display event")) {
+            return 92;
+        }
         static constexpr wchar_t kEnvironment[] = L"Environment";
-        SendMessageW(broadcast_hwnd, WM_SETTINGCHANGE, 0, reinterpret_cast<LPARAM>(kEnvironment));
+        SendMessageW(system_hwnd, WM_SETTINGCHANGE, 0, reinterpret_cast<LPARAM>(kEnvironment));
         pump_messages(*platform);
         if (!expect(platform->poll_system_events(system_events) == 1 &&
                         system_events[0].type == tessera::hal::OsEventType::EnvironmentChanged,
@@ -153,7 +167,7 @@ int main() {
         if (!expect(count == 1 &&
                         system_events[0].type == tessera::hal::OsEventType::DisplayChanged &&
                         system_events[0].reason == tessera::hal::EventReason::Display,
-                    "WM_DISPLAYCHANGE through the message-only window is a DisplayChanged system "
+                    "WM_DISPLAYCHANGE through the system window is a DisplayChanged system "
                     "event")) {
             return 46;
         }

@@ -235,8 +235,8 @@ a bounded 64-entry queue: `inject_system_event()` validates, stamps or refuses s
 events (counted) and wakes the loop; `poll_system_events()` coalesces per `(type, display)` through
 `coalesce_system_events()` and orders by the §3 rank before delivery at the tick boundary.
 
-Process sources: the Win32 message-only window (`win32_system_window.*`) receives `WM_DISPLAYCHANGE`, `WM_SETTINGCHANGE`, `WM_THEMECHANGED` and
-monitor `WM_DEVICECHANGE`, and a hidden top-level window (broadcasts skip message-only ones) turns `WM_SETTINGCHANGE` "Environment" into
+Process sources: the Win32 hidden top-level window (`win32_system_window.*`; broadcasts skip message-only ones) receives `WM_DISPLAYCHANGE`,
+`WM_SETTINGCHANGE`, `WM_THEMECHANGED` and monitor `WM_DEVICECHANGE` (`DBT_DEVNODES_CHANGED` is ignored) and turns `WM_SETTINGCHANGE` "Environment" into
 `EnvironmentChanged` (Settings, no payload, no frame; [config-v1](config-v1.md), Windows only). X11's process observer maps RandR output events and
 its `AppearanceState` watcher publishes appearance deltas; Wayland's shared `WaylandOutputs` publishes output changes plus appearance deltas. Win32
 power/session/generic-device and Linux udev/logind mappings remain #1849; other platforms inject.
@@ -307,7 +307,7 @@ Compliance notes:
   point where no GPU frame is in flight; the exact boundary is defined in
   [`window-resize.md`](../design/window-resize.md)).
 - Re-query display topology/refresh/VRR after `WM_DISPLAYCHANGE`/device notifications. The
-  process message-only window (`win32_system_window.*`) receives display and appearance broadcasts
+  process hidden top-level window (`win32_system_window.*`) receives display and appearance broadcasts
   for device-less `SystemEvent`s; `WM_POWERBROADCAST`/`WM_WTSSESSION_CHANGE` mapping is #1849.
 - `WM_SETTINGCHANGE` covers many accessibility/theme/work-area changes; inspect the parameter.
 - Never block the message loop with GPU/device waits.

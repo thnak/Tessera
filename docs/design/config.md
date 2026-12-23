@@ -37,8 +37,8 @@ notification or after the bridge died is already safe. A registry read alone wou
 parent process set, hence the comparison with the values at startup
 ([spec](../specs/config-v1.md#31-environment-changes-windows)). The HAL seam
 (`hal::EnvironmentRegistry`) reads one value; merging, expansion and `PATH` are portable code, tested
-with a fake. The broadcast needs a top-level window, so the platform owns a hidden one beside its
-message-only window.
+with a fake. The broadcast needs a top-level window, so the platform's system-event window is a
+hidden top-level one.
 
 ## Not done
 

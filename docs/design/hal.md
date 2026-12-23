@@ -76,7 +76,7 @@ platform and implements `LoopClient` (`tick()`, `next_deadline_seconds()`);
 - `create_window`, `displays()`, `appearance()`, `poll_system_events`,
   `inject_system_event()` and `clipboard()` complete the interface; `tray()`/`notifications()`
   stay null where unimplemented (section 1.3).
-- One OS connection per process: Win32 owns one window class and one message-only system window;
+- One OS connection per process: Win32 owns one window class and one hidden system window;
   X11 one `Display*` and one RandR subscription; Wayland one `wl_display` and registry; Android the
   host-looped native window; Web is `HostPumped` under `requestAnimationFrame`. Windows borrow
   that connection and never wait on their own; `Window::poll_events` remains the non-blocking
@@ -186,7 +186,7 @@ Platform halves, all of which only record:
   `window_dpi_win.*`): `GetMonitorInfoW` + `EnumDisplaySettingsExW` + `GetDpiForMonitor` fill the
   metrics (work area, refresh, per-monitor scale, orientation) and `Platform::displays()`; the
   monitor device interface (`RegisterDeviceNotificationW`) plus `WM_DISPLAYCHANGE`/`WM_DPICHANGED`/
-  `WM_SETTINGCHANGE` become the normalized events, and the process `Win32SystemWindow` message-only
+  `WM_SETTINGCHANGE` become the normalized events, and the process `Win32SystemWindow` hidden top-level
   window receives process-wide display/appearance broadcasts.
 - Linux/X11 (`src/platform/linux/x11_display.*`, `x11_randr_monitors.*`, `platform_x11.cpp`):
   `_NET_WORKAREA` for the work area, RandR for the monitor list and the active CRTC's refresh;
@@ -280,7 +280,7 @@ Windows and Linux gating lanes. Not exercised: a live portal on a real desktop.
 The portal is session-wide, not an X11 facility: `platform_x11.cpp` and `platform_wayland.cpp` each
 own one process `detail::AppearanceState` watcher (`appearance_state.hpp`) and publish
 `ThemeChanged`/`ReducedMotionChanged` as `SystemEvent`s at their pump boundary. Windows uses the
-registry-backed preference query in `window_appearance_win.cpp` and its message-only window.
+registry-backed preference query in `window_appearance_win.cpp` and its hidden system window.
 
 ## 2. Core types
 
@@ -397,7 +397,7 @@ platform callback -> record raw event (no user code)
 | Resize/DPI | `WM_SIZE`, `WM_DPICHANGED` | `ConfigureNotify`, RandR | `xdg_toplevel.configure` + `ack` (scale 1.0 until fractional-scale lands) | `onConfigurationChanged`, `WindowMetrics` | browser resize | `NSWindowDelegate` |
 | Display topology | DisplayConfig/GDI (`Platform::displays`) | RandR 1.5 (`Platform::displays`) | shared `WaylandOutputs` | empty/assumed | empty/assumed | `NSScreen` |
 | Appearance | registry (`Platform::appearance`) | portal/GTK watcher | portal/GTK watcher | assumed | assumed | planned |
-| System events | message-only window: display/appearance | RandR + appearance `SystemEvent`s | output + appearance `SystemEvent`s | injection queue | injection queue | — |
+| System events | hidden top-level window: display/appearance | RandR + appearance `SystemEvent`s | output + appearance `SystemEvent`s | injection queue | injection queue | — |
 | Clipboard (UTF-8 text) | Win32 `CF_UNICODETEXT` | unsupported stub | unsupported stub | cached ClipboardManager bridge | unsupported stub | deferred |
 | Tray / notifications | `tray()`/`notifications()` null (reported once) | null | null | null | null | — |
 | Power/thermal/fold | #1849 / no hinge API | logind/UPower planned | logind planned | `PowerManager`/Jetpack WM | host | `NSProcessInfo` |

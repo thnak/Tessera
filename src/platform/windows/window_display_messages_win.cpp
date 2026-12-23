@@ -99,6 +99,11 @@ DisplayMessage classify_win32_display_message(UINT message, WPARAM wparam, LPARA
         }
         return result;
     case WM_DEVICECHANGE:
+        // Broadcast to every top-level window for any device; a monitor change has its own
+        // messages.
+        if (wparam == DBT_DEVNODES_CHANGED) {
+            return result;
+        }
         // A monitor was attached or detached (the monitor interface class is registered by
         // `register_win32_display_notifications`). A generic volume/port notification is not a
         // display change, so it is recorded as the generic type rather than a hotplug.
