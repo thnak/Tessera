@@ -152,11 +152,31 @@ bool test_text_align_whole_paragraph() {
     return ok;
 }
 
+// An explicit `Wrap` box snapped a fraction narrower than its line still paints one line: a
+// Markdown table cell broke "done" into "don"/"e" this way.
+bool test_exact_fit_explicit_wrap() {
+    PaintData data = paragraph();
+    data.text = "done";
+    tessera::ui::paint::StubPaintTextMetrics metrics;
+    tessera::ui::text::TextStyle text_style;
+    text_style.font_size = 16.0f;
+    const float natural = metrics.layout(data.text, text_style, {}).lines.front().width;
+    Node node(1);
+    node.set_bounds({0, 0, natural - 0.5f, 20});
+    node.set_paint_data(std::move(data));
+    StubStyles styles;
+    styles.set(1, styled({{"font-size", "16px"}}));
+    RecordingSink sink;
+    paint_scene(node, styles, sink);
+    return expect(sink.texts.size() == 1, "a line short by half a pixel is not wrapped");
+}
+
 } // namespace
 
 int main() {
     bool ok = test_text_align_last();
     ok = test_text_align_whole_paragraph() && ok;
+    ok = test_exact_fit_explicit_wrap() && ok;
     if (!ok) {
         return 1;
     }

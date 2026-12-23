@@ -151,7 +151,10 @@ bool text_wraps(ElementKind element_kind, const PaintData& data, text::WhiteSpac
     if (!paint_wraps(element_kind, data) || !text::white_space_wraps(white_space)) {
         return false;
     }
-    if (data.wrap == PaintWrap::Wrap) {
+    // An explicit `Wrap` in a box with room for two lines needs no probe. A one-line box does: it
+    // can be snapped narrower than the measured line by a fraction of a pixel, which must not break
+    // the last glyph onto a second line (a Markdown table cell did).
+    if (data.wrap == PaintWrap::Wrap && content_height >= style.font_size * 2.0f) {
         return true;
     }
     // The box height used to be the only signal, on the theory that layout gives a wrapped text a
