@@ -8,7 +8,7 @@
 // The system's own notification needs a person who unplugs something; here the test announces the
 // change, and a function that finds no endpoint stands for a machine without one.
 
-#include "../../../src/platform/windows/worker_set.hpp"
+#include "../../../src/platform/worker_set.hpp"
 #include "tessera/hal/platform_audio_output.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "wasapi_stream.hpp"
@@ -156,7 +156,7 @@ no_endpoint(IMMDeviceEnumerator&, const hal::AudioFormat&, HANDLE) {
 struct Stream {
     std::shared_ptr<windows::WasapiStreamState> state =
         std::make_shared<windows::WasapiStreamState>(hal::AudioStreamConfig{{kRate, 2}, 0.2});
-    windows::WorkerSet workers;
+    tessera::platform::WorkerSet workers;
     Tone tone;
     unsigned recoveries = 0;
 

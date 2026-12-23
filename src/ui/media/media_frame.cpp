@@ -165,6 +165,12 @@ bool VideoFrameQueue::closed() const {
     return closed_;
 }
 
+// GCC 15 reports the shared pointer of an optional VideoFrame as maybe-uninitialized here, a false
+// positive that no rewrite of the optional's use avoids.
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
 bool VideoFrameScheduler::update(VideoFrameQueue& queue, double position) {
     std::optional<VideoFrame> next;
     for (;;) {
@@ -194,6 +200,9 @@ bool VideoFrameScheduler::update(VideoFrameQueue& queue, double position) {
     ++stats_.presented;
     return true;
 }
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 
 void VideoFrameScheduler::clear(VideoFrameQueue& queue) {
     retire(queue);
