@@ -81,7 +81,7 @@ public:
     }
 
 private:
-    int fd_ = -1;
+    [[maybe_unused]] int fd_ = -1; // only the Linux counters read it
 };
 
 struct Counters {

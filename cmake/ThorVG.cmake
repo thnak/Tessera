@@ -67,7 +67,9 @@ function(tessera_add_thorvg)
     # Neither can be suppressed without hiding real findings, so a sanitizer build compiles a copy of
     # that one file with the override removed. The declarations in tvgCommon.h stay: with no
     # definition the standard allocator is used, which is what every other dependency does.
-    if (TESSERA_SANITIZER_LIST)
+    # Apple needs the same: a program with its own counting operator new (chart_scale_probe) cannot
+    # link this override there, because ld64 has no --allow-multiple-definition.
+    if (TESSERA_SANITIZER_LIST OR APPLE)
         set(_tvg_initializer "${thorvg_SOURCE_DIR}/src/renderer/tvgInitializer.cpp")
         file(READ "${_tvg_initializer}" _tvg_initializer_text)
         string(REGEX REPLACE

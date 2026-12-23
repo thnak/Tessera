@@ -334,8 +334,10 @@ foreach (_pair IN LISTS _tessera_sdk_export_targets)
     if (_type STREQUAL "INTERFACE_LIBRARY")
         install(TARGETS "${_target}" EXPORT TesseraTargets)
     elseif (_type STREQUAL "EXECUTABLE")
+        # iOS makes every executable an app bundle, which installs through BUNDLE.
         install(TARGETS "${_target}" EXPORT TesseraTargets
-            RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+            RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+            BUNDLE DESTINATION "${CMAKE_INSTALL_BINDIR}")
     else ()
         install(TARGETS "${_target}" EXPORT TesseraTargets
             ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"

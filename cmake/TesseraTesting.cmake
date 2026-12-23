@@ -10,6 +10,15 @@
 # Link a library for code more than one test needs: listing another target's sources here compiles
 # them again for every test, which scripts/check_duplicate_sources.py rejects in CI
 # (docs/design/build-time-analysis.md, "Duplicate compilation").
+# iOS, tvOS and watchOS have no `system()`, so a test that drives a built CLI cannot even compile
+# there. Such a target gets one translation unit that prints why it skipped.
+function(tessera_skip_without_subprocess target)
+    if (CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
+        set_property(TARGET ${target} PROPERTY SOURCES
+            ${PROJECT_SOURCE_DIR}/tests/unit/subprocess_skip_main.cpp)
+    endif ()
+endfunction()
+
 function(tessera_add_test_executable EXE)
     cmake_parse_arguments(PARSE_ARGV 1 ARG "" "TEST" "SOURCES;LIBS;INCLUDES;DEFS;FEATURES;TEST_TAIL")
     if (NOT ARG_TEST)

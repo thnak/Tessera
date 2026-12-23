@@ -118,7 +118,8 @@ if (MSVC)
     # link.exe has the same lever: object files come first on the line, so the counting
     # definitions win and the archive's duplicates are reported as LNK4006 warnings.
     target_link_options(chart_scale_probe PRIVATE "/FORCE:MULTIPLE")
-else()
+elseif (NOT APPLE)
+    # ld64 has no such option, so cmake/ThorVG.cmake drops ThorVG's override on Apple instead.
     target_link_options(chart_scale_probe PRIVATE "LINKER:--allow-multiple-definition")
 endif()
 target_compile_features(chart_scale_probe PRIVATE cxx_std_23)

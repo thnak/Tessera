@@ -512,6 +512,7 @@ if (NOT EMSCRIPTEN)
         target_link_libraries(${_tsx_suite}_tests PRIVATE tessera_harness)
         target_compile_definitions(${_tsx_suite}_tests PRIVATE
             TESSERA_TSX_SAMPLE_DIR="${PROJECT_SOURCE_DIR}/samples/parity-demo")
+        tessera_skip_without_subprocess(${_tsx_suite}_tests)
         add_dependencies(${_tsx_suite}_tests tessera_tsx_cli)
         add_test(NAME ${_tsx_suite}
             COMMAND ${_tsx_suite}_tests $<TARGET_FILE:tessera_tsx_cli>
@@ -2176,9 +2177,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/codegen_font_pack_embed_tests.cpp)
     target_include_directories(codegen_font_pack_embed_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
 
-    if (CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
-        target_compile_definitions(codegen_font_pack_embed_tests PRIVATE TESSERA_NO_SUBPROCESS=1)
-    endif ()
+    tessera_skip_without_subprocess(codegen_font_pack_embed_tests)
 
     add_test(NAME codegen_font_pack_embed
         COMMAND codegen_font_pack_embed_tests $<TARGET_FILE:tessera_codegen_cli>)
@@ -3108,8 +3107,11 @@ if (TESSERA_BUILD_TESTS)
             PRIVATE
                 ${_tessera_codegen_golden_dir}/vector
                 ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
-        add_dependencies(codegen_vector_runtime_tests codegen_vector_payload_tests
-                         codegen_base_fixtures_compile)
+        add_dependencies(codegen_vector_runtime_tests codegen_vector_payload_tests)
+        # The fixtures library only exists on host builds.
+        if (TARGET codegen_base_fixtures_compile)
+            add_dependencies(codegen_vector_runtime_tests codegen_base_fixtures_compile)
+        endif ()
         add_test(NAME codegen_vector_runtime COMMAND codegen_vector_runtime_tests)
     endif ()
 
@@ -3266,9 +3268,7 @@ if (TESSERA_BUILD_TESTS)
     add_executable(codegen_cli_warning_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/codegen_cli_warning_tests.cpp)
     target_link_libraries(codegen_cli_warning_tests PRIVATE tessera_codegen)
-    if (CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
-        target_compile_definitions(codegen_cli_warning_tests PRIVATE TESSERA_NO_SUBPROCESS=1)
-    endif ()
+    tessera_skip_without_subprocess(codegen_cli_warning_tests)
     add_test(NAME codegen_cli_warning
         COMMAND codegen_cli_warning_tests $<TARGET_FILE:tessera_codegen_cli>)
 
@@ -3277,9 +3277,7 @@ if (TESSERA_BUILD_TESTS)
     add_executable(codegen_cli_cost_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/codegen_cli_cost_tests.cpp)
     target_link_libraries(codegen_cli_cost_tests PRIVATE tessera_codegen)
-    if (CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
-        target_compile_definitions(codegen_cli_cost_tests PRIVATE TESSERA_NO_SUBPROCESS=1)
-    endif ()
+    tessera_skip_without_subprocess(codegen_cli_cost_tests)
     add_test(NAME codegen_cli_cost
         COMMAND codegen_cli_cost_tests $<TARGET_FILE:tessera_codegen_cli>
                 ${CMAKE_CURRENT_BINARY_DIR}/codegen_cli_cost_tests-work)
@@ -3288,9 +3286,7 @@ if (TESSERA_BUILD_TESTS)
     add_executable(codegen_cli_hooks_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/codegen_cli_hooks_tests.cpp)
     target_link_libraries(codegen_cli_hooks_tests PRIVATE tessera_codegen)
-    if (CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
-        target_compile_definitions(codegen_cli_hooks_tests PRIVATE TESSERA_NO_SUBPROCESS=1)
-    endif ()
+    tessera_skip_without_subprocess(codegen_cli_hooks_tests)
     add_test(NAME codegen_cli_hooks
         COMMAND codegen_cli_hooks_tests $<TARGET_FILE:tessera_codegen_cli>
                 ${CMAKE_CURRENT_BINARY_DIR}/codegen_cli_hooks_tests-work)
@@ -3302,6 +3298,7 @@ if (TESSERA_BUILD_TESTS)
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/optimize_config_tests.cpp
         INCLUDES ${PROJECT_SOURCE_DIR}/include
         TEST_TAIL $<TARGET_FILE:tessera_codegen_cli> ${CMAKE_CURRENT_BINARY_DIR}/optimize_config_tests-work)
+    tessera_skip_without_subprocess(optimize_config_tests)
 
     # `tessera.json` `permissions` (issue #451, permissions-v1.md section 7). Its own executable rather
     # than another block in `codegen_cli_tests`, which is at its file-size budget: one config key, one
