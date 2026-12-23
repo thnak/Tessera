@@ -13,7 +13,7 @@ Updates/signing/notarization: [`updates-and-distribution-v1.md`](../specs/update
   - `TESSERA_STATIC_RUNTIME=ON` (default)
   - `TESSERA_USE_COMPILER_CACHE=ON` (auto-detect sccache/ccache)
   - `TESSERA_PRECOMPILE_STD_HEADERS` (ON by default on native host builds; OFF for cross, mobile and
-    wasm, and in the sanitizer and wasm presets): precompile the
+    wasm, in the sanitizer and wasm presets, and when ccache is shared across checkouts): precompile the
     common standard headers ([`cmake/tessera_std_pch.hpp`](../../cmake/tessera_std_pch.hpp)) once per
     distinct compile-flag group and share that PCH across every first-party target and test executable
     (`tessera_apply_std_precompiled_headers()` at the end of the root `CMakeLists.txt`, see

@@ -507,7 +507,8 @@ rules below are review-blocking unless a documented exception exists.
   blanket suppression; fix the warning or suppress the narrow third-party source.
 - **Build cache:** small translation units, stable public headers, no unity builds, no PCH of project headers;
   `TESSERA_USE_COMPILER_CACHE=ON` auto-detects sccache/ccache. `TESSERA_PRECOMPILE_STD_HEADERS` (ON by
-  default on native host builds, OFF for cross, mobile and wasm) gives every first-party target one
+  default on native host builds, OFF for cross, mobile and wasm, and when ccache is shared across
+  checkouts) gives every first-party target one
   shared std-only PCH per compile-flag group (`cmake/PrecompileStdHeaders.cmake`, nothing to add for
   a new target). The compiler-time libraries build at `-O2` in optimised builds
   (`TESSERA_FAST_COMPILER_BUILD`, ON by default, `cmake/CompilerOptimization.cmake`); runtime targets

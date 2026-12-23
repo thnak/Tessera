@@ -11,6 +11,8 @@
 # validated there); the sanitizer and wasm presets also set it OFF explicitly.
 if (EMSCRIPTEN OR ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "iOS" OR CMAKE_CROSSCOMPILING)
     set(_tessera_std_pch_default OFF)
+elseif (TESSERA_PCH_OFF_FOR_SHARED_CACHE)
+    set(_tessera_std_pch_default OFF)
 else ()
     set(_tessera_std_pch_default ON)
 endif ()

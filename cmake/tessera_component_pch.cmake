@@ -18,8 +18,16 @@
 set_property(GLOBAL PROPERTY TESSERA_COMPONENT_PCH_HEADER
     "${CMAKE_CURRENT_LIST_DIR}/tessera_component_pch.hpp")
 
+# Set by CompilerCacheSharing.cmake in this repository; unset (so ON) in an SDK consumer.
+if (TESSERA_PCH_OFF_FOR_SHARED_CACHE)
+    set(_tessera_component_pch_default OFF)
+else()
+    set(_tessera_component_pch_default ON)
+endif()
 option(TESSERA_PRECOMPILE_COMPONENT_HEADERS
-       "Precompile the generated-component header set per target (issue #1893)" ON)
+       "Precompile the generated-component header set per target (issue #1893)"
+       ${_tessera_component_pch_default})
+unset(_tessera_component_pch_default)
 
 function(tessera_precompile_component_headers target)
     if (NOT TESSERA_PRECOMPILE_COMPONENT_HEADERS)

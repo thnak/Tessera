@@ -4,22 +4,7 @@
 # it applies to every target while the shared root CMakeLists.txt include line stays unchanged.
 include("${CMAKE_CURRENT_LIST_DIR}/reproducible.cmake")
 
-option(TESSERA_USE_COMPILER_CACHE "Use ccache/sccache when available" ON)
-# Share one ccache across checkouts of this repository. ccache folds the absolute source path into a
-# compile's hash, so two git worktrees (or two clones) never hit each other even for a byte-identical
-# translation unit. `base_dir` makes ccache rewrite absolute paths under this checkout to relative
-# before hashing, so a lane's object is a hit for the object the main checkout already built.
-#
-# OFF by default, for two reasons. It forces `__FILE__` to be a relative path, so a test that locates
-# a fixture through `__FILE__` must find it another way (see tests/unit/spec_units_tests.cpp, which
-# walks up from its working directory). And CI compile caches are per-job and restored per commit,
-# so CI gains nothing from it. Turn it on locally when you drive several worktrees at once.
-option(TESSERA_SHARE_COMPILER_CACHE_ACROSS_CHECKOUTS
-       "Point ccache at this checkout's base_dir so git worktrees share cache entries" OFF)
-
-if (TESSERA_USE_COMPILER_CACHE)
-    find_program(TESSERA_COMPILER_CACHE NAMES sccache ccache)
-endif()
+# The options and the compiler cache lookup are in CompilerCacheSharing.cmake.
 
 # An explicit launcher from the user wins, unless it is one of the two tools this module would have
 # chosen itself: then reconfiguring with the share option flipped on or off must take effect.

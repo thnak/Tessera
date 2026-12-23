@@ -47,6 +47,7 @@ if (TESSERA_STATIC_RUNTIME AND (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR
 endif()
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+include(cmake/CompilerCacheSharing.cmake)
 include(cmake/PrecompileStdHeaders.cmake)
 include(cmake/tessera_component_pch.cmake)
 include(cmake/CompilerOptimization.cmake)

@@ -180,7 +180,15 @@ The build must be fast to rerun after a small edit.
    checkout's root and make a lane's object a hit for the object the main checkout already built;
    a clean `build/` then builds in seconds instead of minutes. It is opt-in because it makes
    `__FILE__` relative: a test that finds a fixture through `__FILE__` must locate it another way
-   (authoritative: `cmake/CompilerCache.cmake`).
+   (authoritative: `cmake/CompilerCacheSharing.cmake`).
+
+   A precompiled header records its checkout's paths, so compiles that use one almost never hit
+   across checkouts (measured, Clang 21, 245 compiles: about 3% with the PCH, 99.6% without). When
+   ccache is shared (that option, or a `base_dir` in the ccache configuration or `CCACHE_BASEDIR`
+   that covers the checkout), `TESSERA_PRECOMPILE_STD_HEADERS` and
+   `TESSERA_PRECOMPILE_COMPONENT_HEADERS` default to OFF. The price is the first, uncached build
+   (about a third more CPU with Clang). A developer with one checkout who shares a `base_dir` for
+   other projects can pass both as `ON`. A build directory configured before keeps its cached values.
 6. **Ninja** for local and CI builds (`CMakePresets.json`).
 7. **No `-march=native` in default presets**; it makes cache entries non-portable. Keep it in a
    dedicated local perf preset only.
