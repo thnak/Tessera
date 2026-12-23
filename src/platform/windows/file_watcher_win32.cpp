@@ -13,6 +13,7 @@
 #define NOMINMAX
 #endif
 #include <array>
+#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -102,7 +103,7 @@ public:
             ::CloseHandle(handle);
             return std::nullopt;
         }
-        const std::lock_guard lock(mutex_);
+        std::unique_lock lock(mutex_);
         const FileWatchId id = ++next_;
         if (::CreateIoCompletionPort(handle, port_, static_cast<ULONG_PTR>(id), 1) == nullptr) {
             ::CloseHandle(handle);
@@ -115,6 +116,9 @@ public:
             thread_ = std::thread([this] { run(); });
         }
         wake();
+        // Windows reports only changes made after the first read is issued, and the watcher thread
+        // issues it: returning earlier would lose a write made right after this call.
+        armed_.wait(lock, [&entry] { return entry.started; });
         return id;
     }
 
@@ -134,6 +138,7 @@ private:
         OVERLAPPED overlapped{};
         alignas(DWORD) std::array<std::byte, 16 * 1024> buffer{};
         std::optional<FileWatchSignal> pending{};
+        bool started = false; // the first read was issued (or failed)
         bool armed = false;
         bool cancelled = false;
         bool dead = false; // no further reads: the directory is gone
@@ -190,6 +195,8 @@ private:
             } else {
                 if (!entry.armed && !entry.dead) {
                     arm(entry);
+                    entry.started = true;
+                    armed_.notify_all();
                 }
                 if (entry.pending) {
                     deliver(entry, *entry.pending);
@@ -246,6 +253,7 @@ private:
 
     const HANDLE port_;
     std::mutex mutex_;
+    std::condition_variable armed_;
     std::map<FileWatchId, Entry> entries_;
     FileWatchId next_ = 0;
     bool stopping_ = false;
