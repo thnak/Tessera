@@ -38,9 +38,8 @@ inline std::vector<std::uint8_t> synthetic(const frames::ImageDesc& desc) {
                        desc.sensor.packing != frames::SamplePacking::Packed;
     if (words) {
         const std::uint32_t mask = (1U << desc.bit_depth()) - 1U;
-        const std::uint32_t shift = desc.sensor.packing == frames::SamplePacking::MsbAligned
-                                        ? 16U - desc.bit_depth()
-                                        : 0U;
+        const std::uint32_t shift =
+            desc.sensor.packing == frames::SamplePacking::MsbAligned ? 16U - desc.bit_depth() : 0U;
         for (std::size_t y = 0; y < desc.height; ++y) {
             for (std::size_t x = 0; x < desc.width; ++x) {
                 const std::size_t at = y * desc.pitch() + 2 * x;
@@ -53,9 +52,8 @@ inline std::vector<std::uint8_t> synthetic(const frames::ImageDesc& desc) {
     return bytes;
 }
 
-inline std::uint32_t raw_sample(const frames::ImageDesc& desc,
-                                std::span<const std::uint8_t> bytes, std::uint32_t x,
-                                std::uint32_t y) {
+inline std::uint32_t raw_sample(const frames::ImageDesc& desc, std::span<const std::uint8_t> bytes,
+                                std::uint32_t x, std::uint32_t y) {
     const std::uint8_t* const row = bytes.data() + y * desc.pitch();
     const std::uint32_t depth = desc.bit_depth();
     if (desc.sensor.packing == frames::SamplePacking::Packed) {
@@ -81,14 +79,16 @@ inline int colour_of(frames::CfaPattern pattern, std::uint32_t x, std::uint32_t 
 }
 
 inline std::array<std::uint32_t, 3> demosaiced(const frames::ImageDesc& desc,
-                                               std::span<const std::uint8_t> bytes,
-                                               std::uint32_t x, std::uint32_t y) {
+                                               std::span<const std::uint8_t> bytes, std::uint32_t x,
+                                               std::uint32_t y) {
     std::array<std::uint32_t, 3> sum{};
     std::array<std::uint32_t, 3> count{};
     for (int dy = -1; dy <= 1; ++dy) {
         for (int dx = -1; dx <= 1; ++dx) {
             // Reflected about the edge sample, which keeps the colour of the position.
-            const auto reflect = [](int i, int n) { return i < 0 ? -i : i >= n ? 2 * n - 2 - i : i; };
+            const auto reflect = [](int i, int n) {
+                return i < 0 ? -i : i >= n ? 2 * n - 2 - i : i;
+            };
             const int nx = reflect(static_cast<int>(x) + dx, static_cast<int>(desc.width));
             const int ny = reflect(static_cast<int>(y) + dy, static_cast<int>(desc.height));
             const int colour = colour_of(desc.sensor.cfa, static_cast<std::uint32_t>(x + 2 + dx),
@@ -111,8 +111,8 @@ inline std::array<std::uint32_t, 3> demosaiced(const frames::ImageDesc& desc,
 inline std::uint8_t shown(const frames::ImageDesc& desc, const frames::DisplaySettings& settings,
                           std::uint32_t value, int channel) {
     double low = desc.sensor.black_level;
-    double high = desc.sensor.white_level != 0 ? desc.sensor.white_level
-                                               : (1U << desc.bit_depth()) - 1U;
+    double high =
+        desc.sensor.white_level != 0 ? desc.sensor.white_level : (1U << desc.bit_depth()) - 1U;
     if (settings.window) {
         low = settings.window->low;
         high = settings.window->high;

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-#include "tessera/frames/frame_converter.hpp"
-
 #include "convert_plan.hpp"
+#include "tessera/frames/frame_converter.hpp"
 #include "tessera/rendering/frame_graph/frame_graph_executor.hpp"
 
 #include <algorithm>
@@ -132,8 +131,8 @@ bool FrameConverter::write(const ImageHandle& frame) {
                 return;
             }
             if (desc.pitch() == core.plan.in_pitch) {
-                input.write(source + first * desc.pitch(),
-                            (rows - 1U) * desc.pitch() + row_bytes, at);
+                input.write(source + first * desc.pitch(), (rows - 1U) * desc.pitch() + row_bytes,
+                            at);
             } else {
                 for (std::size_t row = 0; row < rows; ++row) {
                     input.write(source + (first + row) * desc.pitch(), row_bytes,
@@ -183,9 +182,9 @@ void FrameConverter::record(rhi::CommandList& commands, rhi::Texture& destinatio
     ++core.stats.frames;
 }
 
-std::expected<fg::PassId, fg::FrameGraphError>
-FrameConverter::add_pass(fg::FrameGraph& graph, fg::ResourceId resource,
-                         rhi::Texture& destination) {
+std::expected<fg::PassId, fg::FrameGraphError> FrameConverter::add_pass(fg::FrameGraph& graph,
+                                                                        fg::ResourceId resource,
+                                                                        rhi::Texture& destination) {
     core_->graph_destination = &destination;
     // The copy moves the texture to the transfer layout and back itself, so to the graph the pass
     // writes it in the state it is sampled in.

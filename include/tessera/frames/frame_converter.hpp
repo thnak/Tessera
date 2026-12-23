@@ -64,8 +64,8 @@ inline constexpr std::size_t kMaxStorageBinding = std::size_t{1} << 27;
                                                 std::size_t max_band_bytes = kMaxStorageBinding);
 
 struct ConvertStats {
-    std::uint64_t frames = 0;     // conversions recorded
-    std::uint64_t dispatches = 0; // one per band per frame
+    std::uint64_t frames = 0;           // conversions recorded
+    std::uint64_t dispatches = 0;       // one per band per frame
     std::uint64_t cpu_bytes_copied = 0; // source bytes, as they are; no converted pixel
 };
 
@@ -96,8 +96,8 @@ public:
     // Both must outlive the recording of the graph.
     [[nodiscard]] std::expected<rendering::frame_graph::PassId,
                                 rendering::frame_graph::FrameGraphError>
-    add_pass(rendering::frame_graph::FrameGraph& graph,
-             rendering::frame_graph::ResourceId resource, rendering::rhi::Texture& destination);
+    add_pass(rendering::frame_graph::FrameGraph& graph, rendering::frame_graph::ResourceId resource,
+             rendering::rhi::Texture& destination);
 
     [[nodiscard]] ConvertStats stats() const noexcept;
 

@@ -7,7 +7,7 @@ device) and `frame_convert_vulkan` (lavapipe, against a CPU reference).
 
 ## 1. What a frame declares
 
-`ImageDesc` ([`pixel_format.hpp`](../../../include/tessera/frames/pixel_format.hpp)) names the layout;
+`ImageDesc` ([`image.hpp`](../../../include/tessera/frames/image.hpp) with [`sensor.hpp`](../../../include/tessera/frames/sensor.hpp)) names the layout;
 nothing is guessed.
 
 | Formats | Also declared |

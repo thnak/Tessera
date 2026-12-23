@@ -45,16 +45,15 @@ void sensor_formats(Harness& harness) {
     for (const Form& form : kForms) {
         const std::string label = std::to_string(form.depth) + " bit, packing " +
                                   std::to_string(static_cast<int>(form.packing));
-        frames::ImageDesc desc{22, 14, 0, form.wide ? frames::PixelFormat::Gray16
-                                                    : frames::PixelFormat::Gray8};
+        frames::ImageDesc desc{
+            22, 14, 0, form.wide ? frames::PixelFormat::Gray16 : frames::PixelFormat::Gray8};
         desc.sensor.bit_depth = form.depth;
         desc.sensor.packing = form.packing;
         harness.check("mono " + label, desc, {}, 0);
         desc.format = form.wide ? frames::PixelFormat::Bayer16 : frames::PixelFormat::Bayer8;
         for (const frames::CfaPattern pattern : kPatterns) {
             desc.sensor.cfa = pattern;
-            harness.check("bayer " + label + ", cfa " +
-                              std::to_string(static_cast<int>(pattern)),
+            harness.check("bayer " + label + ", cfa " + std::to_string(static_cast<int>(pattern)),
                           desc, {}, 0);
         }
     }
@@ -89,8 +88,8 @@ void colour_formats(Harness& harness) {
         harness.check("padded rgb " + std::to_string(static_cast<int>(format)), desc, {}, 0);
     }
     for (const auto format : {frames::PixelFormat::Nv12, frames::PixelFormat::Yuy2}) {
-        for (const auto matrix : {rhi::YuvMatrix::Bt601, rhi::YuvMatrix::Bt709,
-                                  rhi::YuvMatrix::Bt2020}) {
+        for (const auto matrix :
+             {rhi::YuvMatrix::Bt601, rhi::YuvMatrix::Bt709, rhi::YuvMatrix::Bt2020}) {
             for (const auto range : {rhi::YuvRange::Limited, rhi::YuvRange::Full}) {
                 frames::ImageDesc desc{26, 16, 32, format};
                 desc.stride = format == frames::PixelFormat::Yuy2 ? 60 : 32;
@@ -119,10 +118,8 @@ void banded(Harness& harness) {
         frames::FrameConverter converter(harness.device, kBand);
         expect(converter.prepare(desc) == frames::ConvertSupport::Supported, "banded prepare");
         const std::uint64_t before = converter.stats().dispatches;
-        const int tolerance = format == frames::PixelFormat::Nv12 ||
-                                      format == frames::PixelFormat::Yuy2
-                                  ? 1
-                                  : 0;
+        const int tolerance =
+            format == frames::PixelFormat::Nv12 || format == frames::PixelFormat::Yuy2 ? 1 : 0;
         harness.check("banded " + std::to_string(static_cast<int>(format)), converter, desc, {},
                       tolerance);
         expect(converter.stats().dispatches - before == 6, "six bands of five rows");
@@ -144,8 +141,7 @@ void through_uploader_and_graph(Harness& harness) {
     harness.device.wait_idle();
     uploader.poll(0.0);
     expect(uploader.idle(), "uploader idles");
-    harness.compare("uploader", harness.read(*texture, 0, 0, desc.width, desc.height), expected,
-                    0);
+    harness.compare("uploader", harness.read(*texture, 0, 0, desc.width, desc.height), expected, 0);
 
     frames::FrameConverter converter(harness.device);
     expect(converter.prepare(desc) == frames::ConvertSupport::Supported && converter.write(frame),
@@ -200,12 +196,12 @@ void hundred_megapixels(Harness& harness) {
     // Corners, a band seam and the middle, against the reference of those pixels.
     constexpr std::uint32_t kPatch = 16;
     const std::uint32_t seam = static_cast<std::uint32_t>(frames::kMaxStorageBinding / 49152) - 3U;
-    const std::array<std::array<std::uint32_t, 2>, 5> kAt{{{0, 0},
-                                                           {desc.width - kPatch, 0},
-                                                           {6000, seam - kPatch / 2},
-                                                           {0, desc.height - kPatch},
-                                                           {desc.width - kPatch,
-                                                            desc.height - kPatch}}};
+    const std::array<std::array<std::uint32_t, 2>, 5> kAt{
+        {{0, 0},
+         {desc.width - kPatch, 0},
+         {6000, seam - kPatch / 2},
+         {0, desc.height - kPatch},
+         {desc.width - kPatch, desc.height - kPatch}}};
     for (const auto& at : kAt) {
         harness.compare("100 MP at " + std::to_string(at[0]) + "," + std::to_string(at[1]),
                         harness.read(*texture, at[0], at[1], kPatch, kPatch),

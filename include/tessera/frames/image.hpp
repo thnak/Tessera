@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "tessera/frames/pixel_format.hpp"
+#include "tessera/frames/sensor.hpp"
 #include "tessera/rendering/rhi/external_texture.hpp"
 
 #include <atomic>
@@ -20,6 +20,50 @@
 #include <utility>
 
 namespace tessera::frames {
+
+enum class PixelFormat : std::uint8_t {
+    Gray8,
+    Gray16,
+    Rgba8,
+    Bgra8,
+    Rgb8,
+    Bgr8,
+    Bayer8,
+    Bayer16, // any Bayer depth above 8, see SensorInfo::bit_depth
+    Nv12,    // the luma plane, then the interleaved half-resolution Cb/Cr plane at the same pitch
+    Yuy2,    // Y0 Cb Y1 Cr
+};
+
+[[nodiscard]] constexpr bool is_bayer(PixelFormat format) noexcept {
+    return format == PixelFormat::Bayer8 || format == PixelFormat::Bayer16;
+}
+
+// Grey and Bayer: the formats levels and the display table apply to.
+[[nodiscard]] constexpr bool is_sensor_format(PixelFormat format) noexcept {
+    return is_bayer(format) || format == PixelFormat::Gray8 || format == PixelFormat::Gray16;
+}
+
+// Bytes per pixel of one row of the first plane. A packed row is narrower, see
+// ImageDesc::row_bytes.
+[[nodiscard]] constexpr std::size_t bytes_per_pixel(PixelFormat format) noexcept {
+    switch (format) {
+    case PixelFormat::Gray8:
+    case PixelFormat::Bayer8:
+    case PixelFormat::Nv12:
+        return 1;
+    case PixelFormat::Gray16:
+    case PixelFormat::Bayer16:
+    case PixelFormat::Yuy2:
+        return 2;
+    case PixelFormat::Rgb8:
+    case PixelFormat::Bgr8:
+        return 3;
+    case PixelFormat::Rgba8:
+    case PixelFormat::Bgra8:
+        return 4;
+    }
+    return 4;
+}
 
 struct ImageDesc {
     std::uint32_t width = 0;

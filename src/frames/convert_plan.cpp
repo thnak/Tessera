@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 
 #include "convert_plan.hpp"
-
 #include "tessera/rendering/gpu/yuv_conversion.hpp"
 
 #include <algorithm>
@@ -41,8 +40,7 @@ std::uint32_t mode_of(PixelFormat format) noexcept {
 
 ConvertPlan plan_conversion(const ImageDesc& desc, std::size_t max_band_bytes) noexcept {
     ConvertPlan plan;
-    plan.out_pitch =
-        rhi::aligned_texture_copy_pitch(desc.width, rhi::TextureFormat::R8G8B8A8Unorm);
+    plan.out_pitch = rhi::aligned_texture_copy_pitch(desc.width, rhi::TextureFormat::R8G8B8A8Unorm);
     plan.in_pitch = (desc.row_bytes() + 3U) / 4U * 4U;
     // The input of a band is never larger than its output plus the two rows a demosaic or a chroma
     // filter reads outside it (NV12 adds half as many chroma rows, at a quarter of the output).
@@ -108,9 +106,9 @@ ConvertPush make_push(const ImageDesc& desc, const DisplaySettings& settings,
         // RGGB (0,0), BGGR (1,1), GRBG (1,0), GBRG (0,1), as x | y << 1.
         constexpr std::array<std::uint32_t, 4> kRed{0U, 3U, 1U, 2U};
         push.cfa_red = kRed[static_cast<std::size_t>(desc.sensor.cfa)];
-        const std::uint16_t white =
-            desc.sensor.white_level != 0 ? desc.sensor.white_level
-                                         : static_cast<std::uint16_t>((1U << push.depth) - 1U);
+        const std::uint16_t white = desc.sensor.white_level != 0
+                                        ? desc.sensor.white_level
+                                        : static_cast<std::uint16_t>((1U << push.depth) - 1U);
         push.low = settings.window ? settings.window->low : desc.sensor.black_level;
         push.high = settings.window ? settings.window->high : white;
         push.use_lut = settings.lut != nullptr ? 1U : 0U;
@@ -170,8 +168,7 @@ ConvertSupport conversion_support(const rendering::rhi::Device& device, const Im
     }
     const detail::ConvertPlan plan = detail::plan_conversion(desc, max_band_bytes);
     const std::uint32_t groups = (desc.width + 7U) / 8U;
-    if (plan.band_count == 0 ||
-        groups > device.compute_capabilities().max_workgroup_count) {
+    if (plan.band_count == 0 || groups > device.compute_capabilities().max_workgroup_count) {
         return ConvertSupport::TooLarge;
     }
     return ConvertSupport::Supported;

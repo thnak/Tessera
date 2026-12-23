@@ -85,8 +85,8 @@ void banded_work_is_recorded() {
     std::vector<std::uint8_t> bytes(desc.byte_size(), 7);
     frames::ImagePool pool(1, 0);
     expect(converter.write(pool.borrow(desc, {}, bytes.data(), nullptr, nullptr)), "written");
-    expect(!converter.write(pool.borrow({64, 18, 0, PixelFormat::Bayer16}, {}, bytes.data(),
-                                        nullptr, nullptr)),
+    expect(!converter.write(
+               pool.borrow({64, 18, 0, PixelFormat::Bayer16}, {}, bytes.data(), nullptr, nullptr)),
            "another shape needs prepare");
     // Three inner band edges each read one row on both sides.
     expect(converter.stats().cpu_bytes_copied == (20 + 6) * 128, "source bytes and halo rows");
@@ -95,12 +95,10 @@ void banded_work_is_recorded() {
     converter.record(*commands, *texture);
     commands->submit();
     const auto& stats = static_cast<const null::NullCommandList&>(*commands).stats();
-    expect(stats.dispatches.size() == 4 && stats.dispatches[0].x == 8 &&
-               stats.dispatches[0].y == 1,
+    expect(stats.dispatches.size() == 4 && stats.dispatches[0].x == 8 && stats.dispatches[0].y == 1,
            "one dispatch per band");
     expect(converter.stats().frames == 1 && converter.stats().dispatches == 4, "counted");
-    expect(converter.prepare(desc) == ConvertSupport::Supported &&
-               converter.device_bytes() == held,
+    expect(converter.prepare(desc) == ConvertSupport::Supported && converter.device_bytes() == held,
            "the same shape allocates nothing");
 }
 
@@ -126,8 +124,7 @@ void uploader_converts() {
     config = {};
     config.display.window = frames::LevelWindow{0, 100};
     const frames::ImageDesc grey8{16, 4, 0, PixelFormat::Gray8};
-    expect(frames::destination_format(*device, grey8, config) ==
-               rhi::TextureFormat::R8G8B8A8Unorm,
+    expect(frames::destination_format(*device, grey8, config) == rhi::TextureFormat::R8G8B8A8Unorm,
            "a window sends 8-bit grey through the conversion");
     expect(frames::destination_format(*device, grey8, {}) == rhi::TextureFormat::R8Unorm,
            "plain 8-bit grey uploads as it is");

@@ -38,17 +38,16 @@ bool copies_bytes(const ImageDesc& desc, const DisplaySettings& display) {
 
 } // namespace
 
-std::optional<rhi::TextureFormat> destination_format(const rhi::Device& device,
-                                                     const ImageDesc& desc,
-                                                     const UploadConfig& config) {
+std::optional<rhi::TextureFormat>
+destination_format(const rhi::Device& device, const ImageDesc& desc, const UploadConfig& config) {
     if (!device.supports_buffer_texture_copy()) {
         return std::nullopt;
     }
     if (copies_bytes(desc, config.display)) {
         return upload_format(desc.format);
     }
-    const DisplaySettings display = is_sensor_format(desc.format) ? config.display
-                                                                  : DisplaySettings{};
+    const DisplaySettings display =
+        is_sensor_format(desc.format) ? config.display : DisplaySettings{};
     if (conversion_support(device, desc, display, config.max_band_bytes) !=
         ConvertSupport::Supported) {
         return std::nullopt;
@@ -229,9 +228,8 @@ UploadStatus StreamingUploader::begin(ImageHandle frame, rhi::Texture& destinati
     }
     slot->converting = !copies_bytes(desc, core.config.display);
     const std::size_t pitch = rhi::aligned_texture_copy_pitch(desc.width, *format);
-    const UploadStatus room =
-        slot->converting ? core.prepare_converter(*slot, desc)
-                         : core.prepare_staging(*slot, pitch * desc.height);
+    const UploadStatus room = slot->converting ? core.prepare_converter(*slot, desc)
+                                               : core.prepare_staging(*slot, pitch * desc.height);
     if (room != UploadStatus::Started) {
         return room;
     }

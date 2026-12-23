@@ -90,8 +90,7 @@ struct Harness {
         for (std::size_t i = 0; i < got.size(); ++i) {
             if (std::abs(int{got[i]} - int{want[i]}) > tolerance) {
                 expect(false, name + ": byte " + std::to_string(i) + " is " +
-                                  std::to_string(got[i]) + ", expected " +
-                                  std::to_string(want[i]));
+                                  std::to_string(got[i]) + ", expected " + std::to_string(want[i]));
                 return;
             }
         }
