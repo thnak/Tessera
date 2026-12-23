@@ -668,6 +668,12 @@ if (TESSERA_BUILD_VULKAN)
                 add_subdirectory(samples/gallery)
             endif()
             add_subdirectory(tools/bench/tessera)
+            # The gui-bench "app" scenario (issue #1285). Its own project for app users; built here
+            # so that an API change that breaks it fails CI. Linux only (where it is measured), and
+            # off with the other generated showcase in the sanitizer presets (TESSERA_BUILD_GALLERY).
+            if (TESSERA_BUILD_GALLERY AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+                add_subdirectory(samples/guibench)
+            endif()
         endif()
     endif()
     # The Android app shell (issue #189): the native library Gradle packages into an APK. It is
@@ -698,6 +704,17 @@ if (TESSERA_BUILD_TESTS)
     add_subdirectory(tests/parity)
     # Layout parity corpus (ADR-143 slice 1): test-only snapshots and baselines of the layout engine.
     add_subdirectory(tests/layout_parity)
+    # One iteration of every guibench probe, so the harness cannot rot at run time either. It loads
+    # its sheets and fonts from the sample's root.
+    if (TARGET guibench)
+        add_test(NAME guibench_bench_smoke
+                 COMMAND guibench --rows 60 --bench 1
+                 WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/samples/guibench)
+        set_tests_properties(guibench_bench_smoke PROPERTIES
+            PASS_REGULAR_EXPRESSION "bench struct3 rows=60"
+            SKIP_REGULAR_EXPRESSION "guibench: skipped"
+            TIMEOUT 120)
+    endif ()
     # gdb pretty-printer batch test (issue #1843): Linux-only, skips when gdb is absent.
     if (UNIX AND NOT APPLE AND NOT ANDROID AND NOT EMSCRIPTEN AND NOT CMAKE_CROSSCOMPILING)
         add_subdirectory(tests/debug)

@@ -189,7 +189,7 @@ void run_bench(tessera::app::WindowHost& host, tessera::ui::Node& root, Dashboar
         // The live heap, which unlike the resident set does not hide in the allocator's free
         // memory.
         const auto heap = tessera::runtime::heap_sample();
-        const auto layout_stats = host.layout_engine().node_stats();
+        const auto layout_stats = host.host().layout_engine().node_stats();
         std::cout << "bench-memory rows=" << service.rows() << " nodes=" << nodes
                   << " resident_mib=" << static_cast<double>(kib) / 1024.0 << " heap_in_use_mib="
                   << (heap ? static_cast<double>(heap->in_use) / (1024.0 * 1024.0) : 0.0)
@@ -289,7 +289,7 @@ void run_bench(tessera::app::WindowHost& host, tessera::ui::Node& root, Dashboar
             std::cout << "\n";
             // The memory the scenario left behind: the layout tree's arena after parked rows were
             // compacted, and the resident set and heap next to the at-rest line above.
-            const auto layout_after = host.layout_engine().node_stats();
+            const auto layout_after = host.host().layout_engine().node_stats();
             const auto heap_after = tessera::runtime::heap_sample();
             std::cout << "bench-arena " << scenario.name
                       << " layout_live=" << layout_after.live_nodes

@@ -30,7 +30,11 @@ endif ()
 set(TESSERA_SOURCE_DIR "" CACHE PATH
     "Tessera checkout to build this project against (route B). Empty: find_package")
 
-if (TESSERA_SOURCE_DIR)
+if (TARGET tessera_app_window)
+    # The framework's own build adds this directory so that a change that breaks the app fails its
+    # build and ctest; the framework targets exist already.
+    set(TESSERA_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../..")
+elseif (TESSERA_SOURCE_DIR)
     # A framework checkout brings its own tests and PoCs; a new app wants neither.
     set(TESSERA_BUILD_TESTS OFF CACHE BOOL "" FORCE)
     set(TESSERA_BUILD_POC OFF CACHE BOOL "" FORCE)
@@ -159,4 +163,3 @@ if (MSVC)
 else ()
     target_compile_options(guibench_core PUBLIC -Wall -Wextra -Wpedantic)
 endif ()
-
