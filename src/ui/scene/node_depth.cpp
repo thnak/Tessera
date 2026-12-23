@@ -8,6 +8,7 @@
 
 #include "tessera/ui/scene/node.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <stdexcept>
 
@@ -47,20 +48,24 @@ void Node::raise_subtree_height(std::uint32_t height) {
     }
 }
 
-void Node::refresh_subtree_height() {
+void Node::refresh_subtree_height(std::uint32_t lost) {
     for (Node* node = this; node != nullptr;) {
+        const std::uint32_t current = node->ident().subtree_height;
+        if (lost + 1U < current) {
+            return; // a shorter child never held the height up
+        }
         std::uint32_t tallest = 0;
         for (const auto& child : node->children_) {
             const std::uint32_t candidate = 1U + child->subtree_height();
-            if (candidate > tallest) {
-                tallest = candidate;
+            // A sibling as tall keeps the height. Stopping at it is what keeps removing the rows
+            // of a long list from scanning the whole list once per row.
+            if (candidate >= current) {
+                return;
             }
+            tallest = std::max(tallest, candidate);
         }
-        const std::uint16_t next = capped_height(tallest);
-        if (next == node->ident().subtree_height) {
-            return; // unchanged here, so every ancestor's answer is unchanged too
-        }
-        node->ident().subtree_height = next;
+        lost = current;
+        node->ident().subtree_height = capped_height(tallest);
         node = node->parent_;
     }
 }

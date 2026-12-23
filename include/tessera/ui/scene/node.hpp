@@ -191,10 +191,10 @@ public:
     // handful of nodes. Insertion only ever raises the height, so no child scan is needed here.
     void raise_subtree_height(std::uint32_t height);
     // Recomputes this node's `subtree_height` from its remaining children (one level plus the
-    // tallest child) after a removal, and repeats up the chain while a node's height actually
-    // shrinks - the recompute is O(width), paid only by removals, never by frames. Stops at the
-    // first ancestor whose height is unchanged, like `refresh_subtree_dirty`.
-    void refresh_subtree_height();
+    // tallest child) after a child of height `lost` left, and repeats up the chain while a node's
+    // height actually shrinks. The child scan is paid only by removals, never by frames, and ends
+    // at the first child as tall as the one that left.
+    void refresh_subtree_height(std::uint32_t lost);
     void clear_dirty(Dirty flags);
     // Marks `flags` on this node and every descendant (pre-order, allocation-free). Needed when an
     // ancestor's own state composites the whole subtree: a changed `opacity` fades every child, so

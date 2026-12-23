@@ -75,6 +75,39 @@ bool ancestor_scrub_tests() {
     return ok;
 }
 
+// A clock-driven animation gets no view timelines: a pair is synced on every frame, so one per
+// node of a sheet with any `@keyframes` made every frame walk and sync the whole tree.
+bool clock_animation_takes_no_pair_tests() {
+    Node root(1);
+    Node& spinner = root.add_child(std::make_unique<Node>(2));
+    static_cast<void>(root.add_child(std::make_unique<Node>(3)));
+
+    StubStyles styles;
+    styles.set(2, view_style("none"));
+
+    ManualClock clock;
+    RuntimeLoop loop(clock);
+    AnimationRuntime animations;
+    DamageAccumulator damage(DamageConfig{Extent2D{200, 200}, 8});
+    DamageTracker tracker;
+    DirtyPass dirty;
+    FramePipeline pipeline(animations, loop, tracker, damage, dirty);
+    const std::vector<KeyframeBlock> blocks = {rise_block()};
+    pipeline.set_style_keyframes(&blocks);
+    clear_tree(root);
+
+    spinner.mark_dirty(Dirty::Style);
+    const FrameTick tick = pipeline.tick(root, 0.016);
+    (void)pipeline.sync_style(root, styles, tick, true);
+    bool ok = expect(animations.active() == 1, "clock entry started");
+    for (const std::uint64_t id : {1U, 2U, 3U}) {
+        ok = expect(pipeline.view_timeline_for(id, ScrollAxis::Y) == nullptr,
+                    "no view() spec, no view timeline") &&
+             ok;
+    }
+    return ok;
+}
+
 // Nested scroller wins over the root scroller: inner viewport [off, off+80], subject 40 tall
 // at inner-content y=100. Root offset moves must NOT move the inner subject's progress.
 bool nested_scroller_wins_tests() {
@@ -259,6 +292,7 @@ int main() {
     ok = ancestor_scrub_tests() && ok;
     ok = nested_scroller_wins_tests() && ok;
     ok = viewport_fallback_tests() && ok;
+    ok = clock_animation_takes_no_pair_tests() && ok;
     ok = rebind_tests() && ok;
     if (!ok) {
         return 1;

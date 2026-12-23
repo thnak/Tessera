@@ -253,7 +253,7 @@ std::unique_ptr<Node> Node::remove_child(const Node& child) {
         }
         removed->parent_ = nullptr;
         g_detached.note(removed.get(), this);
-        refresh_subtree_height();
+        refresh_subtree_height(removed->subtree_height());
         mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render | Dirty::Children);
         // The summary only shrinks when the child carried bits this node does not hold itself.
         if (has_any(removed->subtree_dirty_, ~dirty_)) {

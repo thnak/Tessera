@@ -71,6 +71,16 @@ bool is_display_none(const style::ComputedStyle& style) {
     return value != nullptr && *value == "none";
 }
 
+// True when one of the style's animations is bound to a `view()` timeline (one parse per shared
+// style).
+bool reads_view_timeline(const style::ComputedStyle& style) {
+    const AnimationParseResult parsed = parse_style_animations(style);
+    return parsed.ok && std::any_of(parsed.animations.begin(), parsed.animations.end(),
+                                    [](const AnimationSpec& spec) {
+                                        return spec.timeline_kind == TimelineKind::View;
+                                    });
+}
+
 } // namespace
 
 void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBridgeFn compute,
@@ -210,7 +220,10 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
         // declaration parses to an empty desired list and this is a no-op in the common case.
         if (!keyframes.empty() && !presence_suppressed && !hidden) {
             TimelineBinding binding = timelines;
-            if (binding.view.x == nullptr && binding.view.y == nullptr && resolve_view != nullptr) {
+            // Only a node whose own animations read a `view()` timeline gets a pair: every pair is
+            // synced on every frame, so one per rendered node makes each frame O(nodes * depth).
+            if (binding.view.x == nullptr && binding.view.y == nullptr && resolve_view != nullptr &&
+                reads_view_timeline(current)) {
                 // The per-node owner answers this node's axis pair (creating it on first ask, so
                 // the borrowed `ScrollTimeline*` an entry keeps is stable); with no resolver the
                 // pair stays null and `view()` specs stay clock-driven.

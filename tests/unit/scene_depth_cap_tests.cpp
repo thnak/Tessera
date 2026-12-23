@@ -156,9 +156,31 @@ bool removal_lowers_height() {
     return true;
 }
 
+// Removal stops scanning at a sibling as tall as the child that left; the height must still drop
+// once the last of them goes.
+bool removal_with_equal_siblings_lowers_height() {
+    std::unique_ptr<Node> root = std::make_unique<Node>(1);
+    Node& list = root->add_child(std::make_unique<Node>(2));
+    for (int i = 0; i < 3; ++i) {
+        Node& row = list.add_child(std::make_unique<Node>(10 + i));
+        static_cast<void>(row.add_child(std::make_unique<Node>(20 + i)));
+    }
+    static_cast<void>(list.add_child(std::make_unique<Node>(30))); // a shorter sibling
+    for (int i = 0; i < 3; ++i) {
+        if (!check(height_of(*root) == 3, "a remaining tall row keeps the height")) {
+            return false;
+        }
+        static_cast<void>(list.remove_child(*list.children().front()));
+    }
+    return check(height_of(*root) == 2, "the last tall row lowers the height");
+}
+
 } // namespace
 
 int main() {
+    if (!removal_with_equal_siblings_lowers_height()) {
+        return 5;
+    }
     if (!normal_scene_unaffected()) {
         return 1;
     }

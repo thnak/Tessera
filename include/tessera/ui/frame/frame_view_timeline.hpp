@@ -39,9 +39,9 @@ struct ViewTimelinePairStorage {
     ViewTimelinePairStorage();
 };
 
-// The pipeline-owned per-node view timelines (issue #1721 slice 3). Insertion order is
-// resolution order; `resolve` creates on first ask (the style stage asks once per rendered
-// node with keyframes) and `prune_absent` drops pairs whose node left the tree or stopped
+// The pipeline-owned per-node view timelines (issue #1721 slice 3), sorted by node id;
+// `resolve` creates on first ask (the style stage asks once per rendered node whose animations
+// read a `view()` timeline) and `prune_absent` drops pairs whose node left the tree or stopped
 // animating, AFTER their runtime entries were stopped by the caller.
 class ViewTimelineStore {
 public:
@@ -67,10 +67,11 @@ private:
         std::uint64_t id = 0;
         std::unique_ptr<ViewTimelinePairStorage> pair;
     };
-    std::vector<Entry> entries_;
+    [[nodiscard]] std::size_t lower_index(std::uint64_t node_id) const noexcept;
+    std::vector<Entry> entries_; // sorted by id
 };
 
-// The ids a store holds, in insertion order (the pipeline's per-frame scratch).
+// The ids a store holds, ascending (the pipeline's per-frame scratch).
 [[nodiscard]] std::vector<std::uint64_t> view_store_ids(const ViewTimelineStore& store);
 
 // Syncs one stored pair from its resolved node: nearest scrollable ancestor (O(depth) parent

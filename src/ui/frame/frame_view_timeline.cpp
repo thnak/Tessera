@@ -113,39 +113,34 @@ ViewTimelinePairStorage::ViewTimelinePairStorage() {
     y.set_axis(animation::ScrollAxis::Y);
 }
 
+std::size_t ViewTimelineStore::lower_index(std::uint64_t node_id) const noexcept {
+    const auto found = std::lower_bound(
+        entries_.begin(), entries_.end(), node_id,
+        [](const Entry& entry, std::uint64_t id) { return entry.id < id; });
+    return static_cast<std::size_t>(found - entries_.begin());
+}
+
 ViewTimelinePairStorage* ViewTimelineStore::resolve(std::uint64_t node_id) {
-    for (Entry& entry : entries_) {
-        if (entry.id == node_id) {
-            return entry.pair.get();
-        }
+    const std::size_t at = lower_index(node_id);
+    if (at < entries_.size() && entries_[at].id == node_id) {
+        return entries_[at].pair.get();
     }
     auto pair = std::make_unique<ViewTimelinePairStorage>();
     ViewTimelinePairStorage* raw = pair.get();
-    entries_.push_back(Entry{node_id, std::move(pair)});
+    entries_.insert(entries_.begin() + static_cast<std::ptrdiff_t>(at),
+                    Entry{node_id, std::move(pair)});
     return raw;
 }
 
 const ViewTimelinePairStorage* ViewTimelineStore::find(std::uint64_t node_id) const noexcept {
-    for (const Entry& entry : entries_) {
-        if (entry.id == node_id) {
-            return entry.pair.get();
-        }
-    }
-    return nullptr;
+    const std::size_t at = lower_index(node_id);
+    return at < entries_.size() && entries_[at].id == node_id ? entries_[at].pair.get() : nullptr;
 }
 
 std::size_t ViewTimelineStore::prune_absent(const std::vector<std::uint64_t>& live_ids) {
-    std::size_t dropped = 0;
-    for (auto it = entries_.begin(); it != entries_.end();) {
-        const bool live = std::binary_search(live_ids.begin(), live_ids.end(), it->id);
-        if (!live) {
-            it = entries_.erase(it);
-            ++dropped;
-        } else {
-            ++it;
-        }
-    }
-    return dropped;
+    return std::erase_if(entries_, [&](const Entry& entry) {
+        return !std::binary_search(live_ids.begin(), live_ids.end(), entry.id);
+    });
 }
 
 std::vector<std::uint64_t> view_store_ids(const ViewTimelineStore& store) {
@@ -224,8 +219,7 @@ void FramePipeline::sync_view_timelines(Node& root) {
         // scroller) is picked up here with no restyle.
         (void)sync_view_pair(root, *subject, *view_timelines_.pair_at(index));
     }
-    std::sort(kept.begin(), kept.end());
-    (void)view_timelines_.prune_absent(kept);
+    (void)view_timelines_.prune_absent(kept); // `kept` is in the store's id order
 }
 
 } // namespace tessera::ui::frame
