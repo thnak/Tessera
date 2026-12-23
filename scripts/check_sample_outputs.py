@@ -155,7 +155,10 @@ def _check_notes(cli: Path, scratch: Path) -> List[str]:
 def _check_guibench(cli: Path, scratch: Path) -> List[str]:
     sample = REPO_ROOT / "samples" / "guibench"
     project = scratch / "guibench"
-    shutil.copytree(sample, project, ignore=shutil.ignore_patterns("packages", "build", "assets"))
+    # "variant" is what a configure in this source tree (the framework build does one) staged.
+    shutil.copytree(
+        sample, project, ignore=shutil.ignore_patterns("packages", "build", "assets", "variant")
+    )
     _stage_packages(project)
     variant = project / "ui" / "variant"
     shutil.copytree(project / "ui" / "variants" / "nested", variant)
