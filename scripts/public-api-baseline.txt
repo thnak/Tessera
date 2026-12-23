@@ -3583,7 +3583,9 @@ function include/tessera/runtime/window_config.hpp tessera::window_appearance_na
 
 header include/tessera/runtime/worker_executor.hpp
 class include/tessera/runtime/worker_executor.hpp tessera::runtime::WorkerExecutor
+struct include/tessera/runtime/worker_executor.hpp tessera::runtime::AbandonmentTotals
 enum include/tessera/runtime/worker_executor.hpp tessera::runtime::ShutdownOutcome
+function include/tessera/runtime/worker_executor.hpp tessera::runtime::abandonment_totals
 
 header include/tessera/runtime/worker_io_executor.hpp
 class include/tessera/runtime/worker_io_executor.hpp tessera::hal::IoPriorityHints

@@ -3,12 +3,24 @@
 #include "tessera/runtime/worker_executor.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
 #include <utility>
 
 namespace tessera::runtime {
+namespace {
+
+std::atomic<std::size_t> g_abandoned_workers{0};
+std::atomic<std::size_t> g_abandoned_tasks{0};
+
+} // namespace
+
+AbandonmentTotals abandonment_totals() noexcept {
+    return {g_abandoned_workers.load(std::memory_order_relaxed),
+            g_abandoned_tasks.load(std::memory_order_relaxed)};
+}
 
 struct WorkerExecutor::Core {
     CompletionQueue* completions = nullptr;
@@ -137,6 +149,8 @@ ShutdownOutcome WorkerExecutor::shutdown_for(double deadline_seconds) {
         core.abandoned = true;
         core.stats.abandoned_workers += core.live_workers;
         core.stats.abandoned_tasks += core.tasks.size();
+        g_abandoned_workers.fetch_add(core.live_workers, std::memory_order_relaxed);
+        g_abandoned_tasks.fetch_add(core.tasks.size(), std::memory_order_relaxed);
         core.tasks.clear();
     }
     // Detach rather than join: a worker blocked in a syscall cannot be interrupted, and the

@@ -67,8 +67,8 @@ namespace tessera::app {
 
 class WindowCompositorLayers;
 
-// Window creation and presentation options for WindowHost. `font_path` is required: the 2D sink
-// shapes text through the loaded face (apps bundle the font; tools pass a file path).
+// Window creation and presentation options for WindowHost. A font is required (`font_data` or
+// `font_path`): the 2D sink shapes text through the loaded face.
 struct WindowOptions {
     std::string title = "Tessera";
     std::uint32_t width = 900;
@@ -85,6 +85,9 @@ struct WindowOptions {
     double refresh_hz = 0.0;
     std::string font_path;
     std::vector<std::string> extra_font_paths; // more weights, picked per run by `font-weight`
+    // Faces already in memory (an embedded bundle), primary first. Non-empty replaces both paths,
+    // so window creation reads no font file (#1859). Borrowed: they must outlive the window group.
+    std::vector<std::span<const std::uint8_t>> font_data;
     std::shared_ptr<const ui::text::TextMeasurer> text_measurer;
     // The embedded assets a `Path` / SVG node names (the generated `vector_assets()` bundle, the
     // project manifest bundle, or both composed). Borrowed: they must outlive the window group.
@@ -103,8 +106,7 @@ struct WindowOptions {
     // unset an image draw is the sink's documented no-op. A device-wide input, so every window of
     // a group paints the same images.
     const ui::assets::AssetBundle* image_assets = nullptr;
-    // Creates the backend device with the Khronos validation layer (and synchronization validation)
-    // enabled. Off in production; GPU tests turn it on to prove a frame run is validation-clean.
+    // Enables the Khronos validation layer (and synchronization validation). Off in production.
     bool validation = false;
     // Borrowed time source for the host-owned caret blink (docs/specs/text-editing-v1.md section
     // 12). Null keeps the HAL monotonic clock; tests inject a ManualClock so blink phases are
@@ -137,8 +139,7 @@ struct WindowOptions {
     TitleBarMode title_bar = TitleBarMode::System;
     std::optional<ChromeRecord> chrome;
     // Makes the client area translucent without asking for a named material (the `Window` option of
-    // glass-v1.md section 6). Where the platform (or the swapchain) cannot present per-pixel alpha,
-    // the window degrades to opaque with the same diagnostic.
+    // glass-v1.md section 6). Without per-pixel alpha it degrades to opaque, same diagnostic.
     bool transparent = false;
     std::optional<ui::ScrollPhysicsProfile> scroll_physics; // platform profile override (#1861)
     // Opts into the undocumented Windows 10 acrylic accent policy. Off by default; ignored on
@@ -174,12 +175,11 @@ struct WindowOptions {
     // the platform reported.
     hal::NativeSurfaceToken surface;
     float dpi_scale = 1.0f;
-    // The app's caret-blink policy, pushed by the driver every iteration
-    // (docs/specs/text-editing-v1.md section 12). The host owns the blink state machine, but only
-    // the app knows whether a text field is focused and editable, so the app answers through this
-    // callback and the host feeds the answer to `set_caret_active`. Null keeps the pre-existing
-    // behaviour exactly: the caret stays inactive until the app calls `set_caret_active` itself,
-    // which is what every desktop caller does today.
+    // The app's caret-blink policy, pushed every iteration (text-editing-v1.md s12). The host owns
+    // the blink state machine, but only the app knows whether a text field is focused and editable,
+    // so the app answers through this callback and the host feeds the answer to `set_caret_active`.
+    // Null keeps the pre-existing behaviour exactly: the caret stays inactive until the app calls
+    // `set_caret_active` itself, which is what every desktop caller does today.
     //
     // It is a plain function pointer plus a context rather than a `std::function` because it runs
     // once per driver iteration, and the host must not allocate on that path.

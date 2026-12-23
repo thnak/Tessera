@@ -25,6 +25,14 @@ enum class ShutdownOutcome : std::uint8_t {
     Abandoned = 1,
 };
 
+// Everything every abandoned shutdown in this process left behind, whichever object owned the pool.
+// Cumulative and never reset: an owner that reports it takes the difference against its own start.
+struct AbandonmentTotals {
+    std::size_t workers = 0;
+    std::size_t tasks = 0;
+};
+[[nodiscard]] AbandonmentTotals abandonment_totals() noexcept;
+
 // Bounded pool of owned worker threads. Tasks run off the UI thread and usually post their
 // result back through the shared CompletionQueue (the priority overload does that for you).
 // shutdown() stops accepting work, drains already-queued tasks up to a deadline, and joins the

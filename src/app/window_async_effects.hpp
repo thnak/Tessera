@@ -11,6 +11,7 @@
 #include "tessera/appfw/task_scope.hpp"
 #include "tessera/diagnostics/metrics.hpp"
 #include "tessera/runtime/async.hpp"
+#include "tessera/runtime/worker_executor.hpp"
 
 #include <cstddef>
 #include <memory>
@@ -51,6 +52,14 @@ struct WindowAsyncEffects {
     // registry; null when the caller supplied none. `WindowDevice` attaches the image-decode
     // executor to the runtime loop, which publishes it once per tick.
     std::unique_ptr<runtime::IoHealthMetrics> io_health;
+
+    // ADR-147: a shutdown that abandoned a worker is counted. The group reports what was abandoned
+    // in the process during its lifetime (its own pools, the pipeline cache, net images, and any
+    // app pool destroyed before it) once, after its pools are gone: no tick follows to publish it.
+    runtime::AbandonmentTotals abandonment_baseline = runtime::abandonment_totals();
+    std::size_t abandoned_workers_metric = diagnostics::MetricsRegistry::kInvalidMetric;
+    std::size_t abandoned_tasks_metric = diagnostics::MetricsRegistry::kInvalidMetric;
+    void report_abandonment() noexcept;
 
     // Runs queued task continuations (the loop calls this when an attached queue replaced the
     // group's own; see `WindowDevice::pump_async_completions`). Returns how many ran.

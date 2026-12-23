@@ -74,7 +74,8 @@ bool run_capture(ui::Node& root, CaptureSheet sheet, const CaptureOptions& optio
         rendering::gpu::GlassPipelines{glass.blur.get(), glass.composite.get(), glass.mask.get(),
                                        glass.mask_out.get(), glass.mask_xor.get(),
                                        glass.blend.get()});
-    detail::TextStack text(*device, options.font_path, options.extra_font_paths);
+    detail::TextStack text(*device, options.font_path, options.extra_font_paths, true,
+                           options.font_data);
     detail::VectorStack vectors(*device, format, options.vector_assets, options.vector_bundles,
                                 rendering::vulkan::path_raster_pipeline_descs(), false,
                                 options.path_resources);

@@ -1938,8 +1938,11 @@ if (TARGET tessera_app_window)
     set_tests_properties(app_window_services PROPERTIES SKIP_REGULAR_EXPRESSION "skipped")
 
     # Issue #1859: the UI-thread watchdog threshold on WindowOptions/WindowDeviceOptions reaches the
-    # group watchdog, and a direct group pump counts as exactly one UI tick. Null backend, no surface.
+    # group watchdog, a direct group pump counts as exactly one UI tick, abandoned shutdowns are
+    # counted in the group's metrics and in-memory faces read no font file. Null backend, no surface.
     add_executable(app_window_watchdog_tests app_window_watchdog_tests.cpp)
+    target_compile_definitions(app_window_watchdog_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
     target_link_libraries(app_window_watchdog_tests PRIVATE
         tessera_app_window tessera_app tessera_runtime tessera_diagnostics)
     add_test(NAME app_window_watchdog COMMAND app_window_watchdog_tests)

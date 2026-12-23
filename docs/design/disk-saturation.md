@@ -204,6 +204,21 @@ edge now warms them on a worker instead:
   prefetch changes no pixel, so it deliberately never wakes a frame (ADR-019): a resumed but static
   scene still presents nothing.
 
+## 3.4 Fonts from memory and abandonment in diagnostics (implemented)
+
+- `WindowOptions::font_data` (and `CaptureOptions::font_data`) takes faces already in memory,
+  primary first, typically bytes embedded in the binary. A non-empty list replaces `font_path` and
+  `extra_font_paths`, so creating the window reads no font file. The spans are borrowed until the
+  window group dies, because device recovery rebuilds the text stack from them. An app that passes
+  paths still reads them on the UI thread (section 5).
+- `runtime::abandonment_totals()`
+  ([`worker_executor.hpp`](../../include/tessera/runtime/worker_executor.hpp)) counts, process-wide,
+  the workers and queued tasks every abandoned shutdown left behind. `~WindowDevice` compares it with
+  the value at construction after its own pools (image decode, glyph scale, net images, pipeline
+  cache) are gone, adds `io.shutdown.abandoned_workers` / `io.shutdown.abandoned_tasks` and logs one
+  `Warn`. An app pool destroyed while the group lives is included; one destroyed after it is only in
+  the process totals, and two groups that overlap in time each see both.
+
 ## 4. Test map
 
 | Test | Proves |
@@ -223,6 +238,10 @@ edge now warms them on a worker instead:
 | `async_image_decode_tests` | `ManualIoExecutor`: a cache miss is queued and returns `pending` with nothing executed or decoded on the calling thread; a repeated request dedups; the completion stores the decode in the cache without an `acquire()` decode, wakes exactly one frame, and the next request and a synchronous `acquire()` hit it; undecodable bytes fail once and are remembered without a second submit; `max_pending` rejects instead of queueing and the retry succeeds after the slot frees; `cancel()` drops the pending request, a queued body/completion that still run store and wake nothing after the decoder is destroyed, and a cancelled decoder refuses work. The `Batched2DSink` case paints the placeholder on the first paint of a ready network image and draws it on the repaint after the completion |
 | `reactivation_prefetch_tests` | `ManualIoExecutor` with an injected prefetch arm: an empty request posts nothing; a request posts one background job and prefetches nothing inline, then the completion applies the worker's counts; a second request while one is in flight is coalesced; the executor's bound refuses a post without a pending state and a later edge retries; the range-count, byte and duplicate bounds refuse without truncating; a refused range is counted while the rest are warmed; cancellation and destruction with a job still queued advise nothing and a late completion touches no destroyed state; `prefetch_pages` refuses an empty/sub-page range and advises two contained pages where the platform supports it |
 
+`app_window_watchdog` (GPU test directory, null backend) also covers section 3.4: a group counts
+an abandoned worker and dropped task in its metrics, and a window with `font_data` opens and pumps
+while its font paths name files that do not exist. `worker_executor_tests` covers the totals.
+
 No test uses a wall clock for an assertion: the blocked tasks wait on latches/promises, and the deadline outcome is deterministic because the latch is released only after `shutdown()` returns. The production seam tests use bounded `wait_for` guards only against hangs.
 
 ## 5. Remaining scope (not yet on `main`)
@@ -231,7 +250,7 @@ No test uses a wall clock for an assertion: the blocked tasks wait on latches/pr
 |---|---|---|
 | Linux io_uring arm for cancellable file I/O; Android/Web notes | landed (`io_uring_file.cpp` ring + `IORING_OP_ASYNC_CANCEL` in-flight cancellation + lazy probe and counted chunk fallback, test `hal_filesystem_io_uring_tests`); Android and Emscripten keep the fallback by construction, so the arm is not applicable there | HAL platform TUs |
 | Manual Windows throttled-disk check | open (Win32 overlapped + `CancelIoEx` landed with `appfw_storage_inflight_cancel_tests`) | HAL platform TUs |
-| Async image decode in paint sinks (placeholder until decode completes) and async font loading in `TextStack` | image decode landed (`AsyncImageDecoder` + `ImageDecodeCache::lookup`/`store` + `ImagePaintConfig::async`, test `async_image_decode_tests`); async font loading open (a face must be ready for layout, so a placeholder-first swap would reflow content-sized text) | rendering/text sinks |
+| Async image decode in paint sinks (placeholder until decode completes) and async font loading in `TextStack` | image decode landed (`AsyncImageDecoder` + `ImageDecodeCache::lookup`/`store` + `ImagePaintConfig::async`, test `async_image_decode_tests`); fonts from memory landed (section 3.4); loading `font_path` off the UI thread is open and needs an owner choice of what to paint until the face arrives, since a placeholder-first swap reflows content-sized text | rendering/text sinks |
 | Prefetch on reactivation and early cache trim on memory pressure | prefetch landed (`ReactivationPrefetcher` + `prefetch_pages`, wired on the window resume edge for the image bundle blob and font buffers, test `reactivation_prefetch_tests`); on a pressure hint the settled window releases its offscreen targets, image textures and free heap pages without presenting (`window_offscreen.cpp`, test `app_window_memory_pressure`); decoded pixels, glyph atlas and path textures are kept | platform/runtime |
 | Host wiring of `IoHealthMetrics::publish()` (and an executor's `Stats`) into the app's per-tick diagnostics | landed (`RuntimeLoop::set_io_health`, attached to the window device's image decode/prefetch pool, test `runtime_loop`) | app host |
 | Continuous-writer back-pressure adopted by concrete journals/recording writers | policy landed (`IoBackPressurePolicy`, test `io_health_backpressure`); each writer adopts it when its module lands (#1834) | appfw/media |

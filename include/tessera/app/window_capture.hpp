@@ -9,6 +9,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -44,7 +45,8 @@ struct CaptureOptions {
     std::uint32_t height = 260;
     float dpi_scale = 1.0f;
     std::string font_path;
-    std::vector<std::string> extra_font_paths; // as WindowOptions
+    std::vector<std::string> extra_font_paths;            // as WindowOptions
+    std::vector<std::span<const std::uint8_t>> font_data; // as WindowOptions; replaces the paths
     std::shared_ptr<const ui::text::TextMeasurer> text_measurer;
     // Optional update scheduler (generated components flush their state changes at its flush).
     ui::UpdateScheduler* scheduler = nullptr;

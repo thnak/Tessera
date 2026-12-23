@@ -189,9 +189,13 @@ int main() {
             release.set_value();
             return 14;
         }
+        const tessera::runtime::AbandonmentTotals before = tessera::runtime::abandonment_totals();
         const ShutdownOutcome outcome = executor.shutdown();
+        const tessera::runtime::AbandonmentTotals after = tessera::runtime::abandonment_totals();
         if (!expect(outcome == ShutdownOutcome::Abandoned,
                     "shutdown abandons a stuck worker at the deadline") ||
+            !expect(after.workers == before.workers + 1 && after.tasks == before.tasks + 1,
+                    "the process totals count what this shutdown abandoned") ||
             !expect(executor.stats().abandoned_workers == 1, "abandoned worker counted") ||
             !expect(executor.stats().abandoned_tasks == 1, "queued task dropped and counted") ||
             !expect(executor.stats().active == 1, "the stuck task is still active") ||

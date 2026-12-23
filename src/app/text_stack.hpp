@@ -28,21 +28,29 @@ namespace tessera::app::detail {
 
 namespace rhi = tessera::rendering::rhi;
 
-// The loaded font faces plus the rasterizer/shaper/TextRenderer trio. `font_path` is the primary
-// face; each `extra_font_paths` entry is another face of the family (a bold file, say), picked per
-// run by CSS `font-weight` from the weight each file declares (`WeightedShaper`). Member order
-// matters: the renderer borrows the rasterizers, so the faces are constructed first and never moved
-// afterwards.
+// The loaded font faces plus the rasterizer/shaper/TextRenderer trio. Non-empty `font_data` (faces
+// already in memory, primary first) replaces the paths and reads no file. Else `font_path` is the
+// primary face and each `extra_font_paths` entry is another face of the family (a bold file, say),
+// picked per run by CSS `font-weight` from the weight each file declares (`WeightedShaper`). Member
+// order matters: the renderer borrows the rasterizers, so the faces are constructed first and never
+// moved afterwards.
 class TextStack final {
 public:
     // `async_scale` false skips the worker executor: a single-threaded build (the web app driver,
     // ADR-046 item 6) has no thread to start, so a scale step runs synchronously instead.
     TextStack(rhi::Device& device, const std::string& font_path,
-              const std::vector<std::string>& extra_font_paths = {}, bool async_scale = true)
-        : face(load(font_path)) {
+              const std::vector<std::string>& extra_font_paths = {}, bool async_scale = true,
+              std::span<const std::span<const std::uint8_t>> font_data = {})
+        : face(font_data.empty() ? load(font_path) : load(font_data.front())) {
         faces.push_back(face);
-        for (const std::string& extra : extra_font_paths) {
-            faces.push_back(load(extra));
+        if (!font_data.empty()) {
+            for (const std::span<const std::uint8_t> extra : font_data.subspan(1)) {
+                faces.push_back(load(extra));
+            }
+        } else {
+            for (const std::string& extra : extra_font_paths) {
+                faces.push_back(load(extra));
+            }
         }
         std::vector<ui::text::GlyphRasterizer*> raster_stack;
         rasterizers.reserve(faces.size());
@@ -160,6 +168,15 @@ public:
     static constexpr std::uint32_t kPaintMetricsId = 1;
 
 private:
+    static ui::text::FontFace load(std::span<const std::uint8_t> bytes) {
+        auto loaded = ui::text::FontFace::load_from_memory(bytes);
+        if (!loaded) {
+            throw std::runtime_error("tessera app window: failed to load embedded font: " +
+                                     loaded.error().message);
+        }
+        return *loaded;
+    }
+
     static ui::text::FontFace load(const std::string& path) {
         if (path.empty()) {
             throw std::invalid_argument("tessera app window: a font path is required");

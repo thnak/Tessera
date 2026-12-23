@@ -38,11 +38,37 @@ WindowAsyncEffects::WindowAsyncEffects(runtime::Clock& clock, runtime::TimerQueu
         // Registers the `io.<lane>.*` series once (issue #1859). Publishing is per tick from the
         // runtime loop, so this object only has to live as long as the loop's borrowed pointer.
         io_health = std::make_unique<runtime::IoHealthMetrics>(*metrics);
+        abandoned_workers_metric = metrics->add_counter("io.shutdown.abandoned_workers");
+        abandoned_tasks_metric = metrics->add_counter("io.shutdown.abandoned_tasks");
     }
     host.set_failure_sink(&WindowAsyncEffects::failure_sink, this);
 }
 
 WindowAsyncEffects::~WindowAsyncEffects() = default;
+
+void WindowAsyncEffects::report_abandonment() noexcept {
+    const runtime::AbandonmentTotals now = runtime::abandonment_totals();
+    const std::size_t workers = now.workers - abandonment_baseline.workers;
+    const std::size_t tasks = now.tasks - abandonment_baseline.tasks;
+    abandonment_baseline = now;
+    if (workers == 0 && tasks == 0) {
+        return;
+    }
+    if (metrics != nullptr) {
+        metrics->increment(abandoned_workers_metric, workers);
+        metrics->increment(abandoned_tasks_metric, tasks);
+    }
+    if (logger == nullptr) {
+        return;
+    }
+    try {
+        (void)logger->log(diagnostics::LogLevel::Warn, diagnostics::LogCategory::Async,
+                          "shutdown deadline passed: abandoned " + std::to_string(workers) +
+                              " worker(s) and " + std::to_string(tasks) + " queued task(s)");
+    } catch (...) {
+        // Teardown reporting never unwinds a destructor.
+    }
+}
 
 std::size_t WindowAsyncEffects::drain(std::size_t budget) {
     return completions.run(budget);
