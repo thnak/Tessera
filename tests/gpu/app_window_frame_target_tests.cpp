@@ -55,6 +55,10 @@ using tessera::ui::style::compile_stylesheet;
 
 constexpr std::uint32_t kMaxIterations = 300;
 constexpr std::uint32_t kSteadyFrames = 6;
+// Only the samples a test injects may move adaptive quality: real frames are slow on a loaded
+// machine, so the budget is set where no wall-clock frame can miss it.
+constexpr double kInjectedBudgetMs = 1e9;
+constexpr double kInjectedMissMs = 2e9;
 // Enough composites for every swapchain image to be probed once, then one audit interval more.
 constexpr std::uint32_t kCanaryFrames = 160;
 constexpr std::uint8_t kRetentionVerified = 1;
@@ -159,7 +163,7 @@ bool run_scaled_partial(Node& root, Node& label, const tessera::app::WindowOptio
     tessera::app::WindowOptions options = base;
     options.title = "Tessera frame target (lowered scale)";
     options.runtime.frame_target = FrameTargetMode::Hybrid;
-    options.runtime.frame_budget_ms = 16.0;
+    options.runtime.frame_budget_ms = kInjectedBudgetMs;
     options.runtime.render_scale = 1.0f;
     options.runtime.min_render_scale = 0.5f;
     WindowHost host(root, compile_stylesheet("Text { font-size: 16px; }"), options);
@@ -179,7 +183,7 @@ bool run_scaled_partial(Node& root, Node& label, const tessera::app::WindowOptio
         host.host().observe_frame_time_ms(1.0);
     }
     for (std::uint32_t miss = 0; miss < 4; ++miss) {
-        host.host().observe_frame_time_ms(50.0); // one ladder step down
+        host.host().observe_frame_time_ms(kInjectedMissMs); // one ladder step down
     }
     const std::uint32_t scaled_before = stats.scaled_frames;
     const std::uint32_t partial_before = stats.frame_target_partial_frames;
@@ -230,7 +234,7 @@ int main() {
     options.blocking_font_load = true;
     options.validation = true;
     options.runtime.frame_target = FrameTargetMode::Always;
-    options.runtime.frame_budget_ms = 16.0;
+    options.runtime.frame_budget_ms = kInjectedBudgetMs;
     options.runtime.render_scale = 1.0f;
     options.runtime.min_render_scale = 0.5f;
 
@@ -315,7 +319,7 @@ int main() {
 
         // 2. A forced downgrade presents through the scaled resample, not the frame target.
         for (std::uint32_t miss = 0; miss < 4; ++miss) {
-            host.host().observe_frame_time_ms(50.0);
+            host.host().observe_frame_time_ms(kInjectedMissMs);
         }
         const std::uint32_t target_at_downgrade = stats.frame_target_frames;
         const std::uint32_t scaled_at_downgrade = stats.scaled_frames;

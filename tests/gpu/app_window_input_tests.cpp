@@ -96,6 +96,9 @@ int main() {
     options.height = 260;
     options.visible = false;
     options.font_path = TESSERA_TEST_FONT;
+    // The scale checks below expect full quality: on a loaded machine slow real frames would let
+    // adaptive quality lower the render scale under them.
+    options.runtime.adaptive_quality = false;
 
     tessera::app::WindowHost host(root, compile_stylesheet(R"(
 View { padding: 16px; background-color: #1e293b; }
