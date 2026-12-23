@@ -15,7 +15,7 @@ concurrency:
 jobs:
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -103,6 +103,15 @@ jobs:
         uses: ./.github/actions/ccache-finish
         with:
           name: android
+
+      # GitHub's Linux runners have KVM but the runner user cannot open it, and the emulator will
+      # not boot without it (android-emulator-runner's documented setup step).
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
 
       - name: Run unit and null-GPU tests on emulator
         id: emulator_tests
