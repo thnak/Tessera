@@ -7,8 +7,7 @@
 
 #include "frame_convert_reference.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
-#include "tessera/rendering/gpu/shader_ids.hpp"
-#include "tessera/rendering/gpu/vertex2d.hpp"
+#include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/testing/err_stream.hpp"
 
 #include <array>
@@ -32,14 +31,8 @@ inline void expect(bool condition, const std::string& message) {
 struct Harness {
     explicit Harness(rhi::Device& owner)
         : device(owner) {
-        rhi::PipelineDesc desc;
-        desc.shader_id = gpu::kBatched2dShaderId;
-        desc.vertex_layout.stride = gpu::kVertex2DStride;
-        desc.vertex_layout.attributes = gpu::kVertex2DAttributes;
-        desc.vertex_layout.attribute_count = gpu::kVertex2DAttributeCount;
+        auto desc = tessera::rendering::vulkan::batched2d_pipeline_desc();
         desc.color_format = rhi::TextureFormat::R8G8B8A8Unorm;
-        desc.push_constant_size = sizeof(gpu::Batched2DPushConstants);
-        desc.storage_buffer = true;
         desc.blend = rhi::BlendMode::None;
         pipeline = device.create_pipeline(desc);
         const std::array<std::uint8_t, 4> pixel{255, 255, 255, 255};
