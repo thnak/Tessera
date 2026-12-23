@@ -306,9 +306,15 @@ void test_bridge_parked_and_disabled_still_answer() {
     expect(parked.role == "slider", "parked hook ran");
     expect(fix.bridge.unpark(node).has_value(), "unpark ok");
 
+#if defined(TESSERA_ENABLE_ELEMENT_TEST_HOOKS) && TESSERA_ENABLE_ELEMENT_TEST_HOOKS
     created->command_throws = true;
     const auto boom = fix.bridge.test_command(node, "explode", {});
     expect(!boom.has_value(), "throwing command refused");
+#else
+    created->throw_semantics = true; // no command hook to disable it through
+    element::SemanticsBuilder ignored;
+    expect(!fix.bridge.semantics_for(node, ignored), "throwing hook reads not-found");
+#endif
     element::SemanticsBuilder seeds;
     expect(fix.bridge.semantics_for(node, seeds), "disabled node still found");
     expect(seeds.role == "image" && seeds.name == "Gauge", "disabled answers the seeds");
@@ -327,6 +333,7 @@ void test_bridge_test_command_routing() {
         expect(fix.bridge.detach(node).has_value(), "cleanup detach ok");
         return;
     }
+#if defined(TESSERA_ENABLE_ELEMENT_TEST_HOOKS) && TESSERA_ENABLE_ELEMENT_TEST_HOOKS
     std::vector<std::string> log;
     created->log = &log;
 
@@ -343,17 +350,26 @@ void test_bridge_test_command_routing() {
     const auto parked = fix.bridge.test_command(node, "while-parked", {});
     expect(parked.has_value() && *parked, "parked test command still runs");
     expect(fix.bridge.unpark(node).has_value(), "unpark ok");
+#else
+    (void)created; // the hooks are compiled out: every routed command answers the named code
+    const auto compiled_out = fix.bridge.test_command(node, "ping", {});
+    expect(!compiled_out.has_value() &&
+               compiled_out.error().code == "TESSERA_ELEMENT_TEST_HOOKS_DISABLED",
+           "commands are refused when the hooks are compiled out");
+#endif
 
     ui::Node plain(46);
     const auto no_entry = fix.bridge.test_command(plain, "ping", {});
     expect(!no_entry.has_value() && no_entry.error().code == "TESSERA_ELEMENT_SCENE_NO_ELEMENT",
            "plain node is the scene no-element code");
 
+#if defined(TESSERA_ENABLE_ELEMENT_TEST_HOOKS) && TESSERA_ENABLE_ELEMENT_TEST_HOOKS
     created->command_throws = true;
     expect(!fix.bridge.test_command(node, "explode", {}).has_value(), "throwing command refused");
     const auto disabled = fix.bridge.test_command(node, "ping", {});
     expect(!disabled.has_value() && disabled.error().code == "TESSERA_ELEMENT_DISABLED",
            "disabled element refuses commands with the host code");
+#endif
 }
 
 // --- Trace spans -------------------------------------------------------------------

@@ -213,10 +213,16 @@ void test_snapshot_and_commands() {
 
     const element::TestArgs args = {{"n", element::PropertyValue::integer(3)}};
     const auto ping = fixture.host.test_command("ping", args);
+#if defined(TESSERA_ENABLE_ELEMENT_TEST_HOOKS) && TESSERA_ENABLE_ELEMENT_TEST_HOOKS
     expect(ping.has_value() && *ping, "known command handled");
     expect(fake->saw_ping_args, "test args reached the element");
     const auto unknown = fixture.host.test_command("bogus", {});
     expect(unknown.has_value() && !*unknown, "unknown command returns false");
+#else
+    expect(!ping.has_value() && ping.error().code == "TESSERA_ELEMENT_TEST_HOOKS_DISABLED",
+           "commands are refused when the hooks are compiled out");
+    expect(!fake->saw_ping_args, "a refused command never reaches the element");
+#endif
 
     expect(fixture.host.detach().has_value(), "detach succeeds");
     const element::CustomElementSnapshot after = fixture.host.snapshot();

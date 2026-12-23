@@ -31,9 +31,11 @@ namespace fs = std::filesystem;
 // plus the encoder's own string literals. Symbol names are the reliable part: GCC at -O3 merges and
 // splits string literals (CI proved `"ph":"` disappears there while `-O2` keeps it), whereas the
 // symbol names survive -O0/-O2/-O3 on both GCC and MSVC because the definitions are external.
-// Every entry is a complete literal or a complete symbol, never a fragment of one.
+// Every entry is a complete literal or a complete name of something the recorder defines, never a
+// fragment of one. The class name itself is not a marker: a signature that only takes a
+// `TraceRecorder*` (the UI-thread watchdog) puts it in a tracing-off archive's symbol table.
 constexpr std::string_view kTracerMarkers[] = {"to_chrome_trace_json", "trace_category_name",
-                                               "TraceRecorder", "\"pid\":1"};
+                                               "next_timestamp", "\"pid\":1"};
 
 std::vector<std::uint8_t> read_file(const fs::path& path) {
     std::ifstream stream(path, std::ios::binary);

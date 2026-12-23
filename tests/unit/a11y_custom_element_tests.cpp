@@ -352,9 +352,15 @@ bool parked_disabled_detached_answers() {
     }
     expect(fix.bridge.unpark(element_node).has_value(), "unpark ok");
 
+#if defined(TESSERA_ENABLE_ELEMENT_TEST_HOOKS) && TESSERA_ENABLE_ELEMENT_TEST_HOOKS
     created->command_throws = true;
     const auto exploded = fix.bridge.test_command(element_node, "explode", {});
     expect(!exploded.has_value(), "throwing command refused");
+#else
+    created->throw_semantics = true; // no command hook to disable it through
+    element::SemanticsBuilder ignored;
+    expect(!fix.bridge.semantics_for(element_node, ignored), "throwing hook reads not-found");
+#endif
     A11ySnapshot disabled_snapshot;
     const auto disabled_stats = build(*root, styles, disabled_snapshot, fix.options());
     expect(disabled_stats.emitted == 2, "disabled build emitted");
