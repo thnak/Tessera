@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "emit_async_effects.hpp"
+#include "emit_async_fetch.hpp"
 #include "emit_async_join.hpp"
 #include "emit_async_slots.hpp"
 #include "emit_expr_actions.hpp"
@@ -159,6 +160,10 @@ private:
         }
         if (action.method == "call") {
             return await_call(action, scope);
+        }
+        if (action.method == "fetch") {
+            return emit_fetch_step(writer_, action, ++fetches_, component_, records_, scope,
+                                   error_);
         }
         if (!action.value) {
             error_ = "an await has no delay expression";
@@ -337,12 +342,12 @@ private:
     std::string effect_id_;
     int tries_ = 0;
     int joins_ = 0;
+    int fetches_ = 0;
 };
 
 bool awaits_a_service(std::span<const ir::Action> actions) {
     for (const ir::Action& action : actions) {
-        if ((action.kind == ir::ActionKind::Await &&
-             (action.method == "call" || action.method == "task")) ||
+        if ((action.kind == ir::ActionKind::Await && action.method != "sleep") ||
             action.kind == ir::ActionKind::Join ||
             (action.kind == ir::ActionKind::Try && awaits_a_service(action.then_actions))) {
             return true;

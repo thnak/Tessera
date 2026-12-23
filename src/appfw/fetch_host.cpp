@@ -44,20 +44,19 @@ public:
 
     template<typename ParentPromise>
     bool await_suspend(std::coroutine_handle<ParentPromise> parent) {
-        const std::shared_ptr<runtime::detail::TaskStateBase> state =
-            parent.promise().self_.lock();
+        const std::shared_ptr<runtime::detail::TaskStateBase> state = parent.promise().self_.lock();
         if (state == nullptr) {
             throw std::logic_error("task awaited outside a Tessera task coroutine");
         }
         state->arm_cancel_wakeup();
         wait_->waiter = state.get();
-        const auto submitted = http_.submit(std::move(request_), token_,
-                                            [wait = wait_](NetResult result) {
-                                                wait->result.emplace(std::move(result));
-                                                if (wait->waiter != nullptr) {
-                                                    wait->waiter->post_resume();
-                                                }
-                                            });
+        const auto submitted =
+            http_.submit(std::move(request_), token_, [wait = wait_](NetResult result) {
+                wait->result.emplace(std::move(result));
+                if (wait->waiter != nullptr) {
+                    wait->waiter->post_resume();
+                }
+            });
         if (!submitted) {
             wait_->result.emplace(std::unexpected(submitted.error()));
             return false;

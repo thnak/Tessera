@@ -374,7 +374,7 @@ void check_services(Context& ctx) {
             add_service_use(ctx, statement, index, type.text, builtin);
             continue;
         }
-        if (ctx.services == nullptr) {
+        if (ctx.services == nullptr || ctx.services->services.empty()) {
             // Issue #1559 step 3: a provider the app manifest does not declare is a compile error
             // that names the hook, the provider and the entry to add, like
             // TESSERA_BEHAVIOR_TARGET_UNUSED names what is missing. The manifest is the app's

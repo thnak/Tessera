@@ -132,6 +132,11 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
             append_payload_record_locals(param.type, param.name, locals);
             continue;
         }
+        // An awaited or decoded value of an async body (issue #1524, ADR-075): a list, record or
+        // optional local of the coroutine, read by its own name.
+        if (!param.name.empty() && !param.type.empty()) {
+            locals.push_back({param.name, param.name, param.type});
+        }
     }
     return locals;
 }

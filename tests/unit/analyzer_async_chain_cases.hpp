@@ -178,7 +178,56 @@ void test_effect_chains() {
     reject("  useAsyncEffect(async () => { api.load(id).then(r => setS(r)); }, [id]);\n",
            "TESSERA_JSX_ASYNC_UNHANDLED", "a chain in an effect with no error route");
     reject("  useAsyncEffect(async () => { api.ping().catch(setS); }, []);\n",
-           "TESSERA_JSX_ASYNC_CHAIN", "a malformed chain in an effect");}
+           "TESSERA_JSX_ASYNC_CHAIN", "a malformed chain in an effect");
+}
+
+// ADR-075: the accepted `fetch` form and what it refuses (the base URL is checked only when the
+// manifest carries the project's bases, `test_fetch_bases`).
+void test_fetch_forms() {
+    accept("", "a typed fetch chain",
+           "<View onClick={() => fetch(\"https://a.example/items\").then(r => r.json<string[]>())"
+           ".then(x => setS(x[0])).catch(e => setS(e.message))}/>");
+    accept("  useAsyncEffect(async () => {\n"
+           "    fetch(\"https://a.example/x\", { method: \"POST\", body: s, headers: "
+           "{ \"Accept\": \"text/plain\" } })\n"
+           "      .then(r => r.text()).then(t => setS(t)).catch(() => setS(\"x\"));\n"
+           "  }, [s]);\n",
+           "a fetch chain with an init in an effect");
+    const auto one = [](const std::string& fetch, const std::string& read) {
+        return "<View onClick={() => " + fetch + ".then(" + read + ").catch(() => setS(\"x\"))}/>";
+    };
+    const std::string url = "fetch(\"https://a.example\")";
+    reject("", "TESSERA_JSX_FETCH_FORM", "json() without its type", one(url, "r => r.json()"));
+    reject("", "TESSERA_JSX_FETCH_FORM", "a first step that is not a body read",
+           one(url, "r => setS(\"a\")"));
+    reject("", "TESSERA_JSX_FETCH_FORM", "a URL from state", one("fetch(s)", "r => r.text()"));
+    reject("", "TESSERA_JSX_FETCH_FORM", "a template substituting state",
+           one("fetch(`https://a.example/${s}`)", "r => r.text()"));
+    reject("", "TESSERA_JSX_FETCH_FORM", "an unsupported option",
+           one("fetch(\"https://a.example\", { mode: \"cors\" })", "r => r.text()"));
+    reject("", "TESSERA_JSX_FETCH_FORM", "a body on a GET",
+           one("fetch(\"https://a.example\", { body: s })", "r => r.text()"));
+    reject("", "TESSERA_JSX_ASYNC_UNHANDLED", "a fetch chain with no error route",
+           "<View onClick={() => fetch(\"https://a.example\").then(r => r.text())}/>");
+}
+
+// A declared base admits itself and what continues it at a path or query boundary.
+void test_fetch_bases() {
+    const auto codes = [](const std::string& url) {
+        Analyzed analyzed("", "<View onClick={() => fetch(" + url +
+                                  ").then(r => r.text()).catch(() => setS(\"x\"))}/>");
+        analyzed.manifest.fetch_bases = {"https://a.example/api"};
+        const rules::AnalyzedModule module =
+            rules::analyze_module(*analyzed.parsed.root, analyzed.map, jsx::Limits{}, nullptr,
+                                  nullptr, &analyzed.manifest);
+        return module.has_errors();
+    };
+    check(!codes("\"https://a.example/api\""), "the base itself");
+    check(!codes("\"https://a.example/api/items?x=1\""), "a path under the base");
+    check(codes("\"https://a.example/apix\""), "a longer path segment is not under the base");
+    check(codes("\"https://a.example.evil/api\""), "another host");
+    check(codes("`https://a.example/api${n}`"), "a substitution cannot extend the base");
+}
 
 // Decision 2, row `Promise.all/race/allSettled` and decision 3.2: the tuple, the race type and the
 // no-error-route rule of `allSettled`.
@@ -336,6 +385,8 @@ inline void run() {
     test_accepted_chain_and_handler_forms();
     test_accepted_join_forms();
     test_effect_chains();
+    test_fetch_forms();
+    test_fetch_bases();
     test_optional_chaining_nullability();
     test_chain_shape_rejections();
     test_try_and_await_rejections();

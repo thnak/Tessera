@@ -16,6 +16,7 @@ add_library(tessera_react_rules STATIC
     src/dependency_names.cpp
     src/effect_deps.cpp
     src/expr_walk.cpp
+    src/fetch_chain.cpp
     src/hook_placement.cpp
     src/hook_allowlist.cpp
     src/hook_unknown.cpp

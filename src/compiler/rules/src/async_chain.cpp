@@ -7,8 +7,10 @@
 #include "async_chain.hpp"
 #include "async_join.hpp"
 #include "async_steps.hpp"
+#include "fetch_chain.hpp"
 
 #include <algorithm>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -105,9 +107,19 @@ public:
         bool can_fail =
             true; // a failing step needs an error route (an allSettled join cannot fail)
         const bool join = chain.base != nullptr && is_join_call(*chain.base);
+        const bool fetch = chain.base != nullptr && is_fetch_call(ctx_, *chain.base);
         const services::ManifestMethod* method =
-            chain.base != nullptr && !join ? service_method(ctx_, *chain.base) : nullptr;
-        if (join) {
+            chain.base != nullptr && !join && !fetch ? service_method(ctx_, *chain.base) : nullptr;
+        // Links the start consumes: a `fetch` chain's body read is part of its first step.
+        std::size_t first_link = 0;
+        if (fetch) {
+            if (!check_fetch(ctx_, *chain.base,
+                             chain.links.empty() ? nullptr : chain.links.front())) {
+                return 0;
+            }
+            first_link = 1;
+            value = "fetched"; // the written type; lowering spells it
+        } else if (join) {
             // ADR-124 slice 6: `Promise.all([...]).then(([a, b]) => ...)`. The join is the first
             // step; a tuple resolves to the children's values, destructured by the first `.then`.
             const JoinShape shape = check_join(ctx_, *chain.base, true);
@@ -125,20 +137,20 @@ public:
                        "chain on `svc.method(...)`, or write an async handler with `await`");
             return 0;
         }
-        if (!join && !method->async) {
+        if (!join && !fetch && !method->async) {
             ctx_.error(kServiceAsync,
                        "`" + method->name +
                            "` is not declared `async` in the manifest, so it cannot start a chain",
                        statement_.span, "remove the chain, or mark the method `\"async\": true`");
             return 0;
         }
-        if (!join) {
+        if (!join && !fetch) {
             value = method->returns;
         }
         std::size_t steps = 1;
         bool seen_catch = false;
         bool seen_finally = false;
-        for (const Expr* link : chain.links) {
+        for (const Expr* link : std::span(chain.links).subspan(first_link)) {
             const std::string& name = link->operands[0]->text;
             if (seen_finally) {
                 ctx_.error(kChain, "`.finally` must be the last link of a chain", link->span,

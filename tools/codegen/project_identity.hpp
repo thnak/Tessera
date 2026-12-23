@@ -128,6 +128,8 @@ struct ProjectIdentity {
     bool allow_cleartext = false;
     std::string overrides_file;
     bool overrides_enabled = true;
+    // `net.baseUrls`: what a TSX `fetch` URL must start with.
+    std::vector<std::string> fetch_base_urls;
     // `compiler.optimize` (default true) and `compiler.passes.<name>` (true for "on"), the settings
     // of the optimize stage (ADR-097, project-config-v1.md `compiler`); document order.
     bool optimize = true;

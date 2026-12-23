@@ -262,6 +262,22 @@ export function Slow() {
     }
 }
 
+// ADR-075 / ADR-122: the app's `fetch` form is refused in generated code, which reaches no network.
+void test_a_fetch_chain_is_refused_in_generated_code() {
+    const Sandbox box = make("import { useState, useAsyncEffect } from \"tessera\";\n"
+                             "export default function A() {\n"
+                             "  const [s, setS] = useState<string>(\"\");\n"
+                             "  useAsyncEffect(async () => {\n"
+                             "    fetch(\"https://a.example\").then(r => r.text())\n"
+                             "      .then(t => setS(t)).catch(() => setS(\"x\"));\n"
+                             "  }, []);\n"
+                             "  return <Text>{s}</Text>;\n"
+                             "}\n");
+    check(!box.ok() && box.error.code == "GENUI_ANALYZE" &&
+              box.error.detail.find("TESSERA_JSX_FETCH_FORM") != std::string::npos,
+          "a fetch chain is refused: " + box.error.detail);
+}
+
 void test_a_network_call_nothing_consumes_is_a_diagnostic() {
     const auto policy = [](const std::string& body, const std::string& what, bool expect) {
         const std::string source =
@@ -420,6 +436,7 @@ int main() {
     test_sleep_is_a_step_boundary_and_a_new_dependency_cancels_the_run();
     test_an_async_handler_runs_as_a_task();
     test_a_child_handler_task_resumes_on_its_own_state();
+    test_a_fetch_chain_is_refused_in_generated_code();
     test_a_network_call_nothing_consumes_is_a_diagnostic();
     test_a_state_initializer_that_reads_a_prop_types_without_the_type_argument();
     return finish("genui_spike_effects_tests");

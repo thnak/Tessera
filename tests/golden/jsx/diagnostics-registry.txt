@@ -9,6 +9,7 @@ TESSERA_JSX_ASYNC_JOIN	async-join	`Promise.all` takes 2 to 8 calls, not 1
 TESSERA_JSX_ASYNC_TYPE	async-type	`r` has no type: the previous step returns no value
 TESSERA_JSX_ASYNC_UNCONSUMED	async-unconsumed	a `fetch(...)` result that is never consumed (bound to `r`, which nothing chains or awaits): a network request must be explicit
 TESSERA_JSX_ASYNC_UNHANDLED	async-unhandled	a step that can fail has no error route: there is no run-time unhandled rejection
+TESSERA_JSX_FETCH_FORM	fetch-form	`json()` needs the result type: `r.json<T>()`
 TESSERA_JSX_LEX_INVALID_CHARACTER	lex-invalid-character	unexpected character `@`
 TESSERA_JSX_LEX_INVALID_ESCAPE	lex-invalid-escape	invalid escape sequence `\q`
 TESSERA_JSX_LEX_INVALID_NUMBER	lex-invalid-number	unsupported number literal `0x1F`

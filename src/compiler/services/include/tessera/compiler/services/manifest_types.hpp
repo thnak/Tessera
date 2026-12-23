@@ -63,6 +63,11 @@ struct ManifestService {
 
 struct ServicesManifest {
     std::vector<ManifestService> services;
+    // The base URLs a `fetch` URL must start with: `net.baseUrls` of tessera.json, not part of
+    // ui/services.json. Set by the tools that read the project config (empty means none declared,
+    // so every `fetch` is rejected); a tool that analyzes a lone source leaves it unset and the
+    // base is not checked there.
+    std::optional<std::vector<std::string>> fetch_bases{};
 
     [[nodiscard]] const ManifestService* find_name(std::string_view name) const noexcept {
         const auto found = std::ranges::find(services, name, &ManifestService::name);

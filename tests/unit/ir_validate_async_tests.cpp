@@ -68,7 +68,7 @@ void test_await_shape() {
     expect(
         "an await of something other than sleep",
         [](auto& m) {
-            add_async_effect(m, [](ir::Handler& body) { body.actions[0].method = "fetch"; });
+            add_async_effect(m, [](ir::Handler& body) { body.actions[0].method = "poll"; });
         },
         kMalformed);
     expect(

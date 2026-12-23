@@ -131,13 +131,13 @@ handler-subset ADR); `json<T>()` carries the type; the V1 query subset stands, w
 ## Follow-up
 
 - The runtime half (query client, mutation, interceptors, refetch interval) is
-  [ADR-108](ADR-108-typed-data-layer-runtime.md) with [query-v1](../docs/specs/query-v1.md); the TSX
-  surface (analyzer rules, `json<T>()` decoders, `useResource` list data) is still open (issue #1525).
-
+  [ADR-108](ADR-108-typed-data-layer-runtime.md) with [query-v1](../docs/specs/query-v1.md).
+- TSX surface landed (issue #1525): `useResource` list, record and nullable data, `useQuery` (read side),
+  `useMutation`, and the `fetch` chain with `json<T>()` decoders in handlers and async effects; the
+  accepted form and what is still missing are in [query-v1](../docs/specs/query-v1.md) section 5.
 - Landed with this ADR: the `HttpService` interface (`include/tessera/appfw/http_service.hpp`) with
   `NetClient` as its default implementation, and its tests.
 - Check the variant-type answer against `jsx-subset-v1.md` section 5 before the decoder is built.
-- When accepted: a spec `docs/specs/query-v1.md` (API and coverage table), a `fetch` section in
-  `jsx-subset-v1.md`, the `HttpService` interface and tests, then the shim packages and analyzer rules,
+- When accepted: a spec `docs/specs/query-v1.md` (API and coverage table, including `fetch`), the `HttpService` interface and tests, then the shim packages and analyzer rules,
   each its own issue under V1-M5.
 - Update the server-data row of ADR-058 and `react-compat.md`.

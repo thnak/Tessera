@@ -282,9 +282,12 @@ ExprPtr Parser::parse_postfix() {
         // `<` here opens the type-argument list and `parse_call_type_args` rewinds when it is not
         // one. A `<` after any other expression is the less-than operator, which is why the
         // callee must be one of these names.
-        const bool generic = at_punct("<") && expr->kind == ExprKind::Identifier &&
-                             (expr->text.starts_with("use") || expr->text == "createContext" ||
-                              expr->text == "create" || generic_callees_.contains(expr->text)) &&
+        // `r.json<T>()` (ADR-075) is the one member call that carries a type argument.
+        const bool generic = at_punct("<") &&
+                             ((expr->kind == ExprKind::Identifier &&
+                               (expr->text.starts_with("use") || expr->text == "createContext" ||
+                                expr->text == "create" || generic_callees_.contains(expr->text))) ||
+                              (expr->kind == ExprKind::Member && expr->text == "json")) &&
                              parse_call_type_args(type_args);
         if (at_punct(".") || at_punct("?.")) {
             // ADR-066 item 1: `a?.b` over an `optional<T>` is accepted and lowers to a conditional

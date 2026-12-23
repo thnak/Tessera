@@ -78,8 +78,7 @@ std::size_t count_awaits(const std::vector<Action>& actions) {
 // has a `catch` has no error route. A `try` with only a `finally` does not route.
 bool unrouted_await(const std::vector<Action>& actions, bool routed) {
     return std::ranges::any_of(actions, [&](const Action& action) {
-        if (action.kind == ActionKind::Await &&
-            (action.method == "call" || action.method == "task") && !routed) {
+        if (action.kind == ActionKind::Await && action.method != "sleep" && !routed) {
             return true;
         }
         // A join rejects when a child fails, except `allSettled`, which turns failures into values.

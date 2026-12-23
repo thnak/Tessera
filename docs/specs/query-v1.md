@@ -1,7 +1,8 @@
 # Query layer v1 (queries, mutations, interceptors)
 
 Status: proposed with [ADR-108](../../decisions/ADR-108-typed-data-layer-runtime.md); the C++ runtime layer
-is implemented, the TSX surface is not. "V1" is the first-release scope
+is implemented; of the TSX surface, `useResource` data, `useMutation`, the `useQuery` read side and the
+`fetch` chain of section 5 are. "V1" is the first-release scope
 ([AGENTS.md](../../AGENTS.md#non-negotiables), item 8). It realizes the runtime half of
 [ADR-075](../../decisions/ADR-075-fetch-shim-and-query-layer.md) over
 [`async-data-v1.md`](async-data-v1.md) (resource model, keys, mutations) and
@@ -89,12 +90,38 @@ matches every parameter set).
 Tests: `shim_query` (front end to the IR `resources` entry and every diagnostic). Typed `.data` of a list, record or optional comes
 from the `useResource` slice ([ADR-108](../../decisions/ADR-108-typed-data-layer-runtime.md)).
 
-## 5. Constrained raw `fetch` in effects (TSX, not yet implemented)
+## 5. `fetch` in handlers and async effects (TSX, issue #1525)
 
-Per issue #1525 and [ADR-075](../../decisions/ADR-075-fetch-shim-and-query-layer.md) section 2: a URL
-literal or template of props rooted at a base URL declared in `tessera.json`, a result typed through a
-declared record (no `any`), no `Response` handling beyond `.json()` and the status, cancellation by the
-effect scope. Anything else is a diagnostic naming the service or query form.
+[ADR-075](../../decisions/ADR-075-fetch-shim-and-query-layer.md) section 2 fixes the shape; this is the
+accepted form. It is a chain statement of an event handler or of a `useAsyncEffect` body, with the
+lifetime, error route and bounds of [ADR-124](../../decisions/ADR-124-promise-style-handler-apis.md):
+
+```tsx
+fetch(`https://api.example.com/folders/${folder}/items`)
+  .then(r => r.json<Item[]>())
+  .then(items => setItems(items))
+  .catch(e => setError(e.message));
+```
+
+| Part | Rule (otherwise `TESSERA_JSX_FETCH_FORM`) |
+|---|---|
+| URL | A string literal, or a template that substitutes props only. It starts with an entry of `net.baseUrls` in `tessera.json` (`https://host[/path]`; `http` needs `net.allowCleartext`) at a `/` or `?` boundary; a template goes past the base before its first substitution. Each substitution is percent-encoded into one part, and `.` or `..` fails the run |
+| Options | A literal object with `method` (literal `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`), `headers` (an object of strings) and `body` (a string; not for `GET`/`HEAD`). No `signal`: the run's cancellation covers it |
+| First `.then` | `r => r.json<T>()` or `r => r.text()`. `T` is written: scalars, declared records, lists and `T \| null` |
+| Later links | The chain rules of [`jsx-subset-v1-jsx.md`](jsx-subset-v1-jsx.md) section 12.3; a `.catch` is required |
+
+Run time (`tessera/appfw/fetch_host.hpp`): the component requires `FetchHost` (`tessera.fetch`), which
+the app provides over its `HttpService`; link `tessera_appfw_net`. The request is submitted, so the
+interceptors and 401 refresh of section 4 apply, and it is cancelled with the run. `GET`/`HEAD` chains
+are replaced by a new run; other methods ignore a second start while one is in flight. A 4xx/5xx is
+not a failure by itself, as in a browser; the `.catch` text is `http <status>: ...` when such a body
+does not decode, and `<NetErrorKind>: ...` for a transport failure. Decoding ignores extra members,
+accepts a missing member only for `T \| null`, and never truncates into an integer. A string-literal
+union is decoded as a string: its values are not checked. Design-time preview has no network, so the
+step fails into `.catch`; generated code in the interpreted sandbox may not use `fetch`.
+
+Not accepted yet: `await fetch(...)`, `r.ok`/`r.status`/`r.headers`, inferring `T` from a setter or an
+`as` cast, a record as `body`, a `fetch` as a `Promise.all` member or as a `queryFn`, and variant types.
 
 ## 6. Testing
 
@@ -102,9 +129,10 @@ effect scope. Anything else is a diagnostic naming the service or query form.
 `NetClient`, a hand-driven `TimerQueue` and `CompletionQueue`: typed list and nullable data, failure
 mapping and kept data, stale time, dedupe, polling and non-overlap, enabled, scope, push supersession,
 removal; mutation success/error/double submit/reset/destruction/invalidation; interceptor order,
-single-flight 401 refresh, retry-once, failed refresh, cancel while waiting.
+single-flight 401 refresh, retry-once, failed refresh, cancel while waiting; `FetchHost` and the
+decoding rules. `codegen_fetch_tsx_runtime` runs the generated form under `TestApp`.
 
 ## 7. Open
 
-`QueryClient` as the provider behind `useQuery` (invalidation by `queryKey`, `refetch`, `staleTime`, `enabled`), constrained raw `fetch` and `json<T>()` decoders, the OpenAPI manifest generator, optimistic updates,
+`QueryClient` as the provider behind `useQuery` (invalidation by `queryKey`, `refetch`, `staleTime`, `enabled`), the rest of `fetch` (section 5), the OpenAPI manifest generator, optimistic updates,
 retry/backoff, reconnect/focus revalidation, pagination keys, a `send()` refresh path.

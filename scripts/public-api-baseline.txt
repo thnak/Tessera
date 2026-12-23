@@ -392,6 +392,13 @@ class include/tessera/appfw/cookie_jar.hpp tessera::appfw::CookieHttpService
 class include/tessera/appfw/cookie_jar.hpp tessera::appfw::CookieJar
 struct include/tessera/appfw/cookie_jar.hpp tessera::appfw::CookieJarConfig
 
+header include/tessera/appfw/fetch_host.hpp
+class include/tessera/appfw/fetch_host.hpp tessera::appfw::FetchError
+class include/tessera/appfw/fetch_host.hpp tessera::appfw::FetchHost
+function include/tessera/appfw/fetch_host.hpp tessera::appfw::decode_response
+function include/tessera/appfw/fetch_host.hpp tessera::appfw::response_text
+function include/tessera/appfw/fetch_host.hpp tessera::appfw::url_part
+
 header include/tessera/appfw/filesystem_fake.hpp
 class include/tessera/appfw/filesystem_fake.hpp tessera::appfw::FakeFileSystem
 struct include/tessera/appfw/filesystem_fake.hpp tessera::appfw::FakeFileCall
@@ -508,6 +515,15 @@ struct include/tessera/appfw/i18n_service.hpp tessera::appfw::LocaleSnapshot
 header include/tessera/appfw/i18n_text.hpp
 class include/tessera/appfw/i18n_text.hpp tessera::appfw::LocalizedText
 struct include/tessera/appfw/i18n_text.hpp tessera::appfw::RelayoutResult
+
+header include/tessera/appfw/json_decode.hpp
+struct include/tessera/appfw/json_decode.hpp tessera::appfw::DecodeError
+alias include/tessera/appfw/json_decode.hpp tessera::appfw::JsonValue
+function include/tessera/appfw/json_decode.hpp tessera::appfw::decode_member
+function include/tessera/appfw/json_decode.hpp tessera::appfw::expect_object
+function include/tessera/appfw/json_decode.hpp tessera::appfw::tessera_decode
+constant include/tessera/appfw/json_decode.hpp tessera::appfw::kIsOptional
+variable include/tessera/appfw/json_decode.hpp tessera::appfw::true
 
 header include/tessera/appfw/latest_mailbox.hpp
 class include/tessera/appfw/latest_mailbox.hpp tessera::appfw::LatestMailbox

@@ -102,6 +102,22 @@ std::string LoweredHooks::add_handler(std::vector<ir::Param> params,
             services.push_back(std::move(host));
         }
     }
+    if (ir::contains_fetch(handler.actions)) {
+        // The implicit requirement of a `fetch` chain (ADR-075): the host over the app's
+        // `HttpService`.
+        const bool declared = std::ranges::any_of(
+            services, [](const ir::Service& s) { return s.id == "svc::tessera_fetch_host"; });
+        if (!declared) {
+            ir::Service host;
+            host.id = "svc::tessera_fetch_host";
+            host.name = "tessera_fetch_host";
+            host.type = "tessera::appfw::FetchHost";
+            host.header = "tessera/appfw/fetch_host.hpp";
+            host.registry_id = "tessera.fetch";
+            host.source = handler.source;
+            services.push_back(std::move(host));
+        }
+    }
     const std::string id = handler.id;
     handlers.push_back(std::move(handler));
     return id;

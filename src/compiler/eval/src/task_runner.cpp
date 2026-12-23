@@ -197,6 +197,11 @@ TaskRunner::Step TaskRunner::run_block(const std::vector<ir::Action>& actions, s
             return Step::Suspended;
         }
         Step step = Step::Done;
+        if (action.kind == ir::ActionKind::Await && action.method == "fetch") {
+            // Design time has no network: the step fails into the chain's `.catch`.
+            error = "`fetch` does not run at design time";
+            return Step::Failed;
+        }
         if (action.kind == ir::ActionKind::CreateTask) {
             // `const t = svc.m()`: a fake service answers at once; `await t` reads the answer.
             task.started.emplace_back(action.result, call(action, scope));

@@ -10,6 +10,7 @@
 add_library(tessera_codegen_hooks STATIC
     context_handlers.cpp
     emit_async_effects.cpp
+    emit_async_fetch.cpp
     emit_async_join.cpp
     emit_async_slots.cpp
     emit_behavior_callbacks.cpp

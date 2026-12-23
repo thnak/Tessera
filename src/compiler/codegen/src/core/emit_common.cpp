@@ -177,4 +177,25 @@ std::string_view innermost_record_name(std::string_view ir_type) {
     return ir_type;
 }
 
+namespace {
+
+void collect_from_actions(const std::vector<ir::Action>& actions, std::vector<std::string>& out) {
+    for (const ir::Action& action : actions) {
+        if (action.kind == ir::ActionKind::Await && action.method == "fetch" &&
+            action.item == "json") {
+            out.push_back(action.result_type);
+        }
+        ir::for_each_child_list(
+            action, [&](const std::vector<ir::Action>& list) { collect_from_actions(list, out); });
+    }
+}
+
+} // namespace
+
+void collect_fetch_types(const ir::Component& component, std::vector<std::string>& out) {
+    for (const ir::Handler& handler : component.handlers) {
+        collect_from_actions(handler.actions, out);
+    }
+}
+
 } // namespace tessera::compiler::codegen::internal

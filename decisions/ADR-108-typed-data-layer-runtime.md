@@ -79,8 +79,8 @@ and building them first makes the lowering target concrete and testable with `Ma
    (`StoreResource::value<T>`, `FakeResource::resolve_value`), and codegen emits a `res_<name>_data()`
    accessor that list templates, field reads and effect deps use (`codegen_resource_data_tsx`,
    `lowering_resource`). **Done (slice 2, `useQuery` read side):** a shim rewrite onto `useResource` with the scope-checked `queryKey` form, the `isPending`/`isFetching`/`isError` reads and a diagnostic for every option not built (query-v1.md section 4.1; `shim_query`).
-   **Still open:** the `fetch` chain rules with the
-   base-URL check, and `json<T>()` decoder generation.
+   **Done (ADR-075 section 2):** the `fetch` chain with the base-URL check and generated `json<T>()`
+   decoders (query-v1.md section 5, `codegen_fetch_tsx_runtime`).
 2. OpenAPI to services-manifest generator (issue slice 3).
 3. Optimistic updates, offline queue, retry/backoff policy, pagination keys (async-data-v1 sections 3-5).
 

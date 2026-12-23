@@ -221,6 +221,33 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
                 if (action.idempotent) {
                     json.set("idempotent", JsonValue::boolean(true));
                 }
+            } else if (action.method == "fetch") {
+                // ADR-075: the request (URL parts then header values in `args`) and the body read.
+                json.set("target", JsonValue::string(action.target));
+                json.set("callee", JsonValue::string(action.callee));
+                JsonValue args = JsonValue::array();
+                for (const ExprPtr& arg : action.args) {
+                    args.push(value_to_json(arg.get()));
+                }
+                json.set("args", std::move(args));
+                if (!action.headers.empty()) {
+                    JsonValue headers = JsonValue::array();
+                    for (const std::string& header : action.headers) {
+                        headers.push(JsonValue::string(header));
+                    }
+                    json.set("headers", std::move(headers));
+                }
+                if (action.value) {
+                    json.set("body", value_to_json(action.value.get()));
+                }
+                json.set("read", JsonValue::string(action.item));
+                if (!action.result.empty()) {
+                    json.set("result", JsonValue::string(action.result));
+                }
+                json.set("resultType", JsonValue::string(action.result_type));
+                if (action.idempotent) {
+                    json.set("idempotent", JsonValue::boolean(true));
+                }
             } else if (action.method == "call") {
                 // The typed service call of issue #1524: the requirement, the manifest method, its
                 // arguments, and the local (with its type) the awaited value is bound to.

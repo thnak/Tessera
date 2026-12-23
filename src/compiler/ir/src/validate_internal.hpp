@@ -119,6 +119,10 @@ void validate_await_task(ValidationContext& context, const Action& action, Local
 void validate_create_task(ValidationContext& context, const ComponentScope& scope,
                           const LocalNames& visible, const Action& action, const SourceSpan& where);
 
+// `Await` of method `fetch` (validate_fetch.cpp); a bound result is appended to `visible`.
+void validate_fetch(ValidationContext& context, const ComponentScope& scope, LocalNames& visible,
+                    const Action& action, const SourceSpan& where);
+
 // One `join` action: its shape, its awaited children, and the locals it binds (appended to
 // `visible`).
 void validate_join(ValidationContext& context, const ComponentScope& scope, LocalNames& visible,

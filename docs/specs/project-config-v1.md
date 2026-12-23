@@ -34,7 +34,7 @@ File: `tessera.json` at the project root; JSON is the source of truth, the C++ A
 | `dependencies` | object | no | empty | Include/link additions |
 | `compiler` | object | no | see [compiler-config-v1.md](compiler-config-v1.md) | Optimize stage: `optimize` and per-pass `passes` switches |
 | `config` | object | no | absent | Declared run-time config keys and project values, [config-v1.md](config-v1.md) section 5 |
-| `net` | object | no | absent | `allowCleartext` (default `false`) and `overrides` (`file`, project-relative; `enabled`, default `true`), [host-override-v1.md](host-override-v1.md); emitted as `<module>_net.hpp` |
+| `net` | object | no | absent | `allowCleartext` (default `false`), `baseUrls` (what a TSX `fetch` URL may start with, [query-v1.md](query-v1.md) section 5) and `overrides` (`file`, project-relative; `enabled`, default `true`), [host-override-v1.md](host-override-v1.md); emitted as `<module>_net.hpp` |
 | `permissions` | array | no | `[]` | see [permissions-v1.md](permissions-v1.md) | The permissions the app may request; nothing is on by default |
 
 Unknown fields are **errors** (strict schema). Paths are relative to the project root; absolute paths are rejected.

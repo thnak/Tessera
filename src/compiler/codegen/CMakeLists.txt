@@ -1425,6 +1425,12 @@ if (TESSERA_BUILD_TESTS)
                 target_link_libraries(codegen_async_service_tsx_emit PRIVATE
                     tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
                     tessera_ir tessera_services_types)
+                # ADR-075: the emitter for the `fetch` chain component.
+                add_executable(codegen_fetch_tsx_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_fetch_tsx_emit.cpp)
+                target_link_libraries(codegen_fetch_tsx_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_services_types)
                 # ADR-124: the emitter for the promise-chain and async-handler components; the runtime
                 # test lives in tests/unit/CMakeLists.txt for the same reason.
                 add_executable(codegen_async_chain_tsx_emit

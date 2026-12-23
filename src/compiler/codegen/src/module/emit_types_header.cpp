@@ -29,6 +29,7 @@
 #include "emit_types_header.hpp"
 #include "hooks/context_handlers.hpp"
 #include "tessera/compiler/ir/handler_type.hpp"
+#include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <optional>
 #include <set>
@@ -104,6 +105,70 @@ bool uses_vector_record_members(const ir::IrModule& module) {
     return false;
 }
 
+// The records a `fetch` step decodes (ADR-075), with every record they hold, in `order`.
+std::vector<const ir::RecordType*>
+decoded_records(const ir::IrModule& module, const std::vector<const ir::RecordType*>& order) {
+    std::vector<std::string> pending;
+    for (const ir::Component& component : module.components) {
+        collect_fetch_types(component, pending);
+    }
+    std::set<std::string_view> wanted;
+    while (!pending.empty()) {
+        const std::string type = std::move(pending.back());
+        pending.pop_back();
+        const ir::RecordType* record = find_record_type(module, innermost_record_name(type));
+        if (record == nullptr || !wanted.insert(record->name).second) {
+            continue;
+        }
+        for (const ir::RecordMember& member : record->members) {
+            pending.push_back(member.type);
+        }
+    }
+    std::vector<const ir::RecordType*> records;
+    for (const ir::RecordType* record : order) {
+        if (wanted.contains(record->name)) {
+            records.push_back(record);
+        }
+    }
+    return records;
+}
+
+// Whether the SDK decodes `type`: scalars, declared records and lists or optionals of them.
+bool decodable(const ir::IrModule& module, std::string_view type) {
+    const std::string_view inner = innermost_record_name(type);
+    return inner == "bool" || inner == "string" || ir::is_numeric_type(inner) ||
+           find_record_type(module, inner) != nullptr;
+}
+
+// One `tessera_decode` overload per fetched record; the rules are the SDK's (json_decode.hpp).
+bool emit_decoders(CppWriter& writer, const ir::IrModule& module,
+                   const std::vector<const ir::RecordType*>& records, std::string& error) {
+    constexpr std::string_view kSignature = "const tessera::appfw::JsonValue& value, ";
+    for (const ir::RecordType* record : records) {
+        writer.line("inline bool tessera_decode(" + std::string(kSignature) + record->name +
+                    "& out, tessera::appfw::DecodeError& error);");
+    }
+    for (const ir::RecordType* record : records) {
+        writer.line("");
+        writer.open("inline bool tessera_decode(" + std::string(kSignature) + record->name +
+                    "& out, tessera::appfw::DecodeError& error)");
+        writer.line("return tessera::appfw::expect_object(value, error)");
+        for (const ir::RecordMember& member : record->members) {
+            if (!decodable(module, member.type)) {
+                error = "TESSERA_CODEGEN_UNSUPPORTED: member `" + member.name + "` of record `" +
+                        record->name + "` cannot be decoded from JSON (`" + member.type + "`)";
+                return false;
+            }
+            writer.line("    && tessera::appfw::decode_member(value, \"" + member.name +
+                        "\", out." + member.name + ", error)");
+        }
+        writer.line("    ;");
+        writer.close("");
+    }
+    writer.line("");
+    return true;
+}
+
 } // namespace
 
 bool emit_types_header(const ir::IrModule& module, GeneratedFile& file, std::string& error) {
@@ -115,6 +180,11 @@ bool emit_types_header(const ir::IrModule& module, GeneratedFile& file, std::str
     writer.line("#pragma once");
     writer.line("");
     writer.line("#include \"tessera/ui/scene/component_lifecycle.hpp\"");
+    const std::vector<const ir::RecordType*> decoded =
+        decoded_records(module, declaration_order(module));
+    if (!decoded.empty()) {
+        writer.line("#include \"tessera/appfw/json_decode.hpp\"");
+    }
     writer.line("");
     writer.line("#include <cstdint>");
     if (uses_vector_record_members(module)) {
@@ -177,6 +247,9 @@ bool emit_types_header(const ir::IrModule& module, GeneratedFile& file, std::str
         if (!emit_record_hash_definition(writer, record, module, error)) {
             return false;
         }
+    }
+    if (!decoded.empty() && !emit_decoders(writer, module, decoded, error)) {
+        return false;
     }
     writer.close("");
     writer.close("");

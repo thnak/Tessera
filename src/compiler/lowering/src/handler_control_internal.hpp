@@ -133,6 +133,15 @@ lower_await_service_call(HookState& state, const jsx::Expr& call, ComponentNames
 [[nodiscard]] bool bind_join_arrow(HookState& state, ir::Action& join, const jsx::Expr& arrow,
                                    ComponentNames& names);
 [[nodiscard]] bool usable_async_local(const std::string& name);
+// ADR-075 (handler_fetch.cpp): `fetch(url[, init]).then(r => r.json<T>())` as one `Await` step of
+// method `fetch`: `callee` is the HTTP method, `args` the URL parts (literal, substitution, ...,
+// literal) followed by one value per name of `headers`, `value` the body, `item` `json` or
+// `text` and `result_type` the decoded type.
+[[nodiscard]] std::optional<ir::Action> lower_fetch_step(HookState& state, const jsx::Expr& call,
+                                                         const jsx::Expr& read,
+                                                         ComponentNames& names);
+// Whether `expr` is a call of the global `fetch`.
+[[nodiscard]] bool is_fetch_start(HookState& state, const jsx::Expr& expr);
 [[nodiscard]] std::optional<ir::Action> lower_chain_action(HookState& state,
                                                            const jsx::Expr& statement,
                                                            const jsx::Expr& arrow,

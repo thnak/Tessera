@@ -211,9 +211,14 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
                 }
                 continue;
             }
+            if (action.method == "fetch") {
+                validate_fetch(context, scope, visible, action, where);
+                continue;
+            }
             if (action.method != "sleep") {
                 context.report("TESSERA_IR_MALFORMED",
-                               "an `await` action waits on `sleep`, `call` or `task`", where);
+                               "an `await` action waits on `sleep`, `call`, `task` or `fetch`",
+                               where);
             }
             if (!action.target.empty() || !action.callback.empty() || action.guard ||
                 !action.result.empty()) {

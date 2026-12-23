@@ -134,14 +134,15 @@ bool read_flag(const tessera::harness::JsonValue& object, std::string_view name,
 }
 
 bool only_members(const tessera::harness::JsonValue& node, std::string_view first,
-                  std::string_view second, std::string_view where, std::string& why) {
+                  std::string_view second, std::string_view where, std::string& why,
+                  std::string_view third = {}) {
     const tessera::harness::JsonValue::Object* members = node.as_object();
     if (members == nullptr) {
         why = "`" + std::string(where) + "` must be an object";
         return false;
     }
     for (const auto& [name, value] : *members) {
-        if (name != first && name != second) {
+        if (name != first && name != second && (third.empty() || name != third)) {
             why = "unknown key `" + std::string(where) + "." + name + "`";
             return false;
         }
@@ -175,13 +176,47 @@ std::string emit_net_header(std::string_view namespace_name, const ProjectIdenti
 
 } // namespace
 
+namespace {
+
+// `net.baseUrls`: the bases a TSX `fetch` URL must start with (ADR-075). An absolute URL with a
+// host and optionally a path; `http` only with `allowCleartext`, as the network module allows.
+bool read_base_urls(const tessera::harness::JsonValue& node, ProjectIdentity& identity,
+                    std::string& why) {
+    const tessera::harness::JsonValue::Array* array = node.as_array();
+    if (array == nullptr) {
+        why = "`net.baseUrls` must be an array of URLs";
+        return false;
+    }
+    for (const tessera::harness::JsonValue& entry : *array) {
+        const std::string_view url = entry.as_string().value_or(std::string_view());
+        const bool secure = url.starts_with("https://");
+        const std::string_view rest =
+            url.substr(secure ? 8 : (url.starts_with("http://") ? 7 : url.size()));
+        const std::string_view host = rest.substr(0, rest.find('/'));
+        if (host.empty() || rest.find_first_of("?#@\\ ") != std::string_view::npos) {
+            why = "`net.baseUrls` entry `" + std::string(url) +
+                  "` must be `https://host[/path]` without query, fragment or user";
+            return false;
+        }
+        if (!secure && !identity.allow_cleartext) {
+            why = "`net.baseUrls` entry `" + std::string(url) +
+                  "` is cleartext: use https, or set `net.allowCleartext`";
+            return false;
+        }
+        identity.fetch_base_urls.emplace_back(url);
+    }
+    return true;
+}
+
+} // namespace
+
 bool read_net_section(const tessera::harness::JsonValue& config, ProjectIdentity& identity,
                       std::string& why) {
     const tessera::harness::JsonValue* node = config.find("net");
     if (node == nullptr || node->is_null()) {
         return true;
     }
-    if (!only_members(*node, "allowCleartext", "overrides", "net", why) ||
+    if (!only_members(*node, "allowCleartext", "overrides", "net", why, "baseUrls") ||
         !read_flag(*node, "allowCleartext", identity.allow_cleartext, "net.allowCleartext", why)) {
         return false;
     }
@@ -198,6 +233,11 @@ bool read_net_section(const tessera::harness::JsonValue& config, ProjectIdentity
             return false;
         }
         identity.overrides_file = std::string(*path);
+    }
+    if (const tessera::harness::JsonValue* bases = node->find("baseUrls")) {
+        if (!read_base_urls(*bases, identity, why)) {
+            return false;
+        }
     }
     identity.has_net = true;
     return true;

@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -77,15 +78,23 @@ std::optional<ir::Action> lower_chain_action(HookState& state, const jsx::Expr& 
     // The step values are locals of the call that follows a step, not of the handler after the
     // chain.
     const std::size_t mark = names.local_count();
-    std::optional<ir::Action> first = is_join_call(*base)
-                                          ? lower_join_call(state, *base, names)
-                                          : lower_await_service_call(state, *base, names);
+    std::optional<ir::Action> first;
+    // A `fetch` chain's body read (`r => r.json<T>()`) is part of its first step.
+    std::size_t consumed = 0;
+    if (is_fetch_start(state, *base) && !links.empty()) {
+        first = lower_fetch_step(state, *base, *links.front()->operands[1], names);
+        consumed = 1;
+    } else if (is_join_call(*base)) {
+        first = lower_join_call(state, *base, names);
+    } else {
+        first = lower_await_service_call(state, *base, names);
+    }
     if (!first) {
         return std::nullopt;
     }
     attempt.then_actions.push_back(std::move(*first));
     std::size_t last_await = 0; // the step whose value the next `.then` receives
-    for (const jsx::Expr* link : links) {
+    for (const jsx::Expr* link : std::span(links).subspan(consumed)) {
         const std::string& name = link->operands[0]->text;
         if (link->operands.size() != 2 || !link->operands[1] ||
             link->operands[1]->kind != jsx::ExprKind::Arrow) {

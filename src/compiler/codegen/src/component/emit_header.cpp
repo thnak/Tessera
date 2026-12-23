@@ -92,7 +92,12 @@ bool uses_record_types(const ir::Component& component, const ir::IrModule& modul
             return true;
         }
     }
-    return false;
+    // A record decoded by a `fetch` step (ADR-075) needs its struct and decoder.
+    std::vector<std::string> fetched;
+    collect_fetch_types(component, fetched);
+    return std::ranges::any_of(fetched, [&](const std::string& type) {
+        return find_record_type(module, innermost_record_name(type)) != nullptr;
+    });
 }
 
 bool fail(std::string& error, std::string message) {

@@ -87,6 +87,12 @@ public:
         jsx_limits_.max_tokens = limits_.max_tokens;
         jsx_limits_.max_nesting_depth = limits_.max_nesting_depth;
         jsx_limits_.max_components = limits_.max_components;
+        // Generated code never reaches the network (ADR-122): no base is declared, so every
+        // `fetch` chain is rejected.
+        if (options_.grant != nullptr) {
+            services_ = *options_.grant;
+        }
+        services_.fetch_bases.emplace();
     }
 
     bool run(std::string_view source) {
@@ -249,7 +255,7 @@ private:
             }
         }
         unit->analyzed = rules::analyze_module(*unit->parsed.root, *unit->map, limits, nullptr,
-                                               &unit->expansion.call_sites, options_.grant);
+                                               &unit->expansion.call_sites, &services_);
         analyze_ns += now_of(options_.clock) - t0;
         if (unit->analyzed.has_errors()) {
             // A network call nothing consumes is the analyzer's TESSERA_JSX_ASYNC_UNCONSUMED
@@ -340,6 +346,8 @@ private:
     SandboxLimits limits_;
     StageTimes& times_;
     jsx::Limits jsx_limits_;
+    // The granted services with no `fetch` base; the analyses point into it.
+    compiler::services::ServicesManifest services_;
     std::map<std::string, Unit*> by_path_;
     std::vector<std::unique_ptr<Unit>> units_;
     // ADR-140 section 3.4: the recursion stack that turns a revisit into a cycle diagnostic, and

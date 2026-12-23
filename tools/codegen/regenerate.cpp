@@ -177,8 +177,12 @@ Outcome run_impl(const Options& options) {
                                               options.asset_manifest)) {
         return outcome;
     }
-    const services::ServicesManifest* const services_ptr =
-        contributions.services ? &*contributions.services : nullptr;
+    // The manifest the front end reads, with the project's `fetch` bases: always present, so an
+    // undeclared base rejects every `fetch` even in a project with no `ui/services.json`.
+    services::ServicesManifest front_end_services =
+        contributions.services.value_or(services::ServicesManifest{});
+    front_end_services.fetch_bases = identity->fetch_base_urls;
+    const services::ServicesManifest* const services_ptr = &front_end_services;
     // The default-locale catalog: `--catalog`, else the tessera.json location (#1108).
     internal::CatalogInput catalog;
     if (!internal::load_catalog_input(options, *identity, outcome, catalog)) {
@@ -379,7 +383,7 @@ Outcome run_impl(const Options& options) {
         return outcome;
     }
 
-    if (services_ptr != nullptr) {
+    if (contributions.services) {
         // The editor typings for the services TSX may name (spec section 3 item 4); generated,
         // covered by --check.
         files.push_back({"services.d.ts", services::write_services_typings(*services_ptr)});

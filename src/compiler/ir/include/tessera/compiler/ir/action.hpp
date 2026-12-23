@@ -239,6 +239,9 @@ struct Action {
     // of the one that armed it (`useInterval` / `useTimeout`, state-updates-v1 section 4). False is
     // the default, a plain `setInterval` / `setTimeout` closure, and is not written to JSON.
     bool latest_callback = false;
+    // `Await` of method `fetch` (ADR-075): the request header names; their values are the last
+    // `headers.size()` entries of `args`, after the URL parts. Empty for every other action.
+    std::vector<std::string> headers{};
 };
 
 // Calls `visit(list)` for each nested action list of `action`: the branches of an `If` and the
@@ -268,12 +271,28 @@ template<typename Visitor> void for_each_child_list(const Action& action, Visito
     return false;
 }
 
+// ADR-075: whether a handler's actions hold a `fetch` step at any depth.
+[[nodiscard]] inline bool contains_fetch(const std::vector<Action>& actions) {
+    for (const Action& action : actions) {
+        if (action.kind == ActionKind::Await && action.method == "fetch") {
+            return true;
+        }
+        bool nested = false;
+        for_each_child_list(action, [&](const std::vector<Action>& list) {
+            nested = nested || contains_fetch(list);
+        });
+        if (nested) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // ADR-124 decision 12: whether a new start of a task with this body replaces the run in flight
 // (every awaited call is idempotent) or is ignored while it runs.
 [[nodiscard]] inline bool replaces_running_run(const std::vector<Action>& actions) {
     for (const Action& action : actions) {
-        if (action.kind == ActionKind::Await &&
-            (action.method == "call" || action.method == "task") && !action.idempotent) {
+        if (action.kind == ActionKind::Await && action.method != "sleep" && !action.idempotent) {
             return false;
         }
         bool replaces = true;

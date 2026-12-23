@@ -67,6 +67,9 @@ namespace tessera::compiler::codegen::internal {
 // The shared unsupported-diagnostic sink of the composition emitters.
 [[nodiscard]] bool fail_unsupported(std::string& error, std::string message);
 
+// The decoded types of every `fetch` step (ADR-075) in `component`'s handlers, appended to `out`.
+void collect_fetch_types(const ir::Component& component, std::vector<std::string>& out);
+
 // The single type inside any `list<>`/`optional<>` wrappers (`optional<Size>` -> `Size`).
 [[nodiscard]] std::string_view innermost_record_name(std::string_view ir_type);
 
