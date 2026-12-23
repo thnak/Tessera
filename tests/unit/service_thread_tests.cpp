@@ -29,17 +29,20 @@ namespace compute_test {
 
 namespace {
 
-// Spin budget for waiting on a service thread to finish. Generous on purpose: the thread may not be
-// scheduled for a long while on a loaded machine or under AddressSanitizer, and a tight budget
-// flakes the assertion that follows rather than the wait.
-constexpr int kFinishSpins = 20000000;
-
 namespace appfw = tessera::appfw;
 namespace runtime = tessera::runtime;
 using appfw::FaultKind;
 using appfw::JoinOutcome;
 using appfw::ServiceThread;
 using appfw::ThreadConfig;
+
+// Waits for another thread to get somewhere it must get. No spin budget: a loaded machine may not
+// schedule it for a long while, and a real hang is ctest's timeout to report.
+template<typename Predicate> void wait_for_thread(Predicate done) {
+    while (!done()) {
+        std::this_thread::yield();
+    }
+}
 
 // A body that polls stop and counts its iterations, so the test can prove it ran and exited
 // through the token.
@@ -127,12 +130,8 @@ bool start_stop_join_happy_path() {
     ok = expect(thread.valid(), "started handle is valid") && ok;
     ok = expect(scope.live() == 1, "the thread occupies one scope child slot") && ok;
 
-    // Wait until the body is demonstrably running (bounded spins on the atomic, no sleep).
-    // The bound is generous on purpose: under a loaded parallel build the worker may not be
-    // scheduled for a long while, and a tight spin budget flakes the assertion below rather
-    // than proving anything about the thread.
-    for (int spin = 0; spin < 20000000 && state.iterations.load() == 0; ++spin) {
-    }
+    // Wait until the body is demonstrably running.
+    wait_for_thread([&] { return state.iterations.load() > 0; });
     ok = expect(state.iterations.load() > 0, "the body ran and polled") && ok;
 
     runtime::TimerQueue timers;
@@ -209,8 +208,7 @@ bool body_faults_are_values() {
         auto started = ServiceThread::start(scope, ThreadConfig{}, &throwing_body, &state);
         ok = expect(started.has_value(), "throwing (std) body starts") && ok;
         ServiceThread thread = std::move(*started);
-        for (int spin = 0; spin < kFinishSpins && !thread.finished(); ++spin) {
-        }
+        wait_for_thread([&] { return thread.finished(); });
         ok = expect(thread.finished(), "a faulted body still finishes") && ok;
         ok = expect(thread.fault().kind == FaultKind::StandardException,
                     "a std::exception throw records StandardException") &&
@@ -221,8 +219,7 @@ bool body_faults_are_values() {
         auto started = ServiceThread::start(scope, ThreadConfig{}, &throwing_body, &state);
         ok = expect(started.has_value(), "throwing (int) body starts") && ok;
         ServiceThread thread = std::move(*started);
-        for (int spin = 0; spin < kFinishSpins && !thread.finished(); ++spin) {
-        }
+        wait_for_thread([&] { return thread.finished(); });
         ok = expect(thread.fault().kind == FaultKind::ForeignValue &&
                         thread.fault().native_code == 12345,
                     "an integer throw keeps its value as the native code") &&
@@ -233,8 +230,7 @@ bool body_faults_are_values() {
         auto started = ServiceThread::start(scope, ThreadConfig{}, &throwing_body, &state);
         ok = expect(started.has_value(), "clean body starts") && ok;
         ServiceThread thread = std::move(*started);
-        for (int spin = 0; spin < kFinishSpins && !thread.finished(); ++spin) {
-        }
+        wait_for_thread([&] { return thread.finished(); });
         ok = expect(thread.fault().clean(), "a clean body records no fault") && ok;
     }
     (void)pump_until(queue, [&] { return scope.drained(); });
@@ -259,8 +255,7 @@ bool request_stop_is_idempotent_and_empty_handles_are_safe() {
     thread.request_stop();
     thread.request_stop();
     ok = expect(thread.stop_requested(), "stop flag is set after request_stop") && ok;
-    for (int spin = 0; spin < kFinishSpins && !thread.finished(); ++spin) {
-    }
+    wait_for_thread([&] { return thread.finished(); });
     ok = expect(thread.finished(), "the body exited after the repeated stops") && ok;
 
     ServiceThread empty;
@@ -289,8 +284,7 @@ bool scope_budget_is_enforced() {
     ok = expect(scope.live() == 1, "only the first thread is accounted") && ok;
     if (one) {
         (*one).request_stop();
-        for (int spin = 0; spin < kFinishSpins && !(*one).finished(); ++spin) {
-        }
+        wait_for_thread([&] { return (*one).finished(); });
     }
     (void)pump_until(queue, [&] { return scope.drained(); });
     ok = expect(scope.drained(), "the budget frees up after the thread exits") && ok;
@@ -343,9 +337,8 @@ bool destructor_with_live_thread_is_safe_and_releases_scope() {
     // the thread core that owns the driver, a cycle that leaked both after every start. The
     // slot retires inside the driver, while the detached finish-helper and reaper may still
     // hold the core for a moment; yield until they release it, bounded so a cycle still fails.
-    for (int spin = 0; spin < kFinishSpins && !scope_state.expired(); ++spin) {
-        std::this_thread::yield();
-    }
+    // A cycle never releases it, and hangs here until ctest's timeout.
+    wait_for_thread([&] { return scope_state.expired(); });
     ok = expect(scope_state.expired(), "the finished thread and scope release all shared state") &&
          ok;
     return ok;
