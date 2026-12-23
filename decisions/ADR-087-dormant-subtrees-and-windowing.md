@@ -16,7 +16,7 @@
   paint, hit testing or the accessibility tree; it keeps a cached size. A subtree is **woken** when it
   stops being dormant. **Windowing** is realizing only the items of a list near the viewport. The
   **live count** is the number of nodes the per-frame passes visit.
-- History: **Proposed**, gated on measurement (see [Measurement gate](#measurement-gate)). Slices 0, 1 and 6 are implemented (see Implementation notes); windowing (slice 4) is specified by Amendment 1 and not built; the owner decides after the numbers are in.
+- History: **Proposed**, gated on measurement (see [Measurement gate](#measurement-gate)). Slices 0, 1 and 6 are implemented (see Implementation notes); windowing (slice 4) is specified by Amendment 1 and built as slices 4a to 4f. Owner, 2026-12-23: windowing is accepted for the 8 ms gate ([ADR-089](ADR-089-structure-journal.md#owner-decision-on-the-gate-2026-12-23)).
 
 ## Context
 

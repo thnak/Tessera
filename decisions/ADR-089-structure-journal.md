@@ -18,6 +18,15 @@
   ADR proposes.
 - History: **Proposed**, gated on measurement (see [Measurement gate](#measurement-gate)). Nothing here is implemented; the owner decides after the numbers are in.
 
+## Owner decision on the gate (2026-12-23)
+
+Windowing (building only the rows near the viewport,
+[ADR-087](ADR-087-dormant-subtrees-and-windowing.md)) is **accepted** as the way the 8 ms gate is met
+(issue #1285). This does not say the sample as authored passes: with `windowing="off"`, as gui-bench
+asks, five probes are over at 3,000 rows (filter 41, sort 27, search 45, page switches 59, struct3
+9.6 ms; with windowing on the worst is 7.7). Figures:
+[baseline note](../docs/design/perf-adr-085-089-baseline.md#the-gate-re-measured-and-two-engine-costs-2026-12-23).
+
 ## Context
 
 #735 made most frames proportional to what changed: the layout-unchanged gate, scoped style sync,

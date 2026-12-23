@@ -51,6 +51,15 @@ that difference as a bug in one of them.
    glyph at the top of an oversize box, so the label sat above the centre of any centred parent; the
    engine measures the line box instead, as a browser does (#602).
 
+## Owner-decided exceptions
+
+Decision 2 allows an exception only where parity is impossible. These are possible and deliberately
+not done, each decided by the owner:
+
+- **The window root has no 8px margin** (2026-12-23, issue #606). A browser's `body` has
+  `margin: 8px`; a Tessera window root has none, because an app window is not a document page and the
+  margin would inset every app's layout. An author who wants it writes it on the root view.
+
 ## Consequences
 
 - A bare `Button` renders centred in the Studio and in a native build, and the Studio and native agree.

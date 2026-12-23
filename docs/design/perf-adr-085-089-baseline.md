@@ -597,3 +597,4 @@ The two costs, found with `perf` on the UI thread:
 What is left over the gate (filter, sort, search, page switch, struct3) is spread thin: no function is above
 about 4% of the UI thread. It is the per-frame walks and per-row style and layout work of 48,000 scene
 nodes; windowing removes it, and nothing short of that or of removing whole-tree walks was found to.
+**Owner, 2026-12-23 (#1285):** windowing is accepted for the 8 ms gate. As authored (`windowing="off"`) five probes stay over it.

@@ -79,7 +79,6 @@ The state measurements (Chromium 1255, DPR 1):
 
 | Gap | Why it is open |
 |---|---|
-| The window root has no 8px margin | A browser's `body` has `margin: 8px`. It is possible here, so it is not an exception, but it moves every app's layout: owner decision (issue #606). |
 | Text selection highlight | Headless Chromium paints the inactive highlight, so the focused default was not measured. |
 | `::placeholder` colour | The selector never matches (the paint pass fades the text colour), so an author cannot recolour it. |
 | `input autoComplete`, `textarea wrap="soft"/"off"` | Declared rewrites that lowering does not apply yet; they do not change the look. |
@@ -100,6 +99,7 @@ The state measurements (Chromium 1255, DPR 1):
 | Visited links are not purple | There is no browsing history. |
 | A disabled field's placeholder is the faded disabled text colour | Chrome keeps `#757575`; the placeholder has no selector to hold its own colour. |
 | Two inline-block controls side by side stack | Same inline-flow limit: a column cannot place them on one line. |
+| The window root has no 8px margin | Deliberate, owner decided on 2026-12-23 (issue #606, [ADR-063](../../decisions/ADR-063-browser-matching-user-agent-defaults.md#owner-decided-exceptions)): an app window is not a document page, so the root fills it edge to edge. |
 | Colour scheme | The UA colours are Chrome's light-scheme values (black on light, link `#0000ee`); a dark scheme needs `color-scheme` support. |
 | A bare `input`/`textarea` in a block parent fills the row | A browser sizes an inline-block input to 176px; here a block is a stretching column, and a fixed width would stop fields stretching in flex layouts (the gallery's form). The audit ignores `width` for these two. |
 | Text width of controls | The width of a button follows the text measurer; the harness uses the test font, so widths differ by font and are not compared. |

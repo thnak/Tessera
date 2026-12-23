@@ -177,6 +177,7 @@ notched-wheel smoothing and the overlay scrollbar (thumb paint, hover pin, thumb
   (`scroll_physics.hpp`, implemented issue #1861 slice 3); the neutral `Default` profile holds the
   values quoted above and every headless router starts on it. An app may override the profile
   through `HostConfig`/`WindowOptions`, otherwise the running platform selects it.
+- Windows keeps the current default physics until they are measured on touch hardware (owner, 2026-12-23, #1861).
 - Under reduced motion edge bounce is off and a fling coasts on the profile's stronger
   `reduced_motion_fling_decay_per_ms` (shortened, not dropped); the step is still the injected
   `dt`, so profiles stay deterministic under `ManualClock`.
