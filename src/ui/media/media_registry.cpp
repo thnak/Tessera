@@ -113,12 +113,14 @@ DecodeSupport MediaProviderRegistry::can_decode(const MediaSource& source) const
         }
     }
     DecodeSupport best = DecodeSupport::No;
+    bool settled = true;
     for (const Entry& entry : entries_) {
         if (entry.available) {
+            settled = settled && entry.provider->decode_answers_final();
             best = std::max(best, entry.provider->can_decode(source));
         }
     }
-    if (!source.type.empty() && cache_.size() < kMaxCachedAnswers) {
+    if (settled && !source.type.empty() && cache_.size() < kMaxCachedAnswers) {
         cache_.push_back(CachedAnswer{source.type, best});
     }
     return best;

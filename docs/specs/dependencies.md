@@ -198,6 +198,7 @@ checks could move to server rendering without a jsdom (or any other) dependency.
 | Library / API | Status | License | Module | Role in Tessera |
 |---|---|---|---|---|
 | Win32 API | V1 (Windows) | System | `platform/windows` | Window, input, lifecycle; playback through Media Foundation, D3D11/DXGI, WASAPI and MMCSS, all loaded at run time ([windows.md](../design/media-engine/windows.md)) |
+| GStreamer 1.x and GLib (`libgstreamer-1.0`, `libgstapp-1.0`, `libgobject-2.0`, `libglib-2.0`) | V1 (Linux, #1303; optional, **loaded at run time, never linked or shipped**) | LGPL-2.1+ | `platform/linux/media` | Video and audio decoding; headers at build time only. The app's package declares the libraries and the `base`, `good` and `libav` or `va` plugin sets ([linux.md](../design/media-engine/linux.md), [ADR-138](../../decisions/ADR-138-media-engine.md) section 3) |
 | X11 (`libX11`) | V1 (Linux, B3 window/present; linked dynamically) | MIT/X11 | `platform/linux`, `rendering/backend/vulkan` | Window, Xlib `VkSurfaceKHR` |
 | Wayland (`libwayland-client`, `wayland-protocols`) | V1 (Linux, B3 window/present; linked dynamically, optional at build time) | MIT | `platform/linux`, `rendering/backend/vulkan` | Window (xdg-shell), `VK_KHR_wayland_surface`, IME (`text-input-unstable-v3` XML, #1088; no new package) |
 | libxkbcommon | V1 (Linux, Wayland keyboard, #1075; linked dynamically, optional at build time) | MIT (X11-style) | `platform/linux` | Compiles the `wl_keyboard` keymap: layout-aware logical keys, typed text, dead keys and Compose; a system component like libwayland, so dynamic and allowlisted, not vendored ([ADR-012](../../decisions/ADR-012-static-linking.md)); without it the seat falls back to evdev scancodes |
@@ -211,8 +212,7 @@ checks could move to server rendering without a jsdom (or any other) dependency.
 | D-Bus / libdbus | Deferred | System | `ui/accessibility` | AT-SPI transport on Linux |
 | PDFium | Deferred (after V1; [`pdf-viewer-v1`](pdf-viewer-v1.md)) | BSD-3-Clause, Apache-2.0 parts | `components/pdf` | PDF page rendering and text layer on every platform, also compiled to Wasm |
 
-Mobile/foldable signals use AndroidX WindowManager via JNI; iOS/iPadOS/macOS use system scene
-APIs. No platform type leaks into `ui/`. See [`os-events-v1.md`](os-events-v1.md).
+Mobile/foldable signals use AndroidX WindowManager via JNI; iOS/iPadOS/macOS use system scene APIs. No platform type leaks into `ui/`. See [`os-events-v1.md`](os-events-v1.md).
 
 ## 7. Services
 

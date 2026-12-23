@@ -6,7 +6,8 @@ components into V1 and supersedes decision 2: HLS and DASH with ABR are in V1). 
 machine, the HTML lowering, code generation and the library chrome are in-tree
 (`include/tessera/ui/media/`, `src/compiler/lowering/src/node_media.cpp`,
 `src/compiler/codegen/src/nodes/emit_media.cpp`, `src/ui/media/view/`), and Windows plays files and
-progressive `https` sources ([`windows.md`](../design/media-engine/windows.md)). The other platforms and
+progressive `https` sources ([`windows.md`](../design/media-engine/windows.md)). Linux plays them through
+GStreamer, without sound yet ([`linux.md`](../design/media-engine/linux.md)). The other platforms and
 the streaming engine follow ADR-138 section 11. Builds on the ownership table and `MediaService` contract of
 [`media-and-export.md`](../design/media-and-export.md) section 6.1, on
 [`custom-elements-v1.md`](custom-elements-v1.md) (the video surface),

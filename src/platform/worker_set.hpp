@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace tessera::platform::windows {
+namespace tessera::platform {
 
 class WorkerSet {
 public:
@@ -62,4 +62,4 @@ private:
     std::vector<Worker> workers_;
 };
 
-} // namespace tessera::platform::windows
+} // namespace tessera::platform

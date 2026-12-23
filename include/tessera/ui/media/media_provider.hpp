@@ -88,6 +88,12 @@ public:
     // answers from a table it built when it was created, never by probing codecs here.
     [[nodiscard]] virtual DecodeSupport can_decode(const MediaSource& source) const = 0;
 
+    // False while `can_decode` still answers provisionally (a provider that loads its plugin list
+    // on its own thread). The registry does not remember an answer then.
+    [[nodiscard]] virtual bool decode_answers_final() const {
+        return true;
+    }
+
     // Opens `source` with `mode` (`None` is never sent: the component treats it as "not opened").
     // A `Metadata` open reads the container header or manifest + init segment and never creates a
     // decoder. An `Auto` open also creates the decoder and decodes the first frame (and, for a

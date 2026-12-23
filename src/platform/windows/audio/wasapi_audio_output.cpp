@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-#include "../worker_set.hpp"
+#include "../../worker_set.hpp"
 #include "tessera/hal/platform_audio_output.hpp"
 #include "wasapi_stream.hpp"
 

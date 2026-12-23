@@ -52,6 +52,8 @@ jobs:
             cmake ninja-build clang libvulkan-dev vulkan-tools \
             mesa-vulkan-drivers vulkan-validationlayers \
             glslc glslang-tools libx11-dev xvfb xauth x11-utils libcurl4-openssl-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
             gdb
           python3 -m pip install --user "clang-format==$(cat tools/format-version.txt)"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"

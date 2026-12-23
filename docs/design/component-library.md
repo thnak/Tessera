@@ -415,7 +415,8 @@ Gap-closure decisions:
 - Lottie: ThorVG's Lottie loader versus a separate library, after a size and license check.
 - Spreadsheet formula engine scope beyond the stage-5 subset.
 - Map tile provider and tile licensing.
-- Video on Linux: GStreamer is LGPL, which conflicts with static linking ([ADR-012](../../decisions/ADR-012-static-linking.md)).
+- Video on Linux: closed by [ADR-138](../../decisions/ADR-138-media-engine.md) section 3: GStreamer
+  is loaded at run time, never linked ([linux.md](media-engine/linux.md)).
 - DataGrid editing/grouping/pivot.
 - Bundled font pack: decided 2026-11-14 as an opt-in pack of IBM Plex Sans and IBM Plex Mono with its
   own version pinned by the theme version; delivered by issue #280

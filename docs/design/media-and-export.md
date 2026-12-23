@@ -38,7 +38,7 @@ embed playback, print, and export without leaking OS/GPU types into components.
 
 | Capability | Windows | macOS | Linux | Android | iOS |
 |---|---|---|---|---|---|
-| Video surface | Media Foundation/D3D interop | AVFoundation/Metal | GStreamer/VA-API (optional) | MediaCodec/Surface | AVPlayer |
+| Video surface | Media Foundation/D3D interop | AVFoundation/Metal | GStreamer, loaded at run time ([linux.md](media-engine/linux.md)) | MediaCodec/Surface | AVPlayer |
 | Audio | WASAPI | CoreAudio | PipeWire/ALSA | AudioTrack | AVAudioSession |
 | Print | Win32 print | NSPrintOperation | CUPS/portal | PrintManager | UIPrintInteraction |
 | PDF | platform/optional | platform | optional | PdfDocument | UIGraphicsPDF |

@@ -3,7 +3,8 @@
 Status: implemented for progressive playback (ADR-138 steps 1 and 2; issues [#1301](https://github.com/thnak/Tessera/issues/1301),
 [#1302](https://github.com/thnak/Tessera/issues/1302) and
 [#1303](https://github.com/thnak/Tessera/issues/1303)). Windows has a provider and an audio device
-([`windows.md`](windows.md)); the other platforms have none yet.
+([`windows.md`](windows.md)), Linux a provider without an audio device ([`linux.md`](linux.md)); the other
+platforms have none yet.
 
 Part of [`README.md`](README.md). The other parts of this folder are the proposal; this one
 describes the code. The component contract is
@@ -33,7 +34,7 @@ Two fakes make all of it deterministic: `FakeMediaProvider` (its `pump()` is the
 A provider is **installed** once registered, **available** when `MediaProvider::availability()` says
 the platform can run it, and **usable** when the governor would grant a decoder now. An unavailable
 provider is reported once (`TESSERA_MEDIA_PROVIDER_UNAVAILABLE`) and never asked again.
-`can_decode` is the best answer of the available providers; the answer for a declared type is cached.
+`can_decode` is the best answer of the available providers; the answer for a declared type is cached (once every provider says its answers are final).
 It runs on the UI thread, so a provider answers from a table it built when it was created.
 
 ## 3. Threads
@@ -56,7 +57,9 @@ target, so the first frame it pushes is the one to show. A source starts in epoc
 
 ## 5. Texture slots
 
-A pushed `VideoFrame` lends one shared texture to the framework, named by `(pool, slot)`. The
+A provider without shared textures puts the picture in system memory instead (`VideoFrame::pixels`,
+upright RGBA8, kept alive by the frame); the surface uploads it into one texture of its own, and the
+rest of this section does not apply to it. Otherwise a pushed `VideoFrame` lends one shared texture to the framework, named by `(pool, slot)`. The
 renderer imports each pair once ([external textures](../gpu/external-textures.md)). The slot returns
 through `take_released()` with the fence value the provider's GPU waits on before it writes again.
 

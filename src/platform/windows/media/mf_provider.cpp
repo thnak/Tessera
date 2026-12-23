@@ -3,7 +3,7 @@
 // The Media Foundation `MediaProvider` (issue #1303): the UI-thread side. Every call only leaves a
 // command for the session's decode thread.
 
-#include "../worker_set.hpp"
+#include "../../worker_set.hpp"
 #include "decode_loop.hpp"
 #include "mf_capabilities.hpp"
 #include "mf_error.hpp"

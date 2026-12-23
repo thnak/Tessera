@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
-// The media provider of the platform this build runs on (issue #1303): Media Foundation on Windows.
-// The other platforms have none yet. `app::PlatformMedia` puts it into a window.
+// The media provider of the platform this build runs on (issue #1303): Media Foundation on Windows,
+// GStreamer on Linux (loaded at run time; absent without its headers at build time). The other
+// platforms have none yet. `app::PlatformMedia` puts it into a window.
 
 #pragma once
 

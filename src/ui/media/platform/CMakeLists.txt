@@ -1,14 +1,29 @@
 # SPDX-License-Identifier: MIT
 #
-# The media provider of the platform (issue #1303): Media Foundation on Windows, none elsewhere yet.
-# The capability table is pure and built everywhere, so every lane tests it.
+# The media provider of the platform (issue #1303): Media Foundation on Windows, GStreamer on Linux,
+# none elsewhere yet. The capability tables are pure and built everywhere, so every lane tests them.
 #
 # Media Foundation, Direct3D 11 and DXGI are loaded by name (mf_api.hpp), so an application that
 # links this imports none of them and starts on a Windows without Media Foundation. `mfuuid` holds
 # only the interface and format identifiers.
 set(_tessera_mf_dir ${PROJECT_SOURCE_DIR}/src/platform/windows/media)
+set(_tessera_gst_dir ${PROJECT_SOURCE_DIR}/src/platform/linux/media)
 add_library(tessera_media_platform STATIC
-    ${_tessera_mf_dir}/mf_capabilities.cpp)
+    ${_tessera_mf_dir}/mf_capabilities.cpp
+    ${_tessera_gst_dir}/gst_capabilities.cpp)
+
+# GStreamer is LGPL: its headers give the types at build time and the libraries are loaded at run
+# time, never linked (ADR-138 section 3, ADR-012). Without the headers there is no Linux provider.
+option(TESSERA_ENABLE_GSTREAMER "Build the Linux GStreamer media provider when its headers exist" ON)
+set(TESSERA_GSTREAMER_FOUND OFF)
+if (TESSERA_ENABLE_GSTREAMER AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package(PkgConfig QUIET)
+    if (PkgConfig_FOUND)
+        pkg_check_modules(TESSERA_GSTREAMER QUIET gstreamer-1.0 gstreamer-app-1.0)
+    endif ()
+endif ()
+set_property(GLOBAL PROPERTY TESSERA_HAS_GSTREAMER "${TESSERA_GSTREAMER_FOUND}")
+set_property(GLOBAL PROPERTY TESSERA_GSTREAMER_INCLUDES "${TESSERA_GSTREAMER_INCLUDE_DIRS}")
 
 if (WIN32)
     target_sources(tessera_media_platform PRIVATE
@@ -48,6 +63,20 @@ if (WIN32)
         message(WARNING "No fxc.exe found: video will not play in a Vulkan window on NVIDIA and "
             "Intel GPUs (set -DTESSERA_D3D11_FXC=)")
     endif ()
+elseif (TESSERA_GSTREAMER_FOUND)
+    target_sources(tessera_media_platform PRIVATE
+        ${_tessera_gst_dir}/gst_api.cpp
+        ${_tessera_gst_dir}/gst_decode_loop.cpp
+        ${_tessera_gst_dir}/gst_decode_loop_open.cpp
+        ${_tessera_gst_dir}/gst_network.cpp
+        ${_tessera_gst_dir}/gst_pipeline.cpp
+        ${_tessera_gst_dir}/gst_pipeline_build.cpp
+        ${_tessera_gst_dir}/gst_provider.cpp
+        ${_tessera_gst_dir}/gst_runtime.cpp
+        ${_tessera_gst_dir}/gst_session.cpp)
+    # Includes only: no GStreamer or GLib library is named to the linker.
+    target_include_directories(tessera_media_platform SYSTEM PRIVATE ${TESSERA_GSTREAMER_INCLUDE_DIRS})
+    target_link_libraries(tessera_media_platform PRIVATE ${CMAKE_DL_LIBS})
 else ()
     target_sources(tessera_media_platform PRIVATE platform_media_none.cpp)
 endif ()

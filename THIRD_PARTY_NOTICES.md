@@ -180,6 +180,15 @@ modules, roles, and status is [`docs/specs/dependencies.md`](docs/specs/dependen
 - Linked dynamically from the operating system when found at configure time (Wayland builds
   only); not vendored or redistributed with Tessera.
 
+### GStreamer and GLib (user-installed, not linked)
+
+- Used by: `src/platform/linux/media/` (the Linux media provider)
+- License: LGPL-2.1-or-later
+- Copyright: the GStreamer and GLib contributors
+- Upstream: https://gstreamer.freedesktop.org, https://gitlab.gnome.org/GNOME/glib
+- Loaded with `dlopen` from the user's system when a media source is opened; never linked,
+  vendored or redistributed with Tessera. Only their headers are read at build time.
+
 ## Planned V1 dependencies
 
 | Component | License | Copyright / upstream |
@@ -272,7 +281,7 @@ are copied, and no package is a dependency. See
 ## Not linked
 
 - **AT-SPI / libatspi / glib** (LGPL-2.1): not linked, because static linking is a
-  requirement (ADR-012). Linux accessibility is expected to use the D-Bus protocol or an
+  requirement (ADR-012); GLib is only loaded at run time, with GStreamer (above). Linux accessibility is expected to use the D-Bus protocol or an
   optional runtime-only integration.
 - **libdbus** (AFL-2.1 / GPL-2.0+): not linked.
 - **GPL/AGPL components**: not allowed in the shipped core.

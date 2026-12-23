@@ -5638,6 +5638,24 @@ tessera_add_test_executable(media_foundation_support_tests TEST media_foundation
     LIBS tessera_media_platform
     INCLUDES ${PROJECT_SOURCE_DIR}/src/platform/windows/media)
 
+# The GStreamer capability table (#1301); pure, so every lane runs it.
+tessera_add_test_executable(gstreamer_support_tests TEST gstreamer_support
+    SOURCES gstreamer_support_tests.cpp
+    LIBS tessera_media_platform
+    INCLUDES ${PROJECT_SOURCE_DIR}/src/platform/linux/media)
+
+# The GStreamer provider over the installed plugins (#1303); skips without one it needs.
+get_property(_tessera_has_gstreamer GLOBAL PROPERTY TESSERA_HAS_GSTREAMER)
+if (_tessera_has_gstreamer)
+    get_property(_tessera_gst_includes GLOBAL PROPERTY TESSERA_GSTREAMER_INCLUDES)
+    tessera_add_test_executable(gstreamer_playback_tests TEST gstreamer_playback
+        SOURCES linux/gstreamer_playback_tests.cpp linux/gstreamer_test_clip.cpp
+        LIBS tessera_media_platform tessera_hal_audio tessera_diagnostics
+        INCLUDES ${PROJECT_SOURCE_DIR}/src/platform/linux/media ${_tessera_gst_includes})
+    set_tests_properties(gstreamer_playback PROPERTIES
+        SKIP_REGULAR_EXPRESSION "gstreamer_playback: skipped")
+endif ()
+
 if (WIN32)
     # The default audio device, at 1% of full scale; skips without one.
     tessera_add_test_executable(wasapi_output_tests TEST wasapi_output

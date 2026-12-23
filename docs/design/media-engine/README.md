@@ -8,6 +8,7 @@ The normative component contract stays in `../../specs/media-components-v1.md` (
 
 - [`runtime.md`](runtime.md) — the implemented runtime: service, registry, provider and audio seams, A/V sync
 - [`windows.md`](windows.md) — playback on Windows: Media Foundation, WASAPI, progressive `https`
+- [`linux.md`](linux.md) — playback on Linux: GStreamer loaded at run time
 - [`source-selection.md`](source-selection.md) — HTML5-style multi-source selection (`SourceSelectionPolicy`: which source)
 - [`deployment-capabilities.md`](deployment-capabilities.md) — deployment profiles and capability discovery
 - [`codecs-streaming.md`](codecs-streaming.md) — codec providers, streaming, ABR

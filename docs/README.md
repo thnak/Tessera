@@ -350,7 +350,7 @@ This page is the map and reading order for the framework.
   assets, notices, SBOM (software bill of materials), release
 - [`design/component-library.md`](design/component-library.md) — tokens, accessible primitives, data grid, packaging, roadmap; [`library-farm-plan.md`](design/library-farm-plan.md) build order and parity gate; [`v1-widget-set.md`](design/v1-widget-set.md) V1 widget set decision note (#527); [`design/component-catalogue/`](design/component-catalogue/README.md) the Astryx component list and per-component named anatomy, mapped to Tessera (ADR-064)
 - [`design/media-and-export.md`](design/media-and-export.md) — video/audio seams, printing, PDF,
-  image/vector export; [`design/media-engine/`](design/media-engine/README.md) — engine design (independent `SourceSelectionPolicy` vs `PlaybackExecutionPolicy`), including the implemented runtime and provider seams in [`runtime.md`](design/media-engine/runtime.md), playback on Windows in [`windows.md`](design/media-engine/windows.md) and the shared frame-processor contract in [`frame-processors.md`](design/media-engine/frame-processors.md)
+  image/vector export; [`design/media-engine/`](design/media-engine/README.md) — engine design (independent `SourceSelectionPolicy` vs `PlaybackExecutionPolicy`), including the implemented runtime and provider seams in [`runtime.md`](design/media-engine/runtime.md), playback on Windows in [`windows.md`](design/media-engine/windows.md) and on Linux in [`linux.md`](design/media-engine/linux.md) and the shared frame-processor contract in [`frame-processors.md`](design/media-engine/frame-processors.md)
 
 ## 5. Guides
 

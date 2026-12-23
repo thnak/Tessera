@@ -8,8 +8,9 @@
 //   auto behaviors = tessera::app::bind_behaviors(window, app, media.host());
 //
 // Declare it after the window and before the behavior binding, one per window. Link
-// `tessera_media_platform`. On a platform without a provider every source ends in
-// `unsupported_format`, with the poster and the error of the chrome.
+// `tessera_media_platform`. On Linux the sources play without sound for now. On a platform without
+// a provider every source ends in `unsupported_format`, with the poster and the error of the
+// chrome.
 
 #pragma once
 
