@@ -1,0 +1,205 @@
+// SPDX-License-Identifier: MIT
+//
+// Camera and video pixel formats to RGBA8 (issue #1836, docs/design/gpu/frame-conversion.md). One
+// invocation writes one output pixel of one horizontal band. Grey and Bayer are integer arithmetic
+// from the sample to the output byte, so every device gives the same bytes; YUV uses the rows of
+// gpu::yuv_to_rgb, as the NV12 external texture does.
+
+#version 450
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(set = 0, binding = 0, std430) readonly buffer Source {
+    uint src[];
+};
+layout(set = 0, binding = 1, std430) writeonly buffer Output {
+    uint dst[];
+};
+layout(set = 0, binding = 2, std430) readonly buffer Lut {
+    uint lut[];
+};
+
+// Matches ConvertPush (frame_converter.cpp).
+layout(push_constant) uniform Push {
+    uint width;
+    uint height;
+    uint first_row; // image row of output row 0
+    uint rows;
+    uint in_first_row; // image row at the start of the source buffer
+    uint in_pitch;
+    uint chroma_base; // byte offset of the first chroma row
+    uint chroma_first_row;
+    uint out_pitch_words;
+    uint mode;
+    uint depth;
+    uint sample_bytes;
+    uint shift; // MSB-aligned samples
+    uint packed_samples;
+    uint cfa_red; // x | y << 1 of the red site
+    uint swap_red_blue;
+    uint low;
+    uint high;
+    uint use_lut;
+    float chroma_offset_x;
+    float chroma_offset_y;
+    float wide_gamut;
+    float luma_scale;
+    float red_v;
+    float green_u;
+    float green_v;
+    float blue_u;
+    float red_offset;
+    float green_offset;
+    float blue_offset;
+} pc;
+
+const uint kModeGrey = 0u;
+const uint kModeBayer = 1u;
+const uint kModeRgb = 2u;
+const uint kModeRgba = 3u;
+const uint kModeNv12 = 4u;
+const uint kModeYuy2 = 5u;
+
+uint byte_at(uint address) {
+    return (src[address >> 2u] >> ((address & 3u) * 8u)) & 0xffu;
+}
+
+uint row_start(uint y) {
+    return (y - pc.in_first_row) * pc.in_pitch;
+}
+
+uint sensor_sample(uint x, uint y) {
+    uint base = row_start(y);
+    if (pc.packed_samples != 0u) {
+        uint bit = x * pc.depth;
+        uint at = base + (bit >> 3u);
+        uint pair = byte_at(at) | (byte_at(at + 1u) << 8u);
+        return (pair >> (bit & 7u)) & ((1u << pc.depth) - 1u);
+    }
+    if (pc.sample_bytes == 1u) {
+        return byte_at(base + x);
+    }
+    uint word = byte_at(base + 2u * x) | (byte_at(base + 2u * x + 1u) << 8u);
+    return word >> pc.shift;
+}
+
+uint mirrored(int i, uint n) {
+    int last = int(n) - 1;
+    return uint(i < 0 ? -i : (i > last ? 2 * last - i : i));
+}
+
+uvec3 demosaic(uint x, uint y) {
+    uint left = mirrored(int(x) - 1, pc.width);
+    uint right = mirrored(int(x) + 1, pc.width);
+    uint up = mirrored(int(y) - 1, pc.height);
+    uint down = mirrored(int(y) + 1, pc.height);
+    uint centre = sensor_sample(x, y);
+    uint across = sensor_sample(left, y) + sensor_sample(right, y);
+    uint along = sensor_sample(x, up) + sensor_sample(x, down);
+    uint corners = sensor_sample(left, up) + sensor_sample(right, up) +
+                   sensor_sample(left, down) + sensor_sample(right, down);
+    uint rx = (x ^ pc.cfa_red) & 1u;
+    uint ry = (y ^ (pc.cfa_red >> 1u)) & 1u;
+    if (rx == 0u && ry == 0u) {
+        return uvec3(centre, (across + along + 2u) / 4u, (corners + 2u) / 4u);
+    }
+    if (rx == 1u && ry == 1u) {
+        return uvec3((corners + 2u) / 4u, (across + along + 2u) / 4u, centre);
+    }
+    if (ry == 0u) { // green between reds
+        return uvec3((across + 1u) / 2u, centre, (along + 1u) / 2u);
+    }
+    return uvec3((along + 1u) / 2u, centre, (across + 1u) / 2u);
+}
+
+uint level(uint value, uint channel) {
+    uint range = pc.high - pc.low;
+    uint v = clamp(value, pc.low, pc.high) - pc.low;
+    if (pc.use_lut != 0u) {
+        uint index = (v * 4095u + range / 2u) / range;
+        return (lut[index] >> (channel * 8u)) & 0xffu;
+    }
+    return (v * 255u + range / 2u) / range;
+}
+
+vec2 chroma_texel(uint i, uint j) {
+    if (pc.mode == kModeNv12) {
+        uint at = pc.chroma_base + (j - pc.chroma_first_row) * pc.in_pitch + 2u * i;
+        return vec2(byte_at(at), byte_at(at + 1u));
+    }
+    uint at = row_start(j) + 4u * i;
+    return vec2(byte_at(at + 1u), byte_at(at + 3u));
+}
+
+// Bilinear between the chroma samples around the pixel, at the declared siting.
+vec2 chroma_at(uint x, uint y) {
+    uvec2 size = uvec2(pc.width / 2u, pc.mode == kModeNv12 ? pc.height / 2u : pc.height);
+    vec2 at = vec2(float(x) * 0.5 - 0.25 + pc.chroma_offset_x,
+                   pc.mode == kModeNv12 ? float(y) * 0.5 - 0.25 + pc.chroma_offset_y : float(y));
+    at = clamp(at, vec2(0.0), vec2(size - 1u));
+    uvec2 near = uvec2(at);
+    uvec2 far = min(near + 1u, size - 1u);
+    vec2 f = at - vec2(near);
+    vec2 top = mix(chroma_texel(near.x, near.y), chroma_texel(far.x, near.y), f.x);
+    vec2 bottom = f.y > 0.0 ? mix(chroma_texel(near.x, far.y), chroma_texel(far.x, far.y), f.x)
+                            : top;
+    return mix(top, bottom, f.y) / 255.0;
+}
+
+vec3 srgb_to_linear(vec3 signal) {
+    return mix(signal / 12.92, pow((signal + 0.055) / 1.055, vec3(2.4)), step(0.04045, signal));
+}
+
+vec3 linear_to_srgb(vec3 light) {
+    return mix(light * 12.92, 1.055 * pow(light, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, light));
+}
+
+uvec3 yuv_pixel(uint x, uint y) {
+    uint luma_at = row_start(y) + (pc.mode == kModeNv12 ? x : 2u * x);
+    float l = float(byte_at(luma_at)) / 255.0 * pc.luma_scale;
+    vec2 c = chroma_at(x, y);
+    vec3 rgb = vec3(l + c.y * pc.red_v + pc.red_offset,
+                    l + c.x * pc.green_u + c.y * pc.green_v + pc.green_offset,
+                    l + c.x * pc.blue_u + pc.blue_offset);
+    rgb = clamp(rgb, 0.0, 1.0);
+    if (pc.wide_gamut > 0.5) {
+        // BT.2407 section 2, as batched2d.frag: matrix, then a hard clip.
+        vec3 light = srgb_to_linear(rgb);
+        light = vec3(dot(vec3(1.660491, -0.587641, -0.072850), light),
+                     dot(vec3(-0.124550, 1.132900, -0.008349), light),
+                     dot(vec3(-0.018151, -0.100579, 1.118730), light));
+        rgb = linear_to_srgb(clamp(light, 0.0, 1.0));
+    }
+    return uvec3(rgb * 255.0 + 0.5);
+}
+
+void main() {
+    uint x = gl_GlobalInvocationID.x;
+    uint local_y = gl_GlobalInvocationID.y;
+    if (x >= pc.width || local_y >= pc.rows) {
+        return;
+    }
+    uint y = pc.first_row + local_y;
+    uvec4 out_pixel = uvec4(0u, 0u, 0u, 255u);
+    if (pc.mode == kModeGrey) {
+        uint v = sensor_sample(x, y);
+        out_pixel.rgb = uvec3(level(v, 0u), level(v, 1u), level(v, 2u));
+    } else if (pc.mode == kModeBayer) {
+        uvec3 v = demosaic(x, y);
+        out_pixel.rgb = uvec3(level(v.r, 0u), level(v.g, 1u), level(v.b, 2u));
+    } else if (pc.mode == kModeRgb || pc.mode == kModeRgba) {
+        uint bytes = pc.mode == kModeRgb ? 3u : 4u;
+        uint at = row_start(y) + x * bytes;
+        out_pixel.rgb = uvec3(byte_at(at), byte_at(at + 1u), byte_at(at + 2u));
+        if (pc.swap_red_blue != 0u) {
+            out_pixel.rgb = out_pixel.bgr;
+        }
+        if (pc.mode == kModeRgba) {
+            out_pixel.a = byte_at(at + 3u);
+        }
+    } else {
+        out_pixel.rgb = yuv_pixel(x, y);
+    }
+    dst[local_y * pc.out_pitch_words + x] =
+        out_pixel.r | (out_pixel.g << 8u) | (out_pixel.b << 16u) | (out_pixel.a << 24u);
+}

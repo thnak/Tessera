@@ -1551,6 +1551,17 @@ if (TARGET tessera_rhi_vulkan)
         SKIP_REGULAR_EXPRESSION "resource_state_vulkan: skipped"
         FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
 
+    # GPU pixel-format conversion and debayer (issue #1836) against a CPU reference, and a 100 MP
+    # Bayer16 frame, under validation. Skips without a Vulkan device.
+    add_executable(frame_convert_vulkan_tests
+        frames/frame_convert_vulkan_tests.cpp)
+    target_link_libraries(frame_convert_vulkan_tests PRIVATE
+        tessera_frames_upload tessera_gpu tessera_rhi_vulkan)
+    add_test(NAME frame_convert_vulkan COMMAND frame_convert_vulkan_tests)
+    set_tests_properties(frame_convert_vulkan PROPERTIES
+        SKIP_REGULAR_EXPRESSION "frame_convert_vulkan: skipped"
+        FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+
     # Frame graph execution on Vulkan (ADR-146, issue #1854): executor-managed grouped render pass,
     # lowered per-pass/terminal transitions and pixel readback, validation and sync-validation clean.
     add_executable(frame_graph_vulkan_tests

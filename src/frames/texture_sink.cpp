@@ -12,6 +12,7 @@ TextureSink::TextureSink(rhi::Device& device, FrameSource& source, TextureSinkCo
     : device_(&device),
       source_(&source),
       filter_(config.filter),
+      upload_(config.upload),
       uploader_(device, config.upload),
       mailbox_(config.drop, config.wake, config.wake_context) {
     (void)source.subscribe(mailbox_);
@@ -21,10 +22,9 @@ TextureSink::~TextureSink() {
     source_->unsubscribe(mailbox_);
 }
 
-bool TextureSink::fits(const ImageDesc& desc) const noexcept {
+bool TextureSink::fits(const ImageDesc& desc, rhi::TextureFormat format) const noexcept {
     return texture_ != nullptr && texture_->extent().width == desc.width &&
-           texture_->extent().height == desc.height &&
-           texture_->format() == upload_format(desc.format);
+           texture_->extent().height == desc.height && texture_->format() == format;
 }
 
 void TextureSink::start_upload() {
@@ -36,13 +36,13 @@ void TextureSink::start_upload() {
         return;
     }
     const ImageDesc desc = held_.desc();
-    const std::optional<rhi::TextureFormat> format = upload_format(desc.format);
+    const std::optional<rhi::TextureFormat> format = destination_format(*device_, desc, upload_);
     if (!format) {
         ++refused_;
         held_.reset();
         return;
     }
-    if (!fits(desc)) {
+    if (!fits(desc, *format)) {
         if (!uploader_.idle()) {
             return; // the old texture still has copies pending
         }

@@ -5735,6 +5735,9 @@ tessera_add_test_executable(genui_component_lifetime_tests TEST genui_component_
 tessera_add_test_executable(frames_tests TEST frames
     SOURCES frames_tests.cpp
     LIBS tessera_frames)
+tessera_add_test_executable(frames_convert_tests TEST frames_convert
+    SOURCES frames_convert_tests.cpp
+    LIBS tessera_frames_upload tessera_rhi_null)
 tessera_add_test_executable(frames_upload_tests TEST frames_upload
     SOURCES frames_upload_tests.cpp
     LIBS tessera_frames_upload tessera_rhi_null)

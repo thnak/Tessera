@@ -14,6 +14,7 @@
 
 #pragma once
 
+#include "tessera/frames/frame_converter.hpp"
 #include "tessera/frames/image.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 
@@ -28,6 +29,8 @@ namespace tessera::frames {
 struct UploadConfig {
     std::uint32_t slots = 2;           // each holds one whole frame of staging memory
     std::size_t max_staging_bytes = 0; // all slots together; 0 = unbounded
+    DisplaySettings display;           // grey and Bayer window and table
+    std::size_t max_band_bytes = kMaxStorageBinding; // per conversion buffer
     // Runs `job(argument)` off the UI thread; false means it could not be queued and the copy
     // runs inline. The owner drains that executor before it destroys the device.
     bool (*dispatch)(void* context, void (*job)(void*) noexcept, void* argument) = nullptr;
@@ -40,7 +43,7 @@ struct UploadConfig {
 enum class UploadStatus : std::uint8_t {
     Started,
     Busy,        // every slot is filling or in flight
-    Unsupported, // the pixel format needs conversion, or the texture does not match the image
+    Unsupported, // no device path for the format, or the texture does not match the image
     OverBudget,
     Failed, // allocation or device failure
 };
@@ -56,9 +59,15 @@ struct UploadStats {
     double max_latency_s = 0.0;
 };
 
-// The texture format that holds `format` byte for byte, if there is one. 16-bit grey and packed RGB
-// have none: they need the GPU conversion stage (issue #1836).
+// The texture format that holds `format` byte for byte, if there is one.
 [[nodiscard]] std::optional<rendering::rhi::TextureFormat> upload_format(PixelFormat format);
+
+// The texture `begin` fills for this image: the byte-for-byte one, or RGBA8 through the GPU
+// conversion stage for the other formats and for grey with a window or table. Empty when the
+// device cannot (`conversion_support` says why).
+[[nodiscard]] std::optional<rendering::rhi::TextureFormat>
+destination_format(const rendering::rhi::Device& device, const ImageDesc& desc,
+                   const UploadConfig& config);
 
 class StreamingUploader {
 public:

@@ -8,6 +8,9 @@
 
 #pragma once
 
+#include "tessera/frames/pixel_format.hpp"
+#include "tessera/rendering/rhi/external_texture.hpp"
+
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -18,44 +21,59 @@
 
 namespace tessera::frames {
 
-enum class PixelFormat : std::uint8_t {
-    Gray8,
-    Gray16,
-    Rgba8,
-    Bgra8,
-    Rgb8,
-};
-
-[[nodiscard]] constexpr std::size_t bytes_per_pixel(PixelFormat format) noexcept {
-    switch (format) {
-    case PixelFormat::Gray8:
-        return 1;
-    case PixelFormat::Gray16:
-        return 2;
-    case PixelFormat::Rgb8:
-        return 3;
-    case PixelFormat::Rgba8:
-    case PixelFormat::Bgra8:
-        return 4;
-    }
-    return 4;
-}
-
 struct ImageDesc {
     std::uint32_t width = 0;
     std::uint32_t height = 0;
     std::size_t stride = 0; // bytes between two rows; 0 = tightly packed
     PixelFormat format = PixelFormat::Rgba8;
+    SensorInfo sensor{};                  // grey and Bayer only
+    rendering::rhi::YuvColorInfo color{}; // NV12 and YUY2 only
 
+    // Significant bits of a grey or Bayer sample.
+    [[nodiscard]] std::uint32_t bit_depth() const noexcept {
+        if (sensor.bit_depth != 0) {
+            return sensor.bit_depth;
+        }
+        return static_cast<std::uint32_t>(bytes_per_pixel(format)) * 8U;
+    }
     [[nodiscard]] std::size_t row_bytes() const noexcept {
+        if (sensor.packing == SamplePacking::Packed && is_sensor_format(format)) {
+            return (static_cast<std::size_t>(width) * bit_depth() + 7U) / 8U;
+        }
         return static_cast<std::size_t>(width) * bytes_per_pixel(format);
     }
     [[nodiscard]] std::size_t pitch() const noexcept {
         return stride != 0 ? stride : row_bytes();
     }
+    // Rows of all planes.
+    [[nodiscard]] std::size_t row_count() const noexcept {
+        return format == PixelFormat::Nv12 ? static_cast<std::size_t>(height) + height / 2U
+                                           : height;
+    }
     // Bytes from the first texel to the last one (the last row carries no padding).
     [[nodiscard]] std::size_t byte_size() const noexcept {
-        return height == 0 ? 0 : pitch() * (height - 1U) + row_bytes();
+        return height == 0 ? 0 : pitch() * (row_count() - 1U) + row_bytes();
+    }
+    // The rows above are addressable: dimensions, stride, the even sizes of subsampled chroma and
+    // a depth the sample word can hold. Whether a device converts it is `conversion_support`.
+    [[nodiscard]] bool valid() const noexcept {
+        if (width == 0 || height == 0 || (stride != 0 && stride < row_bytes())) {
+            return false;
+        }
+        if (format == PixelFormat::Nv12 && (width % 2U != 0 || height % 2U != 0)) {
+            return false;
+        }
+        if (format == PixelFormat::Yuy2 && width % 2U != 0) {
+            return false;
+        }
+        if (!is_sensor_format(format)) {
+            return true;
+        }
+        const std::uint32_t word = static_cast<std::uint32_t>(bytes_per_pixel(format)) * 8U;
+        if (sensor.packing == SamplePacking::Packed) {
+            return word == 16U && (bit_depth() == 10U || bit_depth() == 12U);
+        }
+        return bit_depth() >= 8U && bit_depth() <= word;
     }
 };
 

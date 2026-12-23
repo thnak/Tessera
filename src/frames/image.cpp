@@ -41,8 +41,7 @@ namespace {
 
 detail::ImageSlot* claim(const std::shared_ptr<detail::ImagePoolCore>& core, const ImageDesc& desc,
                          const ImageMeta& meta) {
-    if (desc.width == 0 || desc.height == 0 ||
-        (desc.stride != 0 && desc.stride < desc.row_bytes())) {
+    if (!desc.valid()) {
         return nullptr;
     }
     for (std::size_t index = 0; index < core->count; ++index) {

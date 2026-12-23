@@ -52,12 +52,14 @@ public:
     [[nodiscard]] TextureSinkStats stats() const noexcept;
 
 private:
-    [[nodiscard]] bool fits(const ImageDesc& desc) const noexcept;
+    [[nodiscard]] bool fits(const ImageDesc& desc,
+                            rendering::rhi::TextureFormat format) const noexcept;
     void start_upload();
 
     rendering::rhi::Device* device_;
     FrameSource* source_;
     rendering::rhi::Filter filter_;
+    UploadConfig upload_;
     std::unique_ptr<rendering::rhi::Texture> texture_;
     std::unique_ptr<rendering::rhi::Texture> previous_;
     StreamingUploader uploader_;
