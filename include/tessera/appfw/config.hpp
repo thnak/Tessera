@@ -45,6 +45,8 @@ class TimerQueue;
 
 namespace tessera::appfw {
 
+class SystemEventBridge;
+
 // What the application declares: the allowlist, its built-in defaults and the values of its
 // tessera.json `config.values` (the generated `<module>_config.hpp` carries the last and the
 // allowlist). A value under an undeclared key is ignored.
@@ -99,6 +101,9 @@ struct ConfigHost {
     runtime::Clock& clock;
     hal::FileWatcher* watcher = nullptr;
     diagnostics::Logger* logger = nullptr;
+    // The app's bridge, whose `environment()` cell tells of an OS environment change. Null keeps
+    // the values the process started with.
+    SystemEventBridge* system_events = nullptr;
 };
 
 class Config {

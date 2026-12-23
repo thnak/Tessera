@@ -124,6 +124,29 @@ int main() {
                     "a fresh platform has no system events")) {
             return 45;
         }
+        // The environment broadcast needs the hidden top-level window of this process.
+        HWND broadcast_hwnd = nullptr;
+        do {
+            broadcast_hwnd = FindWindowExW(nullptr, broadcast_hwnd, L"Tessera.Hal.Window",
+                                           L"Tessera.Hal.Broadcasts");
+            DWORD owner = 0;
+            GetWindowThreadProcessId(broadcast_hwnd, &owner);
+            if (owner == GetCurrentProcessId()) {
+                break;
+            }
+        } while (broadcast_hwnd != nullptr);
+        if (!expect(broadcast_hwnd != nullptr && IsWindowVisible(broadcast_hwnd) == FALSE,
+                    "the hidden broadcast window exists")) {
+            return 90;
+        }
+        static constexpr wchar_t kEnvironment[] = L"Environment";
+        SendMessageW(broadcast_hwnd, WM_SETTINGCHANGE, 0, reinterpret_cast<LPARAM>(kEnvironment));
+        pump_messages(*platform);
+        if (!expect(platform->poll_system_events(system_events) == 1 &&
+                        system_events[0].type == tessera::hal::OsEventType::EnvironmentChanged,
+                    "the environment broadcast becomes EnvironmentChanged")) {
+            return 91;
+        }
         PostMessageW(system_hwnd, WM_DISPLAYCHANGE, 0, 0);
         pump_messages(*platform);
         std::size_t count = platform->poll_system_events(system_events);

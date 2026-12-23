@@ -4,8 +4,9 @@ Why [`../specs/config-v1.md`](../specs/config-v1.md) looks as it does (issue #18
 
 ## Shape
 
-A process is not told when its environment changes, so there is no "watch env". The design is a
-layered config with per-source change notification, where only files and directories change. The
+A process's environment block never changes under it, so there is no "watch env". The design is a
+layered config with per-source change notification: files, directories and, on Windows, the
+persisted environment. The
 three read lifetimes follow .NET's `IOptions`, `IOptionsSnapshot` and `IOptionsMonitor`, except that
 the monitor is an `Observable` delivered on the UI thread, not a callback on a watcher thread.
 
@@ -27,11 +28,19 @@ the merged values, which is exact where a content hash would be approximate.
 Values may be tokens. The snapshot has no dump, diagnostics name only sources and keys, parse errors
 carry no position or excerpt, and nothing outside the allowlist is held.
 
+## Windows environment changes
+
+Owner decision of 2026-12-23: keep a live re-read, delivered through a registered dispatcher. The
+dispatcher is the typed system-event path of #1849 (`Platform` queue, `SystemEventBridge` cell), not
+a second mechanism: subscribing is an `Observable` subscription, so unsubscribing inside a
+notification or after the bridge died is already safe. A registry read alone would override what a
+parent process set, hence the comparison with the values at startup
+([spec](../specs/config-v1.md#31-environment-changes-windows)). The HAL seam
+(`hal::EnvironmentRegistry`) reads one value; merging, expansion and `PATH` are portable code, tested
+with a fake. The broadcast needs a top-level window, so the platform owns a hidden one beside its
+message-only window.
+
 ## Not done
 
-- **Windows environment changes.** `WM_SETTINGCHANGE("Environment")` does not update the environment
-  block of a running process, so re-reading it returns the old values. Seeing new ones means reading
-  the registry or building a fresh block, which would override variables the parent process set
-  explicitly. That precedence choice is not made; the environment is read once.
 - Migrating the existing `getenv` call sites: most are in layers below `appfw`.
 - FSEvents and mobile watch backends (those platforms poll, except Android, which uses inotify).

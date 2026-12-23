@@ -89,12 +89,13 @@ target_link_libraries(tessera_appfw_core
 # does not adopt it links no JSON reader and no watcher thread.
 add_library(tessera_appfw_config STATIC
     config.cpp
+    config_environment.cpp
     config_source.cpp)
 target_include_directories(tessera_appfw_config PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
 target_compile_features(tessera_appfw_config PUBLIC cxx_std_23)
 # tessera_scene: `Observable<T>` attaches to the UpdateScheduler; tessera_hal_filesystem and
-# tessera_hal_filewatch are the two OS seams.
+# tessera_hal_filewatch are the OS seams (the latter also reads the persisted environment).
 target_link_libraries(tessera_appfw_config
     PUBLIC tessera_runtime tessera_hal_filesystem tessera_hal_filewatch tessera_scene
     PRIVATE tessera_harness tessera_diagnostics)
@@ -677,6 +678,12 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(appfw_config_tests PRIVATE tessera_appfw_config tessera_appfw_storage
                                                      tessera_diagnostics)
     add_test(NAME appfw_config COMMAND appfw_config_tests)
+
+    add_executable(appfw_config_environment_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_config_environment_tests.cpp)
+    target_link_libraries(appfw_config_environment_tests PRIVATE tessera_appfw_config
+        tessera_diagnostics)
+    add_test(NAME appfw_config_environment COMMAND appfw_config_environment_tests)
 
     add_executable(hal_file_watcher_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/hal_file_watcher_tests.cpp)

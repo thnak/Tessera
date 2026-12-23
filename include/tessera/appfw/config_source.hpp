@@ -7,6 +7,7 @@
 #pragma once
 
 #include "tessera/appfw/config_key.hpp"
+#include "tessera/hal/environment_registry.hpp"
 #include "tessera/hal/filesystem.hpp"
 
 #include <cstddef>
@@ -14,6 +15,7 @@
 #include <expected>
 #include <functional>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -84,6 +86,10 @@ public:
     [[nodiscard]] virtual ConfigLayer layer() const noexcept {
         return ConfigLayer::Files;
     }
+    // True for a source to read again when the OS says the environment changed.
+    [[nodiscard]] virtual bool follows_environment() const noexcept {
+        return false;
+    }
     // The directory to watch for changes, or empty for a source that cannot change.
     [[nodiscard]] virtual std::string watch_directory() const {
         return {};
@@ -138,14 +144,17 @@ private:
     std::string name_;
 };
 
-// The process environment, read for the declared keys only, once: a running process is not told of
-// later changes, so this source is never watched.
+// The process environment, read for the declared keys only. The block a process started with never
+// changes; where the OS persists the environment (Windows), a later read lays over it the variables
+// whose persisted value differs from the one at the first read, so what a parent process set stays.
 class ProcessEnvConfigSource final : public ConfigSource {
 public:
-    // Null reads the real environment; a test passes its own reader.
+    // A test passes its own reader and registry. A null reader reads the real environment, and the
+    // native registry when none is given.
     using Reader = std::function<std::optional<std::string>(const std::string& name)>;
 
-    explicit ProcessEnvConfigSource(Reader reader = {});
+    explicit ProcessEnvConfigSource(Reader reader = {},
+                                    std::shared_ptr<hal::EnvironmentRegistry> registry = nullptr);
 
     [[nodiscard]] std::string_view name() const noexcept override {
         return "environment";
@@ -153,12 +162,18 @@ public:
     [[nodiscard]] ConfigLayer layer() const noexcept override {
         return ConfigLayer::Environment;
     }
+    [[nodiscard]] bool follows_environment() const noexcept override {
+        return registry_ != nullptr;
+    }
     [[nodiscard]] std::expected<ConfigValues, ConfigError> load(const ConfigKeys& allowed) override;
 
 private:
     Reader reader_;
+    std::shared_ptr<hal::EnvironmentRegistry> registry_;
     std::mutex mutex_;
-    std::optional<ConfigValues> cached_;
+    std::optional<ConfigValues> started_;
+    // The persisted value of each name at its first successful read; empty when unset there.
+    std::map<std::string, std::optional<std::string>, std::less<>> baseline_;
 };
 
 // The whole content of one file as the value of one declared key, for a structured document that

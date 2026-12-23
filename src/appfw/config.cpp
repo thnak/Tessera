@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/appfw/config.hpp"
+#include "tessera/appfw/system_event_bridge.hpp"
 #include "tessera/diagnostics/log.hpp"
 #include "tessera/hal/file_watcher.hpp"
 #include "tessera/runtime/async.hpp"
@@ -121,6 +122,7 @@ struct Config::Impl : std::enable_shared_from_this<Config::Impl> {
         std::optional<hal::FileWatchId> id;
     };
     std::vector<Watch> watches;
+    Observable<TypedSystemEventBatch>::Subscription environment;
     // Set by the watcher thread, cleared by the completion it posted: one post per burst.
     std::atomic<bool> signalled{false};
     std::atomic<bool> lost{false};
@@ -242,6 +244,17 @@ struct Config::Impl : std::enable_shared_from_this<Config::Impl> {
     }
 
     void arm_watches() {
+        if (host.system_events != nullptr &&
+            std::ranges::any_of(set->sources, [](const auto& source) {
+                return source->follows_environment();
+            })) {
+            // Raw `this`: `stop` unsubscribes. The read itself is debounced and off this thread.
+            environment = host.system_events->environment().subscribe(
+                [](void* context, const TypedSystemEventBatch&) {
+                    static_cast<Impl*>(context)->schedule_reload();
+                },
+                this);
+        }
         for (const auto& source : set->sources) {
             std::string directory = source->watch_directory();
             if (directory.empty() || std::ranges::any_of(watches, [&](const Watch& watch) {
@@ -281,6 +294,7 @@ struct Config::Impl : std::enable_shared_from_this<Config::Impl> {
     }
 
     void stop() {
+        environment.unsubscribe();
         for (const Watch& watch : watches) {
             if (watch.id) {
                 host.watcher->unwatch(*watch.id);

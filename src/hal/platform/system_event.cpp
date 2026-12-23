@@ -21,6 +21,7 @@ bool system_event_type_is_valid(OsEventType type) noexcept {
     case OsEventType::ReducedMotionChanged:
     case OsEventType::TextScaleChanged:
     case OsEventType::LocaleChanged:
+    case OsEventType::EnvironmentChanged:
     case OsEventType::PowerSourceChanged:
     case OsEventType::BatterySaverChanged:
     case OsEventType::ThermalStateChanged:

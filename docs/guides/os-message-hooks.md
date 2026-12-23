@@ -27,6 +27,7 @@ coalesces to one scheduler flush and nothing runs inside the platform callback.
 | `session()` | session lock | `SessionLocked`, `SessionUnlocked` |
 | `display()` | display configuration | `DpiChanged`, `ScaleChanged`, `OrientationChanged`, `DisplayChanged`, `DisplayModeChanged`, `RefreshRateChanged`, `VrrChanged`, `HdrChanged`, `ColorGamutChanged`, `SafeAreaChanged`, `WorkAreaChanged` |
 | `input_devices()` | raw input devices | `InputDeviceChanged` |
+| `environment()` | persisted environment variables (Windows) | `EnvironmentChanged` |
 
 `system_event_class(OsEventType)` is the pure, total mapping. A cell is set only when the tick
 contains its class, so a tick with no event of that class does not notify its observers. Each cell

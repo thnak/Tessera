@@ -157,7 +157,7 @@ void check_taxonomy() {
     // The count the table is compile-time checked against must equal the enum's last value + 1.
     expect(static_cast<std::size_t>(OsEventType::ShutdownRequested) + 1 == hal::kOsEventTypeCount,
            "kOsEventTypeCount matches the enumerator count");
-    expect(hal::kOsEventTypeCount == 48, "the documented enumerator count");
+    expect(hal::kOsEventTypeCount == 49, "the documented enumerator count");
     expect(hal::os_event_is_known(OsEventType::WindowCreated), "the first type is known");
     expect(hal::os_event_is_known(OsEventType::ShutdownRequested), "the last type is known");
     expect(!hal::os_event_is_known(static_cast<OsEventType>(200)),

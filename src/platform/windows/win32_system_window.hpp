@@ -24,6 +24,9 @@ class SystemEventQueue;
 
 // The message-only system window's title; unique so a test can find it under HWND_MESSAGE.
 inline constexpr wchar_t kWin32SystemWindowTitle[] = L"Tessera.Hal.SystemEvents";
+// A message-only window receives no broadcasts, so the environment change (`WM_SETTINGCHANGE`
+// "Environment", docs/specs/config-v1.md) needs a top-level window. It is never shown.
+inline constexpr wchar_t kWin32BroadcastWindowTitle[] = L"Tessera.Hal.Broadcasts";
 
 class Win32SystemWindow final : public Win32Peer {
 public:
@@ -33,7 +36,7 @@ public:
     Win32SystemWindow(const Win32SystemWindow&) = delete;
     Win32SystemWindow& operator=(const Win32SystemWindow&) = delete;
 
-    // Creates the message-only window and registers monitor device notifications. Idempotent;
+    // Creates the two windows and registers monitor device notifications. Idempotent;
     // false when the class is not registered or CreateWindowExW fails.
     bool create() noexcept;
     // Unregisters notifications and destroys the window. Safe twice and on a failed create.
@@ -56,6 +59,7 @@ public:
 private:
     SystemEventQueue* queue_ = nullptr;
     HWND hwnd_ = nullptr;
+    HWND broadcast_hwnd_ = nullptr;
     HDEVNOTIFY display_notifications_ = nullptr;
     bool pending_ = false;
 };

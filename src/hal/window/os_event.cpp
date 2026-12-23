@@ -66,6 +66,7 @@ constexpr std::array<OsEventInfo, kOsEventTypeCount> kOsEvents{{
     {OsEventCategory::Settings, false, true, "ReducedMotionChanged"},
     {OsEventCategory::Settings, false, true, "TextScaleChanged"},
     {OsEventCategory::Settings, false, false, "LocaleChanged"},
+    {OsEventCategory::Settings, false, false, "EnvironmentChanged"},
     // Power, session and system (delivered last).
     {OsEventCategory::Power, false, false, "PowerSourceChanged"},
     {OsEventCategory::Power, false, true, "BatterySaverChanged"},

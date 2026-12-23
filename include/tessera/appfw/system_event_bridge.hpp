@@ -60,6 +60,7 @@ enum class SystemEventClass : std::uint8_t {
     Display,
     // A raw input device appeared, left or re-enumerated.
     InputDevice,
+    Environment,
 };
 
 // The class `type` belongs to. Total: every enumerator maps, unknown values map to `Other`.
@@ -125,7 +126,8 @@ public:
           power_(scheduler, TypedSystemEventBatch{}),
           session_(scheduler, TypedSystemEventBatch{}),
           display_(scheduler, TypedSystemEventBatch{}),
-          input_devices_(scheduler, TypedSystemEventBatch{}) {}
+          input_devices_(scheduler, TypedSystemEventBatch{}),
+          environment_(scheduler, TypedSystemEventBatch{}) {}
 
     SystemEventBridge(const SystemEventBridge&) = delete;
     SystemEventBridge& operator=(const SystemEventBridge&) = delete;
@@ -152,6 +154,7 @@ public:
         TypedSystemEventBatch session;
         TypedSystemEventBatch display;
         TypedSystemEventBatch input_devices;
+        TypedSystemEventBatch environment;
         for (const hal::SystemEvent& event : events) {
             TypedSystemEventBatch* cell = nullptr;
             switch (system_event_class(event.type)) {
@@ -170,6 +173,9 @@ public:
             case SystemEventClass::InputDevice:
                 cell = &input_devices;
                 break;
+            case SystemEventClass::Environment:
+                cell = &environment;
+                break;
             case SystemEventClass::Other:
                 break;
             }
@@ -182,8 +188,9 @@ public:
         const bool session_moved = set_if_present(session_, session);
         const bool display_moved = set_if_present(display_, display);
         const bool input_devices_moved = set_if_present(input_devices_, input_devices);
+        const bool environment_moved = set_if_present(environment_, environment);
         return moved || devices_moved || power_moved || session_moved || display_moved ||
-               input_devices_moved;
+               input_devices_moved || environment_moved;
     }
 
     // The complete tick, in section 3 order.
@@ -229,6 +236,15 @@ public:
         return input_devices_;
     }
 
+    // The OS persisted environment changed (EnvironmentChanged): read it again, the event carries
+    // no names and no values.
+    [[nodiscard]] Observable<TypedSystemEventBatch>& environment() noexcept {
+        return environment_;
+    }
+    [[nodiscard]] const Observable<TypedSystemEventBatch>& environment() const noexcept {
+        return environment_;
+    }
+
 private:
     static bool set_if_present(Observable<TypedSystemEventBatch>& target,
                                const TypedSystemEventBatch& batch) {
@@ -241,6 +257,7 @@ private:
     Observable<TypedSystemEventBatch> session_;
     Observable<TypedSystemEventBatch> display_;
     Observable<TypedSystemEventBatch> input_devices_;
+    Observable<TypedSystemEventBatch> environment_;
 };
 
 } // namespace tessera::appfw

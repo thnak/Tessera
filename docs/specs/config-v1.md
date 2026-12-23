@@ -33,8 +33,30 @@ and `get_int` a whole decimal integer, else `wrong_type`. A value is at most 64 
 | `JsonFileConfigSource` | one JSON object, at most 1 MiB. Nested objects join with `.`; a string, number or boolean sets the key; `null` leaves it unset; an array or an object under a declared key is `bad_value`. A missing file is an empty layer | its parent directory |
 | `DirectoryConfigSource` | entries in name order: `*.json` as above, any other file named like a declared key sets it to the file content with one trailing newline removed. Names starting with `.` are skipped; at most 256 used files. A missing directory is an empty layer | the directory |
 | `TextFileConfigSource` | one file's whole content, at most 64 KiB, as the value of one declared key | its parent directory |
-| `ProcessEnvConfigSource` | the declared names, once | never |
+| `ProcessEnvConfigSource` | the declared names in the process block; on Windows also their registry values (below) | on `EnvironmentChanged` (Windows) |
 | `MemoryConfigSource` | values set by a test or tool | never |
+
+### 3.1 Environment changes (Windows)
+
+Windows does not update the environment block of a running process. When the process has read its
+environment, it also records, for each declared name, the persisted value: `HKCU\Environment` over
+`HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Environment`, and for `PATH` the machine
+value, `;`, then the user value. `REG_EXPAND_SZ` references `%NAME%` resolve from the same two keys,
+else the process environment; an unknown name stays as written. A referenced name need not be
+declared, and it is not exposed.
+
+A later read compares with that record. Only a value that **differs** replaces the process value
+(a deleted one unsets the key), so what a parent process set on purpose stays; a value changed back
+restores the process value. A registry read that fails is an `unreadable` source (section 4).
+
+The OS announces a change with `WM_SETTINGCHANGE` "Environment". The process platform records it
+as the system event `EnvironmentChanged` ([os-events-v1](os-events-v1.md) section 2.7). The app
+receives it through `appfw::SystemEventBridge::environment()`, so pass the bridge as
+`ConfigHost::system_events`; the reload is debounced and reads off the UI thread. Events reach the
+bridge when a window host drains the platform's queue. An app with no bridge, or with no window and
+no code of its own draining `Platform::poll_system_events` into the bridge, keeps the values it
+started with (a reload for another reason still reads the registry). Other platforms cannot tell a
+process of a change: the environment is read once.
 
 ## 4. Reading and reloading
 

@@ -4,6 +4,8 @@
 #include "win32_system_window.hpp"
 #include "window_display_win.hpp"
 
+#include <cwchar>
+
 namespace tessera::hal::detail {
 
 Win32SystemWindow::Win32SystemWindow(SystemEventQueue* queue) noexcept
@@ -27,20 +29,27 @@ bool Win32SystemWindow::create() noexcept {
         return false;
     }
     display_notifications_ = register_win32_display_notifications(hwnd_);
+    // A failure here costs only the live environment update.
+    broadcast_hwnd_ = CreateWindowExW(WS_EX_TOOLWINDOW, kWin32WindowClassName,
+                                      kWin32BroadcastWindowTitle, WS_POPUP, 0, 0, 0, 0, nullptr,
+                                      nullptr, GetModuleHandleW(nullptr),
+                                      static_cast<Win32Peer*>(this));
     return true;
 }
 
 void Win32SystemWindow::destroy() noexcept {
     unregister_win32_display_notifications(display_notifications_);
     display_notifications_ = nullptr;
-    if (hwnd_ == nullptr) {
-        return;
+    for (HWND* window : {&broadcast_hwnd_, &hwnd_}) {
+        if (*window == nullptr) {
+            continue;
+        }
+        SetWindowLongPtrW(*window, GWLP_USERDATA, 0);
+        if (IsWindow(*window) != FALSE) {
+            DestroyWindow(*window);
+        }
+        *window = nullptr;
     }
-    SetWindowLongPtrW(hwnd_, GWLP_USERDATA, 0);
-    if (IsWindow(hwnd_) != FALSE) {
-        DestroyWindow(hwnd_);
-    }
-    hwnd_ = nullptr;
 }
 
 bool Win32SystemWindow::take_pending() noexcept {
@@ -51,6 +60,21 @@ bool Win32SystemWindow::take_pending() noexcept {
 
 LRESULT Win32SystemWindow::win32_handle_message(HWND window, UINT message, WPARAM wparam,
                                                 LPARAM lparam) {
+    if (window == broadcast_hwnd_ && window != nullptr) {
+        // Only the environment: the other broadcasts have their own paths.
+        if (message == WM_SETTINGCHANGE && wparam == 0 && lparam != 0 &&
+            std::wcscmp(reinterpret_cast<const wchar_t*>(lparam), L"Environment") == 0 &&
+            queue_ != nullptr) {
+            SystemEvent event;
+            event.type = OsEventType::EnvironmentChanged;
+            event.reason = EventReason::System;
+            event.timestamp_ns = system_event_timestamp_ns();
+            if (queue_->inject(event)) {
+                pending_ = true;
+            }
+        }
+        return DefWindowProcW(window, message, wparam, lparam);
+    }
     switch (message) {
     case WM_DISPLAYCHANGE:
     case WM_SETTINGCHANGE:

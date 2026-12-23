@@ -69,6 +69,7 @@ enum class OsEventType : std::uint8_t {
     ReducedMotionChanged,
     TextScaleChanged,
     LocaleChanged,
+    EnvironmentChanged, // the persisted environment variables changed; carries no names or values
     // Power, session and system.
     PowerSourceChanged,
     BatterySaverChanged,
@@ -87,7 +88,7 @@ enum class OsEventType : std::uint8_t {
 // The number of `OsEventType` enumerators. The implementation's table is indexed by the enumerator
 // value and compile-time checked against this count, so an enumerator added without a row fails the
 // build instead of becoming a silent "unknown".
-inline constexpr std::size_t kOsEventTypeCount = 48;
+inline constexpr std::size_t kOsEventTypeCount = 49;
 
 // The delivery category of an event; section 3's fixed order is these values in ascending order.
 // Input is not a category: pointer/keyboard events travel the input queue, not `OsEvent`.

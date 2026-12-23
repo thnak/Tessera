@@ -97,23 +97,6 @@ std::string parent_directory(std::string_view path) {
     return std::string(path.substr(0, at == 0 ? 1 : at));
 }
 
-std::optional<std::string> read_environment(const std::string& name) {
-#if defined(_MSC_VER)
-    char* buffer = nullptr;
-    std::size_t size = 0;
-    if (_dupenv_s(&buffer, &size, name.c_str()) != 0 || buffer == nullptr) {
-        return std::nullopt;
-    }
-    std::string value(buffer);
-    std::free(buffer);
-    return value;
-#else
-    // Read once per source, and nothing in the framework writes the environment.
-    const char* value = std::getenv(name.c_str()); // NOLINT(concurrency-mt-unsafe)
-    return value == nullptr ? std::nullopt : std::optional<std::string>(value);
-#endif
-}
-
 } // namespace
 
 ConfigKeys::ConfigKeys(std::vector<std::string> names)
@@ -256,27 +239,6 @@ std::expected<ConfigValues, ConfigError> DirectoryConfigSource::load(const Confi
         values.insert_or_assign(entry.name, std::move(*text));
     }
     return values;
-}
-
-ProcessEnvConfigSource::ProcessEnvConfigSource(Reader reader)
-    : reader_(reader ? std::move(reader) : Reader(&read_environment)) {}
-
-std::expected<ConfigValues, ConfigError> ProcessEnvConfigSource::load(const ConfigKeys& allowed) {
-    const std::lock_guard lock(mutex_);
-    if (!cached_) {
-        ConfigValues values;
-        for (const std::string& name : allowed.names()) {
-            if (std::optional<std::string> value = reader_(name)) {
-                if (value->size() > kMaxConfigValueBytes) {
-                    return std::unexpected(
-                        ConfigError{ConfigErrorCode::BadValue, std::string("environment"), name});
-                }
-                values.emplace(name, std::move(*value));
-            }
-        }
-        cached_ = std::move(values);
-    }
-    return *cached_;
 }
 
 MemoryConfigSource::MemoryConfigSource(ConfigValues values, ConfigLayer layer)
