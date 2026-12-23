@@ -346,6 +346,8 @@ useEffect(() => {
   `await sleep(ms)` (`ms` pure; `sleep` is the global unless shadowed). Each `await` is a step boundary. No `bind::`
   region (it cannot hold an `await`), no `await` inside an `if` or another arrow, no `await` of anything but `sleep`, a
   service call or a task local, and no cleanup: `TESSERA_JSX_SUBSET_ASYNC` or `TESSERA_REACT_EFFECT_RETURN`.
+- **Chains.** A service chain `api.load(id).then(...).catch(...)` is also a statement of the body (section 12.3
+  rules, including its own `.catch`): one more step of the same run, cancelled with it.
 - **Awaiting a service.** `await api.load(id);` and `const r = await api.load(id);` on a method the manifest declares
   `"async": true` ([`services-manifest-v1.md`](services-manifest-v1.md) section 2); async must be awaited and sync cannot
   (`TESSERA_REACT_SERVICE_ASYNC`). `r` is a local of later statements (scalar, record, list; `r.field` reads a field),
@@ -403,7 +405,9 @@ const save = async () => {
   steps before the `.catch`. A `.then` callback is an arrow of setter and service calls, or one arrow whose whole body is
   the next async service call (`r => svc.next(r)`), whose result the following `.then` receives. The parameter type is
   the manifest's result type; a step that returns no value has no parameter. Locals of the enclosing handler are not
-  visible in a step (read state or props). `fetch` chains, `.then(setter)` and a chain in an effect are not accepted yet.
+  visible in a step (read state or props). A chain is also a top-level statement of a `useAsyncEffect` body (section
+  12.2), with the same rules: it needs its own `.catch`, and it is part of the effect's run, cancelled with it. `.then(setter)`
+  and a chain in a synchronous `useEffect` body are not accepted.
 - **Join (`Promise.all`, `Promise.race`, `Promise.allSettled`).** Over a **literal array of 2 to 8 calls of async
   service methods**, as `await Promise.all([a.x(), b.y()])` (a statement, or the initializer of a `const`) in an
   `async` handler or in a `try` body, or as the base of a chain, `Promise.all([...]).then(([a, b]) => ...).catch(...)`.

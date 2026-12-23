@@ -4,6 +4,7 @@
 // `try` (ADR-104, issue #1524). Split from arrows.cpp, which reached the 500-line limit.
 
 #include "arrows_effects.hpp"
+#include "async_chain.hpp"
 #include "async_join.hpp"
 #include "async_task.hpp"
 #include "expr_walk.hpp"
@@ -274,6 +275,13 @@ void check_async_effect(Context& ctx, const EffectInfo& effect) {
     } else if (!effect.inline_body) {
         ctx.error("TESSERA_JSX_SUBSET_ASYNC", "this async effect body is not an inline body",
                   effect.body->span, std::string(kShape));
+    } else {
+        // A chain keeps the handler rules: one error route, bounded steps, typed step values.
+        for (const jsx::ExprPtr& statement : effect.body->operands) {
+            if (statement && chain_statement(*statement)) {
+                (void)check_chain(ctx, *statement, false);
+            }
+        }
     }
 }
 

@@ -268,7 +268,11 @@ private:
 // One statement of an inline effect body or cleanup: a handler statement, a timer start (also as
 // `const t = setTimeout(...)`, which records the handle) or a clear of a recorded handle.
 bool is_effect_statement(const Context& ctx, const Expr& statement,
-                         std::vector<std::string>& handles) {
+                         std::vector<std::string>& handles, bool async_effect) {
+    // ADR-124 slice 5: a service chain is one more step of an async effect's task.
+    if (async_effect && arrow_detail::chain_statement(statement)) {
+        return true;
+    }
     if (statement.kind == ExprKind::Const && statement.operands.size() == 1 &&
         statement.operands[0] && is_timer_start_call(ctx, *statement.operands[0])) {
         handles.push_back(statement.text);
@@ -291,6 +295,7 @@ bool is_effect_statement(const Context& ctx, const Expr& statement,
 // setter, dispatch, service and timer calls; the cleanup is the last statement, the body the rest.
 bool inline_effect_shape(const Context& ctx, const EffectInfo& effect) {
     std::vector<std::string> handles;
+    const bool async_effect = effect.body->is_async;
     const auto& statements = effect.body->operands;
     const auto body_end = effect.cleanup == nullptr ? statements.end() : statements.end() - 1;
     if (effect.cleanup == nullptr && statements.empty()) {
@@ -298,7 +303,7 @@ bool inline_effect_shape(const Context& ctx, const EffectInfo& effect) {
     }
     const bool body_ok =
         std::all_of(statements.begin(), body_end, [&](const jsx::ExprPtr& statement) {
-            return statement && is_effect_statement(ctx, *statement, handles);
+            return statement && is_effect_statement(ctx, *statement, handles, async_effect);
         });
     if (!body_ok || effect.cleanup == nullptr) {
         return body_ok;
@@ -306,7 +311,7 @@ bool inline_effect_shape(const Context& ctx, const EffectInfo& effect) {
     const auto& cleanup = effect.cleanup->operands;
     return !cleanup.empty() &&
            std::all_of(cleanup.begin(), cleanup.end(), [&](const jsx::ExprPtr& statement) {
-               return statement && is_effect_statement(ctx, *statement, handles);
+               return statement && is_effect_statement(ctx, *statement, handles, async_effect);
            });
 }
 

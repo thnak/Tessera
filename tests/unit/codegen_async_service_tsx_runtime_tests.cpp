@@ -12,6 +12,7 @@
 // stays scheduled afterwards.
 
 #include "Bare.hpp"
+#include "Chained.hpp"
 #include "Fallback.hpp"
 #include "Loader.hpp"
 #include "TaskLocal.hpp"
@@ -260,6 +261,37 @@ void test_task_local_is_replaced_when_dependencies_change() {
     component.unmount();
 }
 
+// ADR-124 slice 5: a chain in the effect body is the same task as the `await` form.
+void test_a_chain_in_an_effect_follows_the_effect_run() {
+    Rig rig;
+    demo::Chained component;
+    rig.mount(component);
+    rig.app.pump_ticks(1);
+    check_text(text_at(rig.app.root(), 1), "loading", "the effect runs up to the chain's call");
+    rig.app.advance(0.1); // item 1 is in flight
+    click(rig.app.root());
+    component.update();
+    rig.app.pump_ticks(1);
+    rig.app.advance(0.1);
+    check_text(text_at(rig.app.root(), 0), "none", "the replaced chain never reaches its setter");
+    rig.app.advance(0.2);
+    check_text(text_at(rig.app.root(), 0), "item-2", "the `.then` steps receive the value");
+    check_text(text_at(rig.app.root(), 1), "ok", "and run in order");
+    click(rig.app.root()); // id 3 fails
+    component.update();
+    rig.app.pump_ticks(1);
+    rig.app.advance(0.3);
+    check_text(text_at(rig.app.root(), 1), "boom", "the `.catch` receives the error text");
+    check(rig.app.async_effect_host().failures() == 0, "a caught chain failure is not reported");
+    click(rig.app.root());
+    component.update();
+    rig.app.pump_ticks(1);
+    component.unmount();
+    rig.app.advance(5.0);
+    check(rig.app.async_scope().live() == 0 && rig.app.timers().size() == 0,
+          "unmount cancels the chain's request");
+}
+
 void test_unmount_cancels_the_request() {
     Rig rig;
     demo::Loader loader;
@@ -283,6 +315,7 @@ int main() {
     test_use_effect_spelling_and_on_error();
     test_task_local_starts_on_await_and_catches_failure();
     test_task_local_is_replaced_when_dependencies_change();
+    test_a_chain_in_an_effect_follows_the_effect_run();
     test_unmount_cancels_the_request();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";

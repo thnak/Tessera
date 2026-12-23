@@ -168,6 +168,18 @@ void test_accepted_chain_and_handler_forms() {
            "}/>");
 }
 
+// ADR-124 slice 5: a service chain is a step of a `useAsyncEffect` body, with the handler's rules.
+void test_effect_chains() {
+    accept("  useAsyncEffect(async () => {\n"
+           "    setS(\"a\");\n"
+           "    api.load(id).then(r => api.count(r)).then(c => setN(c)).catch(() => setN(0));\n"
+           "  }, [id]);\n",
+           "a chain in an async effect");
+    reject("  useAsyncEffect(async () => { api.load(id).then(r => setS(r)); }, [id]);\n",
+           "TESSERA_JSX_ASYNC_UNHANDLED", "a chain in an effect with no error route");
+    reject("  useAsyncEffect(async () => { api.ping().catch(setS); }, []);\n",
+           "TESSERA_JSX_ASYNC_CHAIN", "a malformed chain in an effect");}
+
 // Decision 2, row `Promise.all/race/allSettled` and decision 3.2: the tuple, the race type and the
 // no-error-route rule of `allSettled`.
 void test_accepted_join_forms() {
@@ -323,6 +335,7 @@ void test_bounds() {
 inline void run() {
     test_accepted_chain_and_handler_forms();
     test_accepted_join_forms();
+    test_effect_chains();
     test_optional_chaining_nullability();
     test_chain_shape_rejections();
     test_try_and_await_rejections();

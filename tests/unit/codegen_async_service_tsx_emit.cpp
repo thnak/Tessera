@@ -141,6 +141,27 @@ constexpr const char* kTaskLocal =
     "  );\n"
     "}\n";
 
+// `Chained` (ADR-124 slice 5): the same awaits written as a service chain in the effect body.
+constexpr const char* kChained =
+    "import { useState, useService, useAsyncEffect } from \"tessera\";\n"
+    "export function Chained() {\n"
+    "  const api = useService<Catalog>();\n"
+    "  const [id, setId] = useState<int>(1);\n"
+    "  const [title, setTitle] = useState<string>(\"none\");\n"
+    "  const [status, setStatus] = useState<string>(\"idle\");\n"
+    "  useAsyncEffect(async () => {\n"
+    "    setStatus(\"loading\");\n"
+    "    api.load(id).then(name => setTitle(name)).then(() => setStatus(\"ok\"))\n"
+    "      .catch(e => setStatus(e.message));\n"
+    "  }, [id]);\n"
+    "  return (\n"
+    "    <View onClick={() => { setId(id + 1); }}>\n"
+    "      <Text>{title}</Text>\n"
+    "      <Text>{status}</Text>\n"
+    "    </View>\n"
+    "  );\n"
+    "}\n";
+
 } // namespace
 
 namespace {
@@ -212,9 +233,11 @@ int main(int argc, char** argv) {
     Compiled bare;
     Compiled fallback;
     Compiled task_local;
+    Compiled chained;
     if (!compile("Loader", kLoader, manifest, loader) || !compile("Bare", kBare, manifest, bare) ||
         !compile("Fallback", kFallback, manifest, fallback) ||
-        !compile("TaskLocal", kTaskLocal, manifest, task_local)) {
+        !compile("TaskLocal", kTaskLocal, manifest, task_local) ||
+        !compile("Chained", kChained, manifest, chained)) {
         return 1;
     }
     const std::vector<lowering::ModuleSource> sources{
@@ -225,7 +248,9 @@ int main(int argc, char** argv) {
         lowering::ModuleSource{"ui/Fallback.tsx", fallback.parsed.root.get(),
                                fallback.analyzed.get(), fallback.map.get()},
         lowering::ModuleSource{"ui/TaskLocal.tsx", task_local.parsed.root.get(),
-                               task_local.analyzed.get(), task_local.map.get()}};
+                               task_local.analyzed.get(), task_local.map.get()},
+        lowering::ModuleSource{"ui/Chained.tsx", chained.parsed.root.get(), chained.analyzed.get(),
+                               chained.map.get()}};
     lowering::ModuleLoweringResult lowered = lowering::lower_project(sources, "demo");
     if (!lowered) {
         tessera::testing::err() << "lowering: " << lowered.error().front().code << ": "
