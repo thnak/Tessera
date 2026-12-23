@@ -5,6 +5,8 @@
 
 #include "parser_internal.hpp"
 
+#include <iterator>
+
 namespace tessera::compiler::jsx {
 
 namespace {
@@ -45,7 +47,10 @@ ExprPtr Parser::parse_for_of_statement() {
     const Span item_span = cur_.span;
     const bool entries = tier_ != Tier::Interpreted && at_punct("[");
     EntryNames names;
-    if (!entries && cur_.kind != TokenKind::Identifier) {
+    const bool fields = tier_ != Tier::Interpreted && at_punct("{");
+    std::vector<std::pair<std::string, std::string>> field_names;
+    std::vector<Span> field_spans;
+    if (!entries && !fields && cur_.kind != TokenKind::Identifier) {
         fail("TESSERA_JSX_SUBSET_STATEMENT", "a destructured loop item is not supported", cur_.span,
              "name the item and read its fields: `for (const row of rows) { ... row.id ... }`");
         return nullptr;
@@ -56,6 +61,12 @@ ExprPtr Parser::parse_for_of_statement() {
             return nullptr;
         }
         loop->text = names.key;
+    } else if (fields) {
+        // The item has no name in the source; its fields are bound at the top of the body.
+        if (!parse_object_binding(field_names, field_spans)) {
+            return nullptr;
+        }
+        loop->text = "tsr_row" + std::to_string(loop_depth_);
     } else {
         loop->text = std::string(cur_.text);
         advance(LexMode::Code);
@@ -71,9 +82,10 @@ ExprPtr Parser::parse_for_of_statement() {
     if (!source || !expect_punct(")", LexMode::Code)) {
         return nullptr;
     }
-    if (entries && !is_object_entries(*source)) {
+    if (entries && !as_object_entries(source)) {
         fail("TESSERA_JSX_SUBSET_STATEMENT",
-             "a destructured loop item is only supported over `Object.entries(map)`", item_span,
+             "a `[key, value]` loop item is read from a map: `Object.entries(m)`, `m` or "
+             "`m.entries()`", item_span,
              "name the item and read its fields: `for (const row of rows) { ... row.id ... }`");
         return nullptr;
     }
@@ -81,6 +93,20 @@ ExprPtr Parser::parse_for_of_statement() {
     ExprPtr body = parse_branch_block();
     if (!body || (entries && !bind_loop_entry(*source, *body, names, item_span.offset))) {
         return nullptr;
+    }
+    if (fields) {
+        auto item = std::make_unique<Expr>();
+        item->kind = ExprKind::Identifier;
+        item->text = loop->text;
+        item->span = item_span;
+        std::vector<ExprPtr> statements;
+        if (!finish_node(*item) ||
+            !append_field_consts(*item, field_names, field_spans, statements)) {
+            return nullptr;
+        }
+        body->operands.insert(body->operands.begin(),
+                              std::make_move_iterator(statements.begin()),
+                              std::make_move_iterator(statements.end()));
     }
     loop->operands.push_back(std::move(source));
     loop->operands.push_back(std::move(body));

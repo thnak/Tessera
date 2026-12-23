@@ -3022,6 +3022,11 @@ tessera_add_test_executable(lowering_map_tests TEST lowering_map
     SOURCES lowering_map_tests.cpp
     LIBS tessera_lowering)
 
+# Issue #1533: handler `switch`/`forEach`/fields and map and set iteration, as front-end rewrites.
+tessera_add_test_executable(lowering_iteration_tests TEST lowering_iteration
+    SOURCES lowering_iteration_tests.cpp
+    LIBS tessera_lowering)
+
 # Slice 8 virtual collections, split from `lowering_control_tests` when that file reached the
 # 500-line limit.
 tessera_add_test_executable(lowering_virtual_control_tests TEST lowering_virtual_control

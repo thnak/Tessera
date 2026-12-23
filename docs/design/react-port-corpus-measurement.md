@@ -188,6 +188,14 @@ accepted. The golden corpus gained `handlers/handler-map-entries.tsx` (accepted 
 (82.5%), pipeline 45 (71.4%). `rejected/object-entries.tsx` stays rejected, because it uses the entry list as a value.
 The `react-port` corpus was not re-measured.
 
+## ADR-111 follow-up 4 (handler and iteration forms, 2026-12-23)
+
+Handler `switch` and `forEach`, destructured fields, the iteration methods of maps and sets and the accumulating
+loop in a block `useMemo` are accepted. The golden corpus gained five fixtures, all accepted end to end: before,
+63 files, front end 52 (82.5%), pipeline 45 (71.4%); after, 68 files, front end 57 (83.8%), pipeline 50 (73.5%). The
+`react-port` corpus did not move (run A 17 and 8 of 43, run B 26 and 15): its remaining rejections are other forms,
+so the gain for that corpus is nil.
+
 ## Limits of this measurement
 
 - 43 files, written by the author of the measurement from memory of common idioms. It is not a sample of

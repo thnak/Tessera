@@ -125,6 +125,13 @@ lower_dynamic_call(LoweringState& state, const jsx::Expr& expr, const jsx::Expr&
                                         const jsx::Expr& receiver);
 [[nodiscard]] ir::ExprPtr lower_object_keys(LoweringState& state, const jsx::Expr& call);
 [[nodiscard]] ir::ExprPtr lower_object_values(LoweringState& state, const jsx::Expr& call);
+// Removes the repeats of a literal array, the members `new Set([...])` keeps. False, leaving it
+// alone, when an element is not a literal.
+[[nodiscard]] bool drop_repeated_literals(ir::Expr& array);
+// Issue #1533: the map and set iteration methods (iteration_lowering.cpp). Nullopt when `call` is
+// none of them.
+[[nodiscard]] std::optional<ir::ExprPtr>
+lower_iteration_call(LoweringState& state, const jsx::Expr& call, const jsx::Expr& callee);
 // Issue #1533: a map-typed loop reference (`for (const k of m)`) becomes `mapKeys(m)`.
 [[nodiscard]] ir::ExprPtr wrap_map_loop_source(const jsx::Expr& source_expr, ir::ExprPtr source,
                                                const NameResolver& names);

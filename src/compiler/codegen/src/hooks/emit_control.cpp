@@ -224,6 +224,7 @@ bool emit_control_action(const ir::Action& action, const ir::Component& componen
         return false;
     }
     std::vector<ir::Param> inner(params.begin(), params.end());
+    inner.push_back(ir::Param{"", std::string(kActionLoopBoundary)});
     inner.push_back(ir::Param{action.item, *element});
     std::optional<std::string> loop_body =
         emit_actions(action.then_actions, component, inner, records, error);

@@ -1265,6 +1265,28 @@ if (TESSERA_BUILD_TESTS)
                     INCLUDES ${_tessera_map_state_dir} ${_tessera_codegen_base_dev_dir}/map_state
                     FEATURES cxx_std_23)
 
+                # Issue #1533: handler `switch`/`forEach`/destructuring and map and set iteration,
+                # compiled into `Deck.g.hpp`, then built and clicked.
+                add_executable(codegen_iteration_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_iteration_emit.cpp)
+                target_link_libraries(codegen_iteration_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir)
+                set(_tessera_iteration_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_iteration)
+                add_custom_command(
+                    OUTPUT ${_tessera_iteration_dir}/Deck.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_iteration_dir}
+                    COMMAND codegen_iteration_emit ${_tessera_iteration_dir}
+                    DEPENDS codegen_iteration_emit $<TARGET_FILE:codegen_iteration_emit>
+                    VERBATIM)
+                tessera_add_test_executable(codegen_iteration_runtime_tests
+                    TEST codegen_iteration_runtime
+                    SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_iteration_runtime_tests.cpp
+                            ${_tessera_iteration_dir}/Deck.g.hpp
+                    LIBS tessera_scene tessera_appfw_core tessera_virtual
+                    INCLUDES ${_tessera_iteration_dir} ${_tessera_codegen_base_dev_dir}/iteration
+                    FEATURES cxx_std_23)
+
                 # ADR-104 decision 2 (issue #1524): a component with a `useAsyncEffect` is compiled through
                 # the real front end into `Sequence.g.hpp`, then mounted against an `AsyncEffectHost` over
                 # a `TaskScope`, a `ManualClock` and a `TimerQueue`.

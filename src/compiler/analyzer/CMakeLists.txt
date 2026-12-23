@@ -23,6 +23,8 @@ add_library(tessera_jsx_frontend STATIC
     src/parser_literals.cpp
     src/parser_collections.cpp
     src/parser_entries.cpp
+    src/parser_handler_sugar.cpp
+    src/parser_switch.cpp
     src/parser_accumulation.cpp
     src/parser_type.cpp
     src/parser_type_queries.cpp

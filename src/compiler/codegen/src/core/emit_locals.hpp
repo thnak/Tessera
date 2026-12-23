@@ -39,4 +39,8 @@ using LocalBindings = std::vector<LocalBinding>;
 // whose name contains an underscore (`next_value`) from a field-granular capture leaf (`n_id`).
 inline constexpr std::string_view kActionCaptureBoundary = "tessera.capture";
 
+// Separator the handler `for...of` emitter puts before the loop item it adds to the parameters. The
+// item is a local whatever its type (a record included), unlike a handler payload.
+inline constexpr std::string_view kActionLoopBoundary = "tessera.loop";
+
 } // namespace tessera::compiler::codegen::internal

@@ -86,7 +86,8 @@ namespace tessera::compiler::codegen::internal {
 // that appends each part with the formatting of the text bindings (#1222). Defined in
 // emit_message.cpp.
 [[nodiscard]] ExprEmission emit_template(const ir::Expr& expr, const ir::Component& component,
-                                         const LocalBindings& locals);
+                                         const LocalBindings& locals,
+                                         std::span<const ir::RecordType> records);
 
 // Emits an initializer expression: a state/prop/animated initial value position, where an IR array
 // literal becomes a braced C++ list (`std::vector<std::string> items_ = {"a", "b"};`). Everywhere

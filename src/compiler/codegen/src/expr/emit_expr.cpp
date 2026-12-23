@@ -409,7 +409,7 @@ ExprEmission emit_expr_direct(const ir::Expr& expr, const ir::Component& compone
         return ExprEmission{std::move(text), {}};
     }
     case ir::ExprKind::Template:
-        return emit_template(expr, component, locals);
+        return emit_template(expr, component, locals, records);
     case ir::ExprKind::Call:
         return emit_call_expr(expr, component, locals, records);
     case ir::ExprKind::Array:

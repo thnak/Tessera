@@ -143,6 +143,20 @@ struct FoldLocal {
 
 using StatementList = std::vector<const Expr*>;
 
+// `const x = list.reduce((x, item) => ..., init)`, what parser_accumulation.cpp writes.
+bool is_fold_over_itself(const Expr& local) {
+    const Expr& value = *local.operands[0];
+    if (value.kind != ExprKind::Call || value.operands.size() != 3 || !value.operands[0] ||
+        !value.operands[1]) {
+        return false;
+    }
+    const Expr& callee = *value.operands[0];
+    const Expr& arrow = *value.operands[1];
+    return callee.kind == ExprKind::Member && callee.text == "reduce" &&
+           arrow.kind == ExprKind::Arrow && arrow.params.size() == 2 &&
+           arrow.params[0] == local.text;
+}
+
 // The expression a statement list folds to, or null when it is not a pure return list. `env`
 // holds the locals already in scope, oldest first; a guard or branch folds against a copy of the
 // environment visible at the `if`, so a local declared inside one branch is visible only there.
@@ -191,9 +205,17 @@ ExprPtr fold_block(const StatementList& statements, std::vector<FoldLocal>& env,
                 return nullptr;
             }
             std::size_t nodes = 0;
-            if (!survey(*statement->operands[0], nodes, arrow_params)) {
+            std::set<std::string> bound;
+            if (!survey(*statement->operands[0], nodes, bound)) {
                 return nullptr;
             }
+            // The accumulating loop form binds its accumulator as the `reduce` parameter under the
+            // local's own name. The local is not in scope inside its own value, so that binding
+            // shadows nothing and the substitution never reaches it.
+            if (is_fold_over_itself(*statement)) {
+                bound.erase(statement->text);
+            }
+            arrow_params.insert(bound.begin(), bound.end());
             for (const FoldLocal& local : env) {
                 if (local.name == statement->text) {
                     return nullptr;

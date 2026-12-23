@@ -280,7 +280,10 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       (71.0%); react-port 43-file corpus unchanged at 17/7 (26/13 with `--number-as-int`); measurements
       in `docs/design/react-port-corpus-measurement.md`. Follow-up 3 adds the destructured entry forms
       (`for (const [k, v] of Object.entries(m))`, `Object.entries(m).map(([k, v]) => ...)`) and `.size`
-      on maps and sets. Remaining: `Object.entries` as a value (no pair type), sharing the `Set` key index, the explicit `number` hint (stays by decision: `int`/
+      on maps and sets. Follow-up 4 adds handler `switch` and
+      `forEach`, destructured fields, the iteration methods of maps and sets and the accumulating loop in a block
+      `useMemo` (`lowering_iteration`, `codegen_iteration_runtime`). Remaining: `Object.entries` as a value (no
+      pair type), sharing the `Set` key index, the explicit `number` hint (stays by decision: `int`/
       `float` codemod hint), and the private-app measurement (the app is not in this repository;
       measured the available corpora instead).
 

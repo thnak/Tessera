@@ -1,7 +1,7 @@
-corpus: 63 file(s)
-front end accepted: 52 (82.5%), 11 rejected
-front end accepted with a component declaration: 52 (82.5%)
-pipeline accepted: 45 (71.4%)
+corpus: 68 file(s)
+front end accepted: 57 (83.8%), 11 rejected
+front end accepted with a component declaration: 57 (83.8%)
+pipeline accepted: 50 (73.5%)
 warnings: 2
 
 front-end rejections (code, occurrences, files):
@@ -67,11 +67,15 @@ files:
   accepted react/forms/controlled-input.tsx components=1 pipeline=TESSERA_IR_UNKNOWN_PROP
   accepted react/forms/label-html-for.tsx components=1 pipeline=ok
   accepted react/handlers/handler-control-flow.tsx components=1 pipeline=ok
+  accepted react/handlers/handler-destructure.tsx components=1 pipeline=ok
+  accepted react/handlers/handler-for-each.tsx components=1 pipeline=ok
   accepted react/handlers/handler-for-of.tsx components=1 pipeline=ok
   accepted react/handlers/handler-loop-derived.tsx components=1 pipeline=ok
   accepted react/handlers/handler-loop.tsx components=1 pipeline=ok
   accepted react/handlers/handler-map-entries.tsx components=1 pipeline=ok
   accepted react/handlers/handler-map-iteration.tsx components=1 pipeline=ok
+  accepted react/handlers/handler-map-methods.tsx components=1 pipeline=ok
+  accepted react/handlers/handler-switch.tsx components=1 pipeline=ok
   rejected react/hooks/hook-order.tsx components=1: TESSERA_REACT_HOOK_ORDER pipeline=TESSERA_REACT_HOOK_ORDER
   accepted react/hooks/map-state.tsx components=1 pipeline=ok
   accepted react/hooks/set-state.tsx components=1 pipeline=ok
@@ -83,6 +87,7 @@ files:
   accepted react/hooks/use-layout-effect.tsx components=1 pipeline=TESSERA_IR_BINDING
   accepted react/hooks/use-memo-block.tsx components=1 pipeline=ok
   accepted react/hooks/use-memo-extra-dep.tsx components=1 pipeline=ok
+  accepted react/hooks/use-memo-loop.tsx components=1 pipeline=ok
   accepted react/hooks/use-memo-missing-dep.tsx components=1 pipeline=ok
   accepted react/hooks/use-memo-record-spread.tsx components=1 pipeline=ok
   accepted react/hooks/use-memo.tsx components=1 pipeline=ok

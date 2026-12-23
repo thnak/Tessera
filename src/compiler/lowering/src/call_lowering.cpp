@@ -276,6 +276,10 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
             return nullptr;
         }
         const jsx::Expr& receiver = *callee.operands[0];
+        // Issue #1533: `m.keys()`, `set.values()`, `Array.from(set)` (iteration_lowering.cpp).
+        if (std::optional<ir::ExprPtr> walked = lower_iteration_call(state, expr, callee)) {
+            return std::move(*walked);
+        }
         // Issue #1884: `/pattern/.test(text)` -> `regexTest(pattern, text)`. A regex literal is
         // not an IR value, so the receiver must be one and the call must be `.test` with one arg.
         if (callee.text == "test") {
@@ -439,7 +443,7 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
         return nullptr;
     }
     // ADR-111 item 4: `new Set()` is the empty list; `new Set(list)` keeps the first of each
-    // equal member. A plain array literal is taken as written.
+    // equal member. A literal array is folded here, so its repeats never reach the state.
     if (expr.boolean && callee.text == "Set") {
         if (expr.operands.size() == 1) {
             return ir::make_array({});
@@ -449,7 +453,10 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
             return nullptr;
         }
         ir::ExprPtr members = lower_expr(state, *expr.operands[1]);
-        if (!members || members->kind == ir::ExprKind::Array) {
+        if (!members) {
+            return members;
+        }
+        if (members->kind == ir::ExprKind::Array && drop_repeated_literals(*members)) {
             return members;
         }
         std::vector<ir::ExprPtr> args;

@@ -156,6 +156,13 @@ ir::ExprPtr lower_object_keys(LoweringState& state, const jsx::Expr& call) {
         fail(state, "TESSERA_IR_MALFORMED", "`Object.keys` takes one map", call.span);
         return nullptr;
     }
+    // A list has no keys; also what `for (const [a, b] of list)` becomes.
+    if (static_type(state.context, *base).starts_with("list<")) {
+        fail(state, "TESSERA_IR_UNSUPPORTED",
+             "a `[key, value]` entry and `Object.keys` take a map, and this value is a list",
+             call.span, "name the item and read its fields");
+        return nullptr;
+    }
     return map_call("mapKeys", std::move(base), nullptr);
 }
 

@@ -62,7 +62,7 @@ void test_loop_forms_that_stay_rejected_name_the_supported_form() {
     // Issue #1533: an in-loop `break` is accepted now (its own test below); the classic head, a
     // destructured item and `for...in` stay rejected by name.
     const char* const bodies[] = {"    for (let i = 0; i < 3; i++) { setN(i); }\n",
-                                  "    for (const [a, b] of items) { setN(1); }\n",
+                                  "    for (const [a, b] of items.slice(0)) { setN(1); }\n",
                                   "    for (const k in items) { setN(1); }\n"};
     for (const char* body : bodies) {
         const std::string source = component_with(body);

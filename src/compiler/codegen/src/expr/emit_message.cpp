@@ -89,7 +89,7 @@ ExprEmission emit_message(const ir::Expr& expr, const ir::Component& component,
 }
 
 ExprEmission emit_template(const ir::Expr& expr, const ir::Component& component,
-                           const LocalBindings& locals) {
+                           const LocalBindings& locals, std::span<const ir::RecordType> records) {
     bool substituted = false;
     for (const ir::TemplatePart& part : expr.parts) {
         substituted = substituted || part.expr != nullptr;
@@ -108,7 +108,7 @@ ExprEmission emit_template(const ir::Expr& expr, const ir::Component& component,
     CppWriter body;
     body.line("std::string tessera_text;");
     std::string error;
-    if (!emit_value_ops(body, expr, component, {}, locals, "", "tessera_text", error)) {
+    if (!emit_value_ops(body, expr, component, records, locals, "", "tessera_text", error)) {
         return fail(error.empty() ? "a template substitution has no printable text form" : error);
     }
     body.line("return tessera_text;");

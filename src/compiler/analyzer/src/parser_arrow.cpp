@@ -28,6 +28,7 @@ ExprPtr Parser::parse_arrow(std::uint32_t begin, ArrowSignature signature) {
             ref = value;
         }
     } restore_loops{loop_depth_, outer_loops};
+    const std::optional<std::size_t> outer_switch = std::exchange(switch_depth_, std::nullopt);
     advance(LexMode::Code); // past `=>`
     std::vector<ExprPtr> body;
     bool block = false;
@@ -48,12 +49,23 @@ ExprPtr Parser::parse_arrow(std::uint32_t begin, ArrowSignature signature) {
             return nullptr;
         }
     } else {
+        // `() => xs.forEach(...)` is the loop too, so the expression body counts as a statement.
+        const std::size_t outer_begin = std::exchange(statement_begin_, cur_.span.offset);
         ExprPtr value = parse_expr();
+        statement_begin_ = outer_begin;
         if (!value) {
             return nullptr;
         }
+        if (tier_ != Tier::Interpreted && is_for_each_statement(*value)) {
+            block = true;
+            value = desugar_for_each(std::move(value));
+            if (!value) {
+                return nullptr;
+            }
+        }
         body.push_back(std::move(value));
     }
+    switch_depth_ = outer_switch;
     ExprPtr expr = make_expr(ExprKind::Arrow, begin);
     expr->params = std::move(signature.params);
     expr->param_bindings = std::move(signature.bindings);

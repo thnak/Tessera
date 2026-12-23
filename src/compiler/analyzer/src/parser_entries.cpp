@@ -113,7 +113,7 @@ bool entry_names(const std::vector<ParamPatternBinding>& bindings, EntryNames& n
     return !names.key.empty();
 }
 
-ExprPtr entry_read(const Expr& source, const EntryNames& names) {
+ExprPtr entry_read(const Expr& map, const EntryNames& names) {
     auto key = std::make_unique<Expr>();
     key->kind = ExprKind::Identifier;
     key->text = names.key;
@@ -121,8 +121,8 @@ ExprPtr entry_read(const Expr& source, const EntryNames& names) {
     auto read = std::make_unique<Expr>();
     read->kind = ExprKind::Member;
     read->text = "[]";
-    read->span = source.span;
-    read->operands.push_back(internal::clone_expr(*source.operands[1]));
+    read->span = map.span;
+    read->operands.push_back(internal::clone_expr(map));
     read->operands.push_back(std::move(key));
     return read;
 }
@@ -138,6 +138,68 @@ bool is_object_entries(const Expr& expr) {
     return callee.kind == ExprKind::Member && callee.text == "entries" &&
            callee.operands.size() == 1 && callee.operands[0] &&
            callee.operands[0]->kind == ExprKind::Identifier && callee.operands[0]->text == "Object";
+}
+
+bool is_entries_method(const Expr& expr) {
+    if (expr.kind != ExprKind::Call || expr.operands.size() != 1 || !expr.operands[0]) {
+        return false;
+    }
+    const Expr& callee = *expr.operands[0];
+    return callee.kind == ExprKind::Member && callee.text == "entries" &&
+           callee.operands.size() == 1 && callee.operands[0] &&
+           is_plain_reference(*callee.operands[0]) &&
+           !(callee.operands[0]->kind == ExprKind::Identifier && callee.operands[0]->text == "Object");
+}
+
+// A map iterates as its entries, so `m` and `m.entries()` are `Object.entries(m)`.
+bool Parser::as_object_entries(ExprPtr& source) {
+    ExprPtr map;
+    if (is_entries_method(*source)) {
+        map = std::move(source->operands[0]->operands[0]);
+    } else if (is_plain_reference(*source)) {
+        map = std::move(source);
+    } else {
+        return is_object_entries(*source);
+    }
+    const Span span = map->span;
+    ExprPtr object = make_expr(ExprKind::Identifier, span.offset);
+    object->text = "Object";
+    object->span = span;
+    ExprPtr callee = make_expr(ExprKind::Member, span.offset);
+    callee->text = "entries";
+    callee->span = span;
+    callee->operands.push_back(std::move(object));
+    source = make_expr(ExprKind::Call, span.offset);
+    source->span = span;
+    const bool callee_ok = finish_node(*callee);
+    source->operands.push_back(std::move(callee));
+    source->operands.push_back(std::move(map));
+    return callee_ok && finish_node(*source);
+}
+
+// Records a `.filter` over entries so the next call of the chain takes the pattern too. It lowers
+// to the keys, so it may only be followed by a call that says so or by the count.
+bool Parser::keep_entry_chain(const Expr& call) {
+    const Expr* map = std::exchange(filtered_entries_map_, nullptr);
+    if (map == nullptr) {
+        return true;
+    }
+    bool continues = false;
+    if (at_punct(".")) {
+        Checkpoint saved = checkpoint();
+        advance(LexMode::Code);
+        continues = cur_.text == "map" || cur_.text == "filter" || cur_.text == "length";
+        restore(std::move(saved));
+    }
+    if (!continues) {
+        fail("TESSERA_JSX_SUBSET_LITERAL",
+             "a filtered entry list has no pair value: follow it with `.map`, `.filter` or "
+             "`.length`",
+             call.span, "map each `[key, value]` to the value you need");
+        return false;
+    }
+    entry_chains_.emplace(&call, map);
+    return true;
 }
 
 bool Parser::parse_entry_pattern(EntryNames& names) {
@@ -167,7 +229,7 @@ bool Parser::bind_loop_entry(Expr& source, Expr& body, const EntryNames& names,
     if (names.value.empty()) {
         return true;
     }
-    ExprPtr read = entry_read(source, names);
+    ExprPtr read = entry_read(*source.operands[1], names);
     if (!finish_node(*read->operands[1]) || !finish_node(*read)) {
         return false;
     }
@@ -187,6 +249,8 @@ bool Parser::bind_loop_entry(Expr& source, Expr& body, const EntryNames& names,
 // `operands` are those of a `.map` call: the callee and the arguments. Rewrites the entry form in
 // place; any other shape is left as it is.
 bool Parser::rewrite_entries_map(std::vector<ExprPtr>& operands) {
+    // Whether this call continues a chain whose elements are entries: `.filter` keeps them.
+    const bool filter = !operands.empty() && operands[0] && operands[0]->text == "filter";
     if (operands.size() != 2 || !operands[0] || !operands[1] ||
         operands[1]->kind != ExprKind::Arrow || operands[1]->param_bindings.empty()) {
         return true;
@@ -215,12 +279,25 @@ bool Parser::rewrite_entries_map(std::vector<ExprPtr>& operands) {
     if (keep_entry_patterns_) {
         return true;
     }
-    Expr& source = *operands[0]->operands[0];
-    source.operands[0]->text = "keys";
+    ExprPtr& entries = operands[0]->operands[0];
+    const auto chained = entry_chains_.find(entries.get());
+    const Expr* map = nullptr;
+    if (chained != entry_chains_.end()) {
+        map = chained->second;
+    } else {
+        if (!as_object_entries(entries)) {
+            return false;
+        }
+        entries->operands[0]->text = "keys";
+        map = entries->operands[1].get();
+    }
+    if (filter) {
+        filtered_entries_map_ = map;
+    }
     if (!names.value.empty()) {
         // The key read keeps the arrow's span: the substitution restamps only the outer read.
         names.key_span = arrow.span;
-        ExprPtr read = entry_read(source, names);
+        ExprPtr read = entry_read(*map, names);
         if (!finish_node(*read->operands[1]) || !finish_node(*read)) {
             return false;
         }

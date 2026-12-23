@@ -154,6 +154,12 @@ void Parser::check_call_rules(const Expr& call) {
                "animate })`");
         return;
     }
+    // Issue #1533: a `forEach` that is a whole statement becomes a `for...of` loop
+    // (parser_handler_sugar.cpp); anywhere else it stays rejected.
+    if (method == "forEach" && tier_ != Tier::Interpreted && call.span.offset == statement_begin_ &&
+        is_for_each_statement(call)) {
+        return;
+    }
     if (is_rejected_array_method(method)) {
         // ADR-140 section 3.3 (#1798): the interpreted tier accepts the non-mutating methods plus
         // `push` on a local copy; the compiled tier keeps the subset rejection.

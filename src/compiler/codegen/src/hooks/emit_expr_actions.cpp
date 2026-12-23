@@ -265,7 +265,7 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
         value = emit_initializer_expr(*action.value, component, records);
     }
     if (value.text.empty()) {
-        value = emit_expr(*action.value, component, locals);
+        value = emit_expr(*action.value, component, locals, records);
     }
     if (!value.error.empty()) {
         error = value.error;

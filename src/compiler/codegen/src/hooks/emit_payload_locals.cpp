@@ -59,7 +59,16 @@ bool handler_is_whole_capture(const ir::Param&, std::span<const ir::Param>) {
 LocalBindings payload_field_locals(std::span<const ir::Param> params) {
     LocalBindings locals;
     bool captures = false;
+    bool loops = false;
     for (const ir::Param& param : params) {
+        if (param.type == kActionLoopBoundary) {
+            loops = true;
+            continue;
+        }
+        if (loops) {
+            locals.push_back({param.name, param.name, param.type});
+            continue;
+        }
         if (is_render_read(param)) {
             locals.push_back({param.name, render_copy_name(param.name), param.type});
             continue;

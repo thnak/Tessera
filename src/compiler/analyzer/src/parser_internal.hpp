@@ -10,9 +10,12 @@
 
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 namespace tessera::compiler::jsx {
 
@@ -41,6 +44,13 @@ namespace tessera::compiler::jsx {
 
 // parser_entries.cpp (issue #1533): whether `expr` is `Object.entries(<reference>)`.
 [[nodiscard]] bool is_object_entries(const Expr& expr);
+// `<reference>.entries()`, a map's own spelling of the same.
+[[nodiscard]] bool is_entries_method(const Expr& expr);
+
+// parser_handler_sugar.cpp (issue #1533): a name or a member chain, safe to read more than once.
+[[nodiscard]] bool is_plain_reference(const Expr& expr);
+// `xs.forEach((x) => ...)`: one plain parameter and a sync arrow.
+[[nodiscard]] bool is_for_each_statement(const Expr& call);
 
 // The locals of a `[key, value]` entry pattern; `value` is empty when only the key is bound.
 struct EntryNames {
@@ -217,6 +227,15 @@ private:
     // an optional index after it. Set by the call parser, taken by the first paren.
     bool allow_entry_param_ = false;
     bool parse_entry_pattern(EntryNames& names);
+    bool as_object_entries(ExprPtr& source);
+    // Whether `expr` is a list of entries: `Object.entries(m)`, `m.entries()` or a `.filter` of one.
+    [[nodiscard]] bool is_entry_source(const Expr& expr) const {
+        return is_object_entries(expr) || is_entries_method(expr) || entry_chains_.contains(&expr);
+    }
+    bool keep_entry_chain(const Expr& call);
+    // The `.filter` calls over entries, with the map each walks; the pointees live in the AST.
+    std::map<const Expr*, const Expr*> entry_chains_;
+    const Expr* filtered_entries_map_ = nullptr; // set by the rewrite of the call being built
     bool bind_loop_entry(Expr& source, Expr& body, const EntryNames& names,
                          std::uint32_t pattern_begin);
     bool rewrite_entries_map(std::vector<ExprPtr>& operands);
@@ -256,6 +275,17 @@ private:
     ExprPtr parse_jump_statement();
     // ADR-066 item 4: the reducer form.
     ExprPtr parse_switch_statement();
+    // parser_handler_sugar.cpp and parser_switch.cpp (issue #1533): statements rewritten to forms
+    // the later passes already have.
+    bool parse_statement_into(std::vector<ExprPtr>& out);
+    ExprPtr desugar_switch(Expr& node);
+    ExprPtr desugar_for_each(ExprPtr call);
+    bool parse_const_object_pattern(std::vector<ExprPtr>& out);
+    bool parse_object_binding(std::vector<std::pair<std::string, std::string>>& names,
+                              std::vector<Span>& spans);
+    bool append_field_consts(const Expr& source,
+                             const std::vector<std::pair<std::string, std::string>>& names,
+                             const std::vector<Span>& spans, std::vector<ExprPtr>& out);
     // parser_collections.cpp (ADR-111): `for (const x of list) { ... }` and `new Set(...)`.
     ExprPtr parse_for_of_statement();
     ExprPtr parse_new_expression();
@@ -263,7 +293,7 @@ private:
     bool try_parse_accumulating_loop(std::vector<ExprPtr>& statements);
     ExprPtr fold_accumulator_body(ExprPtr body, const std::string& accumulator,
                                   Span accumulator_span);
-    ExprPtr parse_case_body();
+    ExprPtr parse_case_body(bool& broke);
     // Whether the helper body about to be parsed declares a `switch` (a reducer).
     bool helper_has_switch();
     // ADR-066 item 4: the body of a reducer helper, recorded on the item.
@@ -409,6 +439,32 @@ private:
     // Issue #1533: `for...of` bodies currently being parsed in this arrow. A jump binds the
     // innermost loop, so `break`/`continue` need depth > 0; a nested arrow resets it (parse_arrow).
     std::size_t loop_depth_ = 0;
+    // Issue #1533: the loop depth at which the innermost handler `switch` was opened, so a `break`
+    // that would leave that switch from inside an `if` is refused.
+    std::optional<std::size_t> switch_depth_;
+    struct SwitchClause {
+        bool labelled = false;
+        bool broke = false;
+    };
+    class SwitchScope {
+    public:
+        explicit SwitchScope(Parser& parser) : parser_(parser), outer_(parser.switch_depth_) {
+            parser.switch_depth_ = parser.loop_depth_;
+        }
+        ~SwitchScope() {
+            parser_.switch_depth_ = outer_;
+        }
+        SwitchScope(const SwitchScope&) = delete;
+        SwitchScope& operator=(const SwitchScope&) = delete;
+
+    private:
+        Parser& parser_;
+        std::optional<std::size_t> outer_;
+    };
+    std::vector<SwitchClause> switch_clauses_; // of the `switch` parsed last
+    bool last_statement_self_terminating_ = false;
+    // Where the statement being parsed starts: `xs.forEach(...)` is accepted only there.
+    std::size_t statement_begin_ = std::string::npos;
     // Issue #1533: inside an arrow block body a rejected `let` names the accumulator form, and
     // while parsing that loop body the accumulator assignment is parsed for the fold check.
     std::size_t block_body_depth_ = 0;

@@ -179,11 +179,32 @@ in a memo (the accumulating handler form of section 9.2 is a handler desugar, no
 statement is the subset spec section 7 Memo row and react-compat section 4.2; the suites are `lowering_block_memo`,
 `ir_eval_block_memo`, `block_memo_parity` and `scene_block_memo`.
 
+## Follow-up note (2026-12-23, issue #1533)
+
+The decisions above are unchanged; more spellings reach the same IR, so `irVersion` stays 1. They are front-end
+rewrites plus one type-directed lowering step, and the runtime stays the SDK's list and `StringMap` code:
+
+- A handler `switch` with literal cases is the `if`/`else` chain (`parser_switch.cpp`); fall-through is rejected.
+- A statement `xs.forEach((x) => ...)` is `for (const x of xs.values())`; a bare `return;` is `continue;`.
+- `const { a, b: c } = row` and `for (const { a } of rows)` bind one `const` per field.
+- `m.keys()`, `m.values()`, `set.values()` and `Array.from(listOrSet)` are the existing map calls or the list
+  itself (`iteration_lowering.cpp`); `for (const [k, v] of m)`, `m.entries()` and `.filter` over entries are the
+  key walk of "Entries and size".
+- A block `useMemo` may use the accumulating loop: its `reduce` parameter is named like the local it
+  initializes, which shadows nothing.
+
+Two generator defects these forms depend on are fixed with them: a handler loop over a list of records could not
+read `row.field` (the item was not a local of the generated body), and `useState(new Set(["a", "a"]))` kept the
+repeat.
+
+`while`, `do` and `for (;;)` stay rejected: their bound is not a list's length.
+
 ## Follow-up (status)
 
 1. Map iteration: `Object.values(m)` (`mapValues`) and a direct loop over a map reference (keys, `mapKeys`) are
    built (above), as are the destructured `Object.entries` forms and `.size`. Still open: `Object.entries` as a
-   value (no pair type; named rejection) and `Set` sharing the key index.
+   value (no pair type; named rejection) and `Set` sharing the key index (`StringMap` has no index to share; its
+   lookups are linear, so an index is a runtime type change of its own).
 2. Accumulating loops: `.reduce((acc, item) => <value>, init)` is built as the value expression (`listReduce`,
    issue #1533), and the constrained handler form `let acc = init; for (const x of item) { acc = ... / acc += ... }`
    (optionally under pure `if`/`else`) lowers in the parser to that `reduce` call, so `let` stays
@@ -207,4 +228,5 @@ literal folding, loop roots, direct map iteration, `Object.values` and the `Obje
 `lowering_control` (map render loop sources), the entry forms and `.size` in `lowering_map`, and `codegen_map_state_runtime` (the same real-front-end round trip
 over `Record<string, int>` and `Map<string, string>` state, including `Object.values` and a direct map loop).
 The accumulating loop adds parser cases in `jsx_language_gap`, lowering in `lowering_handler_lang` and a generated
-C++ click in `codegen_handler_lang_runtime`.
+C++ click in `codegen_handler_lang_runtime`. The 2026-12-23 forms are in `lowering_iteration` and
+`codegen_iteration_runtime`.

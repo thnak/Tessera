@@ -340,8 +340,9 @@ ExprPtr Parser::parse_postfix() {
                 expr->kind == ExprKind::Identifier && expr->text == "useEffect";
             const bool then_callee = expr->kind == ExprKind::Member && expr->text == "then";
             const bool entries_map = tier_ != Tier::Interpreted && expr->kind == ExprKind::Member &&
-                                     expr->text == "map" && expr->operands.size() == 1 &&
-                                     expr->operands[0] && is_object_entries(*expr->operands[0]);
+                                     (expr->text == "map" || expr->text == "filter") &&
+                                     expr->operands.size() == 1 && expr->operands[0] &&
+                                     is_entry_source(*expr->operands[0]);
             operands.push_back(std::move(expr));
             advance(LexMode::Code);
             while (!fatal_ && !at_punct(")")) {
@@ -389,6 +390,9 @@ ExprPtr Parser::parse_postfix() {
             if (expr) {
                 expr->type_args = std::move(type_args);
                 check_call_rules(*expr);
+                if (!keep_entry_chain(*expr)) {
+                    return nullptr;
+                }
             }
         } else if (at_punct("[")) {
             const Span bracket = cur_.span;

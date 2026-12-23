@@ -170,7 +170,7 @@ void test_object_entries_destructured_forms() {
 
 void test_entry_forms_that_stay_rejected() {
     const char* bodies[] = {
-        "    for (const [a, b] of m) { setN(1); }\n",
+        "    for (const [a, b] of Object.values(m)) { setN(1); }\n",
         "    for (const [a, b, c] of Object.entries(m)) { setN(1); }\n",
         "    for (const [, b] of Object.entries(m)) { setN(b); }\n",
         "    setN(Object.entries(m).map(([, b]) => b).length);\n",
