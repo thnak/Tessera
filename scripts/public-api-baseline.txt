@@ -2004,6 +2004,17 @@ struct include/tessera/foundation/value/value_fwd.hpp tessera::ui::style::Sample
 struct include/tessera/foundation/value/value_fwd.hpp tessera::ui::style::SampledRawPaintValues
 struct include/tessera/foundation/value/value_fwd.hpp tessera::ui::style::TypedTables
 
+header include/tessera/frames/frame_converter.hpp
+class include/tessera/frames/frame_converter.hpp tessera::frames::FrameConverter
+struct include/tessera/frames/frame_converter.hpp tessera::frames::ConvertStats
+struct include/tessera/frames/frame_converter.hpp tessera::frames::DisplaySettings
+struct include/tessera/frames/frame_converter.hpp tessera::frames::LevelWindow
+enum include/tessera/frames/frame_converter.hpp tessera::frames::ConvertSupport
+alias include/tessera/frames/frame_converter.hpp tessera::frames::DisplayLut
+function include/tessera/frames/frame_converter.hpp tessera::frames::conversion_support
+constant include/tessera/frames/frame_converter.hpp tessera::frames::kDisplayLutEntries
+constant include/tessera/frames/frame_converter.hpp tessera::frames::kMaxStorageBinding
+
 header include/tessera/frames/frame_source.hpp
 class include/tessera/frames/frame_source.hpp tessera::frames::FrameMailbox
 class include/tessera/frames/frame_source.hpp tessera::frames::FrameSource
@@ -2022,6 +2033,8 @@ alias include/tessera/frames/image.hpp tessera::frames::ReleaseBorrowed
 function include/tessera/frames/image.hpp tessera::frames::bytes_per_pixel
 function include/tessera/frames/image.hpp tessera::frames::detail::add_ref
 function include/tessera/frames/image.hpp tessera::frames::detail::drop_ref
+function include/tessera/frames/image.hpp tessera::frames::is_bayer
+function include/tessera/frames/image.hpp tessera::frames::is_sensor_format
 
 header include/tessera/frames/image_store.hpp
 class include/tessera/frames/image_store.hpp tessera::frames::ImageStore
@@ -2031,11 +2044,17 @@ function include/tessera/frames/image_store.hpp tessera::frames::format_image_sr
 function include/tessera/frames/image_store.hpp tessera::frames::parse_image_src
 constant include/tessera/frames/image_store.hpp tessera::frames::kImageScheme
 
+header include/tessera/frames/sensor.hpp
+struct include/tessera/frames/sensor.hpp tessera::frames::SensorInfo
+enum include/tessera/frames/sensor.hpp tessera::frames::CfaPattern
+enum include/tessera/frames/sensor.hpp tessera::frames::SamplePacking
+
 header include/tessera/frames/streaming_uploader.hpp
 class include/tessera/frames/streaming_uploader.hpp tessera::frames::StreamingUploader
 struct include/tessera/frames/streaming_uploader.hpp tessera::frames::UploadConfig
 struct include/tessera/frames/streaming_uploader.hpp tessera::frames::UploadStats
 enum include/tessera/frames/streaming_uploader.hpp tessera::frames::UploadStatus
+function include/tessera/frames/streaming_uploader.hpp tessera::frames::destination_format
 function include/tessera/frames/streaming_uploader.hpp tessera::frames::upload_format
 
 header include/tessera/frames/texture_sink.hpp
