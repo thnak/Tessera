@@ -24,7 +24,7 @@ ADB_START_ATTEMPTS="${ADB_START_ATTEMPTS:-10}"
 ADB_BOOT_TIMEOUT="${ADB_BOOT_TIMEOUT:-600}"
 ADB_STEP_TIMEOUT="${ADB_STEP_TIMEOUT:-60}"
 ADB_PUSH_TIMEOUT="${ADB_PUSH_TIMEOUT:-180}"
-TEST_TIMEOUT="${TEST_TIMEOUT:-1200}"
+TEST_TIMEOUT="${TEST_TIMEOUT:-2400}"
 
 if ! command -v adb >/dev/null 2>&1; then
     log "ERROR: adb is not on PATH (ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-unset})"
@@ -111,16 +111,6 @@ src_dir=/data/local/tmp/tessera-src
 adb_run shell rm -rf "$src_dir"
 timeout "$ADB_PUSH_TIMEOUT" adb push "$src_dir" /data/local/tmp/ >/dev/null
 
-pushed=0
-for binary in build/android-tests/tests/unit/*_tests build/android-tests/tests/gpu/*_tests; do
-    [[ -f "$binary" ]] || die "test binary not found: $binary"
-    timeout "$ADB_PUSH_TIMEOUT" adb push "$binary" "$test_dir/"
-    pushed=$((pushed + 1))
-done
-[[ "$pushed" -gt 0 ]] || die "no test executables found under build/android-tests/tests"
-
-adb_run shell chmod +x "$test_dir/*_tests"
-
 # Host-only tests: font fixtures, repo-file/golden readers (IR, lowering, schema, rules layering,
 # the CPU golden image readers, theme/status docs, argument-taking font and archive tests) and GPU
 # fixture comparisons stay with the host platforms.
@@ -129,9 +119,44 @@ adb_run shell chmod +x "$test_dir/*_tests"
 # TESSERA_CORPUS_DIR/TESSERA_CORPUS_GOLDEN paths into the binary, so on the device it fails with
 # "the corpus directory is readable" instead of measuring anything. It is a golden reader, so the
 # host lanes cover it.
-if ! timeout "$TEST_TIMEOUT" adb shell 'cd /data/local/tmp/tessera && fail=0; for t in *_tests; do case "$t" in font_face_tests|freetype_metrics_tests|glyph_raster_tests|glyph_atlas_tests|harfbuzz_shaper_tests|fallback_shaper_tests|glyph_atlas_faces_tests|glyph_color_tests|emoji_font_tests|tofu_placeholder_tests|text_render_faces_tests|text_render_tests|ir_json_tests|ir_layering_tests|rules_layering_tests|lowering_golden_tests|lowering_layering_tests|library_tsx_parity_tests|schema_golden_tests|schema_layering_tests|cpu_wide_golden_tests|path_texture_draw_tests|generated_ui_memory_tests|ir_ids_stability_tests|instrument_theme_tests|library_button_lowering_tests|library_button_style_tests|library_safe_area_lowering_tests|lowering_callback_forward_tests|property_status_tests|text_measure_paint_tests|tracing_strip_tests|corpus_measure_tests) continue;; esac; echo "== $t"; ./$t; code=$?; if [ $code -ne 0 ]; then echo "FAILED $t exit=$code"; fail=1; fi; done; exit $fail'; then
+#
+# One binary is on the device at a time: all of them together do not fit on the emulator's data
+# partition. Debug info is stripped from the pushed copy for the same reason.
+strip_tool="$(ls "$sdk_root"/ndk/*/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip 2>/dev/null | sort -V | tail -n1 || true)"
+stripped="$(mktemp)"
+trap 'rm -f "$stripped"' EXIT
+
+deadline=$((SECONDS + TEST_TIMEOUT))
+ran=0
+failed=()
+for binary in build/android-tests/tests/unit/*_tests build/android-tests/tests/gpu/*_tests; do
+    [[ -f "$binary" ]] || die "test binary not found: $binary"
+    t="${binary##*/}"
+    case "$t" in font_face_tests|freetype_metrics_tests|glyph_raster_tests|glyph_atlas_tests|harfbuzz_shaper_tests|fallback_shaper_tests|glyph_atlas_faces_tests|glyph_color_tests|emoji_font_tests|tofu_placeholder_tests|text_render_faces_tests|text_render_tests|ir_json_tests|ir_layering_tests|rules_layering_tests|lowering_golden_tests|lowering_layering_tests|library_tsx_parity_tests|schema_golden_tests|schema_layering_tests|cpu_wide_golden_tests|path_texture_draw_tests|generated_ui_memory_tests|ir_ids_stability_tests|instrument_theme_tests|library_button_lowering_tests|library_button_style_tests|library_safe_area_lowering_tests|lowering_callback_forward_tests|property_status_tests|text_measure_paint_tests|tracing_strip_tests|corpus_measure_tests) continue;; esac
+    (( SECONDS < deadline )) || die "test run exceeded ${TEST_TIMEOUT}s after ${ran} executables"
+
+    if [[ -n "$strip_tool" ]]; then
+        "$strip_tool" --strip-unneeded -o "$stripped" "$binary"
+    else
+        cp "$binary" "$stripped"
+    fi
+    timeout "$ADB_PUSH_TIMEOUT" adb push "$stripped" "$test_dir/$t" >/dev/null || die "push failed: $t"
+    echo "== $t"
+    code=0
+    adb_run shell "cd $test_dir && chmod +x $t && ./$t" </dev/null || code=$?
+    if (( code != 0 )); then
+        echo "FAILED $t exit=$code"
+        failed+=("$t")
+    fi
+    adb_run shell rm -f "$test_dir/$t" </dev/null
+    ran=$((ran + 1))
+done
+[[ "$ran" -gt 0 ]] || die "no test executables found under build/android-tests/tests"
+
+if (( ${#failed[@]} > 0 )); then
+    log "${#failed[@]} of ${ran} test executables failed: ${failed[*]}"
     dump_diagnostics
     exit 1
 fi
 
-log "all Android test executables passed on the emulator"
+log "all ${ran} Android test executables passed on the emulator"
