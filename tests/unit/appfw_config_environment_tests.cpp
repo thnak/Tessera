@@ -93,7 +93,8 @@ void only_changed_values_replace_the_inherited_ones() {
     expect(source.follows_environment(), "a registry makes the source follow changes");
 
     ConfigValues values = load(source, keys);
-    expect(value_of(values, "HOST") == "parent", "the start is the process block, not the registry");
+    expect(value_of(values, "HOST") == "parent",
+           "the start is the process block, not the registry");
 
     registry->machine["HOST"] = {"moved"};
     registry->user["NEW"] = {"added"};
@@ -172,9 +173,8 @@ struct Harness {
         logger.add_sink(sink);
         std::vector<std::unique_ptr<ConfigSource>> sources;
         sources.push_back(std::make_unique<ProcessEnvConfigSource>(process.reader(), registry));
-        const ConfigHost host{scheduler, completions, io,
-                              timers,    clock,       nullptr,
-                              &logger,   with_bridge ? &bridge : nullptr};
+        const ConfigHost host{scheduler, completions, io,      timers,
+                              clock,     nullptr,     &logger, with_bridge ? &bridge : nullptr};
         config = std::make_unique<Config>(host, ConfigSchema{ConfigKeys({"TOKEN"}), {}, {}},
                                           std::move(sources));
         static_cast<void>(config->load());

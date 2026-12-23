@@ -354,6 +354,7 @@ constant include/tessera/appfw/capture_types.hpp tessera::appfw::kFrameMirrored
 header include/tessera/appfw/config.hpp
 class include/tessera/appfw/config.hpp tessera::appfw::Config
 class include/tessera/appfw/config.hpp tessera::appfw::ConfigSnapshot
+class include/tessera/appfw/config.hpp tessera::appfw::SystemEventBridge
 class include/tessera/appfw/config.hpp tessera::diagnostics::Logger
 class include/tessera/appfw/config.hpp tessera::hal::FileWatcher
 class include/tessera/appfw/config.hpp tessera::runtime::Clock
@@ -2161,6 +2162,13 @@ constant include/tessera/hal/display.hpp tessera::hal::kMaxDisplays
 constant include/tessera/hal/display.hpp tessera::hal::kNoDisplayId
 constant include/tessera/hal/display.hpp tessera::hal::kNoWindowId
 constant include/tessera/hal/display.hpp tessera::hal::kPrimaryWindowId
+
+header include/tessera/hal/environment_registry.hpp
+class include/tessera/hal/environment_registry.hpp tessera::hal::EnvironmentRegistry
+struct include/tessera/hal/environment_registry.hpp tessera::hal::EnvironmentRegistryValue
+enum include/tessera/hal/environment_registry.hpp tessera::hal::EnvironmentRegistryError
+enum include/tessera/hal/environment_registry.hpp tessera::hal::EnvironmentScope
+function include/tessera/hal/environment_registry.hpp tessera::hal::create_native_environment_registry
 
 header include/tessera/hal/event_reason.hpp
 enum include/tessera/hal/event_reason.hpp tessera::hal::EventReason

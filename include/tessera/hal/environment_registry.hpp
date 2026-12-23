@@ -20,7 +20,7 @@ namespace tessera::hal {
 enum class EnvironmentScope : std::uint8_t { Machine, User };
 
 struct EnvironmentRegistryValue {
-    std::string text; // UTF-8, references not expanded
+    std::string text;    // UTF-8, references not expanded
     bool expand = false; // `%NAME%` references are meant to be expanded (REG_EXPAND_SZ)
 
     [[nodiscard]] bool operator==(const EnvironmentRegistryValue&) const = default;

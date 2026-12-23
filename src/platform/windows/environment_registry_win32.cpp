@@ -5,10 +5,9 @@
 
 #include "tessera/hal/environment_registry.hpp"
 
-#include <windows.h>
-
 #include <string>
 #include <vector>
+#include <windows.h>
 
 namespace tessera::hal {
 namespace {
@@ -45,8 +44,8 @@ public:
         for (;;) {
             DWORD type = 0;
             DWORD bytes = static_cast<DWORD>(buffer.size() * sizeof(wchar_t));
-            const LSTATUS status = RegGetValueW(root, key, wide_name.c_str(), kFlags, &type,
-                                                buffer.data(), &bytes);
+            const LSTATUS status =
+                RegGetValueW(root, key, wide_name.c_str(), kFlags, &type, buffer.data(), &bytes);
             // A missing value or key, or a value that is not text, is "not set".
             if (status == ERROR_FILE_NOT_FOUND || status == ERROR_UNSUPPORTED_TYPE) {
                 return std::nullopt;

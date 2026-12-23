@@ -30,10 +30,9 @@ bool Win32SystemWindow::create() noexcept {
     }
     display_notifications_ = register_win32_display_notifications(hwnd_);
     // A failure here costs only the live environment update.
-    broadcast_hwnd_ = CreateWindowExW(WS_EX_TOOLWINDOW, kWin32WindowClassName,
-                                      kWin32BroadcastWindowTitle, WS_POPUP, 0, 0, 0, 0, nullptr,
-                                      nullptr, GetModuleHandleW(nullptr),
-                                      static_cast<Win32Peer*>(this));
+    broadcast_hwnd_ = CreateWindowExW(
+        WS_EX_TOOLWINDOW, kWin32WindowClassName, kWin32BroadcastWindowTitle, WS_POPUP, 0, 0, 0, 0,
+        nullptr, nullptr, GetModuleHandleW(nullptr), static_cast<Win32Peer*>(this));
     return true;
 }
 

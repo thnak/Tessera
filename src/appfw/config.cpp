@@ -245,9 +245,8 @@ struct Config::Impl : std::enable_shared_from_this<Config::Impl> {
 
     void arm_watches() {
         if (host.system_events != nullptr &&
-            std::ranges::any_of(set->sources, [](const auto& source) {
-                return source->follows_environment();
-            })) {
+            std::ranges::any_of(set->sources,
+                                [](const auto& source) { return source->follows_environment(); })) {
             // Raw `this`: `stop` unsubscribes. The read itself is debounced and off this thread.
             environment = host.system_events->environment().subscribe(
                 [](void* context, const TypedSystemEventBatch&) {

@@ -127,8 +127,9 @@ struct Resolver {
 };
 
 ConfigError environment_error(hal::EnvironmentRegistryError error, const std::string& name) {
-    return ConfigError{error == hal::EnvironmentRegistryError::TooLarge ? ConfigErrorCode::BadValue
-                                                                        : ConfigErrorCode::Unreadable,
+    return ConfigError{error == hal::EnvironmentRegistryError::TooLarge
+                           ? ConfigErrorCode::BadValue
+                           : ConfigErrorCode::Unreadable,
                        "environment", name};
 }
 
