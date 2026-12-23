@@ -32,9 +32,9 @@ struct FrontEndOptions {
     // record.
     bool custom_hooks = true;
 
-    // Leave `Object.entries(m).map(([k, v]) => ...)` as written (issue #1533) instead of rewriting
-    // it to the key walk. For the source analysis, which needs every name where the user wrote it;
-    // the result does not lower.
+    // Leave the spellings of issue #1533 as written (entry patterns, handler `switch`, `forEach`,
+    // destructured fields) instead of rewriting them. For the source analysis, which needs every
+    // name where the user wrote it; the result does not lower.
     bool keep_entry_patterns = false;
 
     // The key set of the default locale's catalog (i18n-v1.md section 8.1), owned by the caller, or

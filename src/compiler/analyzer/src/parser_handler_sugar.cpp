@@ -142,15 +142,31 @@ bool Parser::parse_object_binding(std::vector<std::pair<std::string, std::string
     return true;
 }
 
-bool Parser::append_field_consts(const Expr& source,
+bool Parser::append_field_consts(const Expr* source,
                                  const std::vector<std::pair<std::string, std::string>>& names,
                                  const std::vector<Span>& spans, std::vector<ExprPtr>& out) {
     for (std::size_t i = 0; i < names.size(); ++i) {
+        if (keep_entry_patterns_) {
+            // The source analysis wants declarations where the names are written and each
+            // source read once; the value shape does not matter, since nothing is lowered.
+            auto declared = std::make_unique<Expr>();
+            declared->kind = ExprKind::Const;
+            declared->text = names[i].second;
+            declared->span = spans[i];
+            if (i == 0 && source != nullptr) {
+                declared->operands.push_back(internal::clone_expr(*source));
+            }
+            if (!finish_node(*declared)) {
+                return false;
+            }
+            out.push_back(std::move(declared));
+            continue;
+        }
         auto read = std::make_unique<Expr>();
         read->kind = ExprKind::Member;
         read->text = names[i].first;
         read->span = spans[i];
-        read->operands.push_back(internal::clone_expr(source));
+        read->operands.push_back(internal::clone_expr(*source));
         auto bound = std::make_unique<Expr>();
         bound->kind = ExprKind::Const;
         bound->text = names[i].second;
@@ -183,13 +199,15 @@ bool Parser::parse_const_object_pattern(std::vector<ExprPtr>& out) {
              source->span, "bind the value with `const` first");
         return false;
     }
-    return append_field_consts(*source, names, spans, out);
+    return append_field_consts(source.get(), names, spans, out);
 }
 
 // One statement of a handler block or branch, appended to `out`: one node, except a destructured
 // `const`, which is one per field. Records whether the statement needs a `;`.
 bool Parser::parse_statement_into(std::vector<ExprPtr>& out) {
     const bool compiled = tier_ != Tier::Interpreted;
+    // The source analysis indexes the statements as written.
+    const bool rewrite = compiled && !keep_entry_patterns_;
     if (compiled && cur_.is_keyword("const")) {
         Checkpoint saved = checkpoint();
         advance(LexMode::Code);
@@ -210,9 +228,9 @@ bool Parser::parse_statement_into(std::vector<ExprPtr>& out) {
         statement->kind == ExprKind::If || statement->kind == ExprKind::Try ||
         statement->kind == ExprKind::ForOf || statement->kind == ExprKind::AsyncFunction ||
         (compiled && statement->kind == ExprKind::Switch);
-    if (compiled && statement->kind == ExprKind::Switch) {
+    if (rewrite && statement->kind == ExprKind::Switch) {
         statement = desugar_switch(*statement);
-    } else if (compiled && is_for_each_statement(*statement)) {
+    } else if (rewrite && is_for_each_statement(*statement)) {
         statement = desugar_for_each(std::move(statement));
     }
     if (!statement) {

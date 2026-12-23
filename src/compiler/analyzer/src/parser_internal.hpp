@@ -284,7 +284,7 @@ private:
     bool parse_const_object_pattern(std::vector<ExprPtr>& out);
     bool parse_object_binding(std::vector<std::pair<std::string, std::string>>& names,
                               std::vector<Span>& spans);
-    bool append_field_consts(const Expr& source,
+    bool append_field_consts(const Expr* source,
                              const std::vector<std::pair<std::string, std::string>>& names,
                              const std::vector<Span>& spans, std::vector<ExprPtr>& out);
     // parser_collections.cpp (ADR-111): `for (const x of list) { ... }` and `new Set(...)`.
@@ -464,9 +464,8 @@ private:
         Parser& parser_;
         std::optional<std::size_t> outer_;
     };
-    std::vector<SwitchClause> switch_clauses_; // of the `switch` parsed last
-    bool last_statement_self_terminating_ = false;
-    // Where the statement being parsed starts: `xs.forEach(...)` is accepted only there.
+    std::vector<SwitchClause> switch_clauses_;     // of the `switch` parsed last
+    bool last_statement_self_terminating_ = false; // `xs.forEach` is accepted only at a start
     std::size_t statement_begin_ = std::string::npos;
     // Issue #1533: inside an arrow block body a rejected `let` names the accumulator form, and
     // while parsing that loop body the accumulator assignment is parsed for the fold check.

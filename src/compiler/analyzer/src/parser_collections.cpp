@@ -82,7 +82,10 @@ ExprPtr Parser::parse_for_of_statement() {
     if (!source || !expect_punct(")", LexMode::Code)) {
         return nullptr;
     }
-    if (entries && !as_object_entries(source)) {
+    // The source analysis keeps `of m` and `of m.entries()` as written and only declares the value.
+    const bool as_written = entries && keep_entry_patterns_ && !is_object_entries(*source) &&
+                            (is_plain_reference(*source) || is_entries_method(*source));
+    if (entries && !as_written && !as_object_entries(source)) {
         fail("TESSERA_JSX_SUBSET_STATEMENT",
              "a `[key, value]` loop item is read from a map: `Object.entries(m)`, `m` or "
              "`m.entries()`",
@@ -92,8 +95,18 @@ ExprPtr Parser::parse_for_of_statement() {
     }
     const LoopScope loop_scope(*this);
     ExprPtr body = parse_branch_block();
-    if (!body || (entries && !bind_loop_entry(*source, *body, names, item_span.offset))) {
+    if (!body ||
+        (entries && !as_written && !bind_loop_entry(*source, *body, names, item_span.offset))) {
         return nullptr;
+    }
+    if (as_written && !names.value.empty()) {
+        ExprPtr value = make_expr(ExprKind::Const, item_span.offset);
+        value->text = names.value;
+        value->span = Span{item_span.offset, source->span.offset - item_span.offset};
+        if (!finish_node(*value)) {
+            return nullptr;
+        }
+        body->operands.insert(body->operands.begin(), std::move(value));
     }
     if (fields) {
         auto item = std::make_unique<Expr>();
@@ -101,8 +114,8 @@ ExprPtr Parser::parse_for_of_statement() {
         item->text = loop->text;
         item->span = item_span;
         std::vector<ExprPtr> statements;
-        if (!finish_node(*item) ||
-            !append_field_consts(*item, field_names, field_spans, statements)) {
+        if (!finish_node(*item) || !append_field_consts(keep_entry_patterns_ ? nullptr : item.get(),
+                                                        field_names, field_spans, statements)) {
             return nullptr;
         }
         body->operands.insert(body->operands.begin(), std::make_move_iterator(statements.begin()),

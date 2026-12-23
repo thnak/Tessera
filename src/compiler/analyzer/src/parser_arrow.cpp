@@ -56,7 +56,7 @@ ExprPtr Parser::parse_arrow(std::uint32_t begin, ArrowSignature signature) {
         if (!value) {
             return nullptr;
         }
-        if (tier_ != Tier::Interpreted && is_for_each_statement(*value)) {
+        if (tier_ != Tier::Interpreted && !keep_entry_patterns_ && is_for_each_statement(*value)) {
             block = true;
             value = desugar_for_each(std::move(value));
             if (!value) {

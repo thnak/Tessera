@@ -278,6 +278,9 @@ bool Parser::rewrite_entries_map(std::vector<ExprPtr>& operands) {
         return false;
     }
     if (keep_entry_patterns_) {
+        if (filter) {
+            filtered_entries_map_ = operands[0]->operands[0].get(); // the chain goes on
+        }
         return true;
     }
     ExprPtr& entries = operands[0]->operands[0];
