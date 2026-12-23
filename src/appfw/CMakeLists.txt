@@ -817,6 +817,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/pipeline_prewarm_tests.cpp)
     target_link_libraries(appfw_pipeline_prewarm_tests PRIVATE
         tessera_appfw_storage tessera_rhi_null tessera_runtime)
+    tessera_allow_allocator_override(appfw_pipeline_prewarm_tests)
     add_test(NAME appfw_pipeline_prewarm COMMAND appfw_pipeline_prewarm_tests)
     # Issue #1227: the zustand persist adapter over Storage (fake disk, manual executor and flush).
     add_executable(appfw_persist_tests
