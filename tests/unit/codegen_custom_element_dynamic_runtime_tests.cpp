@@ -17,6 +17,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <deque>
 #include <functional>
 #include <memory>
 #include <string>
@@ -61,7 +62,7 @@ class GaugeElement final : public element::CustomElement {
 public:
     int attaches = 0;
     int updates = 0;
-    int detaches = 0;
+    int* detaches = nullptr; // a g_detaches slot: the host destroys the instance on detach
     int events = 0;
     int part_value = 0;
     bool emit_select = false;
@@ -102,7 +103,7 @@ public:
     }
 
     void on_detach() override {
-        ++detaches;
+        ++*detaches;
     }
 
     std::uint32_t hit_test_part(float, float) const override {
@@ -121,9 +122,11 @@ public:
 };
 
 std::vector<GaugeElement*> g_created;
+std::deque<int> g_detaches; // one per created element, address-stable
 
 std::unique_ptr<element::CustomElement> make_gauge() {
     auto created = std::make_unique<GaugeElement>();
+    created->detaches = &g_detaches.emplace_back(0);
     g_created.push_back(created.get());
     return created;
 }
@@ -167,6 +170,7 @@ int main() {
     element::ElementRegistry registry;
     check(registry.register_element("Gauge", &make_gauge), "registry accepts the Gauge factory");
     g_created.clear();
+    g_detaches.clear();
     std::vector<element::ElementManifest> manifests{gauge_manifest()};
     element::ElementSceneHost host;
     const element::FrameInfo frame{
@@ -321,8 +325,8 @@ int main() {
           "unmount_elements clears both sinks");
     check(page.elements_host() == nullptr, "unmount_elements forgets the host");
     int detached = 0;
-    for (GaugeElement* created : g_created) {
-        if (created->detaches == 1) {
+    for (const int count : g_detaches) {
+        if (count == 1) {
             ++detached;
         }
     }

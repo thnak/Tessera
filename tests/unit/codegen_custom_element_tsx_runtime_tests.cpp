@@ -51,12 +51,13 @@ const ui::Node* find_class(const ui::Node& node, std::string_view name) {
     return nullptr;
 }
 
+int g_detaches = 0;
+
 class GaugeElement final : public element::CustomElement {
 public:
     int attaches = 0;
     int updates = 0;
     int resizes = 0;
-    int detaches = 0;
     int events = 0;
     int part_value = 0;
     bool emit_select = false;
@@ -109,7 +110,7 @@ public:
     }
 
     void on_detach() override {
-        ++detaches;
+        ++g_detaches;
     }
 
     std::uint32_t hit_test_part(float, float) const override {
@@ -181,6 +182,7 @@ int main() {
     element::ElementRegistry registry;
     check(registry.register_element("Gauge", &make_gauge), "registry accepts the Gauge factory");
     g_created.clear();
+    g_detaches = 0;
     std::vector<element::ElementManifest> manifests{gauge_manifest()};
     element::ElementSceneHost host;
     const element::FrameInfo frame{
@@ -255,9 +257,8 @@ int main() {
           "unmount clears both sinks");
     check(host.size() == 0 && page.elements_host() == nullptr,
           "unmount detaches the element and forgets the host");
-    if (created != nullptr) {
-        check(created->detaches == 1, "on_detach ran exactly once");
-    }
+    // The host destroyed the instance, so the count lives outside it.
+    check(created == nullptr || g_detaches == 1, "on_detach ran exactly once");
     page.unmount_elements();
     if (failures != 0) {
         tessera::testing::err() << "codegen_custom_element_tsx: " << failures << " failure(s)\n";

@@ -36,6 +36,8 @@ void check(bool condition, std::string_view message) {
     }
 }
 
+int g_detaches = 0;
+
 class QuietElement final : public element::CustomElement {
 public:
     std::expected<void, tessera::ui::boundary::Error>
@@ -60,11 +62,10 @@ public:
         return {};
     }
     void on_detach() override {
-        ++detaches;
+        ++g_detaches;
     }
 
     int attaches = 0;
-    int detaches = 0;
 };
 
 std::unique_ptr<element::CustomElement> make_quiet() {
@@ -111,7 +112,8 @@ void test_hooks_compiled_out() {
     check(!parked.has_value() && parked.error().code == "TESSERA_ELEMENT_TEST_HOOKS_DISABLED",
           "parked test_command is refused with the same code");
     check(host.detach().has_value(), "detach succeeds");
-    check(element->detaches == 1, "on_detach ran once");
+    // The host destroyed the instance, so the count lives outside it.
+    check(g_detaches == 1, "on_detach ran once");
     const auto detached = host.test_command("set_value", {});
     check(!detached.has_value() && detached.error().code == "TESSERA_ELEMENT_NOT_ATTACHED",
           "ordering gate still wins after detach");
