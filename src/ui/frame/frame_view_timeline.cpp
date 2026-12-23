@@ -114,9 +114,9 @@ ViewTimelinePairStorage::ViewTimelinePairStorage() {
 }
 
 std::size_t ViewTimelineStore::lower_index(std::uint64_t node_id) const noexcept {
-    const auto found = std::lower_bound(
-        entries_.begin(), entries_.end(), node_id,
-        [](const Entry& entry, std::uint64_t id) { return entry.id < id; });
+    const auto found =
+        std::lower_bound(entries_.begin(), entries_.end(), node_id,
+                         [](const Entry& entry, std::uint64_t id) { return entry.id < id; });
     return static_cast<std::size_t>(found - entries_.begin());
 }
 
