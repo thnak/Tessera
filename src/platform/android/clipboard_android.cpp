@@ -18,8 +18,8 @@
 #include "android_clipboard_text.hpp"
 #include "clipboard_internal.hpp"
 
-#include <jni.h>
 #include <expected>
+#include <jni.h>
 #include <memory>
 #include <mutex>
 #include <string>
