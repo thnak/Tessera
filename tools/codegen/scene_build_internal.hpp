@@ -181,6 +181,7 @@ private:
     // way a `Text` payload is, so a state-driven length reaches the box at build time. False with
     // `result_.error` set when the expression cannot be evaluated or printed.
     bool apply_inline_style(const ir::Node& node, ui::Node& scene);
+    bool apply_rows(const ir::Node& node, ui::Node& scene);
 
     ui::Node& root_;
     eval::Scope* scope_;

@@ -202,4 +202,26 @@ bool Builder::build_repeated_child(const ir::Node& child, ui::Node& parent, std:
     return ok;
 }
 
+// `<textarea rows>` as the generated component wires it (emit_controlled.cpp): one `em` per line.
+bool Builder::apply_rows(const ir::Node& node, ui::Node& scene) {
+    const auto found = node.props.find("rows");
+    if (node.kind != ir::NodeKind::TextArea || found == node.props.end() || !found->second) {
+        return true;
+    }
+    evaluator_.reset_steps();
+    const auto value = evaluator_.evaluate(*found->second, *scope_);
+    if (!value) {
+        result_.error = "rows: " + value.error().code + ": " + value.error().message;
+        return false;
+    }
+    if (const std::int32_t* rows = value->as_int()) {
+        // 1.2em per line, as emit_controlled.cpp writes it.
+        const std::int64_t tenths = std::int64_t{*rows < 1 ? 1 : *rows} * 12;
+        const std::string height =
+            std::to_string(tenths / 10) + "." + std::to_string(tenths % 10) + "em";
+        scene.set_inline_style_text("min-height", result_.strings.emplace_back(height));
+    }
+    return true;
+}
+
 } // namespace tessera::compiler::codegen::cli::internal

@@ -277,13 +277,15 @@ void emit_controlled_wiring(CppWriter& writer, const std::string& variable,
     }
     if (!input.rows_cpp.empty() && input.rows_static) {
         // `rows` (issue #1252): the visible line count as an inline min-height. Layout parses a
-        // single number+unit (no `calc()`), and `em` is the viewport font size, so the count
-        // rides in em with one extra em of slack for the field's padding/border. A literal is
+        // single number+unit (no `calc()`), so the count rides in `em` of the field's own font,
+        // 1.2em per line (`line-height: normal`). A text field is content-box, so padding and
+        // border add on top of it, as in Chrome (issue #606). A literal is
         // applied once at wiring; a forwarded prop (TextAreaField's `rows`) reads the component
         // default at build time, so `emit_controlled_apply` re-applies it every apply_state().
         writer.line("this->" + input.rows_style_member +
                     " = std::to_string(std::max<std::int64_t>(" + input.rows_cpp +
-                    ", 1) + 1) + \"em\";");
+                    ", 1) * 12 / 10) + \".\" + std::to_string(std::max<std::int64_t>(" +
+                    input.rows_cpp + ", 1) * 12 % 10) + \"em\";");
         writer.line(variable +
                     "->set_inline_style(tessera::ui::style::PropertyId::MinHeight, this->" +
                     input.rows_style_member + ");");
@@ -319,7 +321,9 @@ void emit_controlled_apply(CppWriter& writer, const std::vector<ControlledInput>
                 "_";
             writer.open("if (" + node_member + " != nullptr)");
             writer.line(input.rows_style_member + " = std::to_string(std::max<std::int64_t>(" +
-                        input.rows_cpp + ", 1) + 1) + \"em\";");
+                        input.rows_cpp +
+                        ", 1) * 12 / 10) + \".\" + std::to_string(std::max<std::int64_t>(" +
+                        input.rows_cpp + ", 1) * 12 % 10) + \"em\";");
             writer.line(node_member +
                         "->set_inline_style(tessera::ui::style::PropertyId::MinHeight, " +
                         input.rows_style_member + ");");

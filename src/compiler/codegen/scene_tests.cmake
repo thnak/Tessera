@@ -117,6 +117,13 @@ tessera_add_test_executable(scene_slots_tests
     LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness ${_tessera_scene_test_libs}
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen)
 
+# Issue #606: `<textarea rows>` sizes the previewed field as Chrome does.
+tessera_add_test_executable(scene_text_area_rows_tests
+    TEST scene_text_area_rows
+    SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_text_area_rows_tests.cpp
+    LIBS tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness ${_tessera_scene_test_libs}
+    INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen)
+
 # ADR-133: multi-root components in the preview builder.
 tessera_add_test_executable(scene_multi_root_tests
     TEST scene_multi_root

@@ -458,6 +458,9 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
             return false;
         }
         scene.set_paint_data(text_paint(std::move(text)));
+        if (!apply_rows(node, scene)) {
+            return false;
+        }
         if (has_id) {
             result_.text_fields.push_back({id, node.kind == ir::NodeKind::TextArea, controlled});
         }
