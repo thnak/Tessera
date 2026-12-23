@@ -22,7 +22,8 @@
 #if defined(__unix__) || defined(__APPLE__)
 #include <dlfcn.h>
 #define TESSERA_PROBE_HAVE_DLADDR 1
-#if defined(__linux__)
+// Bionic has backtrace() only from API 33, above the level Android builds target.
+#if defined(__linux__) && !defined(__ANDROID__)
 #include <execinfo.h>
 #define TESSERA_PROBE_HAVE_BACKTRACE 1
 #endif

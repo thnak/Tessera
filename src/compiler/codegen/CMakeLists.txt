@@ -2970,106 +2970,109 @@ if (TESSERA_BUILD_TESTS)
         SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_image_asset_name_tests.cpp
         LIBS tessera_codegen)
 
-    # `<img srcSet sizes>` from TSX, end to end (#1299): the lowercase tag goes through the real
-    # front end (alias rewrite -> Image -> sources), `codegen_image_tsx_emit` writes `Gallery.g.hpp`
-    # at build time, and the runtime test compiles that generated header and paints the scene. This
-    # makes the emitted candidate initializer a compiler-checked artifact: a codegen emitter that
-    # drifts from `ImageSourceCandidate` (the `media` field, #1339) fails the build here, not a
-    # string match.
-    add_executable(codegen_image_tsx_emit
-        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_image_tsx_emit.cpp)
-    target_link_libraries(codegen_image_tsx_emit PRIVATE
-        tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir)
-    set(_tessera_image_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_image_tsx)
-    add_custom_command(
-        OUTPUT ${_tessera_image_tsx_dir}/ImageTsxGallery.g.hpp
-        COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_image_tsx_dir}
-        COMMAND codegen_image_tsx_emit ${_tessera_image_tsx_dir}
-        DEPENDS codegen_image_tsx_emit
-        VERBATIM)
-    tessera_add_test_executable(codegen_image_tsx_runtime_tests
-        TEST codegen_image_tsx_runtime
-        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_image_tsx_runtime_tests.cpp
-                ${_tessera_image_tsx_dir}/ImageTsxGallery.g.hpp
-        LIBS tessera_scene tessera_paint tessera_appfw_core
-        INCLUDES ${_tessera_image_tsx_dir} ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
-        FEATURES cxx_std_23)
-    # Markdown from TSX, end to end (issue #1615): a dynamic `<Markdown source={state}>`, a static
-    # Markdown document and `onLink`, compiled through the real front end and driven at runtime.
-    add_executable(codegen_markdown_tsx_emit
-        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_markdown_tsx_emit.cpp)
-    target_link_libraries(codegen_markdown_tsx_emit PRIVATE
-        tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir)
-    set(_tessera_markdown_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_markdown_tsx)
-    add_custom_command(
-        OUTPUT ${_tessera_markdown_tsx_dir}/MarkdownProbe.g.hpp
-        COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_markdown_tsx_dir}
-        COMMAND codegen_markdown_tsx_emit ${_tessera_markdown_tsx_dir}
-        DEPENDS codegen_markdown_tsx_emit
-        VERBATIM)
-    tessera_add_test_executable(codegen_markdown_runtime_tests
-        TEST codegen_markdown_runtime
-        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_markdown_runtime_tests.cpp
-                ${_tessera_markdown_tsx_dir}/MarkdownProbe.g.hpp
-        LIBS tessera_markdown tessera_scene tessera_paint tessera_appfw_core
-        INCLUDES ${_tessera_markdown_tsx_dir} ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
-        FEATURES cxx_std_23)
+    # These tests compile headers that a tool built from this tree writes during the build.
+    if (NOT CMAKE_CROSSCOMPILING)
+        # `<img srcSet sizes>` from TSX, end to end (#1299): the lowercase tag goes through the real
+        # front end (alias rewrite -> Image -> sources), `codegen_image_tsx_emit` writes `Gallery.g.hpp`
+        # at build time, and the runtime test compiles that generated header and paints the scene. This
+        # makes the emitted candidate initializer a compiler-checked artifact: a codegen emitter that
+        # drifts from `ImageSourceCandidate` (the `media` field, #1339) fails the build here, not a
+        # string match.
+        add_executable(codegen_image_tsx_emit
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_image_tsx_emit.cpp)
+        target_link_libraries(codegen_image_tsx_emit PRIVATE
+            tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir)
+        set(_tessera_image_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_image_tsx)
+        add_custom_command(
+            OUTPUT ${_tessera_image_tsx_dir}/ImageTsxGallery.g.hpp
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_image_tsx_dir}
+            COMMAND codegen_image_tsx_emit ${_tessera_image_tsx_dir}
+            DEPENDS codegen_image_tsx_emit
+            VERBATIM)
+        tessera_add_test_executable(codegen_image_tsx_runtime_tests
+            TEST codegen_image_tsx_runtime
+            SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_image_tsx_runtime_tests.cpp
+                    ${_tessera_image_tsx_dir}/ImageTsxGallery.g.hpp
+            LIBS tessera_scene tessera_paint tessera_appfw_core
+            INCLUDES ${_tessera_image_tsx_dir} ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
+            FEATURES cxx_std_23)
+        # Markdown from TSX, end to end (issue #1615): a dynamic `<Markdown source={state}>`, a static
+        # Markdown document and `onLink`, compiled through the real front end and driven at runtime.
+        add_executable(codegen_markdown_tsx_emit
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_markdown_tsx_emit.cpp)
+        target_link_libraries(codegen_markdown_tsx_emit PRIVATE
+            tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir)
+        set(_tessera_markdown_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_markdown_tsx)
+        add_custom_command(
+            OUTPUT ${_tessera_markdown_tsx_dir}/MarkdownProbe.g.hpp
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_markdown_tsx_dir}
+            COMMAND codegen_markdown_tsx_emit ${_tessera_markdown_tsx_dir}
+            DEPENDS codegen_markdown_tsx_emit
+            VERBATIM)
+        tessera_add_test_executable(codegen_markdown_runtime_tests
+            TEST codegen_markdown_runtime
+            SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_markdown_runtime_tests.cpp
+                    ${_tessera_markdown_tsx_dir}/MarkdownProbe.g.hpp
+            LIBS tessera_markdown tessera_scene tessera_paint tessera_appfw_core
+            INCLUDES ${_tessera_markdown_tsx_dir} ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
+            FEATURES cxx_std_23)
 
-    # `Video` and `AudioPlayer` from TSX, end to end (#1301): a controlled Video, an AudioPlayer in a
-    # nested component and a conditional `<video>`, played by the fake provider.
-    add_executable(codegen_media_tsx_emit
-        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_media_tsx_emit.cpp)
-    target_link_libraries(codegen_media_tsx_emit PRIVATE
-        tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir)
-    set(_tessera_media_tsx_dir ${PROJECT_BINARY_DIR}/src/compiler/codegen/codegen_media_tsx)
-    add_custom_command(
-        OUTPUT ${_tessera_media_tsx_dir}/MediaProbe.g.hpp ${_tessera_media_tsx_dir}/MediaClip.g.hpp
-               ${_tessera_media_tsx_dir}/demo_vector_assets.hpp
-        COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_media_tsx_dir}
-        COMMAND codegen_media_tsx_emit ${_tessera_media_tsx_dir}
-        DEPENDS codegen_media_tsx_emit
-        VERBATIM)
-    add_custom_target(codegen_media_tsx_headers DEPENDS ${_tessera_media_tsx_dir}/MediaProbe.g.hpp)
-    tessera_add_test_executable(codegen_media_tsx_runtime_tests
-        TEST codegen_media_tsx_runtime
-        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_media_tsx_runtime_tests.cpp
-                ${_tessera_media_tsx_dir}/MediaProbe.g.hpp
-                ${_tessera_media_tsx_dir}/MediaClip.g.hpp
-        LIBS tessera_media_view tessera_hal_audio tessera_rhi_null tessera_appfw_core
-        INCLUDES ${_tessera_media_tsx_dir} ${PROJECT_SOURCE_DIR}/tests/unit
-                 ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
-        FEATURES cxx_std_23)
+        # `Video` and `AudioPlayer` from TSX, end to end (#1301): a controlled Video, an AudioPlayer in a
+        # nested component and a conditional `<video>`, played by the fake provider.
+        add_executable(codegen_media_tsx_emit
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_media_tsx_emit.cpp)
+        target_link_libraries(codegen_media_tsx_emit PRIVATE
+            tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir)
+        set(_tessera_media_tsx_dir ${PROJECT_BINARY_DIR}/src/compiler/codegen/codegen_media_tsx)
+        add_custom_command(
+            OUTPUT ${_tessera_media_tsx_dir}/MediaProbe.g.hpp ${_tessera_media_tsx_dir}/MediaClip.g.hpp
+                   ${_tessera_media_tsx_dir}/demo_vector_assets.hpp
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_media_tsx_dir}
+            COMMAND codegen_media_tsx_emit ${_tessera_media_tsx_dir}
+            DEPENDS codegen_media_tsx_emit
+            VERBATIM)
+        add_custom_target(codegen_media_tsx_headers DEPENDS ${_tessera_media_tsx_dir}/MediaProbe.g.hpp)
+        tessera_add_test_executable(codegen_media_tsx_runtime_tests
+            TEST codegen_media_tsx_runtime
+            SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_media_tsx_runtime_tests.cpp
+                    ${_tessera_media_tsx_dir}/MediaProbe.g.hpp
+                    ${_tessera_media_tsx_dir}/MediaClip.g.hpp
+            LIBS tessera_media_view tessera_hal_audio tessera_rhi_null tessera_appfw_core
+            INCLUDES ${_tessera_media_tsx_dir} ${PROJECT_SOURCE_DIR}/tests/unit
+                     ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
+            FEATURES cxx_std_23)
 
-    # Issue #1159: the SVG element contact sheet from TSX. The build-time emitter runs the real
-    # front end (svg rewrite -> Path -> codegen) and writes `SvgSheet.g.hpp` plus its synthesized
-    # asset bundle; `svg_elements_golden_tests` in tests/gpu compiles and paints it on lavapipe.
-    add_executable(codegen_svg_tsx_emit
-        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_svg_tsx_emit.cpp)
-    target_link_libraries(codegen_svg_tsx_emit PRIVATE
-        tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir)
-    set(_tessera_svg_tsx_dir ${PROJECT_BINARY_DIR}/src/compiler/codegen/codegen_svg_tsx)
-    add_custom_command(
-        OUTPUT
-            ${_tessera_svg_tsx_dir}/SvgSheet.g.hpp
-            ${_tessera_svg_tsx_dir}/svg_sheet_vector_assets.hpp
-        COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_svg_tsx_dir}
-        COMMAND codegen_svg_tsx_emit ${_tessera_svg_tsx_dir}
-        DEPENDS codegen_svg_tsx_emit
-        VERBATIM)
-    add_custom_target(codegen_svg_tsx_headers
-        DEPENDS
-            ${_tessera_svg_tsx_dir}/SvgSheet.g.hpp
-            ${_tessera_svg_tsx_dir}/svg_sheet_vector_assets.hpp)
+        # Issue #1159: the SVG element contact sheet from TSX. The build-time emitter runs the real
+        # front end (svg rewrite -> Path -> codegen) and writes `SvgSheet.g.hpp` plus its synthesized
+        # asset bundle; `svg_elements_golden_tests` in tests/gpu compiles and paints it on lavapipe.
+        add_executable(codegen_svg_tsx_emit
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_svg_tsx_emit.cpp)
+        target_link_libraries(codegen_svg_tsx_emit PRIVATE
+            tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir)
+        set(_tessera_svg_tsx_dir ${PROJECT_BINARY_DIR}/src/compiler/codegen/codegen_svg_tsx)
+        add_custom_command(
+            OUTPUT
+                ${_tessera_svg_tsx_dir}/SvgSheet.g.hpp
+                ${_tessera_svg_tsx_dir}/svg_sheet_vector_assets.hpp
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_svg_tsx_dir}
+            COMMAND codegen_svg_tsx_emit ${_tessera_svg_tsx_dir}
+            DEPENDS codegen_svg_tsx_emit
+            VERBATIM)
+        add_custom_target(codegen_svg_tsx_headers
+            DEPENDS
+                ${_tessera_svg_tsx_dir}/SvgSheet.g.hpp
+                ${_tessera_svg_tsx_dir}/svg_sheet_vector_assets.hpp)
 
-    # Network images from TSX (#1300): the same generated directory, a literal https Image and a
-    # dynamic src driven through the generated apply_state against a scripted source.
-    tessera_add_test_executable(codegen_image_remote_runtime_tests
-        TEST codegen_image_remote_runtime
-        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_image_remote_runtime_tests.cpp
-                ${_tessera_image_tsx_dir}/ImageTsxGallery.g.hpp
-        LIBS tessera_scene tessera_paint tessera_appfw_core
-        INCLUDES ${_tessera_image_tsx_dir} ${PROJECT_SOURCE_DIR}/tests/unit ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
-        FEATURES cxx_std_23)
+        # Network images from TSX (#1300): the same generated directory, a literal https Image and a
+        # dynamic src driven through the generated apply_state against a scripted source.
+        tessera_add_test_executable(codegen_image_remote_runtime_tests
+            TEST codegen_image_remote_runtime
+            SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_image_remote_runtime_tests.cpp
+                    ${_tessera_image_tsx_dir}/ImageTsxGallery.g.hpp
+            LIBS tessera_scene tessera_paint tessera_appfw_core
+            INCLUDES ${_tessera_image_tsx_dir} ${PROJECT_SOURCE_DIR}/tests/unit ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
+            FEATURES cxx_std_23)
+    endif ()
 
     # The project image bundle end to end: `assets.images` -> `<module>_images.hpp`, and the
     # `Image` node's payload names the same asset (#1299 slice 1). Runs the built CLI, like
