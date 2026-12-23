@@ -108,6 +108,11 @@ if (MSVC)
     endif()
 else()
     add_compile_options(-Wall -Wextra -Wpedantic)
+    # No fused multiply-add behind the source's back (ADR-143, the goldens rule): clang contracts
+    # `a * b + c` by default and AArch64 always has FMA, so float results, and with them the
+    # bit-exact CPU goldens, differed from x86-64. Global, so vendored rasterizers agree too.
+    # MSVC's default /fp:precise already does not contract.
+    add_compile_options(-ffp-contract=off)
     # GCC 13.3 (the Ubuntu 24.04 Conan consume lane) has false positives the newer lanes never see:
     # -Warray-bounds/-Wstringop-overflow/-Wstringop-overread reject an ordinary
     # `std::string(...) + literal` chain's move construction and a `std::vector<bool>::reserve()`,
