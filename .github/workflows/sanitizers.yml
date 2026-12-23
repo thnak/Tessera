@@ -130,7 +130,7 @@ jobs:
           # pipefail, because the `| tee` below would otherwise report tee's exit code and a red
           # suite would look green.
           set -o pipefail
-          Xvfb :99 -screen 0 1280x1024x24 -ac &
+          Xvfb :99 -screen 0 1280x1024x24 -ac -noreset &
           sleep 1
           # --output-junit gets an ABSOLUTE path: `ctest --preset` resolves a relative path against
           # the preset's test directory.
@@ -231,7 +231,7 @@ jobs:
         id: tests
         run: |
           set -o pipefail
-          Xvfb :99 -screen 0 1280x1024x24 -ac &
+          Xvfb :99 -screen 0 1280x1024x24 -ac -noreset &
           sleep 1
           junit="$PWD/build/tsan/sanitizers-junit.xml"
           DISPLAY=:99 ctest --preset tsan --output-on-failure \

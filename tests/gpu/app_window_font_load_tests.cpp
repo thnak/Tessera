@@ -10,6 +10,7 @@
 #include "tessera/app/window.hpp"
 #include "tessera/app/window_device.hpp"
 #include "tessera/appfw/timer_host.hpp"
+#include "tessera/hal/platform.hpp"
 #include "tessera/runtime/manual_io_executor.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
@@ -263,6 +264,9 @@ bool run_wakes_on_the_real_worker(float expected_width) {
 } // namespace
 
 int main() {
+    // Held for the whole run: an X server without -noreset (xvfb-run's default) resets when its last
+    // client leaves and refuses the next connection meanwhile, so a later window would not open.
+    const std::unique_ptr<tessera::hal::Platform> display_hold = tessera::hal::create_platform();
     const float width = reference_width();
     if (width <= 0.0f) {
         tessera::testing::out()
