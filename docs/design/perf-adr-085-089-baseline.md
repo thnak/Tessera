@@ -559,3 +559,41 @@ idle 1.2, menu 2.5, compare 3.6, segment 3.8, live tick 2.2, hover 2.1, struct3 
 **filter 61, sort 45, search 99, page-messages 37**. At 144 Hz a frame is 6.9 ms, so the last four and the
 scroll are over it; the windowed figures quoted before (filter 3 ms) belong to the spec's `list` scenario, not
 to this one. Node count against the spec: IDIOMS.md.
+
+## The gate re-measured, and two engine costs (2026-12-23)
+
+`samples/guibench --rows 3000 --bench 15`, Linux GCC 15.2, lavapipe, pinned to one core
+(`bench-isolated.sh`, `CPU=4`), median of three runs of the median `main_cpu_median_ms`. The box load
+average was 1 to 3 when the runs started and 8 when they ended (other builds). "Before" is main at
+`b862cc4b4`; the gate is 8 ms (ADR-087 and ADR-089).
+
+| probe | before | after | after, windowing on |
+|---|---|---|---|
+| idle | 3.9 | 1.8 | 1.6 |
+| menu (export) | 5.4 | 2.7 | 2.1 |
+| compare | 7.4 | 4.9 | 4.6 |
+| filter | 59 | **41** | 6.1 |
+| sort | 58 | **27** | 6.0 |
+| search (key-search) | 50 | **45** | 6.5 |
+| segment | 4.9 | 4.9 | 4.2 |
+| page-messages (both switches) | 78 | **59** | 7.7 |
+| live-tick | 3.4 | 3.1 | 1.5 |
+| hover | 1.6 | 1.4 | 1.0 |
+| scroll | 8.4 | 2.9 | 2.0 |
+| struct3 | 21 | **9.6** | 2.8 |
+
+"Windowing on" is the same sample with `windowing="off"` removed from the orders table and the Messages
+feed; the sample as authored keeps real rows, as gui-bench asks.
+
+The two costs, found with `perf` on the UI thread:
+
+- **One view timeline per rendered node.** A sheet with any `@keyframes` (the spinner) made the style
+  bridge ask for a `view()` pair on every node it visited, and every frame then resolved and synced all of
+  them. The bridge now asks only for a node whose own animations name a `view()` timeline, and the store
+  is sorted by id instead of searched linearly.
+- **The subtree height rescan on removal.** Hiding rows one at a time rescanned the whole child list per
+  row. The scan now ends at the first sibling as tall as the child that left.
+
+What is left over the gate (filter, sort, search, page switch, struct3) is spread thin: no function is above
+about 4% of the UI thread. It is the per-frame walks and per-row style and layout work of 48,000 scene
+nodes; windowing removes it, and nothing short of that or of removing whole-tree walks was found to.
