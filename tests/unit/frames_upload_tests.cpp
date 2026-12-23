@@ -124,7 +124,7 @@ void sink_uploads_the_newest_frame_and_then_idles() {
     resized = sink.pump(8.0) || resized;
     expect(resized && sink.texture()->extent().width == 8, "a size change replaces the texture");
     source.publish(make(pool, 8, 5, frames::PixelFormat::Gray16));
-    expect(!sink.pump(9.0) && sink.stats().unsupported == 1 && !sink.busy(), "unsupported format");
+    expect(!sink.pump(9.0) && sink.stats().refused == 1 && !sink.busy(), "unsupported format");
     expect(pool.outstanding() == 0, "no frame is retained");
 }
 

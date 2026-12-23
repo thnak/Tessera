@@ -26,7 +26,7 @@ struct TextureSinkStats {
     UploadStats upload;
     std::uint64_t received = 0;
     std::uint64_t dropped = 0; // replaced or refused before upload
-    std::uint64_t unsupported = 0;
+    std::uint64_t refused = 0; // no upload format, too large, over budget or failed
     double last_present_latency_s = 0.0;
 };
 
@@ -64,7 +64,7 @@ private:
     FrameMailbox mailbox_;
     ImageHandle held_; // taken from the mailbox, waiting for a slot
     std::uint64_t superseded_ = 0;
-    std::uint64_t unsupported_ = 0;
+    std::uint64_t refused_ = 0;
     bool unpresented_ = false;
     double present_latency_s_ = 0.0;
 };

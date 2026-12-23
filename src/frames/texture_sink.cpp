@@ -37,7 +37,7 @@ void TextureSink::start_upload() {
     const ImageDesc desc = held_.desc();
     const std::optional<rhi::TextureFormat> format = upload_format(desc.format);
     if (!format) {
-        ++unsupported_;
+        ++refused_;
         held_.reset();
         return;
     }
@@ -55,13 +55,13 @@ void TextureSink::start_upload() {
             texture_ = std::move(created);
         } catch (const std::exception&) {
             device_->report_allocation_failure();
-            ++unsupported_; // larger than one texture until tiling lands (issue #1835)
+            ++refused_; // larger than one texture until tiling lands (issue #1835)
             held_.reset();
             return;
         }
     }
     if (uploader_.begin(std::move(held_), *texture_) != UploadStatus::Started) {
-        ++unsupported_;
+        ++refused_;
     }
 }
 
@@ -86,7 +86,7 @@ bool TextureSink::busy() const noexcept {
 }
 
 TextureSinkStats TextureSink::stats() const noexcept {
-    return {uploader_.stats(), mailbox_.offered(), mailbox_.dropped() + superseded_, unsupported_,
+    return {uploader_.stats(), mailbox_.offered(), mailbox_.dropped() + superseded_, refused_,
             present_latency_s_};
 }
 
