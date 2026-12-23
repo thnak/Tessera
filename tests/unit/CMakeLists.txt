@@ -5712,3 +5712,11 @@ tessera_add_test_executable(genui_component_tests TEST genui_component
 tessera_add_test_executable(genui_component_lifetime_tests TEST genui_component_lifetime
     SOURCES genui_component_lifetime_tests.cpp
     LIBS tessera_genui)
+
+# Frame handles, sources and the streaming uploader (#1837, docs/design/frame-handles.md).
+tessera_add_test_executable(frames_tests TEST frames
+    SOURCES frames_tests.cpp
+    LIBS tessera_frames)
+tessera_add_test_executable(frames_upload_tests TEST frames_upload
+    SOURCES frames_upload_tests.cpp
+    LIBS tessera_frames_upload tessera_rhi_null)

@@ -333,6 +333,7 @@ add_subdirectory(src/rendering/frame_graph)
 add_subdirectory(src/rendering/memory)
 add_subdirectory(src/rendering/gpu)
 add_subdirectory(src/rendering/damage)
+add_subdirectory(src/frames)
 add_subdirectory(src/rendering/golden)
 add_subdirectory(src/rendering/null)
 # The capability registry (ADR-119): CPU tiers, memory/GPU class and feature flags, detected once.

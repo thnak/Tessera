@@ -799,6 +799,16 @@ if (TARGET tessera_rhi_vulkan)
         SKIP_REGULAR_EXPRESSION "skipped"
         FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
 
+    # Frame source to texture through the streaming uploader (#1837). Skips without a Vulkan device.
+    add_executable(frame_upload_tests
+        batched2d/frame_upload_tests.cpp)
+    target_link_libraries(frame_upload_tests PRIVATE tessera_frames_upload tessera_gpu
+        tessera_rhi_vulkan)
+    add_test(NAME frame_upload COMMAND frame_upload_tests)
+    set_tests_properties(frame_upload PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped"
+        FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+
     # GPU path rasterizer (ADR-071) through the production encoder and pipelines, handed to a texture
     # with copy_buffer_to_texture (ADR-072). Skips without a Vulkan device or without compute.
     add_executable(path_raster_gpu_tests
