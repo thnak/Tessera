@@ -62,7 +62,10 @@ const afterFrame = rafCallbacks;
 assert.equal(pending, null, 'an idle app holds no pending frame callback');
 assert.equal(rafCallbacks, afterFrame, 'no further callbacks without a wake');
 
-const budgets = JSON.parse(readFileSync(budgetsPath, 'utf8'))[appName];
+const budgetFile = JSON.parse(readFileSync(budgetsPath, 'utf8'));
+const budgets = budgetFile[appName];
+// Download sizes are only reported while the owner has their budgets off; the frame time still gates.
+const enforceSizes = budgetFile.enforce_sizes !== false;
 assert.ok(budgets, 'no budget entry for ' + appName);
 const size = (file) => gzipSync(readFileSync(join(dir, file)), { level: 9 }).length;
 const measured = { wasm_gzip: size('app.wasm'), js_gzip: size('app.js'), host_gzip: size('tessera_web_host.js') };
@@ -74,8 +77,8 @@ if ('data_gzip' in budgets) {
 let failed = false;
 for (const [key, value] of Object.entries(measured)) {
   const ok = value <= budgets[key];
-  failed ||= !ok;
-  console.log((ok ? 'ok   ' : 'OVER ') + key + ' ' + value + ' / ' + budgets[key]);
+  failed ||= enforceSizes && !ok;
+  console.log((ok ? 'ok   ' : 'OVER ') + key + ' ' + value + ' / ' + budgets[key] + (enforceSizes ? '' : ' (not enforced)'));
 }
 const frameOk = firstFrameMs <= budgets.first_frame_ms;
 failed ||= !frameOk;
