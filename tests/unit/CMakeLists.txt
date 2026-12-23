@@ -5763,6 +5763,9 @@ tessera_add_test_executable(frames_tests TEST frames
 tessera_add_test_executable(frames_convert_tests TEST frames_convert
     SOURCES frames_convert_tests.cpp
     LIBS tessera_frames_upload tessera_rhi_null)
+if (TESSERA_FRAMES_GLSLC)
+    target_compile_definitions(frames_convert_tests PRIVATE TESSERA_FRAMES_HAS_KERNEL)
+endif()
 tessera_add_test_executable(frames_upload_tests TEST frames_upload
     SOURCES frames_upload_tests.cpp
     LIBS tessera_frames_upload tessera_rhi_null)

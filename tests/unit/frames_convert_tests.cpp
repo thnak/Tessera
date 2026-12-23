@@ -21,6 +21,13 @@ namespace null = tessera::rendering::null;
 using frames::ConvertSupport;
 using frames::PixelFormat;
 
+// The kernel is built only where CMake found glslc (src/frames/CMakeLists.txt).
+#ifdef TESSERA_FRAMES_HAS_KERNEL
+constexpr bool kHasKernel = true;
+#else
+constexpr bool kHasKernel = false;
+#endif
+
 int failures = 0;
 
 void expect(bool condition, const std::string& message) {
@@ -56,6 +63,10 @@ void capability_query() {
         return frames::conversion_support(*device, desc, settings);
     };
     expect(frames::conversion_support(*plain, bayer) == ConvertSupport::NoCompute, "no compute");
+    if (!kHasKernel) {
+        expect(ask(bayer) == ConvertSupport::NoKernel, "a build without glslc has no kernel");
+        return;
+    }
     expect(ask(bayer) == ConvertSupport::Supported, "supported");
     expect(ask({1, 32, 0, PixelFormat::Bayer8}) == ConvertSupport::BadImage, "one column");
     frames::ImageDesc levels = bayer;
@@ -138,7 +149,9 @@ void uploader_converts() {
 int main() {
     layouts();
     capability_query();
-    banded_work_is_recorded();
-    uploader_converts();
+    if (kHasKernel) {
+        banded_work_is_recorded();
+        uploader_converts();
+    }
     return failures == 0 ? 0 : 1;
 }
