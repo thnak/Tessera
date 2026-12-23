@@ -105,6 +105,16 @@ void test_fields() {
 
     f.click(*f.by_role("button", "Remove Bug"));
     check(f.page().labels().size() == 1, "tokenizer: a token can be removed");
+    check(shows("Optional"), "tokenizer: the end content slot shows");
+
+    ui::Node* entry =
+        f.find([](const ui::Node& node) { return wavec::has_class(node, "ttk-input"); });
+    f.focus(*entry);
+    f.edit_text("x");
+    f.key(key::kBackspace);
+    check(f.page().labels().size() == 1, "tokenizer: Backspace on typed text keeps the tokens");
+    f.key(key::kBackspace);
+    check(f.page().labels().empty(), "tokenizer: Backspace on an empty input removes the last one");
 
     f.click(*f.by_role("button", "Add host"));
     check(f.page().hosts().size() == 3 && f.by_class("tlinp-add-off") != nullptr,
@@ -129,6 +139,21 @@ void test_fields() {
     check(!f.page().starred(), "selectable card: a press clears it");
     f.click(*f.by_role("radio", "Company"));
     check(f.page().plan() == 3, "card group: one choice at a time");
+}
+
+void test_markdown() {
+    Fixture<gallery::MarkdownPage> f;
+    if (!f.ok()) {
+        check(false, "markdown: the page builds");
+        return;
+    }
+    ui::Node* doc =
+        f.find([](const ui::Node& node) { return aria(node, "aria-label") == "Release notes"; });
+    check(doc != nullptr, "markdown: the document is named");
+    check(f.find([](const ui::Node& node) { return node.role() == "link"; }, doc) != nullptr,
+          "markdown: a link is a link");
+    check(f.find([](const ui::Node& node) { return node.role() == "table"; }, doc) != nullptr,
+          "markdown: the table renders");
 }
 
 void test_navigation() {
@@ -206,6 +231,7 @@ int main() {
     catalogue::test_content();
     catalogue::test_layout();
     catalogue::test_fields();
+    catalogue::test_markdown();
     catalogue::test_navigation();
     catalogue::test_marks();
     catalogue::test_menus();

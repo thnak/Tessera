@@ -13,7 +13,9 @@
 // with `typeahead`); typing narrows the rows with a case-insensitive `includes` (ADR-100, hidden rows
 // keep their positions). Choosing a row clears the text, closes the popup and calls `onAdd`. A
 // `loading` flag shows a Spinner and a non-empty `tokens` shows a clear-all button, both in the end
-// lane. Parts: `ttk`, `ttk-label`, `ttk-field`, `ttk-tokens`, `ttk-input`, `ttk-clear` from
+// lane. Backspace in an empty input reports the removal of the last token. `endContent` is a named slot
+// (ADR-131) drawn after the clear button. Parts: `ttk`, `ttk-label`, `ttk-field`, `ttk-tokens`,
+// `ttk-input`, `ttk-clear`, `ttk-end` from
 // `tokenizer.css` (the token chip classes are `ttk-token*`, TokenizerToken.tsx); the popup and rows
 // reuse `tsel-popup` and `tsel-opt` from `select.css`, which must be registered too.
 //
@@ -22,6 +24,7 @@
 // `button` named `clearLabel`; the popup is a `listbox` named by `label`.
 
 import { KeyEvent, length, TextChangeEvent, useRef, useState } from "tessera";
+import type { ReactNode } from "react";
 import { SelectOption } from "./SelectOption";
 import { Spinner } from "./Spinner";
 import { TokenizerToken } from "./TokenizerToken";
@@ -35,6 +38,7 @@ export type TokenizerProps = {
   clearLabel?: string;
   loading?: boolean;
   disabled?: boolean;
+  endContent?: ReactNode;
   onAdd?: (index: int) => void;
   onRemove?: (index: int) => void;
   onClear?: () => void;
@@ -49,6 +53,7 @@ export function Tokenizer({
   clearLabel = "Clear all",
   loading = false,
   disabled = false,
+  endContent,
   onAdd,
   onRemove,
   onClear,
@@ -80,7 +85,14 @@ export function Tokenizer({
             disabled={disabled}
             aria-disabled={disabled}
             onChange={(e: TextChangeEvent) => setText(e.value)}
-            onKeyDown={(e: KeyEvent) => e.key === "ArrowDown" && !disabled && setOpen(true)}
+            onKeyDown={(e: KeyEvent) => {
+              if (e.key === "ArrowDown" && !disabled) {
+                setOpen(true);
+              }
+              if (e.key === "Backspace" && !disabled && text === "" && length(tokens) > 0) {
+                onRemove(length(tokens));
+              }
+            }}
           />
         </View>
         {loading && <Spinner label="Loading" size="sm" />}
@@ -95,6 +107,7 @@ export function Tokenizer({
             <Text aria-hidden={true}>×</Text>
           </View>
         )}
+        {endContent && <View className="ttk-end">{endContent}</View>}
       </View>
       <Overlay
         open={open && !disabled}

@@ -7,7 +7,7 @@ The multi-value token entry, written against the [template](_template.md): remov
 component: Tokenizer
 family: Form Controls
 tier: 5
-status: partial (free-text tokens blocked)
+status: partial (free-text tokens blocked on #1091)
 implementation: partial (packages/tessera-ui/Tokenizer.tsx, TokenizerToken.tsx, tokenizer.css; rows and popup from select.css)
 verified_by: [library_forms_inputs]
 ---
@@ -17,7 +17,7 @@ verified_by: [library_forms_inputs]
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `label`, `tokens`, `suggestions`, `placeholder`, `removeLabel`, `clearLabel`, `loading`, `disabled`, `onAdd`, `onRemove`, `onClear` | section 3 |
+| Props | `label`, `tokens`, `suggestions`, `placeholder`, `removeLabel`, `clearLabel`, `loading`, `disabled`, `endContent`, `onAdd`, `onRemove`, `onClear` | section 3 |
 | Behavior | Controlled tokens; choosing a suggestion reports its position | FR1 to FR6 |
 | Accessibility | `group` of tokens, `textbox`, `listbox`, `button`s | AR1 to AR4 |
 | Theming | Parts `ttk*`; `tokenizer.css`, `select.css` | section 6 |
@@ -42,6 +42,7 @@ A field that collects several values as chips. The caller owns the data, so the 
 | `clearLabel` | text | `"Clear all"` | Clear-all button name | n/a |
 | `loading` | bool | false | Spinner in the end lane | n/a |
 | `disabled` | bool | false | No input, no remove, no popup | n/a |
+| `endContent` | `ReactNode` | none | Named slot after the clear button (ADR-131) | n/a |
 | `onAdd` | `(index: int) => void` | none | 1-based position of the chosen suggestion | n/a |
 | `onRemove` | `(index: int) => void` | none | 1-based position of the removed token | n/a |
 | `onClear` | `() => void` | none | Clear all | n/a |
@@ -56,6 +57,7 @@ A field that collects several values as chips. The caller owns the data, so the 
 | FR4 | Choosing a suggestion MUST clear the text, close the popup and call `onAdd(position)`. | One action per choice. |
 | FR5 | Clear-all MUST show only when there is at least one token and the field is enabled, and MUST call `onClear`. | Destructive control stays hidden when useless. |
 | FR6 | A disabled Tokenizer MUST NOT open, edit or remove. | Disabled contract. |
+| FR7 | Backspace in an empty, enabled input with tokens MUST call `onRemove` with the last position. | Keyboard removal without leaving the field. |
 | AV1 | A theme may restyle the chips and field; token wrapping is part of the contract. | Many tokens must stay reachable. |
 | PR1 | The component MUST NOT allocate or relayout the surrounding page per keystroke or per repaint beyond its own subtree. | A form of many fields must stay cheap. |
 
@@ -86,7 +88,7 @@ ORD1: disabled beats open.
 | `searchInput` | target | `ttk-input` |
 | `dropdown` | delegatesTo Select | `tsel-popup`, `tsel-opt` |
 | `spinner` | delegatesTo Spinner | End lane |
-| `endContent` | none | `unsettled`: a caller slot after the clear button is a follow-up |
+| `endContent` | target | `ttk-end`, the caller's `endContent` slot |
 | `clearButton` | target | `ttk-clear` |
 | `statusIcon` | none | `reachability-gap`: no status-icon slot in the family yet |
 
@@ -106,14 +108,15 @@ ORD1: disabled beats open.
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
 | FR1 to FR6, AR1 to AR4 (structure, roles, classes) | `library_forms_inputs` (lowers, validates, generates; the sheet styles every class) | rest | Lowering error, an unstyled class, a color literal |
-| Interaction rules | Headless expectations in `packages/tessera-ui/_registration/Tokenizer.txt` section (c); evidence gap until a runtime test is registered | all | Wrong role, focus or callback |
+| FR1, FR7, `endContent` | `gallery_catalogue_runtime` (fields page); `gallery_golden_fields_*` pin the look | rest, typed text, empty text | A token removed while text is typed, or not removed when empty |
+| Other interaction rules | Headless expectations in `packages/tessera-ui/_registration/Tokenizer.txt` section (c); evidence gap until a runtime test is registered | all | Wrong role, focus or callback |
 | AV1, PR1 | Evidence gap: no golden or repaint probe | all | Unreadable theme, parent relayout |
 
 ## 9. Current state
 
-Implemented for suggestion-driven tokens.
+Implemented for suggestion-driven tokens, with the `endContent` slot and Backspace removal of the last token.
 
-**Blocked capability.** Creating a token from free text on Enter needs the typed text delivered to the caller, and V1 callbacks take scalar payloads only (a string is not a callback payload, #1091); the caller could read it through a `bind::` member after a payload-free `onCreate`, which is not added yet. Backspace-removes-last-token needs a key handler on the input that sees an empty value, which the single free event slot of the input prevents (the slot is used by `onKeyDown` for ArrowDown).
+**Blocked capability.** Creating a token from free text on Enter needs the typed text delivered to the caller, and V1 callbacks take scalar payloads only (a string is not a callback payload, #1091); the caller could read it through a `bind::` member after a payload-free `onCreate`, which is not added yet.
 
 ## 10. Decisions and open questions
 

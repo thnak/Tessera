@@ -57,7 +57,8 @@ set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptySta
 # The catalogue pages (every library component no other page shows), one file per theme. A page named here
 # is copied, generated and compiled; its components and sheets go in the two lists below, its row in
 # page_table.hpp. scripts/check_sample_outputs.py reads the same lists.
-set(_gallery_catalogue_page_names ContentPage LayoutPage FieldsPage NavigationPage OverlaysPage MarksPage)
+set(_gallery_catalogue_page_names ContentPage LayoutPage FieldsPage NavigationPage OverlaysPage MarksPage
+    MarkdownPage)
 set(_gallery_catalogue_components
     AspectRatio AvatarGroup Blockquote Citation Code CodeBlock HoverCard Kbd Label LineClamp
     MediaTheme MetadataItem MetadataList SyntaxTheme Thumbnail Timer Timestamp AppBar ButtonGroup
@@ -79,7 +80,7 @@ set(_gallery_catalogue_css
     typeahead.css carousel.css mobile-nav.css nav-heading-menu.css nav-icon.css outline.css
     page-control.css scroll-spy.css tab-bar-more-list.css top-nav.css bottomsheet.css
     bottomsheet-switcher.css drawer.css info-tip.css lightbox.css tour.css chart-marks.css
-    live-capsule.css map.css)
+    live-capsule.css map.css markdown.css)
 list(APPEND _gallery_widget_names ${_gallery_catalogue_components})
 set(_gallery_catalogue_pages)
 set(_gallery_catalogue_srcs)
@@ -479,7 +480,7 @@ target_include_directories(gallery_pages PUBLIC ${_gallery_gen})
 # The generated bases are compiled once, in each component's own .cpp (the scaffold's explicit
 # instantiation), so every object here links what the whole base needs, not just what a test calls.
 target_link_libraries(gallery_pages PUBLIC tessera_style_stylesheet tessera_scene tessera_behavior tessera_text_edit tessera_animation
-    tessera_virtual tessera_appfw_core tessera_paint)
+    tessera_virtual tessera_appfw_core tessera_paint tessera_markdown)
 target_compile_features(gallery_pages PUBLIC cxx_std_23)
 # Issue #1893: every generated base carries the same framework and standard include set, so a
 # per-target precompiled header removes its parse from all but the first of the ~190 page TUs.
@@ -936,7 +937,9 @@ if (TESSERA_BUILD_TESTS)
         "overlays_dark|--page overlays --theme instrument-dark --width 560 --height 480"
         "overlays_infotip|--page overlays --width 560 --height 480 --click tinf-trigger"
         "marks_light|--page marks --theme instrument-light --width 560 --height 930"
-        "marks_dark|--page marks --theme instrument-dark --width 560 --height 930")
+        "marks_dark|--page marks --theme instrument-dark --width 560 --height 930"
+        "markdown_light|--page markdown --theme instrument-light --width 560 --height 640"
+        "markdown_dark|--page markdown --theme instrument-dark --width 560 --height 640")
     foreach (_case IN LISTS _gallery_cases)
         string(REPLACE "|" ";" _parts "${_case}")
         list(GET _parts 0 _name)

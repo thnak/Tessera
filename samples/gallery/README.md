@@ -11,6 +11,7 @@ The catalogue pages show every library component the pages above do not, by them
 - `FieldsPage` (`--page fields`): Form, Field, InputGroup, NumberInput, PasswordInput, SearchInput, Selector, Typeahead, Tokenizer, ListInput, FileInput, CheckboxList, ToggleButton, ClickableCard, SelectableCard and SelectableCardGroup.
 - `NavigationPage` (`--page navigation`): TopNav (composed and overflowing), MobileNav, NavHeadingMenu, NavIcon, Outline, TabBarMoreList, ScrollSpy, Carousel and PageControl.
 - `OverlaysPage` (`--page overlays`): DropdownMenu, MoreMenu, ContextMenu, HoverCard, InfoTip, Drawer, BottomSheet, BottomSheetSwitcher, Lightbox, Tour, ToastRegion and ToastRegionBottom.
+- `MarkdownPage` (`--page markdown`): the `Markdown` intrinsic with its block and inline kinds.
 - `MarksPage` (`--page marks`): ChartSwatch, ChartErrorBar, ChartCandlestick, CapsuleStatus, the SankeyChart surface and the Map frame.
 
 Adding one is a name in `_gallery_catalogue_page_names` (`CMakeLists.txt`), its components and sheets in the two lists

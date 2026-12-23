@@ -10388,6 +10388,7 @@ prop packages/tessera-ui/ToggleButton.tsx ToggleButton.variant
 component packages/tessera-ui/Tokenizer.tsx Tokenizer
 prop packages/tessera-ui/Tokenizer.tsx Tokenizer.clearLabel
 prop packages/tessera-ui/Tokenizer.tsx Tokenizer.disabled
+prop packages/tessera-ui/Tokenizer.tsx Tokenizer.endContent
 prop packages/tessera-ui/Tokenizer.tsx Tokenizer.label
 prop packages/tessera-ui/Tokenizer.tsx Tokenizer.loading
 prop packages/tessera-ui/Tokenizer.tsx Tokenizer.onAdd

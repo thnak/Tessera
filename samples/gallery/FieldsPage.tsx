@@ -118,6 +118,7 @@ export function FieldsPage() {
             onAdd={(i: int) => setLabels([...labels, known[i - 1]])}
             onRemove={(i: int) => setLabels(labels.filter((name) => name !== labels[i - 1]))}
             onClear={() => setLabels([])}
+            endContent={<Text>Optional</Text>}
           />
         </View>
       </View>

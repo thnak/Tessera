@@ -104,6 +104,16 @@
   border-radius: var(--radius-md);
 }
 
+.ttk-end {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: row;
+  align-items: center;
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
 .ttk-input {
   flex-grow: 1;
   flex-shrink: 1;

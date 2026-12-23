@@ -31,6 +31,7 @@
 #include "InstrumentPage.hpp"
 #include "LayoutPage.hpp"
 #include "ListsPage.hpp"
+#include "MarkdownPage.hpp"
 #include "MarksPage.hpp"
 #include "NavigationPage.hpp"
 #include "OverlaysPage.hpp"
@@ -172,12 +173,12 @@ private:
 // below is instantiated at the call site. `gallery_page_table_tests` walks both and fails if a name
 // here has no branch there, or the reverse - which is the drift a second list would otherwise
 // invite.
-inline constexpr std::array<std::string_view, 32> kPageNames{
+inline constexpr std::array<std::string_view, 33> kPageNames{
     "buttons",     "safe-area",  "form",     "dash",       "swatch",     "icons",         "lists",
     "controls",    "tables",     "tags",     "dialog",     "settings",   "display",       "charts",
     "foundations", "widgets",    "inputs",   "hotkeys",    "wavea",      "chart-options", "wavec",
     "waved",       "wavee",      "datagrid", "instrument", "chart-maps", "content",       "layout",
-    "fields",      "navigation", "overlays", "marks"};
+    "fields",      "navigation", "overlays", "marks",      "markdown"};
 
 // Whether `name` is a page. `--page`'s validation is this and nothing else, so an unknown page and
 // a known one are answered by the same list.
@@ -253,6 +254,8 @@ template<typename Visitor> [[nodiscard]] bool visit_page(std::string_view name, 
         visit(std::type_identity<ChartOptionsPage>{});
     } else if (name == "chart-maps") {
         visit(std::type_identity<ChartMapsPage>{});
+    } else if (name == "markdown") {
+        visit(std::type_identity<MarkdownPage>{});
     } else if (name == "content") {
         visit(std::type_identity<ContentPage>{});
     } else if (name == "layout") {

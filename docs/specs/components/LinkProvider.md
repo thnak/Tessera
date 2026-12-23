@@ -1,6 +1,6 @@
 # LinkProvider
 
-**Blocked: component not built.** A provider that lets an app route every [Link](../../design/component-catalogue/utility.md) through its own navigation (a router call, a deep link, an external-browser policy) without passing a handler to each link. Static contexts can now carry a declared handler or a record holding one (issue #1612); the component still needs its callback prop bound to a provider value and `Link`/`Breadcrumb` reading the context.
+**Blocked: component not built (string callback prop, #1091).** A provider that lets an app route every [Link](../../design/component-catalogue/utility.md) through its own navigation (a router call, a deep link, an external-browser policy) without passing a handler to each link. Static contexts can now carry a declared handler or a record holding one (issue #1612); the component still needs its callback prop bound to a provider value and `Link`/`Breadcrumb` reading the context.
 
 ```text
 ---
@@ -80,7 +80,7 @@ Apps with a router want one place to decide how a link navigates. React does thi
 
 ## 9. Current state
 
-Not built. **Compiler support landed** (issue #1612): a static context can carry a declared handler (`createContext<(href: string) => void>(null)`) or a record holding one; the provider names a declared handler or `null`, the consumer calls it (`nav(href)` / `ctx.navigate(href)`), and the generated base passes a static thunk (no `std::function`), including through slot content and intermediates. **Still missing:** binding the `onNavigate` callback prop as a provider handler (a callback prop is not a declared handler value) and `Link`/`Breadcrumb` reading the context, plus the `external` policy. Interim: pass `onFollow` per Link, or route through the `router-shim`.
+Not built. **Compiler support landed** (issue #1612): a static context can carry a declared handler (`createContext<(href: string) => void>(null)`) or a record holding one; the provider names a declared handler or `null`, the consumer calls it (`nav(href)` / `ctx.navigate(href)`), and the generated base passes a static thunk (no `std::function`), including through slot content and intermediates. **Still missing:** `onNavigate` is `(href: string) => void`, and a string is not a callback prop payload in V1 (component-model-v1.md section 3, [#1091](https://github.com/thnak/Tessera/issues/1091), owner decision), so the provider cannot hand the target to the caller. Then: `Link` needs an `href` prop, `Link`/`BreadcrumbItem` read the context, plus the `external` policy. Interim: pass `onFollow` per Link, or route through the `router-shim`.
 
 ## 10. Decisions and open questions
 

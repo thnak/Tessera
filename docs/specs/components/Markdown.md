@@ -166,7 +166,10 @@ inside a `.map` list template is rejected as deferred (`TESSERA_CODEGEN_UNSUPPOR
 binding member cannot back per-item renderings; conditional children inside a template and runtime
 mixed children work as before.
 
-Remaining gaps: no gallery page or lavapipe golden for Markdown; no compile-time literal lowering
+The gallery page `--page markdown` renders one document with every block kind (`gallery_catalogue_runtime`,
+`gallery_golden_markdown_light`/`_dark`). Strikethrough (`~~text~~`) is not parsed and shows literally.
+
+Remaining gaps: no compile-time literal lowering
 (the runtime binding covers static literals too); fenced blocks have no Copy button/syntax
 highlighting; tables are a GFM extension beyond strict CommonMark; raw HTML is literal text by
 design; a Markdown inside a list template awaits a per-item binding.
@@ -181,4 +184,4 @@ design; a Markdown inside a list template awaits a per-item binding.
   outside V1.
 - **DEC3:** Raw HTML stays plain text; no sanitizer surface is exposed.
 - **Open:** compile-time lowering of literal Markdown to static TSX/IR (could remove the runtime
-  parse for owner-written constants); syntax colouring; gallery/golden coverage.
+  parse for owner-written constants); syntax colouring.

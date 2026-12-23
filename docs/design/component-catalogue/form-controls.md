@@ -37,7 +37,7 @@ its named anatomy parts, and the Tessera component that fills the role today.
 | `TextArea` | core | Label; Description; Input container; Text area; Placeholder; Start icon; Custom start content; Spinner; Status icon; Character counter; Field status message; Tooltip status message | Built — TextAreaField |
 | `TextInput` | core | Label; Description; Start icon; Placeholder; Clear button; Spinner; Status icon | Built — TextField |
 | `TimeInput` | core | Clock icon; Time control; Clear button; Status icon; Spinner | Built — TimePicker |
-| `Tokenizer` | core | Label; Token chips; Search input; Dropdown menu; Spinner; End content; Clear button; Status icon | Built (partial) — Tokenizer (suggestion tokens) |
+| `Tokenizer` | core | Label; Token chips; Search input; Dropdown menu; Spinner; End content; Clear button; Status icon | Built (partial) — Tokenizer (suggestion tokens, end content; no status icon) |
 | `TransferList` | core | Search; Selected and available sections; Row actions; Reorder hint; Bulk actions; Live announcements | Built (partial) — TransferList (ordered Selected column, reorder controls, controlled value, per-row disabled and data-supplied action/reorder icons built; no drag reorder) |
 | `TransferListSelector` | core | Field label and description; Selector trigger; Transfer list; Apply and Cancel footer | Built — TransferListSelector |
 | `Typeahead` | core | Field; Input surface; Icon-rendered start icon; Caller-rendered start content; Selected token; Spinner; Clear button; Status icon; Popup surface; Dropdown; Empty state; Result row; Default item content; Caller-rendered item content; Result group heading; Selected result state | Built (partial) — Typeahead (opens on ArrowDown; result group headings from `groups`, ADR-134) |
