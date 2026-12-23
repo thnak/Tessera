@@ -187,6 +187,9 @@ bool concurrent_drop_oldest_stress() {
     std::uint64_t popped = 0;
     Stamped value{};
     for (;;) {
+        // Read the flag before the pop: an empty pop ends the drain only if the producer had
+        // already finished, else it may push the rest between that pop and the check.
+        const bool finished = producer_done.load(std::memory_order_seq_cst);
         if (ring.pop(value)) {
             ok = expect(value.payload == value.sequence * 3 + 1,
                         "payload matches its stamp: no torn slot under concurrency") &&
@@ -199,7 +202,7 @@ bool concurrent_drop_oldest_stress() {
             ++popped;
             continue;
         }
-        if (producer_done.load(std::memory_order_seq_cst)) {
+        if (finished) {
             break;
         }
     }
@@ -234,6 +237,7 @@ bool concurrent_drop_newest_stress() {
     std::uint64_t popped = 0;
     Stamped value{};
     for (;;) {
+        const bool finished = producer_done.load(std::memory_order_seq_cst);
         if (ring.pop(value)) {
             ok = expect(value.payload == value.sequence * 5 + 2,
                         "payload matches its stamp under DropNewest") &&
@@ -246,7 +250,7 @@ bool concurrent_drop_newest_stress() {
             ++popped;
             continue;
         }
-        if (producer_done.load(std::memory_order_seq_cst)) {
+        if (finished) {
             break;
         }
     }
@@ -255,6 +259,8 @@ bool concurrent_drop_newest_stress() {
     const auto counters = ring.counters();
     ok = expect(counters.pushed + counters.dropped_newest == kElements,
                 "pushed + refused == attempted: every attempt accounted") &&
+         ok;
+    ok = expect(ring.depth() == 0 && popped == counters.pushed, "every entered element popped") &&
          ok;
     ok = expect(counters.popped == popped && counters.dropped_oldest == 0,
                 "DropNewest never drops an entered element") &&
