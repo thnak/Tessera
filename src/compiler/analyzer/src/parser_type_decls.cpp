@@ -123,15 +123,6 @@ bool Parser::parse_enum(ModuleItem& item) {
 // A constant whose value is an object of string or number literals also becomes a namespace, so
 // `COLORS.red` reads the literal (the `as const` object stand-in for an enum).
 bool Parser::finish_const_object(ModuleItem& item) {
-    if (cur_.is_keyword("as")) {
-        advance(LexMode::Code);
-        if (!cur_.is_keyword("const")) {
-            fail("TESSERA_JSX_SUBSET_TYPES", "only `as const` is supported as an assertion",
-                 cur_.span, "remove the assertion, or declare the type on the constant");
-            return false;
-        }
-        advance(LexMode::Code);
-    }
     if (item.init && item.init->kind == ExprKind::Object && item.init->spread_base == nullptr) {
         std::vector<NamespaceMember> members;
         for (const ObjectProperty& property : item.init->properties) {

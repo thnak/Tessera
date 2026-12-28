@@ -75,7 +75,9 @@ Expansion is a pass on the parsed module, before the rules; for each call site, 
 4. **Bind parameters.** A value parameter whose argument is a plain name (a prop, state, animated
    value or an earlier hook's output) is replaced by that name. Otherwise it becomes a pure `const`
    local `<hook>_<n>__<param> = <argument>`, re-evaluated on each update. A callback parameter is
-   replaced by the handler reference.
+   replaced by the handler reference. A `useState(param)` in the body without `<T>` takes the
+   parameter's declared type, so `useN(1)` of `useN(start: float)` holds a `float`. `as const` on a returned
+   array or object has no effect and is accepted.
 5. **Splice** the renamed statements at the call position, replacing the call statement.
 6. **Bind results.** The call-site pattern becomes a substitution: each bound name, or each `p.field`,
    is replaced everywhere by the renamed source of the returned element. A returned handler or ref

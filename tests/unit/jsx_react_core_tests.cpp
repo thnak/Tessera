@@ -117,6 +117,10 @@ void test_react_core_acceptances() {
     const auto plain = parse_module("const Pick = (on: bool) => on ? 1 : 2;");
     check_eq(codes(plain), "", "an uppercase arrow that yields no markup stays a constant");
 
+    // `as const` only narrows a type, so it is dropped wherever it is written.
+    check_eq(codes(parse_module("function useT(on: bool) {\n  return [on, on] as const;\n}")), "",
+             "`as const` on a hook's return is accepted");
+
     // A parenthesized value that is not JSX stays a constant, and keeps its annotation.
     const auto value = parse_module("const Total: int = (1 + 2);");
     check_eq(codes(value), "", "a parenthesized constant is accepted");
@@ -304,8 +308,8 @@ void test_as_type_assertions() {
                                 "  return <View />;\n"
                                 "}")),
              "", "a cast call argument parses");
-    check_eq(codes(parse_expression("items as const")), "TESSERA_JSX_PARSE_UNEXPECTED_TOKEN;",
-             "`as const` stays the top-level constant form, not an expression assertion");
+    check_eq(dump_expr("items as const"), dump_expr("items"),
+             "`as const` only narrows a type, so it is dropped in an expression too");
 }
 } // namespace
 

@@ -143,15 +143,14 @@ ExprPtr Parser::parse_conditional() {
         return fatal_ ? nullptr : std::move(test);
     }
     // `expr as T` (issue #1884): a TypeScript type assertion is type-level only, so it is parsed
-    // (and its type checked for a supported spelling) and dropped, like `readonly`. `as const`
-    // belongs to the top-level constant parser (`finish_const_object`), so leave it untouched.
+    // (and its type checked for a supported spelling) and dropped, like `readonly`. `as const` only
+    // narrows a type, so it is dropped without a trace.
     const std::uint32_t assertion_begin = test->span.offset;
     while (!fatal_ && cur_.is_keyword("as")) {
-        const Checkpoint saved = checkpoint();
         advance(LexMode::Code);
         if (cur_.is_keyword("const")) {
-            restore(std::move(saved));
-            break;
+            advance(LexMode::Code);
+            continue;
         }
         TypePtr asserted = parse_type_expr();
         if (!asserted) {

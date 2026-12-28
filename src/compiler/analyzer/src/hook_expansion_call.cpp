@@ -62,6 +62,21 @@ Span covering(const std::vector<Statement>& statements, Span fallback) {
     return Span{begin, end - begin};
 }
 
+// `useState(initial)` in a hook: as TypeScript infers it, the state has the parameter's type. It is
+// read here because the expansion turns the parameter into a local or the caller's own expression.
+void type_state_from_param(Expr& call, const ModuleItem& hook) {
+    if (call.kind != ExprKind::Call || callee_name(call) != "useState" || !call.type_args.empty() ||
+        call.operands.size() != 2 || !call.operands[1] ||
+        call.operands[1]->kind != ExprKind::Identifier) {
+        return;
+    }
+    for (const CustomHookParam& param : hook.hook_params) {
+        if (param.type && param.name == call.operands[1]->text) {
+            call.type_args.push_back(internal::clone_type(*param.type));
+        }
+    }
+}
+
 } // namespace
 
 std::size_t Expander::expand_call(std::vector<Statement>& body, std::size_t index,
@@ -188,6 +203,7 @@ std::size_t Expander::expand_call(std::vector<Statement>& body, std::size_t inde
     for (const Statement& source : hook.body) {
         Statement copy = internal::clone_statement(source);
         if (copy.init) {
+            type_state_from_param(*copy.init, hook);
             internal::rename(*copy.init, renames);
         }
         if (!copy.bind_id.empty()) {

@@ -205,6 +205,9 @@ arrow component. `react-port`: run A 18 and 10 of 43, run B 27 and 17 (from 26 a
 `createContext` now takes its type from a string, boolean or number default, and a string context's provider takes
 `value="x"`: run A 19 and 11 of 43, run B 28 and 18.
 
+`as const` is accepted anywhere, and `useState(param)` in a custom hook takes the parameter's type, so the
+`useToggle` file is accepted end to end.
+
 ## Limits of this measurement
 
 - 43 files, written by the author of the measurement from memory of common idioms. It is not a sample of
