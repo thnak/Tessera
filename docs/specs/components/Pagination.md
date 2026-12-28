@@ -104,3 +104,4 @@ Implemented and pending verification: not yet built or registered. The arrow gly
 - DEC1: no numeric loop exists (`.map` needs a list), so the window is conditional slots.
 - DEC2: `pageCount` is the only size input; page size and totals are the caller's.
 - Open: a `siblingCount` prop and a mirrored glyph need a loop form and an RTL-aware icon.
+- Open: cursor paging (no `pageCount`) has no form here; [DataGrid](DataGrid.md) section 9.1 proposes previous and next only.

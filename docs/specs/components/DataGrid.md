@@ -169,6 +169,22 @@ positioning, so a pinned zone is an ordering and an edge, and the grid does not 
 but only the key path is tested headless; RTL mirroring of the grip (it sits at the physical right edge); a typed row adapter once
 record props exist.
 
+### 9.1 Server data gaps (proposed, not implemented)
+
+The frame takes one `loading` flag and a required `total`. Server data needs more
+([async-data-v1](../async-data-v1.md) sections 5, 6 and 8.1):
+
+| Gap | Today | Proposed |
+|---|---|---|
+| Failed first load | `total === 0` and not `loading` shows the empty overlay, so a failure reads as "No rows" unless the caller swaps `emptyLabel` | `errorLabel` (non-empty means failed), `retryLabel`, `onRetry`; the error replaces the empty overlay |
+| Failed refresh | Nothing to show | Keep the rows and show a bar with the error and retry |
+| Refresh or next page with rows shown | `loading` covers the body | `refreshing`: rows stay, a thin bar shows, `aria-busy` is set |
+| Measured progress | Text overlay only | `progress` (int, -1 unknown), drawn as `ProgressBar`; values from [`useProgress`](../async-status-v1.md) |
+| Cursor paging, unknown total | `total` drives the page count, the summary and `aria-rowcount` | `total` -1 (`aria-rowcount` -1) with `hasNextPage`: previous and next only |
+
+Whether the previous page's rows survive a page change is open question 5 of
+[async-status-v1](../async-status-v1.md#6-open-questions).
+
 ## 10. Decisions and open questions
 
 - DEC1 ([ADR-109](../../../decisions/ADR-109-data-grid.md)): controlled parts plus plain C++ models, no `DataGrid<T>`.

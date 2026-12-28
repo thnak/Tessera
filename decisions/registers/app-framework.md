@@ -33,6 +33,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 ### Proposed
 
 - [ADR-129](../ADR-129-openapi-services.md) — OpenAPI to typed services at build time (no runtime spec parsing) — **Proposed**.
+- [ADR-154](../ADR-154-async-status-timing-progress-hooks.md) — Loading state, elapsed time and progress are three opt-in hooks over one operation — **Proposed**.
 <!-- generated:register-decisions:end -->
 
 ## Open questions and recorded decisions
