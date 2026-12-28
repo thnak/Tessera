@@ -141,9 +141,10 @@ DocId Builder::run(std::size_t begin, std::size_t end) {
         // a parenthesised body and a JSX body keep the `=>` line.
         if (!is_group && !is_jsx && t.is("=>") && i + 1 < end) {
             const FTok& body = s_.tokens[i + 1];
-            const bool keep_inline =
-                body.jsx_lt || (body.is("{") && is_block(i + 1)) ||
-                (body.is("(") && static_cast<std::size_t>(body.match) + 1 == end);
+            // The statement's own `;` may follow a parenthesised body.
+            const std::size_t after = body.is("(") ? static_cast<std::size_t>(body.match) + 1 : i;
+            const bool keep_inline = body.jsx_lt || (body.is("{") && is_block(i + 1)) ||
+                                     (body.is("(") && (after == end || s_.tokens[after].is(";")));
             if (!keep_inline) {
                 parts.push_back(a_.group(a_.indent(a_.concat({a_.line(), run(i + 1, end)}))));
                 break;

@@ -116,8 +116,8 @@ ReExport      = "export" "type" "{" [ ImportName { "," ImportName } [ "," ] ] "}
                 [ "from" STRING ] ";" ;
 TypeAlias     = [ "export" ] "type" IDENT "=" TypeExpr ";" ;
 ComponentDecl = [ "export" [ "default" ] ] "function" IDENT "(" [ Param ] ")" [ ":" TypeExpr ] Block
-              | [ "export" ] "const" IDENT "=" ArrowComponent ";" ;
-ArrowComponent = "(" [ Param ] ")" "=>" ( Block | JsxElement ) ;
+              | [ "export" ] "const" IDENT [ ":" TypeExpr ] "=" ArrowComponent ";" ;
+ArrowComponent = "(" [ Param ] ")" [ ":" TypeExpr ] "=>" ( Block | JsxElement | "(" JsxElement ")" ) ;
 ConstDecl     = [ "export" ] "const" IDENT [ ":" TypeExpr ] "=" PureExpr ";" ;
 ```
 
@@ -194,10 +194,10 @@ Rules:
   through a chain of re-exports and is lowered by the same rules as an inline alias.
 - **Components** are `function` declarations (section 6), or an arrow function bound to an
   uppercase `const` (ADR-066 item 1): `const Avatar = ({ initials }: Props) => { ... };`. The arrow
-  form takes the same parameter, the same required annotation and the same body rules, and its body
-  may be a block or a single JSX element. Anonymous components are rejected
-  ([`component-model-v1.md`](component-model-v1.md) section 8); a lowercase `const` arrow is an
-  ordinary constant.
+  form takes the same parameter and body rules; its body may be a block or one JSX element, in
+  parentheses or not. `const A: React.FC<Props>` (`FC`, `FunctionComponent`) supplies the
+  parameter's annotation. Anonymous components are rejected ([`component-model-v1.md`](component-model-v1.md)
+  section 8); a lowercase `const` arrow is an ordinary constant.
 - **Top-level constants** (`ConstDecl`) must have a pure expression made of literals and other
   top-level constants. They are evaluated at compile time.
 - **Cycles**: an import cycle between files is an error (`TESSERA_JSX_SUBSET_IMPORT_CYCLE`).

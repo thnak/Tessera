@@ -79,6 +79,36 @@ void test_react_core_acceptances() {
         check(false, "one item for the expression-bodied arrow");
     }
 
+    // The usual spelling wraps the expression body in parentheses, and the props may be named by
+    // `React.FC` on the constant or follow a return type.
+    for (const char* source : {"type P = { label: string };\n"
+                               "const A = ({ label }: P) => (\n  <p>{label}</p>\n);",
+                               "type P = { label: string };\n"
+                               "const A = (props: P) => (<p>{props.label}</p>);",
+                               "type P = { label: string };\n"
+                               "const A: React.FC<P> = ({ label }) => (<p>{label}</p>);",
+                               "type P = { label: string };\n"
+                               "const A: FC<P> = (props) => {\n  return <p>{props.label}</p>;\n};",
+                               "type P = { label: string };\n"
+                               "const A = ({ label }: P): JSX.Element => <p>{label}</p>;"}) {
+        const auto wrapped = parse_module(source);
+        check_eq(codes(wrapped), "", source);
+        const bool component = wrapped.root && wrapped.root->items.size() == 2 &&
+                               wrapped.root->items[1].kind == ItemKind::Component;
+        check(component, source);
+        if (component) {
+            const auto& item = wrapped.root->items[1];
+            check(item.returned != nullptr && item.props_type != nullptr, source);
+            check(item.props_type && item.props_type->text == "P", source);
+        }
+    }
+    // A parenthesized value that is not JSX stays a constant, and keeps its annotation.
+    const auto value = parse_module("const Total: int = (1 + 2);");
+    check_eq(codes(value), "", "a parenthesized constant is accepted");
+    check(value.root && value.root->items.size() == 1 &&
+              value.root->items[0].kind == ItemKind::Const && value.root->items[0].type != nullptr,
+          "the constant keeps its type annotation");
+
     // A lowercase `const` arrow is an ordinary constant, not a component: the attempt is rewound
     // and the text parses as the constant it is.
     const auto helper = parse_module("const format = (v: string) => v;");

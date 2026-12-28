@@ -112,7 +112,9 @@ bool Parser::parse_const_item(ModuleItem& item) {
         // parse the same text as an ordinary constant.
         fatal_ = false;
         restore(std::move(saved));
+        TypePtr annotation = std::move(item.type);
         item = ModuleItem{};
+        item.type = std::move(annotation);
         item.kind = ItemKind::Const;
         item.name = name;
         item.name_span = name_span;

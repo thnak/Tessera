@@ -2,10 +2,27 @@
 
 // Module items and per-item recovery (docs/specs/jsx-subset-v1.md sections 4 and 14).
 
+#include "hook_expansion_internal.hpp"
 #include "parser_internal.hpp"
 
 namespace tessera::compiler::jsx {
 namespace {
+
+// The `Props` of a `React.FC<Props>` annotation (or `FC`, `FunctionComponent`), else null.
+TypePtr function_component_props(const TypeNode* annotation) {
+    if (annotation == nullptr || annotation->kind != TypeKind::Name ||
+        annotation->children.size() != 1 || !annotation->children[0]) {
+        return nullptr;
+    }
+    std::string_view name = annotation->text;
+    if (name.starts_with("React.")) {
+        name.remove_prefix(6);
+    }
+    if (name != "FC" && name != "FunctionComponent") {
+        return nullptr;
+    }
+    return internal::clone_type(*annotation->children[0]);
+}
 
 bool is_item_keyword(const Token& token) {
     return token.kind == TokenKind::Keyword &&
@@ -372,20 +389,39 @@ bool Parser::parse_arrow_component(ModuleItem& item) {
     if (!expect_punct("(", LexMode::Code)) {
         return false;
     }
-    if (!at_punct(")") && !parse_component_param(item)) {
-        return false;
-    }
-    if (!expect_punct(")", LexMode::Code) || !expect_punct("=>", LexMode::Code)) {
-        return false;
-    }
-    // An expression body (`=> <div/>`) is the same component with one returned element, so it is
-    // accepted too; a block body goes through the ordinary component rules.
-    if (at_punct("<")) {
-        item.returned = parse_jsx_element(LexMode::Code);
-        if (!item.returned) {
+    if (!at_punct(")")) {
+        // `const Button: React.FC<Props> = ({ label }) => ...` names the props type on the
+        // constant instead of the parameter. It is copied, not moved: a failed attempt re-reads the
+        // text as a constant, which keeps the annotation.
+        item.props_type = function_component_props(item.type.get());
+        if (!parse_component_param(item)) {
             return false;
         }
-        expect_semicolon();
+    }
+    if (!expect_punct(")", LexMode::Code)) {
+        return false;
+    }
+    // `(props: Props): JSX.Element =>`: the body says what is returned, so the type is only checked
+    // for a supported spelling.
+    if (at_punct(":")) {
+        advance(LexMode::Code);
+        if (!parse_type_expr()) {
+            return false;
+        }
+    }
+    if (!expect_punct("=>", LexMode::Code)) {
+        return false;
+    }
+    // An expression body (`=> <div/>`, or in parentheses) is the same component with one returned
+    // element; a block body goes through the ordinary component rules.
+    if (at_punct("<") || at_punct("(")) {
+        in_component_ = true;
+        service_bindings_.clear();
+        props_name_ = item.props_name;
+        if (!parse_returned_element(item)) {
+            return false;
+        }
+        item.type.reset();
         return true;
     }
     if (!parse_component_body(item)) {
@@ -396,6 +432,7 @@ bool Parser::parse_arrow_component(ModuleItem& item) {
     if (at_punct(";")) {
         advance(LexMode::Code);
     }
+    item.type.reset();
     return true;
 }
 

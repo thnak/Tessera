@@ -196,6 +196,12 @@ loop in a block `useMemo` are accepted. The golden corpus gained five fixtures, 
 `react-port` corpus did not move (run A 17 and 8 of 43, run B 26 and 15): its remaining rejections are other forms,
 so the gain for that corpus is nil.
 
+## Arrow component spellings (2026-12-28)
+
+An arrow component whose body is `( <div/> )` was not recognised: it was read as a constant, so it was dropped or
+rejected at the parameter's `:`. That is fixed, and `React.FC<P>` and a return type annotation are accepted on an
+arrow component. `react-port`: run A 18 and 10 of 43, run B 27 and 17 (from 26 and 16).
+
 ## Limits of this measurement
 
 - 43 files, written by the author of the measurement from memory of common idioms. It is not a sample of

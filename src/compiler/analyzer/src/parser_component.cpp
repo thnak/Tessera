@@ -168,7 +168,11 @@ bool Parser::parse_component_param(ModuleItem& item) {
         fail_unexpected("a props name or `{`");
         return false;
     }
-    // The annotation is required when the parameter exists (spec section 6).
+    // The annotation is required when the parameter exists (spec section 6), unless the constant's
+    // `React.FC<Props>` already gave it (parse_arrow_component).
+    if (!at_punct(":") && item.props_type) {
+        return true;
+    }
     if (!expect_punct(":", LexMode::Code)) {
         return false;
     }
@@ -460,9 +464,12 @@ bool Parser::parse_const_statement(Statement& statement) {
     return true;
 }
 
-// `return <A/>;` or `return (<A/>);`. Anything but one JSX element is an error (spec section 6).
+// `return <A/>;` or `return (<A/>);`, and the expression body of an arrow component. Anything but
+// one JSX element is an error (spec section 6).
 bool Parser::parse_returned_element(ModuleItem& item) {
-    advance(LexMode::Code); // past `return`
+    if (cur_.is_keyword("return")) {
+        advance(LexMode::Code);
+    }
     const bool parenthesized = at_punct("(");
     if (parenthesized) {
         advance(LexMode::Code);
