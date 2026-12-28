@@ -197,6 +197,11 @@ the code, with the paging props on `DataGrid`.
 | `PagedDataGrid` | `page`, `pageSize`, `onPageChange`, `pagesLabel`, `ofLabel` | Summary and `Pagination` |
 | `CursorDataGrid` | `hasPreviousPage`, `hasNextPage`, `onPreviousPage`, `onNextPage` and their labels | Previous and next buttons |
 
+### 9.3 Editing (proposed, not implemented)
+
+Save behaviour, validation, save policy and the inline and dialog modes are proposed in
+[data-grid-editing-v1](../data-grid-editing-v1.md).
+
 ## 10. Decisions and open questions
 
 - DEC1 ([ADR-109](../../../decisions/ADR-109-data-grid.md)): controlled parts plus plain C++ models, no `DataGrid<T>`.
