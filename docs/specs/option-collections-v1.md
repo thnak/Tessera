@@ -97,4 +97,4 @@ Two things are missing and need engine or compiler work:
 Decided by the owner, 2026-12-28: selection by key replaces position now; the developer names the key field and
 its primitive type is inferred; `TransferList` is in the first round.
 
-Open: `DataGrid` `rowId` and the grid editor's row id are integers. Should the grid take `keyField` too?
+`DataGrid` takes string row keys too (owner, 2026-12-28): see [DataGrid](components/DataGrid.md) section 9.4.

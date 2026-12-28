@@ -18,6 +18,7 @@ components work for short local lists only.
 2. The developer passes records and names the key and label fields. Selection is by key, an integer or a
    string, inferred from the field. This enables the string callback payload of #1091.
 3. The selection components share one virtualized `OptionList`.
+4. `DataGrid` and grid editing accept string row keys as well as integers.
 
 ## Consequences
 

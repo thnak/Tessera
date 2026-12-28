@@ -202,6 +202,18 @@ the code, with the paging props on `DataGrid`.
 Save behaviour, validation, save policy and the inline and dialog modes are proposed in
 [data-grid-editing-v1](../data-grid-editing-v1.md).
 
+### 9.4 String row keys (accepted, not implemented)
+
+[ADR-160](../../../decisions/ADR-160-option-collections.md): a row key is an integer or a string. The grid
+receives no records, so it needs no `keyField`: each row passes its own key, `rowId={user.code}`.
+
+- The type of `rowId` picks the row variant, and `onSelect` and `onActivate` report that type. Integer
+  callers do not change (AV1).
+- All rows of one grid use one type; a mix is a compile error.
+- The C++ models keep their integer ids. A `RowKeyTable` gives each string key an id, stable across sorting and
+  paging, and converts back at the boundary, so no string is compared per frame. It is cleared with the
+  selection and drafts.
+
 ## 10. Decisions and open questions
 
 - DEC1 ([ADR-109](../../../decisions/ADR-109-data-grid.md)): controlled parts plus plain C++ models, no `DataGrid<T>`.

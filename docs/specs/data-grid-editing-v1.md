@@ -62,7 +62,8 @@ shows the typed value marked failed, and discard restores the old one.
 
 ```cpp
 struct CellChange { std::uint32_t column; std::string before, after; };
-struct RowChange  { std::int64_t row_id; std::uint64_t base_version; std::vector<CellChange> cells; };
+using RowKey = std::variant<std::int64_t, std::string>; // the app's own key (DataGrid section 9.4)
+struct RowChange  { RowKey key; std::uint64_t base_version; std::vector<CellChange> cells; };
 
 struct SavedRow   { std::uint64_t version; std::vector<CellChange> cells; }; // what the server holds
 
