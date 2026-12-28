@@ -200,7 +200,7 @@ pass), `fit-content()` inside `minmax()`, the
 the first explicit line (a negative named count clamps to line 1), and `baseline` alignment
 (accepted and treated as `start`). `minmax()` with a flexible minimum is
 invalid. Absolutely positioned children of a grid container are taken out of flow by the dispatcher
-(ADR-143 delta D2); only the committed `absolute_child_D2` corpus case keeps the old rule.
+(ADR-143 delta D2): they occupy no cell (corpus case `absolute_child_D2`).
 
 ## 8. Performance
 

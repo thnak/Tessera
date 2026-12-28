@@ -358,7 +358,7 @@ overlay/popup) instead of letting a later hit stand for the approximation.
 - Rounding: edges at 1.0/1.25/1.5/2.0 scale; no gaps/overlaps.
 - Incremental: dirty-only layout equals full relayout for the same inputs.
 - Parity: the committed corpus in `tests/golden/layout/` through `layout_parity` and
-  `layout_context_*_parity` (`--skip absolute_child_D2`, the intended grid delta).
+  `layout_context_*_parity`.
 - Golden: fixed viewport/DPI/fonts; byte-identical layout dumps.
 
 ## 11. Open questions

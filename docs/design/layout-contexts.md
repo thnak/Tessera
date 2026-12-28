@@ -494,10 +494,9 @@ that boundary.
 | The text-fit fact re-measures at the box width and can report an overflow the layout's own wrap did not produce | `fit=O` on a box whose lines fit it by the layout measurement | `text_max_width_wraps_font` |
 
 Slice 5 keeps no grid errata: `nested_grid_content_track_D1` passes unchanged (both rules give the
-nested grid 80px). Delta D2 changes one corpus box: `absolute_child_D2` records the old cell
-occupation, while the grid context makes the child out of flow and lets the next item take its
-cell. The parity gate excludes it (`--skip absolute_child_D2`) until the owner approves D2;
-`layout_context_grid` asserts the new rule meanwhile.
+nested grid 80px). Delta D2 (approved by the owner 2026-12-28) changes two boxes of one corpus case:
+`absolute_child_D2` was re-recorded with the absolute child out of flow at its insets and the next
+item in its cell; no other snapshot changed, and `layout_context_grid` asserts the same rule.
 
 Slice 6 keeps no table errata either: the fill rule (an available axis is the exact border box and
 an authored point size on the other axis is border-box), the collapsed-border overlap arithmetic
@@ -512,7 +511,7 @@ included, and no snapshot changed.
 Slice 7 records the owner's D4: `contents_in_block_and_grid` nests a `display: contents` host in a
 grid. The old snapshot kept the host's 200x60 cell and gave the children zero boxes; the layer
 flattens the host (section 8.2, ADR-136), so the host is zero and the children are the 200x60
-cells. Only that case was re-recorded; every other case is byte-equal and D2 stays excluded.
+cells. Only that case was re-recorded; every other case is byte-equal.
 
 The `born_parked` failure was independent of the swap: `overflow-anchor` (#1861) and
 `Dormancy::anchor_woken` both compensated one wake. `anchor_woken` now skips a scroller whose
@@ -575,7 +574,7 @@ re-measured. The after column is the median of two full invocations.
    phase fell from 0.55-0.9 ms to 0.04-0.09 ms; `layout_context_block` pins one-box listing,
    the zero-work steady frame, and equality with a from-scratch layout.
 
-The parity corpus is unchanged (`--skip absolute_child_D2`: 184 cases, 60 edit sequences, 0
+The parity corpus is unchanged (`absolute_child_D2` then skipped: 184 cases, 60 edit sequences, 0
 problems, D4 included), `layout_retained` still matches a from-scratch layout on all 400 frames,
 and the node ledger prints 832 bytes.
 
@@ -592,7 +591,7 @@ and the node ledger prints 832 bytes.
 | `grid_lanes_layout` | the lane context through `ContextEngine` (section 8.4): equal and mixed heights, both gaps, auto-fill lanes, `order`-then-source placement, an absolute child, and both nesting directions |
 | `layout_context_table` | the corpus geometry by node id (auto and collapsed tables, spans, captions, column widths), and the dispatcher's layout-answers-measure cache rule for a table |
 | `layout_context_table_parity` | the committed `table` snapshot: 24 cases and 184 boxes compared by node id, plus the `layout_update`/from-scratch equality; the table node's own box is excluded for the three caption cases (section 8.3) |
-| `layout_context_parity` | the committed `flex`, `flex_more`, `block_text`, `grid` and `grid_lanes` snapshots (142 cases; `grid`'s `absolute_child_D2` excluded pending the owner's D2 decision) through `ContextEngine`, byte for byte, plus the from-scratch/incremental equality the driver checks |
+| `layout_context_parity` | the committed `flex`, `flex_more`, `block_text`, `grid` and `grid_lanes` snapshots (142 cases) through `ContextEngine`, byte for byte, plus the from-scratch/incremental equality the driver checks |
 
 The unit-test contexts are doubles (`tests/unit/layout_context_fakes.hpp`: a leaf and a block that
 stacks in-flow children, both counting calls); they prove the layer, not any CSS behavior.

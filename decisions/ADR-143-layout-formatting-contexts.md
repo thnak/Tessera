@@ -5,7 +5,7 @@
 - Area: layout
 - Issues: #1840, #1851, #1853, #1854
 - Supersedes: ADR-005, ADR-096
-- Evidence: Accepted (owner, 2026-12-16); slice 1 parity corpus landed ([layout-parity-corpus.md](../docs/design/layout-parity-corpus.md)); slices 2-8 are implemented and tested against the corpus snapshots ([layout-contexts.md](../docs/design/layout-contexts.md)); slice 8 removed Yoga from the build. Delta D2 awaits the owner's decision (the committed corpus records the old rule).
+- Evidence: Accepted (owner, 2026-12-16); slice 1 parity corpus landed ([layout-parity-corpus.md](../docs/design/layout-parity-corpus.md)); slices 2-8 are implemented and tested against the corpus snapshots ([layout-contexts.md](../docs/design/layout-contexts.md)); slice 8 removed Yoga from the build. The owner approved delta D2 on 2026-12-28; the corpus case `absolute_child_D2` records it and no case is skipped.
 - Related: [ADR-005](ADR-005-yoga-layout-adapter.md) (Yoga for Flexbox, a small Grid subset; its
   Yoga half is superseded by this ADR),
   [ADR-096](ADR-096-yoga-maintained-fork.md) (the Yoga fork and its patches 1 to 17; superseded, and

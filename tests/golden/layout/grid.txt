@@ -197,8 +197,8 @@ case absolute_child_D2 viewport=400x300 measurer=stub
   1 0 0 400 300 ins=0,0,0,0 fit=U
   2 0 0 100 50 ins=0,0,0,0 fit=U
   3 100 0 100 50 ins=0,0,0,0 fit=U
-  4 5 57 30 30 ins=0,0,0,0 fit=U
-  5 100 50 100 50 ins=0,0,0,0 fit=U
+  4 5 7 30 30 ins=0,0,0,0 fit=U
+  5 0 50 100 50 ins=0,0,0,0 fit=U
 
 case padding_border_gap viewport=400x300 measurer=stub
   1 0 0 400 300 ins=15,6,0,0 fit=U

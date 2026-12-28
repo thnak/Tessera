@@ -40,8 +40,8 @@ where they are explicit so a node keeps its id across frames.
 
 Two cases are marked for the intended deltas of [ADR-143 section 6.3](../../decisions/ADR-143-layout-formatting-contexts.md#63-intended-behavior-deltas):
 `nested_grid_content_track_D1` (a grid inside a content-sized track of another grid) and
-`absolute_child_D2` (an absolute child of a grid). They record the **current** behavior. If the swap
-changes either, that is the owner-approved delta and the PR changes exactly those snapshots and says
+`absolute_child_D2` (an absolute child of a grid). D2 was approved on 2026-12-28 and its snapshot
+records the new behavior. An owner-approved delta changes exactly those snapshots and its PR says
 so; any other snapshot change is a parity failure.
 
 A case that needs the real face loads `tests/fixtures/fonts/NotoSans-Regular.ttf`, the same
@@ -185,7 +185,7 @@ The harness talks to a `Driver` (`parity_driver.hpp`): `layout`, `update` and `s
 - Slice 7 swaps the engine behind `LayoutEngine`; the parity gate's items 1, 3, 4 and 6 for layout
   read the snapshots. The owner accepted one re-recorded case (D4): `contents_in_block_and_grid`
   now carries the flattened grid `display: contents` result (host 0x0, the two children the grid
-  items); no other case changed and `absolute_child_D2` stays excluded as before. The visit columns are renamed and re-recorded in the same PR because
+  items); no other case changed. The visit columns are renamed and re-recorded in the same PR because
   their meaning moved with the engine (section 5); the ledger name changed from `old node bytes`
   to `layout_node_bytes`.
 - A snapshot in a later slice's diff is a stop for the owner, exactly as a golden is

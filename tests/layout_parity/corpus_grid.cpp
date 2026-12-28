@@ -2,9 +2,8 @@
 //
 // Grid corpus: tracks (fixed, fr, minmax, content, repeat, auto-fill/fit), placement, alignment,
 // gaps, nesting (grid in a fixed track, in a content track, in flex, flex in grid) and absolute
-// children, all as the engine lays them out today. The nested-grid and absolute cases are the ones
-// ADR-143 section 6.3 marks D1 and D2: they pin the CURRENT behavior and are expected to change
-// only by an owner-approved delta.
+// children, all as the engine lays them out today. The nested-grid and absolute cases carry the
+// marks of ADR-143 section 6.3 (D1, D2): their snapshots change only by an owner-approved delta.
 
 #include "parity_builders.hpp"
 #include "parity_corpus.hpp"
@@ -180,7 +179,7 @@ CorpusGroup grid_group() {
                           text({}, "and this one takes the remaining free width", true)}),
                Measurer::Font));
 
-    // Nesting (D1) and absolute children (D2), as today.
+    // Nesting (D1) and absolute children (D2).
     cases.push_back(single(
         "nested_grid_fixed_track", 400, 300,
         grid({{"grid-template-columns", "200px 1fr"}, {"grid-template-rows", "100px"}},
