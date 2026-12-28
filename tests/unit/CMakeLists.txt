@@ -511,6 +511,12 @@ tessera_add_test_executable(scoped_sync_tests TEST scoped_sync
     SOURCES scoped_sync_tests.cpp
     LIBS tessera_scene_style tessera_paint tessera_style_stylesheet)
 
+# A memo hit restyles a node without touching the heap.
+tessera_add_test_executable(style_match_allocation_tests TEST style_match_allocation
+    SOURCES style_match_allocation_tests.cpp
+    LIBS tessera_style_stylesheet)
+tessera_allow_allocator_override(style_match_allocation_tests)
+
 # SyncMemo's walk bracket: sweep drops exactly the untouched entries, and a walk that touched all of
 # them skips the scan without keeping a stale one.
 tessera_add_test_executable(sync_memo_tests TEST sync_memo

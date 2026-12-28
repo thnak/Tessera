@@ -307,8 +307,9 @@ private:
     void resolve(const PreparedStyleSheet& prepared);
     // Every rule that matches `node` under the given host context; when `outer_only` is true the
     // sheet is outside the node's isolation boundary, so only theme-origin declarations and
-    // `::part()` rules cross (ADR-141 section 3).
-    [[nodiscard]] std::vector<MatchedRule>
+    // `::part()` rules cross (ADR-141 section 3). The list is this sheet's scratch: the next match
+    // on the same sheet overwrites it.
+    [[nodiscard]] const std::vector<MatchedRule>&
     matched_rules_scoped(const StyleNode& node, const ContainerSizeSource* containers,
                          std::string_view pseudo_element, const StyleNode* host, bool outer_only,
                          bool include_starting) const;
@@ -342,6 +343,7 @@ private:
     // Reused by `matched_rules` so a per-node match does not allocate (security review finding P3).
     // `mutable` because matching is a read of the sheet; the buffer is scratch, not state.
     mutable std::vector<SelectorMatch> match_scratch_;
+    mutable std::vector<MatchedRule> matched_scratch_;
     std::vector<KeyframeBlock> keyframes_;
     FontFeatureValuesTable font_feature_values_;
     std::vector<StyleDiagnostic> diagnostics_;

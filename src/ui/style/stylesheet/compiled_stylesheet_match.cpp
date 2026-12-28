@@ -46,17 +46,19 @@ bool in_scope(const ScopeRegion& region, const StyleNode& node) {
 std::vector<CompiledStyleSheet::MatchedRule>
 CompiledStyleSheet::matched_rules(const StyleNode& node, const ContainerSizeSource* containers,
                                   std::string_view pseudo_element) const {
+    // A copy of the scratch list: the caller owns it, whatever this sheet matches next.
     return matched_rules_scoped(node, containers, pseudo_element, nullptr, false, false);
 }
 
-std::vector<CompiledStyleSheet::MatchedRule> CompiledStyleSheet::matched_rules_scoped(
+const std::vector<CompiledStyleSheet::MatchedRule>& CompiledStyleSheet::matched_rules_scoped(
     const StyleNode& node, const ContainerSizeSource* containers, std::string_view pseudo_element,
     const StyleNode* host, bool outer_only, bool include_starting) const {
-    std::vector<MatchedRule> matched;
-    // The selector matches go into a reused buffer, so a whole-tree style pass does not allocate
-    // one vector per node (security review finding P3).
+    std::vector<MatchedRule>& matched = matched_scratch_;
+    matched.clear();
+    // The selector matches and the rules they name go into reused buffers, so a style pass does not
+    // allocate per node (security review finding P3).
     index_.match(node, match_scratch_, pseudo_element, host);
-    // One allocation sized for every candidate, not a doubling sequence of them (1, 2, 4, ...).
+    // Grows once to fit every candidate, not as a doubling sequence (1, 2, 4, ...).
     matched.reserve(match_scratch_.size());
     for (const SelectorMatch& match : match_scratch_) {
         if (match.value >= rules_.size()) {
@@ -117,7 +119,8 @@ void CompiledStyleSheet::add_to_cascade(const StyleNode& node, CascadeTable& cas
     }
     cascade.set_typed_tokens(&typed_tokens_);
     const bool keep_typed = typed_tables_ != nullptr && same_tables;
-    for (const MatchedRule& match : matched_rules(node, containers)) {
+    for (const MatchedRule& match :
+         matched_rules_scoped(node, containers, {}, nullptr, false, false)) {
         std::uint64_t source_order = match.rule->source_order;
         cascade.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,
                                  source_order, match.rule->layer, keep_typed);

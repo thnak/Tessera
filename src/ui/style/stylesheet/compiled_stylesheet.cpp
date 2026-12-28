@@ -260,7 +260,8 @@ CompiledStyleSheet::compute_pseudo_element(const StyleNode& node, std::string_vi
     if (element.empty()) {
         return std::nullopt;
     }
-    const std::vector<MatchedRule> matched = matched_rules(node, containers, element);
+    const std::vector<MatchedRule>& matched =
+        matched_rules_scoped(node, containers, element, nullptr, false, false);
     if (matched.empty()) {
         return std::nullopt;
     }
@@ -292,7 +293,8 @@ ComputedStyle CompiledStyleSheet::compute(const StyleNode& node, const ComputedS
     const bool has_inline = inline_customs != nullptr && !inline_customs->empty();
     // The result depends only on the parent style, the matched rules (with their specificity) and
     // the environment, so equal inputs share one resolve.
-    const std::vector<MatchedRule> matched = matched_rules(node, containers);
+    const std::vector<MatchedRule>& matched =
+        matched_rules_scoped(node, containers, {}, nullptr, false, false);
     memo_items_.clear();
     for (const MatchedRule& match : matched) {
         memo_items_.push_back(
@@ -335,7 +337,7 @@ ComputedStyle
 CompiledStyleSheet::compute_starting(const StyleNode& node, const ComputedStyle* parent,
                                      const ContainerSizeSource* containers,
                                      const std::vector<Declaration>* inline_customs) const {
-    const std::vector<MatchedRule> matched =
+    const std::vector<MatchedRule>& matched =
         matched_rules_scoped(node, containers, {}, nullptr, false, true);
     CascadeTable table;
     table.set_typed_tables(typed_tables_);
