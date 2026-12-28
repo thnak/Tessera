@@ -203,9 +203,39 @@ void test_declared_after_use() {
              "an imported namespace resolves reads and typeof types");
 }
 
+// A named string type is replaced by what it names wherever a type is written.
+void test_named_string_types() {
+    const std::string aliases = "type S = \"a\" | \"b\";\ntype Id = string;\n";
+    check_eq(dump_module(aliases + "type P = { s: S; i: Id; w: S | \"c\" };"),
+             dump_module(aliases + "type P = { s: \"a\" | \"b\"; i: string; "
+                                   "w: \"a\" | \"b\" | \"c\" };"),
+             "members and unions of a named string type");
+    check(dump_module(aliases + "type P = { l: S[]; o: S | null };").find("invalid") ==
+              std::string::npos,
+          "lists and optionals of a named string type parse");
+    const auto declaring = parse_module("export type S = \"a\" | \"b\";\nexport type Id = string;");
+    const auto importer = parse_module("import type { S as T, Id } from \"./t\";\n"
+                                       "type P = { s: T; i: Id };");
+    NamespaceTable table;
+    collect_imported_namespaces(*importer.root, *declaring.root, "./t", table);
+    FrontEndOptions options;
+    options.imported_namespaces = &table;
+    check_eq(dump(*parse_module("import type { S as T, Id } from \"./t\";\n"
+                                "type P = { s: T; i: Id };",
+                                Limits{}, options)
+                       .root),
+             dump(*parse_module("import type { S as T, Id } from \"./t\";\n"
+                                "type P = { s: \"a\" | \"b\"; i: string };")
+                       .root),
+             "an imported string type resolves under its local name");
+    check_eq(codes(parse_module("type A = B;\ntype B = A;\ntype P = { a: A };")), "",
+             "a cycle of aliases is left for lowering to report");
+}
+
 } // namespace
 
 int main() {
+    test_named_string_types();
     test_forms();
     test_declared_after_use();
     test_generic_type_aliases();

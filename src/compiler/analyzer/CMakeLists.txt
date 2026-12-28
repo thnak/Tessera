@@ -37,6 +37,7 @@ add_library(tessera_jsx_frontend STATIC
     src/parser_component.cpp
     src/parser_return.cpp
     src/parser_statement.cpp
+    src/parser_string_types.cpp
     src/parser_guard.cpp
     src/parser_memo.cpp
     src/parser_number_hint.cpp

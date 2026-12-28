@@ -7,6 +7,7 @@
 // declared here is reported with the fix instead of being half-expanded.
 
 #include "parser_internal.hpp"
+#include "parser_string_types.hpp"
 
 #include <algorithm>
 #include <functional>
@@ -71,8 +72,9 @@ TypePtr string_key_node(Span span) {
 
 class Expander {
 public:
-    Expander(Module& module, Report report)
+    Expander(Module& module, const NamespaceTable& imported, Report report)
         : module_(module),
+          imported_(imported),
           report_(std::move(report)) {}
 
     void run() {
@@ -193,33 +195,8 @@ private:
         walk_expr(node->expr.get());
     }
 
-    // A `Record`/`Map` key that names an alias: resolve the alias chain to a string-literal union
-    // (or `string`), normalize the key to `string`, or report the map-key diagnostic once.
-    bool resolve_string_alias(std::string_view name, std::unordered_set<std::string>& seen,
-                              std::size_t depth) {
-        if (depth > 16) {
-            return false;
-        }
-        const auto found = aliases_.find(std::string(name));
-        if (found == aliases_.end()) {
-            return false;
-        }
-        if (!seen.insert(std::string(name)).second) {
-            return false;
-        }
-        const TypeNode* body = found->second->type.get();
-        if (body == nullptr) {
-            return false;
-        }
-        if (body->kind == TypeKind::Name && body->children.empty()) {
-            if (body->text == "string") {
-                return true;
-            }
-            return resolve_string_alias(body->text, seen, depth + 1);
-        }
-        return is_string_literal_union(*body);
-    }
-
+    // A `Record`/`Map` key: a string-literal union (a named one was substituted already) or
+    // `string`, normalized to `string`; anything else is the map-key diagnostic.
     void normalize_map_key(TypeNode& type) {
         if (type.children.size() != 2 || !type.children[0]) {
             return;
@@ -231,11 +208,6 @@ private:
             }
             if (!key.children.empty() || is_non_string_record_key(key.text)) {
                 return; // already reported by the parser
-            }
-            std::unordered_set<std::string> seen;
-            if (resolve_string_alias(key.text, seen, 0)) {
-                type.children[0] = string_key_node(key.span);
-                return;
             }
             report_("TESSERA_JSX_TYPE_MAP",
                     "`" + type.text + "` keys must be `string` or a string-literal union", key.span,
@@ -348,11 +320,25 @@ private:
         if (references_active_param(*type)) {
             return; // keep parameter-dependent forms for the application's substitution
         }
-        if (type->kind == TypeKind::Intersection) {
+        if (type->kind == TypeKind::Union) {
+            flatten_literal_union(*type);
+        } else if (type->kind == TypeKind::Name && type->children.empty()) {
+            substitute_string_type(type);
+        } else if (type->kind == TypeKind::Intersection) {
             expand_intersection(type);
         } else if (type->kind == TypeKind::Name && is_utility(type->text) &&
                    !type->children.empty()) {
             expand_utility(type);
+        }
+    }
+
+    // A name no alias here declares may be imported: the driver parses again with what the
+    // declaring file exports.
+    void substitute_string_type(TypePtr& type) {
+        if (TypePtr text = string_type_of(type->text, type->span, aliases_, imported_)) {
+            type = std::move(text);
+        } else if (!aliases_.contains(type->text)) {
+            module_.unresolved_namespace_reads.insert(type->text);
         }
     }
 
@@ -478,6 +464,7 @@ private:
     }
 
     Module& module_;
+    const NamespaceTable& imported_;
     Report report_;
     std::vector<std::string_view> active_params_;
     std::unordered_map<std::string, ModuleItem*> aliases_;
@@ -490,10 +477,11 @@ private:
 } // namespace
 
 void Parser::expand_type_forms(Module& module) {
-    Expander(module, [this](std::string_view code, std::string message, Span span,
-                            std::string fix) {
-        report(code, std::move(message), span, std::move(fix));
-    }).run();
+    Expander(module, value_namespaces_,
+             [this](std::string_view code, std::string message, Span span, std::string fix) {
+                 report(code, std::move(message), span, std::move(fix));
+             })
+        .run();
 }
 
 } // namespace tessera::compiler::jsx

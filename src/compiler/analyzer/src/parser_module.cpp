@@ -4,6 +4,7 @@
 
 #include "hook_expansion_internal.hpp"
 #include "parser_internal.hpp"
+#include "parser_string_types.hpp"
 
 namespace tessera::compiler::jsx {
 namespace {
@@ -116,7 +117,8 @@ std::unique_ptr<Module> Parser::parse_module_root() {
                 ValueNamespace{item.name, item.exported, value_namespaces_[item.name]});
         }
     }
-    module->unresolved_namespace_reads = std::move(unresolved_member_reads_);
+    export_string_types(*module, value_namespaces_);
+    module->unresolved_namespace_reads.merge(unresolved_member_reads_);
     module->dynamic_features.assign(dynamic_features_.begin(), dynamic_features_.end());
     return module;
 }

@@ -33,10 +33,12 @@ export function Constants() {
   );
 }
 // Early `return`, `switch`, a fall-through label and `null`: conditional roots under a fragment.
+type Label = "start" | "more";
 export function Guard() {
   const [step, setStep] = useState<int>(0);
+  const [first, setFirst] = useState<Label>("start");
   if (step === 0) {
-    return <Button onClick={() => setStep(1)}>start</Button>;
+    return <Button onClick={() => setStep(1)}>{first}</Button>;
   }
   const next = step + 1;
   switch (step) {
