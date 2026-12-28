@@ -59,6 +59,9 @@ struct HookState {
     // Issue #1196: the loop item/index names of the list template the handler is written in. They
     // resolve to themselves, like a handler parameter, so a handler may read them.
     std::vector<std::string> loop_locals{};
+    // The typed parameters of the handler being lowered, where the caller knows more than the
+    // arrow says (an unannotated `(e) => ...` on an intrinsic takes the event's payload type).
+    std::span<const ir::Param> handler_params{};
     // ADR-104: set while the inline effects are lowered, so a timer callback can add its handler
     // (and the timer host requirement) to the component. Null in every other lowering, where a
     // timer is an error.

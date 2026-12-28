@@ -54,10 +54,7 @@ export function InputsPage() {
         controlled
         value={code}
         helper="Up to four characters."
-        onChange={(value: string) => {
-          const next: string = value;
-          if (next.slice(4, 5) === "") setCode(next);
-        }}
+        onChange={(value: string) => value.slice(4, 5) === "" && setCode(value)}
       />
       <View role="button" tabIndex={0} aria-label="Clear code" onClick={() => setCode("")}>
         <Text className="g-note">Clear code</Text>

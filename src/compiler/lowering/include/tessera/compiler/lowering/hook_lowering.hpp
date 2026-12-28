@@ -247,7 +247,8 @@ using HandlerActionsResult = std::expected<std::vector<ir::Action>, HookLowering
 [[nodiscard]] HandlerActionsResult lower_handler_actions(const jsx::Expr& arrow,
                                                          const HookLoweringContext& context,
                                                          std::span<const std::string> loop_locals,
-                                                         std::vector<std::string>* captures);
+                                                         std::vector<std::string>* captures,
+                                                         std::span<const ir::Param> params = {});
 
 // Checks every `callProp` action of one handler against the declared props: the prop exists and is
 // a callback, a `() => void` prop is called with no argument, and a payload prop is called with the

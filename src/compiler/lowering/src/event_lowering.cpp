@@ -56,7 +56,7 @@ bool lower_event_arrow(NodeState& state, std::string_view jsx_name, std::string_
     }
     std::vector<std::string> captures;
     HandlerActionsResult actions =
-        lower_handler_actions(arrow, state.context, state.names.locals(), &captures);
+        lower_handler_actions(arrow, state.context, state.names.locals(), &captures, params);
     if (!actions) {
         if (!state.error && !actions.error().empty()) {
             state.error = actions.error().front();

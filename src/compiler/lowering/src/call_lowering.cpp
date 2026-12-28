@@ -97,6 +97,12 @@ bool is_string_shape(const jsx::Expr& expr) {
     case jsx::ExprKind::String:
     case jsx::ExprKind::Template:
         return true;
+    case jsx::ExprKind::Call:
+        // `s.trim()` and the like return a string; no list method has these names.
+        return !expr.operands.empty() && expr.operands[0] &&
+               expr.operands[0]->kind == jsx::ExprKind::Member &&
+               (expr.operands[0]->text == "trim" || expr.operands[0]->text == "toUpperCase" ||
+                expr.operands[0]->text == "toLowerCase" || expr.operands[0]->text == "toFixed");
     case jsx::ExprKind::Binary:
         if (expr.text == "+" && expr.operands.size() == 2 && expr.operands[0] && expr.operands[1]) {
             return is_string_shape(*expr.operands[0]) || is_string_shape(*expr.operands[1]);

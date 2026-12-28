@@ -3,6 +3,7 @@
 // Slice 5's NameResolver seam, implemented from the analysis symbol table (docs/design/
 // jsx-ir-lowering.md section 3), plus decision 8's local table.
 
+#include "expression_lowering_internal.hpp"
 #include "hook_lowering_internal.hpp"
 #include "tessera/compiler/lowering/component_names.hpp"
 
@@ -213,6 +214,15 @@ void ComponentNames::add_const_local(std::string name, const jsx::Expr* initiali
     if (initializer == nullptr) {
         return;
     }
+    // `const s = value;` is still a string: an unannotated alias keeps that much of its source.
+    if (!type && (initializer->kind == jsx::ExprKind::Identifier ||
+                  initializer->kind == jsx::ExprKind::Member)) {
+        const std::optional<std::string> source =
+            declared_type(internal::reference_chain(*initializer));
+        if (source == "string") {
+            type = source;
+        }
+    }
     if (type && !name.empty()) {
         typed_names_.push_back({name, std::move(*type)});
     }
@@ -396,6 +406,15 @@ std::optional<std::string> ComponentNames::declared_type(std::string_view source
     for (const TypedName& typed : local_types_) {
         if (typed.name == source_name && !typed.type.empty()) {
             return typed.type;
+        }
+    }
+    // The strings of a text change payload: `e.value`, `e.target.value`.
+    for (const TypedName& typed : local_types_) {
+        if (typed.name == base && typed.type == "TextChangeEvent") {
+            const std::string_view field = source_name.substr(base.size());
+            if (field == ".value" || field == ".target.value" || field == ".currentTarget.value") {
+                return "string";
+            }
         }
     }
     for (const std::string& local : locals_) {

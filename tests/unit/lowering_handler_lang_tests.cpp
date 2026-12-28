@@ -5,9 +5,12 @@
 // the generated C++ half is codegen_handler_lang_runtime.
 
 #include "lowering_hooks_test_util.hpp"
+#include "tessera/compiler/lowering/node_lowering.hpp"
+#include "tessera/compiler/rules/analyze.hpp"
 
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace {
 
@@ -262,9 +265,62 @@ void test_accumulating_loop_bad_shapes_are_rejected() {
     check(mentions_form, "the rejection names the accumulating form");
 }
 
+// A handler parameter that is a string, or carries one, slices as a string; the list form would
+// emit `slice_list` over a `std::string`.
+void test_slice_of_a_handler_parameter_is_the_string_form() {
+    // The element each handler sits on: a callback prop hands over a string, a field its event.
+    const std::pair<const char*, const char*> handlers[] = {
+        {"Box", "(v: string) => setText(v.slice(1))"},
+        {"Box", "(v: string) => { const s = v; setText(s.slice(1)); }"},
+        {"Box", "(v: string) => setText(v.trim().slice(1))"},
+        {"TextInput", "(e: TextChangeEvent) => setText(e.value.slice(1))"},
+        {"TextInput", "(e) => setText(e.target.value.slice(1))"},
+    };
+    for (const auto& [element, handler] : handlers) {
+        const std::string source =
+            std::string("function A() {\n"
+                        "  const [text, setText] = useState<string>(\"\");\n"
+                        "  return <View><Text>{text}</Text><") +
+            element + " onChange={" + handler +
+            "} /></View>;\n}\n"
+            "function Box({ onChange }: { onChange?: (value: string) => void }) {\n"
+            "  return <TextInput onChange={(e: TextChangeEvent) => onChange(e.value)} />;\n}\n";
+        const jsx::ModuleParseResult parsed = jsx::parse_module(source);
+        const jsx::SourceMap map(source);
+        check(parsed.ok(), handler);
+        if (!parsed.ok()) {
+            continue;
+        }
+        const rules::AnalyzedModule analyzed =
+            rules::analyze_module(*parsed.root, map, {}, nullptr, nullptr, nullptr);
+        const std::vector<lowering::ModuleSource> modules{
+            lowering::ModuleSource{"ui/A.tsx", parsed.root.get(), &analyzed, &map}};
+        const lowering::ModuleLoweringResult lowered = lowering::lower_project(modules, "slice");
+        check(lowered.has_value(), handler + std::string(" lowers"));
+        if (!lowered) {
+            continue;
+        }
+        const ir::Component* caller = nullptr;
+        for (const ir::Component& candidate : lowered->components) {
+            caller = candidate.name == "A" ? &candidate : caller;
+        }
+        check(caller != nullptr, "A lowered");
+        if (caller == nullptr) {
+            continue;
+        }
+        const auto& handlers = caller->handlers;
+        const ir::Expr* value = handlers.size() == 1 && handlers[0].actions.size() == 1
+                                    ? handlers[0].actions[0].value.get()
+                                    : nullptr;
+        check(value != nullptr && value->kind == ir::ExprKind::Call && value->id == "slice",
+              handler + std::string(" is the string slice"));
+    }
+}
+
 } // namespace
 
 int main() {
+    test_slice_of_a_handler_parameter_is_the_string_form();
     test_for_of_lowers_to_for_each();
     test_loop_item_is_scoped_to_the_body();
     test_loop_forms_that_stay_rejected_name_the_supported_form();

@@ -22,6 +22,25 @@ constexpr std::string_view kBodyRule =
     "an inline handler body is a sequence of setter calls and animated-value `.set(...)` calls "
     "(jsx-subset-v1.md section 9.2)";
 
+// A parameter as a local of the handler body. Only `string` and the text payload keep their type:
+// it is what tells `value.slice(...)` from a list slice, and every other parameter lowers as
+// before.
+void add_handler_param(const HookState& state, const jsx::Expr& arrow, std::size_t index,
+                       ComponentNames& names) {
+    const std::string& name = arrow.params[index];
+    std::optional<std::string> type;
+    if (index < state.handler_params.size() && state.handler_params[index].name == name) {
+        type = state.handler_params[index].type;
+    } else if (index < arrow.param_types.size() && arrow.param_types[index]) {
+        type = lower_written_type(*arrow.param_types[index]);
+    }
+    if (type && (*type == "string" || *type == "TextChangeEvent")) {
+        names.add_local(name, std::move(*type));
+    } else {
+        names.add_local(name);
+    }
+}
+
 } // namespace
 
 // The four call forms a handler body may hold. They are outside the anonymous namespace because the
@@ -150,8 +169,8 @@ std::vector<ir::Action> lower_statements(HookState& state, const jsx::Expr& arro
         names.add_local(local);
     }
     if (arrow.param_bindings.empty()) {
-        for (const std::string& param : arrow.params) {
-            names.add_local(param);
+        for (std::size_t i = 0; i < arrow.params.size(); ++i) {
+            add_handler_param(state, arrow, i, names);
         }
     } else if (!bind_handler_parameters(state, arrow, names)) {
         return actions;

@@ -70,8 +70,10 @@ bool actions_read_name(std::span<const ir::Action> actions, std::string_view nam
 HandlerActionsResult lower_handler_actions(const jsx::Expr& arrow,
                                            const HookLoweringContext& context,
                                            std::span<const std::string> loop_locals,
-                                           std::vector<std::string>* captures) {
+                                           std::vector<std::string>* captures,
+                                           std::span<const ir::Param> params) {
     internal::HookState state{context, std::nullopt};
+    state.handler_params = params;
     for (const std::string& local : loop_locals) {
         // An arrow parameter of the same spelling shadows the loop name, so it reads nothing.
         const bool param_shadows =
