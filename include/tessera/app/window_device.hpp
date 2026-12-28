@@ -269,14 +269,13 @@ public:
     [[nodiscard]] rhi::Pipeline* lcd_pipeline() noexcept {
         return lcd_pipeline_.get();
     }
-    // Gives the renderer its NV12 program (RHI 1.37, #1302). Created on the first call, so a window
-    // without video pays nothing; repeat it after a device loss. False when the device cannot
-    // sample NV12 or has no presentation yet.
+    // Give the renderer its NV12 (RHI 1.37, #1302) or LCD text program, built on the first call so
+    // a window that needs neither pays nothing. False when it cannot be made or nothing presents.
     [[nodiscard]] bool ensure_nv12_pipeline();
-    // The optional view-transition SDF composite pipeline (issue #1810, RHI 1.27 second sampled
-    // set); null when the device cannot create it, in which case circle-reveal degrades to a
-    // cross-fade at the host. ADR-145: this is one of the pipelines pre-warmed after the first
-    // frame, so it is also null until then.
+    [[nodiscard]] bool ensure_lcd_pipeline();
+    // The view-transition composite (issue #1810, RHI 1.27). Pre-warmed after the first frame
+    // (ADR-145), so null until then, and null on a device that cannot make it (circle-reveal then
+    // cross-fades).
     [[nodiscard]] rhi::Pipeline* view_transition_pipeline() noexcept;
     [[nodiscard]] rhi::Pipeline* shared_element_pipeline() noexcept; // the same rules (ADR-139)
     [[nodiscard]] rhi::Texture* white() noexcept {
@@ -460,6 +459,7 @@ private:
     std::unique_ptr<rhi::Pipeline> pipeline_;
     std::unique_ptr<rhi::Pipeline> present_pipeline_;
     std::unique_ptr<rhi::Pipeline> lcd_pipeline_;
+    bool lcd_refused_ = false; // the device could not make it: do not retry every policy change
     std::unique_ptr<rhi::Pipeline> nv12_pipeline_;
     std::unique_ptr<rhi::Pipeline> glass_blur_pipeline_;
     std::unique_ptr<rhi::Pipeline> glass_composite_pipeline_;

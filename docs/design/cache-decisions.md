@@ -112,9 +112,11 @@ and the queue continues, and `pending()`/`busy()` expose the outstanding work. T
 pre-warms the **view-transition composite** and the **shared-element group** pipeline, which no first
 frame can need. A transition started before they are installed degrades instead of waiting: a circle
 to a cross-fade, shared elements to fading with the root. The optional glass set
-(`mask`/`mask-out`/`mask-xor`/`blend`) stays synchronous: a first frame can legitimately use
-`mask-image` or `mix-blend-mode`, and the scheduler cannot know it will not, so deferring it would
-change first-frame pixels. This conservative reading is recorded here.
+(`mask`/`mask-out`/`mask-xor`/`blend`) is built on the first frame that needs each one (issue
+#1272), synchronously, so a first frame with `mask-image` or `mix-blend-mode` draws the same pixels
+as before. An app that never uses them holds none. The cost is that a mask or blend which first
+appears later delays that one frame by the build (8 to 11 ms per pipeline on lavapipe). The LCD text
+pipeline is likewise built only when a window's text policy picks LCD.
 
 Remaining: the cold-versus-second-launch measurement on Windows D3D12/Vulkan, the decode-time
 numbers, and the build-time GPU textures. The Linux lavapipe numbers are below.

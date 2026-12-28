@@ -120,8 +120,11 @@ public:
     // halves agree; checking both keeps a hand-wired pipeline from reaching a slot-1 bind the
     // backend would reject mid-frame.
     [[nodiscard]] bool blend_supported() const {
-        return layers_configured() && glass_.blend != nullptr &&
-               glass_.blend->sample_count() == 1 && device_->supports_second_sampled_target();
+        if (!layers_configured() || !device_->supports_second_sampled_target()) {
+            return false;
+        }
+        const rhi::Pipeline* blend = optional(&GlassPipelines::blend, OptionalGlassPipeline::Blend);
+        return blend != nullptr && blend->sample_count() == 1;
     }
     // Blends `layer` (a pooled target the renderer drew a group into) into the frame target with
     // `mode`, once per scissor: the backdrop under each scissor is copied into a pooled target
@@ -139,7 +142,11 @@ public:
     // True when a layer can be masked: layers are supported and the `DestinationIn` pipeline exists
     // with a single-sample layout (issue #617).
     [[nodiscard]] bool masks_supported() const {
-        return layers_configured() && glass_.mask != nullptr && glass_.mask->sample_count() == 1;
+        if (!layers_configured()) {
+            return false;
+        }
+        const rhi::Pipeline* mask = optional(&GlassPipelines::mask, OptionalGlassPipeline::Mask);
+        return mask != nullptr && mask->sample_count() == 1;
     }
     // Multiplies the layer target `frame.target` by the alpha of `mask` (a pooled target the
     // renderer drew the mask image into over a transparent clear), once per scissor. The frame pass
@@ -150,9 +157,14 @@ public:
 
     // True when a mask layer using `op` can be combined (`Add` needs nothing).
     [[nodiscard]] bool mask_part_supported(MaskCompositeOp op) const {
+        if (op == MaskCompositeOp::Add) {
+            return true;
+        }
+        if (!layers_configured()) {
+            return false;
+        }
         const rhi::Pipeline* pipeline = mask_part_pipeline(op);
-        return op == MaskCompositeOp::Add ||
-               (layers_configured() && pipeline != nullptr && pipeline->sample_count() == 1);
+        return pipeline != nullptr && pipeline->sample_count() == 1;
     }
     // Combines `part` (a layer of the mask drawn over a transparent clear) into `frame.target`, the
     // mask so far, with `op`, once per scissor. Returns false, recording nothing, when
@@ -222,14 +234,21 @@ public:
     }
 
 private:
+    [[nodiscard]] rhi::Pipeline* optional(rhi::Pipeline* GlassPipelines::* slot,
+                                          OptionalGlassPipeline which) const {
+        if (glass_.*slot == nullptr && glass_.build != nullptr) {
+            glass_.*slot = glass_.build(glass_.owner, which);
+        }
+        return glass_.*slot;
+    }
     [[nodiscard]] rhi::Pipeline* mask_part_pipeline(MaskCompositeOp op) const {
         switch (op) {
         case MaskCompositeOp::Subtract:
-            return glass_.mask_out;
+            return optional(&GlassPipelines::mask_out, OptionalGlassPipeline::MaskOut);
         case MaskCompositeOp::Intersect:
-            return glass_.mask;
+            return optional(&GlassPipelines::mask, OptionalGlassPipeline::Mask);
         case MaskCompositeOp::Exclude:
-            return glass_.mask_xor;
+            return optional(&GlassPipelines::mask_xor, OptionalGlassPipeline::MaskXor);
         case MaskCompositeOp::Add:
         default:
             return nullptr;
@@ -242,7 +261,7 @@ private:
                         float opacity, rhi::Offset2D origin = {});
 
     rhi::Device* device_ = nullptr;
-    GlassPipelines glass_;
+    mutable GlassPipelines glass_; // optional entries fill in on first use
     GlassLimits limits_;
     std::uint32_t max_targets_ = 0;
     std::unique_ptr<OffscreenTargetPool> pool_;

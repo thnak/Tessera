@@ -105,11 +105,6 @@ bool WindowHost::Impl::create_presentation() {
     if (!group->ensure_presentation(swapchain->format(), options)) {
         return false;
     }
-    // LCD text needs a per-channel pipeline on a device that can blend that way. Whether it exists
-    // is an input of the policy (`Auto` resolves grayscale without it), and the policy applied to
-    // the text renderer below reads `aa_options`, so the two can never disagree. The pipeline is
-    // the group's, so this reads it after `ensure_presentation` created it.
-    aa_options.lcd_supported = group->lcd_pipeline() != nullptr;
     // Slice T4: (re-)lend the current generation's paint metrics to this window's selection
     // bridge. `ensure_presentation` may have rebuilt the text stack (device loss), in which
     // case `release_presentation` already cleared the old lend below; on the shared-caches path

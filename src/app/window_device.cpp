@@ -262,7 +262,6 @@ bool WindowDevice::ensure_presentation(rhi::TextureFormat format, const WindowOp
         release_presentation();
         return false;
     }
-    lcd_pipeline_ = detail::create_lcd_pipeline(*device_, format, presentation_sample_count_);
     // ADR-145 decision 4: the first frame creates the mandatory blur/composite and the optional
     // glass set synchronously; the view-transition composite (impossible on a first frame) is
     // queued for pre-warm after it.
@@ -300,15 +299,13 @@ bool WindowDevice::ensure_presentation(rhi::TextureFormat format, const WindowOp
         renderer_config.max_retained_layers = 0;
     }
 
-    renderer_ = std::make_unique<rendering::gpu::Batched2DRenderer>(
-        *device_, *pipeline_, *white_, renderer_config,
-        rendering::gpu::GlassPipelines{
-            glass_blur_pipeline_.get(), glass_composite_pipeline_.get(),
-            pipeline_cache_ != nullptr ? pipeline_cache_->glass_mask() : nullptr,
-            pipeline_cache_ != nullptr ? pipeline_cache_->glass_mask_out() : nullptr,
-            pipeline_cache_ != nullptr ? pipeline_cache_->glass_mask_xor() : nullptr,
-            pipeline_cache_ != nullptr ? pipeline_cache_->glass_blend() : nullptr});
-    renderer_->set_lcd_pipeline(lcd_pipeline_.get());
+    rendering::gpu::GlassPipelines glass_set{glass_blur_pipeline_.get(),
+                                             glass_composite_pipeline_.get()};
+    if (pipeline_cache_ != nullptr) {
+        pipeline_cache_->attach_optional_glass(glass_set);
+    }
+    renderer_ = std::make_unique<rendering::gpu::Batched2DRenderer>(*device_, *pipeline_, *white_,
+                                                                    renderer_config, glass_set);
     // The vector stack is built against this device and format, so it lives and dies with them: a
     // device generation change rebuilds it (and its GPU pipelines) with the rest.
     vector_ = std::make_unique<detail::VectorStack>(
@@ -370,6 +367,7 @@ void WindowDevice::release_presentation() {
     pipeline_.reset();
     present_pipeline_.reset();
     lcd_pipeline_.reset();
+    lcd_refused_ = false;
     nv12_pipeline_.reset();
     glass_blur_pipeline_.reset();
     glass_composite_pipeline_.reset();

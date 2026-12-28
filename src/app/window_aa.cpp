@@ -17,7 +17,15 @@ void WindowHost::Impl::apply_aa_policy(const hal::WindowMetrics& metrics) {
     // rather than dividing by zero somewhere downstream.
     device_scale =
         std::isfinite(metrics.dpi_scale) && metrics.dpi_scale > 0.0f ? metrics.dpi_scale : 1.0f;
+    // LCD text needs its own pipeline, built only when this window's facts pick LCD. A device that
+    // cannot make it is an input of the policy, which then resolves grayscale.
+    aa_options.lcd_supported = true;
     aa_policy = window_aa_policy(metrics, aa_options);
+    if (aa_policy.text_mode == ui::scale::TextAaMode::LcdWhenEligible &&
+        (group == nullptr || !group->ensure_lcd_pipeline())) {
+        aa_options.lcd_supported = false;
+        aa_policy = window_aa_policy(metrics, aa_options);
+    }
     // A re-application of the same policy is a no-op inside the renderer (hinting and scale are
     // compared), so a metrics event that moved nothing releases no atlas page. The text stack is
     // the group's (issue #228), so this reaches it through the accessor rather than a member.

@@ -112,6 +112,9 @@ struct GlassBackdropDraw {
 // `mask` is the composite program with `BlendMode::DestinationIn` (RHI 1.19): it multiplies a layer
 // target by the alpha of a mask target (issue #617). Optional; without it a masked layer paints
 // unmasked and the caller counts the mask as unsupported.
+// The pipelines of `GlassPipelines` a device builds only when a frame first needs one.
+enum class OptionalGlassPipeline : std::uint8_t { Mask, MaskOut, MaskXor, Blend };
+
 struct GlassPipelines {
     rhi::Pipeline* blur = nullptr;
     rhi::Pipeline* composite = nullptr;
@@ -126,6 +129,11 @@ struct GlassPipelines {
     // `mask`: without it (or on a backend answering false from
     // `supports_second_sampled_target()`) a blended layer composites as `normal`.
     rhi::Pipeline* blend = nullptr;
+    // Builds a missing optional pipeline above on the first frame that needs it, so an app that
+    // never masks or blends never holds one. That frame pays the build. The owner keeps what it
+    // returns (null when the device cannot make it) and is asked again by every renderer.
+    rhi::Pipeline* (*build)(void* owner, OptionalGlassPipeline which) = nullptr;
+    void* owner = nullptr;
 };
 
 // The push-constant block `glass_blur.frag` reads, one block per pass. It mirrors the shader's

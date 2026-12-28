@@ -135,6 +135,39 @@ bool masked_layer_order() {
     return expect(skeleton == want, "pass and draw skeleton of one masked layer") && ok;
 }
 
+// An optional pipeline is asked for when a frame first needs it, not when the renderer is made.
+bool mask_pipeline_is_built_on_first_use() {
+    Fixture fixture;
+    struct Owner {
+        rhi::Pipeline* mask;
+        int builds;
+    } owner{fixture.mask.get(), 0};
+    GlassPipelines set{fixture.blur.get(), fixture.composite.get()};
+    set.owner = &owner;
+    set.build = [](void* context, tessera::rendering::gpu::OptionalGlassPipeline) {
+        auto& self = *static_cast<Owner*>(context);
+        ++self.builds;
+        return self.mask;
+    };
+    Batched2DRenderer renderer(*fixture.device, *fixture.pipeline, *fixture.white, {}, set);
+    renderer.begin(*fixture.commands, *fixture.target, target_desc());
+    renderer.push_layer(kBox, 1.0f);
+    renderer.push_rect(kBox, kRed);
+    renderer.pop_layer();
+    bool ok = expect(owner.builds == 0, "a layer without a mask builds nothing");
+    for (int i = 0; i < 2; ++i) {
+        renderer.push_layer(kBox, 1.0f);
+        renderer.push_rect(kBox, kRed);
+        ok = expect(renderer.begin_layer_mask(), "the mask opens") && ok;
+        renderer.push_rect(kBox, kRed);
+        renderer.end_layer_mask();
+        renderer.pop_layer();
+    }
+    renderer.end();
+    fixture.commands->submit();
+    return expect(owner.builds == 1, "two masked layers build the pipeline once") && ok;
+}
+
 // One subtract layer inside the mask: it is drawn into its own target and combined once, between
 // the mask's first draw and the mask's multiply into the layer.
 bool mask_part_order() {
@@ -322,7 +355,8 @@ bool already_masked() {
 
 int main() {
     try {
-        const bool ok = masked_layer_order() && mask_part_order() && mask_part_fallbacks() &&
+        const bool ok = mask_pipeline_is_built_on_first_use() && masked_layer_order() &&
+                        mask_part_order() && mask_part_fallbacks() &&
                         mask_pipeline_records_the_blend() && without_the_mask_pipeline() &&
                         without_a_layer() && flat_layer() && pool_out_of_targets() &&
                         already_masked();

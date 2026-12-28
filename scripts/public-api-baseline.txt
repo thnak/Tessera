@@ -2940,6 +2940,7 @@ struct include/tessera/rendering/gpu/glass_blur.hpp tessera::rendering::gpu::Gla
 struct include/tessera/rendering/gpu/glass_blur.hpp tessera::rendering::gpu::GlassPipelines
 struct include/tessera/rendering/gpu/glass_blur.hpp tessera::rendering::gpu::GlassPushConstants
 struct include/tessera/rendering/gpu/glass_blur.hpp tessera::rendering::gpu::GlassTap
+enum include/tessera/rendering/gpu/glass_blur.hpp tessera::rendering::gpu::OptionalGlassPipeline
 function include/tessera/rendering/gpu/glass_blur.hpp tessera::rendering::gpu::clamp_glass_sigma
 function include/tessera/rendering/gpu/glass_blur.hpp tessera::rendering::gpu::glass_dependency_rect
 function include/tessera/rendering/gpu/glass_blur.hpp tessera::rendering::gpu::glass_kernel_taps

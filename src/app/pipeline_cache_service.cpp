@@ -108,16 +108,10 @@ void PipelineCacheService::configure_presentation(rhi::Device& device, rhi::Text
     }
     configured_ = true;
     format_ = format;
-    // The optional glass set is created synchronously even when persistence is on: the first frame
-    // can legitimately use `mask-image` or `mix-blend-mode`, so the scheduler cannot know it is
-    // not needed. Only the two transition pipelines - impossible on a first frame, since no
-    // transition can have started - are "the rest" queued for pre-warm. This conservative reading
-    // keeps first-frame pixels byte-identical with and without the cache (recorded in ADR-145's
-    // landing notes).
-    glass_mask_ = create_optional_glass_pipeline(device, format, rhi::BlendMode::DestinationIn);
-    glass_mask_out_ = create_optional_glass_pipeline(device, format, rhi::BlendMode::SourceOut);
-    glass_mask_xor_ = create_optional_glass_pipeline(device, format, rhi::BlendMode::Xor);
-    glass_blend_ = create_optional_glass_pipeline(device, format, rhi::BlendMode::None, true);
+    // The optional glass set is built on first use (build_optional_glass), synchronously, so a
+    // first frame with `mask-image` or `mix-blend-mode` draws the same pixels. Only the two
+    // transition pipelines are queued for pre-warm.
+    device_ = &device;
     // A device without the second sampled target degrades: circle-reveal to a cross-fade, shared
     // elements to fading with the root. That is a missing optional pipeline, not a failure.
     const auto queue_or_create = [this, &device](rhi::PipelineDesc desc, Token& token,
@@ -145,11 +139,45 @@ void PipelineCacheService::configure_presentation(rhi::Device& device, rhi::Text
                     shared_element_token_, shared_element_);
 }
 
+rhi::Pipeline*
+PipelineCacheService::build_optional_glass(void* self,
+                                           tessera::rendering::gpu::OptionalGlassPipeline which) {
+    auto& service = *static_cast<PipelineCacheService*>(self);
+    std::unique_ptr<rhi::Pipeline>* slot = &service.glass_mask_;
+    rhi::BlendMode blend = rhi::BlendMode::DestinationIn;
+    switch (which) {
+    case tessera::rendering::gpu::OptionalGlassPipeline::Mask:
+        break;
+    case tessera::rendering::gpu::OptionalGlassPipeline::MaskOut:
+        slot = &service.glass_mask_out_;
+        blend = rhi::BlendMode::SourceOut;
+        break;
+    case tessera::rendering::gpu::OptionalGlassPipeline::MaskXor:
+        slot = &service.glass_mask_xor_;
+        blend = rhi::BlendMode::Xor;
+        break;
+    case tessera::rendering::gpu::OptionalGlassPipeline::Blend:
+        slot = &service.glass_blend_;
+        blend = rhi::BlendMode::None;
+        break;
+    }
+    bool& tried = service.glass_tried_[static_cast<std::size_t>(which)];
+    if (!tried && service.device_ != nullptr) {
+        tried = true;
+        *slot = create_optional_glass_pipeline(
+            *service.device_, service.format_, blend,
+            which == tessera::rendering::gpu::OptionalGlassPipeline::Blend);
+    }
+    return slot->get();
+}
+
 void PipelineCacheService::reset_presentation() {
     glass_mask_.reset();
     glass_mask_out_.reset();
     glass_mask_xor_.reset();
     glass_blend_.reset();
+    glass_tried_ = {};
+    device_ = nullptr;
     view_transition_.reset();
     shared_element_.reset();
     view_transition_token_ = tessera::appfw::PipelinePrewarm::kInvalidToken;

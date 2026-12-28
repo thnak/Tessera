@@ -9,6 +9,7 @@
 #include "window_internal.hpp"
 
 #include <cstddef>
+#include <exception>
 
 namespace tessera::app {
 
@@ -37,6 +38,20 @@ void WindowDevice::service_pipeline_cache(std::size_t presented) {
     // Starts the optional build after the first presented frame and installs it between frames.
     // Allocation-free when nothing is ready.
     pipeline_cache_->on_frame_presented();
+}
+
+bool WindowDevice::ensure_lcd_pipeline() {
+    if (lcd_pipeline_ == nullptr && !lcd_refused_ && renderer_ != nullptr) {
+        try {
+            lcd_pipeline_ =
+                detail::create_lcd_pipeline(*device_, format_, presentation_sample_count_);
+        } catch (const std::exception&) {
+            lcd_pipeline_ = nullptr; // grayscale text, as on a device without the blend
+        }
+        lcd_refused_ = lcd_pipeline_ == nullptr;
+        renderer_->set_lcd_pipeline(lcd_pipeline_.get());
+    }
+    return lcd_pipeline_ != nullptr;
 }
 
 bool WindowDevice::ensure_nv12_pipeline() {

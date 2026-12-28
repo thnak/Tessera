@@ -18,6 +18,7 @@
 
 #include "tessera/appfw/pipeline_cache_host.hpp"
 #include "tessera/appfw/pipeline_prewarm.hpp"
+#include "tessera/rendering/gpu/glass_blur.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 
 #include <array>
@@ -67,8 +68,8 @@ public:
         return persistent_;
     }
 
-    // Creates the optional glass pipelines and queues the two transition pipelines (root composite
-    // and shared-element group), which no first frame can need, for the first time this format is
+    // Queues the two transition pipelines (root composite and shared-element group), which no first
+    // frame can need, for the first time this format is
     // presented. Idempotent; a caller that disables the cache creates those pipelines synchronously
     // instead.
     void configure_presentation(tessera::rendering::rhi::Device& device,
@@ -92,17 +93,10 @@ public:
     [[nodiscard]] tessera::rendering::rhi::Pipeline* shared_element() const noexcept {
         return shared_element_.get();
     }
-    [[nodiscard]] tessera::rendering::rhi::Pipeline* glass_mask() const noexcept {
-        return glass_mask_.get();
-    }
-    [[nodiscard]] tessera::rendering::rhi::Pipeline* glass_mask_out() const noexcept {
-        return glass_mask_out_.get();
-    }
-    [[nodiscard]] tessera::rendering::rhi::Pipeline* glass_mask_xor() const noexcept {
-        return glass_mask_xor_.get();
-    }
-    [[nodiscard]] tessera::rendering::rhi::Pipeline* glass_blend() const noexcept {
-        return glass_blend_.get();
+    // Lets a renderer ask for the optional glass pipelines; each is built when first asked for.
+    void attach_optional_glass(tessera::rendering::gpu::GlassPipelines& set) noexcept {
+        set.build = &build_optional_glass;
+        set.owner = this;
     }
 
     // Releases the optional pipelines and forgets this format (call when the presentation is
@@ -130,6 +124,8 @@ public:
 private:
     PipelineCacheService() = default;
     void create_prewarm();
+    static tessera::rendering::rhi::Pipeline*
+    build_optional_glass(void* self, tessera::rendering::gpu::OptionalGlassPipeline which);
 
     std::unique_ptr<tessera::hal::FileSystem> files_;
     std::unique_ptr<tessera::runtime::WorkerIoExecutor> executor_;
@@ -143,6 +139,8 @@ private:
     tessera::rendering::rhi::TextureFormat format_ =
         tessera::rendering::rhi::TextureFormat::R8G8B8A8Unorm;
     using Token = tessera::appfw::PipelinePrewarm::Token;
+    tessera::rendering::rhi::Device* device_ = nullptr; // set by configure_presentation
+    std::array<bool, 4> glass_tried_{};                 // one build attempt per pipeline
     Token view_transition_token_ = tessera::appfw::PipelinePrewarm::kInvalidToken;
     Token shared_element_token_ = tessera::appfw::PipelinePrewarm::kInvalidToken;
     std::unique_ptr<tessera::rendering::rhi::Pipeline> view_transition_;
