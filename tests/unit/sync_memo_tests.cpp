@@ -93,5 +93,24 @@ int main() {
         memo.put(101, style);
         ok = expect(memo.hit(101, style), "a dropped id is accepted again") && ok;
     }
+    // Scoped walks only (a scrolling virtual list): every walk brings new rows, none sweeps. The
+    // table stays bounded by the rows of the last walks, not by every row ever shown.
+    {
+        constexpr tessera::ui::NodeId kRows = 40;
+        constexpr tessera::ui::NodeId kWalks = 2000;
+        SyncMemo scrolled;
+        tessera::ui::NodeId next = 1;
+        for (tessera::ui::NodeId walk = 0; walk < kWalks; ++walk) {
+            scrolled.begin();
+            for (tessera::ui::NodeId row = 0; row < kRows; ++row) {
+                scrolled.put(next++, style);
+            }
+        }
+        ok = expect(scrolled.capacity() <= 4 * kRows * SyncMemo::kKeptWalks,
+                    "destroyed rows leave a memo that is never swept") &&
+             ok;
+        ok = expect(scrolled.hit(next - 1, style), "a recent row is still memoized") && ok;
+        ok = expect(!scrolled.hit(1, style), "an old row is gone") && ok;
+    }
     return ok ? 0 : 1;
 }

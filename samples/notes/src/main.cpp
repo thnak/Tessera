@@ -31,6 +31,7 @@
 #include "tessera/app/window.hpp"
 #include "tessera/appfw/shell.hpp"
 #include "tessera/appfw/storage.hpp"
+#include "tessera/diagnostics/memory.hpp"
 #include "tessera/diagnostics/trace.hpp"
 #include "tessera/hal/filesystem.hpp"
 #include "tessera/harness/image_compare.hpp"
@@ -85,6 +86,7 @@ int main(int argc, char** argv) {
     std::string record_dir;
     int fps = 30;
     std::string trace_file;
+    bool memory = false;
     for (int index = 1; index < argc; ++index) {
         const std::string arg(argv[index]);
         const bool value = index + 1 < argc;
@@ -122,6 +124,8 @@ int main(int argc, char** argv) {
             fps = std::max(1, std::atoi(argv[++index]));
         } else if (arg == "--script" && value) {
             script = argv[++index];
+        } else if (arg == "--memory") {
+            memory = true;
         } else if (arg == "--show") {
             show = true;
         } else if (arg == "--script-frames" && value) {
@@ -148,7 +152,7 @@ int main(int argc, char** argv) {
                          "[--tag NAME] [--check K] [--width W] [--height H] [--frames N] "
                          "[--data-dir DIR] [--font PATH] [--frame-target off|hybrid|always] "
                          "[--script SCENE] [--script-frames N] [--show] [--check-row K] "
-                         "[--trace OUT.json]\n";
+                         "[--trace OUT.json] [--memory]\n";
             return arg == "--help" ? 0 : 2;
         }
     }
@@ -446,6 +450,10 @@ int main(int argc, char** argv) {
               << " fallbacks=" << stats.frame_target_fallbacks
               << " retention=" << static_cast<int>(stats.frame_target_retention)
               << " gpu_ms=" << stats.last_gpu_frame_time_ms << "\n";
+    if (memory) {
+        std::cout << tessera::diagnostics::format_memory_report(stats.process_memory,
+                                                                stats.gpu_memory);
+    }
     host.set_input_hook(nullptr);
     tessera::ui::detach_behaviors_of(app);
     app.unmount();

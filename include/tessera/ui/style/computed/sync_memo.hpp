@@ -18,8 +18,19 @@ namespace tessera::ui::style {
 // and whose box did not move needs no second pass, so a sync costs one lookup per unchanged node
 // instead of re-deriving what it already applied (issue #711). Bracket one walk with `begin` and
 // `sweep`; an entry the walk did not touch (a removed or hidden node) is dropped.
+//
+// A scoped walk cannot sweep (it sees only the restyled subtrees), so rows a virtual list has
+// destroyed would stay, each pinning its old style. The table therefore drops entries no walk has
+// touched for `kKeptWalks` before it grows: it is a cache, and a dropped entry costs one re-apply.
 class SyncMemo {
 public:
+    static constexpr std::uint64_t kKeptWalks = 64;
+
+    // Cells in the table (diagnostics and tests).
+    [[nodiscard]] std::size_t capacity() const {
+        return cells_.size();
+    }
+
     void begin() {
         ++generation_;
         touched_ = 0;
@@ -54,21 +65,7 @@ public:
         if (touched_ == size_) {
             return;
         }
-        // Drop the stale entries in place. The scan starts just after an empty cell, so every probe
-        // run is met from its first member and the backward shift of an erase only ever moves
-        // members that are still to be looked at. (A rebuild into a second table kept a whole extra
-        // copy of the table alive, which on a 16 000-node scene was megabytes.)
-        const std::size_t mask = cells_.size() - 1;
-        std::size_t start = 0;
-        while (cells_[start].entry.generation != 0) {
-            ++start;
-        }
-        for (std::size_t step = 1; step <= cells_.size(); ++step) {
-            const std::size_t at = (start + step) & mask;
-            while (cells_[at].entry.generation != 0 && cells_[at].entry.generation != generation_) {
-                erase_at(at);
-            }
-        }
+        drop_older_than(generation_);
     }
 
     void clear() {
@@ -89,6 +86,23 @@ private:
         NodeId id = 0;
         Entry entry;
     };
+    void drop_older_than(std::uint64_t oldest_kept) {
+        // Drop the stale entries in place. The scan starts just after an empty cell, so every probe
+        // run is met from its first member and the backward shift of an erase only ever moves
+        // members that are still to be looked at. (A rebuild into a second table kept a whole extra
+        // copy of the table alive, which on a 16 000-node scene was megabytes.)
+        const std::size_t mask = cells_.size() - 1;
+        std::size_t start = 0;
+        while (cells_[start].entry.generation != 0) {
+            ++start;
+        }
+        for (std::size_t step = 1; step <= cells_.size(); ++step) {
+            const std::size_t at = (start + step) & mask;
+            while (cells_[at].entry.generation != 0 && cells_[at].entry.generation < oldest_kept) {
+                erase_at(at);
+            }
+        }
+    }
     void touch(Entry& entry) {
         if (entry.generation != generation_) {
             entry.generation = generation_;
@@ -134,7 +148,13 @@ private:
     Cell* insert(NodeId id) {
         // At most three quarters full: a table of 16 000 nodes is 32 768 cells, not 65 536.
         if ((size_ + 1) * 4 > cells_.size() * 3) {
-            grow();
+            if (generation_ > kKeptWalks && !cells_.empty()) {
+                drop_older_than(generation_ - kKeptWalks);
+            }
+            // Grow unless that freed enough room to be worth another pass later.
+            if ((size_ + 1) * 2 > cells_.size()) {
+                grow();
+            }
         }
         const std::size_t mask = cells_.size() - 1;
         std::size_t at = home(id, mask);
