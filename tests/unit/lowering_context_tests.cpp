@@ -127,6 +127,35 @@ void test_untyped_create_context_is_not_a_context() {
     }
 }
 
+void test_literal_default_names_the_context_type() {
+    constexpr std::string_view text =
+        "const Theme = createContext(\"light\");\n"
+        "const Depth = createContext(0);\n"
+        "const Scale = createContext(1.5);\n"
+        "const Dense = createContext(false);\n"
+        "export function A() {\n"
+        "  const theme = useContext(Theme);\n"
+        "  const depth = useContext(Depth);\n"
+        "  const scale = useContext(Scale);\n"
+        "  const dense = useContext(Dense);\n"
+        "  return <Theme.Provider value=\"dark\"><View/></Theme.Provider>;\n"
+        "}\n";
+    Project project;
+    project.add(parse_file_raw("ui/inferred.tsx", std::string(text)));
+    const lowering::ModuleLoweringResult result = project.lower("inferred");
+    check(result.has_value(), "literal defaults lower without a type argument");
+    if (!result.has_value()) {
+        return;
+    }
+    std::string types;
+    for (const ir::Component& component : result->components) {
+        for (const auto& entry : component.environment) {
+            types += entry.type + " ";
+        }
+    }
+    check_eq(types, "string int double bool ", "each default names its context's type");
+}
+
 void test_unknown_context_argument_is_not_a_context() {
     // `Nope` names no module-scope const, so the rules pass reports TESSERA_REACT_CONTEXT_FORM
     // (pinned in the diagnostics registry) and the use records no environment.
@@ -377,6 +406,7 @@ int main() {
     test_context_and_use_are_recorded();
     test_provider_node_carries_the_value();
     test_untyped_create_context_is_not_a_context();
+    test_literal_default_names_the_context_type();
     test_unknown_context_argument_is_not_a_context();
     test_provider_of_unknown_context_is_rejected();
     test_consumer_without_provider_keeps_the_default();

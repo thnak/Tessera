@@ -202,6 +202,9 @@ An arrow component whose body is `( <div/> )` was not recognised: it was read as
 rejected at the parameter's `:`. That is fixed, and `React.FC<P>` and a return type annotation are accepted on an
 arrow component. `react-port`: run A 18 and 10 of 43, run B 27 and 17 (from 26 and 16).
 
+`createContext` now takes its type from a string, boolean or number default, and a string context's provider takes
+`value="x"`: run A 19 and 11 of 43, run B 28 and 18.
+
 ## Limits of this measurement
 
 - 43 files, written by the author of the measurement from memory of common idioms. It is not a sample of

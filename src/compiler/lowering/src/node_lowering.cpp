@@ -179,7 +179,14 @@ std::optional<ir::Node> make_node(NodeState& state, const jsx::JsxNode& element)
                       "a `<" + element.tag + ">` provider needs its `value`", element.tag_span);
             return std::nullopt;
         }
-        if (value->kind != jsx::JsxAttrKind::Expression || value->expr == nullptr) {
+        const rules::ContextInfo* declared =
+            state.context.analyzed != nullptr ? state.context.analyzed->find_context(info->provider)
+                                              : nullptr;
+        // `value="dark"` is `value={"dark"}` for a string context.
+        const bool text_value = value->kind == jsx::JsxAttrKind::String && declared != nullptr &&
+                                declared->ir_type == "string";
+        if (!text_value &&
+            (value->kind != jsx::JsxAttrKind::Expression || value->expr == nullptr)) {
             fail_node(state, "TESSERA_IR_MALFORMED",
                       "the `value` of a `<" + element.tag +
                           ">` provider is an expression attribute",
@@ -189,9 +196,6 @@ std::optional<ir::Node> make_node(NodeState& state, const jsx::JsxNode& element)
         // The value's type is the context's: a record-typed context takes an object literal, which
         // lowers to an `ir::Record` â€” the same rule a record-typed prop default follows (ADR-051
         // slice 3) â€” and a primitive context takes an ordinary pure expression.
-        const rules::ContextInfo* declared =
-            state.context.analyzed != nullptr ? state.context.analyzed->find_context(info->provider)
-                                              : nullptr;
         const ir::RecordType* record = nullptr;
         if (declared != nullptr && state.context.records != nullptr) {
             if (const std::optional<std::string_view> name =
@@ -199,7 +203,9 @@ std::optional<ir::Node> make_node(NodeState& state, const jsx::JsxNode& element)
                 record = find_record(*state.context.records, *name);
             }
         }
-        if (record != nullptr) {
+        if (text_value) {
+            node.provider_value = ir::make_literal(value->string_value);
+        } else if (record != nullptr) {
             if (!lower_provider_record_value(state, *record, *value->expr, element.tag, value->span,
                                              node)) {
                 return std::nullopt;

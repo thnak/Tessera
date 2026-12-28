@@ -133,6 +133,23 @@ std::optional<std::string> context_ir_type(const jsx::Module& module, const std:
     return std::nullopt;
 }
 
+// The value type a literal default names on its own, as `useState` infers one (`createContext(0)`
+// is an `int`), or empty when the default needs `<T>`.
+std::string literal_default_type(const Expr& expr) {
+    switch (expr.kind) {
+    case ExprKind::String:
+        return "string";
+    case ExprKind::Boolean:
+        return "bool";
+    case ExprKind::Number: {
+        const bool hex = expr.text.starts_with("0x") || expr.text.starts_with("0X");
+        return !hex && expr.text.find_first_of(".eE") != std::string::npos ? "double" : "int";
+    }
+    default:
+        return {};
+    }
+}
+
 } // namespace
 
 void check_module_contexts(const jsx::Module& module, AnalyzedModule& out,
@@ -155,24 +172,27 @@ void check_module_contexts(const jsx::Module& module, AnalyzedModule& out,
                    "write `const Ctx = createContext<Type>(default);`");
             continue;
         }
-        if (call->type_args.size() != 1 || call->type_args[0] == nullptr) {
+        std::optional<std::string> ir_type;
+        std::string written =
+            call->type_args.empty() ? literal_default_type(*call->operands[1]) : std::string{};
+        if (written.empty() && (call->type_args.size() != 1 || call->type_args[0] == nullptr)) {
             reject("`createContext` needs its value type as an explicit argument",
-                   "write `createContext<Type>(default);` — the IR carries the type, so an "
-                   "inferred one has nothing to name it");
+                   "write `createContext<Type>(default);` — only a string, boolean or number "
+                   "default names its own type");
             continue;
         }
-        const jsx::TypeNode& type_arg = *call->type_args[0];
-        std::optional<std::string> ir_type;
-        std::string written;
-        if (type_arg.kind == jsx::TypeKind::Function) {
-            ir_type = context_handler_type(type_arg, sink, item.span);
+        const jsx::TypeNode* type_arg = written.empty() ? call->type_args[0].get() : nullptr;
+        if (type_arg == nullptr) {
+            ir_type = written;
+        } else if (type_arg->kind == jsx::TypeKind::Function) {
+            ir_type = context_handler_type(*type_arg, sink, item.span);
             if (!ir_type) {
                 continue;
             }
             written = *ir_type;
-        } else if (type_arg.kind == jsx::TypeKind::Name && type_arg.children.empty() &&
-                   !type_arg.text.empty()) {
-            written = type_arg.text;
+        } else if (type_arg->kind == jsx::TypeKind::Name && type_arg->children.empty() &&
+                   !type_arg->text.empty()) {
+            written = type_arg->text;
             ir_type = context_ir_type(module, written, sink, item.span);
         } else {
             reject("`createContext` needs a named or handler type as its value type",
