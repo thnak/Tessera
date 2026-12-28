@@ -29,6 +29,21 @@ void* operator new(std::size_t size) {
     }
     throw std::bad_alloc();
 }
+// `std::stable_sort` takes its buffer from this form. Left to the runtime it would be freed by the
+// replaced `delete` below, which AddressSanitizer reports as a mismatched pair.
+void* operator new(std::size_t size, const std::nothrow_t&) noexcept {
+    ++g_allocation_count;
+    return std::malloc(size == 0 ? 1 : size);
+}
+void operator delete(void* memory, const std::nothrow_t&) noexcept {
+    std::free(memory);
+}
+void* operator new[](std::size_t size, const std::nothrow_t& tag) noexcept {
+    return ::operator new(size, tag);
+}
+void operator delete[](void* memory, const std::nothrow_t&) noexcept {
+    std::free(memory);
+}
 void* operator new(std::size_t size, std::align_val_t alignment) {
     ++g_allocation_count;
     return tessera::detail::aligned_allocate(size, alignment);
