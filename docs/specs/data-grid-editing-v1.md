@@ -68,7 +68,7 @@ enum class SaveStatus { Saved, Invalid, Conflict, Failed };
 struct SaveResult {
     SaveStatus status;
     std::uint64_t version;         // Saved: the new row version
-    std::vector<Issue> issues;     // Invalid: per column, or for the row
+    std::vector<FormIssue> issues; // Invalid: per column, or for the row
     std::vector<CellChange> server; // Conflict: what the server holds
     DataError error;               // Failed
 };
@@ -76,7 +76,7 @@ struct SaveResult {
 class GridEditDelegate {
 public:
     // Immediate checks. No I/O.
-    virtual std::vector<Issue> validate(const RowChange&) { return {}; }
+    virtual std::vector<FormIssue> validate(const RowChange&) { return {}; }
     // Checks that need I/O, such as "is this code taken".
     virtual void validate_async(const RowChange&, CancellationToken, IssuesDone done) { done({}); }
     virtual void save(const RowChange&, CancellationToken, SaveDone done) = 0;
