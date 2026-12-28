@@ -6752,11 +6752,6 @@ constant include/tessera/ui/paint/text_field_geometry.hpp tessera::ui::paint::kS
 constant include/tessera/ui/paint/text_field_geometry.hpp tessera::ui::paint::kSelectionHandleRadius
 constant include/tessera/ui/paint/text_field_geometry.hpp tessera::ui::paint::kSelectionHandleTouchRadius
 
-header include/tessera/ui/paint/text_layout_cache.hpp
-class include/tessera/ui/paint/text_layout_cache.hpp tessera::ui::paint::TextLayoutCache
-struct include/tessera/ui/paint/text_layout_cache.hpp tessera::ui::paint::TextLayoutCacheConfig
-struct include/tessera/ui/paint/text_layout_cache.hpp tessera::ui::paint::TextLayoutCacheStats
-
 header include/tessera/ui/paint/texture_draw.hpp
 class include/tessera/ui/paint/texture_draw.hpp tessera::rendering::rhi::Texture
 class include/tessera/ui/paint/texture_draw.hpp tessera::ui::paint::ExternalTextureSource

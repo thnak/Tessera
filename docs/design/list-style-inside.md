@@ -18,7 +18,7 @@ first-line box in the wrap nor a way for the item to reach that Text.
   and records it as `TextLine::indent`, included in `TextLine::width`, so a box wider than the line
   never changes the other lines. A hard newline starts a line without it. The field is not read from a
   computed style: the marker is its only source (a general `text-indent` is a separate feature).
-  Every cache that keys a wrap carries it: `TextMeasureCache`, `TextLayoutCache`, the layout input
+  Every cache that keys a wrap carries it: `TextMeasureCache`, the paint source's cache, the layout input
   signature and the retained layout node.
 - **Which Text.** The first descendant `Text` of the item in tree order, not entering a nested
   `listitem` or `list` (`first_item_text`, `include/tessera/ui/paint/list_marker_inside.hpp`).

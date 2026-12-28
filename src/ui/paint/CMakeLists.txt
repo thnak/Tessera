@@ -57,7 +57,7 @@ add_library(tessera_paint STATIC
     paint_gradient_layers.cpp
     paint_mask_tiles.cpp
     paint_vector.cpp
-    text_layout_cache.cpp)
+    )
 
 target_include_directories(tessera_paint PUBLIC
     ${PROJECT_SOURCE_DIR}/include)

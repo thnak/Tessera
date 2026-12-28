@@ -369,7 +369,7 @@ run contributes one (its one painted space), each preserved `pre`/`pre-wrap`/`br
 contributes one, and trimmed or displaced edge spaces contribute none.
 
 Because it changes line boxes and not just painted pixels, `word_spacing` is part of both cache keys
-(`text::TextMeasureCache` and `paint::TextLayoutCache`) and of the layout signature
+(`text::TextMeasureCache` and the paint metrics source's own cache) and of the layout signature
 (`src/ui/layout/layout_signature.cpp`). V1 widens only the ASCII space (U+0020) left after
 white-space processing: tabs, form feeds, CR/LF, fixed-width spaces and non-ASCII word separators
 (U+00A0 and friends) keep their font advance, even though CSS treats some of them as word
@@ -481,18 +481,12 @@ before UNORM conversion. The CPU path does not cover SDF/subpixel text, platform
 deterministic fixture, or rounded-clip AA. See `docs/guides/testing.md` section 4 for the
 regeneration command and `antialiasing.md` section 2.2 for the blend rules.
 
-Paint text-layout cache (task-46): `PaintData` wrapped-text line boxes can now be reused across
-paints through a caller-owned bounded LRU (`ui::paint::TextLayoutCache`, passed via
-`PaintContext::text_layout_cache`; null keeps the uncached path). Key = text, wrap width, font
-size/weight/italic/letter-spacing/line-height, wrap mode, max_lines and metrics-source id; exact
-byte accounting, default 64 entries / 256 KiB, LRU eviction, no allocation on hit, `invalidate()`
-for font/metrics changes, and a disable-for-tests mode. Debug benchmark for the 200-word/300 px
-paragraph (45 lines): fresh layout ~96.8 us, miss+insert ~98.1 us, cache hit ~0.75 us. Glyph-run
-caching, shaping caches, incremental layout, and sharing the cache with the layout engine remain
-deferred. See `paint-pass.md` section 10.1.1.
+Paint line boxes are kept by the paint metrics source, which lends them to paint without a copy
+(`paint-pass.md` section 10.1.1). Glyph-run caching, incremental layout, and sharing with the layout
+engine's measure cache remain deferred.
 
 Paint metric sources (task-53): `PaintContext::text_metrics_source` selects how wrapped paint text
-is measured (`paint-pass.md` section 10.1.2); the source id is part of `TextLayoutCache`'s key.
+is measured (`paint-pass.md` section 10.1.2); each source keeps its own line boxes.
 
 Bidi layout (task-71): SheenBidi v3.0.0 (Apache-2.0, pinned archive `86c560…`) resolves the
 paragraph direction (UBA P2/P3 first-strong) and per-line visual runs after the unchanged greedy

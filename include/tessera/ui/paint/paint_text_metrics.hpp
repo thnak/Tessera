@@ -16,7 +16,7 @@
 namespace tessera::ui::paint {
 
 // Metrics-source id used by the deterministic stub source (the default). It is part of the paint
-// text-layout cache key, so stub and real-font line boxes can never mix.
+// cache key, so stub and real-font records can never mix.
 inline constexpr std::uint32_t kStubTextMetricsId = 0;
 
 // The seam between paint's wrapping and the text stack. `layout` returns the line boxes (byte

@@ -238,25 +238,16 @@ int main(int argc, char** argv) {
              ok;
     }
 
-    tessera::ui::paint::TextLayoutCache real_cache;
     tessera::ui::paint::PaintContext real_context;
     real_context.text_metrics_source = &real_metrics;
-    real_context.text_layout_cache = &real_cache;
 
     LineRecordingSink line_sink;
     paint_scene(wrapped_root, styles, line_sink, real_context);
-    const auto cache_stats = real_cache.stats();
-    (void)cache_stats;
     ok = expect(line_sink.lines.size() == real_layout.lines.size(),
                 "paint emits one run per real-metrics line box") &&
          ok;
     LineRecordingSink line_sink_repeat;
     paint_scene(wrapped_root, styles, line_sink_repeat, real_context);
-    const auto cache_stats_after = real_cache.stats();
-    ok = expect(cache_stats_after.hits == 1 && cache_stats_after.misses == 1 &&
-                    cache_stats_after.entries == 1,
-                "real-metrics paint misses once then hits") &&
-         ok;
     float line_top = 12.0f; // bounds y 8 + padding-top 4
     for (std::size_t index = 0; index < real_layout.lines.size() && index < line_sink.lines.size();
          ++index) {
@@ -327,22 +318,14 @@ int main(int argc, char** argv) {
                 "real-metrics wrapped paint works on an sRGB target") &&
          ok;
 
-    // Stub and real metrics sources never mix in one cache: the same text+geometry under the two
-    // source ids produces two entries (and different line breaks), and neither hits the other.
-    tessera::ui::paint::TextLayoutCache mixed_cache;
+    // The stub and the real face wrap the same text and box differently.
     tessera::ui::paint::PaintContext stub_context;
-    stub_context.text_layout_cache = &mixed_cache;
     LineRecordingSink stub_sink;
     paint_scene(wrapped_root, styles, stub_sink, stub_context);
     tessera::ui::paint::PaintContext mixed_real_context;
-    mixed_real_context.text_layout_cache = &mixed_cache;
     mixed_real_context.text_metrics_source = &real_metrics;
     LineRecordingSink mixed_real_sink;
     paint_scene(wrapped_root, styles, mixed_real_sink, mixed_real_context);
-    const auto mixed_stats = mixed_cache.stats();
-    ok = expect(mixed_stats.misses == 2 && mixed_stats.entries == 2 && mixed_stats.hits == 0,
-                "stub and real metrics ids never mix in the cache") &&
-         ok;
     ok = expect(!stub_sink.lines.empty() && !mixed_real_sink.lines.empty() &&
                     (stub_sink.lines[0].text != mixed_real_sink.lines[0].text ||
                      stub_sink.lines[0].rect.width != mixed_real_sink.lines[0].rect.width),
@@ -412,22 +395,9 @@ int main(int argc, char** argv) {
         const double real_us = time_source(real_metrics);
         const std::size_t bench_lines =
             real_metrics.layout(words, bench_style, bench_constraints).lines.size();
-        tessera::ui::paint::TextLayoutCache bench_cache;
-        const auto& ignored =
-            bench_cache.get(words, bench_style, bench_constraints, real_metrics, 0);
-        (void)ignored;
-        const auto hit_started = std::chrono::steady_clock::now();
-        for (int iteration = 0; iteration < 200; ++iteration) {
-            (void)bench_cache.get(words, bench_style, bench_constraints, real_metrics, 0);
-        }
-        const auto hit_elapsed = std::chrono::steady_clock::now() - hit_started;
-        const double hit_us =
-            static_cast<double>(
-                std::chrono::duration_cast<std::chrono::nanoseconds>(hit_elapsed).count()) /
-            (200.0 * 1000.0);
         tessera::testing::out() << "paint_text_gpu bench: 200 words, 300px -> " << bench_lines
                                 << " lines, stub=" << stub_us << " us, real=" << real_us
-                                << " us, real cache hit=" << hit_us << " us (Debug)\n";
+                                << " us (Debug)\n";
     }
 
     if (!ok) {

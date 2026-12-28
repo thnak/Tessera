@@ -3573,10 +3573,6 @@ target_link_libraries(damage_equivalence_cpu_tests PRIVATE
     tessera_runtime)
 add_test(NAME damage_equivalence_cpu COMMAND damage_equivalence_cpu_tests)
 
-tessera_add_test_executable(paint_text_layout_cache_tests TEST paint_text_layout_cache
-    SOURCES paint_text_layout_cache_tests.cpp
-    LIBS tessera_style_assign tessera_paint tessera_text)
-
 add_executable(paint_text_decoration_tests
     paint_text_decoration_tests.cpp)
 

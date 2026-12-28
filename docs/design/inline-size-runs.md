@@ -34,8 +34,7 @@ are measured and drawn at a fraction of the paragraph size.
   does not change the line box.
 - **Caret and selection.** Spans exist only in a non-editable `Text`; the editing paths do not read the
   table.
-- **Cache.** The measure cache key includes the id. `TextLayoutCache` is not used by the spanned path,
-  so it does not carry it.
+- **Cache.** The measure cache key includes the id, and so does the paint source's.
 - **Per-span features (issue #1031).** The same span table drives a parallel *feature* run table
   (`TextFeatureRun`/`TextFeatureRunsId`, `text/text_feature_runs.hpp`): a span whose resolved OpenType
   features differ from the paragraph's is measured with them and paints `TextDraw::features` from

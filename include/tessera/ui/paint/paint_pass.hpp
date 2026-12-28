@@ -7,8 +7,8 @@
 #include "tessera/ui/paint/layer_promotion.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
+#include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/paint/subtree_paint_cache.hpp"
-#include "tessera/ui/paint/text_layout_cache.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
 
@@ -181,18 +181,17 @@ public:
     virtual void on_device_lost() {}
 };
 
-// Optional per-paint context. Both caches are caller-owned (paint frame/sink) and deliberately not
-// global singletons: pass the same instances across frames to reuse wrapped line boxes and per-node
-// paint records. Null means every paint recomputes text layout / re-emits every node (the uncached
+// Optional per-paint context. The caches are caller-owned (paint frame/sink) and deliberately not
+// global singletons: pass the same instances across frames to reuse per-node paint records. Null
+// means every paint re-emits every node (the uncached
 // path, byte-identical to the pre-cache pass). `text_metrics_source` selects the wrap measurement
 // source: null = the deterministic stub (existing goldens/tests byte-identical), or a caller-owned
 // `PaintTextMetricsSource` (for example `FontPaintTextMetrics` for real FreeType metrics + HarfBuzz
-// advances). Its id is part of both cache keys, so sources never mix. `paint_cache` records one
-// node's own sink calls and replays them while the node is clean and its sink-space mapping,
-// payload, clip stack and context are unchanged (see paint_cache.hpp); it is bypassed entirely when
-// `view` is set.
+// advances), which keeps its own line boxes; its id is part of the paint cache key. `paint_cache`
+// records one node's own sink calls and replays them while the node is clean and its sink-space
+// mapping, payload, clip stack and context are unchanged (see paint_cache.hpp); it is bypassed
+// entirely when `view` is set.
 struct PaintContext {
-    TextLayoutCache* text_layout_cache = nullptr;
     PaintCache* paint_cache = nullptr;
     // Retained draw list per clean subtree (issue #476, subtree_paint_cache.hpp). Used only when
     // the per-node cache is also in use; null paints every subtree by walking it.

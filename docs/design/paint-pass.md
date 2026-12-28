@@ -382,45 +382,17 @@ repainted, and a line keeps its origin relative to the full paint.
 
 Caching/determinism: line boxes are a pure function of text + content width + style, so repeated
 runs produce identical line boxes and pixels. The paint pass optionally uses a caller-owned bounded
-cache (section 10.1.1): `PaintContext::text_layout_cache == nullptr` recomputes every paint (the
-default, uncached path); a supplied `ui::paint::TextLayoutCache` reuses line boxes across frames.
-No global singleton exists.
+cache: line boxes are kept by the metrics source (section 10.1.1). No global singleton exists.
 
-### 10.1.1 Paint text-layout cache (task-46)
+### 10.1.1 Line boxes are kept by the metrics source
 
-`include/tessera/ui/paint/text_layout_cache.hpp` defines the caller-owned bounded LRU cache. The
-paint frame/sink owns one instance and passes it through `paint_scene(..., PaintContext)`; the
-context also carries a `text_metrics_source_id` (0 = the deterministic stub metrics paint uses
-today). Callers that measure with a real face use a stable distinct id and `invalidate()` when the
-face/generation changes.
+Paint has no text-layout cache of its own. It asks the metrics source for line boxes through
+`borrow_layout`, and a source that keeps its results returns the kept one without a copy:
+`FontPaintTextMetrics` holds the 4096 most recent (text, style, constraints) requests, so a repaint
+of unchanged text neither shapes nor allocates. The stub source keeps nothing and computes each time.
+A borrowed layout holds every line, so a `max_lines` clamp is applied where the lines are read.
 
-Key (all fields, exact equality, floats compared by IEEE bit pattern, no epsilon): UTF-8 text
-bytes, wrap width (content-box width; normalized to 0 when no-wrap so unused width does not split
-the cache), font size, font weight, italic, letter spacing, line height, effective wrap mode,
-`max_lines`, and the metrics-source id. Value: the line boxes (byte ranges, widths/heights,
-baselines) already truncated to `max_lines`, plus the full-layout width/height/baseline.
-
-Bounds and eviction: defaults are **64 entries / 256 KiB**, both enforced; exact byte accounting is
-`sizeof(Entry) + 2 * (sizeof(Key) + text.capacity())` (map key + LRU key) `+ 2 pointers` (LRU node)
-`+ line capacity * sizeof(TextLine)`. Entries are evicted least-recently-used first, so eviction is
-deterministic for a fixed request sequence. A single entry larger than the byte budget is returned
-through a scratch layout instead of breaking the bound. A hit performs no allocation (heterogeneous
-`std::map` lookup with a string-view key, then an LRU-list splice) and returns a stable reference
-until the next insert/evict/invalidate/clear. `invalidate()` drops everything (font/metrics change),
-`clear()` empties without counting an invalidation, and `set_enabled(false)` bypasses the cache for
-tests while returning identical fresh line boxes.
-
-Benchmarks (`paint_text_layout_cache_tests --bench`, Debug, clang 22): the 200-word/300 px paragraph
-(45 lines) costs 96.8 us uncached, 98.1 us for a miss+insert and 0.75 us for a cache hit (200
-iterations averaged); the hit path removes the layout cost from steady-state painting.
-
-Tests: `paint_text_layout_cache` covers hit/miss counters, per-key-field miss isolation (including
-exact float-key bits), LRU eviction by both budgets, exact byte accounting, cached-vs-fresh line-box
-equality, invalidate/no-cache behavior, paint integration (identical cached/uncached lines, second
-paint hits), determinism across instances, and the `--bench` measurement.
-
-Deferrals: glyph-run/shaping caches, incremental layout of an edited paragraph, and sharing the cache
-with the layout engine (which measures with its own `TextMeasurer`).
+Callers that change the boxes (the field decoration path synthesizes a caret line) copy them first.
 
 ### 10.1.2 Metrics sources: stub vs real font (task-53)
 
@@ -432,8 +404,8 @@ selects `StubPaintTextMetrics` (id 0), which keeps today's deterministic stub me
 A caller that has a real face constructs `FontPaintTextMetrics(face, id)`: line metrics come from
 `FreeTypeFontMetricsProvider` and wrap widths from the same HarfBuzz shaping advances the glyph
 renderer uses (via `text::layout_text_measured`, the shared greedy line-box algorithm with a
-measured-advance callback). The source id is part of the `TextLayoutCache` key, so stub and
-real-font line boxes can never mix; switching faces means `invalidate()` plus a new stable id.
+measured-advance callback). Each source keeps its own line boxes, so stub and real-font boxes can
+never mix; its id is part of the paint cache key, so switching faces needs a new stable id.
 
 With real metrics, a line is never wider than the content box except when a single UTF-8 code point
 is wider than the box; under-fill is bounded by the last word that did not fit plus one inter-word

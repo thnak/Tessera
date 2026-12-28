@@ -8,7 +8,6 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
-#include "tessera/ui/paint/text_layout_cache.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/text/font_metrics.hpp"
@@ -44,8 +43,6 @@ using tessera::ui::paint::RoundedClip;
 using tessera::ui::paint::StubPaintTextMetrics;
 using tessera::ui::paint::StyleProvider;
 using tessera::ui::paint::TextDraw;
-using tessera::ui::paint::TextLayoutCache;
-using tessera::ui::paint::TextLayoutCacheStats;
 using tessera::ui::style::ComputedStyle;
 using tessera::ui::text::active_backend;
 using tessera::ui::text::apply_text_transform;
@@ -74,10 +71,6 @@ bool expect(bool condition, const std::string& message) {
 
 bool near(float lhs, float rhs) {
     return std::abs(lhs - rhs) <= 0.001f;
-}
-
-bool same_bits(float lhs, float rhs) {
-    return std::memcmp(&lhs, &rhs, sizeof(lhs)) == 0;
 }
 
 TextStyle style(TextTransform transform, WhiteSpace mode = WhiteSpace::Normal,
@@ -451,23 +444,6 @@ bool cache_keys() {
                 "text::TextMeasureCache still hits an identical style") &&
          ok;
 
-    TextLayoutCache layout_cache;
-    const StubPaintTextMetrics stub;
-    const auto get = [&](TextTransform transform) -> const TextLayout& {
-        return layout_cache.get("hello", style(transform), TextConstraints{200.0f, true}, stub, 0);
-    };
-    const float plain = get(TextTransform::None).width;
-    const float upper = get(TextTransform::Uppercase).width;
-    ok = expect(same_bits(plain, upper), "the stub advance is case-independent") && ok;
-    TextLayoutCacheStats layout_stats = layout_cache.stats();
-    ok = expect(layout_stats.misses == 2 && layout_stats.entries == 2,
-                "paint::TextLayoutCache treats text_transform as a distinct key") &&
-         ok;
-    (void)get(TextTransform::None);
-    layout_stats = layout_cache.stats();
-    ok = expect(layout_stats.hits == 1 && layout_stats.misses == 2,
-                "paint::TextLayoutCache still hits an identical style") &&
-         ok;
     return ok;
 }
 

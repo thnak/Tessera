@@ -6,7 +6,6 @@
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
-#include "tessera/ui/paint/text_layout_cache.hpp"
 #include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/style/properties/property_registry.hpp"
@@ -346,14 +345,6 @@ void test_cache_keys() {
     check(measurer->calls == 2, "features are part of the measure cache key");
     cache.measure("12", tabular, constraints);
     check(measurer->calls == 2, "the featured entry hits");
-
-    tessera::ui::paint::TextLayoutCache layout_cache;
-    const tessera::ui::paint::StubPaintTextMetrics metrics;
-    layout_cache.get("12", plain, constraints, metrics, 0);
-    layout_cache.get("12", tabular, constraints, metrics, 0);
-    layout_cache.get("12", tabular, constraints, metrics, 0);
-    check(layout_cache.stats().misses == 2 && layout_cache.stats().hits == 1,
-          "features are part of the layout cache key");
 }
 
 void test_shaper(const char* path) {

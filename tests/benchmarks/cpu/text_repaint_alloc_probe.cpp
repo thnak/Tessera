@@ -1,12 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
-// Text repaint allocation probe (audit F1, Campaign loop P6-part-1). The alloc-budget scenes run
-// on the deterministic text stub, which undercounts the paint text-layout term: every repaint
-// builds fresh TextLayout line-box vectors at the single-line/flex probe, the no-wrap fast path,
-// the field-decoration path, spanned text, text-field geometry, and list markers, bypassing the
-// TextLayoutCache the wrapped path consults (#1691). This probe counts global operator new calls
-// per repaint of each site shape with the REAL shaping path (HarfBuzz via FontPaintTextMetrics),
-// so the before/after cost of routing those sites through the cache is visible in one run.
+// Text repaint allocation probe (audit F1). The alloc-budget scenes run on the deterministic text
+// stub, which undercounts the paint text-layout term. This probe counts global operator new calls
+// per repaint of each text paint site with the real shaping path (HarfBuzz via
+// FontPaintTextMetrics), so the cost of a site that copies line boxes is visible in one run.
 //
 // Usage: text_repaint_alloc_probe <font.ttf> [warm paints] [measured paints]
 // No font path: prints a skip line and exits 0, like text_paint_probe. Never add a system font
@@ -24,7 +21,6 @@
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/paint/text_field_geometry.hpp"
-#include "tessera/ui/paint/text_layout_cache.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/text/font_face.hpp"
@@ -198,11 +194,8 @@ int main(int argc, char** argv) {
         return 0;
     }
     paint::FontPaintTextMetrics metrics(*face, 1);
-    paint::TextLayoutCache cache;
-    // One cache shared across rows (the pipeline-owned shape); rows run sequentially.
     paint::PaintContext context;
     context.text_metrics_source = &metrics;
-    context.text_layout_cache = &cache;
 
     const std::string wrapped = "The quick brown fox jumps over the lazy dog repeatedly";
     const std::string single = "Row 7: the quick brown fox";
@@ -243,7 +236,7 @@ int main(int argc, char** argv) {
         measure(make_row("no_wrap_fast_path", std::move(root), &child), styles, context, sink, warm,
                 paints);
     }
-    // wrapped: the control row, already cached by #1691; proves the counter sees the wired path.
+    // wrapped: a wrapped paragraph.
     {
         auto root = fresh_root(72.0f);
         Node& child = add_child(*root, 2, 0, 72.0f);
@@ -329,9 +322,5 @@ int main(int argc, char** argv) {
         std::printf("%-24s %8zu\",\n", "field_geometry_caret",
                     g_allocations / static_cast<std::size_t>(paints));
     }
-    const paint::TextLayoutCacheStats stats = cache.stats();
-    std::printf("cache: hits=%llu misses=%llu entries=%zu bytes=%zu\n",
-                static_cast<unsigned long long>(stats.hits),
-                static_cast<unsigned long long>(stats.misses), stats.entries, stats.bytes);
     return 0;
 }

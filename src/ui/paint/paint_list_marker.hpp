@@ -68,8 +68,7 @@ void draw_list_marker(style::ListStyleType type, std::int32_t ordinal,
 void paint_inside_marker(const InsideMarker& marker, std::string_view text,
                          const text::TextStyle& text_style, const PaintTextMetricsSource& source,
                          bool wrap, const rhi::Rect& content, PaintTextAlign align, float opacity,
-                         PaintSink& sink, PaintStats& stats,
-                         TextLayoutCache* layout_cache = nullptr);
+                         PaintSink& sink, PaintStats& stats);
 
 // Paints the marker of a list item (docs/design/list-style.md): a disc, ring or square drawn as
 // geometry, or the counter text of an ordered type, in the item's colour, outside its border box

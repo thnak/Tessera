@@ -1283,10 +1283,8 @@ void build_cpu_text_screen(tessera::rendering::software::CpuCanvas& canvas,
     // was the one path still on the stub, which is what dashboard_text_cpu.png pinned.
     constexpr std::uint32_t kCpuTextMetricsId = 1;
     tessera::ui::paint::FontPaintTextMetrics paint_metrics(face, kCpuTextMetricsId);
-    tessera::ui::paint::TextLayoutCache text_cache;
     tessera::ui::paint::PaintContext paint_context;
     paint_context.text_metrics_source = &paint_metrics;
-    paint_context.text_layout_cache = &text_cache;
     styles.set(2, cpu_style({{"background-color", "#0F172A"}}));
     styles.set(3, cpu_style({{"background-color", "#38BDF8"}}));
     styles.set(4, cpu_style({{"color", "#E2E8F0"}, {"font-size", "20px"}}));

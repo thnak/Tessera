@@ -111,9 +111,8 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         }
     }
     // A Text wraps, as in a browser, unless `white-space` forbids it or layout gave it one line.
-    const bool wrap =
-        text_wraps(node.element_kind(), *data, text_style.white_space, *metrics_source, text_style,
-                   content_width, content_height, context.text_layout_cache);
+    const bool wrap = text_wraps(node.element_kind(), *data, text_style.white_space,
+                                 *metrics_source, text_style, content_width, content_height);
     const FlexTextCentering flex = flex_text_centering(node.element_kind(), style);
     PaintTextAlign text_align = data->text_align.value_or(computed_text_align(style));
     text_align = flex.horizontal ? PaintTextAlign::Center : text_align;
@@ -132,18 +131,10 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         text::TextConstraints one_line;
         one_line.wrap = wrap;
         one_line.max_width = content_width;
-        // Keyed through the pipeline cache (max_lines 0: the probe needs the true line heights).
         text::TextLayout local_probe;
-        const text::TextLayout* probe = nullptr;
-        if (context.text_layout_cache != nullptr && context.text_layout_cache->enabled()) {
-            probe = &context.text_layout_cache->get(
-                data->text.empty() ? std::string_view("x") : std::string_view(data->text),
-                text_style, one_line, *metrics_source, 0);
-        } else {
-            probe = &metrics_source->borrow_layout(
-                data->text.empty() ? std::string_view("x") : std::string_view(data->text),
-                text_style, one_line, local_probe);
-        }
+        const text::TextLayout* probe = &metrics_source->borrow_layout(
+            data->text.empty() ? std::string_view("x") : std::string_view(data->text), text_style,
+            one_line, local_probe);
         if (!probe->lines.empty()) {
             float lines_height = 0.0f;
             for (const text::TextLine& line : probe->lines) {
@@ -161,7 +152,7 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
     if (inside_marker_box) {
         paint_inside_marker(*inside_marker_box, data->text, text_style, *metrics_source, wrap,
                             {content_x, content_y, content_width, content_height}, text_align,
-                            opacity, sink, stats, context.text_layout_cache);
+                            opacity, sink, stats);
     }
     const TextRuleStyle rules = resolve_text_rules(style, text_style, color, opacity);
     const auto paint_rules = [&](const text::TextLine& line, float left, float available,
@@ -197,19 +188,10 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         text::TextConstraints no_wrap_constraints;
         no_wrap_constraints.wrap = false;
         no_wrap_constraints.max_width = content_width;
-        // Keyed through the pipeline cache (max_lines = data->max_lines: build() truncates, and
-        // the key's max_lines field keeps a clamped entry from answering an untruncated probe).
+        // Only the first line is read, so a `max_lines` clamp changes nothing here.
         text::TextLayout local_no_wrap;
-        const text::TextLayout* no_wrap_ptr = nullptr;
-        if (context.text_layout_cache != nullptr && context.text_layout_cache->enabled()) {
-            no_wrap_ptr = &context.text_layout_cache->get(
-                data->text, text_style, no_wrap_constraints, *metrics_source, data->max_lines);
-        } else {
-            // Only the first line is read, so a `max_lines` clamp changes nothing here.
-            no_wrap_ptr = &metrics_source->borrow_layout(data->text, text_style,
-                                                         no_wrap_constraints, local_no_wrap);
-        }
-        const text::TextLayout& no_wrap_layout = *no_wrap_ptr;
+        const text::TextLayout& no_wrap_layout = metrics_source->borrow_layout(
+            data->text, text_style, no_wrap_constraints, local_no_wrap);
         if (no_wrap_layout.lines.empty()) {
             return;
         }
@@ -288,17 +270,9 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
     constraints.wrap = true;
     constraints.max_width = content_width;
 
-    // Caller-owned cache: a hit returns stable line boxes without recomputing or allocating; a
-    // miss computes exactly what the uncached path would and stores the (already max_lines
-    // truncated) result. Null cache keeps the uncached behavior.
     text::TextLayout local_layout;
-    const text::TextLayout* layout = nullptr;
-    if (context.text_layout_cache != nullptr && context.text_layout_cache->enabled()) {
-        layout = &context.text_layout_cache->get(data->text, text_style, constraints,
-                                                 *metrics_source, data->max_lines);
-    } else {
-        layout = &metrics_source->borrow_layout(data->text, text_style, constraints, local_layout);
-    }
+    const text::TextLayout* layout =
+        &metrics_source->borrow_layout(data->text, text_style, constraints, local_layout);
 
     float line_top = content_y;
     // A borrowed layout holds every line: the `max_lines` clamp is applied while reading it.

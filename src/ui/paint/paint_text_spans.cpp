@@ -196,24 +196,17 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
         std::span<const text::SpanFontSize>(sizes, size_count), computed_size);
     layout_style.feature_runs = text::feature_runs_from_spans(
         std::span<const text::SpanFontFeatures>(features, feature_count), base_style.features);
-    // Keyed through the pipeline cache (max_lines = the caller's clamp, truncated by build();
-    // the layout_style run ids are key fields, so span shapes never share an entry).
-    text::TextLayout local_layout;
-    const text::TextLayout* layout_ptr = nullptr;
-    if (context.text_layout_cache != nullptr && context.text_layout_cache->enabled()) {
-        layout_ptr = &context.text_layout_cache->get(data->text, layout_style, constraints,
-                                                     *metrics_source, max_lines);
-    } else {
-        local_layout = metrics_source->layout(data->text, layout_style, constraints);
-        if (max_lines > 0 && local_layout.lines.size() > max_lines) {
-            local_layout.lines.resize(max_lines);
-        }
-        layout_ptr = &local_layout;
-    }
-    const text::TextLayout& layout = *layout_ptr;
+    text::TextLayout scratch;
+    const text::TextLayout& layout =
+        metrics_source->borrow_layout(data->text, layout_style, constraints, scratch);
+    // A borrowed layout holds every line: the `max_lines` clamp is applied while reading it.
+    const std::span<const text::TextLine> lines =
+        std::span<const text::TextLine>(layout.lines)
+            .first(max_lines > 0 ? std::min<std::size_t>(layout.lines.size(), max_lines)
+                                 : layout.lines.size());
 
     float line_top = content.y;
-    for (const text::TextLine& line : layout.lines) {
+    for (const text::TextLine& line : lines) {
         float line_x = content.x;
         if (align == PaintTextAlign::Center) {
             line_x += (content.width - line.width) * 0.5f;

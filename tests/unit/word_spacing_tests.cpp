@@ -6,7 +6,6 @@
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
-#include "tessera/ui/paint/text_layout_cache.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
 #include "tessera/ui/text/font_metrics.hpp"
 #include "tessera/ui/text/text_layout.hpp"
@@ -24,7 +23,6 @@
 namespace {
 
 using tessera::ui::paint::StubPaintTextMetrics;
-using tessera::ui::paint::TextLayoutCache;
 using tessera::ui::style::ComputedStyle;
 using tessera::ui::text::FontMetrics;
 using tessera::ui::text::layout_text;
@@ -295,27 +293,7 @@ bool cache_keys() {
                 "text::TextMeasureCache hits an identical style") &&
          ok;
 
-    TextLayoutCache layout_cache;
     const StubPaintTextMetrics stub;
-    const auto get = [&](float spacing) -> const TextLayout& {
-        return layout_cache.get("a b", style(WhiteSpace::Normal, spacing),
-                                TextConstraints{200.0f, true}, stub, 0);
-    };
-    const float plain = get(0.0f).width;
-    const float spaced = get(4.0f).width;
-    ok = expect(near(plain, 24.0f) && near(spaced, 28.0f),
-                "paint::TextLayoutCache keeps both entries' own widths") &&
-         ok;
-    tessera::ui::paint::TextLayoutCacheStats paint_stats = layout_cache.stats();
-    ok = expect(paint_stats.misses == 2 && paint_stats.entries == 2,
-                "paint::TextLayoutCache treats word-spacing as a distinct key") &&
-         ok;
-    (void)get(0.0f);
-    paint_stats = layout_cache.stats();
-    ok = expect(paint_stats.hits == 1 && paint_stats.misses == 2,
-                "paint::TextLayoutCache hits an identical style") &&
-         ok;
-
     const float raw = stub.advance("a b", style(WhiteSpace::Normal, 0.0f));
     const float widened = stub.advance("a b", style(WhiteSpace::Normal, 4.0f));
     ok = expect(near(raw, 24.0f) && near(widened, raw + 4.0f),
