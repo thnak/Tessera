@@ -115,6 +115,23 @@ DamageTracker::DamageTracker(std::size_t max_entries)
     }
 }
 
+void DamageTracker::remember(NodeId id, const rendering::rhi::Rect& bounds) {
+    if (entries_.size() < capacity_) {
+        entries_.push_back(Entry{id, bounds});
+        index_.emplace(id, std::prev(entries_.end()));
+        return;
+    }
+    // Full: the oldest entry and its index slot become the new ones, so a list that keeps making
+    // rows allocates nothing here.
+    const auto oldest = entries_.begin();
+    auto slot = index_.extract(oldest->id);
+    *oldest = Entry{id, bounds};
+    entries_.splice(entries_.end(), entries_, oldest);
+    slot.key() = id;
+    slot.mapped() = oldest;
+    index_.insert(std::move(slot));
+}
+
 DamagePassResult DamageTracker::add_scene_damage(const DirtyPass& dirty,
                                                  rendering::DamageAccumulator& damage,
                                                  float dpi_scale, float margin) {
@@ -144,12 +161,7 @@ DamagePassResult DamageTracker::add_scene_damage(const DirtyPass& dirty,
             found->second->bounds = current;
             entries_.splice(entries_.end(), entries_, found->second);
         } else {
-            entries_.push_back(Entry{entry.node->id(), current});
-            index_.emplace(entry.node->id(), std::prev(entries_.end()));
-            if (entries_.size() > capacity_) {
-                index_.erase(entries_.front().id);
-                entries_.pop_front();
-            }
+            remember(entry.node->id(), current);
         }
     }
 

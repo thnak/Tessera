@@ -2719,6 +2719,11 @@ tessera_add_test_executable(damage_tracker_tests TEST damage_tracker
     SOURCES damage_tracker_tests.cpp
     LIBS tessera_layout)
 
+tessera_add_test_executable(damage_tracker_reuse_tests TEST damage_tracker_reuse
+    SOURCES damage_tracker_reuse_tests.cpp
+    LIBS tessera_layout)
+tessera_allow_allocator_override(damage_tracker_reuse_tests)
+
 tessera_add_test_executable(frame_pipeline_tests TEST frame_pipeline
     SOURCES frame_pipeline_tests.cpp
     LIBS tessera_frame tessera_runtime)

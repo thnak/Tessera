@@ -99,7 +99,7 @@ struct LayoutInput {
         : id(id_value),
           style(std::move(style_value)),
           children(std::move(child_inputs)) {
-        set_text(std::move(text_value));
+        set_text(text_value);
     }
 
     std::uint64_t id = 0;
@@ -156,11 +156,13 @@ struct LayoutInput {
         }
         extras_.ensure().container_units = units;
     }
-    void set_text(std::string value) {
+    // Assigns into the retained string, so a pass over unchanged text copies bytes and allocates
+    // nothing.
+    void set_text(std::string_view value) {
         if (value.empty() && !extras_) {
             return;
         }
-        extras_.ensure().text = std::move(value);
+        extras_.ensure().text.assign(value);
     }
     void set_text_runs(text::TextSizeRunsId runs) {
         if (runs == text::TextSizeRunsId{} && !extras_) {

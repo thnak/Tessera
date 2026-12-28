@@ -109,6 +109,9 @@ private:
         rendering::rhi::Rect bounds;
     };
 
+    // Tracks a node seen for the first time, forgetting the oldest one when full.
+    void remember(NodeId id, const rendering::rhi::Rect& bounds);
+
     std::list<Entry> entries_;
     std::unordered_map<NodeId, std::list<Entry>::iterator> index_;
     std::size_t capacity_ = 0;

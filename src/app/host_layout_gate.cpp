@@ -124,7 +124,6 @@ void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
                        const ui::layout::LayoutReadModel* model,
                        const ui::layout::ContainerUnits& container_units) {
     input.id = node.id();
-    input.set_text({});
     input.set_text_wrap(false);
     input.style = styles.resolve(node);
     input.set_container_units(container_units);
@@ -145,8 +144,8 @@ void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
     (void)ui::style::apply_safe_area_style(input.style, node, safe_area.metrics_or_null());
     const auto& paint = node.paint_data();
     const bool text_payload = paint && paint->kind == ui::PaintKind::Text;
+    input.set_text(text_payload ? std::string_view(paint->text) : std::string_view{});
     if (text_payload) {
-        input.set_text(paint->text);
         // Layout's text-fit fact must use paint's own wrap decision (issue #490).
         input.set_text_wrap(ui::paint_wraps(node.element_kind(), *paint));
     }
