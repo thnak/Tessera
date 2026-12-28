@@ -27,7 +27,7 @@ verified_by: [gallery_inputs_runtime, library_text_field_submit, library_text_fi
 ## 2. Intent and ownership
 
 A TextAreaField is the multi-line sibling of [TextField](TextField.md): the same label, field and
-status tree around a `TextArea`. It keeps its text in its own state (#1091) and composes the
+status tree around a `TextArea`. It keeps its text in its own state, reports it through `onChange(value)` (#1091) and composes the
 multi-root `FieldLabel`/`FieldStatus` parts instead of `Field` (#1064), so the tree is the one the
 fields have always built.
 
@@ -46,14 +46,15 @@ fields have always built.
 | `helper`, `error` | `string` | `""` | Status lines; a non-empty `error` marks the field invalid | n/a |
 | `required`, `disabled`, `readOnly` | `boolean` | `false` | `aria-required`, skipped/disabled editor, selectable read-only editor (#1090) | n/a |
 | `rows` | `int` | `3` | Visible lines, forwarded to the `TextArea` and applied as a `min-height` (#1252) | n/a |
-| `onChange`, `onFocus`, `onBlur` | `() => void` | none | Payload-free notifications | none |
+| `onChange` | `(value: string) => void` | none | The field's text after each committed edit; a handler may take no argument | none |
+| `onFocus`, `onBlur` | `() => void` | none | Payload-free notifications | none |
 
 ## 4. Behavior rules
 
 | Id | Rule | Reason |
 |---|---|---|
 | FR1 | The field MUST render `ttf` with a `FieldLabel` line, one `TextArea` named by `label`, and `FieldStatus` help/error lines (hidden when empty), in that order. | The shared tree across the three field components. |
-| FR2 | The field MUST own a `string` state starting at `defaultValue`; each committed edit, including an inserted line break, updates it and calls `onChange` once. | Multi-line editing is the point of the component. |
+| FR2 | The field MUST own a `string` state starting at `defaultValue`; each committed edit, including an inserted line break, updates it and calls `onChange` once with the new text. | Multi-line editing is the point of the component. |
 | FR3 | The `TextArea` MUST be told it is multi-line so Enter inserts a line break; the field MUST NOT declare or bind `onSubmit`. | Enter is a newline, not a submit. |
 | FR4 | `rows` MUST reach the `TextArea`, which applies the line count as an inline `min-height`. | Issue #1252. |
 | FR5 | `onFocus`/`onBlur` MUST be bound on the root `ttf` box; the area keeps its `onChange` event slot only. | The editor owns six slots plus `TextChange`; bubbling focus/blur avoids the slot budget. |
@@ -119,8 +120,7 @@ fields have always built.
 Complete in `packages/tessera-ui/TextAreaField.tsx`, `FieldLabel.tsx`, `FieldStatus.tsx` and
 `textfield.css`. Since #1090/#1101/#1252/#1083 the component forwards `readOnly`, `placeholder`
 (painted), `rows` (inline min-height) and focus/blur on its root box; the generated editor is
-multi-line. Gaps: a controlled `value` and page text reporting are not wired yet (the compiler carries
-string payloads since #1091), and `Field` composition waits on its `onValidate` prop rule (#1064).
+multi-line. Gaps: a controlled `value` is not built (the text is reported by `onChange(value)`, #1091), and `Field` composition waits on its `onValidate` prop rule (#1064).
 
 ## 10. Decisions and open questions
 

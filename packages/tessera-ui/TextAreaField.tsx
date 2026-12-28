@@ -3,9 +3,9 @@
 // `TextAreaField`, the multi-line text input of the Instrument library (issue #240, stage 1, ADR-047).
 // It is the `TextArea` intrinsic with the label, helper and error text a settings screen needs:
 // the intrinsic names are reserved by the schema, so the component is `TextAreaField`. It keeps the
-// value in its own state (starting at `defaultValue`) and reports each committed edit through the
-// payload-free `onChange`; a string is not a scalar callback payload in V1 (component-model-v1.md
-// section 3), so a caller that needs the text binds a `bind::` member. `rows` is the number of visible
+// value in its own state (starting at `defaultValue`) and reports each committed edit through
+// `onChange(value)` with the new text (#1091); a caller that does not need it may pass a handler that
+// takes no argument. `rows` is the number of visible
 // lines; Enter inserts a line break, so there is no `onSubmit`.
 //
 // Why it does not compose `Field`: `Field` requires an `onValidate` payload callback that only a
@@ -37,7 +37,7 @@ export type TextAreaFieldProps = {
   required?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
-  onChange?: () => void;
+  onChange?: (value: string) => void;
   onFocus?: () => void;
   onBlur?: () => void;
   rows?: int;
@@ -77,7 +77,7 @@ export function TextAreaField({
         aria-disabled={disabled}
         onChange={(e: TextChangeEvent) => {
           setValue(e.value);
-          onChange();
+          onChange(e.value);
         }}
       />
       <FieldStatus

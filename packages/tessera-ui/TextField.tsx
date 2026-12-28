@@ -3,9 +3,9 @@
 // `TextField`, the single-line text input of the Instrument library (issue #240, stage 1, ADR-047).
 // It is the `TextInput` intrinsic with the label, helper and error text a settings screen needs:
 // the intrinsic names are reserved by the schema, so the component is `TextField`. It keeps the
-// value in its own state (starting at `defaultValue`) and reports each committed edit through the
-// payload-free `onChange`; a string is not a scalar callback payload in V1 (component-model-v1.md
-// section 3), so a caller that needs the text binds a `bind::` member.
+// value in its own state (starting at `defaultValue`) and reports each committed edit through
+// `onChange(value)` with the new text (#1091); a caller that does not need it may pass a handler that
+// takes no argument.
 // `onSubmit` (Enter, issue #1246) is forwarded as the payload-free callback the component takes;
 // the field is single-line, so Enter submits rather than inserting a line break. `onFocus` and
 // `onBlur` are forwarded on the root box (issue #1083): `Focus`/`Blur` bindings bubble from the
@@ -39,7 +39,7 @@ export type TextFieldProps = {
   required?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
-  onChange?: () => void;
+  onChange?: (value: string) => void;
   onSubmit?: () => void;
   onFocus?: () => void;
   onBlur?: () => void;
@@ -78,7 +78,7 @@ export function TextField({
         aria-disabled={disabled}
         onChange={(e: TextChangeEvent) => {
           setValue(e.value);
-          onChange();
+          onChange(e.value);
         }}
         onSubmit={onSubmit}
       />

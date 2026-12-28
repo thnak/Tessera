@@ -91,6 +91,20 @@ ui::InputEvent keyboard(ui::InputEventType type, ui::KeyCode code) {
     return event;
 }
 
+// Whether any node under `node` paints exactly `text`.
+bool shows(const ui::Node& node, std::string_view text) {
+    const std::optional<ui::PaintData>& paint = node.paint_data();
+    if (paint && paint->text == text) {
+        return true;
+    }
+    for (const auto& child : node.children()) {
+        if (shows(*child, text)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // Fields in page order: Display name, Email, Disabled, Bio (the TextArea).
 enum Index { kName, kEmail, kDisabled, kBio };
 
@@ -212,6 +226,10 @@ int main() {
     f.focus(kEmail);
     check(f.focused(kEmail), "focus moves to the email field");
     check(f.page.edits() == 8, "leaving the TextArea calls its onBlur");
+    check(shows(f.root, "Bio: Wrote the first program.a\n"),
+          "onChange carried the TextArea's text");
+    f.type('.');
+    check(shows(f.root, "Email: ada@analytical."), "onChange carried the TextField's text");
 
     // List: a named list of three items; the selected one is current.
     std::vector<ui::Node*> lists;

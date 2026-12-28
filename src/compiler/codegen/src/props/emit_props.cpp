@@ -68,9 +68,11 @@ const ir::Binding* find_binding(const ir::IrModule& module, std::string_view id,
 
 // Resolves the handler a callback prop names to the generated callable (`handler_1` or `on_pick`)
 // and checks that it takes exactly the prop's payload record (or no parameter for a payload-free
-// `callback` prop).
+// `callback` prop). A scalar callback's handler may also take none, as TypeScript lets a callback
+// take fewer arguments than it is given; `ignores_payload` says so.
 bool resolve_callback(const ir::IrModule& module, const ir::Component& owner, const ir::Prop& prop,
-                      std::string_view target_id, std::string& callable, std::string& error) {
+                      std::string_view target_id, std::string& callable, bool& ignores_payload,
+                      std::string& error) {
     std::vector<ir::Param> params;
     if (starts_with(target_id, "handler::")) {
         const ir::Handler* handler = find_handler(owner, target_id);
@@ -101,6 +103,10 @@ bool resolve_callback(const ir::IrModule& module, const ir::Component& owner, co
     }
     const std::string_view scalar = ir::scalar_callback_payload(prop.type);
     const std::string expected = scalar.empty() ? prop.type : std::string(scalar);
+    ignores_payload = !scalar.empty() && params.empty();
+    if (ignores_payload) {
+        return true;
+    }
     if (params.size() != 1 || params.front().type != expected) {
         return fail(error, "callback prop `" + prop.name + "` needs a handler taking one `" +
                                expected + "` parameter");
@@ -157,10 +163,12 @@ bool collect_callback(const ir::IrModule& module, const ir::Component& owner,
                                "` with no scene record mapping");
     }
     std::string callable;
-    if (!resolve_callback(module, owner, *prop, target_id, callable, error)) {
+    bool ignores_payload = false;
+    if (!resolve_callback(module, owner, *prop, target_id, callable, ignores_payload, error)) {
         return false;
     }
     PropBinding binding{prop->name, prop->type, nullptr, std::move(callable)};
+    binding.ignores_payload = ignores_payload;
     if (const ir::Handler* handler = find_handler(owner, target_id)) {
         binding.captures = handler->captures;
     }

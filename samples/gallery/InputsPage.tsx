@@ -13,6 +13,8 @@ import { ListItem } from "./ListItem";
 
 export function InputsPage() {
   const [edits, setEdits] = useState<int>(0);
+  const [email, setEmail] = useState<string>("");
+  const [bio, setBio] = useState<string>("");
   return (
     <View className="g-page">
       <Text className="g-title">TextField, TextAreaField, List</Text>
@@ -29,7 +31,10 @@ export function InputsPage() {
         label="Email"
         defaultValue="ada@analytical"
         error="Enter a full address."
-        onChange={() => setEdits(edits + 1)}
+        onChange={(value: string) => {
+          setEdits(edits + 1);
+          setEmail(value);
+        }}
       />
       <TextField label="Disabled" defaultValue="Unavailable" disabled={true} />
       <TextAreaField
@@ -38,7 +43,10 @@ export function InputsPage() {
         rows={3}
         onFocus={() => setEdits(edits + 1)}
         onBlur={() => setEdits(edits + 1)}
-        onChange={() => setEdits(edits + 1)}
+        onChange={(value: string) => {
+          setEdits(edits + 1);
+          setBio(value);
+        }}
       />
       <List label="Recent files">
         <ListItem selected={true}><Text>Notes.md</Text></ListItem>
@@ -46,6 +54,8 @@ export function InputsPage() {
         <ListItem><Text>Slides.pdf</Text></ListItem>
       </List>
       <Text className="g-note">Edited {edits}</Text>
+      {email !== "" && <Text className="g-note">{`Email: ${email}`}</Text>}
+      {bio !== "" && <Text className="g-note">{`Bio: ${bio}`}</Text>}
     </View>
   );
 }

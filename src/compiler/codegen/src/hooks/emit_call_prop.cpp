@@ -37,11 +37,14 @@ bool emit_callback_lambda(CppWriter& writer, const std::string& member, const Pr
                !scalar.empty()) {
         // A string is viewed only for the call (#1091); the handler gets its own copy.
         const bool text = scalar == "string";
-        writer.line(member + " = [" + introducer + "](" +
-                    std::string(text ? "std::string_view" : scalar) + " value) {");
+        const std::string type(text ? "std::string_view" : scalar);
+        const std::string argument = binding.ignores_payload ? "tessera::ui::Event{}"
+                                     : text                  ? "std::string(value)"
+                                                             : "value";
+        writer.line(member + " = [" + introducer + "](" + type +
+                    (binding.ignores_payload ? "" : " value") + ") {");
         ++writer.indent;
-        writer.line("this->" + binding.callback + "(" + leading +
-                    (text ? "std::string(value));" : "value);"));
+        writer.line("this->" + binding.callback + "(" + leading + argument + ");");
     } else {
         const PayloadRecord* payload = find_payload(binding.type);
         if (payload == nullptr) {

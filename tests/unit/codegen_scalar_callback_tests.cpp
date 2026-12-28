@@ -126,6 +126,8 @@ int main() {
             ui::dispatch_event_to(*button, click);
         }
         check(seen == "n0", "the wrapper's caller received the callee's string");
+        wrap.update();
+        check(has_text(root, "pings 1"), "a handler that takes no argument still runs");
     }
     if (failures == 0) {
         tessera::testing::out() << "codegen_scalar_callback: ok\n";

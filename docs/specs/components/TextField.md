@@ -27,7 +27,7 @@ verified_by: [gallery_inputs_runtime, library_text_field_submit, library_text_fi
 ## 2. Intent and ownership
 
 A TextField pairs a visible label with a single-line editor and the two status lines under it. It
-keeps the text in its own state (it predates string callback payloads, #1091),
+keeps the text in its own state and reports it through `onChange(value)` (#1091),
 and it does not compose `Field` because `Field` requires an `onValidate` payload callback only a
 `Form` can supply (#1064).
 
@@ -45,14 +45,15 @@ and it does not compose `Field` because `Field` requires an `onValidate` payload
 | `placeholder` | `string` | `""` | Hint painted at half alpha while empty (#1101) | n/a |
 | `helper`, `error` | `string` | `""` | Status lines below the field; a non-empty `error` marks it invalid | n/a |
 | `required`, `disabled`, `readOnly` | `boolean` | `false` | `aria-required`, skipped/disabled editor, selectable read-only editor (#1090) | n/a |
-| `onChange`, `onSubmit`, `onFocus`, `onBlur` | `() => void` | none | Payload-free notifications | none |
+| `onChange` | `(value: string) => void` | none | The field's text after each committed edit; a handler may take no argument | none |
+| `onSubmit`, `onFocus`, `onBlur` | `() => void` | none | Payload-free notifications | none |
 
 ## 4. Behavior rules
 
 | Id | Rule | Reason |
 |---|---|---|
 | FR1 | The field MUST render `ttf` with a `FieldLabel` line, one `TextInput` named by `label`, and `FieldStatus` help/error lines (hidden when empty), in that order. | The shared tree across the three field components. |
-| FR2 | The field MUST own a `string` state starting at `defaultValue`; each committed edit updates it and calls `onChange` once. | Reporting the text (`onChange(value)`, #1091) is not wired in this component yet. |
+| FR2 | The field MUST own a `string` state starting at `defaultValue`; each committed edit updates it and calls `onChange` once with the new text. | A caller keeps what it needs without reading the field. |
 | FR3 | `onSubmit` MUST be forwarded to the `TextInput` so Enter dispatches `TextSubmit`; the single-line field never inserts a line break. | Issue #1246. |
 | FR4 | `onFocus`/`onBlur` MUST be bound on the root `ttf` box, not the input: `Focus`/`Blur` bindings bubble, so the input keeps only its `onChange` and `onSubmit` event slots. | The editor owns six slots plus `TextChange`; a field has one free slot. |
 | FR5 | The look MUST use theme tokens only; `error !== ""` sets `ttf-invalid` and `disabled` sets `ttf-disabled`; `readOnly` sets `ttf-readonly`. | State is visible and themeable. |
@@ -117,13 +118,13 @@ and it does not compose `Field` because `Field` requires an `onValidate` payload
 Complete in `packages/tessera-ui/TextField.tsx`, `FieldLabel.tsx`, `FieldStatus.tsx` and
 `textfield.css`. The focus/blur forwarding (#1083) binds both on the root box, so the input keeps
 its event slots for the editor and `onSubmit`. Gaps: a controlled `value` and reporting the text to
-the page are not wired yet (the compiler carries string payloads since #1091), and composing `Field` waits on its
+the page is done with `onChange(value)` (a controlled `value` is not built), and composing `Field` waits on its
 `onValidate` prop rule (#1064); the placeholder is painted since #1101 and `readOnly` is wired since
 #1090.
 
 ## 10. Decisions and open questions
 
-- **DEC1:** The field owns its string state and reports a payload-free `onChange`; moving it to
-  `onChange(value: string)` (#1091) is a follow-up.
+- **DEC1:** The field owns its string state and reports each edit with `onChange(value: string)`
+  (#1091).
 - **DEC2:** Focus and blur are forwarded on the root box (bubbling `Focus`/`Blur`) instead of the
   input's last event slot, which `onSubmit` uses.

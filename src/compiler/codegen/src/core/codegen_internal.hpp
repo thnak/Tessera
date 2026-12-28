@@ -114,6 +114,8 @@ struct PropBinding {
     // values and the per-item refresh rebinds it when they change. Issue #1239: for a record loop
     // item read only through dotted leaves the per-item emitter expands this to the leaf paths.
     std::vector<std::string> captures{};
+    // A scalar callback bound to a handler that takes no parameter: the value is dropped.
+    bool ignores_payload = false;
 
     [[nodiscard]] bool is_callback() const {
         return value == nullptr;

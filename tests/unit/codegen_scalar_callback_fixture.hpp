@@ -61,10 +61,17 @@ inline constexpr const char* kHost =
     "}\n";
 
 inline constexpr const char* kWrap =
+    "import { useState } from \"tessera\";\n"
     "import { Stepper } from \"./Stepper\";\n"
     "export type WrapProps = { onName?: (name: string) => void };\n"
     "export function Wrap({ onName }: WrapProps) {\n"
-    "  return <Stepper onName={onName} />;\n"
+    "  const [pings, setPings] = useState<int>(0);\n"
+    "  return (\n"
+    "    <View>\n"
+    "      <Stepper onName={onName} onChange={() => setPings(pings + 1)} />\n"
+    "      <Text>{`pings ${pings}`}</Text>\n"
+    "    </View>\n"
+    "  );\n"
     "}\n";
 
 // Compiles the sources through the real front end. Nullopt with `error` set on any diagnostic.
