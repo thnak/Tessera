@@ -140,9 +140,9 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
                 data->text.empty() ? std::string_view("x") : std::string_view(data->text),
                 text_style, one_line, *metrics_source, 0);
         } else {
-            local_probe = metrics_source->layout(data->text.empty() ? std::string("x") : data->text,
-                                                 text_style, one_line);
-            probe = &local_probe;
+            probe = &metrics_source->borrow_layout(
+                data->text.empty() ? std::string_view("x") : std::string_view(data->text),
+                text_style, one_line, local_probe);
         }
         if (!probe->lines.empty()) {
             float lines_height = 0.0f;
@@ -205,11 +205,9 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
             no_wrap_ptr = &context.text_layout_cache->get(
                 data->text, text_style, no_wrap_constraints, *metrics_source, data->max_lines);
         } else {
-            local_no_wrap = metrics_source->layout(data->text, text_style, no_wrap_constraints);
-            if (data->max_lines > 0 && local_no_wrap.lines.size() > data->max_lines) {
-                local_no_wrap.lines.resize(data->max_lines);
-            }
-            no_wrap_ptr = &local_no_wrap;
+            // Only the first line is read, so a `max_lines` clamp changes nothing here.
+            no_wrap_ptr = &metrics_source->borrow_layout(data->text, text_style,
+                                                         no_wrap_constraints, local_no_wrap);
         }
         const text::TextLayout& no_wrap_layout = *no_wrap_ptr;
         if (no_wrap_layout.lines.empty()) {
@@ -299,15 +297,14 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         layout = &context.text_layout_cache->get(data->text, text_style, constraints,
                                                  *metrics_source, data->max_lines);
     } else {
-        local_layout = metrics_source->layout(data->text, text_style, constraints);
-        if (data->max_lines > 0 && local_layout.lines.size() > data->max_lines) {
-            local_layout.lines.resize(data->max_lines);
-        }
-        layout = &local_layout;
+        layout = &metrics_source->borrow_layout(data->text, text_style, constraints, local_layout);
     }
 
     float line_top = content_y;
-    const std::size_t line_count = layout->lines.size();
+    // A borrowed layout holds every line: the `max_lines` clamp is applied while reading it.
+    const std::size_t line_count =
+        data->max_lines > 0 ? std::min<std::size_t>(layout->lines.size(), data->max_lines)
+                            : layout->lines.size();
     for (std::size_t index = 0; index < line_count; ++index) {
         const text::TextLine& line = layout->lines[index];
         const PaintTextAlign align = line_align(text_align, last_align, index, line_count);

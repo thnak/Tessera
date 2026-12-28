@@ -41,6 +41,14 @@ public:
     [[nodiscard]] virtual text::TextLayout
     layout(std::string_view text, const text::TextStyle& style,
            const text::TextConstraints& constraints) const = 0;
+    // `layout` without the copy: a source that keeps its results returns the kept one, any other
+    // fills `scratch` and returns that. Valid until the source's next layout.
+    [[nodiscard]] virtual const text::TextLayout&
+    borrow_layout(std::string_view text, const text::TextStyle& style,
+                  const text::TextConstraints& constraints, text::TextLayout& scratch) const {
+        scratch = layout(text, style, constraints);
+        return scratch;
+    }
 };
 
 class StubPaintTextMetrics final : public PaintTextMetricsSource {
@@ -103,6 +111,10 @@ public:
     [[nodiscard]] float advance(std::string_view text, const text::TextStyle& style) const override;
     [[nodiscard]] text::TextLayout layout(std::string_view text, const text::TextStyle& style,
                                           const text::TextConstraints& constraints) const override;
+    [[nodiscard]] const text::TextLayout& borrow_layout(std::string_view text,
+                                                        const text::TextStyle& style,
+                                                        const text::TextConstraints& constraints,
+                                                        text::TextLayout& scratch) const override;
 
 private:
     [[nodiscard]] float measure_advance(std::string_view text, const text::TextStyle& style) const;

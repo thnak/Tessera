@@ -176,9 +176,9 @@ bool text_wraps(ElementKind element_kind, const PaintData& data, text::WhiteSpac
     // Bound by reference, never copied: the cached branch returns a reference into the cache (a
     // by-value copy allocates the line-box vector every repaint -- the +4 allocations/frame
     // `card-grid/paint-dirty` measured 13 against its 9 budget after P6-part-1 routed the other
-    // probes through pointers but left this one by value), and the uncached branch moves the
-    // fresh layout into the local. The reference is read only here, before any further cache
-    // call can insert or evict.
+    // probes through pointers but left this one by value), and the uncached branch borrows the
+    // source's own. The reference is read only here, before any further cache call can insert
+    // or evict.
     text::TextLayout local_probe;
     const text::TextLayout* probe = nullptr;
     if (data.text.empty()) {
@@ -186,8 +186,7 @@ bool text_wraps(ElementKind element_kind, const PaintData& data, text::WhiteSpac
     } else if (layout_cache != nullptr && layout_cache->enabled()) {
         probe = &layout_cache->get(data.text, style, constraints, metrics, 0);
     } else {
-        local_probe = metrics.layout(data.text, style, constraints);
-        probe = &local_probe;
+        probe = &metrics.borrow_layout(data.text, style, constraints, local_probe);
     }
     if (probe->lines.size() > 1) {
         return true;
@@ -205,8 +204,7 @@ bool text_wraps(ElementKind element_kind, const PaintData& data, text::WhiteSpac
     if (layout_cache != nullptr && layout_cache->enabled()) {
         fallback_ptr = &layout_cache->get("x", style, one_line, metrics, 0);
     } else {
-        local_fallback = metrics.layout("x", style, one_line);
-        fallback_ptr = &local_fallback;
+        fallback_ptr = &metrics.borrow_layout("x", style, one_line, local_fallback);
     }
     const text::TextLayout& fallback = *fallback_ptr;
     return fallback.lines.empty() || content_height >= fallback.lines.front().height * 1.5f;

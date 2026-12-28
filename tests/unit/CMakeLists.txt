@@ -511,6 +511,11 @@ tessera_add_test_executable(scoped_sync_tests TEST scoped_sync
     SOURCES scoped_sync_tests.cpp
     LIBS tessera_scene_style tessera_paint tessera_style_stylesheet)
 
+# Paint borrows the metrics source's line boxes rather than copying them per repaint.
+tessera_add_test_executable(paint_text_borrow_tests TEST paint_text_borrow
+    SOURCES paint_text_borrow_tests.cpp
+    LIBS tessera_paint tessera_style_assign)
+
 # A memo hit restyles a node without touching the heap.
 tessera_add_test_executable(style_match_allocation_tests TEST style_match_allocation
     SOURCES style_match_allocation_tests.cpp

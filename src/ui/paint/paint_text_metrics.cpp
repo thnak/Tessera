@@ -99,6 +99,14 @@ float FontPaintTextMetrics::measure_advance(std::string_view text,
 
 text::TextLayout FontPaintTextMetrics::layout(std::string_view text, const text::TextStyle& style,
                                               const text::TextConstraints& constraints) const {
+    text::TextLayout unused; // never filled: this source keeps every result
+    return borrow_layout(text, style, constraints, unused);
+}
+
+const text::TextLayout&
+FontPaintTextMetrics::borrow_layout(std::string_view text, const text::TextStyle& style,
+                                    const text::TextConstraints& constraints,
+                                    text::TextLayout& /*scratch*/) const {
     if (const text::TextLayout* hit = impl_->layouts.find(text, style, constraints)) {
         return *hit;
     }
