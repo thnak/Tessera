@@ -212,6 +212,7 @@ answers it in the source spec or design note.
 | [ADR-152](ADR-152-navigator-route-transitions.md) | `<Navigator>` sets the route-transition policy of a window | Accepted | compiler |
 | [ADR-153](ADR-153-render-time-state-reads.md) | a handler reads the render-time value of state | Accepted | compiler |
 | [ADR-154](ADR-154-async-status-timing-progress-hooks.md) | Loading state, elapsed time and progress are three opt-in hooks over one operation | Accepted | app-framework |
+| [ADR-155](ADR-155-data-grid-footer-slot-and-variants.md) | `DataGrid` is a frame with a footer slot; paging lives in variant components | Proposed | components |
 <!-- generated:adr-index:end -->
 
 ## Dependency graph
@@ -374,6 +375,7 @@ direction is "references", so a line names the ADRs that entry builds on or rela
 - **ADR-152** (compiler): links ADR-035, ADR-105, ADR-139, ADR-151
 - **ADR-153** (compiler): links ADR-040, ADR-056, ADR-066, ADR-104, ADR-124
 - **ADR-154** (app-framework): links ADR-030, ADR-067, ADR-108, ADR-115
+- **ADR-155** (components): links ADR-064, ADR-109, ADR-131, ADR-154
 <!-- generated:adr-graph:end -->
 
 ## Adding an ADR

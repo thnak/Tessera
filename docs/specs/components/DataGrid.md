@@ -180,10 +180,21 @@ The frame takes one `loading` flag and a required `total`. Server data needs mor
 | Failed refresh | Nothing to show | Keep the rows and show a bar with the error and retry |
 | Refresh or next page with rows shown | `loading` covers the body | `refreshing`: rows stay, a thin bar shows, `aria-busy` is set |
 | Measured progress | Text overlay only | `progress` (int, -1 unknown), drawn as `ProgressBar`; values from [`useProgress`](../async-status-v1.md) |
-| Cursor paging, unknown total | `total` drives the page count, the summary and `aria-rowcount` | `total` -1 (`aria-rowcount` -1) with `hasNextPage`: previous and next only |
+| Cursor paging, unknown total | `total` drives the page count, the summary and `aria-rowcount` | `total` -1 (`aria-rowcount` -1); previous and next from `CursorDataGrid` (section 9.2) |
 
 The previous page's rows stay until the new page arrives ([async-status-v1](../async-status-v1.md) ST10, not
 implemented), so a page change is a `refreshing` state.
+
+### 9.2 Footer slot and variants (proposed, not implemented)
+
+[ADR-155](../../../decisions/ADR-155-data-grid-footer-slot-and-variants.md) keeps the frame small: it takes
+a `footer` slot, and paging moves to components that fill it.
+
+| Component | Adds to the frame | Footer |
+|---|---|---|
+| `DataGrid` | `footer?: ReactNode` | The caller's content, or none |
+| `PagedDataGrid` | `page`, `pageSize`, `onPageChange`, `pagesLabel`, `ofLabel` | Summary and `Pagination` |
+| `CursorDataGrid` | `hasPreviousPage`, `hasNextPage`, `onPreviousPage`, `onNextPage` and their labels | Previous and next buttons |
 
 ## 10. Decisions and open questions
 

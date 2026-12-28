@@ -20,6 +20,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 ### Proposed
 
 - [ADR-064](../ADR-064-astryx-style-component-system.md) — The first-party UI library follows Astryx's system design: catalogue, anatomy, theme model and behavior hooks — **Proposed** (amends ADR-047).
+- [ADR-155](../ADR-155-data-grid-footer-slot-and-variants.md) — `DataGrid` is a frame with a footer slot; paging lives in variant components — **Proposed**.
 <!-- generated:register-decisions:end -->
 
 ## Open questions and recorded decisions
