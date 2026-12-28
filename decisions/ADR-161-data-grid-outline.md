@@ -1,10 +1,10 @@
 # ADR-161: Grouped and tree grids are one flat outline of visible rows
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-28
 - Area: components
 - Issues: #1531
-- Evidence: [sort_state.hpp](../include/tessera/ui/data_grid/sort_state.hpp) sorts a flat index list; nothing models levels or open rows.
+- Evidence: owner decision, 2026-12-28 (ticking a parent selects its rows, count only, one sorted column). [sort_state.hpp](../include/tessera/ui/data_grid/sort_state.hpp) sorts a flat index list; nothing models levels or open rows.
 - Related: [ADR-109](ADR-109-data-grid.md), [ADR-155](ADR-155-data-grid-footer-slot-and-variants.md), [ADR-160](ADR-160-option-collections.md); spec [data-grid-outline-v1](../docs/specs/data-grid-outline-v1.md).
 
 ## Context
@@ -17,6 +17,7 @@ The owner asked for group rows and a tree view with sorted columns.
 2. Sorting orders siblings only.
 3. TSX builds the outline with a `useRowOutline` hook; `DataGrid` gains no grouping props, only two row parts.
 4. An outline grid is a `treegrid` to assistive technology.
+5. Ticking a group or parent selects its rows. One column sorts at a time, and a group computes only its count.
 
 ## Consequences
 

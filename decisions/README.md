@@ -218,7 +218,7 @@ answers it in the source spec or design note.
 | [ADR-158](ADR-158-network-middleware.md) | A middleware chain around `HttpService`, shared by `send` and `submit` | Accepted | app-framework |
 | [ADR-159](ADR-159-auth-session.md) | `AuthSession` owns session state, tokens and sign-out; the app implements sign-in | Accepted | app-framework |
 | [ADR-160](ADR-160-option-collections.md) | Option lists report the query, select by id and share one virtualized listbox | Accepted | components |
-| [ADR-161](ADR-161-data-grid-outline.md) | Grouped and tree grids are one flat outline of visible rows | Proposed | components |
+| [ADR-161](ADR-161-data-grid-outline.md) | Grouped and tree grids are one flat outline of visible rows | Accepted | components |
 <!-- generated:adr-index:end -->
 
 ## Dependency graph

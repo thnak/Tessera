@@ -1,7 +1,7 @@
 # DataGrid groups and tree rows v1
 
-Status: proposed with [ADR-161](../../decisions/ADR-161-data-grid-outline.md); **nothing here is
-implemented**. It extends [DataGrid](components/DataGrid.md). "Outline" means rows with levels that open and
+Status: accepted with [ADR-161](../../decisions/ADR-161-data-grid-outline.md) (owner, 2026-12-28); **nothing here
+is implemented**. It extends [DataGrid](components/DataGrid.md). "Outline" means rows with levels that open and
 close: grouped rows or a tree.
 
 ## 1. One model
@@ -55,6 +55,7 @@ The caller renders `outline.rows` with its own row components and calls `outline
 | OU5 | A row whose parent is missing, or in a cycle, is shown at the top level and reported once. |
 | OU6 | The list is rebuilt when rows, the open set or the sort change, never per frame. |
 | OU7 | A closed row's descendants are not built. |
+| OU8 | Ticking a group or parent selects all the rows under it, closed ones included; clearing it clears them. Its box is mixed when only some are selected. |
 
 Server data: the server groups and sorts, and the app passes `OutlineRow` values itself. A branch can load
 its children when first opened and shows a loading or error row meanwhile.
@@ -69,18 +70,20 @@ Missing today: a `treegrid` role token (only `grid` and `gridcell` exist) and th
 
 ## 5. Not covered
 
-Sticky group headings (virtualization-v1 sticky headers are not built), sorting by several columns, column
-filtering, and a detail panel under a row.
+Sticky group headings (virtualization-v1 sticky headers are not built), sorting by several columns (not now),
+column filtering, and a detail panel under a row.
 
 ## 6. Slices
 
-1. `RowOutline` in C++ with tests (OU1 to OU7).
+1. `RowOutline` in C++ with tests (OU1 to OU8).
 2. The two parts, keys and accessibility.
 3. `useRowOutline`.
 4. Lazy children.
 
-## 7. Open questions
+## 7. Decisions and open questions
 
-1. Does ticking a parent or group tick all its rows? Proposed: yes, with a mixed state for some.
-2. Should a group show sums computed by the grid? Proposed: it computes the count only; you pass other values.
-3. Do you need sorting by several columns now?
+Decided by the owner, 2026-12-28: ticking a group or parent selects its rows; the grid computes only the row
+count of a group and the caller passes other totals; no sorting by several columns for now.
+
+Open: what ticking a parent means when its children are **not loaded** yet. Proposed: load them first, show the
+box as busy, and select once they arrive, so the grid never claims rows it has not seen.
