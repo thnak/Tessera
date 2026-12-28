@@ -102,6 +102,21 @@ void test_react_core_acceptances() {
             check(item.props_type && item.props_type->text == "P", source);
         }
     }
+    // An uppercase arrow that yields markup is a component written wrongly, never a silent
+    // constant.
+    for (const char* source :
+         {"const A = (p: P) => p.on ? <p>a</p> : <p>b</p>;",
+          "const A = (p: P) => (p.on ? <p>a</p> : <p>b</p>);",
+          "const A = (p: P) => (p.on && <p>a</p>);",
+          "const A = (p: P) => p.rows.map((row) => <p>{row}</p>);",
+          "const A = (p: P) => { if (p.on) { return <p>a</p>; } return <p>b</p>; };",
+          "const A = (p) => <p>a</p>;", "const A = p => <p>a</p>;"}) {
+        const auto rejected = parse_module(source);
+        check(!codes(rejected).empty(), source);
+    }
+    const auto plain = parse_module("const Pick = (on: bool) => on ? 1 : 2;");
+    check_eq(codes(plain), "", "an uppercase arrow that yields no markup stays a constant");
+
     // A parenthesized value that is not JSX stays a constant, and keeps its annotation.
     const auto value = parse_module("const Total: int = (1 + 2);");
     check_eq(codes(value), "", "a parenthesized constant is accepted");

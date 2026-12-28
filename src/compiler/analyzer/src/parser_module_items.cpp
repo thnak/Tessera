@@ -18,6 +18,45 @@ bool is_component_name(std::string_view name) {
     return !name.empty() && name[0] >= 'A' && name[0] <= 'Z';
 }
 
+// Whether `expr` can evaluate to markup, directly, through a condition or list, or from a `return`
+// of a block body. It is what makes an uppercase arrow constant a component.
+bool yields_jsx(const Expr& expr) {
+    const auto any = [&expr](std::size_t from) {
+        for (std::size_t i = from; i < expr.operands.size(); ++i) {
+            if (expr.operands[i] && yields_jsx(*expr.operands[i])) {
+                return true;
+            }
+        }
+        return false;
+    };
+    switch (expr.kind) {
+    case ExprKind::Jsx:
+        return true;
+    case ExprKind::Conditional:
+    case ExprKind::Array:
+    case ExprKind::Return:
+    case ExprKind::If:
+    case ExprKind::Block:
+    case ExprKind::Switch:
+    case ExprKind::ForOf:
+    case ExprKind::Try:
+    case ExprKind::Arrow:
+        return any(0);
+    case ExprKind::Binary:
+        return (expr.text == "&&" || expr.text == "||" || expr.text == "??") && any(0);
+    case ExprKind::Call: // `items.map((item) => <li />)`: the callee is not an argument
+        for (std::size_t i = 1; i < expr.operands.size(); ++i) {
+            const Expr* argument = expr.operands[i].get();
+            if (argument != nullptr && argument->kind == ExprKind::Arrow && yields_jsx(*argument)) {
+                return true;
+            }
+        }
+        return !expr.operands.empty() && expr.operands[0] && yields_jsx(*expr.operands[0]);
+    default:
+        return false;
+    }
+}
+
 } // namespace
 
 // `{ A, B as C, }`; an empty list is accepted (`import {} from "x"`).
@@ -100,6 +139,7 @@ bool Parser::parse_const_item(ModuleItem& item) {
     // component needs a props annotation and a JSX return, and an ordinary arrow has neither.
     // Only an uppercase name is a candidate, so `const format = (v: string) => v;` never pays for
     // the attempt.
+    std::optional<Checkpoint> attempted;
     if (is_component_name(item.name) && (at_punct("(") || at_punct("{"))) {
         const Checkpoint saved = checkpoint();
         const std::string name = item.name;
@@ -111,6 +151,7 @@ bool Parser::parse_const_item(ModuleItem& item) {
         // Not an arrow component: rewind every token, diagnostic and flag the attempt produced and
         // parse the same text as an ordinary constant.
         fatal_ = false;
+        attempted = saved;
         restore(std::move(saved));
         TypePtr annotation = std::move(item.type);
         item = ModuleItem{};
@@ -126,6 +167,10 @@ bool Parser::parse_const_item(ModuleItem& item) {
     item.init = parse_expr();
     if (item.init == nullptr || !finish_const_object(item)) {
         return false;
+    }
+    if (is_component_name(item.name) && item.init->kind == ExprKind::Arrow &&
+        yields_jsx(*item.init)) {
+        return reject_arrow_component(item, std::move(attempted));
     }
     // Issue #1884: record the top-level constant shapes the two `typeof` type queries read.
     if (item.type != nullptr && item.type->kind == TypeKind::Name &&
@@ -148,6 +193,41 @@ bool Parser::parse_const_item(ModuleItem& item) {
         }
     }
     return expect_semicolon();
+}
+
+// An uppercase arrow that yields markup but is not a component would otherwise stay a constant and
+// vanish from the output with no error.
+bool Parser::reject_arrow_component(ModuleItem& item, std::optional<Checkpoint> attempted) {
+    const Expr& arrow = *item.init;
+    const bool jsx_body = !arrow.arrow_block_body && !arrow.operands.empty() && arrow.operands[0] &&
+                          arrow.operands[0]->kind == ExprKind::Jsx;
+    // A block body or a single element is a component in shape, so the component parse says what is
+    // wrong with it, exactly as for a `function` declaration.
+    if (attempted && (arrow.arrow_block_body || jsx_body)) {
+        const std::string name = item.name;
+        const Span name_span = item.name_span;
+        const bool exported = item.exported;
+        TypePtr annotation = std::move(item.type);
+        restore(std::move(*attempted));
+        item = ModuleItem{};
+        item.type = std::move(annotation);
+        item.name = name;
+        item.name_span = name_span;
+        item.exported = exported;
+        return parse_arrow_component(item);
+    }
+    if (arrow.arrow_block_body || jsx_body) {
+        report("TESSERA_JSX_SUBSET_STATEMENT",
+               "an arrow component takes its parameter in parentheses", item.name_span,
+               "write `const " + item.name + " = (props: Props) => ...`");
+    } else {
+        report("TESSERA_JSX_SUBSET_STATEMENT",
+               "a component returns one JSX element, not a condition or a list",
+               arrow.operands.empty() || !arrow.operands[0] ? item.name_span
+                                                            : arrow.operands[0]->span,
+               "put it inside an element: `<div>{on ? <A /> : <B />}</div>`");
+    }
+    return false;
 }
 
 } // namespace tessera::compiler::jsx

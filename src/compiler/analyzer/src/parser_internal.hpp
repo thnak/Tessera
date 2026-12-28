@@ -349,9 +349,9 @@ private:
     // once the whole module is parsed so an alias may be declared after its use.
     void expand_type_forms(Module& module);
     bool parse_const_item(ModuleItem& item);
-    // ADR-066 item 1: `const Name = (props: Props) => { ... }`, tried from parse_const_item and
-    // rewound when the text is an ordinary constant instead.
+    // ADR-066 item 1: `const Name = (props: Props) => { ... }`, rewound when it is a constant.
     bool parse_arrow_component(ModuleItem& item);
+    bool reject_arrow_component(ModuleItem& item, std::optional<Checkpoint> attempted);
     // ADR-067 item 6 / ADR-121: `const Name = lazy(() => import("./Name"));` is lazy init, never
     // code loading. It becomes the import `import { Name } from "./Name";` plus the lazy
     // commitment, so the component is used directly.
