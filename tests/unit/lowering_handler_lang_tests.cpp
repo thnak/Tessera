@@ -317,9 +317,47 @@ void test_slice_of_a_handler_parameter_is_the_string_form() {
     }
 }
 
+// jsx-subset-v1 section 4: a top-level constant of literals is inlined where it is read.
+void test_module_constants_are_inlined() {
+    namespace rules = tessera::compiler::rules;
+    namespace lowering = tessera::compiler::lowering;
+    const std::string source =
+        "const START = 3;\n"
+        "const STEP = START * 2;\n"
+        "function A() {\n"
+        "  const [n, setN] = useState(START);\n"
+        "  return <View onClick={() => setN(n + STEP)}><Text>{n}</Text></View>;\n"
+        "}\n";
+    const jsx::ModuleParseResult parsed = jsx::parse_module(source);
+    const jsx::SourceMap map(source);
+    check(parsed.ok(), "constants parse");
+    if (!parsed.ok()) {
+        return;
+    }
+    const rules::AnalyzedModule analyzed =
+        rules::analyze_module(*parsed.root, map, {}, nullptr, nullptr, nullptr);
+    const std::vector<lowering::ModuleSource> modules{
+        lowering::ModuleSource{"ui/A.tsx", parsed.root.get(), &analyzed, &map}};
+    const lowering::ModuleLoweringResult lowered = lowering::lower_project(modules, "constants");
+    check(lowered.has_value(), "constants lower");
+    if (!lowered || lowered->components.size() != 1) {
+        return;
+    }
+    const ir::Component& component = lowered->components.front();
+    check(component.state.size() == 1 && component.state[0].type == "int",
+          "the state takes the constant's type");
+    const bool one_action =
+        component.handlers.size() == 1 && component.handlers[0].actions.size() == 1;
+    const ir::Expr* sum = one_action ? component.handlers[0].actions[0].value.get() : nullptr;
+    check(sum != nullptr && sum->operands.size() == 2 && sum->operands[1] &&
+              sum->operands[1]->kind == ir::ExprKind::Binary,
+          "a constant of a constant is its literals, not a name");
+}
+
 } // namespace
 
 int main() {
+    test_module_constants_are_inlined();
     test_slice_of_a_handler_parameter_is_the_string_form();
     test_for_of_lowers_to_for_each();
     test_loop_item_is_scoped_to_the_body();

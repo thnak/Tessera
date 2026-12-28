@@ -51,6 +51,7 @@ void ComponentNames::record_const_local(const jsx::Statement& statement, std::st
 }
 
 ComponentNames::ComponentNames(const rules::ComponentAnalysis& analysis) {
+    record_module_constants(analysis);
     for (const rules::Symbol& symbol : analysis.symbols) {
         switch (symbol.kind) {
         case rules::SymbolKind::Prop:
@@ -207,6 +208,22 @@ std::optional<PatternAccess> ComponentNames::pattern_access(std::string_view sou
         }
     }
     return std::nullopt;
+}
+
+// Registered before the component's own locals, so those shadow them; a prop, state or other
+// component name of the same spelling keeps the constant out altogether.
+void ComponentNames::record_module_constants(const rules::ComponentAnalysis& analysis) {
+    for (const jsx::ModuleItem* item : analysis.constants) {
+        const bool shadowed =
+            std::any_of(analysis.symbols.begin(), analysis.symbols.end(),
+                        [&](const rules::Symbol& symbol) { return symbol.name == item->name; });
+        if (shadowed) {
+            continue;
+        }
+        add_const_local(item->name, item->constant.get(),
+                        item->type ? internal::lower_written_type(*item->type)
+                                   : internal::initial_literal_type(*item->constant));
+    }
 }
 
 void ComponentNames::add_const_local(std::string name, const jsx::Expr* initializer,

@@ -171,6 +171,18 @@ std::optional<std::string> lower_written_value_type(const jsx::TypeNode& type) {
     return ir::make_handler_type(params);
 }
 
+std::optional<std::string> constant_type(const HookLoweringContext& context,
+                                         const jsx::Expr& expr) {
+    if (expr.kind == jsx::ExprKind::Identifier) {
+        for (const jsx::ModuleItem* item : context.analysis.constants) {
+            if (item->name == expr.text) {
+                return initial_literal_type(*item->constant);
+            }
+        }
+    }
+    return std::nullopt;
+}
+
 std::optional<std::string> initial_literal_type(const jsx::Expr& expr) {
     switch (expr.kind) {
     case jsx::ExprKind::Number:

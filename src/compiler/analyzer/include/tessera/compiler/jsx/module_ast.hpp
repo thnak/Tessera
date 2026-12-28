@@ -189,6 +189,9 @@ struct ModuleItem {
     // (`type Column<Row> = ...`, `function Table<Row>(...)`). Empty for every non-generic item.
     std::vector<TypeParam> type_params;
     ExprPtr init; // Const
+    // `init` with earlier constants replaced by their literals, when nothing else is in it. Such a
+    // constant is inlined wherever a component reads its name.
+    ExprPtr constant;
 
     // Component: zero or one parameter, the body statements, and the single returned element.
     bool has_props = false;

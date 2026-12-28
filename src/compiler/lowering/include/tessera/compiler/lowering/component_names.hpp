@@ -141,6 +141,8 @@ private:
     // Records the local `name` of `statement` in `const_locals_`, if the statement gives it an
     // initializer to inline.
     void record_const_local(const jsx::Statement& statement, std::string_view name);
+    // The module's compile-time constants, at the lowest priority.
+    void record_module_constants(const rules::ComponentAnalysis& analysis);
 
     std::vector<Entry> entries_; // declarations, in analysis order
     // State-parameter aliases (`s` -> `state::state`), checked before `entries_` (and inside the

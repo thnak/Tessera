@@ -3,8 +3,10 @@
 // Module import lists and top-level constants, split from parser_module.cpp when that file reached
 // the 500-line hard limit.
 
+#include "hook_expansion_internal.hpp"
 #include "parser_internal.hpp"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -186,6 +188,7 @@ bool Parser::parse_const_item(ModuleItem& item) {
         yields_jsx(*item.init)) {
         return reject_arrow_component(item, std::move(attempted));
     }
+    record_constant(item);
     // Issue #1884: record the top-level constant shapes the two `typeof` type queries read.
     if (item.type != nullptr && item.type->kind == TypeKind::Name &&
         (item.type->text == "Record" || item.type->text == "Map" ||
@@ -207,6 +210,48 @@ bool Parser::parse_const_item(ModuleItem& item) {
         }
     }
     return expect_semicolon();
+}
+
+namespace {
+
+// Replaces every reference to an earlier constant by its literals. False when `slot` holds anything
+// else, so the result of a true fold reads no name at all.
+bool fold_constant(ExprPtr& slot, const std::map<std::string, ExprPtr>& known) {
+    if (!slot) {
+        return false;
+    }
+    switch (slot->kind) {
+    case ExprKind::String:
+    case ExprKind::Number:
+    case ExprKind::Boolean:
+        return true;
+    case ExprKind::Identifier: {
+        const auto found = known.find(slot->text);
+        if (found == known.end()) {
+            return false;
+        }
+        slot = internal::clone_expr(*found->second);
+        return true;
+    }
+    case ExprKind::Template:
+    case ExprKind::Unary:
+    case ExprKind::Binary:
+    case ExprKind::Conditional:
+        return std::all_of(slot->operands.begin(), slot->operands.end(),
+                           [&](ExprPtr& operand) { return fold_constant(operand, known); });
+    default:
+        return false;
+    }
+}
+
+} // namespace
+
+void Parser::record_constant(ModuleItem& item) {
+    ExprPtr folded = internal::clone_expr(*item.init);
+    if (fold_constant(folded, constants_)) {
+        item.constant = std::move(folded);
+        constants_[item.name] = internal::clone_expr(*item.constant);
+    }
 }
 
 // An uppercase arrow that yields markup but is not a component would otherwise stay a constant and

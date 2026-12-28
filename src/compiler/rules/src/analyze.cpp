@@ -72,6 +72,12 @@ AnalyzedModule analyze_module(const jsx::Module& module, const jsx::SourceMap& m
         result.store_services.push_back(make_store_service(*store.decl));
     }
     const std::vector<ContextInfo>& contexts = result.contexts;
+    std::vector<const jsx::ModuleItem*> constants;
+    for (const jsx::ModuleItem& item : module.items) {
+        if (item.kind == jsx::ItemKind::Const && item.constant) {
+            constants.push_back(&item);
+        }
+    }
     for (std::size_t index = 0; index < module.items.size(); ++index) {
         const jsx::ModuleItem& item = module.items[index];
         if (item.kind != jsx::ItemKind::Component) {
@@ -80,6 +86,7 @@ AnalyzedModule analyze_module(const jsx::Module& module, const jsx::SourceMap& m
         ComponentAnalysis analysis;
         analysis.item = &item;
         analysis.item_index = index;
+        analysis.constants = constants;
         if (!item.valid) {
             analysis.ok = false;
             result.components.push_back(std::move(analysis));

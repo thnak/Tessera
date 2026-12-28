@@ -168,6 +168,8 @@ void lower_state(HookState& state, std::size_t index, LoweredHooks& out,
         type = *written;
     } else {
         std::optional<std::string> inferred = internal::initial_literal_type(*call.operands[1]);
+        // `useState(START)` with a module constant takes the type of its literals.
+        inferred = inferred ? inferred : internal::constant_type(state.context, *call.operands[1]);
         // jsx-subset-v1.md section 7: `<T>` may also be omitted when the initial value is a prop
         // with a declared type; the state takes that type (component-model-v1.md section 4).
         if (!inferred && call.operands[1]->kind == jsx::ExprKind::Identifier &&

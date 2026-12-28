@@ -135,6 +135,9 @@ std::string callee_name(const jsx::Expr& call);
 // jsx-subset-v1.md section 5 and nothing else. Nullopt for a `null` literal (no IR null type) or
 // any expression that needs the type table.
 [[nodiscard]] std::optional<std::string> initial_literal_type(const jsx::Expr& expr);
+// The same for a name that is a module constant; nullopt for anything else.
+[[nodiscard]] std::optional<std::string> constant_type(const HookLoweringContext& context,
+                                                       const jsx::Expr& expr);
 
 // ADR-051 section 1: the written type of a record member, or of a record-valued position. The same
 // mapping as `lower_written_type`; it exists as its own name so the record table's "a member is a

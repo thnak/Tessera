@@ -342,6 +342,7 @@ private:
     bool parse_enum(ModuleItem& item);
     // After `const X = { ... }`: a trailing `as const`, and the literal members of the object.
     bool finish_const_object(ModuleItem& item);
+    void record_constant(ModuleItem& item);
     // `Color.Red` over a known namespace: the literal, or null (and a diagnostic) when the name has
     // no such member. Returns the input untouched when `object` names no namespace.
     ExprPtr resolve_namespace_member(ExprPtr object, std::string name, std::uint32_t begin);
@@ -407,14 +408,13 @@ private:
     std::size_t brace_depth_ = 0; // `{` minus `}` consumed since the item start; for recovery
     Span closing_lt_;             // the `<` that started the closing tag found by parse_children
     std::size_t depth_ = 0;
-    // ADR-058 typing rule 1 (#547): the members of every string `enum` and `as const` object
-    // declared so far in the file. `Color.Red` is replaced by the literal at parse time, so the
-    // rules, lowering and IR only ever see a literal. A name declared after its use is not known
-    // yet, which is the same order TypeScript needs for an `enum` at module scope.
+    // ADR-058 typing rule 1 (#547): the string `enum` and `as const` object members so far.
+    // `Color.Red` becomes the literal at parse time; a name declared later is not yet known.
     NamespaceTable value_namespaces_;
-    // Issue #1884 type-level queries over top-level constants declared earlier: the string
-    // literals of an array constant (`(typeof screens)[number]`) and constants whose annotation is
-    // `Record`/`Map`/`ReadonlyMap` (`keyof typeof presets` has string keys).
+    // The folded literals of the top-level constants so far (jsx-subset-v1 section 4).
+    std::map<std::string, ExprPtr> constants_;
+    // Issue #1884 type queries over earlier constants: the literals of a string array
+    // (`(typeof screens)[number]`) and the `Record`/`Map` ones (`keyof typeof presets`).
     std::map<std::string, std::vector<std::string>> const_string_arrays_;
     std::set<std::string> const_map_consts_;
     std::set<std::string> declared_namespaces_; // the ones this file declares (#1034)

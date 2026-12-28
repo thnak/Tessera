@@ -25,6 +25,8 @@ namespace tessera::compiler::rules {
 struct ComponentAnalysis {
     const jsx::ModuleItem* item = nullptr;
     std::size_t item_index = 0; // index into Module::items
+    // The module's compile-time constants (`ModuleItem::constant` set), in source order.
+    std::vector<const jsx::ModuleItem*> constants;
     // False when the parser marked the item invalid (nothing analysed) or analysis reported an
     // error. Lowering emits no IR for a component with ok == false.
     bool ok = true;

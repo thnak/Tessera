@@ -198,8 +198,8 @@ Rules:
   parentheses or not. `const A: React.FC<Props>` (`FC`, `FunctionComponent`) supplies the
   parameter's annotation. Anonymous components are rejected ([`component-model-v1.md`](component-model-v1.md)
   section 8); a lowercase `const` arrow is an ordinary constant.
-- **Top-level constants** (`ConstDecl`) must have a pure expression made of literals and other
-  top-level constants. They are evaluated at compile time.
+- **Top-level constants** (`ConstDecl`) made of literals and earlier constants of the same file are
+  inlined where read; a component's own name wins. Array, object and imported ones are not yet.
 - **Cycles**: an import cycle between files is an error (`TESSERA_JSX_SUBSET_IMPORT_CYCLE`).
 - No top-level statements other than the items above.
 
