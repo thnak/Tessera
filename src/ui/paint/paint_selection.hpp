@@ -30,6 +30,14 @@ namespace tessera::ui::paint::detail {
 selection_text_color(const Node& node, const style::ComputedStyle& style,
                      const PaintContext& context, const rhi::Color& text_color, float opacity);
 
+// The colour of a shown placeholder: `::placeholder`'s `color` and `opacity`. The user-agent sheet
+// gives every field Chrome's `#757575`; without it (a hand-built style), the element's text colour
+// is faded to the same grey on white. `text_color` has the element opacity applied; `opacity`
+// multiplies the pseudo-element's colour.
+[[nodiscard]] rhi::Color placeholder_fill(const Node& node, const style::ComputedStyle& style,
+                                          const PaintContext& context, const rhi::Color& text_color,
+                                          float opacity);
+
 // The caret colour: `caret-color` when it names a colour (`currentColor` is the style's `color`),
 // else `auto`, which is `text_color`. `opacity` multiplies a declared colour only: `text_color` has
 // it applied already. A declared `transparent` hides the caret (alpha 0, which the caller skips).

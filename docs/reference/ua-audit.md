@@ -55,7 +55,7 @@ The state measurements (Chromium 1255, DPR 1):
 | Cursor on a field / a link / a disabled field | text / pointer / default | arrow | same |
 | `a[href]:active` | `#ff0000` | `#0000ee` | same |
 | `a` without `href` | plain text | blue, underlined | plain |
-| Placeholder | `#757575` | `#808080` (half alpha) | `#757575` on white (black at 138/255) |
+| Placeholder | `#757575` | `#808080` (half alpha) | `#757575`, on every text colour (measured in Chromium 159: a blue field's placeholder is grey too) |
 
 "Before" for a project that has any author CSS: the preview's fallback sheet hid most of these for a project with none.
 
@@ -75,12 +75,13 @@ The state measurements (Chromium 1255, DPR 1):
 
 - States: `Button:disabled`, `TextInput:disabled`, `TextArea:disabled` fade to Chrome's 30% face, border and text (after hover/active, so a disabled control does not react); `Button` has the hover and active colours and the fields the hover border.
 
+- `::placeholder` matches: its `color` and `opacity` paint an empty field's placeholder. Every field gets Chrome's `#757575`, whatever its text colour and also when disabled; the engine used to fade the text colour instead.
+
 ## Open (not fixed, with a reason)
 
 | Gap | Why it is open |
 |---|---|
 | Text selection highlight | Headless Chromium paints the inactive highlight, so the focused default was not measured. |
-| `::placeholder` colour | The selector never matches (the paint pass fades the text colour), so an author cannot recolour it. |
 | `input autoComplete`, `textarea wrap="soft"/"off"` | Declared rewrites that lowering does not apply yet; they do not change the look. |
 | `select` | Not mapped yet (#1132). |
 | Tessera's per-state pixels | Only Chromium's side is measured per state; the engine's values are pinned by unit tests. |
@@ -97,7 +98,6 @@ The state measurements (Chromium 1255, DPR 1):
 | An `img` in a block has no line-box descender gap | Same inline-box limit: the image's own box matches. |
 | A block's first child margin does not collapse through its parent | Margin collapsing, as above. |
 | Visited links are not purple | There is no browsing history. |
-| A disabled field's placeholder is the faded disabled text colour | Chrome keeps `#757575`; the placeholder has no selector to hold its own colour. |
 | Two inline-block controls side by side stack | Same inline-flow limit: a column cannot place them on one line. |
 | The window root has no 8px margin | Deliberate, owner decided on 2026-12-23 (issue #606, [ADR-063](../../decisions/ADR-063-browser-matching-user-agent-defaults.md#owner-decided-exceptions)): an app window is not a document page, so the root fills it edge to edge. |
 | Colour scheme | The UA colours are Chrome's light-scheme values (black on light, link `#0000ee`); a dark scheme needs `color-scheme` support. |

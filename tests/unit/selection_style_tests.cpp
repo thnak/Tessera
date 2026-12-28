@@ -255,7 +255,8 @@ int main() {
 
     check(supports("::selection"), "@supports selector(::selection) is true");
     check(supports(".a::selection"), "a compound ::selection selector is supported");
-    check(!supports("::before") && !supports("::after") && !supports("::placeholder"),
+    check(supports("::placeholder"), "@supports selector(::placeholder) is true");
+    check(!supports("::before") && !supports("::after"),
           "the other parse-only pseudo-elements stay unsupported");
 
     if (failures != 0) {

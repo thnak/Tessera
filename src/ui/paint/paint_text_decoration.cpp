@@ -23,20 +23,16 @@
 
 namespace tessera::ui::paint::detail {
 
-// Chrome paints a placeholder `#757575` on a white field. The same black text at this alpha is that
-// colour, and unlike a fixed grey it still reads on a dark theme (`::placeholder` does not match
-// yet).
-static constexpr float kPlaceholderAlpha = 138.0f / 255.0f;
-
 void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
                            const text::TextStyle& text_style, const rhi::Color& text_color,
                            const rhi::Color& selection_color,
                            const std::optional<rhi::Color>& selection_text_color,
-                           const rhi::Color& caret_color, bool wrap, PaintTextAlign align,
+                           const rhi::Color& caret_color, const rhi::Color& placeholder_color,
+                           bool wrap, PaintTextAlign align,
                            const std::optional<PaintTextAlign>& last_align, PaintSink& sink,
                            PaintStats& stats, const PaintContext& context) {
     const TextDecoration& decoration = *data.decoration();
-    // An empty field shows its placeholder in place of the (empty) value, faded.
+    // An empty field shows its placeholder in place of the (empty) value.
     const bool placeholder_shown =
         data.text.empty() && !decoration.composition_active && !decoration.placeholder.empty();
     const std::string& source = placeholder_shown ? decoration.placeholder : data.text;
@@ -67,10 +63,7 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
         }
         return replace_begin;
     };
-    const rhi::Color color =
-        placeholder_shown
-            ? rhi::Color{text_color.r, text_color.g, text_color.b, text_color.a * kPlaceholderAlpha}
-            : text_color;
+    const rhi::Color color = placeholder_shown ? placeholder_color : text_color;
     StubPaintTextMetrics stub_source;
     const PaintTextMetricsSource* metrics_source =
         context.text_metrics_source != nullptr ? context.text_metrics_source : &stub_source;

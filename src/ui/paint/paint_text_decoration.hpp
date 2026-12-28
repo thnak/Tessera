@@ -26,7 +26,8 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
                            const text::TextStyle& text_style, const rhi::Color& text_color,
                            const rhi::Color& selection_color,
                            const std::optional<rhi::Color>& selection_text_color,
-                           const rhi::Color& caret_color, bool wrap, PaintTextAlign align,
+                           const rhi::Color& caret_color, const rhi::Color& placeholder_color,
+                           bool wrap, PaintTextAlign align,
                            const std::optional<PaintTextAlign>& last_align, PaintSink& sink,
                            PaintStats& stats, const PaintContext& context);
 

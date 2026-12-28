@@ -172,12 +172,17 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         return;
     }
     if (data->decoration()) {
-        paint_text_decoration(
-            *data, {content_x, content_y, content_width, content_height}, text_style, color,
-            selection_fill(data->decoration()->has_selection(), node, style, context, color,
-                           opacity),
-            selection_text_color(node, style, context, color, opacity),
-            caret_fill(style, color, opacity), wrap, text_align, last_align, sink, stats, context);
+        // Resolved only for a field that shows one: it is a pseudo-element cascade.
+        const bool empty_field = data->text.empty() && !data->decoration()->placeholder.empty();
+        const rhi::Color placeholder =
+            empty_field ? placeholder_fill(node, style, context, color, opacity) : color;
+        paint_text_decoration(*data, {content_x, content_y, content_width, content_height},
+                              text_style, color,
+                              selection_fill(data->decoration()->has_selection(), node, style,
+                                             context, color, opacity),
+                              selection_text_color(node, style, context, color, opacity),
+                              caret_fill(style, color, opacity), placeholder, wrap, text_align,
+                              last_align, sink, stats, context);
         return;
     }
     if (!wrap) {

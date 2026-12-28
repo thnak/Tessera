@@ -121,6 +121,9 @@ std::string_view ua_stylesheet_text() noexcept {
            "Button:focus-visible, TextInput:focus-visible, TextArea:focus-visible "
            "{ outline-offset: -2px; }\n"
            "TextInput:hover, TextArea:hover { border-color: #4f4f4f; }\n"
+           // Chrome's placeholder is this grey whatever the field's text colour is, disabled or
+           // not.
+           "TextInput::placeholder, TextArea::placeholder { color: #757575; }\n"
            "TextInput:disabled, TextArea:disabled { color: #545454; "
            "background-color: rgba(239, 239, 239, 0.3); border-color: rgba(118, 118, 118, 0.3); "
            "cursor: default; }\n"

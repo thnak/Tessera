@@ -530,7 +530,8 @@ segmentation and vertical text remain deferred.
   field's own `TextSubmit` handlers first, then the action (the owning Form's `submit_form_N`),
   consuming the key even with no field handler. It is not a scene binding (no event slot), never
   runs for Shift+Enter, auto-repeat or a multiline field, and is absent outside a form.
-- `placeholder` is painted (issue #1101) at half alpha while the field is empty and not composing,
+- `placeholder` is painted (issue #1101) while the field is empty and not composing, in the colour `::placeholder` computes (`#757575` by
+  default),
   from the boxed `TextDecoration::placeholder` (`TextInputRuntime::set_placeholder`); also `aria-placeholder`.
 - Input-method text context (issue #1130): the window driver publishes the focused field's text,
   byte caret/anchor and `TextInputRuntime::purpose()` through `hal::Window::set_text_input_surrounding`

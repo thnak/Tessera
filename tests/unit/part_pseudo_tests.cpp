@@ -389,8 +389,7 @@ bool supports_queries() {
          ok;
     ok = expect(supports("selector(::part(label))"), "a bare `::part()` selector is supported") &&
          ok;
-    ok = expect(!supports("selector(::placeholder)"), "an unimplemented pseudo-element is false") &&
-         ok;
+    ok = expect(!supports("selector(::after)"), "an unimplemented pseudo-element is false") && ok;
     ok = expect(!supports("selector(::before)"),
                 "a parse-only pseudo-element never matches, so it is not supported") &&
          ok;

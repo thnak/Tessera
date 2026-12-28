@@ -256,6 +256,17 @@ int main() {
     ok &= value_is(disabled, "color", "rgba(16, 16, 16, 0.3)");
     ok &= value_is(compute_for("TextInput", "", {}, false, {}, style::PseudoState::Disabled),
                    "color", "#545454");
+    for (const char* field : {"TextInput", "TextArea"}) {
+        const style::CompiledStyleSheet ua(std::array{style::StylesheetSource{
+            "user-agent", &style::ua_prepared_stylesheet(), style::Origin::UserAgent, false}});
+        style::StyleNode node;
+        node.set_tag(field);
+        node.state = style::PseudoState::Disabled;
+        const auto placeholder =
+            ua.compute_pseudo_element(node, "placeholder", ua.compute(node, nullptr));
+        ok &= expect(placeholder.has_value(), "a field has a placeholder rule, disabled too") &&
+              value_is(*placeholder, "color", "#757575");
+    }
     const style::ComputedStyle focused =
         compute_for("TextInput", "", {}, false, {}, style::PseudoState::FocusVisible);
     ok &= value_is(focused, "outline-style", "solid");

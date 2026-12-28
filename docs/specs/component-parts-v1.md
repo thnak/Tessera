@@ -59,8 +59,8 @@ appears twice in one compound, or anything element-shaped follows it.
 `@supports selector(<selector list>)` answers whether the engine can match with a selector: the list
 parses and every pseudo-class and pseudo-element it uses is implemented. `::part()` is implemented, so
 `@supports selector(.card::part(label))` is true; `::selection` is implemented too
-(stylesheet-v1 section 6.2), while the parse-only pseudo-elements (`::before`, `::after`,
-`::placeholder`) answer false because they never match a scene node. A stylesheet can gate its part rules that way:
+(stylesheet-v1 section 6.2), as is `::placeholder`, while the parse-only pseudo-elements (`::before`,
+`::after`) answer false because they never match a scene node. A stylesheet can gate its part rules that way:
 
 ```css
 @supports selector(::part(label)) {

@@ -2,7 +2,9 @@
 
 #include "paint_properties.hpp"
 #include "paint_selection.hpp"
+#include "paint_typed.hpp"
 
+#include <algorithm>
 #include <optional>
 
 namespace tessera::ui::paint::detail {
@@ -59,6 +61,29 @@ std::optional<rhi::Color> selection_text_color(const Node& node, const style::Co
     }
     rhi::Color fill = *declared;
     fill.a *= opacity;
+    return fill;
+}
+
+rhi::Color placeholder_fill(const Node& node, const style::ComputedStyle& style,
+                            const PaintContext& context, const rhi::Color& text_color,
+                            float opacity) {
+    constexpr float kDefaultAlpha = 138.0f / 255.0f;
+    rhi::Color fill = text_color;
+    fill.a *= kDefaultAlpha;
+    if (context.styles == nullptr) {
+        return fill;
+    }
+    const std::optional<style::ComputedStyle> pseudo =
+        context.styles->compute_pseudo_element(node, "placeholder", style);
+    if (!pseudo.has_value()) {
+        return fill;
+    }
+    if (const std::optional<rhi::Color> declared = color_value(*pseudo, "color", text_color)) {
+        fill = *declared;
+        fill.a *= opacity;
+    }
+    fill.a *=
+        std::clamp(typed_number(*pseudo, style::PropertyId::Opacity).value_or(1.0f), 0.0f, 1.0f);
     return fill;
 }
 
