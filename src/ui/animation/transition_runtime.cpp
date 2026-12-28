@@ -227,6 +227,12 @@ std::vector<AnimationId> start_style_transitions(AnimationRuntime& runtime, std:
                                                  AnimationCallback on_complete,
                                                  TransitionEndpoints endpoints) {
     std::vector<AnimationId> ids;
+    // The style bridge calls this for every transitioning node each time it is restyled, nearly
+    // always with nothing changed. Equal styles cannot start anything, and finding that out
+    // property by property formats and compares every value.
+    if (before.equals(after)) {
+        return ids;
+    }
     // `interpolate-size: allow-keywords` lets width/height interpolate against an intrinsic sizing
     // keyword by resolving it to the used box. Only a caller that measured both endpoints (the
     // style bridge, once per style change) can offer that; otherwise the keyword stays discrete.
