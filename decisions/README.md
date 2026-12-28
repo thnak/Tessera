@@ -217,7 +217,7 @@ answers it in the source spec or design note.
 | [ADR-157](ADR-157-result-type.md) | A built-in `Result<T>` with four statuses, read by an exhaustive `match` | Accepted | compiler |
 | [ADR-158](ADR-158-network-middleware.md) | A middleware chain around `HttpService`, shared by `send` and `submit` | Accepted | app-framework |
 | [ADR-159](ADR-159-auth-session.md) | `AuthSession` owns session state, tokens and sign-out; the app implements sign-in | Accepted | app-framework |
-| [ADR-160](ADR-160-option-collections.md) | Option lists report the query, select by id and share one virtualized listbox | Proposed | components |
+| [ADR-160](ADR-160-option-collections.md) | Option lists report the query, select by id and share one virtualized listbox | Accepted | components |
 <!-- generated:adr-index:end -->
 
 ## Dependency graph

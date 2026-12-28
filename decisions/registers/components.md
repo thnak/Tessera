@@ -17,12 +17,12 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-117](../ADR-117-map-chart-family-surface.md) — Map chart family surface, records and sample pack — **Implemented**.
 - [ADR-144](../ADR-144-menu-aim-hover-intent.md) — Menu-aim hover intent as a behavior hook, with a host-owned wake deadline — **Implemented**.
 - [ADR-155](../ADR-155-data-grid-footer-slot-and-variants.md) — `DataGrid` is a frame with a footer slot; paging lives in variant components — **Accepted** (amends ADR-109).
+- [ADR-160](../ADR-160-option-collections.md) — Option lists report the query, select by id and share one virtualized listbox — **Accepted**.
 
 ### Proposed
 
 - [ADR-064](../ADR-064-astryx-style-component-system.md) — The first-party UI library follows Astryx's system design: catalogue, anatomy, theme model and behavior hooks — **Proposed** (amends ADR-047).
 - [ADR-156](../ADR-156-data-grid-editing.md) — Grid editing is a `GridEditor` with its own save queue; inline and dialog are two presentations — **Proposed**.
-- [ADR-160](../ADR-160-option-collections.md) — Option lists report the query, select by id and share one virtualized listbox — **Proposed**.
 <!-- generated:register-decisions:end -->
 
 ## Open questions and recorded decisions

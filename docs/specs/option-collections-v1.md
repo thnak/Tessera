@@ -1,7 +1,7 @@
 # Searching, selecting and virtualizing option lists v1
 
-Status: proposed with [ADR-160](../../decisions/ADR-160-option-collections.md); **nothing here is
-implemented**. It covers `Select`, `Selector`, `ComplexSelector`, `ComboBox`, `Typeahead`, `MultiSelector`,
+Status: accepted with [ADR-160](../../decisions/ADR-160-option-collections.md) (owner, 2026-12-28); **nothing here
+is implemented**. It covers `Select`, `Selector`, `ComplexSelector`, `ComboBox`, `Typeahead`, `MultiSelector`,
 `Tokenizer`, `CommandPalette`, `TransferList` and `SearchInput`.
 
 ## 1. What exists (from reading the components)
@@ -27,20 +27,42 @@ implemented**. It covers `Select`, `Selector`, `ComplexSelector`, `ComboBox`, `T
 | SE2 | While `loading`, the previous results stay and the empty text is not shown. |
 | SE3 | The component does not debounce or fetch. It can only forward an event as it arrives, so the caller delays the query (for example `useTimeout` over a state), and stale answers are dropped by the resource epoch. |
 
-## 3. Selection by id
+## 3. Selection by key
+
+The developer passes their own records and names the fields:
 
 ```tsx
-type Option = { id: int; label: string; group?: string; disabled?: bool };
+type User = { code: string; name: string };
+
+<MultiSelector items={users} keyField="code" labelField="name"
+  value={codes} selected={chosenUsers} onChange={(code: string) => toggle(code)} />
 ```
 
 | Id | Rule |
 |---|---|
-| SL1 | `options` is `Option[]`. `value` is an id (0 is none) or a list of ids, and `onChange` reports an id. |
-| SL2 | A selection MUST survive any change of `options`, including ids that are not listed. |
-| SL3 | The labels of selected items come from `selected: Option[]`, given by the caller, because a server result may not contain them. |
-| SL4 | Ids are unique in a list; an id of 0 is invalid. |
+| SL1 | `keyField` and `labelField` are string literals naming members of the item record. An unknown member is a compile error. |
+| SL2 | The key type is that member's type: an integer type or `string`. Any other type is a compile error. `labelField` names a `string`. |
+| SL3 | `value`, `onChange` and the items of `selected` use the key type. A mismatch is a compile error. |
+| SL4 | A selection MUST survive any change of `items`, including keys that are not listed. |
+| SL5 | Labels of selected keys come from `selected`, a list of the caller's records, because a server result may not contain them. |
+| SL6 | Keys are unique in a list. "Nothing selected" is an absent `value` or an empty list, not a reserved key. |
 
-Ids are `int` because a string is not a callback payload ([#1091](https://github.com/thnak/Tessera/issues/1091)).
+`float` and `bool` are left out: a float is unsafe to compare and a bool cannot tell three items apart.
+
+### 3.1 Compiler design
+
+No general generic components. At the call site the compiler turns the caller's list into
+`{ key, label, disabled, group }` rows and picks the component variant for the key type, `int` or `string`.
+The component never sees the caller's record.
+
+| Stage | Change |
+|---|---|
+| Analyzer | Check SL1 to SL3 against the item record |
+| Lowering | Add the projection of `items` and `selected`; choose the variant |
+| Component model | `callback<string>`, the payload of [#1091](https://github.com/thnak/Tessera/issues/1091), as `std::function<void(std::string_view)>`, valid only during the call |
+| Library | One source per component, built for both key types |
+
+The projection copies keys and labels when the list changes, not per frame.
 
 ## 4. One virtualized `OptionList`
 
@@ -65,13 +87,14 @@ Two things are missing and need engine or compiler work:
 ## 5. Slices
 
 1. `onQueryChange` and `filter` (expected to need no compiler work).
-2. `Option[]` and selection by id.
+2. `callback<string>`, `keyField` and `labelField`, and selection by key.
 3. Spike: filtered source and keyboard focus over a virtual list.
-4. `OptionList`, then move the components onto it.
+4. `OptionList`, then move the components onto it: the popup components, then `TransferList` and
+   `TransferListSelector`, all in the first round.
 
-## 6. Open questions
+## 6. Decisions and open questions
 
-1. Slice 2 changes what `value` and `onChange` mean. Change them now, while pre-alpha, or keep the position
-   form beside the new one? Proposed: change now.
-2. Do your data ids fit an `int`? String or GUID ids would need #1091 first.
-3. Should `TransferList` be in the first round? Proposed: after the popup components.
+Decided by the owner, 2026-12-28: selection by key replaces position now; the developer names the key field and
+its primitive type is inferred; `TransferList` is in the first round.
+
+Open: `DataGrid` `rowId` and the grid editor's row id are integers. Should the grid take `keyField` too?
