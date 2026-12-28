@@ -139,6 +139,20 @@ bool Parser::parse_const_item(ModuleItem& item) {
     // component needs a props annotation and a JSX return, and an ordinary arrow has neither.
     // Only an uppercase name is a candidate, so `const format = (v: string) => v;` never pays for
     // the attempt.
+    // `memo` around an inline component is identity, as `memo(Component)` is: updates already
+    // follow dependencies, so the wrapped function or arrow is the component.
+    if (is_component_name(item.name) && cur_.kind == TokenKind::Identifier && cur_.text == "memo") {
+        const Checkpoint saved = checkpoint();
+        advance(LexMode::Code);
+        if (at_punct("(")) {
+            advance(LexMode::Code);
+            if (cur_.is_keyword("function") || at_punct("(")) {
+                return parse_arrow_component(item) && expect_punct(")", LexMode::Code) &&
+                       expect_semicolon();
+            }
+        }
+        restore(saved);
+    }
     std::optional<Checkpoint> attempted;
     if (is_component_name(item.name) && (at_punct("(") || at_punct("{"))) {
         const Checkpoint saved = checkpoint();

@@ -485,7 +485,9 @@ bool Parser::parse_returned_element(ModuleItem& item) {
     if (parenthesized && !expect_punct(")", LexMode::Code)) {
         return false;
     }
-    expect_semicolon();
+    if (!at_punct(")")) { // the `)` of a `memo(...)` around an arrow component
+        expect_semicolon();
+    }
     return true;
 }
 

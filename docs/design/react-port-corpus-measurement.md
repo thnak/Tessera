@@ -208,6 +208,8 @@ arrow component. `react-port`: run A 18 and 10 of 43, run B 27 and 17 (from 26 a
 `as const` is accepted anywhere, and `useState(param)` in a custom hook takes the parameter's type, so the
 `useToggle` file is accepted end to end.
 
+`memo` around an inline component is accepted: run A 20 and 12 of 43, run B 30 and 20.
+
 ## Limits of this measurement
 
 - 43 files, written by the author of the measurement from memory of common idioms. It is not a sample of

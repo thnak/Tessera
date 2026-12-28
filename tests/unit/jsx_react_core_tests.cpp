@@ -121,6 +121,22 @@ void test_react_core_acceptances() {
     check_eq(codes(parse_module("function useT(on: bool) {\n  return [on, on] as const;\n}")), "",
              "`as const` on a hook's return is accepted");
 
+    // `memo` around an inline component is the component itself, in each spelling.
+    for (const char* source :
+         {"type P = { label: string };\n"
+          "const A = memo(function Row({ label }: P) {\n  return <p>{label}</p>;\n});",
+          "type P = { label: string };\nconst A = memo(({ label }: P) => <p>{label}</p>);",
+          "type P = { label: string };\nconst A = memo((props: P) => (<p>{props.label}</p>));",
+          "type P = { label: string };\n"
+          "const A = memo((props: P) => {\n  return <p>{props.label}</p>;\n});"}) {
+        const auto memoized = parse_module(source);
+        check_eq(codes(memoized), "", source);
+        check(memoized.root && memoized.root->items.size() == 2 &&
+                  memoized.root->items[1].kind == ItemKind::Component &&
+                  memoized.root->items[1].name == "A",
+              source);
+    }
+
     // A parenthesized value that is not JSX stays a constant, and keeps its annotation.
     const auto value = parse_module("const Total: int = (1 + 2);");
     check_eq(codes(value), "", "a parenthesized constant is accepted");

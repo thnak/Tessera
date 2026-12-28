@@ -383,9 +383,17 @@ bool Parser::parse_type_alias(ModuleItem& item) {
 }
 
 // `({ initials, size = 32 }: Props) => { ... }` or `() => { ... }`, with the body of a component
-// (docs/specs/jsx-subset-v1.md section 6). cur_ is `(` or `{`.
+// (docs/specs/jsx-subset-v1.md section 6). cur_ is `(`, `{`, or the `function` of a
+// `memo(function Name(props: Props) { ... })`, whose name the constant replaces.
 bool Parser::parse_arrow_component(ModuleItem& item) {
     item.kind = ItemKind::Component;
+    const bool function_form = cur_.is_keyword("function");
+    if (function_form) {
+        advance(LexMode::Code);
+        if (cur_.kind == TokenKind::Identifier) {
+            advance(LexMode::Code);
+        }
+    }
     if (!expect_punct("(", LexMode::Code)) {
         return false;
     }
@@ -409,12 +417,12 @@ bool Parser::parse_arrow_component(ModuleItem& item) {
             return false;
         }
     }
-    if (!expect_punct("=>", LexMode::Code)) {
+    if (!function_form && !expect_punct("=>", LexMode::Code)) {
         return false;
     }
     // An expression body (`=> <div/>`, or in parentheses) is the same component with one returned
     // element; a block body goes through the ordinary component rules.
-    if (at_punct("<") || at_punct("(")) {
+    if (!function_form && (at_punct("<") || at_punct("("))) {
         in_component_ = true;
         service_bindings_.clear();
         props_name_ = item.props_name;
