@@ -1,10 +1,10 @@
 # ADR-158: A middleware chain around `HttpService`, shared by `send` and `submit`
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-28
 - Area: app-framework
 - Issues: none
-- Evidence: [http_interceptors.cpp](../src/appfw/http_interceptors.cpp) applies only request interceptors in `send`; the 401 refresh is on the `submit` path.
+- Evidence: owner decision, 2026-12-28 (`retry` off by default). [http_interceptors.cpp](../src/appfw/http_interceptors.cpp) applies only request interceptors in `send`; the 401 refresh is on the `submit` path.
 - Related: [ADR-052](ADR-052-networking-platform-stacks.md), [ADR-075](ADR-075-fetch-shim-and-query-layer.md), [ADR-108](ADR-108-typed-data-layer-runtime.md); spec [net-middleware-v1](../docs/specs/net-middleware-v1.md).
 
 ## Context
@@ -16,7 +16,7 @@ The owner asked whether auth and networking have a middleware chain. They have r
 
 1. A step is `handle(request, context, next, done)`; the chain is an `HttpService`.
 2. `send` and `submit` run the same chain.
-3. `log`, `retry`, `auth` and `headers` are built in; `auth` sends a token only to listed origins.
+3. `log`, `retry`, `auth` and `headers` are built in; `retry` is off unless the app adds it; `auth` sends a token only to listed origins.
 4. `InterceptedHttpService` becomes a preset of the chain.
 
 ## Consequences

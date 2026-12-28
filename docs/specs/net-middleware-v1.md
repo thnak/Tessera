@@ -1,7 +1,7 @@
 # Network middleware v1
 
-Status: proposed with [ADR-158](../../decisions/ADR-158-network-middleware.md); **nothing here is
-implemented**. It generalizes the interceptors of [`query-v1.md`](query-v1.md) section 4 over the
+Status: accepted with [ADR-158](../../decisions/ADR-158-network-middleware.md) (owner, 2026-12-28); **nothing here
+is implemented**. It generalizes the interceptors of [`query-v1.md`](query-v1.md) section 4 over the
 `HttpService` of [`networking-v1.md`](networking-v1.md). It is configured in C++ at startup and adds no TSX.
 
 ## 1. What exists
@@ -65,7 +65,7 @@ into `invalid` or `conflict` ([`result-v1.md`](result-v1.md)) happens above the 
 2. `headers` and `auth`; `InterceptedHttpService` over them.
 3. `log` and `retry`.
 
-## 6. Open questions
+## 6. Decisions
 
-1. Should `retry` be on by default? Proposed: no, the app adds it.
-2. Is a sign-in and sign-out layer wanted next?
+Decided by the owner, 2026-12-28: `retry` is off unless the app adds it; sign-in, sign-out and token storage
+are designed next, in [`auth-session-v1.md`](auth-session-v1.md).
