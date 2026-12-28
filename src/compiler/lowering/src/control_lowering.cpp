@@ -84,58 +84,82 @@ bool lower_and_conditional(NodeState& state, const jsx::Expr& expr, std::vector<
     return append_branch(state, guarded, std::move(condition), nodes);
 }
 
+// One test on the way to a branch of chained conditionals, and the outcome that takes it.
+struct Step {
+    const jsx::Expr* test;
+    bool holds;
+};
+
+// Whether some branch of a conditional renders an element, however deep it is chained.
+bool renders_element(const jsx::Expr& expr) {
+    if (is_jsx(expr)) {
+        return true;
+    }
+    if (expr.kind == jsx::ExprKind::Conditional && expr.operands.size() == 3) {
+        return (expr.operands[1] && renders_element(*expr.operands[1])) ||
+               (expr.operands[2] && renders_element(*expr.operands[2]));
+    }
+    return expr.kind == jsx::ExprKind::Binary && expr.text == "&&" && expr.operands.size() == 2 &&
+           expr.operands[1] && is_jsx(*expr.operands[1]);
+}
+
+// The branch of `a ? x : b ? y : z` becomes a sibling with the conjunction of its tests.
+bool append_arm(NodeState& state, const jsx::Expr& arm, std::vector<Step>& path,
+                std::vector<ir::Node>& nodes) {
+    const auto descend = [&](const jsx::Expr& test, bool holds, const jsx::Expr& next) {
+        path.push_back({&test, holds});
+        const bool lowered = append_arm(state, next, path, nodes);
+        path.pop_back();
+        return lowered;
+    };
+    if (is_nothing(arm)) {
+        return true;
+    }
+    const auto& operands = arm.operands;
+    if (arm.kind == jsx::ExprKind::Conditional && operands.size() == 3 && operands[0] &&
+        operands[1] && operands[2]) {
+        return descend(*operands[0], true, *operands[1]) &&
+               descend(*operands[0], false, *operands[2]);
+    }
+    if (arm.kind == jsx::ExprKind::Binary && arm.text == "&&" && operands.size() == 2 &&
+        operands[0] && operands[1] && is_element(*operands[1])) {
+        return descend(*operands[0], true, *operands[1]);
+    }
+    if (!is_element(arm)) {
+        fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                  is_fragment(arm)
+                      ? "a conditional branch must be one element, not a fragment (slice 8)"
+                      : "the other branch of a conditional child must be `null` or `false`",
+                  arm.span);
+        return false;
+    }
+    ir::ExprPtr condition;
+    for (const Step& step : path) {
+        ir::ExprPtr test = lower_node_expression(state, *step.test);
+        if (!test) {
+            return false;
+        }
+        if (!step.holds) {
+            test = negate(std::move(test));
+        }
+        condition = condition ? ir::make_binary("&&", std::move(condition), std::move(test))
+                              : std::move(test);
+    }
+    return append_branch(state, arm, std::move(condition), nodes);
+}
+
 bool lower_ternary(NodeState& state, const jsx::Expr& expr, std::vector<ir::Node>& nodes) {
     if (expr.operands.size() != 3 || !expr.operands[0] || !expr.operands[1] || !expr.operands[2]) {
         fail_node(state, "TESSERA_IR_MALFORMED", "a conditional needs three operands", expr.span);
         return false;
     }
-    const jsx::Expr& test = *expr.operands[0];
-    const jsx::Expr& then_branch = *expr.operands[1];
-    const jsx::Expr& else_branch = *expr.operands[2];
-    const bool then_element = is_element(then_branch);
-    const bool else_element = is_element(else_branch);
-    if (!then_element && !else_element) {
+    if (!renders_element(expr)) {
         fail_node(state, "TESSERA_IR_UNSUPPORTED",
                   "a conditional child needs an element branch (slice 8)", expr.span);
         return false;
     }
-    if ((is_jsx(then_branch) && !then_element) || (is_jsx(else_branch) && !else_element)) {
-        fail_node(state, "TESSERA_IR_UNSUPPORTED",
-                  "a conditional branch must be one element, not a fragment (slice 8)", expr.span);
-        return false;
-    }
-    if (then_element && else_element) {
-        ir::ExprPtr then_condition = lower_node_expression(state, test);
-        if (!then_condition) {
-            return false;
-        }
-        if (!append_branch(state, then_branch, std::move(then_condition), nodes)) {
-            return false;
-        }
-        ir::ExprPtr else_condition = lower_node_expression(state, test);
-        if (!else_condition) {
-            return false;
-        }
-        return append_branch(state, else_branch, negate(std::move(else_condition)), nodes);
-    }
-    if (then_element) {
-        if (!is_nothing(else_branch)) {
-            fail_node(state, "TESSERA_IR_UNSUPPORTED",
-                      "the other branch of a conditional child must be `null` or `false`",
-                      else_branch.span);
-            return false;
-        }
-        ir::ExprPtr condition = lower_node_expression(state, test);
-        return condition && append_branch(state, then_branch, std::move(condition), nodes);
-    }
-    if (!is_nothing(then_branch)) {
-        fail_node(state, "TESSERA_IR_UNSUPPORTED",
-                  "the other branch of a conditional child must be `null` or `false`",
-                  then_branch.span);
-        return false;
-    }
-    ir::ExprPtr condition = lower_node_expression(state, test);
-    return condition && append_branch(state, else_branch, negate(std::move(condition)), nodes);
+    std::vector<Step> path;
+    return append_arm(state, expr, path, nodes);
 }
 
 bool lower_loop(NodeState& state, const jsx::Expr& expr, std::vector<ir::Node>& nodes) {
@@ -255,8 +279,8 @@ ControlKind classify_control(const jsx::Expr& expr) {
         if (expr.operands.size() != 3) {
             return ControlKind::Conditional; // reported as malformed by the lowering
         }
-        const bool has_jsx = (expr.operands[1] && is_jsx(*expr.operands[1])) ||
-                             (expr.operands[2] && is_jsx(*expr.operands[2]));
+        const bool has_jsx = (expr.operands[1] && renders_element(*expr.operands[1])) ||
+                             (expr.operands[2] && renders_element(*expr.operands[2]));
         return has_jsx ? ControlKind::Conditional : ControlKind::None;
     }
     if (expr.kind == jsx::ExprKind::Binary && (expr.text == "&&" || expr.text == "||") &&

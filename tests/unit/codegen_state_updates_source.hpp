@@ -32,6 +32,24 @@ export function Constants() {
     </View>
   );
 }
+// Early `return`, `switch`, a fall-through label and `null`: conditional roots under a fragment.
+export function Guard() {
+  const [step, setStep] = useState<int>(0);
+  if (step === 0) {
+    return <Button onClick={() => setStep(1)}>start</Button>;
+  }
+  const next = step + 1;
+  switch (step) {
+    case 1:
+    case 2:
+      return <Button onClick={() => setStep(next)}>more</Button>;
+    case 3: {
+      return <Button onClick={() => setStep(4)}>last</Button>;
+    }
+    default:
+      return step === 4 ? <Button onClick={() => setStep(5)}>done</Button> : null;
+  }
+}
 export function Updates() {
   const [n, setN] = useState<int>(0);
   const [seen, setSeen] = useState<int>(-1);

@@ -107,7 +107,8 @@ void classify_instance_entry(const ir::IrModule* module, const ir::Node& child,
 bool check_multi_root_use(const ir::IrModule& module, const ir::Component& owner,
                           const ir::Node& node, bool in_template, std::string& error) {
     const auto fail = [&](const std::string& message) {
-        error = "TESSERA_CODEGEN_UNSUPPORTED: " + message;
+        error = "TESSERA_CODEGEN_UNSUPPORTED: " + message +
+                " (a component that returns early or chooses its root is multi-root)";
         return false;
     };
     // Slot content is placed by the callee, so a count that moves there would leave the callee's

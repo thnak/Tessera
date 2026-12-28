@@ -4257,6 +4257,11 @@ tessera_add_test_executable(lowering_import_shadow_tests TEST lowering_import_sh
     SOURCES lowering_import_shadow_tests.cpp
     LIBS tessera_lowering)
 
+# A component's early `return`, `switch` and chained conditionals lower to conditional roots.
+tessera_add_test_executable(lowering_early_return_tests TEST lowering_early_return
+    SOURCES lowering_early_return_tests.cpp
+    LIBS tessera_lowering)
+
 # Chart series sample storage (issue #182, docs/specs/chart-series-v1.md): fixed capacity,
 # overwrite-oldest, logical oldest -> newest iteration. The test replaces the global operator
 # new/delete (the technique tests/benchmarks/stylesheet/benchmark_counters.cpp uses) and proves that

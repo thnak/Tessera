@@ -7,6 +7,7 @@
 
 #include "Constants.hpp"
 #include "Effects.hpp"
+#include "Guard.hpp"
 #include "Latest.hpp"
 #include "Reducing.hpp"
 #include "Updates.hpp"
@@ -96,6 +97,34 @@ void test_a_constant_list_renders() {
     view.update();
     check(view.seen() == "Details", "for...of walks the constant");
     check(box.children().size() == 8 && text(2) == "Overview", "a filtered constant updates");
+}
+
+void test_early_returns_and_switch_render_one_branch() {
+    demo::Guard view;
+    ui::Node root{960};
+    view.build(root);
+    view.mount();
+    const auto shown = [&](std::string_view label) {
+        return root.children().size() == 1 && root.children()[0]->paint_data() &&
+               root.children()[0]->paint_data()->text == label;
+    };
+    const auto next = [&] {
+        if (root.children().size() == 1) {
+            click(*root.children()[0]);
+            view.update();
+        }
+    };
+    check(shown("start"), "the first guard renders");
+    next();
+    check(shown("more"), "a `case` renders after the guard");
+    next();
+    check(view.step() == 2 && shown("more"), "a fall-through label shares the branch");
+    next();
+    check(shown("last"), "a braced `case` renders");
+    next();
+    check(shown("done"), "`default` renders what no case matched");
+    next();
+    check(view.step() == 5 && root.children().empty(), "`null` renders nothing");
 }
 
 void test_reads_are_render_time() {
@@ -279,6 +308,7 @@ void test_evaluator_agrees() {
 
 int main() {
     test_a_constant_list_renders();
+    test_early_returns_and_switch_render_one_branch();
     test_reads_are_render_time();
     test_lists_records_and_loops();
     test_one_event_is_one_batch();

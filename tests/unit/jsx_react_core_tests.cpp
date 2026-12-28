@@ -102,15 +102,19 @@ void test_react_core_acceptances() {
             check(item.props_type && item.props_type->text == "P", source);
         }
     }
+    // An arrow that chooses between elements is a component too.
+    for (const char* source :
+         {"const A = (p: P) => (p.on ? <p>a</p> : <p>b</p>);",
+          "const A = (p: P) => (p.on && <p>a</p>);",
+          "const A = (p: P) => { if (p.on) { return <p>a</p>; } return <p>b</p>; };"}) {
+        check_eq(codes(parse_module(source)), "", source);
+    }
     // An uppercase arrow that yields markup is a component written wrongly, never a silent
     // constant.
     for (const char* source :
-         {"const A = (p: P) => p.on ? <p>a</p> : <p>b</p>;",
-          "const A = (p: P) => (p.on ? <p>a</p> : <p>b</p>);",
-          "const A = (p: P) => (p.on && <p>a</p>);",
-          "const A = (p: P) => p.rows.map((row) => <p>{row}</p>);",
-          "const A = (p: P) => { if (p.on) { return <p>a</p>; } return <p>b</p>; };",
-          "const A = (p) => <p>a</p>;", "const A = p => <p>a</p>;"}) {
+         {"const A = (p: P) => p.on ? <p>a</p> : <p>b</p>;", // a choice needs parentheses
+          "const A = (p: P) => p.rows.map((row) => <p>{row}</p>);", "const A = (p) => <p>a</p>;",
+          "const A = p => <p>a</p>;"}) {
         const auto rejected = parse_module(source);
         check(!codes(rejected).empty(), source);
     }

@@ -253,7 +253,7 @@ bool Parser::parse_component_body(ModuleItem& item) {
         return true;
     }
     while (!fatal_) {
-        if (cur_.is_keyword("return")) {
+        if (cur_.is_keyword("return") || cur_.is_keyword("if") || cur_.is_keyword("switch")) {
             if (!parse_returned_element(item)) {
                 return false;
             }
@@ -461,33 +461,6 @@ bool Parser::parse_const_statement(Statement& statement) {
         }
     }
     expect_semicolon();
-    return true;
-}
-
-// `return <A/>;` or `return (<A/>);`, and the expression body of an arrow component. Anything but
-// one JSX element is an error (spec section 6).
-bool Parser::parse_returned_element(ModuleItem& item) {
-    if (cur_.is_keyword("return")) {
-        advance(LexMode::Code);
-    }
-    const bool parenthesized = at_punct("(");
-    if (parenthesized) {
-        advance(LexMode::Code);
-    }
-    if (!at_punct("<")) {
-        fail_unexpected("a JSX element after `return`");
-        return false;
-    }
-    item.returned = parse_jsx_element(LexMode::Code);
-    if (!item.returned) {
-        return false;
-    }
-    if (parenthesized && !expect_punct(")", LexMode::Code)) {
-        return false;
-    }
-    if (!at_punct(")")) { // the `)` of a `memo(...)` around an arrow component
-        expect_semicolon();
-    }
     return true;
 }
 

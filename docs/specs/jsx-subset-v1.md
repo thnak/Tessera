@@ -272,10 +272,10 @@ LocalDecl  = "const" IDENT [ ":" TypeExpr ] "=" PureExpr ";" ;
   its values are literals, nested record literals or arrays of literals, and a computed value is a
   lowering error (`TESSERA_IR_UNSUPPORTED`, section 8.3).
 - The name starts with an uppercase letter.
-- The body is a sequence of statements followed by exactly one `return` that is the last statement.
-  The returned value is one JSX element (not an array, string or `null`). Early returns,
-  `if`/`switch` statements, loops, `try` and assignments are rejected; conditional output uses `&&`
-  or `?:` inside JSX (section 10.4).
+- The body is statements ending in `return`: one element, or a choice between elements and `null`
+  by `?:`, `&&`, `if (c) return x;` or `switch` (each branch one `return`, no hook after the first).
+  A choice makes a multi-root component ([`ir-v1-multi-root.md`](ir-v1-multi-root.md)): it cannot yet
+  be a `.map` row or a conditional child. Loops, `try` and assignments are rejected.
 - Statements before `return` may only be hook declarations (section 7), handler declarations
   (section 9) and `LocalDecl` constants. A `LocalDecl` is a pure expression recomputed on each
   update; it may not call hooks.

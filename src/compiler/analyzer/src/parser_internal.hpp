@@ -63,10 +63,10 @@ struct EntryNames {
 // that was lexed in the mode the previous advance() asked for, so every consumption site states
 // the mode of the token that follows (see LexMode).
 //
-// Error model: fail() reports an error and sets `fatal_`; every loop and every parse function
-// checks it and unwinds, so the parser stops at the first structural error. report() records a
-// subset violation and parsing continues.
+// Error model: fail() sets `fatal_` and every parse loop unwinds on it, so the parser stops at the
+// first structural error. report() records a subset violation and parsing continues.
 class Parser {
+    friend class ReturnParser; // parser_return.cpp
 public:
     Parser(std::string_view source, const Limits& limits, const FrontEndOptions& options = {});
 
