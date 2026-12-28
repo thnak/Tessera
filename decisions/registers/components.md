@@ -22,6 +22,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 
 - [ADR-064](../ADR-064-astryx-style-component-system.md) — The first-party UI library follows Astryx's system design: catalogue, anatomy, theme model and behavior hooks — **Proposed** (amends ADR-047).
 - [ADR-156](../ADR-156-data-grid-editing.md) — Grid editing is a `GridEditor` with its own save queue; inline and dialog are two presentations — **Proposed**.
+- [ADR-160](../ADR-160-option-collections.md) — Option lists report the query, select by id and share one virtualized listbox — **Proposed**.
 <!-- generated:register-decisions:end -->
 
 ## Open questions and recorded decisions
