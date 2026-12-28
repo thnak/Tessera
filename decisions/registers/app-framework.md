@@ -25,7 +25,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-108](../ADR-108-typed-data-layer-runtime.md) — The typed data layer: queries, mutations and interceptors over `HttpService` and `DataStore` — **Implemented**.
 - [ADR-112](../ADR-112-live-service.md) — `LiveService`: a live connection with topic observables, reconnect, polling fallback and query invalidation; an opt-in cookie jar — **Accepted**.
 - [ADR-114](../ADR-114-live-hub-tsx-surface.md) — The TSX surface of the live connection (`LiveHub`), typed topics, and the style-port follow-ups of ADR-113 — **Implemented**.
-- [ADR-115](../ADR-115-use-mutation.md) — `useMutation` from TSX: a keyed-invalidating write through a service method, state cells for pending and error, a provider seam over `Mutation` — **Implemented**.
+- [ADR-115](../ADR-115-use-mutation.md) — `useMutation` from TSX: a keyed-invalidating write through a service method, state cells for pending and error, a provider seam over `Mutation` — **Implemented** (amended by ADR-157).
 - [ADR-116](../ADR-116-router-i18n-completions.md) — Router and i18n completions: keyed blockers, typed query, unload guard, context/ordinal keys and the catalog commands — **Implemented**.
 - [ADR-118](../ADR-118-persisted-state-use-storage.md) — Persisted state (`useStorage`, `useStorageJson`) and the remaining DOM substitutes — **Implemented**.
 - [ADR-145](../ADR-145-startup-caches-across-launches.md) — Caches for the next launch: build-time GPU textures and glyphs, pipeline cache blobs, a decoded-image disk tier and one shared `CacheStore` policy — **Accepted**.

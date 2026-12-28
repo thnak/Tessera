@@ -214,7 +214,7 @@ answers it in the source spec or design note.
 | [ADR-154](ADR-154-async-status-timing-progress-hooks.md) | Loading state, elapsed time and progress are three opt-in hooks over one operation | Accepted | app-framework |
 | [ADR-155](ADR-155-data-grid-footer-slot-and-variants.md) | `DataGrid` is a frame with a footer slot; paging lives in variant components | Accepted | components |
 | [ADR-156](ADR-156-data-grid-editing.md) | Grid editing is a `GridEditor` with its own save queue; inline and dialog are two presentations | Proposed | components |
-| [ADR-157](ADR-157-result-type.md) | A built-in `Result<T>` with four statuses, read by an exhaustive `match` | Proposed | compiler |
+| [ADR-157](ADR-157-result-type.md) | A built-in `Result<T>` with four statuses, read by an exhaustive `match` | Accepted | compiler |
 <!-- generated:adr-index:end -->
 
 ## Dependency graph
@@ -337,7 +337,7 @@ direction is "references", so a line names the ADRs that entry builds on or rela
 - **ADR-112** (app-framework): links ADR-050, ADR-052, ADR-104, ADR-108
 - **ADR-113** (styling): links ADR-016, ADR-056, ADR-064, ADR-085
 - **ADR-114** (app-framework): links ADR-050, ADR-064, ADR-108, ADR-112, ADR-113
-- **ADR-115** (app-framework): links ADR-050, ADR-067, ADR-075, ADR-104, ADR-108
+- **ADR-115** (app-framework): amended by ADR-157; links ADR-050, ADR-067, ADR-075, ADR-104, ADR-108
 - **ADR-116** (app-framework): links ADR-050, ADR-105, ADR-106
 - **ADR-117** (components): links ADR-101, ADR-103
 - **ADR-118** (app-framework): links ADR-041, ADR-050, ADR-104, ADR-110
@@ -346,7 +346,7 @@ direction is "references", so a line names the ADRs that entry builds on or rela
 - **ADR-121** (compiler): links ADR-067, ADR-080, ADR-087, ADR-118, ADR-120
 - **ADR-122** (design-time): amended by ADR-140; links ADR-040, ADR-050, ADR-067, ADR-110, ADR-121
 - **ADR-123** (runtime): links ADR-087, ADR-089, ADR-095
-- **ADR-124** (compiler): links ADR-021, ADR-025, ADR-050, ADR-075, ADR-080, ADR-087, ADR-104, ADR-108, ADR-111, ADR-115, ADR-121, ADR-122
+- **ADR-124** (compiler): amended by ADR-157; links ADR-021, ADR-025, ADR-050, ADR-075, ADR-080, ADR-087, ADR-104, ADR-108, ADR-111, ADR-115, ADR-121, ADR-122
 - **ADR-125** (runtime): amends ADR-087; links ADR-095, ADR-096, ADR-121, ADR-123
 - **ADR-126** (rendering): links ADR-009, ADR-019, ADR-028, ADR-040, ADR-049, ADR-083, ADR-087, ADR-090, ADR-099, ADR-119, ADR-120, ADR-122, ADR-124
 - **ADR-127** (governance): links ADR-015, ADR-022, ADR-038, ADR-070, ADR-122
@@ -379,7 +379,7 @@ direction is "references", so a line names the ADRs that entry builds on or rela
 - **ADR-154** (app-framework): links ADR-030, ADR-067, ADR-108, ADR-115
 - **ADR-155** (components): amends ADR-109; links ADR-064, ADR-131, ADR-154
 - **ADR-156** (components): links ADR-029, ADR-109, ADR-115, ADR-155
-- **ADR-157** (compiler): links ADR-075, ADR-115, ADR-124, ADR-156
+- **ADR-157** (compiler): amends ADR-115, ADR-124; links ADR-075, ADR-156
 <!-- generated:adr-graph:end -->
 
 ## Adding an ADR

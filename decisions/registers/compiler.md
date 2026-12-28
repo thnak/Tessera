@@ -26,7 +26,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-110](../ADR-110-dom-browser-api-substitutes.md) — Typed substitutes for DOM and browser APIs — **Implemented**.
 - [ADR-111](../ADR-111-handler-language-gaps.md) — Handler and state language gaps for real-app ports — **Implemented**.
 - [ADR-121](../ADR-121-lazy-is-lazy-init.md) — `lazy` is lazy initialization, never code loading — **Accepted**.
-- [ADR-124](../ADR-124-promise-style-handler-apis.md) — Promise-style handler APIs in TSX and the lifetime Tessera manages for them — **Accepted**.
+- [ADR-124](../ADR-124-promise-style-handler-apis.md) — Promise-style handler APIs in TSX and the lifetime Tessera manages for them — **Accepted** (amended by ADR-157).
 - [ADR-131](../ADR-131-named-and-indexed-slots.md) — Named and indexed slots: element props, `{name}`, `{list[i]}` and slot forwarding — **Implemented**.
 - [ADR-132](../ADR-132-list-sort-in-tsx.md) — List sort in TSX expressions — **Implemented**.
 - [ADR-133](../ADR-133-multi-root-components.md) — Multi-root components: a component may return a fragment whose roots join the caller's parent — **Implemented**.
@@ -35,6 +35,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-151](../ADR-151-start-view-transition-in-handlers.md) — `startViewTransition` in a handler: an implicit `ViewTransitionHost` service — **Accepted**.
 - [ADR-152](../ADR-152-navigator-route-transitions.md) — `<Navigator>` sets the route-transition policy of a window — **Accepted**.
 - [ADR-153](../ADR-153-render-time-state-reads.md) — a handler reads the render-time value of state — **Accepted**.
+- [ADR-157](../ADR-157-result-type.md) — A built-in `Result<T>` with four statuses, read by an exhaustive `match` — **Accepted** (amends ADR-115, ADR-124).
 
 ### Proposed
 
@@ -43,7 +44,6 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-080](../ADR-080-conditional-instance-keeps-state.md) — A conditional component instance keeps its state (keep-alive branch slots) — **Proposed** (amended by ADR-087).
 - [ADR-128](../ADR-128-pure-helper-modules.md) — Pure project helper modules by compile-time inlining — **Proposed**.
 - [ADR-149](../ADR-149-data-driven-generated-components.md) — Data-driven generated components — **Proposed**.
-- [ADR-157](../ADR-157-result-type.md) — A built-in `Result<T>` with four statuses, read by an exhaustive `match` — **Proposed**.
 
 ### Superseded or withdrawn
 

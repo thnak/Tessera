@@ -1,6 +1,7 @@
 # Result v1: one result type for operations, and its compiler support
 
-Status: proposed with [ADR-157](../../decisions/ADR-157-result-type.md); **nothing here is implemented**.
+Status: accepted with [ADR-157](../../decisions/ADR-157-result-type.md) (owner, 2026-12-28); **nothing here is
+implemented**.
 It adds a built-in type to the TSX subset ([`jsx-subset-v1-jsx.md`](jsx-subset-v1-jsx.md)), the IR
 ([`ir-v1.md`](ir-v1.md)) and the services manifest ([`services-manifest-v1.md`](services-manifest-v1.md)).
 It does **not** add general union or variant types.
@@ -74,6 +75,28 @@ The chain form `api.saveOrder(id, draft).then(r => r.match({ ... }))` is the sam
 | RS4 | A `Result` is not stored, passed on, returned or read in render. An arm copies what it needs into state. |
 | RS5 | A matched call needs no `.catch` or `try`: the `failed` arm is its error route. An exception out of the method becomes `failed` at the service boundary. |
 
+### 2.1 `useMutation`
+
+A mutation of a result method takes one `onResult` handler, whose body is the `match`:
+
+```tsx
+const save = useMutation(api.saveOrder, {
+  onResult: (result) => result.match({ ok: ..., invalid: ..., conflict: ..., failed: ... }),
+  invalidates: [orders],
+});
+save.mutate(id, draft);
+```
+
+| Id | Rule |
+|---|---|
+| RM1 | `onResult` is required and replaces `onSuccess` and `onError`, which are errors on a result method. |
+| RM2 | `save.isPending` is unchanged. `save.isError` is true only for `failed`, and `save.error` is its code. |
+| RM3 | `invalidates` runs after `ok` and after `conflict`, because both mean cached reads are old. |
+| RM4 | A `mutate` refused because one is pending produces no result. A result after `reset()` or unmount is dropped. |
+
+The provider seam reports only success or an error code today (`MutationDone`), so it needs a typed
+result path ([ADR-115](../../decisions/ADR-115-use-mutation.md)).
+
 ## 3. Compiler design
 
 | Stage | Change |
@@ -103,7 +126,7 @@ A module without `result<...>` produces the same bytes as before, so `irVersion`
 |---|---|
 | `TESSERA_JSX_RESULT_UNHANDLED` | A result is discarded or never matched |
 | `TESSERA_JSX_RESULT_ARMS` | An arm is missing, unknown or has the wrong shape |
-| `TESSERA_JSX_RESULT_FORM` | A result is stored, passed on, matched twice or read in render; `useMutation` of a result method |
+| `TESSERA_JSX_RESULT_FORM` | A result is stored, passed on, matched twice or read in render; `onSuccess`, `onError` or a missing `onResult` on a result method |
 
 ## 4. Where it is used
 
@@ -116,9 +139,12 @@ A module without `result<...>` produces the same bytes as before, so `irVersion`
 2. Manifest type, `.d.ts` and IR (type, action, validator).
 3. Analyzer and lowering, with a fixture for each diagnostic.
 4. Codegen and a runtime test that reaches all four arms, plus a thrown exception and a cancelled run.
+5. `useMutation` with `onResult`: lowering, the provider seam and RM1 to RM4. It ships in the same release.
 
-## 6. Open questions
+## 6. Decisions and open questions
 
-1. Is `match` enough, or should `switch (result.status)` with narrowing follow? Proposed: `match` first; it needs no flow analysis.
-2. Are the four statuses right? "Unauthorized" and "offline" are `failed` with a code.
-3. `useMutation` over a result method is rejected at first. Should it follow next?
+Decided by the owner, 2026-12-28: `match` rather than `switch` narrowing; four statuses, with offline and
+unauthorized as `failed` codes; `useMutation` supports result methods.
+
+Open: how `MutationPort`, which works over HTTP, turns a response into `invalid` or `conflict` (which
+status codes, what body).
