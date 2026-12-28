@@ -211,7 +211,8 @@ arrow component. `react-port`: run A 18 and 10 of 43, run B 27 and 17 (from 26 a
 `memo` around an inline component is accepted: run A 20 and 12 of 43, run B 30 and 20.
 
 A component-body `function` declaration is a handler, and one annotated `FormEvent` is a payload-free form submit
-handler. `controlled-form` still needs a string callback prop (#1091).
+handler. With `callback<string>` (#1091) `controlled-form` compiles once it imports `Form` from
+`tessera-ui/Form`.
 
 ## Limits of this measurement
 

@@ -29,11 +29,9 @@ namespace {
 // `implied_param` is the scalar type of an unannotated arrow parameter, known only for a callback
 // attribute of a library-lowered tag (`input type="range"` `onChange`, #1072).
 bool is_callback_param_type(std::string_view type) {
-    // A scalar (`(v: int) => ...`, #1069) or an event payload record (`(e: PointerEvent) => ...`,
-    // #1728): the same two parameter shapes an intrinsic element handler takes, so the parent's
-    // arrow reads `e.x` exactly as it would on the element. The generated binding checks the
-    // annotation against the callee prop's declared type.
-    return type == "int" || ir::is_floating_type(type) || type == "bool" ||
+    // A scalar (#1069; a string, #1091) or an event payload record (#1728), the parameter shapes an
+    // intrinsic element handler takes. The generated binding checks it against the callee's prop.
+    return type == "int" || ir::is_floating_type(type) || type == "bool" || type == "string" ||
            schema::find_type_record(type) != nullptr;
 }
 
@@ -57,11 +55,12 @@ bool lower_component_event(NodeState& state, std::string_view name, const jsx::E
         if (value.params.size() > 1 ||
             (value.params.size() == 1 && !implied && !judge_actions &&
              (form_submit || value.param_types.size() != 1 || !value.param_types[0]))) {
-            fail_node(state, "TESSERA_IR_UNSUPPORTED",
-                      "a callback prop of a component reference takes no parameter, or one "
-                      "parameter annotated `int`, `float`, `bool` or an event payload record "
-                      "(component-model-v1 section 3)",
-                      span, "write `(v: int) => ...` or `(e: PointerEvent) => ...`");
+            fail_node(
+                state, "TESSERA_IR_UNSUPPORTED",
+                "a callback prop of a component reference takes no parameter, or one "
+                "parameter annotated `int`, `float`, `bool`, `string` or an event payload record "
+                "(component-model-v1 section 3)",
+                span, "write `(v: int) => ...` or `(e: PointerEvent) => ...`");
             return false;
         }
         if (implied) {
@@ -69,11 +68,12 @@ bool lower_component_event(NodeState& state, std::string_view name, const jsx::E
         } else if (value.params.size() == 1 && !judge_actions) {
             const std::optional<std::string> type = lower_written_type(*value.param_types[0]);
             if (!type || !is_callback_param_type(*type)) {
-                fail_node(state, "TESSERA_IR_UNSUPPORTED",
-                          "parameter `" + value.params[0] +
-                              "` of a callback prop must be `int`, `float`, `bool` or an event "
-                              "payload record (for example `PointerEvent`)",
-                          value.param_types[0]->span);
+                fail_node(
+                    state, "TESSERA_IR_UNSUPPORTED",
+                    "parameter `" + value.params[0] +
+                        "` of a callback prop must be `int`, `float`, `bool`, `string` or an event "
+                        "payload record (for example `PointerEvent`)",
+                    value.param_types[0]->span);
                 return false;
             }
             params.push_back(ir::Param{value.params[0], *type});
@@ -95,7 +95,8 @@ bool lower_component_event(NodeState& state, std::string_view name, const jsx::E
             if (!has_form_prevent_default_action(*actions) || actions_read_param(*actions, param)) {
                 fail_node(state, "TESSERA_IR_UNSUPPORTED",
                           "a callback prop of a component reference takes no parameter, or one "
-                          "parameter annotated `int`, `float`, `bool` or an event payload record "
+                          "parameter annotated `int`, `float`, `bool`, `string` or an event "
+                          "payload record "
                           "(component-model-v1 section 3)",
                           span, "write `(v: int) => ...` or `(e: PointerEvent) => ...`");
                 return false;

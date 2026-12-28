@@ -72,6 +72,23 @@ void test_accepts() {
           "a scalar callback prop is handed on to a component reference");
 }
 
+// #1091: a string payload is a scalar callback like the others.
+void test_string_payload() {
+    std::unique_ptr<FileFixture> keep;
+    const auto result =
+        lower_source("type S = { onLogin: (user: string) => void };\n"
+                     "export function Login({ onLogin }: S) { return <Button onClick={() => "
+                     "onLogin(\"a\")}>x</Button>; }\n",
+                     keep);
+    check(result.has_value(), "a string callback lowers: " + first_message(result));
+    if (result) {
+        const ir::Component* login = find_component(*result, "Login");
+        check(login != nullptr && !login->props.empty() &&
+                  login->props[0].type == "callback<string>",
+              "the prop type is callback<string>");
+    }
+}
+
 void expect_rejected(std::string_view source, std::string_view what) {
     std::unique_ptr<FileFixture> keep;
     const auto result = lower_source(source, keep);
@@ -88,9 +105,8 @@ void test_rejections() {
                              "=> onChange(1)}>x</Button>; }\n";
     expect_rejected(step + "export function H() { return <Step onChange={(v) => {}} />; }\n",
                     "an unannotated parameter on a component reference");
-    expect_rejected(step +
-                        "export function H() { return <Step onChange={(v: string) => {}} />; }\n",
-                    "a string parameter on a component reference");
+    expect_rejected(step + "export function H() { return <Step onChange={(v: Item) => {}} />; }\n",
+                    "a parameter that is neither a scalar nor a payload record");
     expect_rejected("type S = { onChange?: (value: int) => void };\n"
                     "export function Step({ onChange }: S) { return <Button onClick={() => "
                     "onChange()}>x</Button>; }\n",
@@ -112,6 +128,7 @@ void test_rejections() {
 
 int main() {
     test_accepts();
+    test_string_payload();
     test_rejections();
     return finish("lowering_scalar_callback");
 }

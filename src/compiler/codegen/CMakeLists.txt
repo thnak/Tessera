@@ -1776,6 +1776,7 @@ if (TESSERA_BUILD_TESTS)
                 add_custom_command(
                     OUTPUT ${_tessera_scalar_callback_dir}/Stepper.g.hpp
                            ${_tessera_scalar_callback_dir}/Host.g.hpp
+                           ${_tessera_scalar_callback_dir}/Wrap.g.hpp
                     COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_scalar_callback_dir}
                     COMMAND codegen_scalar_callback_emit ${_tessera_scalar_callback_dir}
                     DEPENDS codegen_scalar_callback_emit
@@ -1785,6 +1786,7 @@ if (TESSERA_BUILD_TESTS)
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_scalar_callback_tests.cpp
                             ${_tessera_scalar_callback_dir}/Stepper.g.hpp
                             ${_tessera_scalar_callback_dir}/Host.g.hpp
+                            ${_tessera_scalar_callback_dir}/Wrap.g.hpp
                     LIBS tessera_scene
                     INCLUDES ${_tessera_scalar_callback_dir} ${_tessera_codegen_base_dev_dir}/scalar_callback
                     FEATURES cxx_std_23)

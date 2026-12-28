@@ -76,11 +76,11 @@ struct MediaSourceDecl {
 };
 
 // A callback prop that carries one scalar (#1069, component-model-v1.md section 3) has the IR type
-// `callback<int>`, `callback<float>` or `callback<bool>`. Returns the payload type, or an empty
-// view for any other type.
+// `callback<int>`, `callback<float>`, `callback<bool>` or `callback<string>` (#1091; the string is
+// valid only for the call). Returns the payload type, or an empty view for any other type.
 inline std::string_view scalar_callback_payload(std::string_view type) {
-    for (const std::string_view payload :
-         {std::string_view("int"), std::string_view("float"), std::string_view("bool")}) {
+    for (const std::string_view payload : {std::string_view("int"), std::string_view("float"),
+                                           std::string_view("bool"), std::string_view("string")}) {
         if (type.size() == payload.size() + 10 && type.substr(0, 9) == "callback<" &&
             type.substr(9, payload.size()) == payload && type.back() == '>') {
             return payload;

@@ -110,7 +110,7 @@ any other expression its object (`{ "kind": "ref", "id": "prop::start" }`). A `P
 `children` has type `children` and neither. Reference ids are `state::`, `prop::`, `ref::`, `anim::`,
 `env::<name>`; a field of a record-typed value is dotted (`item.id`); loop item/index names are as
 written. V1 types: `bool`, `int`, `float`, `double`, `int8_t` to `int64_t`, `uint8_t` to `uint64_t` (#1887, `numeric_types.hpp`), `string`, `color`, `length`, `node_ref`, `list<T>`, `children`
-(section 3.4; props only), `optional<T>`, `map<string,V>`, `unknown` and `tuple<T1,T2,...>` (ADR-140 interpreted-tier dynamic types; `tuple<...>` is a heterogeneous, comma-separated fixed position list) and for props `callback`, `callback<int>`/`callback<float>`/`callback<bool>` (a scalar payload, component-model-v1 section 3) or a payload record name
+(section 3.4; props only), `optional<T>`, `map<string,V>`, `unknown` and `tuple<T1,T2,...>` (ADR-140 interpreted-tier dynamic types; `tuple<...>` is a heterogeneous, comma-separated fixed position list) and for props `callback`, `callback<int>`/`callback<float>`/`callback<bool>`/`callback<string>` (a scalar payload, component-model-v1 section 3) or a payload record name
 (`TextChangeEvent`; an event-typed callback prop, #1728). A record type name is valid only when it is declared in `types` (section 2.2). No
 arbitrary objects/functions in state.
 

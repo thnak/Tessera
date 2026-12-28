@@ -279,7 +279,7 @@ capability, never by a suppressed diagnostic.
 | ContextMenu | built (#1327) | `onContextMenu` dispatch on View/Text/Button/TextInput/TextArea/Scroll with `e.preventDefault()`; `anchorPoint` on `Overlay` (ADR-081 decision 3) |
 | Markdown | built (#1615) | runtime intrinsic plus `MarkdownBinding` parser/renderer; mixed block children are produced by the binding, not a heterogeneous `.map` template; Markdown inside list templates and a gallery page/golden remain deferred |
 | Tour | built (#1616) | stable-id overlay anchor (`anchorId` + `anchorFallback`), anchor ring and scrim cutout on the OverlayHost (`ring`, `cutout`), steps as a record list (ADR-134) |
-| LinkProvider | blocked, spec only | `onNavigate(href)` is a string callback prop, not enabled (#1091, owner decision); handler contexts landed with #1612 |
+| LinkProvider | blocked, spec only | `onNavigate(href)` is a string callback prop, supported since #1091; the component is not built; handler contexts landed with #1612 |
 | InternationalizationProvider | partial | the runtime locale scope landed (#1613: `LocaleScopeRuntime`); no window host owns one and TSX has no intrinsic or attribute that sets a scope, so the provider component cannot be written |
 | BottomSheetSwitcher | built | named and indexed slots (ADR-131) and `panels.length` (ADR-134), so an out-of-range `active` shows the first panel; a swap moves focus into the new panel (`<Overlay focusScope>` and `focusFirst()`, `library_bottomsheet_switcher_runtime`) |
 | SankeyChart | built (#1614) | `ChartSurface::make_sankey` and the `type: "sankey"` records; node and link keyboard focus, node drag and ribbon grow-in are not built |

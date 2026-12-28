@@ -35,9 +35,13 @@ bool emit_callback_lambda(CppWriter& writer, const std::string& member, const Pr
         writer.line("this->" + binding.callback + "(" + leading + "tessera::ui::Event{});");
     } else if (const std::string_view scalar = ir::scalar_callback_payload(binding.type);
                !scalar.empty()) {
-        writer.line(member + " = [" + introducer + "](" + std::string(scalar) + " value) {");
+        // A string is viewed only for the call (#1091); the handler gets its own copy.
+        const bool text = scalar == "string";
+        writer.line(member + " = [" + introducer + "](" +
+                    std::string(text ? "std::string_view" : scalar) + " value) {");
         ++writer.indent;
-        writer.line("this->" + binding.callback + "(" + leading + "value);");
+        writer.line("this->" + binding.callback + "(" + leading +
+                    (text ? "std::string(value));" : "value);"));
     } else {
         const PayloadRecord* payload = find_payload(binding.type);
         if (payload == nullptr) {
@@ -86,8 +90,12 @@ bool emit_call_prop(const ir::Action& action, const ir::Component& component,
             error = value.error;
             return false;
         }
-        argument = ir::is_floating_type(scalar) ? "static_cast<float>(" + value.text + ")"
-                                                : std::string(scalar) + "{" + value.text + "}";
+        if (scalar == "string") {
+            argument = "std::string_view(" + value.text + ")";
+        } else {
+            argument = ir::is_floating_type(scalar) ? "static_cast<float>(" + value.text + ")"
+                                                    : std::string(scalar) + "{" + value.text + "}";
+        }
     } else if (prop->type != "callback") {
         const ir::Expr* value = action.value.get();
         bool is_param = value != nullptr && value->kind == ir::ExprKind::Ref;

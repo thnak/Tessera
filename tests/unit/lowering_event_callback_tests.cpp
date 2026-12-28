@@ -119,8 +119,8 @@ void test_rejections() {
                             "onPointerMove={(e) => onPaint(e)}>x</Button>; }\n";
     expect_rejected(pad + "export function H() { return <Pad onPaint={(e) => {}} />; }\n",
                     "an unannotated parameter on a component reference");
-    expect_rejected(pad + "export function H() { return <Pad onPaint={(e: string) => {}} />; }\n",
-                    "a string parameter on a component reference");
+    expect_rejected(pad + "export function H() { return <Pad onPaint={(e: Item) => {}} />; }\n",
+                    "a parameter that is neither a scalar nor a payload record");
     {
         // A scalar annotation lowers (the callee's prop types are unknown here); codegen rejects
         // it against the record-typed prop when the binding is emitted (emit_props).

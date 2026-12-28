@@ -221,7 +221,8 @@ std::string callback_prop_type(std::string_view ir_type) {
         return "std::function<void()>";
     }
     if (const std::string_view scalar = ir::scalar_callback_payload(ir_type); !scalar.empty()) {
-        return "std::function<void(" + std::string(scalar) + ")>";
+        const std::string_view type = scalar == "string" ? "std::string_view" : scalar;
+        return "std::function<void(" + std::string(type) + ")>";
     }
     const PayloadRecord* payload = find_payload(ir_type);
     if (payload == nullptr) {

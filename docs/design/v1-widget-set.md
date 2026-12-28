@@ -95,7 +95,7 @@ definition of done and the parity page from the farm plan.
   lets the `onSelect` handler read the list index):
   `defaultValue`, or `value` with `controlled`, plus `onChange(value: int)`. The value is the
   1-based option position (0 = none; a negative prop default is not a literal) because
-  `callback<string>` is still proposed (#1091); a string-valued form waits on it. `RadioGroup` stays
+  `callback<string>` landed later (#1091); a string-valued form of this control is not built. `RadioGroup` stays
   the slot form for a caller that keeps its own value. Gallery: `tags` page, headless test in
   `samples/gallery/tags_runtime_tests.cpp`.
 - `ProgressBar` and `Meter` tracks are `width: 100%` (were 240 px) and fill their container; a

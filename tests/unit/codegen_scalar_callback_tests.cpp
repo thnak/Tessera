@@ -7,10 +7,12 @@
 
 #include "Host.hpp"
 #include "Stepper.hpp"
+#include "Wrap.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
+#include <string>
 #include <string_view>
 
 namespace {
@@ -70,6 +72,7 @@ int main() {
         host.build(root);
         host.apply_props();
         check(has_text(root, "lo"), "the float state starts below the threshold");
+        check(has_text(root, "none"), "the string state starts at its initial value");
         ui::Node* button = find_kind(root, "Button");
         check(button != nullptr, "the callee's Button exists");
         if (button != nullptr) {
@@ -79,6 +82,7 @@ int main() {
             check(has_text(root, "4"), "onChange(clamp(value + 2, 0, 9)) wrote the parent's int");
             check(has_text(root, "hi"),
                   "onRatio(value) widened the int into the parent's float state");
+            check(has_text(root, "n2"), "onName copied the string into the parent's state");
         }
     }
     // The callbacks are unset on a standalone callee: the click must not call an empty function.
@@ -107,6 +111,21 @@ int main() {
             ui::dispatch_event_to(*button, click);
         }
         check(seen == 2, "the callee passed value + 2 (value defaults to 0) as an int");
+    }
+    // A wrapper hands its own string callback on to the callee.
+    {
+        ui::Node root(4);
+        scalar_callback::Wrap wrap;
+        std::string seen;
+        wrap.prop_onName_ = [&seen](std::string_view name) { seen = name; };
+        wrap.build(root);
+        ui::Node* button = find_kind(root, "Button");
+        check(button != nullptr, "the wrapped Button exists");
+        if (button != nullptr) {
+            ui::Event click = click_event();
+            ui::dispatch_event_to(*button, click);
+        }
+        check(seen == "n0", "the wrapper's caller received the callee's string");
     }
     if (failures == 0) {
         tessera::testing::out() << "codegen_scalar_callback: ok\n";

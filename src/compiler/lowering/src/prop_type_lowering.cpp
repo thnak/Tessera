@@ -135,8 +135,8 @@ std::optional<std::string> prop_type_lowering(const jsx::TypeNode& type,
             type.children[1] && is_void_name(*type.children[1])) {
             const std::optional<std::string> payload =
                 prop_type_lowering(*type.children[0], anonymous, tier);
-            if (payload &&
-                (*payload == "int" || ir::is_floating_type(*payload) || *payload == "bool")) {
+            if (payload && (*payload == "int" || ir::is_floating_type(*payload) ||
+                            *payload == "bool" || *payload == "string")) {
                 return "callback<" + *payload + ">"; // a scalar payload (#1069)
             }
             if (!payload || *payload == "children" || *payload == "callback" ||

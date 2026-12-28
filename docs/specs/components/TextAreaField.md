@@ -119,8 +119,8 @@ fields have always built.
 Complete in `packages/tessera-ui/TextAreaField.tsx`, `FieldLabel.tsx`, `FieldStatus.tsx` and
 `textfield.css`. Since #1090/#1101/#1252/#1083 the component forwards `readOnly`, `placeholder`
 (painted), `rows` (inline min-height) and focus/blur on its root box; the generated editor is
-multi-line. Gaps: a controlled `value` and page text reporting wait on a string callback payload
-(#1091), and `Field` composition waits on its `onValidate` prop rule (#1064).
+multi-line. Gaps: a controlled `value` and page text reporting are not wired yet (the compiler carries
+string payloads since #1091), and `Field` composition waits on its `onValidate` prop rule (#1064).
 
 ## 10. Decisions and open questions
 
