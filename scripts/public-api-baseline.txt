@@ -10226,6 +10226,7 @@ prop packages/tessera-ui/Tabs.tsx Tabs.label
 prop packages/tessera-ui/Tabs.tsx Tabs.orientation
 
 component packages/tessera-ui/TextAreaField.tsx TextAreaField
+prop packages/tessera-ui/TextAreaField.tsx TextAreaField.controlled
 prop packages/tessera-ui/TextAreaField.tsx TextAreaField.defaultValue
 prop packages/tessera-ui/TextAreaField.tsx TextAreaField.disabled
 prop packages/tessera-ui/TextAreaField.tsx TextAreaField.error
@@ -10238,10 +10239,12 @@ prop packages/tessera-ui/TextAreaField.tsx TextAreaField.placeholder
 prop packages/tessera-ui/TextAreaField.tsx TextAreaField.readOnly
 prop packages/tessera-ui/TextAreaField.tsx TextAreaField.required
 prop packages/tessera-ui/TextAreaField.tsx TextAreaField.rows
+prop packages/tessera-ui/TextAreaField.tsx TextAreaField.value
 part packages/tessera-ui/TextAreaField.tsx TextAreaField::field-label
 part packages/tessera-ui/TextAreaField.tsx TextAreaField::field-status
 
 component packages/tessera-ui/TextField.tsx TextField
+prop packages/tessera-ui/TextField.tsx TextField.controlled
 prop packages/tessera-ui/TextField.tsx TextField.defaultValue
 prop packages/tessera-ui/TextField.tsx TextField.disabled
 prop packages/tessera-ui/TextField.tsx TextField.error
@@ -10254,6 +10257,7 @@ prop packages/tessera-ui/TextField.tsx TextField.onSubmit
 prop packages/tessera-ui/TextField.tsx TextField.placeholder
 prop packages/tessera-ui/TextField.tsx TextField.readOnly
 prop packages/tessera-ui/TextField.tsx TextField.required
+prop packages/tessera-ui/TextField.tsx TextField.value
 part packages/tessera-ui/TextField.tsx TextField::field-label
 part packages/tessera-ui/TextField.tsx TextField::field-status
 

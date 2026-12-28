@@ -54,7 +54,7 @@ Settings such as a list of hosts or tags are a list of records the user edits in
 | FR2 | An empty `items` MUST show `emptyText`. | An empty list must say so. |
 | FR3 | Add MUST call `onAdd` and MUST be disabled (`aria-disabled`, no call) when `max > 0` and the count reached it. | Bounded lists. |
 | FR4 | Remove MUST call `onRemove(position)`; the move buttons MUST call `onMoveUp`/`onMoveDown(position)`; the first row's up and the last row's down MUST be disabled. | The caller applies the reorder. |
-| FR5 | An edit MUST call `onEdit(position)` and MUST NOT carry the text. | A string is not a callback payload (#1091). |
+| FR5 | An edit MUST call `onEdit(position)` and MUST NOT carry the text; the row field is seeded from `items` with `defaultValue`, so the typed text stays. | The callback has one parameter, the position. |
 | FR6 | A non-empty `error` MUST render as text below the list. | Color is never the only signal. |
 | FR7 | A disabled ListInput MUST NOT call any callback. | Disabled contract. |
 | AV1 | A theme may restyle rows and buttons; reorder MUST stay available without a pointer drag. | Keyboard reorder is the contract. |

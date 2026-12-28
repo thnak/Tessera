@@ -5,7 +5,8 @@
 // the intrinsic names are reserved by the schema, so the component is `TextField`. It keeps the
 // value in its own state (starting at `defaultValue`) and reports each committed edit through
 // `onChange(value)` with the new text (#1091); a caller that does not need it may pass a handler that
-// takes no argument.
+// takes no argument. With
+// `controlled` the field shows `value` instead: an edit the caller does not put there is undone.
 // `onSubmit` (Enter, issue #1246) is forwarded as the payload-free callback the component takes;
 // the field is single-line, so Enter submits rather than inserting a line break. `onFocus` and
 // `onBlur` are forwarded on the root box (issue #1083): `Focus`/`Blur` bindings bubble from the
@@ -33,6 +34,8 @@ import { FieldStatus } from "./FieldStatus";
 export type TextFieldProps = {
   label: string;
   defaultValue?: string;
+  value?: string;
+  controlled?: boolean;
   placeholder?: string;
   helper?: string;
   error?: string;
@@ -48,6 +51,8 @@ export type TextFieldProps = {
 export function TextField({
   label,
   defaultValue = "",
+  value = "",
+  controlled = false,
   placeholder = "",
   helper = "",
   error = "",
@@ -59,7 +64,7 @@ export function TextField({
   onFocus,
   onBlur,
 }: TextFieldProps) {
-  const [value, setValue] = useState<string>(defaultValue);
+  const [own, setOwn] = useState<string>(defaultValue);
   return (
     <View
       className={`ttf ${error !== "" ? "ttf-invalid" : "ttf-valid"} ${disabled ? "ttf-disabled" : "ttf-enabled"} ${readOnly ? "ttf-readonly" : "ttf-editable"}`}
@@ -71,13 +76,13 @@ export function TextField({
         className="ttf-input"
         aria-label={label}
         aria-required={required}
-        value={value}
+        value={controlled ? value : own}
         placeholder={placeholder}
         disabled={disabled}
         readOnly={readOnly}
         aria-disabled={disabled}
         onChange={(e: TextChangeEvent) => {
-          setValue(e.value);
+          setOwn(e.value);
           onChange(e.value);
         }}
         onSubmit={onSubmit}

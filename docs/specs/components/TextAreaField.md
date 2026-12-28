@@ -18,7 +18,7 @@ verified_by: [gallery_inputs_runtime, library_text_field_submit, library_text_fi
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `label`, `defaultValue`, `placeholder`, `helper`, `error`, `required`, `disabled`, `readOnly`, `onChange`, `onFocus`, `onBlur`, `rows` | section 3 |
+| Props | `label`, `defaultValue`, `value`, `controlled`, `placeholder`, `helper`, `error`, `required`, `disabled`, `readOnly`, `onChange`, `onFocus`, `onBlur`, `rows` | section 3 |
 | Behavior | A labelled multi-line field owning its text; Enter inserts a line break; edits call `onChange` | FR1 to FR5 |
 | Accessibility | One named `textbox`, `aria-required`, `aria-disabled` and `aria-placeholder` as set | AR1 to AR4 |
 | Theming | Classes `ttf`, `ttf-area`, `ttf-label`, `ttf-help`, `ttf-error` and state classes; tokens only | section 6 |
@@ -33,7 +33,7 @@ fields have always built.
 
 - **Owns:** the label/area/status tree, the value while the caller does not control it, the
   state classes, `rows`, and the edit/focus/blur notifications.
-- **Does not own:** validation logic and error text, a controlled `value` (#1091), or submitting
+- **Does not own:** validation logic and error text, a controlled selection, or submitting
   (Enter is a newline in a multi-line field, so there is no `onSubmit`).
 
 ## 3. Public concepts
@@ -42,6 +42,7 @@ fields have always built.
 |---|---|---|---|---|
 | `label` | `string` | required | Visible label and the field's `aria-label` | Compile error when missing |
 | `defaultValue` | `string` | `""` | Initial text held in the field's state | n/a |
+| `value`, `controlled` | `string`, `boolean` | `""`, `false` | With `controlled` the field shows `value` and ignores `defaultValue` (#1091) | n/a |
 | `placeholder` | `string` | `""` | Hint painted at half alpha while empty (#1101) | n/a |
 | `helper`, `error` | `string` | `""` | Status lines; a non-empty `error` marks the field invalid | n/a |
 | `required`, `disabled`, `readOnly` | `boolean` | `false` | `aria-required`, skipped/disabled editor, selectable read-only editor (#1090) | n/a |
@@ -59,6 +60,7 @@ fields have always built.
 | FR4 | `rows` MUST reach the `TextArea`, which applies the line count as an inline `min-height`. | Issue #1252. |
 | FR5 | `onFocus`/`onBlur` MUST be bound on the root `ttf` box; the area keeps its `onChange` event slot only. | The editor owns six slots plus `TextChange`; bubbling focus/blur avoids the slot budget. |
 | FR6 | The look MUST use theme tokens only; a non-empty `error` sets `ttf-invalid`, `disabled` sets `ttf-disabled`, `readOnly` sets `ttf-readonly`. | State is visible and themeable. |
+| FR7 | A `controlled` field MUST show `value`, as [TextField](TextField.md) FR6 states. | The caller owns the text. |
 | AV1 | A theme may restyle the border, padding, label and status colours; it may not remove the `field-label`/`field-status` parts or the area. | Structure stays portable. |
 | PR1 | The component MUST allocate its label, area and status lines and nothing per frame. | Fields are on the steady path. |
 
@@ -120,7 +122,7 @@ fields have always built.
 Complete in `packages/tessera-ui/TextAreaField.tsx`, `FieldLabel.tsx`, `FieldStatus.tsx` and
 `textfield.css`. Since #1090/#1101/#1252/#1083 the component forwards `readOnly`, `placeholder`
 (painted), `rows` (inline min-height) and focus/blur on its root box; the generated editor is
-multi-line. Gaps: a controlled `value` is not built (the text is reported by `onChange(value)`, #1091), and `Field` composition waits on its `onValidate` prop rule (#1064).
+multi-line. The text is reported by `onChange(value)` and the caller may own it with `controlled` (#1091). Gaps: `Field` composition waits on its `onValidate` prop rule (#1064).
 
 ## 10. Decisions and open questions
 

@@ -50,6 +50,11 @@ struct UpdateTicket {
     // by hand keep working. UI-thread only (asserted in debug builds).
     void schedule();
 
+    // Runs `fn(context)` once, after the next flush has no dirty ticket left: for work that must
+    // see where every update ended up, not one step of the way (a controlled text field comparing
+    // its buffer with the value). Asking again before it ran adds nothing. A no-op while detached.
+    void after_flush(UpdateFn fn);
+
     [[nodiscard]] bool attached() const {
         return scheduler_ != nullptr;
     }
@@ -193,6 +198,8 @@ public:
 private:
     friend struct UpdateTicket;
     void mark(UpdateTicket& ticket);
+    void defer(UpdateTicket& ticket, UpdateTicket::UpdateFn fn);
+    void run_deferred();
     [[nodiscard]] bool on_owner_thread() const;
 
     // Rebuilds the per-hook lists (and drops detached holes) after an attach or detach, so a frame
@@ -206,6 +213,12 @@ private:
     std::vector<UpdateTicket*> sync_list_;
     std::vector<UpdateTicket*> idle_list_;
     std::vector<UpdateTicket*> presence_list_;
+    // `after_flush` requests; a detached ticket's entry is nulled. Capacity is kept.
+    struct Deferred {
+        UpdateTicket* ticket = nullptr;
+        UpdateTicket::UpdateFn fn = nullptr;
+    };
+    std::vector<Deferred> deferred_;
     std::size_t holes_ = 0;
     bool lists_stale_ = false;
     std::uint32_t max_passes_ = kDefaultMaxPasses;

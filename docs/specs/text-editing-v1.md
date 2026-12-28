@@ -181,7 +181,11 @@ Events: `onChange`, `onSubmit`, `onFocus`, `onBlur`, `onSelectionChange`,
 `onCompositionStart/Update/End`, `onEditCommand` (advanced).
 
 - Controlled mode: the field applies edits optimistically, then syncs `value`; a rejected value
-  restores the previous state deterministically.
+  restores the previous state deterministically. A generated field with a non-literal `value` and
+  an `onChange` does the sync through `UpdateTicket::after_flush`, once no update is left to run, so
+  a value that arrives a pass later (an observable) never passes through the old text. The restored
+  or replaced text puts the caret at its end. Without `onChange`, or with a literal `value`, the
+  typed text stays.
 - Uncontrolled mode owns state internally and exposes it via ref/snapshot.
 - `TextArea` scrolls the caret into view; `TextInput` never wraps and centres its line vertically in the content box (a `TextArea` is top-aligned). A `TextInput`/`TextArea` clips its own text by default (`overflow: hidden` in the user-agent and library field sheets): a single-line value longer than the field scrolls horizontally under the caret (`scrollPolicy: "caret"`, the default) instead of painting past the border. The offset lives in `TextDecoration::scroll_x`, is advanced by `TextInputRuntime` after every event (and clamped by paint/geometry, so a shrunk box or an installed value still shows the caret), and the same window drives the painted caret, the IME anchor rect and pointer hit testing. A multiline field wraps onto new lines and keeps the offset at zero; `scrollPolicy: "none"`/`"always"` are accepted by the schema but not yet honoured by the runtime.
 - Validation/errors are form concerns, not text editing; see [`forms-and-validation-v1.md`](forms-and-validation-v1.md).

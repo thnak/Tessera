@@ -284,6 +284,8 @@ namespace pininput_demo {
       }
       [[nodiscard]] tessera::ui::text::EditController& text_input_editor(std::size_t index);
       [[nodiscard]] std::size_t text_input_change_events(std::size_t index) const;
+      // Puts the controlled fields back on their values once updates settle.
+      void resync_text_inputs();
     private:
       // useEffect `effect::inline1` state (deps hash, run counter, active flag).
       tessera::ui::EffectState effect_inline1_state_;
@@ -781,26 +783,32 @@ namespace pininput_demo {
         static void text_change_adapter_4(void* context, const tessera::ui::TextChangeEvent& event) {
           auto* component = static_cast<PinInputBase<Self>*>(context);
           component->handler_5(event);
+          component->resync_text_inputs();
         }
         static void text_change_adapter_6(void* context, const tessera::ui::TextChangeEvent& event) {
           auto* component = static_cast<PinInputBase<Self>*>(context);
           component->handler_8(event);
+          component->resync_text_inputs();
         }
         static void text_change_adapter_8(void* context, const tessera::ui::TextChangeEvent& event) {
           auto* component = static_cast<PinInputBase<Self>*>(context);
           component->handler_11(event);
+          component->resync_text_inputs();
         }
         static void text_change_adapter_10(void* context, const tessera::ui::TextChangeEvent& event) {
           auto* component = static_cast<PinInputBase<Self>*>(context);
           component->handler_14(event);
+          component->resync_text_inputs();
         }
         static void text_change_adapter_12(void* context, const tessera::ui::TextChangeEvent& event) {
           auto* component = static_cast<PinInputBase<Self>*>(context);
           component->handler_17(event);
+          component->resync_text_inputs();
         }
         static void text_change_adapter_14(void* context, const tessera::ui::TextChangeEvent& event) {
           auto* component = static_cast<PinInputBase<Self>*>(context);
           component->handler_20(event);
+          component->resync_text_inputs();
         }
         static std::uint64_t dep_hash_0(const PinInputBase<Self>& component) {
           std::uint64_t hash = tessera::ui::kEffectHashSeed;
@@ -1785,6 +1793,13 @@ namespace pininput_demo {
           return input_14_runtime_.change_events();
       }
       return input_4_runtime_.change_events();
+    }
+    template <class Self>
+    void PinInputBase<Self>::resync_text_inputs() {
+      using namespace PinInput_detail;
+      update_ticket_.after_flush([](void* context) {
+        static_cast<PinInputBase<Self>*>(context)->apply_state();
+      });
     }
     template <class Self>
     void PinInputBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {

@@ -106,7 +106,7 @@ bool shows(const ui::Node& node, std::string_view text) {
 }
 
 // Fields in page order: Display name, Email, Disabled, Bio (the TextArea).
-enum Index { kName, kEmail, kDisabled, kBio };
+enum Index { kName, kEmail, kDisabled, kBio, kCode };
 
 struct Fixture {
     Fixture() {
@@ -153,13 +153,13 @@ struct Fixture {
 
 int main() {
     Fixture f;
-    check(f.boxes.size() == 4, "four text fields: " + std::to_string(f.boxes.size()));
-    if (f.boxes.size() != 4) {
+    check(f.boxes.size() == 5, "five text fields: " + std::to_string(f.boxes.size()));
+    if (f.boxes.size() != 5) {
         return 1;
     }
 
     // Accessibility contract: every field is a named textbox; the first is required.
-    const char* const names[] = {"Display name", "Email", "Disabled", "Bio"};
+    const char* const names[] = {"Display name", "Email", "Disabled", "Bio", "Code"};
     for (std::size_t i = 0; i < f.boxes.size(); ++i) {
         check(aria(*f.boxes[i], "aria-label") == names[i],
               std::string("field ") + names[i] + " is named by its label");
@@ -230,6 +230,32 @@ int main() {
           "onChange carried the TextArea's text");
     f.type('.');
     check(shows(f.root, "Email: ada@analytical."), "onChange carried the TextField's text");
+
+    // A controlled field shows its `value`: the caller takes up to four characters, so a fifth is
+    // undone (also when it is the same key again), and an outside change replaces the text.
+    f.focus(kCode);
+    for (const char character : std::string_view("abcd")) {
+        f.type(character);
+    }
+    const auto code = [&]() {
+        return std::string(f.page.child_7().text_input_editor(0).buffer().text());
+    };
+    check(code() == "abcd", "accepted edits stay: " + code());
+    f.type('e');
+    check(code() == "abcd", "a rejected edit is undone: " + code());
+    f.type('e');
+    check(code() == "abcd", "and so is the same one again: " + code());
+    check(f.boxes[kCode]->paint_data()->text == "abcd", "the painted text follows");
+    std::vector<ui::Node*> buttons;
+    collect(f.root, "button", buttons);
+    check(buttons.size() == 1, "one clear button");
+    if (buttons.size() == 1) {
+        ui::Event click;
+        click.type = ui::EventType::Click;
+        ui::dispatch_event_to(*buttons[0], click);
+        f.scheduler.flush();
+        check(code().empty(), "an outside change replaces the text: " + code());
+    }
 
     // List: a named list of three items; the selected one is current.
     std::vector<ui::Node*> lists;

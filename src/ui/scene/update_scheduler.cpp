@@ -13,6 +13,12 @@ void UpdateTicket::schedule() {
     }
 }
 
+void UpdateTicket::after_flush(UpdateFn fn) {
+    if (scheduler_ != nullptr && fn != nullptr) {
+        scheduler_->defer(*this, fn);
+    }
+}
+
 UpdateScheduler::UpdateScheduler(std::uint32_t max_passes)
     : max_passes_(std::max<std::uint32_t>(max_passes, 1)) {}
 
@@ -55,6 +61,11 @@ void UpdateScheduler::detach(UpdateTicket& ticket) {
     }
     ticket.scheduler_ = nullptr;
     ticket.queued_ = false;
+    for (Deferred& deferred : deferred_) {
+        if (deferred.ticket == &ticket) {
+            deferred.ticket = nullptr;
+        }
+    }
     // Attach order is the parent-before-child flush order, so a detach leaves a null hole and the
     // vector is compacted in one pass later (tearing down a 3,000-row page used to erase from the
     // middle of a 3,000-entry vector 3,000 times).
@@ -127,6 +138,38 @@ void UpdateScheduler::mark(UpdateTicket& ticket) {
     if (edge && wake_ != nullptr) {
         wake_(wake_context_);
     }
+}
+
+void UpdateScheduler::defer(UpdateTicket& ticket, UpdateTicket::UpdateFn fn) {
+    assert(on_owner_thread() && "UpdateTicket::after_flush must run on the UI thread");
+    for (const Deferred& deferred : deferred_) {
+        if (deferred.ticket == &ticket && deferred.fn == fn) {
+            return;
+        }
+    }
+    deferred_.push_back(Deferred{&ticket, fn});
+    if (flushing_) {
+        return; // the running flush gets to it
+    }
+    const bool edge = !pending_;
+    pending_ = true;
+    if (edge && wake_ != nullptr) {
+        wake_(wake_context_);
+    }
+}
+
+void UpdateScheduler::run_deferred() {
+    // No ticket is running, so anything marked here waits for the next flush.
+    running_order_ = next_order_;
+    // Index loop: a callback may detach a ticket (nulls its entry) or ask again (appends).
+    const std::size_t count = deferred_.size();
+    for (std::size_t i = 0; i < count; ++i) {
+        const Deferred deferred = deferred_[i];
+        if (deferred.ticket != nullptr) {
+            deferred.fn(deferred.ticket->context);
+        }
+    }
+    deferred_.erase(deferred_.begin(), deferred_.begin() + static_cast<std::ptrdiff_t>(count));
 }
 
 void UpdateScheduler::set_reduced_motion(bool reduced) {
@@ -227,9 +270,17 @@ UpdateFlushStats UpdateScheduler::flush() {
         }
         running_order_ = 0;
     }
+    const bool settled = !pending_;
+    if (settled && !deferred_.empty()) {
+        run_deferred();
+        running_order_ = 0;
+    }
     flushing_ = false;
     compact();
-    if (pending_) {
+    if (settled && pending_ && wake_ != nullptr) {
+        wake_(wake_context_);
+    }
+    if (!settled) {
         // Still dirty after the budget: keep the queued marks for the next flush and ask for
         // another frame so the cycle surfaces in metrics instead of spinning this tick.
         stats.pass_limit_hit = true;

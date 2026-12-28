@@ -8,6 +8,7 @@
 #include "expr/value_ops.hpp"
 #include "plan/emit_dynamic_collect.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -54,6 +55,11 @@ const ir::Expr* prop_of(const ir::Node& node, std::string_view name) {
 
 std::string suffix(std::string_view prefix, unsigned ordinal) {
     return std::string(prefix) + std::to_string(ordinal) + "_";
+}
+
+bool any_resync(const std::vector<ControlledInput>& inputs) {
+    return std::any_of(inputs.begin(), inputs.end(),
+                       [](const ControlledInput& input) { return input.resync; });
 }
 
 } // namespace
@@ -169,6 +175,7 @@ bool collect_controlled_inputs(const ir::Node& node, const ir::Component& compon
                 } else {
                     return fail(error, "onChange names neither a handler nor a binding");
                 }
+                input.resync = input.dynamic && prop_of(node, "value") != nullptr;
                 if (params->empty() || params->front().type != "TextChangeEvent") {
                     return fail(error, "onChange of `" + node.id +
                                            "` must bind a TextChangeEvent payload; the runtime "
@@ -233,6 +240,10 @@ void emit_controlled_fields(CppWriter& writer, const std::vector<ControlledInput
     writer.line("[[nodiscard]] tessera::ui::text::EditController& text_input_editor(std::size_t "
                 "index);");
     writer.line("[[nodiscard]] std::size_t text_input_change_events(std::size_t index) const;");
+    if (any_resync(inputs)) {
+        writer.line("// Puts the controlled fields back on their values once updates settle.");
+        writer.line("void resync_text_inputs();");
+    }
 }
 
 void emit_controlled_adapters(CppWriter& writer, std::string_view component_name,
@@ -250,6 +261,9 @@ void emit_controlled_adapters(CppWriter& writer, std::string_view component_name
         writer.line("auto* component = static_cast<" + std::string(component_name) +
                     "*>(context);");
         writer.line("component->" + input.method + "(event);");
+        if (input.resync) {
+            writer.line("component->resync_text_inputs();");
+        }
         writer.close("");
     }
     writer.close("");
@@ -381,6 +395,16 @@ void emit_controlled_accessors(CppWriter& writer, const ir::Component& component
     writer.line("return " + inputs.front().runtime_member + ".change_events();");
     writer.close("");
     writer.line("");
+    if (any_resync(inputs)) {
+        writer.open("void " + component.name + "::resync_text_inputs()");
+        writer.line("update_ticket_.after_flush([](void* context) {");
+        ++writer.indent;
+        writer.line("static_cast<" + component.name + "*>(context)->apply_state();");
+        --writer.indent;
+        writer.line("});");
+        writer.close("");
+        writer.line("");
+    }
 }
 
 } // namespace tessera::compiler::codegen::internal

@@ -70,7 +70,9 @@ export function ListInputRow({
       <TextInput
         className="tlinp-field"
         aria-label={label}
-        value={value}
+        // `defaultValue`, not `value`: `onEdit` cannot hand the text to the owner, so a controlled
+        // field would undo the edit. A changed `value` still replaces the text.
+        defaultValue={value}
         disabled={disabled}
         aria-disabled={disabled}
         onChange={(e: TextChangeEvent) => onEdit()}

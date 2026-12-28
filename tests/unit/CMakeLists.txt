@@ -857,6 +857,10 @@ tessera_add_test_executable(update_scheduler_tests TEST update_scheduler
     SOURCES update_scheduler_tests.cpp
     LIBS tessera_scene)
 
+tessera_add_test_executable(update_scheduler_after_flush_tests TEST update_scheduler_after_flush
+    SOURCES update_scheduler_after_flush_tests.cpp
+    LIBS tessera_scene)
+
 add_executable(node_size_tests
     node_size_tests.cpp)
 

@@ -102,6 +102,8 @@ namespace demo {
       }
       [[nodiscard]] tessera::ui::text::EditController& text_input_editor(std::size_t index);
       [[nodiscard]] std::size_t text_input_change_events(std::size_t index) const;
+      // Puts the controlled fields back on their values once updates settle.
+      void resync_text_inputs();
     private:
       // useEffect `effect::sync` state (deps hash, run counter, active flag).
       tessera::ui::EffectState effect_sync_state_;
@@ -228,6 +230,7 @@ namespace demo {
         static void text_change_adapter_5(void* context, const tessera::ui::TextChangeEvent& event) {
           auto* component = static_cast<SampleBase<Self>*>(context);
           component->handler_2(event);
+          component->resync_text_inputs();
         }
         static std::uint64_t dep_hash_0(const SampleBase<Self>& component) {
           std::uint64_t hash = tessera::ui::kEffectHashSeed;
@@ -589,6 +592,13 @@ namespace demo {
           return input_5_runtime_.change_events();
       }
       return input_5_runtime_.change_events();
+    }
+    template <class Self>
+    void SampleBase<Self>::resync_text_inputs() {
+      using namespace Sample_detail;
+      update_ticket_.after_flush([](void* context) {
+        static_cast<SampleBase<Self>*>(context)->apply_state();
+      });
     }
     template <class Self>
     void SampleBase<Self>::handler_1(const tessera::ui::ClickEvent& event) {

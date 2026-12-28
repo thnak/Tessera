@@ -18,7 +18,7 @@ verified_by: [gallery_inputs_runtime, library_text_field_submit, library_text_fi
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `label`, `defaultValue`, `placeholder`, `helper`, `error`, `required`, `disabled`, `readOnly`, `onChange`, `onSubmit`, `onFocus`, `onBlur` | section 3 |
+| Props | `label`, `defaultValue`, `value`, `controlled`, `placeholder`, `helper`, `error`, `required`, `disabled`, `readOnly`, `onChange`, `onSubmit`, `onFocus`, `onBlur` | section 3 |
 | Behavior | A labelled single-line field owning its text; edits call `onChange`, Enter calls `onSubmit` | FR1 to FR5 |
 | Accessibility | One named `textbox`, `aria-required`, `aria-disabled` and `aria-placeholder` as set | AR1 to AR4 |
 | Theming | Classes `ttf`, `ttf-input`, `ttf-label`, `ttf-help`, `ttf-error` and state classes; tokens only | section 6 |
@@ -34,7 +34,7 @@ and it does not compose `Field` because `Field` requires an `onValidate` payload
 - **Owns:** the label/field/status tree, the value while the caller does not control it, the
   required/disabled/read-only/invalid state classes and the edit/submit/focus notifications.
 - **Does not own:** validation rules or error messages (the caller supplies `error`), a controlled
-  `value` (`#1091`), or the surrounding `Form`.
+  selection, or the surrounding `Form`.
 
 ## 3. Public concepts
 
@@ -42,6 +42,7 @@ and it does not compose `Field` because `Field` requires an `onValidate` payload
 |---|---|---|---|---|
 | `label` | `string` | required | Visible label and the field's `aria-label` | Compile error when missing |
 | `defaultValue` | `string` | `""` | Initial text held in the field's state | n/a |
+| `value`, `controlled` | `string`, `boolean` | `""`, `false` | With `controlled` the field shows `value` and ignores `defaultValue` (#1091) | n/a |
 | `placeholder` | `string` | `""` | Hint painted at half alpha while empty (#1101) | n/a |
 | `helper`, `error` | `string` | `""` | Status lines below the field; a non-empty `error` marks it invalid | n/a |
 | `required`, `disabled`, `readOnly` | `boolean` | `false` | `aria-required`, skipped/disabled editor, selectable read-only editor (#1090) | n/a |
@@ -54,6 +55,7 @@ and it does not compose `Field` because `Field` requires an `onValidate` payload
 |---|---|---|
 | FR1 | The field MUST render `ttf` with a `FieldLabel` line, one `TextInput` named by `label`, and `FieldStatus` help/error lines (hidden when empty), in that order. | The shared tree across the three field components. |
 | FR2 | The field MUST own a `string` state starting at `defaultValue`; each committed edit updates it and calls `onChange` once with the new text. | A caller keeps what it needs without reading the field. |
+| FR6 | A `controlled` field MUST show `value`: after `onChange` an edit the caller did not put there is undone, and a change to `value` replaces the text (caret to the end, undo history cleared). | The caller owns the text. |
 | FR3 | `onSubmit` MUST be forwarded to the `TextInput` so Enter dispatches `TextSubmit`; the single-line field never inserts a line break. | Issue #1246. |
 | FR4 | `onFocus`/`onBlur` MUST be bound on the root `ttf` box, not the input: `Focus`/`Blur` bindings bubble, so the input keeps only its `onChange` and `onSubmit` event slots. | The editor owns six slots plus `TextChange`; a field has one free slot. |
 | FR5 | The look MUST use theme tokens only; `error !== ""` sets `ttf-invalid` and `disabled` sets `ttf-disabled`; `readOnly` sets `ttf-readonly`. | State is visible and themeable. |
@@ -117,14 +119,14 @@ and it does not compose `Field` because `Field` requires an `onValidate` payload
 
 Complete in `packages/tessera-ui/TextField.tsx`, `FieldLabel.tsx`, `FieldStatus.tsx` and
 `textfield.css`. The focus/blur forwarding (#1083) binds both on the root box, so the input keeps
-its event slots for the editor and `onSubmit`. Gaps: a controlled `value` and reporting the text to
-the page is done with `onChange(value)` (a controlled `value` is not built), and composing `Field` waits on its
+its event slots for the editor and `onSubmit`. The page reads the text through
+`onChange(value)` and may own it with `controlled`. Gaps: composing `Field` waits on its
 `onValidate` prop rule (#1064); the placeholder is painted since #1101 and `readOnly` is wired since
 #1090.
 
 ## 10. Decisions and open questions
 
-- **DEC1:** The field owns its string state and reports each edit with `onChange(value: string)`
+- **DEC1:** Unless `controlled`, the field owns its string state and reports each edit with `onChange(value: string)`
   (#1091).
 - **DEC2:** Focus and blur are forwarded on the root box (bubbling `Focus`/`Blur`) instead of the
   input's last event slot, which `onSubmit` uses.

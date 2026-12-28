@@ -5,7 +5,8 @@
 // the intrinsic names are reserved by the schema, so the component is `TextAreaField`. It keeps the
 // value in its own state (starting at `defaultValue`) and reports each committed edit through
 // `onChange(value)` with the new text (#1091); a caller that does not need it may pass a handler that
-// takes no argument. `rows` is the number of visible
+// takes no argument. With
+// `controlled` the field shows `value` instead: an edit the caller does not put there is undone. `rows` is the number of visible
 // lines; Enter inserts a line break, so there is no `onSubmit`.
 //
 // Why it does not compose `Field`: `Field` requires an `onValidate` payload callback that only a
@@ -31,6 +32,8 @@ import { FieldStatus } from "./FieldStatus";
 export type TextAreaFieldProps = {
   label: string;
   defaultValue?: string;
+  value?: string;
+  controlled?: boolean;
   placeholder?: string;
   helper?: string;
   error?: string;
@@ -46,6 +49,8 @@ export type TextAreaFieldProps = {
 export function TextAreaField({
   label,
   defaultValue = "",
+  value = "",
+  controlled = false,
   placeholder = "",
   helper = "",
   error = "",
@@ -57,7 +62,7 @@ export function TextAreaField({
   onBlur,
   rows = 3,
 }: TextAreaFieldProps) {
-  const [value, setValue] = useState<string>(defaultValue);
+  const [own, setOwn] = useState<string>(defaultValue);
   return (
     <View
       className={`ttf ${error !== "" ? "ttf-invalid" : "ttf-valid"} ${disabled ? "ttf-disabled" : "ttf-enabled"} ${readOnly ? "ttf-readonly" : "ttf-editable"}`}
@@ -70,13 +75,13 @@ export function TextAreaField({
         rows={rows}
         aria-label={label}
         aria-required={required}
-        value={value}
+        value={controlled ? value : own}
         placeholder={placeholder}
         disabled={disabled}
         readOnly={readOnly}
         aria-disabled={disabled}
         onChange={(e: TextChangeEvent) => {
-          setValue(e.value);
+          setOwn(e.value);
           onChange(e.value);
         }}
       />

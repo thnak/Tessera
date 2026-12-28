@@ -17,13 +17,16 @@ namespace tessera::compiler::codegen::internal {
 struct ControlledInput {
     unsigned ordinal = 0;
     const ir::Expr* value = nullptr;
-    std::string value_member;     // `text_node_N_` (dynamic value) or empty for a static literal
-    std::string editor_member;    // `input_N_editor_`
-    std::string runtime_member;   // `input_N_runtime_`
-    std::string binding_member;   // `input_N_change_binding_`
-    std::string adapter;          // `text_change_adapter_N`
-    std::string method;           // generated handler/binding method called with the payload
-    bool dynamic = false;         // value is an interpolation handled by apply_state()
+    std::string value_member;   // `text_node_N_` (dynamic value) or empty for a static literal
+    std::string editor_member;  // `input_N_editor_`
+    std::string runtime_member; // `input_N_runtime_`
+    std::string binding_member; // `input_N_change_binding_`
+    std::string adapter;        // `text_change_adapter_N`
+    std::string method;         // generated handler/binding method called with the payload
+    bool dynamic = false;       // value is an interpolation handled by apply_state()
+    // A dynamic `value` (not `defaultValue`) with a change handler: after the handler the field
+    // goes back to whatever the value is, so an edit the handler did not accept is undone.
+    bool resync = false;
     bool multiline = false;       // a `TextArea`: Enter inserts a line break
     bool submit_on_enter = false; // an `onSubmit` on a single-line field (issue #1246)
     std::string read_only_cpp;   // C++ bool expression of `readOnly`, empty when the prop is absent
