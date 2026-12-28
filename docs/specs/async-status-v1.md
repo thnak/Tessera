@@ -1,7 +1,7 @@
 # Async status, timing and progress v1
 
-Status: proposed with [ADR-154](../../decisions/ADR-154-async-status-timing-progress-hooks.md); **nothing
-here is implemented**. "V1" means the first-release scope ([AGENTS.md](../../AGENTS.md#non-negotiables),
+Status: accepted with [ADR-154](../../decisions/ADR-154-async-status-timing-progress-hooks.md) (owner,
+2026-12-28); **nothing here is implemented**. "V1" means the first-release scope ([AGENTS.md](../../AGENTS.md#non-negotiables),
 item 8). It adds observation APIs over [`async-data-v1.md`](async-data-v1.md),
 [`pending-ui-v1.md`](pending-ui-v1.md) and [`query-v1.md`](query-v1.md); it changes no fetch, cache or
 epoch rule.
@@ -80,6 +80,7 @@ A UI draws `ProgressBar value={progress.percent}` when `known`, and a `Spinner` 
 | ST7 | No per-frame work. A timer exists only while a mounted binding needs it (`delayMs`, `minVisibleMs`, `tickMs`, `slowAfterMs`) and an operation or a `minVisibleMs` hold is active. An idle UI presents nothing. |
 | ST8 | An operation that nothing observes through these hooks MUST NOT allocate for them, and reading `q.status` alone MUST NOT re-run on a progress report. |
 | ST9 | A progress announcement follows [`accessibility-v1.md`](accessibility-v1.md) section 10.1 (at most one per second). |
+| ST10 | When the key of a read changes (a new page or filter), the previous data MUST stay published, with status `refreshing`, until the new key has data ([`pending-ui-v1.md`](pending-ui-v1.md) section 3.1). If the new key fails first, the previous data stays beside the error. A change of `scope` (user or tenant) MUST NOT carry data over. |
 
 ## 4. Where the numbers come from
 
@@ -99,18 +100,27 @@ hooks copies no extra words.
 
 ## 5. Slices
 
+0. Keep previous data across a key change (ST10). From reading the code, `StoreResource::rebind` clears
+   its cached state and reads the new key's own entry, so a page change shows `loading` with no data. This
+   was not run: the slice starts with a test that shows it.
 1. `useLoadState` without `delayMs` and `minVisibleMs`: derived from state that already exists.
 2. Operation times, timers, `useElapsed` and the two anti-flicker options.
 3. Provider-counted progress and `useProgress`.
 4. Transfer bytes per net back end.
 
-Tests use `ManualClock`, `FakeNet` and a hand-driven `TimerQueue`, and cover ST1 to ST8. A wrong
+Tests use `ManualClock`, `FakeNet` and a hand-driven `TimerQueue`, and cover ST1 to ST8 and ST10. A wrong
 form reuses `TESSERA_REACT_HOOK_FORM` and `TESSERA_REACT_HOOK_ARG`.
 
-## 6. Open questions
+## 6. Decisions and open questions
 
-1. Is one hook per question right, or should these be members (`q.progress.percent`)? Proposed: hooks, because the timer options need a place and the cost stays opt-in.
-2. Should a data age (`dataAgeMs`, "updated 2 min ago") join `useElapsed`?
-3. Should one call combine several operations (a page that waits for three queries)?
-4. A child component cannot receive a handle (props are scalars), so hooks are called where the query is and fields are passed down. Is that enough for V1?
-5. [`pending-ui-v1.md`](pending-ui-v1.md) section 3.1 says a key change keeps the previous data (`Refreshing`). The store-backed adapter (`StoreResource::rebind`) clears its cached state and reads the new key's own entry, so from reading the code a page change shows `Loading` with no data. This was not run. Either the code or the spec has to change; [DataGrid](components/DataGrid.md) paging depends on the answer.
+Decided by the owner, 2026-12-28:
+
+- One hook per question, not members such as `q.progress.percent`.
+- "How long" covers both time spent (`elapsedMs`) and estimated time left (`remainingMs`).
+- Previous data stays visible across a page change (ST10): the code changes, not pending-ui-v1.
+
+Open:
+
+1. Should a data age (`dataAgeMs`, "updated 2 min ago") join `useElapsed`?
+2. Should one call combine several operations (a page that waits for three queries)?
+3. A child component cannot receive a handle (props are scalars), so hooks are called where the query is and fields are passed down. Is that enough for V1?

@@ -136,4 +136,4 @@ decoding rules. `codegen_fetch_tsx_runtime` runs the generated form under `TestA
 
 `QueryClient` as the provider behind `useQuery` (invalidation by `queryKey`, `refetch`, `staleTime`, `enabled`), the rest of `fetch` (section 5), the OpenAPI manifest generator, optimistic updates,
 retry/backoff, reconnect/focus revalidation, pagination keys, a `send()` refresh path. Loading-state, elapsed-time and
-progress hooks are proposed in [`async-status-v1.md`](async-status-v1.md).
+progress hooks are specified, not built, in [`async-status-v1.md`](async-status-v1.md).

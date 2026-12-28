@@ -211,7 +211,7 @@ answers it in the source spec or design note.
 | [ADR-151](ADR-151-start-view-transition-in-handlers.md) | `startViewTransition` in a handler: an implicit `ViewTransitionHost` service | Accepted | compiler |
 | [ADR-152](ADR-152-navigator-route-transitions.md) | `<Navigator>` sets the route-transition policy of a window | Accepted | compiler |
 | [ADR-153](ADR-153-render-time-state-reads.md) | a handler reads the render-time value of state | Accepted | compiler |
-| [ADR-154](ADR-154-async-status-timing-progress-hooks.md) | Loading state, elapsed time and progress are three opt-in hooks over one operation | Proposed | app-framework |
+| [ADR-154](ADR-154-async-status-timing-progress-hooks.md) | Loading state, elapsed time and progress are three opt-in hooks over one operation | Accepted | app-framework |
 <!-- generated:adr-index:end -->
 
 ## Dependency graph

@@ -182,8 +182,8 @@ The frame takes one `loading` flag and a required `total`. Server data needs mor
 | Measured progress | Text overlay only | `progress` (int, -1 unknown), drawn as `ProgressBar`; values from [`useProgress`](../async-status-v1.md) |
 | Cursor paging, unknown total | `total` drives the page count, the summary and `aria-rowcount` | `total` -1 (`aria-rowcount` -1) with `hasNextPage`: previous and next only |
 
-Whether the previous page's rows survive a page change is open question 5 of
-[async-status-v1](../async-status-v1.md#6-open-questions).
+The previous page's rows stay until the new page arrives ([async-status-v1](../async-status-v1.md) ST10, not
+implemented), so a page change is a `refreshing` state.
 
 ## 10. Decisions and open questions
 

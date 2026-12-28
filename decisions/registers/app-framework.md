@@ -29,11 +29,11 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-116](../ADR-116-router-i18n-completions.md) — Router and i18n completions: keyed blockers, typed query, unload guard, context/ordinal keys and the catalog commands — **Implemented**.
 - [ADR-118](../ADR-118-persisted-state-use-storage.md) — Persisted state (`useStorage`, `useStorageJson`) and the remaining DOM substitutes — **Implemented**.
 - [ADR-145](../ADR-145-startup-caches-across-launches.md) — Caches for the next launch: build-time GPU textures and glyphs, pipeline cache blobs, a decoded-image disk tier and one shared `CacheStore` policy — **Accepted**.
+- [ADR-154](../ADR-154-async-status-timing-progress-hooks.md) — Loading state, elapsed time and progress are three opt-in hooks over one operation — **Accepted**.
 
 ### Proposed
 
 - [ADR-129](../ADR-129-openapi-services.md) — OpenAPI to typed services at build time (no runtime spec parsing) — **Proposed**.
-- [ADR-154](../ADR-154-async-status-timing-progress-hooks.md) — Loading state, elapsed time and progress are three opt-in hooks over one operation — **Proposed**.
 <!-- generated:register-decisions:end -->
 
 ## Open questions and recorded decisions

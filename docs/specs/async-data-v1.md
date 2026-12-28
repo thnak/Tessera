@@ -72,7 +72,7 @@ cache-first | network-first | stale-while-revalidate | network-only | cache-only
 
 ## 6. UI integration
 
-- Loading: skeleton/progress; keep layout stable; no fake progress. Elapsed time and progress APIs are proposed in [`async-status-v1.md`](async-status-v1.md).
+- Loading: skeleton/progress; keep layout stable; no fake progress. Elapsed time and progress APIs are specified in [`async-status-v1.md`](async-status-v1.md).
 - Refreshing: keep old data; show subtle indicator; do not clear the screen.
 - Error: actionable retry/offline; preserve previous data when possible.
 - Empty: distinct from loading/error; no false “no data” while loading.
