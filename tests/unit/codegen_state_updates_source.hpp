@@ -52,6 +52,21 @@ export function Guard() {
       return step === 4 ? <Button onClick={() => setStep(5)}>done</Button> : null;
   }
 }
+// A component that returns early is placed like any other: as a list row and conditionally.
+function Chip({ label, hidden }: { label: string; hidden: boolean }) {
+  if (hidden) return null;
+  return <Text>{label}</Text>;
+}
+export function Chips() {
+  const [step, setStep] = useState<int>(0);
+  return (
+    <View onClick={() => setStep(step + 1)}>
+      {TABS.map((t, i) => <Chip key={t} label={t} hidden={i === step} />)}
+      {step === 0 && <Chip label="first" hidden={false} />}
+      <Chip label="last" hidden={step > 1} />
+    </View>
+  );
+}
 export function Updates() {
   const [n, setN] = useState<int>(0);
   const [seen, setSeen] = useState<int>(-1);

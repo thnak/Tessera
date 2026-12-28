@@ -274,8 +274,8 @@ LocalDecl  = "const" IDENT [ ":" TypeExpr ] "=" PureExpr ";" ;
 - The name starts with an uppercase letter.
 - The body is statements ending in `return`: one element, or a choice between elements and `null`
   by `?:`, `&&`, `if (c) return x;` or `switch` (each branch one `return`, no hook after the first).
-  A choice makes a multi-root component ([`ir-v1-multi-root.md`](ir-v1-multi-root.md)): it cannot yet
-  be a `.map` row or a conditional child. Loops, `try` and assignments are rejected.
+  A choice is a component that shows one element or none, so it can be a `.map` row or a conditional
+  child like any other ([`ir-v1-multi-root.md`](ir-v1-multi-root.md)). Loops, `try` and assignments are rejected.
 - Statements before `return` may only be hook declarations (section 7), handler declarations
   (section 9) and `LocalDecl` constants. A `LocalDecl` is a pure expression recomputed on each
   update; it may not call hooks.

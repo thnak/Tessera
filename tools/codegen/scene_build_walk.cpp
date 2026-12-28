@@ -240,7 +240,8 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
         // ADR-133: an instance of a multi-root component has no host node; its roots are built
         // straight into the parent.
         if (const ir::Component* callee = find_callee(node);
-            callee != nullptr && callee->root.kind == ir::NodeKind::Fragment) {
+            callee != nullptr && callee->root.kind == ir::NodeKind::Fragment &&
+            !ir::shows_at_most_one_root(*callee)) {
             return build_instance(node, parent, depth);
         }
         break;

@@ -276,4 +276,9 @@ struct Component {
     Node root;
 };
 
+// Whether `component` renders one element or nothing: its root is a fragment whose roots carry
+// mutually exclusive conditions (an early `return`, a `switch`, a `?:`). Such an instance gets the
+// ordinary host node, so it may stand wherever a one-element component may (ADR-133).
+[[nodiscard]] bool shows_at_most_one_root(const Component& component);
+
 } // namespace tessera::compiler::ir

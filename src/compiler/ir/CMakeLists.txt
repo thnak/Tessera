@@ -28,6 +28,7 @@ add_library(tessera_ir STATIC
     src/optimize_standard_pipeline.cpp
     src/optimize_windowing.cpp
     src/optimize_windowing_selectors.cpp
+    src/root_choice.cpp
     src/suspense_reads.cpp
     src/types.cpp
     src/validate.cpp

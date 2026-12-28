@@ -85,6 +85,14 @@ fragment return everywhere, and the owner's direction is to accept as much real 
     node. The bundled registry ships them beside `Field`, and a module that imports a library
     component receives the library components it instantiates.
 
+## Amendment: at most one root (2026-12-28)
+
+A fragment whose roots carry mutually exclusive conditions (what an early `return`, a `switch` or a
+`?:` lowers to) shows one element or none. Its instance gets the ordinary `display: contents` host,
+in generated code and in the preview, so it may be a list row, a conditional child or slot content.
+A fragment that can show several roots stays hostless, so
+`Field`'s tree and part matching are unchanged. The rule reads the conditions, not the source form.
+
 ## Rejected in V1 (TESSERA_CODEGEN_UNSUPPORTED, with a wrap hint)
 
 - A conditional multi-root instance (`{c && <FieldStatus/>}`): a branch slot owns one node. Put

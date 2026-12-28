@@ -46,7 +46,9 @@ RootShape shape_of(const ir::IrModule* module, const ir::Component& component, i
             ++shape.count;
             continue;
         }
-        const RootShape inner = shape_of(module, *nested, depth + 1);
+        const RootShape inner = ir::shows_at_most_one_root(*nested)
+                                    ? RootShape{}
+                                    : shape_of(module, *nested, depth + 1);
         shape.dynamic = shape.dynamic || inner.dynamic;
         shape.count += inner.count;
     }
@@ -85,7 +87,11 @@ RootShape root_shape(const ir::IrModule* module, const ir::Component& component)
 
 RootShape instance_root_shape(const ir::IrModule* module, const ir::Node& node) {
     const ir::Component* target = target_of(module, node);
-    return target == nullptr ? RootShape{} : shape_of(module, *target, 0);
+    // A component that shows one element at most is placed like any other: under its own host.
+    if (target == nullptr || ir::shows_at_most_one_root(*target)) {
+        return RootShape{};
+    }
+    return shape_of(module, *target, 0);
 }
 
 void classify_instance_entry(const ir::IrModule* module, const ir::Node& child,
@@ -107,8 +113,7 @@ void classify_instance_entry(const ir::IrModule* module, const ir::Node& child,
 bool check_multi_root_use(const ir::IrModule& module, const ir::Component& owner,
                           const ir::Node& node, bool in_template, std::string& error) {
     const auto fail = [&](const std::string& message) {
-        error = "TESSERA_CODEGEN_UNSUPPORTED: " + message +
-                " (a component that returns early or chooses its root is multi-root)";
+        error = "TESSERA_CODEGEN_UNSUPPORTED: " + message;
         return false;
     };
     // Slot content is placed by the callee, so a count that moves there would leave the callee's

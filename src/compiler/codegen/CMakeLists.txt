@@ -1126,6 +1126,8 @@ if (TESSERA_BUILD_TESTS)
                     OUTPUT ${_tessera_state_updates_dir}/Updates.g.hpp
                            ${_tessera_state_updates_dir}/Constants.g.hpp
                            ${_tessera_state_updates_dir}/Guard.g.hpp
+                           ${_tessera_state_updates_dir}/Chip.g.hpp
+                           ${_tessera_state_updates_dir}/Chips.g.hpp
                            ${_tessera_state_updates_dir}/Reducing.g.hpp
                            ${_tessera_state_updates_dir}/Latest.g.hpp
                            ${_tessera_state_updates_dir}/Effects.g.hpp
@@ -1139,6 +1141,8 @@ if (TESSERA_BUILD_TESTS)
                             ${_tessera_state_updates_dir}/Updates.g.hpp
                             ${_tessera_state_updates_dir}/Constants.g.hpp
                             ${_tessera_state_updates_dir}/Guard.g.hpp
+                            ${_tessera_state_updates_dir}/Chip.g.hpp
+                            ${_tessera_state_updates_dir}/Chips.g.hpp
                             ${_tessera_state_updates_dir}/Reducing.g.hpp
                             ${_tessera_state_updates_dir}/Latest.g.hpp
                             ${_tessera_state_updates_dir}/Effects.g.hpp

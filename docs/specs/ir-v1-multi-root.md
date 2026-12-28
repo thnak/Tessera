@@ -52,3 +52,6 @@ with `automationId`, a `useRef` target or `onSizeChange`; and an instance whose 
 change (a conditional or list root, directly or through a nested multi-root instance) used as slot
 content or inside a list template. The preview builds the same trees as codegen and does not
 re-check these forms.
+
+None of this applies to a component whose roots carry mutually exclusive conditions (an early
+`return`, a `switch`, a `?:`): it shows at most one root, so its instance has the ordinary host.

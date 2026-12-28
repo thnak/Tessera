@@ -5,6 +5,8 @@
 // generated from TSX (codegen_state_updates_tsx_emit); every handler also runs in the IR evaluator
 // the preview uses, which must agree.
 
+#include "Chip.hpp"
+#include "Chips.hpp"
 #include "Constants.hpp"
 #include "Effects.hpp"
 #include "Guard.hpp"
@@ -23,6 +25,7 @@
 #include "tessera/runtime/timer_queue.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/event.hpp"
+#include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <string>
 #include <string_view>
@@ -125,6 +128,36 @@ void test_early_returns_and_switch_render_one_branch() {
     check(shown("done"), "`default` renders what no case matched");
     next();
     check(view.step() == 5 && root.children().empty(), "`null` renders nothing");
+}
+
+void test_an_early_return_component_is_a_row_and_a_conditional() {
+    demo::Chips view;
+    ui::Node root{970};
+    ui::UpdateScheduler scheduler;
+    view.build(root);
+    view.mount();
+    view.attach_scheduler(scheduler);
+    ui::Node& box = *root.children()[0];
+    // Each instance has a `display: contents` host holding its one element, or nothing.
+    const auto shown = [&] {
+        std::string out;
+        for (const auto& host : box.children()) {
+            for (const auto& element : host->children()) {
+                if (element->paint_data()) {
+                    out += std::string(element->paint_data()->text) + " ";
+                }
+            }
+        }
+        return out;
+    };
+    check(shown() == "Details first last ", "a hidden row renders nothing: " + shown());
+    click(box);
+    scheduler.flush();
+    check(shown() == "Overview last ", "a row and a conditional instance update: " + shown());
+    click(box);
+    scheduler.flush();
+    check(shown() == "Overview Details ", "an instance hides itself: " + shown());
+    view.detach_scheduler(scheduler);
 }
 
 void test_reads_are_render_time() {
@@ -309,6 +342,7 @@ void test_evaluator_agrees() {
 int main() {
     test_a_constant_list_renders();
     test_early_returns_and_switch_render_one_branch();
+    test_an_early_return_component_is_a_row_and_a_conditional();
     test_reads_are_render_time();
     test_lists_records_and_loops();
     test_one_event_is_one_batch();
