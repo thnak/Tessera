@@ -1,11 +1,12 @@
 # ADR-155: `DataGrid` is a frame with a footer slot; paging lives in variant components
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-28
 - Area: components
 - Issues: #1531
-- Evidence: [DataGrid.tsx](../packages/tessera-ui/DataGrid.tsx) builds its own footer and page arithmetic, so another kind of paging means more props and branches in the frame.
-- Related: [ADR-109](ADR-109-data-grid.md) (decision 3 would change), [ADR-131](ADR-131-named-and-indexed-slots.md) (named slots and forwarding), [ADR-064](ADR-064-astryx-style-component-system.md) (item 8, a plugin model), [ADR-154](ADR-154-async-status-timing-progress-hooks.md); spec [DataGrid](../docs/specs/components/DataGrid.md).
+- Evidence: owner decision, 2026-12-28 (paging moves out of the frame into `PagedDataGrid`). [DataGrid.tsx](../packages/tessera-ui/DataGrid.tsx) builds its own footer and page arithmetic, so another kind of paging means more props and branches in the frame.
+- Amends: ADR-109
+- Related: [ADR-109](ADR-109-data-grid.md) (decision 3: paging leaves the frame), [ADR-131](ADR-131-named-and-indexed-slots.md) (named slots and forwarding), [ADR-064](ADR-064-astryx-style-component-system.md) (item 8, a plugin model), [ADR-154](ADR-154-async-status-timing-progress-hooks.md); spec [DataGrid](../docs/specs/components/DataGrid.md).
 
 ## Context
 

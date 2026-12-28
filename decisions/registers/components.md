@@ -13,14 +13,14 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-029](../ADR-029-interaction-completeness.md) — Interaction completeness: text editing, scrolling, overlays, forms — **Implemented**.
 - [ADR-032](../ADR-032-bundled-component-library.md) — Bundled component library and design tokens — **Implemented** (amended by ADR-047).
 - [ADR-047](../ADR-047-component-library-layers-and-design-language.md) — Component library layers, theme versioning, design language and coverage — **Implemented** (amends ADR-032; amended by ADR-064).
-- [ADR-109](../ADR-109-data-grid.md) — A data grid built from controlled TSX parts and plain C++ models, over the table roles — **Implemented**.
+- [ADR-109](../ADR-109-data-grid.md) — A data grid built from controlled TSX parts and plain C++ models, over the table roles — **Implemented** (amended by ADR-155).
 - [ADR-117](../ADR-117-map-chart-family-surface.md) — Map chart family surface, records and sample pack — **Implemented**.
 - [ADR-144](../ADR-144-menu-aim-hover-intent.md) — Menu-aim hover intent as a behavior hook, with a host-owned wake deadline — **Implemented**.
+- [ADR-155](../ADR-155-data-grid-footer-slot-and-variants.md) — `DataGrid` is a frame with a footer slot; paging lives in variant components — **Accepted** (amends ADR-109).
 
 ### Proposed
 
 - [ADR-064](../ADR-064-astryx-style-component-system.md) — The first-party UI library follows Astryx's system design: catalogue, anatomy, theme model and behavior hooks — **Proposed** (amends ADR-047).
-- [ADR-155](../ADR-155-data-grid-footer-slot-and-variants.md) — `DataGrid` is a frame with a footer slot; paging lives in variant components — **Proposed**.
 <!-- generated:register-decisions:end -->
 
 ## Open questions and recorded decisions

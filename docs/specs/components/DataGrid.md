@@ -185,10 +185,11 @@ The frame takes one `loading` flag and a required `total`. Server data needs mor
 The previous page's rows stay until the new page arrives ([async-status-v1](../async-status-v1.md) ST10, not
 implemented), so a page change is a `refreshing` state.
 
-### 9.2 Footer slot and variants (proposed, not implemented)
+### 9.2 Footer slot and variants (accepted, not implemented)
 
 [ADR-155](../../../decisions/ADR-155-data-grid-footer-slot-and-variants.md) keeps the frame small: it takes
-a `footer` slot, and paging moves to components that fill it.
+a `footer` slot, and paging moves to components that fill it. Until that is built, sections 1 to 9 describe
+the code, with the paging props on `DataGrid`.
 
 | Component | Adds to the frame | Footer |
 |---|---|---|
