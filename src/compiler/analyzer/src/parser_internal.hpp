@@ -212,9 +212,9 @@ private:
     // parser_primary.cpp
     ExprPtr parse_primary();
     ExprPtr parse_parenthesized_or_arrow();
-    // ADR-140 section 3.1 (#1797): `function [Name](params): T { ... }`, parsed as an arrow
-    // function value in the interpreted tier.
+    // `function` as an arrow value (ADR-140 3.1, #1797) or a component-body declaration.
     ExprPtr parse_function_value(std::uint32_t begin, bool require_name);
+    ExprPtr parse_function_declaration(std::uint32_t begin, std::string& name);
     // `async () => { ... }`, the callback of `useAsyncEffect` (ADR-104 decision 2).
     ExprPtr parse_async_arrow();
     // Issue #1524: `async function run() { ... }` inside a `useEffect` callback body.

@@ -29,7 +29,9 @@ ExprPtr Parser::parse_arrow(std::uint32_t begin, ArrowSignature signature) {
         }
     } restore_loops{loop_depth_, outer_loops};
     const std::optional<std::size_t> outer_switch = std::exchange(switch_depth_, std::nullopt);
-    advance(LexMode::Code); // past `=>`
+    if (at_punct("=>")) { // a `function` declaration goes straight to its block
+        advance(LexMode::Code);
+    }
     std::vector<ExprPtr> body;
     bool block = false;
     if (at_punct("{")) {
@@ -217,6 +219,18 @@ bool Parser::parse_function_signature(ArrowSignature& signature, std::string& na
         }
     }
     return true;
+}
+
+ExprPtr Parser::parse_function_declaration(std::uint32_t begin, std::string& name) {
+    ArrowSignature signature;
+    if (!parse_function_signature(signature, name)) {
+        return nullptr;
+    }
+    if (name.empty() || !at_punct("{")) {
+        fail_unexpected(name.empty() ? "a function name" : "`{`");
+        return nullptr;
+    }
+    return parse_arrow(begin, std::move(signature));
 }
 
 ExprPtr Parser::parse_function_value(std::uint32_t begin, bool require_name) {

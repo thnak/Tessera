@@ -60,15 +60,15 @@ struct Lowered {
 };
 
 // `imports` is the import line of the page; `body` the JSX inside its root View.
-std::unique_ptr<Lowered> lower_page(std::string_view imports, std::string_view body) {
+std::unique_ptr<Lowered> lower_page(std::string_view imports, std::string_view body,
+                                    std::string_view declarations = {}) {
     auto lowered = std::make_unique<Lowered>();
     lowered->project.add(parse_file("ui/lib.tsx", std::string(kLibrary)));
     lowered->project.add(parse_file(
         "ui/Page.tsx",
         "import { useState } from \"tessera\";\n" + std::string(imports) +
-            "\nexport function Page() {\n  const [on, setOn] = useState<boolean>(false);\n"
-            "  return <View>" +
-            std::string(body) + "</View>;\n}\n"));
+            "\nexport function Page() {\n  const [on, setOn] = useState<boolean>(false);\n" +
+            std::string(declarations) + "\n  return <View>" + std::string(body) + "</View>;\n}\n"));
     lowered->result = lowered->project.lower("app");
     if (lowered->result) {
         if (const ir::Component* page = find_component(*lowered->result, "Page")) {
@@ -326,6 +326,24 @@ void test_form_submit_prevent_default() {
           "a payload-free library callback other than form onSubmit keeps the rejection");
 }
 
+// A declared handler annotated with React's `FormEvent` follows the same idiom (#1533), whether it
+// is a `function` declaration or a `const` arrow.
+void test_declared_form_event_handler() {
+    for (const char* declared :
+         {"function submit(e: FormEvent) { e.preventDefault(); setOn(true); }",
+          "const submit = (e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); "
+          "setOn(true); };"}) {
+        const auto page = lower_page("import { Form } from \"./lib\";",
+                                     "<form onSubmit={submit}></form>", declared);
+        check(page->result.has_value(),
+              "a FormEvent handler lowers onto Form: " + first_message(page->result));
+    }
+    const auto read =
+        lower_page("import { Form } from \"./lib\";", "<form onSubmit={submit}></form>",
+                   "function submit(e: FormEvent) { setOn(e.value !== \"\"); }");
+    check(!read->result.has_value(), "reading a form submit event is rejected");
+}
+
 void test_text_input_is_unchanged() {
     const auto page = lower_page(kAllImports, "<input placeholder=\"Name\" />");
     check(page->result.has_value(), "a text input still lowers: " + first_message(page->result));
@@ -435,6 +453,7 @@ int main() {
     test_form_and_submit_reset_buttons();
     test_form_diagnostics();
     test_form_submit_prevent_default();
+    test_declared_form_event_handler();
     test_menu_alias();
     test_popover_family_rejected();
     return finish("lowering tag controls tests");

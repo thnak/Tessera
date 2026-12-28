@@ -14,16 +14,24 @@ bool Parser::parse_statement(ModuleItem& item) {
         if (!parse_const_statement(statement)) {
             return false;
         }
-    } else if (cur_.is_keyword("function") && tier_ == Tier::Interpreted) {
-        // ADR-140 section 3.1 (#1797): a local function declaration inside a component body is a
-        // function value bound to its name, the same as `const name = function name(...) { ... }`.
+    } else if (cur_.is_keyword("function")) {
+        // A local function declaration inside a component body is `const name = (...) => { ... }`:
+        // a declared handler in the compiled tier, and in the interpreted tier (ADR-140 section
+        // 3.1, #1797) a function value that may call itself by name.
         advance(LexMode::Code); // past `function`
-        ExprPtr arrow = parse_function_value(begin, true);
+        std::string name;
+        ExprPtr arrow;
+        if (tier_ == Tier::Interpreted) {
+            arrow = parse_function_value(begin, true);
+            name = arrow ? arrow->text : std::string();
+        } else {
+            arrow = parse_function_declaration(begin, name);
+        }
         if (!arrow) {
             return false;
         }
         statement.kind = StatementKind::Const;
-        statement.names.push_back(arrow->text);
+        statement.names.push_back(std::move(name));
         statement.init = std::move(arrow);
         statement.span = span_from(begin);
         if (at_punct(";")) {

@@ -137,6 +137,22 @@ void test_react_core_acceptances() {
               source);
     }
 
+    // A `function` declaration in a component body is the `const` arrow it is equivalent to.
+    const auto declared = parse_module("function A() {\n"
+                                       "  const [n, setN] = useState(0);\n"
+                                       "  function up(): void {\n"
+                                       "    setN(n + 1);\n"
+                                       "  }\n"
+                                       "  return <button onClick={up}>{n}</button>;\n"
+                                       "}");
+    check_eq(codes(declared), "", "a local function declaration is accepted");
+    check(declared.root && declared.root->items.size() == 1 &&
+              declared.root->items[0].body.size() == 2 &&
+              declared.root->items[0].body[1].names == std::vector<std::string>{"up"} &&
+              declared.root->items[0].body[1].init != nullptr &&
+              declared.root->items[0].body[1].init->kind == ExprKind::Arrow,
+          "it is a constant bound to an arrow");
+
     // A parenthesized value that is not JSX stays a constant, and keeps its annotation.
     const auto value = parse_module("const Total: int = (1 + 2);");
     check_eq(codes(value), "", "a parenthesized constant is accepted");

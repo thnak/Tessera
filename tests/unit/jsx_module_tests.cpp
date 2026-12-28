@@ -248,10 +248,6 @@ void test_component_rejections() {
         {"function A({ a = b }: P) { return <B/>; }", "TESSERA_JSX_SUBSET_LITERAL;"},
         {"function A() { if (a) {} return <B/>; }", "TESSERA_JSX_SUBSET_STATEMENT;"},
         {"function A() { let x = 1; return <B/>; }", "TESSERA_JSX_SUBSET_MUTATION;"},
-        {
-            "function A() { function f() {} return <B/>; }",
-            "TESSERA_JSX_SUBSET_FUNCTION_VALUE;",
-        },
         // An object pattern is accepted (issue #660's corpus); a RENAME inside one is refused,
         // because the subset has no rename form.
         {

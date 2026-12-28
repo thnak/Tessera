@@ -217,6 +217,8 @@ form never navigates and `preventDefault()` is a no-op; the parameter may be rea
 (any position among the statements), and every other read — including an annotated parameter or
 `e.stopPropagation()` — keeps the callback-parameter rejection. The form is the only callback prop with
 this exception; a `Form` component reference written with a capital `Form` keeps the strict shape.
+A declared handler whose parameter is annotated `FormEvent` or `React.FormEvent<...>` follows the same rule:
+`function submit(e: FormEvent) { e.preventDefault(); ... }` is payload-free.
 
 - **Buttons.** `<button type="submit">` and `<button type="reset">` lower to an ordinary Button whose
   click carries the IR action `form::submit` / `form::reset` ([`ir-v1.md`](ir-v1.md) node `events`)

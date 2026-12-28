@@ -482,7 +482,7 @@ The name of a state setter: `onChange={setEmail}`. The setter receives the event
 
 ### 9.2 Inline setter handler
 
-An arrow function whose body is a sequence of calls to setters, animated-value `.set(...)` and ref
+An arrow function (a component-body `function` declaration is the same handler) whose body is a sequence of calls to setters, animated-value `.set(...)` and ref
 `r.focus()` / `r.blur()` (no arguments, `r` from `useRef`; issue #226), `e.stopPropagation()` (`e` the handler's first parameter; ADR-100) and `focusFirst()` (no arguments; descends into the component's one `focus="first"` Overlay, [`elements-other.md`](jsx-intrinsics-v1/elements-other.md) section 4.2), with pure argument
 expressions, separated by `;`:
 
@@ -519,7 +519,7 @@ expressions, separated by `;`:
 
 ### 9.3 Native handler
 
-A handler that runs developer-written C++ in production. It is a `const` arrow function declared in
+A handler that runs developer-written C++ in production. It is a `const` arrow or `function` declared in
 the component body and preceded on the previous line by the comment `// Note: bind::<id>`:
 
 ```tsx

@@ -5,6 +5,7 @@
 // an un-annotated setter-call arrow produces an inline handler record instead (section 2.1).
 
 #include "expression_lowering_internal.hpp"
+#include "form_prevent_default_internal.hpp"
 #include "hook_lowering_internal.hpp"
 #include "record_internal.hpp"
 #include "tessera/compiler/ir/handler_type.hpp"
@@ -76,6 +77,17 @@ bool lower_callback_option(HookState& state, const jsx::HookParam& field, const 
     return true;
 }
 
+// One parameter annotated `FormEvent` or `React.FormEvent<...>`, the type React gives only to a
+// form's `onSubmit` handler.
+bool takes_form_event(const jsx::Expr& arrow) {
+    if (arrow.params.size() != 1 || arrow.param_types.size() != 1 || !arrow.param_types[0]) {
+        return false;
+    }
+    const jsx::TypeNode& type = *arrow.param_types[0];
+    return type.kind == jsx::TypeKind::Name &&
+           (type.text == "FormEvent" || type.text == "React.FormEvent");
+}
+
 } // namespace
 
 void lower_pending_callbacks(HookState& state, LoweredHooks& out) {
@@ -120,7 +132,14 @@ void lower_declared_arrow_hook(HookState& state, std::size_t index, LoweredHooks
         statement.bind_id.empty()) {
         return;
     }
-    std::vector<ir::Param> params = lower_handler_params(state, arrow);
+    // A handler taking React's `FormEvent` is a `<form onSubmit>` handler: the parameter goes, as
+    // for the inline `(e) => { e.preventDefault(); ... }` idiom (forms-and-validation-v1 section
+    // 7).
+    const bool form_event = statement.bind_id.empty() && takes_form_event(arrow);
+    std::vector<ir::Param> params;
+    if (!form_event) {
+        params = lower_handler_params(state, arrow);
+    }
     if (state.error) {
         return;
     }
@@ -157,6 +176,17 @@ void lower_declared_arrow_hook(HookState& state, std::size_t index, LoweredHooks
     std::vector<ir::Action> actions = lower_actions(state, arrow);
     if (state.error) {
         return;
+    }
+    if (form_event) {
+        if (actions_read_param(actions, arrow.params.front())) {
+            fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                      "a form submit event carries nothing to read; only `preventDefault()` may "
+                      "be called on `" +
+                          arrow.params.front() + "`",
+                      arrow.span, "read the fields from state");
+            return;
+        }
+        drop_form_prevent_default_actions(actions);
     }
     if (const std::optional<jsx::Diagnostic> violation =
             check_callback_calls(context, params, actions, arrow.span)) {
