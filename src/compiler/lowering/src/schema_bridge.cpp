@@ -212,6 +212,15 @@ std::optional<ElementInfo> resolve_library_lowering(NodeState& state, const jsx:
     return std::nullopt;
 }
 
+ElementInfo component_info(const ComponentRef& reference) {
+    ElementInfo info;
+    info.kind = ir::NodeKind::Component;
+    info.is_component = true;
+    info.component_id = reference.id;
+    info.lazy = reference.lazy;
+    return info;
+}
+
 } // namespace
 
 std::optional<ElementInfo> resolve_element(NodeState& state, const jsx::JsxNode& element) {
@@ -253,8 +262,9 @@ std::optional<ElementInfo> resolve_element(NodeState& state, const jsx::JsxNode&
                   element.tag_span);
         return std::nullopt;
     }
-    // An imported component shadows an intrinsic of the same name in this file (issue #291), so the
-    // library `Button` is reachable as `<Button>`; a file without the import keeps the intrinsic.
+    // A name the file binds to a component, imported or declared here, shadows the built-in of that
+    // name (issue #291), as in JavaScript. A component's own name stays the built-in inside its
+    // body, so a wrapper `Button` can render `<Button>`.
     bool dynamic = false;
     if (auto info = resolve_dynamic_element(state, element, dynamic)) {
         return info;
@@ -263,13 +273,8 @@ std::optional<ElementInfo> resolve_element(NodeState& state, const jsx::JsxNode&
         return std::nullopt;
     }
     for (const ComponentRef& reference : state.context.component_refs) {
-        if (reference.imported && reference.name == element.tag) {
-            ElementInfo info;
-            info.kind = ir::NodeKind::Component;
-            info.is_component = true;
-            info.component_id = reference.id;
-            info.lazy = reference.lazy;
-            return info;
+        if (reference.name == element.tag && reference.name != state.context.component.name) {
+            return component_info(reference);
         }
     }
     if (const schema::ElementRow* row = schema::find_element(element.tag); row != nullptr) {
@@ -367,12 +372,7 @@ std::optional<ElementInfo> resolve_element(NodeState& state, const jsx::JsxNode&
     }
     for (const ComponentRef& reference : state.context.component_refs) {
         if (reference.name == element.tag) {
-            ElementInfo info;
-            info.kind = ir::NodeKind::Component;
-            info.is_component = true;
-            info.component_id = reference.id;
-            info.lazy = reference.lazy;
-            return info;
+            return component_info(reference);
         }
     }
     const bool component = !element.tag.empty() && element.tag[0] >= 'A' && element.tag[0] <= 'Z';

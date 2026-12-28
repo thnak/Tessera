@@ -43,10 +43,6 @@ struct FunctionBinding {
 struct ComponentRef {
     std::string name; // tag as written
     std::string id;   // `comp::<Name>`
-    // True for a component bound by an `import` statement. An imported name shadows an intrinsic
-    // element of the same name in that file (issue #291, jsx-subset-v1.md section 4); a component
-    // declared in the same file does not.
-    bool imported = false;
     // True for a component bound by `lazy(() => import("./X"))` (ADR-121): its instances carry
     // `ir::Node::lazy`, a commitment to build on the first show.
     bool lazy = false;

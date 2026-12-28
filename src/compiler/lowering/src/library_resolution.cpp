@@ -86,7 +86,7 @@ bool resolve_bundled_library(LibraryProjectState& state, LibraryFileEntry& entry
         }
         if (!has_ref(entry, name.local())) {
             entry.component_refs->push_back(
-                ComponentRef{std::string(name.local()), std::string(library->id), true});
+                ComponentRef{std::string(name.local()), std::string(library->id)});
         }
     }
     return true;

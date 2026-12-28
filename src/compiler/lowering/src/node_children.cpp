@@ -26,8 +26,7 @@ namespace {
 constexpr std::size_t kMaxInlineSpans = 16;
 constexpr std::size_t kMaxSpanTextBytes = 256;
 
-// A Text element child is a span when it resolves to the Text intrinsic, including the lowercase
-// aliases that map to it (span, b, strong, i, em, code, a).
+// A Text child is a span when it is the Text intrinsic or an alias of it (span, b, i, em, code, a).
 bool is_span_tag(std::string_view tag) {
     if (tag == "Text") {
         return true;
@@ -63,8 +62,9 @@ std::size_t literal_size(const ir::Expr& expr) {
 // inline-size-runs.md.
 bool check_span_node(NodeState& state, const ir::Node& span, std::string_view tag,
                      jsx::Span source) {
-    if (span.key) {
-        fail_node(state, "TESSERA_JSX_SPAN_ATTRIBUTE", "a span has no `key`", source);
+    if (span.key || span.kind != ir::NodeKind::Text) { // not Text: a component took the name
+        fail_node(state, "TESSERA_JSX_SPAN_ATTRIBUTE",
+                  span.key ? "a span has no `key`" : "a component is not an inline span", source);
         return false;
     }
     for (const auto& [name, value] : span.props) {
