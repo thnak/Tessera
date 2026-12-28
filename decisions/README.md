@@ -215,6 +215,7 @@ answers it in the source spec or design note.
 | [ADR-155](ADR-155-data-grid-footer-slot-and-variants.md) | `DataGrid` is a frame with a footer slot; paging lives in variant components | Accepted | components |
 | [ADR-156](ADR-156-data-grid-editing.md) | Grid editing is a `GridEditor` with its own save queue; inline and dialog are two presentations | Proposed | components |
 | [ADR-157](ADR-157-result-type.md) | A built-in `Result<T>` with four statuses, read by an exhaustive `match` | Accepted | compiler |
+| [ADR-158](ADR-158-network-middleware.md) | A middleware chain around `HttpService`, shared by `send` and `submit` | Proposed | app-framework |
 <!-- generated:adr-index:end -->
 
 ## Dependency graph
@@ -380,6 +381,7 @@ direction is "references", so a line names the ADRs that entry builds on or rela
 - **ADR-155** (components): amends ADR-109; links ADR-064, ADR-131, ADR-154
 - **ADR-156** (components): links ADR-029, ADR-109, ADR-115, ADR-155
 - **ADR-157** (compiler): amends ADR-115, ADR-124; links ADR-075, ADR-156
+- **ADR-158** (app-framework): links ADR-052, ADR-075, ADR-108
 <!-- generated:adr-graph:end -->
 
 ## Adding an ADR
