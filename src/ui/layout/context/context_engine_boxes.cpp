@@ -22,12 +22,8 @@ namespace tessera::ui::layout::ctx {
 
 namespace {
 
-float paint_padding_px(const style::ComputedStyle& style, const char* name) {
-    const style::PropertyId id = style::property_id(name);
-    if (id == style::PropertyId::Count) {
-        return 0.0f;
-    }
-    const auto typed = style.effective_typed(id);
+float paint_padding_px(const style::ComputedStyle& style, style::PropertyRef name) {
+    const auto typed = style.effective_typed(name.id);
     if (!typed) {
         return 0.0f;
     }

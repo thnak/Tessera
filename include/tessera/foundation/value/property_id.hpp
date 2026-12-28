@@ -92,4 +92,21 @@ static_assert(detail::property_table_sorted(),
     return PropertyId::Count;
 }
 
+// A property named in source, for readers on the frame path: a literal resolves to its id when the
+// code is compiled, so no pass searches the table by name. A name built at run time does not
+// convert; such a caller keeps the id it looked up.
+struct PropertyRef {
+    PropertyId id;
+
+    // A name that is no property does not compile either: throwing is not a constant expression.
+    consteval PropertyRef(const char* name) // NOLINT(google-explicit-constructor)
+        : id(property_id(name)) {
+        if (id == PropertyId::Count) {
+            throw "not a style property";
+        }
+    }
+    constexpr PropertyRef(PropertyId value) noexcept // NOLINT(google-explicit-constructor)
+        : id(value) {}
+};
+
 } // namespace tessera::ui::style

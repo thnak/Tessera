@@ -169,11 +169,6 @@ Length resolve_typed_length(const style::ComputedValue& typed, const LayoutViewp
     }
 }
 
-std::optional<Length> typed_length(const ComputedStyle& style, const char* name,
-                                   const LayoutViewport& viewport) {
-    return typed_length(style, style::property_id(name), viewport);
-}
-
 std::optional<Length> typed_length(const ComputedStyle& style, style::PropertyId id,
                                    const LayoutViewport& viewport) {
     if (id == style::PropertyId::Count) {

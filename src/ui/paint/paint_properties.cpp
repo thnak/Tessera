@@ -64,12 +64,8 @@ BorderLineStyle resolve_line_style(const style::ComputedStyle& style, style::Pro
 
 } // namespace
 
-std::optional<float> length_value(const style::ComputedStyle& style, const char* property) {
-    const style::PropertyId id = style::property_id(property);
-    if (id == style::PropertyId::Count) {
-        return std::nullopt;
-    }
-    return typed_px_length(style, id);
+std::optional<float> length_value(const style::ComputedStyle& style, style::PropertyRef property) {
+    return typed_px_length(style, property.id);
 }
 
 static float resolve_opacity(const style::ComputedStyle& style) {
@@ -79,12 +75,10 @@ static float resolve_opacity(const style::ComputedStyle& style) {
     return 1.0f;
 }
 
-std::optional<rhi::Color> color_value(const style::ComputedStyle& style, const char* property,
+std::optional<rhi::Color> color_value(const style::ComputedStyle& style,
+                                      style::PropertyRef property,
                                       const rhi::Color& current_color) {
-    const style::PropertyId id = style::property_id(property);
-    if (id == style::PropertyId::Count) {
-        return std::nullopt;
-    }
+    const style::PropertyId id = property.id;
     if (const auto typed = style.typed_color(id)) {
         return from_style_color(*typed);
     }
@@ -105,17 +99,12 @@ static rhi::Color resolve_current_color(const style::ComputedStyle& style) {
     return rhi::Color{0.0f, 0.0f, 0.0f, 1.0f};
 }
 
-float border_width(const style::ComputedStyle& style, const char* width_property,
-                   const char* style_property) {
-    const style::PropertyId style_id = style::property_id(style_property);
-    if (style_id == style::PropertyId::Count || !paints_border(style, style_id)) {
+float border_width(const style::ComputedStyle& style, style::PropertyRef width_property,
+                   style::PropertyRef style_property) {
+    if (!paints_border(style, style_property.id)) {
         return 0.0f;
     }
-    const style::PropertyId width_id = style::property_id(width_property);
-    if (width_id == style::PropertyId::Count) {
-        return 0.0f;
-    }
-    return typed_px_length(style, width_id).value_or(0.0f);
+    return typed_px_length(style, width_property.id).value_or(0.0f);
 }
 
 bool is_rtl(const style::ComputedStyle& style) {
@@ -125,15 +114,16 @@ bool is_rtl(const style::ComputedStyle& style) {
 static std::array<BorderLineStyle, 4>
 resolve_border_line_styles(const style::ComputedStyle& style) {
     const bool rtl = is_rtl(style);
-    const auto inline_style = [&style](const char* logical, const char* physical) {
-        return style.contains(logical) ? resolve_line_style(style, style::property_id(logical))
-                                       : resolve_line_style(style, style::property_id(physical));
+    const auto inline_style = [&style](style::PropertyRef logical, style::PropertyRef physical) {
+        return resolve_line_style(style, style.contains(logical.id) ? logical.id : physical.id);
     };
     return {resolve_line_style(style, style::PropertyId::BorderTopStyle),
-            inline_style(rtl ? "border-inline-start-style" : "border-inline-end-style",
+            inline_style(rtl ? style::PropertyId::BorderInlineStartStyle
+                             : style::PropertyId::BorderInlineEndStyle,
                          "border-right-style"),
             resolve_line_style(style, style::PropertyId::BorderBottomStyle),
-            inline_style(rtl ? "border-inline-end-style" : "border-inline-start-style",
+            inline_style(rtl ? style::PropertyId::BorderInlineEndStyle
+                             : style::PropertyId::BorderInlineStartStyle,
                          "border-left-style")};
 }
 
@@ -145,26 +135,21 @@ static BorderWidths resolve_border_widths(const style::ComputedStyle& style) {
     // The inline-start side is the left edge in LTR and the right edge in RTL; a declared logical
     // longhand wins over the physical one it maps to (stylesheet-v1 section 11).
     const bool rtl = is_rtl(style);
-    const auto inline_width = [&style](const char* logical_width, const char* logical_style,
-                                       const char* physical_width, const char* physical_style) {
-        const char* width_name = style.contains(logical_width) ? logical_width : physical_width;
-        const char* style_name = style.contains(logical_style) ? logical_style : physical_style;
-        const style::PropertyId style_id = style::property_id(style_name);
-        if (style_id == style::PropertyId::Count || !paints_border(style, style_id)) {
-            return 0.0f;
-        }
-        const style::PropertyId width_id = style::property_id(width_name);
-        if (width_id == style::PropertyId::Count) {
-            return 0.0f;
-        }
-        return typed_px_length(style, width_id).value_or(0.0f);
-    };
-    widths.left = inline_width(rtl ? "border-inline-end-width" : "border-inline-start-width",
-                               rtl ? "border-inline-end-style" : "border-inline-start-style",
-                               "border-left-width", "border-left-style");
-    widths.right = inline_width(rtl ? "border-inline-start-width" : "border-inline-end-width",
-                                rtl ? "border-inline-start-style" : "border-inline-end-style",
-                                "border-right-width", "border-right-style");
+    const auto inline_width =
+        [&style](style::PropertyRef logical_width, style::PropertyRef logical_style,
+                 style::PropertyRef physical_width, style::PropertyRef physical_style) {
+            return border_width(
+                style, style.contains(logical_width.id) ? logical_width.id : physical_width.id,
+                style.contains(logical_style.id) ? logical_style.id : physical_style.id);
+        };
+    widths.left = inline_width(
+        rtl ? style::PropertyId::BorderInlineEndWidth : style::PropertyId::BorderInlineStartWidth,
+        rtl ? style::PropertyId::BorderInlineEndStyle : style::PropertyId::BorderInlineStartStyle,
+        "border-left-width", "border-left-style");
+    widths.right = inline_width(
+        rtl ? style::PropertyId::BorderInlineStartWidth : style::PropertyId::BorderInlineEndWidth,
+        rtl ? style::PropertyId::BorderInlineStartStyle : style::PropertyId::BorderInlineEndStyle,
+        "border-right-width", "border-right-style");
     return widths;
 }
 
@@ -203,15 +188,18 @@ static bool same_color(const rhi::Color& a, const rhi::Color& b) {
 static std::array<std::optional<rhi::Color>, 4>
 resolve_border_colors(const style::ComputedStyle& style, const rhi::Color& current_color) {
     const bool rtl = is_rtl(style);
-    const auto inline_color = [&style, &current_color](const char* logical, const char* physical) {
-        return style.contains(logical) ? color_value(style, logical, current_color)
-                                       : color_value(style, physical, current_color);
+    const auto inline_color = [&style, &current_color](style::PropertyRef logical,
+                                                       style::PropertyRef physical) {
+        return color_value(style, style.contains(logical.id) ? logical.id : physical.id,
+                           current_color);
     };
     return {color_value(style, "border-top-color", current_color),
-            inline_color(rtl ? "border-inline-start-color" : "border-inline-end-color",
+            inline_color(rtl ? style::PropertyId::BorderInlineStartColor
+                             : style::PropertyId::BorderInlineEndColor,
                          "border-right-color"),
             color_value(style, "border-bottom-color", current_color),
-            inline_color(rtl ? "border-inline-end-color" : "border-inline-start-color",
+            inline_color(rtl ? style::PropertyId::BorderInlineEndColor
+                             : style::PropertyId::BorderInlineStartColor,
                          "border-left-color")};
 }
 
@@ -341,7 +329,7 @@ static bool resolve_clips_children(const style::ComputedStyle& style) {
 const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
     return style.derived<ParsedPaintStyle>(
         style::ComputedStyle::DerivedSlot::Paint, [](const style::ComputedStyle& source) {
-            static constexpr const char* kRadiusProperties[4] = {
+            static constexpr style::PropertyRef kRadiusProperties[4] = {
                 "border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius",
                 "border-bottom-left-radius"};
             ParsedPaintStyle parsed;
@@ -371,17 +359,20 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
             // is `none` or `auto` for these, so a lookup that includes it is non-null for every
             // node and the flag would never say no. The delta never stores a value equal to its
             // default.
-            parsed.has_z_index = source.contains("z-index");
-            parsed.has_transform = source.contains("transform") || source.contains("translate") ||
-                                   source.contains("rotate") || source.contains("scale");
+            parsed.has_z_index = source.contains(style::PropertyRef{"z-index"}.id);
+            parsed.has_transform = source.contains(style::PropertyRef{"transform"}.id) ||
+                                   source.contains(style::PropertyRef{"translate"}.id) ||
+                                   source.contains(style::PropertyRef{"rotate"}.id) ||
+                                   source.contains(style::PropertyRef{"scale"}.id);
             const style::SampledPaintValues* const overlay = source.paint_overlay();
-            parsed.has_filter =
-                source.contains("filter") || (overlay != nullptr && overlay->filter.has_value());
+            parsed.has_filter = source.contains(style::PropertyRef{"filter"}.id) ||
+                                (overlay != nullptr && overlay->filter.has_value());
             parsed.has_backdrop_filter =
-                source.contains("backdrop-filter") || source.contains("-webkit-backdrop-filter") ||
+                source.contains(style::PropertyRef{"backdrop-filter"}.id) ||
+                source.contains(style::PropertyRef{"-webkit-backdrop-filter"}.id) ||
                 (overlay != nullptr && overlay->backdrop_filter.has_value());
             parsed.has_background_image =
-                source.contains("background-image") ||
+                source.contains(style::PropertyRef{"background-image"}.id) ||
                 (overlay != nullptr && overlay->background_image.has_value());
             parsed.mask_image = declared_mask_image(source);
             // `has_mask_image` stays false until the paint pass resolves it through the layer
@@ -401,8 +392,8 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
             }
             parsed.border_collapse = style::keyword_equals(
                 keyword_text(source, style::PropertyId::BorderCollapse), "collapse");
-            parsed.has_outline = source.contains("outline-style");
-            parsed.has_clip_path = source.contains("clip-path") ||
+            parsed.has_outline = source.contains(style::PropertyRef{"outline-style"}.id);
+            parsed.has_clip_path = source.contains(style::PropertyRef{"clip-path"}.id) ||
                                    (overlay != nullptr && overlay->clip_path.has_value());
             return parsed;
         });

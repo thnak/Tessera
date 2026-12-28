@@ -52,7 +52,7 @@ void resolve_mask_boxes(const style::ComputedStyle& style, const rhi::Rect& bord
     };
     const BorderWidths widths = border_widths(style, border);
     const rhi::Rect padding = inset(border, widths.left, widths.top, widths.right, widths.bottom);
-    const auto pad = [&style](const char* name) {
+    const auto pad = [&style](style::PropertyRef name) {
         return length_value(style, name).value_or(0.0f);
     };
     const rhi::Rect content = inset(padding, pad("padding-left"), pad("padding-top"),

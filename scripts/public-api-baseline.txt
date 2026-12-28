@@ -1891,6 +1891,7 @@ enum include/tessera/foundation/value/path_data_value.hpp tessera::ui::style::Pa
 
 header include/tessera/foundation/value/property_id.hpp
 struct include/tessera/foundation/value/property_id.hpp tessera::ui::style::PropertyDef
+struct include/tessera/foundation/value/property_id.hpp tessera::ui::style::PropertyRef
 enum include/tessera/foundation/value/property_id.hpp tessera::ui::style::PropertyId
 function include/tessera/foundation/value/property_id.hpp tessera::ui::style::detail::property_table_sorted
 function include/tessera/foundation/value/property_id.hpp tessera::ui::style::property_enum_name

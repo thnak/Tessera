@@ -17,25 +17,17 @@ namespace {
 // snap is the documented bound), and such a label must not switch to the multi-line path.
 constexpr float kExactFitTolerance = 1.0f;
 
-bool is(const style::ComputedStyle& style, const char* property, std::string_view keyword) {
-    const auto id = style::property_id(property);
-    if (id == style::PropertyId::Count) {
-        return false;
-    }
-    const style::StyleValue value = style.keyword_or_raw(id);
+bool is(const style::ComputedStyle& style, style::PropertyRef property, std::string_view keyword) {
+    const style::StyleValue value = style.keyword_or_raw(property.id);
     return value != nullptr && *value == keyword;
 }
 
 // Trimmed, lower-cased value of a computed property; empty when the property is absent. A typed
 // keyword is already lower-case and trimmed, so the steady path returns its view without
 // allocating; a raw/hand-built value falls back to `storage`.
-std::string_view keyword_view(const style::ComputedStyle& style, const char* property,
+std::string_view keyword_view(const style::ComputedStyle& style, style::PropertyRef property,
                               std::string& storage) {
-    const auto id = style::property_id(property);
-    if (id == style::PropertyId::Count) {
-        return {};
-    }
-    const style::StyleValue value = style.keyword_or_raw(id);
+    const style::StyleValue value = style.keyword_or_raw(property.id);
     if (value == nullptr) {
         return {};
     }

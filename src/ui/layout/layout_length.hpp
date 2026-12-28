@@ -26,10 +26,13 @@ namespace tessera::ui::layout {
 // with no typed form, or a `cq*` unit with no eligible ancestor container - which makes the
 // declaration behave as unset, never a viewport fallback.
 [[nodiscard]] std::optional<Length> typed_length(const style::ComputedStyle& style,
-                                                 const char* name, const LayoutViewport& viewport);
-[[nodiscard]] std::optional<Length> typed_length(const style::ComputedStyle& style,
                                                  style::PropertyId id,
                                                  const LayoutViewport& viewport);
+[[nodiscard]] inline std::optional<Length> typed_length(const style::ComputedStyle& style,
+                                                        style::PropertyRef name,
+                                                        const LayoutViewport& viewport) {
+    return typed_length(style, name.id, viewport);
+}
 
 // Resolves one typed length component (`ValueTag::Length`/`Number`/`Percent`) against `viewport`;
 // used by the table model's typed `border-spacing` aggregate.

@@ -32,10 +32,8 @@ struct Segment {
 
 // CSS 17.6.2.1 style order, highest first: double, solid, dashed, dotted, ridge, outset, groove,
 // inset.
-int style_rank(const style::ComputedStyle& style, const char* property) {
-    const auto id = style::property_id(property);
-    const auto value =
-        id == style::PropertyId::Count ? style::StyleValue{} : style.keyword_or_raw(id);
+int style_rank(const style::ComputedStyle& style, style::PropertyRef property) {
+    const auto value = style.keyword_or_raw(property.id);
     constexpr std::array<std::string_view, 8> kOrder = {"inset",  "groove", "outset", "ridge",
                                                         "dotted", "dashed", "solid",  "double"};
     if (value == nullptr) {
@@ -96,7 +94,7 @@ void add_box(std::vector<Segment>& out, const style::ComputedStyle& style, const
     struct Edge {
         rhi::Rect rect;
         float width;
-        const char* style_property;
+        style::PropertyRef style_property;
         bool horizontal;
     };
     const std::array<Edge, 4> edges = {{
@@ -112,7 +110,7 @@ void add_box(std::vector<Segment>& out, const style::ComputedStyle& style, const
         {{box.x, box.y, widths.left, box.height}, widths.left, "border-left-style", false},
     }};
     for (std::size_t i = 0; i < edges.size(); ++i) {
-        const auto declared = style.keyword_or_raw(style::property_id(edges[i].style_property));
+        const auto declared = style.keyword_or_raw(edges[i].style_property.id);
         const bool hidden = declared != nullptr && style::keyword_equals(*declared, "hidden");
         if (!hidden && (edges[i].width <= 0.0f || !colors[i] || colors[i]->a <= 0.0f ||
                         edges[i].rect.height <= 0.0f || edges[i].rect.width <= 0.0f)) {

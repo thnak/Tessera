@@ -82,8 +82,8 @@ Length margin_edge_length(const ContentsForwarding::MarginEdge& edge) {
     }
     return Length{};
 }
-float border_physical(const ComputedStyle& computed, const char* width_name, const char* style_name,
-                      const LayoutViewport& viewport) {
+float border_physical(const ComputedStyle& computed, style::PropertyRef width_name,
+                      style::PropertyRef style_name, const LayoutViewport& viewport) {
     const detail::KeywordRead border_style = detail::read_keyword(computed, style_name);
     if (border_style.is("none") || border_style.is("hidden")) {
         return 0.0f;
@@ -92,10 +92,10 @@ float border_physical(const ComputedStyle& computed, const char* width_name, con
     return width && width->is_points() ? width->value : 0.0f;
 }
 
-float inline_border_width(const ComputedStyle& computed, const char* logical_width,
-                          const char* logical_style, const char* physical_width,
-                          const char* physical_style, const LayoutViewport& viewport) {
-    const bool has_logical_style = computed.contains(logical_style);
+float inline_border_width(const ComputedStyle& computed, style::PropertyRef logical_width,
+                          style::PropertyRef logical_style, style::PropertyRef physical_width,
+                          style::PropertyRef physical_style, const LayoutViewport& viewport) {
+    const bool has_logical_style = computed.contains(logical_style.id);
     const detail::KeywordRead border_style = has_logical_style
                                                  ? detail::read_keyword(computed, logical_style)
                                                  : detail::read_keyword(computed, physical_style);
@@ -104,7 +104,7 @@ float inline_border_width(const ComputedStyle& computed, const char* logical_wid
         !border_style.is("inset") && !border_style.is("outset")) {
         return 0.0f;
     }
-    const bool has_logical_width = computed.contains(logical_width);
+    const bool has_logical_width = computed.contains(logical_width.id);
     const std::optional<Length> length = has_logical_width
                                              ? typed_length(computed, logical_width, viewport)
                                              : typed_length(computed, physical_width, viewport);
@@ -131,14 +131,15 @@ void apply_scrollbar_gutter(const ComputedStyle& computed, const LayoutViewport&
     if (!detail::read_keyword(computed, style::PropertyId::ScrollbarGutter).is("stable")) {
         return;
     }
-    const auto is_scroll = [&computed](const char* name) {
+    const auto is_scroll = [&computed](style::PropertyRef name) {
         const detail::KeywordRead read = detail::read_keyword(computed, name);
         return read.is("scroll") || read.is("auto");
     };
     if (!is_scroll("overflow-x") && !is_scroll("overflow-y")) {
         return;
     }
-    const char* side_name = rtl ? "padding-left" : "padding-right";
+    const style::PropertyId side_name =
+        rtl ? style::PropertyId::PaddingLeft : style::PropertyId::PaddingRight;
     const std::optional<Length> length = typed_length(computed, side_name, viewport);
     if (length && length->is_percent()) {
         return;

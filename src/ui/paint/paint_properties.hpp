@@ -27,7 +27,7 @@ enum class BorderLineStyle : std::uint8_t { Solid, Dashed, Dotted };
 
 // Parses a px or bare-number length. Returns nullopt when the property is missing, uses another
 // unit (%, em, ...), or is not a finite number.
-std::optional<float> length_value(const style::ComputedStyle& style, const char* property);
+std::optional<float> length_value(const style::ComputedStyle& style, style::PropertyRef property);
 
 // What the paint pass reads from a computed style, parsed once per shared style (the interner folds
 // thousands of nodes onto a handful) and kept with the style's storage. Lengths and colours are
@@ -92,8 +92,8 @@ float opacity_value(const style::ComputedStyle& style);
 
 // Resolves `property` to a color. Missing values and unparseable text return nullopt;
 // `currentColor` resolves to `current_color`.
-std::optional<rhi::Color> color_value(const style::ComputedStyle& style, const char* property,
-                                      const rhi::Color& current_color);
+std::optional<rhi::Color> color_value(const style::ComputedStyle& style,
+                                      style::PropertyRef property, const rhi::Color& current_color);
 
 // `background-color` resolved against `current_color`; the parsed copy when that is the style's own
 // `color`, which is what every paint caller passes.
@@ -104,8 +104,8 @@ std::optional<rhi::Color> background_color(const style::ComputedStyle& style,
 rhi::Color current_color(const style::ComputedStyle& style);
 
 // Width in px of one border side, or 0 when the side is missing, `none`, `hidden`, or invalid.
-float border_width(const style::ComputedStyle& style, const char* width_property,
-                   const char* style_property);
+float border_width(const style::ComputedStyle& style, style::PropertyRef width_property,
+                   style::PropertyRef style_property);
 
 // True when the computed `direction` is `rtl`. The logical inline-side longhands
 // (`*-inline-start`/`-end`) resolve to the opposite physical side from the LTR mapping.

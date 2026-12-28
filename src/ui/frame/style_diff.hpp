@@ -66,7 +66,7 @@ public:
             previous_.emplace(
                 node.id(),
                 Baseline{next.identity(), next, generation_,
-                         next.contains("opacity") ||
+                         next.contains(style::PropertyRef{"opacity"}.id) ||
                              next.effective_typed(style::PropertyId::Opacity).has_value()});
             ++visited_;
             return next;
@@ -85,7 +85,7 @@ public:
             // `opacity` composites the whole subtree (paint-pass.md section 14.1). Looked up only
             // here: the steady-state pointer test above never needed it.
             const bool opacity_present =
-                next.contains("opacity") ||
+                next.contains(style::PropertyRef{"opacity"}.id) ||
                 next.effective_typed(style::PropertyId::Opacity).has_value();
             changed_.emplace_back(node.id(), opacity_present && found->second.opacity_present);
             found->second.opacity_present = opacity_present;

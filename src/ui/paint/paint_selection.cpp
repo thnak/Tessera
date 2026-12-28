@@ -17,7 +17,7 @@ rhi::Color selection_fill(bool selecting, const Node& node, const style::Compute
     }
     const std::optional<style::ComputedStyle> selection =
         context.styles->compute_pseudo_element(node, "selection", style);
-    if (!selection.has_value() || !selection->contains("background-color")) {
+    if (!selection.has_value() || !selection->contains(style::PropertyRef{"background-color"}.id)) {
         return fill;
     }
     const std::optional<rhi::Color> declared = background_color(*selection, text_color);
@@ -64,7 +64,7 @@ std::optional<rhi::Color> selection_text_color(const Node& node, const style::Co
 
 rhi::Color caret_fill(const style::ComputedStyle& style, const rhi::Color& text_color,
                       float opacity) {
-    if (!style.contains("caret-color")) {
+    if (!style.contains(style::PropertyRef{"caret-color"}.id)) {
         return text_color;
     }
     const std::optional<rhi::Color> declared =

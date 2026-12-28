@@ -38,8 +38,8 @@ constexpr float kScaleEpsilon = 1.0e-6f;
 // has no translate/scale/rotate form; blending its entries would snap through a wrong shape.
 constexpr float kDecompositionTolerance = 1.0e-4f;
 
-constexpr const char* kBorderColorProperties[4] = {"border-top-color", "border-right-color",
-                                                   "border-bottom-color", "border-left-color"};
+constexpr style::PropertyRef kBorderColorProperties[4] = {
+    "border-top-color", "border-right-color", "border-bottom-color", "border-left-color"};
 
 // The type-normalized declaration carries its parsed value (ADR-085 slice 7f): opacity is a
 // number, colours index the inline colour table, transforms an inline aggregate, and `none` the
@@ -338,7 +338,7 @@ void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
             }
         } else {
             for (int index = 0; index < 4; ++index) {
-                if (id == style::property_id(kBorderColorProperties[index])) {
+                if (id == kBorderColorProperties[index].id) {
                     if (std::optional<style::ColorRgba> color = declaration_color(declaration)) {
                         captured.border_colors[static_cast<std::size_t>(index)] = *color;
                     }

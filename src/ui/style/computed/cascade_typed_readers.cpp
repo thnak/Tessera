@@ -17,8 +17,12 @@ namespace tessera::ui::style {
 
 namespace {
 bool has_raw_delta_entry(const ComputedStyle& style, PropertyId property) {
-    const std::string_view name = property_name(property);
     const ComputedStyle::Entries& entries = style.raw_delta();
+    // Almost every style has no raw entry: answer before naming the property.
+    if (entries.empty()) {
+        return false;
+    }
+    const std::string_view name = property_name(property);
     const auto at =
         std::lower_bound(entries.begin(), entries.end(), name,
                          [](const auto& entry, std::string_view key) { return entry.first < key; });

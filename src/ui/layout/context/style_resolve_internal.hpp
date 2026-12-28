@@ -31,13 +31,14 @@ struct PhysicalEdges {
 
 [[nodiscard]] Length margin_edge_length(const ContentsForwarding::MarginEdge& edge);
 
-[[nodiscard]] float border_physical(const style::ComputedStyle& computed, const char* width_name,
-                                    const char* style_name, const LayoutViewport& viewport);
+[[nodiscard]] float border_physical(const style::ComputedStyle& computed,
+                                    style::PropertyRef width_name, style::PropertyRef style_name,
+                                    const LayoutViewport& viewport);
 
-[[nodiscard]] float inline_border_width(const style::ComputedStyle& computed,
-                                        const char* logical_width, const char* logical_style,
-                                        const char* physical_width, const char* physical_style,
-                                        const LayoutViewport& viewport);
+[[nodiscard]] float
+inline_border_width(const style::ComputedStyle& computed, style::PropertyRef logical_width,
+                    style::PropertyRef logical_style, style::PropertyRef physical_width,
+                    style::PropertyRef physical_style, const LayoutViewport& viewport);
 
 void apply_scrollbar_gutter(const style::ComputedStyle& computed, const LayoutViewport& viewport,
                             bool rtl, PhysicalEdges& padding);

@@ -52,9 +52,12 @@ struct KeywordRead {
 };
 
 [[nodiscard]] KeywordRead read_keyword(const style::ComputedStyle& style, style::PropertyId id);
-[[nodiscard]] KeywordRead read_keyword(const style::ComputedStyle& style, const char* name);
+[[nodiscard]] inline KeywordRead read_keyword(const style::ComputedStyle& style,
+                                              style::PropertyRef name) {
+    return read_keyword(style, name.id);
+}
 [[nodiscard]] std::optional<float> number_property(const style::ComputedStyle& style,
-                                                   const char* name);
+                                                   style::PropertyRef name);
 
 // True when `style`'s effective value for `id` is `keyword`: reads the typed keyword when the
 // cascade or registry default carries one (ADR-085 slice 4), else the text value.

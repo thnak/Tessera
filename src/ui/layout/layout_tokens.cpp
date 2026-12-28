@@ -39,20 +39,8 @@ KeywordRead read_keyword(const style::ComputedStyle& style, style::PropertyId id
     return KeywordRead{{}, style.find(id)};
 }
 
-KeywordRead read_keyword(const style::ComputedStyle& style, const char* name) {
-    const style::PropertyId id = style::property_id(name);
-    if (id == style::PropertyId::Count) {
-        return KeywordRead{{}, style.find_normalized(name)};
-    }
-    return read_keyword(style, id);
-}
-
-std::optional<float> number_property(const style::ComputedStyle& style, const char* name) {
-    const style::PropertyId id = style::property_id(name);
-    if (id == style::PropertyId::Count) {
-        return std::nullopt;
-    }
-    const auto typed = style.effective_typed(id);
+std::optional<float> number_property(const style::ComputedStyle& style, style::PropertyRef name) {
+    const auto typed = style.effective_typed(name.id);
     if (!typed) {
         return std::nullopt;
     }

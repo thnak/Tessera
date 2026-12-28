@@ -35,13 +35,14 @@ constexpr style::PropertyId kEdgeIds[6] = {
     style::PropertyId::MarginTop,         style::PropertyId::MarginRight,
     style::PropertyId::MarginBottom,      style::PropertyId::MarginLeft,
     style::PropertyId::MarginInlineStart, style::PropertyId::MarginInlineEnd};
-constexpr const char* kPaddingNames[6] = {"padding-top",          "padding-right",
-                                          "padding-bottom",       "padding-left",
-                                          "padding-inline-start", "padding-inline-end"};
-constexpr const char* kInsetNames[6] = {
+constexpr style::PropertyRef kPaddingNames[6] = {"padding-top",          "padding-right",
+                                                 "padding-bottom",       "padding-left",
+                                                 "padding-inline-start", "padding-inline-end"};
+constexpr style::PropertyRef kInsetNames[6] = {
     "top", "right", "bottom", "left", "inset-inline-start", "inset-inline-end"};
 
-bool keyword_is(const style::ComputedStyle& computed, const char* name, std::string_view keyword) {
+bool keyword_is(const style::ComputedStyle& computed, style::PropertyRef name,
+                std::string_view keyword) {
     return detail::read_keyword(computed, name).is(keyword);
 }
 
@@ -391,12 +392,16 @@ ResolvedStyle resolve_style(const ComputedStyle& computed, const LayoutViewport&
             border_physical(computed, "border-top-width", "border-top-style", element_viewport);
         const float bottom = border_physical(computed, "border-bottom-width", "border-bottom-style",
                                              element_viewport);
-        const char* start_width = rtl ? "border-right-width" : "border-left-width";
-        const char* start_style = rtl ? "border-right-style" : "border-left-style";
-        const char* end_width = rtl ? "border-left-width" : "border-right-width";
-        const char* end_style = rtl ? "border-left-style" : "border-right-style";
-        if (computed.contains("border-inline-start-width") ||
-            computed.contains("border-inline-start-style")) {
+        const style::PropertyId start_width =
+            rtl ? style::PropertyId::BorderRightWidth : style::PropertyId::BorderLeftWidth;
+        const style::PropertyId start_style =
+            rtl ? style::PropertyId::BorderRightStyle : style::PropertyId::BorderLeftStyle;
+        const style::PropertyId end_width =
+            rtl ? style::PropertyId::BorderLeftWidth : style::PropertyId::BorderRightWidth;
+        const style::PropertyId end_style =
+            rtl ? style::PropertyId::BorderLeftStyle : style::PropertyId::BorderRightStyle;
+        if (computed.contains(style::PropertyId::BorderInlineStartWidth) ||
+            computed.contains(style::PropertyId::BorderInlineStartStyle)) {
             const float value = inline_border_width(computed, "border-inline-start-width",
                                                     "border-inline-start-style", start_width,
                                                     start_style, element_viewport);
@@ -406,8 +411,8 @@ ResolvedStyle resolve_style(const ComputedStyle& computed, const LayoutViewport&
                 left = value;
             }
         }
-        if (computed.contains("border-inline-end-width") ||
-            computed.contains("border-inline-end-style")) {
+        if (computed.contains(style::PropertyId::BorderInlineEndWidth) ||
+            computed.contains(style::PropertyId::BorderInlineEndStyle)) {
             const float value =
                 inline_border_width(computed, "border-inline-end-width", "border-inline-end-style",
                                     end_width, end_style, element_viewport);
