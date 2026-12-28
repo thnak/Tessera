@@ -64,27 +64,22 @@ shows the typed value marked failed, and discard restores the old one.
 struct CellChange { std::uint32_t column; std::string before, after; };
 struct RowChange  { std::int64_t row_id; std::uint64_t base_version; std::vector<CellChange> cells; };
 
-enum class SaveStatus { Saved, Invalid, Conflict, Failed };
-struct SaveResult {
-    SaveStatus status;
-    std::uint64_t version;         // Saved: the new row version
-    std::vector<FormIssue> issues; // Invalid: per column, or for the row
-    std::vector<CellChange> server; // Conflict: what the server holds
-    DataError error;               // Failed
-};
+struct SavedRow   { std::uint64_t version; std::vector<CellChange> cells; }; // what the server holds
 
 class GridEditDelegate {
 public:
     // Immediate checks. No I/O.
     virtual std::vector<FormIssue> validate(const RowChange&) { return {}; }
     // Checks that need I/O, such as "is this code taken".
-    virtual void validate_async(const RowChange&, CancellationToken, IssuesDone done) { done({}); }
-    virtual void save(const RowChange&, CancellationToken, SaveDone done) = 0;
+    virtual void validate_async(const RowChange&, CancellationToken, ValidateDone done) { done(Result<void>::ok()); }
+    virtual void save(const RowChange&, CancellationToken, SaveDone done) = 0; // Result<SavedRow>
 };
 ```
 
 All calls are on the UI thread and MUST NOT block; each `done` is called exactly once. Values are text, as
-in the generated form binding (forms section 9).
+in the generated form binding (forms section 9). `ValidateDone` takes a `Result<void>` and `SaveDone` a
+`Result<SavedRow>` ([`result-v1.md`](result-v1.md)): `invalid`, `conflict` and `failed` are the cell states of
+section 3. The `field` of a `ResultIssue` names the column; empty means the row.
 
 | Id | Rule |
 |---|---|
