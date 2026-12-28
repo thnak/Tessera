@@ -3,7 +3,7 @@
 // Binding the results of a custom-hook call (spike #659, ADR-065; docs/specs/custom-hooks-v1.md
 // section 4 step 6). The call-site pattern decides how the hook's `return` value is read:
 //
-// - an array return needs an array pattern of the same length (`const [a, b] = usePair();`);
+// - an array return takes an array pattern over its first values (`const [a] = usePair();`);
 // - an object return takes an object pattern (`const { page, next: go } = usePagination();`) or a
 //   single whole-value name (`const p = usePagination();`, where `p.page` resolves and bare `p`
 //   does not, spec section 3);
@@ -33,9 +33,10 @@ std::optional<std::string> bind_results(const ModuleItem& hook, const Statement&
     substitute(returned, parameters, whole_value_uses);
 
     if (returned->kind == ExprKind::Array) {
-        if (!statement.array_pattern || statement.names.size() != returned->operands.size()) {
+        // A shorter pattern is ordinary JavaScript: the trailing values are not read.
+        if (!statement.array_pattern || statement.names.size() > returned->operands.size()) {
             return "`" + hook.name + "` returns " + std::to_string(returned->operands.size()) +
-                   " value(s); bind them with an array pattern of that length";
+                   " value(s); bind them with an array pattern of at most that length";
         }
         for (std::size_t i = 0; i < statement.names.size(); ++i) {
             results.values[statement.names[i]] = clone_expr(*returned->operands[i]);

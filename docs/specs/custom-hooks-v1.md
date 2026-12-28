@@ -57,6 +57,8 @@ useAnalytics("orders");                        // a hook with no return, as a st
 - Arguments: a value parameter takes a pure expression; a callback parameter takes a setter-call arrow,
   or the name of a declared handler or native handler (`jsx-subset-v1.md` section 9). The count and types
   are checked against the declaration (`TESSERA_REACT_HOOK_ARG`).
+- An array pattern may name fewer values than the hook returns (`const [open] = useToggle(false);`),
+  never more. A skipped position (`[, toggle]`) is not supported.
 - A whole-value binding `p` may be used only as `p.field` for an object return, `p` for a single-value
   return, and `p[0]`-style access is not allowed (use the array pattern). Passing `p` itself as a value is
   `TESSERA_REACT_HOOK_RETURN`: there is no record at run time.

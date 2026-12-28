@@ -140,6 +140,16 @@ void test_an_unknown_field_is_rejected() {
           "an object pattern field the hook does not return is rejected");
 }
 
+void test_an_array_pattern_may_stop_early_but_not_overrun() {
+    const std::string hook = "function usePair() { return [1, 2]; }\n";
+    const auto use = [&](const std::string& pattern) {
+        return expansion_diagnostic(hook + "function A() {\n  const " + pattern +
+                                    " = usePair();\n  return <View a={a}/>;\n}\n");
+    };
+    check(use("[a]").empty(), "a shorter pattern is accepted");
+    check(use("[a, b, c]").starts_with("TESSERA_REACT_HOOK_RETURN"), "a longer one is rejected");
+}
+
 void test_a_cycle_is_rejected() {
     const std::string source = "function useA() {\n"
                                "  const a = useB();\n"
@@ -471,6 +481,7 @@ int main() {
     test_a_callback_argument_is_substituted();
     test_a_whole_value_binding_is_rejected();
     test_an_unknown_field_is_rejected();
+    test_an_array_pattern_may_stop_early_but_not_overrun();
     test_a_cycle_is_rejected();
     test_depth_is_limited();
     test_the_call_site_map_names_the_expansion();
