@@ -401,3 +401,8 @@
   font-weight: var(--font-weight-semibold);
   color: var(--on-surface);
 }
+
+.tps-input::placeholder,
+.tps-editor-input::placeholder {
+  color: var(--on-surface-muted);
+}

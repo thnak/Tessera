@@ -138,3 +138,7 @@
 .ttk-disabled {
   opacity: var(--opacity-disabled);
 }
+
+.ttk-input::placeholder {
+  color: var(--on-surface-muted);
+}

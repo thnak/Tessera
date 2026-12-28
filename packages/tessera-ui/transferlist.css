@@ -208,3 +208,7 @@ TransferListRow {
 .xfl-disabled .xfl-list {
   opacity: var(--opacity-disabled);
 }
+
+.xfl-search::placeholder {
+  color: var(--on-surface-muted);
+}

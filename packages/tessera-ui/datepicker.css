@@ -131,3 +131,7 @@
   display: flex;
   flex-direction: column;
 }
+
+.tdp-input::placeholder {
+  color: var(--on-surface-muted);
+}

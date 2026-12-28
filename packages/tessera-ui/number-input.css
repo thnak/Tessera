@@ -123,3 +123,7 @@
   line-height: var(--line-height-label);
   color: var(--danger);
 }
+
+.tni-input::placeholder {
+  color: var(--on-surface-muted);
+}

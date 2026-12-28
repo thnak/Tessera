@@ -89,3 +89,7 @@
 .tcbx-disabled {
   opacity: var(--opacity-disabled);
 }
+
+.tcbx-input::placeholder {
+  color: var(--on-surface-muted);
+}

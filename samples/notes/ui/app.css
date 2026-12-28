@@ -423,3 +423,9 @@ SettingsPage {
 .grow {
   flex-grow: 1;
 }
+
+/* The fields the app draws itself take the theme's muted text, as the library fields do. */
+TextInput::placeholder,
+TextArea::placeholder {
+  color: var(--on-surface-muted);
+}

@@ -106,3 +106,7 @@
 .tigr-disabled {
   opacity: var(--opacity-disabled);
 }
+
+.tigr-input::placeholder {
+  color: var(--on-surface-muted);
+}

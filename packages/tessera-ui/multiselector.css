@@ -229,3 +229,7 @@ MultiSelectorOption {
 .tms-search-input {
   width: 100%;
 }
+
+.tms-search-input::placeholder {
+  color: var(--on-surface-muted);
+}

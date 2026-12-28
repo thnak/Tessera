@@ -108,3 +108,8 @@
   background-color: var(--surface-sunken);
   color: var(--on-surface-muted);
 }
+
+.ttf-input::placeholder,
+.ttf-area::placeholder {
+  color: var(--on-surface-muted);
+}

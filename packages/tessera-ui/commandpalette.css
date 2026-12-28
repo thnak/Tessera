@@ -126,3 +126,7 @@
   color: var(--on-surface-muted);
   font-size: var(--font-size-label);
 }
+
+.tcmd-input::placeholder {
+  color: var(--on-surface-muted);
+}

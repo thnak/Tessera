@@ -112,3 +112,7 @@
 .ttyp-disabled {
   opacity: var(--opacity-disabled);
 }
+
+.ttyp-input::placeholder {
+  color: var(--on-surface-muted);
+}

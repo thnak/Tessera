@@ -105,6 +105,10 @@ int main() {
     check(is(paint(base + ".y::placeholder{color:#ff0000}"), kGrey, kGrey, kGrey, 1),
           "a rule for another class does not apply");
 
+    check(is(paint(".x{color:#0000ff;--muted:#ff0000}.x::placeholder{color:var(--muted)}"), 1, 0, 0,
+             1),
+          "a theme token on the field reaches the placeholder");
+
     const TextSink typed = paint(base + ".x::placeholder{color:#ff0000}", "abc");
     check(typed.text == "abc" && is(typed, 0, 0, 1, 1), "a value keeps the element colour");
 
