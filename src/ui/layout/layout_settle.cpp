@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "layout_style.hpp"
+#include "tessera/foundation/value/keyword.hpp"
 #include "tessera/ui/layout/layout_settle.hpp"
 #include "tessera/ui/scene/node.hpp"
 
@@ -15,11 +16,10 @@ namespace {
 void collect_containers(const Node& node, const ContainerSheet& sheet,
                         ContainerQueryTracker& tracker) {
     const style::ComputedStyle style = sheet.style_of(sheet.context, node);
-    const auto type = detail::keyword_or_raw(style, style::PropertyId::ContainerType);
-    if (type != nullptr &&
-        (style::keyword_equals(*type, "size") || style::keyword_equals(*type, "inline-size"))) {
+    const style::Keyword type = style.keyword(style::PropertyId::ContainerType);
+    if (type == style::Keyword::Size || type == style::Keyword::InlineSize) {
         const auto name = detail::keyword_or_raw(style, style::PropertyId::ContainerName);
-        tracker.add(const_cast<Node&>(node), style::keyword_equals(*type, "size"),
+        tracker.add(const_cast<Node&>(node), type == style::Keyword::Size,
                     name != nullptr && !style::keyword_equals(*name, "none")
                         ? std::string_view(*name)
                         : std::string_view{});

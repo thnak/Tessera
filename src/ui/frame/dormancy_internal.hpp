@@ -6,6 +6,7 @@
 #pragma once
 
 #include "tessera/detail/text_util.hpp"
+#include "tessera/foundation/value/keyword.hpp"
 #include "tessera/foundation/value/property_id.hpp"
 #include "tessera/foundation/value/style_value.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
@@ -21,17 +22,11 @@ namespace tessera::ui::frame::detail {
 enum class Mode : std::uint8_t { Visible, Auto, Hidden };
 
 inline Mode mode_of(const style::ComputedStyle& style) {
-    const style::StyleValue value = style.keyword_or_raw(style::PropertyId::ContentVisibility);
-    if (!value) {
-        return Mode::Visible;
-    }
-    if (style::keyword_equals(*value, "auto")) {
+    const style::Keyword value = style.keyword(style::PropertyId::ContentVisibility);
+    if (value == style::Keyword::Auto) {
         return Mode::Auto;
     }
-    if (style::keyword_equals(*value, "hidden")) {
-        return Mode::Hidden;
-    }
-    return Mode::Visible;
+    return value == style::Keyword::Hidden ? Mode::Hidden : Mode::Visible;
 }
 
 // The last length of a size value (`auto 40px`, `100px 40px`, `40px`) in px; zero for `none` or

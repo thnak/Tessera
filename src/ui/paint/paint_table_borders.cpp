@@ -2,6 +2,7 @@
 
 #include "paint_properties.hpp"
 #include "paint_table_borders.hpp"
+#include "tessera/foundation/value/keyword.hpp"
 #include "tessera/foundation/value/style_value.hpp"
 #include "tessera/ui/scene/node.hpp"
 
@@ -33,14 +34,13 @@ struct Segment {
 // CSS 17.6.2.1 style order, highest first: double, solid, dashed, dotted, ridge, outset, groove,
 // inset.
 int style_rank(const style::ComputedStyle& style, style::PropertyRef property) {
-    const auto value = style.keyword_or_raw(property.id);
-    constexpr std::array<std::string_view, 8> kOrder = {"inset",  "groove", "outset", "ridge",
-                                                        "dotted", "dashed", "solid",  "double"};
-    if (value == nullptr) {
-        return 0;
-    }
+    using style::Keyword;
+    const Keyword value = style.keyword(property.id);
+    constexpr std::array<Keyword, 8> kOrder = {Keyword::Inset, Keyword::Groove, Keyword::Outset,
+                                               Keyword::Ridge, Keyword::Dotted, Keyword::Dashed,
+                                               Keyword::Solid, Keyword::Double};
     for (std::size_t i = 0; i < kOrder.size(); ++i) {
-        if (*value == kOrder[i]) {
+        if (value == kOrder[i]) {
             return static_cast<int>(i) + 1;
         }
     }
@@ -110,8 +110,7 @@ void add_box(std::vector<Segment>& out, const style::ComputedStyle& style, const
         {{box.x, box.y, widths.left, box.height}, widths.left, "border-left-style", false},
     }};
     for (std::size_t i = 0; i < edges.size(); ++i) {
-        const auto declared = style.keyword_or_raw(edges[i].style_property.id);
-        const bool hidden = declared != nullptr && style::keyword_equals(*declared, "hidden");
+        const bool hidden = style.keyword(edges[i].style_property.id) == style::Keyword::Hidden;
         if (!hidden && (edges[i].width <= 0.0f || !colors[i] || colors[i]->a <= 0.0f ||
                         edges[i].rect.height <= 0.0f || edges[i].rect.width <= 0.0f)) {
             continue;
@@ -131,9 +130,8 @@ void add_box(std::vector<Segment>& out, const style::ComputedStyle& style, const
     }
 }
 
-bool is_part(const style::ComputedStyle& style, std::string_view display) {
-    const auto value = style.keyword_or_raw(style::PropertyId::Display);
-    return value != nullptr && *value == display;
+bool is_part(const style::ComputedStyle& style, style::KeywordRef display) {
+    return style.keyword(style::PropertyId::Display) == display.id;
 }
 
 // Collects the cells below a row or group, in tree order, with their boxes in the table's frame.
@@ -204,8 +202,7 @@ bool is_collapsed_table(const style::ComputedStyle& style) {
     if (!parsed_paint_style(style).border_collapse) {
         return false;
     }
-    const auto collapse = style.keyword_or_raw(style::PropertyId::BorderCollapse);
-    return collapse != nullptr && style::keyword_equals(*collapse, "collapse") &&
+    return style.keyword(style::PropertyId::BorderCollapse) == style::Keyword::Collapse &&
            (is_part(style, "table") || is_part(style, "inline-table"));
 }
 
@@ -213,9 +210,10 @@ bool collapses_borders(const style::ComputedStyle& style) {
     if (!parsed_paint_style(style).border_collapse) {
         return false;
     }
-    const auto collapse = style.keyword_or_raw(style::PropertyId::BorderCollapse);
+    const bool collapse =
+        style.keyword(style::PropertyId::BorderCollapse) == style::Keyword::Collapse;
     return is_collapsed_table(style) ||
-           (collapse != nullptr && style::keyword_equals(*collapse, "collapse") &&
+           (collapse &&
             (is_part(style, "table-cell") || is_part(style, "table-row") ||
              is_part(style, "table-column") || is_part(style, "table-column-group") ||
              is_part(style, "table-row-group") || is_part(style, "table-header-group") ||

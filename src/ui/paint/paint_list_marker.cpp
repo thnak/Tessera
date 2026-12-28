@@ -3,6 +3,7 @@
 #include "paint_list_marker.hpp"
 #include "paint_properties.hpp"
 #include "tessera/detail/text_util.hpp"
+#include "tessera/foundation/value/keyword.hpp"
 #include "tessera/foundation/value/style_value.hpp"
 #include "tessera/ui/paint/list_marker_inside.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
@@ -90,11 +91,7 @@ ListNumber list_item_number(const Node& node, bool display_list_item) {
 }
 
 bool is_list_item_display(const style::ComputedStyle& style) {
-    const auto display = style.keyword_or_raw(style::PropertyId::Display);
-    if (display == nullptr) {
-        return false;
-    }
-    return tessera::detail::equals_lower(tessera::detail::trim(*display), "list-item");
+    return style.keyword(style::PropertyId::Display) == style::Keyword::ListItem;
 }
 
 std::string marker_image_asset(const style::ComputedStyle& style, const PaintContext& context) {

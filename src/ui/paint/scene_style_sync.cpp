@@ -11,6 +11,7 @@
 #include "paint_text_shadow.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/foundation/value/aggregate_values.hpp"
+#include "tessera/foundation/value/keyword.hpp"
 #include "tessera/foundation/value/style_value.hpp"
 #include "tessera/foundation/value/transform_types.hpp"
 #include "tessera/ui/paint/scene_style_sync.hpp"
@@ -188,7 +189,7 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
             }
             if ((effective->tag == style::ValueTag::Keyword ||
                  effective->tag == style::ValueTag::InlineKeyword) &&
-                style::keyword_equals(style.typed_keyword(id), "none")) {
+                style.keyword(id) == style::Keyword::None) {
                 return static_cast<const style::AggregateValue*>(nullptr);
             }
             typed_ready = false;

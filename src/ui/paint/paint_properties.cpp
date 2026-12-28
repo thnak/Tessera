@@ -5,6 +5,7 @@
 #include "tessera/detail/text_util.hpp"
 #include "tessera/foundation/value/background_layers.hpp"
 #include "tessera/foundation/value/color_value.hpp"
+#include "tessera/foundation/value/keyword.hpp"
 #include "tessera/foundation/value/sampled_paint_values.hpp"
 #include "tessera/foundation/value/style_value.hpp"
 #include "tessera/foundation/value/value_codec.hpp"
@@ -44,19 +45,19 @@ std::string_view keyword_text(const style::ComputedStyle& style, style::Property
 }
 
 bool paints_border(const style::ComputedStyle& style, style::PropertyId id) {
-    const std::string_view keyword = keyword_text(style, id);
-    return !keyword.empty() && !style::keyword_equals(keyword, "none") &&
-           !style::keyword_equals(keyword, "hidden");
+    const style::Keyword keyword = style.keyword(id);
+    return keyword != style::Keyword::Other && keyword != style::Keyword::None &&
+           keyword != style::Keyword::Hidden;
 }
 
 // Only `dashed` and `dotted` are stroked as segments; every other accepted line style (including a
 // missing value) keeps the solid strip it painted before (issue #1885).
 BorderLineStyle resolve_line_style(const style::ComputedStyle& style, style::PropertyId id) {
-    const std::string_view keyword = keyword_text(style, id);
-    if (style::keyword_equals(keyword, "dashed")) {
+    const style::Keyword keyword = style.keyword(id);
+    if (keyword == style::Keyword::Dashed) {
         return BorderLineStyle::Dashed;
     }
-    if (style::keyword_equals(keyword, "dotted")) {
+    if (keyword == style::Keyword::Dotted) {
         return BorderLineStyle::Dotted;
     }
     return BorderLineStyle::Solid;
@@ -82,11 +83,8 @@ std::optional<rhi::Color> color_value(const style::ComputedStyle& style,
     if (const auto typed = style.typed_color(id)) {
         return from_style_color(*typed);
     }
-    const std::string_view keyword = keyword_text(style, id);
-    if (!keyword.empty()) {
-        return style::keyword_equals(keyword, "currentcolor")
-                   ? std::optional<rhi::Color>{current_color}
-                   : std::nullopt;
+    if (style.keyword(id) == style::Keyword::Currentcolor) {
+        return current_color;
     }
     return std::nullopt;
 }
@@ -108,7 +106,7 @@ float border_width(const style::ComputedStyle& style, style::PropertyRef width_p
 }
 
 bool is_rtl(const style::ComputedStyle& style) {
-    return style::keyword_equals(keyword_text(style, style::PropertyId::Direction), "rtl");
+    return style.keyword(style::PropertyId::Direction) == style::Keyword::Rtl;
 }
 
 static std::array<BorderLineStyle, 4>
@@ -279,8 +277,7 @@ static bool declares_shadow(const style::ComputedStyle& style, style::PropertyId
         }
         if (typed->tag == style::ValueTag::Keyword ||
             typed->tag == style::ValueTag::InlineKeyword) {
-            const std::string_view keyword = style.typed_keyword(id);
-            return !keyword.empty() && !style::keyword_equals(keyword, "none");
+            return style.keyword(id) != style::Keyword::None;
         }
         return false;
     }
@@ -316,8 +313,8 @@ static bool resolve_clips_children(const style::ComputedStyle& style) {
     static constexpr style::PropertyId kOverflowIds[2] = {style::PropertyId::OverflowX,
                                                           style::PropertyId::OverflowY};
     for (int i = 0; i < 2; ++i) {
-        const std::string_view keyword = keyword_text(style, kOverflowIds[i]);
-        if (!keyword.empty() && !style::keyword_equals(keyword, "visible")) {
+        const style::Keyword keyword = style.keyword(kOverflowIds[i]);
+        if (keyword != style::Keyword::Other && keyword != style::Keyword::Visible) {
             // hidden/clip/scroll/auto all clip: the paint pass has no scrolling, so the visible
             // child region is the border box for every non-visible overflow value.
             return true;
@@ -390,8 +387,8 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
                 parsed.blend_mode =
                     static_cast<rendering::gpu::LayerBlendMode>(static_cast<unsigned char>(mode));
             }
-            parsed.border_collapse = style::keyword_equals(
-                keyword_text(source, style::PropertyId::BorderCollapse), "collapse");
+            parsed.border_collapse =
+                source.keyword(style::PropertyId::BorderCollapse) == style::Keyword::Collapse;
             parsed.has_outline = source.contains(style::PropertyRef{"outline-style"}.id);
             parsed.has_clip_path = source.contains(style::PropertyRef{"clip-path"}.id) ||
                                    (overlay != nullptr && overlay->clip_path.has_value());

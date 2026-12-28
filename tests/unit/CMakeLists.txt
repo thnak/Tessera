@@ -2719,6 +2719,10 @@ tessera_add_test_executable(damage_tracker_tests TEST damage_tracker
     SOURCES damage_tracker_tests.cpp
     LIBS tessera_layout)
 
+tessera_add_test_executable(computed_keyword_tests TEST computed_keyword
+    SOURCES computed_keyword_tests.cpp
+    LIBS tessera_style_assign tessera_style_properties)
+
 tessera_add_test_executable(damage_tracker_reuse_tests TEST damage_tracker_reuse
     SOURCES damage_tracker_reuse_tests.cpp
     LIBS tessera_layout)

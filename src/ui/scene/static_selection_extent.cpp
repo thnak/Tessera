@@ -8,6 +8,7 @@
 
 #include "node_lookup.hpp"
 #include "static_selection_extent.hpp"
+#include "tessera/foundation/value/keyword.hpp"
 #include "tessera/foundation/value/property_id.hpp"
 #include "tessera/foundation/value/style_value.hpp"
 #include "tessera/hal/clipboard.hpp"
@@ -54,23 +55,9 @@ bool preserves_edges(const BridgeState& state, const Node& node) {
     if (styles == nullptr) {
         return false;
     }
-    const style::StyleValue value =
-        styles->resolve(node).keyword_or_raw(style::PropertyId::WhiteSpace);
-    if (!value) {
-        return false;
-    }
-    std::string lowered;
-    lowered.reserve(value->size());
-    for (const char ch : *value) {
-        lowered.push_back(ch >= 'A' && ch <= 'Z' ? static_cast<char>(ch - 'A' + 'a') : ch);
-    }
-    const std::size_t first = lowered.find_first_not_of(" \t\r\n\f\v");
-    if (first == std::string::npos) {
-        return false;
-    }
-    const std::size_t last = lowered.find_last_not_of(" \t\r\n\f\v");
-    const std::string_view keyword(lowered.data() + first, last - first + 1);
-    return keyword == "pre" || keyword == "pre-wrap" || keyword == "break-spaces";
+    const style::Keyword keyword = styles->resolve(node).keyword(style::PropertyId::WhiteSpace);
+    return keyword == style::Keyword::Pre || keyword == style::Keyword::PreWrap ||
+           keyword == style::Keyword::BreakSpaces;
 }
 
 // Sets (or clears) `node`'s selection decoration to [begin, end). Returns false when the

@@ -4,6 +4,7 @@
 
 #include "anonymous_table.hpp"
 #include "layout_style.hpp"
+#include "tessera/foundation/value/keyword.hpp"
 #include "tessera/foundation/value/style_value.hpp"
 #include "tessera/foundation/value/typed_print.hpp"
 
@@ -17,30 +18,39 @@ namespace tessera::ui::layout::detail {
 namespace {
 
 // `table-*` parts that need a table around them. `table` itself and `inline-table` do not.
-bool display_is_table_part(style::StyleValue display) {
-    return display != nullptr && display->starts_with("table-");
+bool display_is_table_part(style::Keyword display) {
+    using style::Keyword;
+    switch (display) {
+    case Keyword::TableCaption:
+    case Keyword::TableCell:
+    case Keyword::TableColumn:
+    case Keyword::TableColumnGroup:
+    case Keyword::TableFooterGroup:
+    case Keyword::TableHeaderGroup:
+    case Keyword::TableRow:
+    case Keyword::TableRowGroup:
+        return true;
+    default:
+        return false;
+    }
 }
 
 bool is_table_part(const LayoutInput& input) {
-    return display_is_table_part(keyword_or_raw(input.style, style::PropertyId::Display));
+    return display_is_table_part(input.style.keyword(style::PropertyId::Display));
 }
 
 // Only a block container wraps. A flex or grid container blockifies its items instead, and a table
 // part under another table part is handled by the table engine itself.
 // One `display` lookup, not one per keyword: this runs for every container of the tree on every
 // layout (see has_stray_child).
-bool display_wraps_table_parts(style::StyleValue display) {
-    if (display == nullptr) {
-        return false;
-    }
-    const std::string_view value = *display;
-    return style::keyword_equals(value, "block") || style::keyword_equals(value, "flow-root") ||
-           style::keyword_equals(value, "inline-block") ||
-           style::keyword_equals(value, "list-item");
+bool display_wraps_table_parts(style::Keyword display) {
+    using style::Keyword;
+    return display == Keyword::Block || display == Keyword::FlowRoot ||
+           display == Keyword::InlineBlock || display == Keyword::ListItem;
 }
 
 bool wraps_table_parts(const LayoutInput& parent) {
-    return display_wraps_table_parts(keyword_or_raw(parent.style, style::PropertyId::Display));
+    return display_wraps_table_parts(parent.style.keyword(style::PropertyId::Display));
 }
 
 // `has_stray_table_part` walks the whole tree on every layout, so the test order matters: a leaf
@@ -74,7 +84,7 @@ std::uint64_t anonymous_table_id(std::uint64_t first_child_id) {
 }
 
 TableRole table_role(const LayoutInput& input) {
-    const auto display = keyword_or_raw(input.style, style::PropertyId::Display);
+    const style::Keyword display = input.style.keyword(style::PropertyId::Display);
     return TableRole{display_wraps_table_parts(display), display_is_table_part(display)};
 }
 

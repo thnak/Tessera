@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/detail/text_util.hpp"
+#include "tessera/foundation/value/keyword.hpp"
 #include "tessera/ui/style/computed/text_decoration.hpp"
 #include "tessera/ui/style/text/font_feature_values.hpp"
 #include "tessera/ui/text/font_metrics.hpp"
@@ -85,41 +86,32 @@ std::string_view keyword_view(const style::ComputedStyle& computed, style::Prope
     return text != nullptr ? std::string_view(*text) : std::string_view();
 }
 
-bool keyword_is(const style::ComputedStyle& computed, style::PropertyId id, const char* name,
-                std::string_view keyword) {
-    const std::string_view typed = computed.typed_keyword(id);
-    if (!typed.empty()) {
-        return typed == keyword;
-    }
-    const auto text = computed.find(name);
-    return text != nullptr && lower(trim(*text)) == keyword;
+bool keyword_is(const style::ComputedStyle& computed, style::PropertyId id,
+                style::KeywordRef keyword) {
+    return computed.keyword(id) == keyword.id;
 }
 
 void parse_text_flow(const style::ComputedStyle& computed, float font_size, TextStyle& result) {
     // The fields below already default to the CSS initials; every keyword rule runs against the
     // effective typed value or the raw fallback, so an absent property leaves the initial in
     // place (ADR-085 slice 7f: no text parse on the read path).
-    result.white_space_collapse = keyword_is(computed, style::PropertyId::WhiteSpaceCollapse,
-                                             "white-space-collapse", "preserve")
-                                      ? WhiteSpaceCollapse::Preserve
-                                      : WhiteSpaceCollapse::Collapse;
-    result.overflow_wrap =
-        keyword_is(computed, style::PropertyId::OverflowWrap, "overflow-wrap", "normal")
-            ? OverflowWrap::Normal
-            : OverflowWrap::Break;
+    result.white_space_collapse =
+        keyword_is(computed, style::PropertyId::WhiteSpaceCollapse, "preserve")
+            ? WhiteSpaceCollapse::Preserve
+            : WhiteSpaceCollapse::Collapse;
+    result.overflow_wrap = keyword_is(computed, style::PropertyId::OverflowWrap, "normal")
+                               ? OverflowWrap::Normal
+                               : OverflowWrap::Break;
     {
-        const bool break_all =
-            keyword_is(computed, style::PropertyId::WordBreak, "word-break", "break-all");
-        const bool break_word =
-            keyword_is(computed, style::PropertyId::WordBreak, "word-break", "break-word");
+        const bool break_all = keyword_is(computed, style::PropertyId::WordBreak, "break-all");
+        const bool break_word = keyword_is(computed, style::PropertyId::WordBreak, "break-word");
         result.word_break = break_all ? WordBreak::BreakAll : WordBreak::Normal;
         if (break_word) {
             result.overflow_wrap = OverflowWrap::Break;
         }
     }
-    result.text_wrap_balance =
-        keyword_is(computed, style::PropertyId::TextWrap, "text-wrap", "balance");
-    if (keyword_is(computed, style::PropertyId::TextWrap, "text-wrap", "nowrap")) {
+    result.text_wrap_balance = keyword_is(computed, style::PropertyId::TextWrap, "balance");
+    if (keyword_is(computed, style::PropertyId::TextWrap, "nowrap")) {
         if (result.white_space == WhiteSpace::Normal) {
             result.white_space = WhiteSpace::NoWrap;
         } else if (white_space_wraps(result.white_space)) {
@@ -270,7 +262,7 @@ TextStyle parse_text_style(const style::ComputedStyle& computed,
             result.font_weight = static_cast<int>(static_cast<std::int32_t>(typed->payload));
         } // keyword values keep the 400 default
     }
-    result.italic = keyword_is(computed, style::PropertyId::FontStyle, "font-style", "italic");
+    result.italic = keyword_is(computed, style::PropertyId::FontStyle, "italic");
     result.features = parse_features(computed, font_feature_values, result.letter_spacing != 0.0f);
     if (computed.keyword_or_raw(style::PropertyId::WhiteSpace) != nullptr) {
         const std::string_view typed =

@@ -5,11 +5,14 @@
 // typed delta, falling back to the registry's typed initial; inline typed values (ADR-085 slice 7b)
 // index the process-wide inline tables (`ValueTag::Inline*`).
 
+#include "tessera/detail/text_util.hpp"
+#include "tessera/foundation/value/keyword.hpp"
 #include "tessera/foundation/value/symbol.hpp"
 #include "tessera/foundation/value/typed_tables.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
 
 #include <algorithm>
+#include <array>
 #include <optional>
 #include <string_view>
 
@@ -29,7 +32,43 @@ bool has_raw_delta_entry(const ComputedStyle& style, PropertyId property) {
     return at != entries.end() && at->first == name;
 }
 
+// A raw or inline spelling, trimmed and lower-cased in place: no allocation, and a text longer than
+// every listed keyword is none of them.
+Keyword classify(std::string_view text) noexcept {
+    text = tessera::detail::trim(text);
+    std::array<char, 24> lowered{};
+    if (text.size() > lowered.size()) {
+        return Keyword::Other;
+    }
+    std::transform(text.begin(), text.end(), lowered.begin(), tessera::detail::ascii_lower);
+    return keyword_of(std::string_view(lowered.data(), text.size()));
+}
+
+Keyword keyword_in(const ComputedValue& value, const TypedTables* tables) noexcept {
+    if (value.tag == ValueTag::InlineKeyword) {
+        return classify(symbols().name(static_cast<Symbol>(value.payload)));
+    }
+    if (value.tag != ValueTag::Keyword || tables == nullptr) {
+        return Keyword::Other;
+    }
+    return tables->keywords.keyword(value.payload);
+}
+
 } // namespace
+
+Keyword ComputedStyle::keyword(PropertyId property) const noexcept {
+    if (const auto own = find_typed(property)) {
+        return keyword_in(*own, properties_->typed_tables.get());
+    }
+    if (properties_ != nullptr && properties_->defaults != nullptr &&
+        !has_raw_delta_entry(*this, property)) {
+        if (const ComputedValue* initial = properties_->defaults->typed_initial_for(property)) {
+            return keyword_in(*initial, &properties_->defaults->typed_tables());
+        }
+    }
+    const StyleValue text = find(property);
+    return text != nullptr ? classify(*text) : Keyword::Other;
+}
 
 std::optional<ColorRgba> ComputedStyle::typed_color(PropertyId property) const noexcept {
     if (properties_ == nullptr) {

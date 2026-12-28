@@ -9,6 +9,7 @@
 #pragma once
 
 #include "tessera/detail/text_util.hpp"
+#include "tessera/foundation/value/keyword.hpp"
 #include "tessera/foundation/value/style_value.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
@@ -37,17 +38,14 @@ namespace tessera::ui::layout::detail {
 
 [[nodiscard]] bool equals_keyword(std::string_view value, std::string_view keyword) noexcept;
 
-// One typed keyword read per property, shared by its comparisons; `text` is the raw fallback when
-// the value is a hole or a hand-built style (ADR-085 slice 4).
+// One keyword read per property, shared by its comparisons.
 struct KeywordRead {
-    std::string_view typed;
-    style::StyleValue text;
+    style::Keyword value = style::Keyword::Other;
+    // False when the style holds no keyword at all, which an unlisted spelling is not.
+    bool specified = false;
 
-    [[nodiscard]] bool is(std::string_view keyword) const {
-        if (!typed.empty()) {
-            return typed == keyword;
-        }
-        return text != nullptr && equals_keyword(*text, keyword);
+    [[nodiscard]] bool is(style::KeywordRef keyword) const {
+        return value == keyword.id;
     }
 };
 
@@ -62,7 +60,7 @@ struct KeywordRead {
 // True when `style`'s effective value for `id` is `keyword`: reads the typed keyword when the
 // cascade or registry default carries one (ADR-085 slice 4), else the text value.
 [[nodiscard]] bool is_property_keyword(const style::ComputedStyle& style, style::PropertyId id,
-                                       std::string_view keyword);
+                                       style::KeywordRef keyword);
 
 // The property's keyword text as a view: the typed keyword when the style carries one, else the
 // raw/default text; null for a typed non-keyword value (no derived text view is built).
@@ -73,6 +71,6 @@ struct KeywordRead {
 // takes its own width, but a flex item of a flex container stretches like any other (Chrome
 // blockifies it). The sheet cannot test the parent's display, so it writes this marker; the
 // layout reads it as `auto` and the block-fill rules turn it into `flex-start`.
-inline constexpr std::string_view kInlineAlignSelf = "-tessera-inline";
+inline constexpr const char* kInlineAlignSelf = "-tessera-inline";
 
 } // namespace tessera::ui::layout::detail

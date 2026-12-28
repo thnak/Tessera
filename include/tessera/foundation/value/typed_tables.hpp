@@ -5,6 +5,7 @@
 #include "tessera/foundation/value/aggregate_values.hpp"
 #include "tessera/foundation/value/color_value.hpp"
 #include "tessera/foundation/value/typed_value.hpp"
+#include "tessera/foundation/value/value_fwd.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -14,6 +15,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <vector>
 
 namespace tessera::ui::style {
 
@@ -28,6 +30,8 @@ class KeywordTable {
 public:
     [[nodiscard]] std::uint32_t intern(std::string_view keyword);
     [[nodiscard]] std::string_view text(std::uint32_t index) const;
+    // The entry's id for the passes that compare keywords; `Other` for one none of them asks about.
+    [[nodiscard]] Keyword keyword(std::uint32_t index) const noexcept;
     [[nodiscard]] std::size_t size() const noexcept {
         return keywords_.size();
     }
@@ -36,6 +40,7 @@ private:
     // `std::deque` keeps every returned text view valid when the table grows: the inline tables
     // (slice 7b) are append-only and process-wide, so a reader may hold a view across interning.
     std::deque<std::string> keywords_;
+    std::vector<Keyword> ids_; // parallel to `keywords_`
     std::unordered_map<std::string, std::uint32_t> index_;
 };
 

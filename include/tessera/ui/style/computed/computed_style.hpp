@@ -69,6 +69,9 @@ public:
     // Typed readers for migrated consumers (ADR-085 slice 4); raw/unsettled values stay null/empty.
     [[nodiscard]] std::optional<ColorRgba> typed_color(PropertyId property) const noexcept;
     [[nodiscard]] std::string_view typed_keyword(PropertyId property) const noexcept;
+    // The effective value as a keyword id, so a pass compares a number: `Other` for a value that is
+    // no listed keyword, or none at all.
+    [[nodiscard]] Keyword keyword(PropertyId property) const noexcept;
     // Effective typed value: delta entry, else the registry's typed initial (non-table kinds).
     [[nodiscard]] std::optional<ComputedValue> effective_typed(PropertyId property) const noexcept;
     // Parsed aggregate when the typed delta/initial carries a Ref (ADR-085 slice 5); else null.

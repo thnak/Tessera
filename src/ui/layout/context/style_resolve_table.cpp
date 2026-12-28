@@ -10,6 +10,7 @@
 #include "layout_length.hpp"
 #include "layout_style.hpp"
 #include "tessera/foundation/value/aggregate_values.hpp"
+#include "tessera/foundation/value/keyword.hpp"
 
 #include <cstdint>
 #include <string_view>
@@ -21,7 +22,7 @@ namespace {
 
 using style::ComputedStyle;
 
-bool keyword_is(const ComputedStyle& computed, style::PropertyId id, std::string_view keyword) {
+bool keyword_is(const ComputedStyle& computed, style::PropertyId id, style::KeywordRef keyword) {
     return detail::read_keyword(computed, id).is(keyword);
 }
 

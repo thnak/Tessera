@@ -5,6 +5,7 @@
 
 #include "layout_length.hpp"
 #include "layout_style.hpp"
+#include "tessera/foundation/value/keyword.hpp"
 #include "tessera/ui/style/query/viewport_units.hpp"
 
 #include <algorithm>
@@ -179,7 +180,7 @@ std::optional<Length> typed_length(const ComputedStyle& style, style::PropertyId
         return std::nullopt;
     }
     if (typed->tag == style::ValueTag::Keyword || typed->tag == style::ValueTag::InlineKeyword) {
-        return style::keyword_equals(style.typed_keyword(id), "auto")
+        return style.keyword(id) == style::Keyword::Auto
                    ? std::optional<Length>{Length{Length::Kind::Auto, 0.0f}}
                    : std::optional<Length>{};
     }

@@ -1834,6 +1834,12 @@ constant include/tessera/foundation/value/gradient.hpp tessera::ui::style::kMaxR
 header include/tessera/foundation/value/inline_list.hpp
 class include/tessera/foundation/value/inline_list.hpp tessera::ui::style::InlineList
 
+header include/tessera/foundation/value/keyword.hpp
+struct include/tessera/foundation/value/keyword.hpp tessera::ui::style::KeywordRef
+enum include/tessera/foundation/value/keyword.hpp tessera::ui::style::Keyword
+function include/tessera/foundation/value/keyword.hpp tessera::ui::style::keyword_equals
+function include/tessera/foundation/value/keyword.hpp tessera::ui::style::keyword_of
+
 header include/tessera/foundation/value/layer_geometry.hpp
 struct include/tessera/foundation/value/layer_geometry.hpp tessera::ui::style::LayerLength
 struct include/tessera/foundation/value/layer_geometry.hpp tessera::ui::style::LayerPosition

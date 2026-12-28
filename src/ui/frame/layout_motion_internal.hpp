@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "tessera/foundation/value/keyword.hpp"
 #include "tessera/foundation/value/property_id.hpp"
 #include "tessera/foundation/value/style_value.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
@@ -19,14 +20,11 @@ struct MotionModes {
 
 // `layout-animation: none | position | size | all` of a computed style.
 inline MotionModes motion_modes_of(const style::ComputedStyle& style) {
-    const style::StyleValue value = style.keyword_or_raw(style::PropertyId::LayoutAnimation);
+    using style::Keyword;
+    const Keyword value = style.keyword(style::PropertyId::LayoutAnimation);
     MotionModes modes;
-    if (!value) {
-        return modes;
-    }
-    modes.position =
-        style::keyword_equals(*value, "position") || style::keyword_equals(*value, "all");
-    modes.size = style::keyword_equals(*value, "size") || style::keyword_equals(*value, "all");
+    modes.position = value == Keyword::Position || value == Keyword::All;
+    modes.size = value == Keyword::Size || value == Keyword::All;
     return modes;
 }
 

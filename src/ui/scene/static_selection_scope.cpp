@@ -29,6 +29,7 @@
 
 #include "node_lookup.hpp"
 #include "static_selection_scope.hpp"
+#include "tessera/foundation/value/keyword.hpp"
 #include "tessera/foundation/value/property_id.hpp"
 #include "tessera/foundation/value/style_value.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -36,7 +37,6 @@
 #include "tessera/ui/scene/paint_data.hpp"
 
 #include <algorithm>
-#include <cctype>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -78,34 +78,20 @@ std::uint32_t text_bytes_of(const Node& node) {
 // out as block boxes (block, flex, grid, table and table-cell/caption, list-item). The initial
 // value `inline` does not, neither do the transparent/hidden keywords, and table-internal roles
 // (row, row-group, column, column-group, header/footer-group) do not start a paragraph - their
-// cells' text flows into the table's block. Compared lower-cased, matching layout's own read.
-bool is_block_display(std::string_view keyword) noexcept {
-    return keyword == "block" || keyword == "flex" || keyword == "grid" || keyword == "table" ||
-           keyword == "table-cell" || keyword == "table-caption" || keyword == "list-item" ||
-           keyword == "flow-root";
+// cells' text flows into the table's block. Compared as keyword ids, like layout's read.
+bool is_block_display(style::Keyword keyword) noexcept {
+    using style::Keyword;
+    return keyword == Keyword::Block || keyword == Keyword::Flex || keyword == Keyword::Grid ||
+           keyword == Keyword::Table || keyword == Keyword::TableCell ||
+           keyword == Keyword::TableCaption || keyword == Keyword::ListItem ||
+           keyword == Keyword::FlowRoot;
 }
 
 bool is_block_level(paint::StyleProvider* styles, const Node& node) {
     if (styles == nullptr) {
         return false; // no provider: every display is the initial `inline`
     }
-    const style::StyleValue display =
-        styles->resolve(node).keyword_or_raw(style::PropertyId::Display);
-    if (!display) {
-        return false;
-    }
-    std::string lowered;
-    lowered.reserve(display->size());
-    for (const char ch : *display) {
-        lowered.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(ch))));
-    }
-    // Trimmed like layout's read; the entries below are single keywords.
-    const std::size_t first = lowered.find_first_not_of(" \t\r\n\f\v");
-    if (first == std::string::npos) {
-        return false;
-    }
-    const std::size_t last = lowered.find_last_not_of(" \t\r\n\f\v");
-    return is_block_display(std::string_view(lowered).substr(first, last - first + 1));
+    return is_block_display(styles->resolve(node).keyword(style::PropertyId::Display));
 }
 
 struct Walk {

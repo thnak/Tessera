@@ -28,15 +28,16 @@ KeywordRead read_keyword(const style::ComputedStyle& style, style::PropertyId id
     if (id == style::PropertyId::Count) {
         return {};
     }
-    if (const auto typed = style.effective_typed(id)) {
-        if (typed->tag == style::ValueTag::Keyword ||
-            typed->tag == style::ValueTag::InlineKeyword) {
-            return KeywordRead{style.typed_keyword(id), {}};
-        }
-        return {}; // a typed non-keyword value is not any keyword: no text fallback needed
+    const style::Keyword keyword = style.keyword(id);
+    if (keyword != style::Keyword::Other) {
+        return KeywordRead{keyword, true};
     }
-    // No typed entry: the raw delta (a hole/open-ended value) or the defaults' literal initial.
-    return KeywordRead{{}, style.find(id)};
+    // Rare: no value, or a spelling outside the list, and two defaults below tell them apart.
+    if (const auto typed = style.effective_typed(id)) {
+        return KeywordRead{keyword, typed->tag == style::ValueTag::Keyword ||
+                                        typed->tag == style::ValueTag::InlineKeyword};
+    }
+    return KeywordRead{keyword, style.find(id) != nullptr};
 }
 
 std::optional<float> number_property(const style::ComputedStyle& style, style::PropertyRef name) {
@@ -54,7 +55,7 @@ std::optional<float> number_property(const style::ComputedStyle& style, style::P
 }
 
 bool is_property_keyword(const style::ComputedStyle& style, style::PropertyId id,
-                         std::string_view keyword) {
+                         style::KeywordRef keyword) {
     return read_keyword(style, id).is(keyword);
 }
 

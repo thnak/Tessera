@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: MIT
 
 #include "paint_text_flex.hpp"
+#include "tessera/foundation/value/keyword.hpp"
 #include "tessera/ui/scene/text_wrap.hpp"
 
 #include <algorithm>
-#include <cctype>
 #include <cstddef>
-#include <string>
 
 namespace tessera::ui {
 
@@ -17,40 +16,8 @@ namespace {
 // snap is the documented bound), and such a label must not switch to the multi-line path.
 constexpr float kExactFitTolerance = 1.0f;
 
-bool is(const style::ComputedStyle& style, style::PropertyRef property, std::string_view keyword) {
-    const style::StyleValue value = style.keyword_or_raw(property.id);
-    return value != nullptr && *value == keyword;
-}
-
-// Trimmed, lower-cased value of a computed property; empty when the property is absent. A typed
-// keyword is already lower-case and trimmed, so the steady path returns its view without
-// allocating; a raw/hand-built value falls back to `storage`.
-std::string_view keyword_view(const style::ComputedStyle& style, style::PropertyRef property,
-                              std::string& storage) {
-    const style::StyleValue value = style.keyword_or_raw(property.id);
-    if (value == nullptr) {
-        return {};
-    }
-    const std::string_view token = *value;
-    const bool simple = std::all_of(token.begin(), token.end(), [](char c) {
-        constexpr char kDash = '-';
-        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == kDash;
-    });
-    if (simple) {
-        return token;
-    }
-    std::size_t first = 0;
-    while (first < token.size() && std::isspace(static_cast<unsigned char>(token[first])) != 0) {
-        ++first;
-    }
-    std::size_t last = token.size();
-    while (last > first && std::isspace(static_cast<unsigned char>(token[last - 1])) != 0) {
-        --last;
-    }
-    storage.assign(token.substr(first, last - first));
-    std::transform(storage.begin(), storage.end(), storage.begin(),
-                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return storage;
+bool is(const style::ComputedStyle& style, style::PropertyRef property, style::KeywordRef keyword) {
+    return style.keyword(property.id) == keyword.id;
 }
 } // namespace
 
@@ -59,44 +26,41 @@ std::string_view keyword_view(const style::ComputedStyle& style, style::Property
 // physical; an unknown value (including the unimplemented `justify`) falls back to the logical
 // start, as before.
 PaintTextAlign computed_text_align(const style::ComputedStyle& style) {
-    std::string storage;
-    const std::string_view token = keyword_view(style, "text-align", storage);
-    if (style::keyword_equals(token, "center")) {
+    using style::Keyword;
+    const Keyword token = style.keyword(style::PropertyId::TextAlign);
+    if (token == Keyword::Center) {
         return PaintTextAlign::Center;
     }
-    if (style::keyword_equals(token, "right")) {
+    if (token == Keyword::Right) {
         return PaintTextAlign::End;
     }
-    if (style::keyword_equals(token, "left")) {
+    if (token == Keyword::Left) {
         return PaintTextAlign::Start;
     }
-    std::string rtl_storage;
-    const bool rtl = style::keyword_equals(keyword_view(style, "direction", rtl_storage), "rtl");
-    const bool physical_end = (style::keyword_equals(token, "end")) != rtl;
+    const bool rtl = style.keyword(style::PropertyId::Direction) == Keyword::Rtl;
+    const bool physical_end = (token == Keyword::End) != rtl;
     return physical_end ? PaintTextAlign::End : PaintTextAlign::Start;
 }
 
 std::optional<PaintTextAlign> computed_text_align_last(const style::ComputedStyle& style) {
-    std::string storage;
-    const std::string_view token = keyword_view(style, "text-align-last", storage);
-    if (token.empty() || style::keyword_equals(token, "auto")) {
+    using style::Keyword;
+    const Keyword token = style.keyword(style::PropertyId::TextAlignLast);
+    if (token == Keyword::Other || token == Keyword::Auto) {
         return std::nullopt;
     }
     // The same keywords as `text-align`, resolved the same way (logical start/end mirror under
     // RTL). `justify` is not a V1 line effect, so it falls back to the start, like `text-align`.
-    if (style::keyword_equals(token, "center")) {
+    if (token == Keyword::Center) {
         return PaintTextAlign::Center;
     }
-    if (style::keyword_equals(token, "right")) {
+    if (token == Keyword::Right) {
         return PaintTextAlign::End;
     }
-    if (style::keyword_equals(token, "left")) {
+    if (token == Keyword::Left) {
         return PaintTextAlign::Start;
     }
-    std::string rtl_storage;
-    const bool rtl = style::keyword_equals(keyword_view(style, "direction", rtl_storage), "rtl");
-    return (style::keyword_equals(token, "end")) != rtl ? PaintTextAlign::End
-                                                        : PaintTextAlign::Start;
+    const bool rtl = style.keyword(style::PropertyId::Direction) == Keyword::Rtl;
+    return (token == Keyword::End) != rtl ? PaintTextAlign::End : PaintTextAlign::Start;
 }
 
 float aligned_line_x(PaintTextAlign align, float content_left, float content_width,

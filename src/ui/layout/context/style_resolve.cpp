@@ -8,6 +8,7 @@
 #include "context/style_resolve_internal.hpp"
 #include "layout_length.hpp"
 #include "layout_style.hpp"
+#include "tessera/foundation/value/keyword.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -42,7 +43,7 @@ constexpr style::PropertyRef kInsetNames[6] = {
     "top", "right", "bottom", "left", "inset-inline-start", "inset-inline-end"};
 
 bool keyword_is(const style::ComputedStyle& computed, style::PropertyRef name,
-                std::string_view keyword) {
+                style::KeywordRef keyword) {
     return detail::read_keyword(computed, name).is(keyword);
 }
 
@@ -230,7 +231,7 @@ ResolvedStyle resolve_style(const ComputedStyle& computed, const LayoutViewport&
             detail::read_keyword(computed, style::PropertyId::JustifyContent);
         const detail::KeywordRead aligned =
             detail::read_keyword(computed, style::PropertyId::VerticalAlign);
-        if ((justify.text == nullptr && justify.typed.empty()) || justify.is("normal")) {
+        if (!justify.specified || justify.is("normal")) {
             if (aligned.is("middle")) {
                 out.justify_content = Justify::Center;
             } else if (aligned.is("bottom")) {
@@ -243,8 +244,7 @@ ResolvedStyle resolve_style(const ComputedStyle& computed, const LayoutViewport&
     const detail::KeywordRead align_self =
         detail::read_keyword(computed, style::PropertyId::AlignSelf);
     out.inline_align_self = align_self.is(detail::kInlineAlignSelf);
-    out.align_self = ((align_self.typed.empty() && align_self.text == nullptr) ||
-                      align_self.is("auto") || out.inline_align_self)
+    out.align_self = (!align_self.specified || align_self.is("auto") || out.inline_align_self)
                          ? Align::Auto
                          : align_from(align_self);
     // Grid alignment (ADR-143 slice 5). `align_from` already gives grid's `normal`/absent initial
@@ -253,10 +253,9 @@ ResolvedStyle resolve_style(const ComputedStyle& computed, const LayoutViewport&
     out.justify_items = align_from(detail::read_keyword(computed, style::PropertyId::JustifyItems));
     const detail::KeywordRead justify_self =
         detail::read_keyword(computed, style::PropertyId::JustifySelf);
-    out.justify_self =
-        ((justify_self.typed.empty() && justify_self.text == nullptr) || justify_self.is("auto"))
-            ? Align::Auto
-            : align_from(justify_self);
+    out.justify_self = (!justify_self.specified || justify_self.is("auto"))
+                           ? Align::Auto
+                           : align_from(justify_self);
     out.grid_justify_content =
         align_from(detail::read_keyword(computed, style::PropertyId::JustifyContent));
 

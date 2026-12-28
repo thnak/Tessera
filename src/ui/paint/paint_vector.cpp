@@ -12,6 +12,7 @@
 #include "paint_vector.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/foundation/value/color_value.hpp"
+#include "tessera/foundation/value/keyword.hpp"
 #include "tessera/foundation/value/path_data_parse.hpp"
 #include "tessera/foundation/value/path_data_value.hpp"
 #include "tessera/foundation/value/sampled_paint_values.hpp"
@@ -59,14 +60,12 @@ PaintValue read_paint(const style::ComputedStyle& style, style::PropertyId id, c
     if (const auto typed = style.typed_color(id)) {
         return PaintValue{VectorPaintOverride::color, to_rgba8(*typed)};
     }
-    const std::string_view keyword = style.typed_keyword(id);
-    if (!keyword.empty()) {
-        if (style::keyword_equals(keyword, "none")) {
-            return PaintValue{VectorPaintOverride::none, {}};
-        }
-        if (style::keyword_equals(keyword, "currentcolor")) {
-            return PaintValue{VectorPaintOverride::color, current};
-        }
+    const style::Keyword keyword = style.keyword(id);
+    if (keyword == style::Keyword::None) {
+        return PaintValue{VectorPaintOverride::none, {}};
+    }
+    if (keyword == style::Keyword::Currentcolor) {
+        return PaintValue{VectorPaintOverride::color, current};
     }
     const style::StyleValue raw = style.find_normalized(name);
     if (raw == nullptr) {
