@@ -31,11 +31,11 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-145](../ADR-145-startup-caches-across-launches.md) — Caches for the next launch: build-time GPU textures and glyphs, pipeline cache blobs, a decoded-image disk tier and one shared `CacheStore` policy — **Accepted**.
 - [ADR-154](../ADR-154-async-status-timing-progress-hooks.md) — Loading state, elapsed time and progress are three opt-in hooks over one operation — **Accepted**.
 - [ADR-158](../ADR-158-network-middleware.md) — A middleware chain around `HttpService`, shared by `send` and `submit` — **Accepted**.
+- [ADR-159](../ADR-159-auth-session.md) — `AuthSession` owns session state, tokens and sign-out; the app implements sign-in — **Accepted**.
 
 ### Proposed
 
 - [ADR-129](../ADR-129-openapi-services.md) — OpenAPI to typed services at build time (no runtime spec parsing) — **Proposed**.
-- [ADR-159](../ADR-159-auth-session.md) — `AuthSession` owns session state, tokens and sign-out; the app implements sign-in — **Proposed**.
 <!-- generated:register-decisions:end -->
 
 ## Open questions and recorded decisions

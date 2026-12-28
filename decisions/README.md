@@ -216,7 +216,7 @@ answers it in the source spec or design note.
 | [ADR-156](ADR-156-data-grid-editing.md) | Grid editing is a `GridEditor` with its own save queue; inline and dialog are two presentations | Proposed | components |
 | [ADR-157](ADR-157-result-type.md) | A built-in `Result<T>` with four statuses, read by an exhaustive `match` | Accepted | compiler |
 | [ADR-158](ADR-158-network-middleware.md) | A middleware chain around `HttpService`, shared by `send` and `submit` | Accepted | app-framework |
-| [ADR-159](ADR-159-auth-session.md) | `AuthSession` owns session state, tokens and sign-out; the app implements sign-in | Proposed | app-framework |
+| [ADR-159](ADR-159-auth-session.md) | `AuthSession` owns session state, tokens and sign-out; the app implements sign-in | Accepted | app-framework |
 <!-- generated:adr-index:end -->
 
 ## Dependency graph

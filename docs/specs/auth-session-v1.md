@@ -1,6 +1,7 @@
 # Auth session v1: sign-in, sign-out and token storage
 
-Status: proposed with [ADR-159](../../decisions/ADR-159-auth-session.md); **nothing here is implemented**. It
+Status: accepted with [ADR-159](../../decisions/ADR-159-auth-session.md) (owner, 2026-12-28); **nothing here is
+implemented**. It
 builds on `SecretStore` ([ADR-078](../../decisions/ADR-078-secret-storage-platform-keystore.md)), the `auth`
 step of [`net-middleware-v1.md`](net-middleware-v1.md), [`Result<T>`](result-v1.md) and the guards of
 [`navigation-v1.md`](navigation-v1.md) section 4.
@@ -37,7 +38,7 @@ could not be asked. These calls go to the transport, not through the `auth` step
 
 | Id | Rule |
 |---|---|
-| AS1 | The access token stays in memory. Only the refresh token is stored, in `SecretStore`. |
+| AS1 | The access token stays in memory. The refresh token is stored in `SecretStore` only when the user ticks "keep me signed in", which is off by default. |
 | AS2 | With no keystore (Wasm, or a Linux box with no Secret Service) or a value over its size cap, the session works but is not remembered. There is no file fallback. |
 | AS3 | Tokens and passwords are never in logs, state snapshots, saved UI state or TSX state. |
 | AS4 | Restoring never blocks the UI thread. A protected route waits in `restoring` and gets `login` in `signedOut`. |
@@ -62,25 +63,26 @@ discarded if a different user signs in.
 ```tsx
 const auth = useService<AuthSession>();
 const state = useObservable(auth.state);
-const result = await auth.signIn(user, password); // Result<void>
+const result = await auth.signIn(user, password, remember); // Result<void>
 result.match({ ok: ..., invalid: ..., conflict: ..., failed: ... });
 ```
 
-`signOut()` returns nothing. TSX never sees a token.
+`signIn` takes a third argument, `remember`. `signOut()` returns nothing. TSX never sees a token. OAuth sign-in and
+its fallbacks are in [`auth-oauth-v1.md`](auth-oauth-v1.md).
 
 ## 6. Not covered
 
-OAuth or OpenID browser flows (openapi-services-v1 implements none in V1), several accounts at once,
-biometric unlock.
+Several accounts at once, biometric unlock.
 
 ## 7. Slices
 
 1. `AuthSession` in C++ with a fake delegate and `FakeSecretStore` (AS1 to AS7, sign-out order).
 2. The `auth` middleware step over it.
 3. The TSX service and the route guard. Needs `Result<T>`.
+4. OAuth ([`auth-oauth-v1.md`](auth-oauth-v1.md)).
 
-## 8. Open questions
+## 8. Decisions
 
-1. Should drafts survive `expired`, as proposed, or be discarded at once?
-2. Is password sign-in enough for the first release, or is an OAuth flow needed?
-3. Should sign-in be remembered by default, or only when the user ticks "keep me signed in"?
+Decided by the owner, 2026-12-28: unsaved drafts survive `expired` for the same user; password and OAuth
+sign-in are both in scope, and OAuth needs a fallback when no browser opens; a session is remembered only when
+the user asks.
