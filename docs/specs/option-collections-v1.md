@@ -29,19 +29,19 @@ is implemented**. It covers `Select`, `Selector`, `ComplexSelector`, `ComboBox`,
 
 ## 3. Selection by key
 
-The developer passes their own records and names the fields:
+The developer passes their own records and says how to read the key and the label:
 
 ```tsx
 type User = { code: string; name: string };
 
-<MultiSelector items={users} keyField="code" labelField="name"
+<MultiSelector items={users} getKey={(u) => u.code} getLabel={(u) => u.name}
   value={codes} selected={chosenUsers} onChange={(code: string) => toggle(code)} />
 ```
 
 | Id | Rule |
 |---|---|
-| SL1 | `keyField` and `labelField` are string literals naming members of the item record. An unknown member is a compile error. |
-| SL2 | The key type is that member's type: an integer type or `string`. Any other type is a compile error. `labelField` names a `string`. |
+| SL1 | `getKey` and `getLabel` are arrows with one parameter whose body reads a member of it (`u.code`, `u.id.code`). Anything else is a compile error. The compiler types the parameter from `items`; no annotation is needed. |
+| SL2 | The key type is what `getKey` returns: an integer type or `string`. Any other type is a compile error. `getLabel` returns a `string`. |
 | SL3 | `value`, `onChange` and the items of `selected` use the key type. A mismatch is a compile error. |
 | SL4 | A selection MUST survive any change of `items`, including keys that are not listed. |
 | SL5 | Labels of selected keys come from `selected`, a list of the caller's records, because a server result may not contain them. |
@@ -57,8 +57,9 @@ The component never sees the caller's record.
 
 | Stage | Change |
 |---|---|
-| Analyzer | Check SL1 to SL3 against the item record |
-| Lowering | Add the projection of `items` and `selected`; choose the variant |
+| Analyzer | Accept the two arrows, infer the parameter type from `items` as for `.map`, check SL1 to SL3 |
+| `.d.ts` | Declare the components generic over the item and key types, so the editor types the parameter |
+| Lowering | Copy the arrow bodies into the projection of `items` and `selected`, so no function exists at run time; choose the variant |
 | Component model | `callback<string>`, the payload of [#1091](https://github.com/thnak/Tessera/issues/1091), as `std::function<void(std::string_view)>`, valid only during the call |
 | Library | One source per component, built for both key types |
 
@@ -87,14 +88,14 @@ Two things are missing and need engine or compiler work:
 ## 5. Slices
 
 1. `onQueryChange` and `filter` (expected to need no compiler work).
-2. `callback<string>`, `keyField` and `labelField`, and selection by key.
+2. `callback<string>`, `getKey` and `getLabel`, and selection by key.
 3. Spike: filtered source and keyboard focus over a virtual list.
 4. `OptionList`, then move the components onto it: the popup components, then `TransferList` and
    `TransferListSelector`, all in the first round.
 
 ## 6. Decisions and open questions
 
-Decided by the owner, 2026-12-28: selection by key replaces position now; the developer names the key field and
-its primitive type is inferred; `TransferList` is in the first round.
+Decided by the owner, 2026-12-28: selection by key replaces position now; the developer reads the key with `getKey` and the label with
+`getLabel`, and the primitive key type is inferred; `TransferList` is in the first round.
 
 `DataGrid` takes string row keys too (owner, 2026-12-28): see [DataGrid](components/DataGrid.md) section 9.4.

@@ -205,14 +205,40 @@ Save behaviour, validation, save policy and the inline and dialog modes are prop
 ### 9.4 String row keys (accepted, not implemented)
 
 [ADR-160](../../../decisions/ADR-160-option-collections.md): a row key is an integer or a string. The grid
-receives no records, so it needs no `keyField`: each row passes its own key, `rowId={user.code}`.
+receives no records, so it needs no `getKey`: each row component passes its own key, `rowId={code}`, and its
+prop type declares the type.
 
 - The type of `rowId` picks the row variant, and `onSelect` and `onActivate` report that type. Integer
   callers do not change (AV1).
-- All rows of one grid use one type; a mix is a compile error.
+- A row callback annotated with another type is a compile error. There is no grid-wide check that all rows use
+  one type.
 - The C++ models keep their integer ids. A `RowKeyTable` gives each string key an id, stable across sorting and
   paging, and converts back at the boundary, so no string is compared per frame. It is cleared with the
   selection and drafts.
+
+### 9.5 Summary row (proposed, not implemented)
+
+A row of totals under the columns, such as a sum or a count. It is not the `footer` slot of section 9.2, which
+is below the grid and holds paging.
+
+```tsx
+<DataGrid label="Orders" total={total} columnCount={2} scroll summaryRows={1}>
+  <DataGridHeader>...</DataGridHeader>
+  <VirtualList role="rowgroup">...</VirtualList>
+  <DataGridSummary>
+    <DataGridSummaryCell width={200}><Text>Total</Text></DataGridSummaryCell>
+    <DataGridSummaryCell width={120} align="end"><Text>{amountTotal}</Text></DataGridSummaryCell>
+  </DataGridSummary>
+</DataGrid>
+```
+
+| Id | Rule |
+|---|---|
+| SR1 | A summary cell takes the same `width`, `align`, `pin` and `colIndex` as its column, so it follows resize, reorder and hiding. Its content is any node. |
+| SR2 | With `scroll`, the summary stays outside the scrolling body, at the bottom, like the header at the top. |
+| SR3 | It is a `rowgroup` with a `row`; `summaryRows` on the grid adds it to `aria-rowcount`, and its `aria-rowindex` follows the last data row. |
+| SR4 | A summary row is not selectable and is not counted in `total` or in paging. |
+| SR5 | The grid computes nothing. The caller passes the values; with server paging the totals of the whole result must come from the server, and a total of one page is labelled as such. |
 
 ## 10. Decisions and open questions
 
