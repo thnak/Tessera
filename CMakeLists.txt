@@ -41,7 +41,10 @@ if (MSVC)
     set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>")
 endif()
 
-if (TESSERA_STATIC_RUNTIME AND (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR
+# Not under a sanitizer: the static libstdc++ defines the aligned `operator delete` as a strong
+# symbol, which beats ASan's and makes every `new` from a shared library (libLLVM under the Vulkan
+# driver) look mismatched.
+if (TESSERA_STATIC_RUNTIME AND NOT TESSERA_SANITIZERS AND (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR
     (CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT APPLE)))
     add_link_options(-static-libstdc++ -static-libgcc)
 endif()

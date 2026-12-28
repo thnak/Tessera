@@ -537,7 +537,7 @@ until the executables accept a CLI override.
 
 ## 6. Sanitizers and validation
 
-Two presets, Ninja + RelWithDebInfo + clang + `TESSERA_BUILD_TESTS=ON`, driven by `TESSERA_SANITIZERS` (`cmake/Sanitizers.cmake`; `OFF` by default, so no other lane changes): `asan` =
+Two presets, Ninja + RelWithDebInfo + clang + `TESSERA_BUILD_TESTS=ON`, driven by `TESSERA_SANITIZERS` (`cmake/Sanitizers.cmake`; `OFF` by default, so no other lane changes; a sanitizer build links the shared libstdc++ so the runtime owns `operator new`/`delete`): `asan` =
 `-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all` plus LSan at exit (a leak fails the lane); `tsan` = `-fsanitize=thread -fno-omit-frame-pointer`, never
 combined with `asan`. Runtime options come from the caller, not the binary. Locally: `cmake --preset asan && cmake --build --preset asan`, then `ASAN_OPTIONS=detect_leaks=1:abort_on_error=1
 UBSAN_OPTIONS=print_stacktrace=1 ctest --preset asan --output-on-failure` (`tsan` with `TSAN_OPTIONS=halt_on_error=1`). Both run nightly and on demand in `.github/workflows/sanitizers.yml`

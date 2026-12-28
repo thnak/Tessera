@@ -86,15 +86,31 @@ struct GenUi::Impl : std::enable_shared_from_this<GenUi::Impl> {
             if (owner_ != nullptr) {
                 owner_->on_host_destroyed();
             }
+            // The children borrow from `retained_`, which dies before the base class drops them.
+            if (retained_ != nullptr) {
+                while (!children().empty()) {
+                    (void)remove_child(*children().front());
+                }
+            }
         }
-        void forget_owner() noexcept {
+        // `ui::Node` borrows its metadata text, so the node holds its own copy of the label.
+        void set_label(std::string label) {
+            label_ = std::move(label);
+            (void)set_aria("aria-label", label_);
+        }
+        // The component is gone and the app keeps the node: the node keeps the instance whose
+        // strings its tree borrows.
+        void orphan(std::unique_ptr<gs::Instance> instance) noexcept {
             owner_ = nullptr;
+            retained_ = std::move(instance);
         }
         HostNode(const HostNode&) = delete;
         HostNode& operator=(const HostNode&) = delete;
 
     private:
         Impl* owner_; // null once the component is gone and the app kept the node
+        std::string label_;
+        std::unique_ptr<gs::Instance> retained_;
     };
 
     struct QueuedAction {
@@ -146,7 +162,12 @@ struct GenUi::Impl : std::enable_shared_from_this<GenUi::Impl> {
         }
         if (host != nullptr) {
             // The app took the node out of the scene and holds it: leave it an inert tree.
-            host->forget_owner();
+            if (instance != nullptr) {
+                // Nothing may run or call back into this component from now on.
+                instance->cancel_effects();
+                instance->unmount();
+            }
+            host->orphan(std::move(instance));
             host = nullptr;
         }
     }
@@ -425,10 +446,10 @@ void GenUi::build(ui::Node& parent) {
     }
     impl_->node_id_base = node_id_base_;
     auto owned_host = std::make_unique<Impl::HostNode>(impl_->host_id(), *impl_);
-    ui::Node& host = *owned_host;
+    Impl::HostNode& host = *owned_host;
     host.set_element_kind("View");
     host.set_role("group");
-    (void)host.set_aria("aria-label", impl_->options.label);
+    host.set_label(impl_->options.label);
     // Where the platform supports it, the update after this one is announced (WAI-ARIA 1.2
     // section 6.6). It is set for the node's lifetime: a region that stops being live would drop
     // the next update from the announcement stream.

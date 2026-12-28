@@ -83,7 +83,12 @@ public:
         const std::scoped_lock lock(mutex_);
         context_ = context;
         callback_ = callback;
-        ++arms_;
+        {
+            // `arms_` belongs to the waiter's mutex. `mutex_` cannot serve both: `cancel` holds it
+            // across the callback.
+            const std::scoped_lock wait_lock(wait_mutex_);
+            ++arms_;
+        }
         wait_cv_.notify_all();
         return true;
     }

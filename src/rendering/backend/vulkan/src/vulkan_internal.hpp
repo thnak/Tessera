@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <expected>
 #include <memory>
+#include <shared_mutex>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -42,6 +43,13 @@
 #include "vulkan_render_target.hpp"
 
 namespace tessera::rendering::vulkan {
+
+// volk keeps one process-wide table of entry points, and every new instance or device rewrites it.
+// Held exclusively around those loads and shared by work on other threads (pipeline builds).
+inline std::shared_mutex& volk_table_mutex() {
+    static std::shared_mutex mutex;
+    return mutex;
+}
 
 class VulkanDevice;
 

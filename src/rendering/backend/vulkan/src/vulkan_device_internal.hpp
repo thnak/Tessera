@@ -445,8 +445,9 @@ private:
     bool android_present_supported_ = false;
 #endif
 
-    rhi::DeviceStatus status_ = rhi::DeviceStatus::Ready;
-    std::uint32_t epoch_ = 1;
+    // Atomic: a pipeline build on a worker reads both while the UI thread records a loss.
+    std::atomic<rhi::DeviceStatus> status_{rhi::DeviceStatus::Ready};
+    std::atomic<std::uint32_t> epoch_{1};
     std::atomic<std::size_t> live_resources_ = 0; // a pre-warm worker makes pipelines (ADR-145)
     std::shared_mutex pipeline_builds_;           // shared by every build; recover() tries it
     std::int64_t buffer_bytes_ = 0;

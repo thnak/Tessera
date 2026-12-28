@@ -143,6 +143,10 @@ void test_a_detached_host_node_outlives_the_component() {
     const std::unique_ptr<ui::Node> kept = root.remove_child(*component->tree());
     component.reset();
     check(kept != nullptr && texts(*kept) == "Go", "the kept node still shows its tree");
+    check(find_role(*kept, "button") != nullptr, "the metadata its tree borrows is still alive");
+    const auto aria = kept->aria_attributes();
+    check(!aria.empty() && aria.front().value == "Generated interface",
+          "the kept host node still has its label");
     check(!click(*kept), "its click binding went with the component");
 }
 

@@ -6,6 +6,8 @@
 
 #include <cstring>
 #include <iostream>
+#include <mutex>
+#include <shared_mutex>
 #include <vector>
 
 namespace tessera::rendering::vulkan {
@@ -82,7 +84,10 @@ bool has_device_extension(VkPhysicalDevice device, const char* name) {
 } // namespace
 
 void VulkanDevice::create_instance() {
-    check_vk(volkInitialize(), "volkInitialize");
+    {
+        const std::unique_lock table(volk_table_mutex());
+        check_vk(volkInitialize(), "volkInitialize");
+    }
 
     VkApplicationInfo app_info{};
     app_info.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
@@ -184,7 +189,10 @@ void VulkanDevice::create_instance() {
     }
 
     check_vk(vkCreateInstance(&create_info, nullptr, &instance_), "vkCreateInstance");
-    volkLoadInstance(instance_);
+    {
+        const std::unique_lock table(volk_table_mutex());
+        volkLoadInstance(instance_);
+    }
 
     if (validation_enabled) {
         VkDebugUtilsMessengerCreateInfoEXT messenger_info{};
@@ -432,7 +440,10 @@ void VulkanDevice::create_device() {
         device_extensions.empty() ? nullptr : device_extensions.data();
 
     check_vk(vkCreateDevice(physical_device_, &create_info, nullptr, &device_), "vkCreateDevice");
-    volkLoadDevice(device_);
+    {
+        const std::unique_lock table(volk_table_mutex());
+        volkLoadDevice(device_);
+    }
     vkGetDeviceQueue(device_, queue_family_, 0, &queue_);
     // Recorded after creation so the answer describes the live device generation: a recover()
     // recreates the device and re-probes, and destroy_device_objects() clears it.

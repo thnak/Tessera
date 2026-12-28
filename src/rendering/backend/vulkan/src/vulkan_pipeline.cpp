@@ -10,6 +10,7 @@ namespace tessera::rendering::vulkan {
 
 std::unique_ptr<rhi::Pipeline> VulkanDevice::create_pipeline(const rhi::PipelineDesc& desc) {
     const std::shared_lock<std::shared_mutex> building(pipeline_builds_);
+    const std::shared_lock<std::shared_mutex> table(volk_table_mutex());
     require_ready("create_pipeline");
     const std::uint32_t sample_count = checked_sample_count(desc.sample_count, "create_pipeline");
     if (sample_count > 1 && !supports_sample_count(desc.color_format, sample_count)) {
