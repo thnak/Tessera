@@ -233,6 +233,7 @@ bool fold_constant(ExprPtr& slot, const std::map<std::string, ExprPtr>& known) {
         slot = internal::clone_expr(*found->second);
         return true;
     }
+    case ExprKind::Array:
     case ExprKind::Template:
     case ExprKind::Unary:
     case ExprKind::Binary:

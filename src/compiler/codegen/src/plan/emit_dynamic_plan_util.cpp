@@ -76,6 +76,9 @@ std::optional<std::string> loop_source_type(const ir::Component& component,
     if (source.kind == ir::ExprKind::Ref) {
         return declared_field_type(component, source.id);
     }
+    if (const std::string_view element = ir::constant_list_element(source); !element.empty()) {
+        return "list<" + std::string(element) + ">";
+    }
     if ((source.kind == ir::ExprKind::ListFilter || source.kind == ir::ExprKind::ListSlice ||
          source.kind == ir::ExprKind::ListSort || source.kind == ir::ExprKind::ListConcat) &&
         !source.operands.empty() && source.operands[0]) {

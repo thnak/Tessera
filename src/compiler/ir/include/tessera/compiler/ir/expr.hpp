@@ -243,11 +243,16 @@ ExprPtr make_handler_ref(std::string id, std::string type);
 TemplatePart text_part(std::string text);
 TemplatePart expr_part(ExprPtr expr);
 
+// The element type of a list written out with literals of one type (`["a", "b"]`): `string`,
+// `bool`, `int` or `double`. Empty for anything else.
+[[nodiscard]] std::string_view constant_list_element(const Expr& expr);
+
 // docs/specs/ir-v1-expr.md section 5: the source a `loop` may repeat over. It is a list `Ref`, or a
 // `listFilter`/`listSlice`/`listSort`/`listMap` whose own list is (recursively) an allowed source;
-// `listFilter`/`listSlice`/`listSort` keep the innermost list's element type. Anything else (a
-// literal, a call, a record update, a `binary`, a `listReduce`) is not a source. The IR validator
-// and codegen share this one predicate so an accepted module and a runnable module cannot disagree.
+// `listFilter`/`listSlice`/`listSort` keep the innermost list's element type, or a list of literals
+// of one type (`constant_list_element`). Anything else (a scalar literal, a call, a record update,
+// a `binary`, a `listReduce`) is not a source. The IR validator and codegen share this one
+// predicate so an accepted module and a runnable module cannot disagree.
 [[nodiscard]] bool is_list_source(const Expr& expr);
 
 // The innermost `Ref` of an allowed list source: the ref itself, or the ref under any number of

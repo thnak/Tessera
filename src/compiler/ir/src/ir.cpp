@@ -3,6 +3,7 @@
 #include "tessera/compiler/ir/module.hpp"
 #include "tessera/compiler/ir/node.hpp"
 
+#include <algorithm>
 #include <utility>
 
 namespace tessera::compiler::ir {
@@ -309,10 +310,39 @@ ExprPtr make_element(std::shared_ptr<Node> element) {
     return expr;
 }
 
+std::string_view constant_list_element(const Expr& expr) {
+    std::string_view element;
+    if (expr.kind != ExprKind::Array) {
+        return element;
+    }
+    for (const ExprPtr& operand : expr.operands) {
+        if (!operand || operand->kind != ExprKind::Literal) {
+            return {};
+        }
+        std::string_view type;
+        if (std::holds_alternative<std::string>(operand->literal)) {
+            type = "string";
+        } else if (std::holds_alternative<bool>(operand->literal)) {
+            type = "bool";
+        } else if (std::holds_alternative<std::int64_t>(operand->literal)) {
+            type = "int";
+        } else if (std::holds_alternative<double>(operand->literal)) {
+            type = "double";
+        }
+        if (type.empty() || (!element.empty() && element != type)) {
+            return {};
+        }
+        element = type;
+    }
+    return element;
+}
+
 bool is_list_source(const Expr& expr) {
     switch (expr.kind) {
     case ExprKind::Ref:
         return true;
+    case ExprKind::Array:
+        return !constant_list_element(expr).empty();
     case ExprKind::ListFilter:
         // `list.filter(item => <bool>)`: operand 0 is the list; a malformed operand count is the
         // validator's error, not a different source rule.
@@ -331,10 +361,18 @@ bool is_list_source(const Expr& expr) {
                is_list_source(*expr.operands[0]);
     case ExprKind::ListConcat:
         // Issue #1533: `[...rows, extra]` as a loop source keeps the element type of its first
-        // part, which must itself be an allowed source; a leading literal part has no declared
-        // element type to derive one from.
-        return !expr.operands.empty() && expr.operands[0] != nullptr &&
-               is_list_source(*expr.operands[0]);
+        // part, which must itself be an allowed source. A leading array (an element, or a constant
+        // list) types the loop only when every part is a constant list of that same type.
+        if (expr.operands.empty() || expr.operands[0] == nullptr) {
+            return false;
+        }
+        if (expr.operands[0]->kind == ExprKind::Array) {
+            const std::string_view type = constant_list_element(*expr.operands[0]);
+            return !type.empty() && std::ranges::all_of(expr.operands, [type](const ExprPtr& part) {
+                return part && constant_list_element(*part) == type;
+            });
+        }
+        return is_list_source(*expr.operands[0]);
     case ExprKind::Call:
         // Issue #1533: `Object.keys(map)`, `Object.values(map)` and `new Set(list)` produce lists
         // a loop can walk. The keys of a map are strings; the values keep the map's element type;

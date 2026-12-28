@@ -5,6 +5,7 @@
 // generated from TSX (codegen_state_updates_tsx_emit); every handler also runs in the IR evaluator
 // the preview uses, which must agree.
 
+#include "Constants.hpp"
 #include "Effects.hpp"
 #include "Latest.hpp"
 #include "Reducing.hpp"
@@ -70,6 +71,32 @@ struct Mounted {
         view.update();
     }
 };
+
+void test_a_constant_list_renders() {
+    demo::Constants view;
+    ui::Node root{950};
+    view.build(root);
+    view.mount();
+    ui::Node& box = *root.children()[0];
+    const auto text = [&](std::size_t index) -> std::string {
+        const ui::Node& node = *box.children()[index];
+        return node.paint_data() ? std::string(node.paint_data()->text) : std::string("<none>");
+    };
+    check(box.children().size() == 9, "two texts, two rows of two and one of three");
+    if (box.children().size() != 9) {
+        return;
+    }
+    check(text(0) == "Overview" && text(2) == "Overview" && text(3) == "Details",
+          "the constant is indexed and mapped");
+    check(text(8) == "More", "a spread of the constant takes its element type");
+    click(*box.children()[5]);
+    view.update();
+    check(text(0) == "Details", "the index follows the state");
+    click(box);
+    view.update();
+    check(view.seen() == "Details", "for...of walks the constant");
+    check(box.children().size() == 8 && text(2) == "Overview", "a filtered constant updates");
+}
 
 void test_reads_are_render_time() {
     Mounted at;
@@ -251,6 +278,7 @@ void test_evaluator_agrees() {
 } // namespace
 
 int main() {
+    test_a_constant_list_renders();
     test_reads_are_render_time();
     test_lists_records_and_loops();
     test_one_event_is_one_batch();

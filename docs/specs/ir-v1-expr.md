@@ -19,7 +19,7 @@ V1 expressions are pure and statically analyzable:
 | `conditional` | `{ "kind": "conditional", "test": Expr, "then": Expr, "else": Expr }` | no side effects |
 | `template` | `{ "kind": "template", "parts": [string|Expr] }` | string interpolation |
 | `call` | `{ "kind": "call", "callee": "formatNumber", "args": [Expr] }` | allowlisted pure functions only (section 4.2) |
-| `array` | `{ "kind": "array", "items": [Expr] }` | list literal; a value position only (state/prop initial). Lowering accepts literal elements only, per jsx-subset-v1 section 8.4 |
+| `array` | `{ "kind": "array", "items": [Expr] }` | list literal: a state/prop initial, or a list of literals of one type (a module constant) read in an expression or as a loop source. Lowering accepts literal elements only, per jsx-subset-v1 section 8.4 |
 | `record` | `{ "kind": "record", "type": "Size", "fields": [{ "name": "w", "value": Expr }] }` | record value (section 4.3, ADR-051); a value position only |
 | `optionalField` | `{ "kind": "optionalField", "field": "name", "value": Expr }` | `a?.b` over an `optional<T>` (ADR-066 item 1); the result is an `optional<T>` of the field's type |
 | `coalesce` | `{ "kind": "coalesce", "value": Expr, "fallback": Expr }` | `a ?? b` over an `optional<T>` (ADR-066 item 1); the result is the optional's inner type |
@@ -285,9 +285,11 @@ The `loop` is a field of the node it repeats; the key is that node's `key`:
   #1533). A `listFilter`/`listSlice`/`listSort`/`listConcat`/`unique` keeps the element type of
   its first list part, so its element type is the element type of its innermost `ref`; a
   `listMap`'s element type is its element expression's type, `mapKeys`'s is `string`, and
-  `mapValues`'s is the map's value type `V`. A `listConcat` whose first
-  part is a literal array has no declared list type to derive and is not a source. Anything else —
-  a literal, another call, a conditional, a `binary`, a `recordUpdate`, a `listReduce` — is
+  `mapValues`'s is the map's value type `V`. An `array` of
+  literals of one type (`string`, `bool`, `int`, `double`) is itself a source and has that element
+  type; generated C++ builds it once, shared by every instance. A `listConcat`
+  starting with an `array` is a source only when every part is such a list of one same type. Anything else —
+  a scalar literal, another call, a conditional, a `binary`, a `recordUpdate`, a `listReduce` — is
   `TESSERA_IR_UNSUPPORTED`. A virtual collection's item template (section 3.5) additionally stays
   `ref`-only.
 - The node's `key` is required for dynamic lists; a missing key is a hard error.

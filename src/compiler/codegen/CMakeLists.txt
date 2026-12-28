@@ -1124,6 +1124,7 @@ if (TESSERA_BUILD_TESTS)
                 set(_tessera_state_updates_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_state_updates_tsx)
                 add_custom_command(
                     OUTPUT ${_tessera_state_updates_dir}/Updates.g.hpp
+                           ${_tessera_state_updates_dir}/Constants.g.hpp
                            ${_tessera_state_updates_dir}/Reducing.g.hpp
                            ${_tessera_state_updates_dir}/Latest.g.hpp
                            ${_tessera_state_updates_dir}/Effects.g.hpp
@@ -1135,11 +1136,12 @@ if (TESSERA_BUILD_TESTS)
                     TEST codegen_state_updates_tsx_runtime
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_state_updates_tsx_runtime_tests.cpp
                             ${_tessera_state_updates_dir}/Updates.g.hpp
+                            ${_tessera_state_updates_dir}/Constants.g.hpp
                             ${_tessera_state_updates_dir}/Reducing.g.hpp
                             ${_tessera_state_updates_dir}/Latest.g.hpp
                             ${_tessera_state_updates_dir}/Effects.g.hpp
-                    LIBS tessera_scene tessera_appfw_core tessera_ir_eval tessera_lowering
-                         tessera_jsx_frontend tessera_react_rules
+                    LIBS tessera_scene tessera_virtual tessera_appfw_core tessera_ir_eval
+                         tessera_lowering tessera_jsx_frontend tessera_react_rules
                     INCLUDES ${_tessera_state_updates_dir}
                              ${_tessera_codegen_base_dev_dir}/state_updates_tsx
                     FEATURES cxx_std_23)

@@ -29,7 +29,8 @@ std::string ordinal_text(unsigned ordinal) {
 } // namespace
 
 bool source_needs_cache(const ir::Expr& source) {
-    return source.kind != ir::ExprKind::Ref;
+    // A constant list is already one static object; there is nothing to cache per instance.
+    return source.kind != ir::ExprKind::Ref && source.kind != ir::ExprKind::Array;
 }
 
 std::string derived_source_member(unsigned ordinal) {

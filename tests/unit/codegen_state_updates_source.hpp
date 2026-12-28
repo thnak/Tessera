@@ -17,6 +17,21 @@ function totalReducer(s: Total, action: TotalAction): Total {
     default: return { sum: s.sum };
   }
 }
+// A module constant list: one static object, read by a `.map`, an index, a `for...of` and more.
+const TABS = ["Overview", "Details"];
+export function Constants() {
+  const [active, setActive] = useState<int>(0);
+  const [seen, setSeen] = useState<string>("");
+  return (
+    <View onClick={() => { for (const t of TABS) setSeen(t); }}>
+      <Text>{TABS[active]}</Text>
+      <Text>{seen}</Text>
+      {TABS.filter((t) => t !== seen).map((t) => <Text key={t}>{t}</Text>)}
+      {TABS.map((t, i) => <Button key={t} onClick={() => setActive(i)}>{t}</Button>)}
+      {[...TABS, "More"].map((t) => <Text key={t}>{t}</Text>)}
+    </View>
+  );
+}
 export function Updates() {
   const [n, setN] = useState<int>(0);
   const [seen, setSeen] = useState<int>(-1);

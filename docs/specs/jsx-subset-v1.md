@@ -199,7 +199,7 @@ Rules:
   parameter's annotation. Anonymous components are rejected ([`component-model-v1.md`](component-model-v1.md)
   section 8); a lowercase `const` arrow is an ordinary constant.
 - **Top-level constants** (`ConstDecl`) made of literals and earlier constants of the same file are
-  inlined where read; a component's own name wins. Array, object and imported ones are not yet.
+  inlined where read; a component's own name wins. So are lists of them; not yet objects or imports.
 - **Cycles**: an import cycle between files is an error (`TESSERA_JSX_SUBSET_IMPORT_CYCLE`).
 - No top-level statements other than the items above.
 
@@ -449,7 +449,7 @@ Operator precedence and left associativity follow JavaScript for the operators l
 ### 8.3 Array and object literals
 
 A list-typed `useState` initial is an array literal (`useState<string[]>([])`, `useState<int[]>([1, 2])`) with literal elements, or (issue #1618) a list-valued expression evaluated once at build: a list reference, `new Set(list)` (`unique`), a spread (`listConcat`), `filter`, `slice`, `sort`, `map`, or a conditional whose two value branches are list-valued expressions (`controlled ? value : defaultValue`). Elements must match the declared type; a `list<Record>` array holds object literals or spread `recordUpdate` elements (ADR-134, ADR-066 item 3), and a `list<Record>` initial may also be a `.map(v => ({ ... }))` whose arrow returns an object literal of the element record; a dynamic, nested or scalar element is `TESSERA_IR_UNSUPPORTED`. A `list<Record>` setter also accepts an array literal whose elements are record object literals, record references or spreads of list expressions (`[...tokens.slice(0, i), { ... }, ...tokens.slice(i + 1)]`), lowered to an `array` or `listConcat`. A top-level constant list is accepted only as a string-literal array const for a `(typeof X)[number]` query (issue #1884).
-A list-loop source (section 10.5) is a list reference **or** a `filter`/`slice`/`sort`/`map` chain, an
+A list-loop source (section 10.5) is a list reference, a constant list of one literal type, **or** a `filter`/`slice`/`sort`/`map` chain, an
 array spread (`listConcat` whose first part is an allowed source), `new Set(list)` (`unique`) or
 `Object.keys(m)` (`mapKeys`), `Object.values(m)` (`mapValues`) or a map-typed reference itself (`mapKeys`,
 keys) of one, and a `useMemo` inlines to a local so a memoized filter lowers to

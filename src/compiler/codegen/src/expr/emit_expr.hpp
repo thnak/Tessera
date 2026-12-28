@@ -91,12 +91,16 @@ namespace tessera::compiler::codegen::internal {
 
 // Emits an initializer expression: a state/prop/animated initial value position, where an IR array
 // literal becomes a braced C++ list (`std::vector<std::string> items_ = {"a", "b"};`). Everywhere
-// else `emit_expr` rejects an array literal loudly.
+// else `emit_expr` accepts one only as a list of literals of one type (`emit_constant_list`).
 // `records` (ADR-103) is the module's record table: a record value names the C++ type of an
 // optional list member from it. Empty keeps every caller that has no table as it was.
 [[nodiscard]] ExprEmission emit_initializer_expr(const ir::Expr& expr,
                                                  const ir::Component& component,
                                                  std::span<const ir::RecordType> records = {});
+
+// A list of literals read in an expression (a module constant): a `static const` vector.
+[[nodiscard]] ExprEmission emit_constant_list(const ir::Expr& expr, const ir::Component& component,
+                                              std::span<const ir::RecordType> records);
 
 // ADR-111 item 4: `map<string,V>` calls (emit_map_ops.cpp). `is_map_call` is also true for an
 // `includes` whose receiver is a map-typed state or prop.

@@ -66,8 +66,16 @@ void test_validation() {
         },
         "");
     expect(
-        "a loop over something that is not a list source",
-        [](auto& m) { add_loop(m, for_each("it", ints({1, 2}))); }, kMalformed);
+        "a loop over a constant list", [](auto& m) { add_loop(m, for_each("it", ints({1, 2}))); },
+        "");
+    expect(
+        "a loop over an array that is not constant",
+        [](auto& m) {
+            std::vector<ir::ExprPtr> items;
+            items.push_back(ref("state::n"));
+            add_loop(m, for_each("it", ir::make_array(std::move(items))));
+        },
+        kMalformed);
     expect(
         "a loop over a spread source",
         [](auto& m) {
@@ -94,7 +102,7 @@ void test_validation() {
         },
         "");
     expect(
-        "a concat with a leading literal part is not a loop source",
+        "a concat that starts with a literal element before a list is not a loop source",
         [](auto& m) {
             std::vector<ir::ExprPtr> parts;
             parts.push_back(ints({0}));
@@ -102,6 +110,15 @@ void test_validation() {
             add_loop(m, for_each("it", ir::make_list_concat(std::move(parts))));
         },
         kMalformed);
+    expect(
+        "a loop over a concat of constant lists",
+        [](auto& m) {
+            std::vector<ir::ExprPtr> parts;
+            parts.push_back(ints({1, 2}));
+            parts.push_back(ints({3}));
+            add_loop(m, for_each("it", ir::make_list_concat(std::move(parts))));
+        },
+        "");
     expect(
         "a loop with no item name", [](auto& m) { add_loop(m, for_each("", ref("state::rows"))); },
         kMalformed);

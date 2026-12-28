@@ -413,10 +413,7 @@ ExprEmission emit_expr_direct(const ir::Expr& expr, const ir::Component& compone
     case ir::ExprKind::Call:
         return emit_call_expr(expr, component, locals, records);
     case ir::ExprKind::Array:
-        // An array literal is only a state/prop initial value (docs/specs/ir-v1.md section 4); the
-        // initializer position has its own emitter so a braced list never leaks into an expression.
-        return fail("an array literal has no C++ spelling in an expression position; it is only a "
-                    "state or prop initial value");
+        return emit_constant_list(expr, component, records);
     case ir::ExprKind::Record: {
         // ADR-051 section 5: a record value is designated aggregate initialization
         // (`Size{.w = 1, .h = 2}`), so the member names and their order are compiler-checked
