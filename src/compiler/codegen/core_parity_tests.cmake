@@ -14,7 +14,8 @@ target_link_libraries(codegen_core_emit PRIVATE
 set(_tessera_core_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_core)
 set(_tessera_core_ui ${PROJECT_SOURCE_DIR}/packages/tessera-ui)
 set(_tessera_core_sample Sample)
-set(_tessera_core_context_handler NavLink NavHost RecordLink RecordHost NavLayout SlotHost)
+set(_tessera_core_context_handler NavLink NavHost RecordLink RecordHost NavLayout SlotHost
+    Mark Box BoxPage MappedPage MappedDirect MappedLinks)
 set(_tessera_core_list_callback Picker Host)
 set(_tessera_core_behavior_payload Chords)
 set(_tessera_core_range_controlled Range Slider Host)
@@ -66,7 +67,7 @@ foreach (_test IN ITEMS codegen_base codegen_schedule)
 endforeach ()
 _tessera_core_parity_test(context_handler codegen_context_handler_core
     SOURCES ${_tessera_core_tests}/codegen_context_handler_runtime_tests.cpp
-    LIBS tessera_scene
+    LIBS tessera_scene tessera_virtual
     DEV_DIR ${_tessera_core_dev}/context_handler)
 _tessera_core_parity_test(list_callback codegen_list_callback_core
     SOURCES ${_tessera_core_tests}/codegen_list_callback_tests.cpp

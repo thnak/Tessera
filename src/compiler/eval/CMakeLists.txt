@@ -23,6 +23,7 @@ add_library(tessera_ir_eval STATIC
     src/evaluator_stdlib_collections.cpp
     src/number_text.cpp
     src/operators.cpp
+    src/payload_use.cpp
     src/pending.cpp
     src/stdlib_array.cpp
     src/stdlib_date.cpp

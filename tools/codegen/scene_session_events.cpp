@@ -12,6 +12,7 @@
 #include "scene_build.hpp"
 #include "scene_session.hpp"
 #include "scene_session_slots.hpp"
+#include "tessera/compiler/eval/payload_use.hpp"
 
 #include <memory>
 #include <optional>
@@ -234,6 +235,7 @@ void PreviewSession::bind_handler(
     if (slot->actions == nullptr) {
         slot->reason = "no handler or native binding with that id in `" + owner.name + "`";
     } else if (slot->params != nullptr && !slot->params->empty() &&
+               !eval::runs_without_payload(*slot->actions, slot->params->front().name) &&
                !(animation_type(event) != nullptr &&
                  is_animation_payload(slot->params->front().type))) {
         // A payload-taking handler needs a record value (`ClickEvent`, `KeyEvent`) bound to its

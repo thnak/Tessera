@@ -213,8 +213,10 @@ int main(int argc, char** argv) {
     }
     check(click_handler != nullptr, "one handler calls onPress");
     if (click_handler != nullptr) {
-        check(click_handler->actions.size() == 1 && click_handler->actions[0].guard != nullptr,
-              "the click calls onPress behind the `!busy` guard");
+        const auto& actions = click_handler->actions;
+        check(actions.size() == 2 && actions[0].kind == ir::ActionKind::StopPropagation &&
+                  actions[0].guard != nullptr && actions[1].guard != nullptr,
+              "a busy click stops there; otherwise it calls onPress behind the `!busy` guard");
     }
     check(button->behaviors.size() == 2, "the Button owns two behaviors");
     const ir::Behavior* press_behavior = nullptr;

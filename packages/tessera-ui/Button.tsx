@@ -28,7 +28,15 @@
 // Button that merely renders does not speak. An initially-loading Button announces nothing on
 // mount: the first render is not an edge it witnessed.
 
-import { Children, ClickEvent, useAnnounce, useEffect, useRef, usePressFeedback, useState } from "tessera";
+import {
+  Children,
+  ClickEvent,
+  useAnnounce,
+  useEffect,
+  useRef,
+  usePressFeedback,
+  useState,
+} from "tessera";
 import { Spinner } from "./Spinner";
 
 export type ButtonProps = {

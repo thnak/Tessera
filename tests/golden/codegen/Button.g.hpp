@@ -133,6 +133,9 @@ namespace button_demo {
       bool branch_4_present_ = false;
       // Dynamic child set of `node::1`.
       tessera::ui::Node* children_parent_1_ = nullptr;
+      // `e.stopPropagation()` (ADR-100): a handler sets this; the event adapter that
+      // called it reads it back and ends the scene dispatch.
+      bool stop_propagation_requested_ = false;
     public:
       void build(tessera::ui::Node& parent);
       // Callee side of the static children slot: `slot` is the caller's content and
@@ -194,7 +197,7 @@ namespace button_demo {
       // Generated dynamic child paths: deterministic child positions and bounded keyed lists.
       void apply_children_1();
       void handler_1(const tessera::ui::Event& event);
-      void handler_2(const tessera::ui::Event& event);
+      void handler_2(const tessera::ui::ClickEvent& e);
       // ADR-040 dispatch thunks: each calls the same-named member the developer class
       // defines; build() static_asserts that it does (static dispatch, no vtable).
       // Accessors for developer code: names come from the TSX, not the generated fields.
@@ -319,7 +322,7 @@ namespace button_demo {
       struct Thunks {
         static void event_adapter_1_onClick(void* context, const tessera::ui::Event& event) {
           auto* component = static_cast<ButtonBase<Self>*>(context);
-          component->handler_2(event);
+          component->stop_propagation_requested_ = false; component->handler_2(tessera::ui::click_event(event)); if (component->stop_propagation_requested_) { component->stop_propagation_requested_ = false; event.stop_propagation(); }
         }
         static std::uint64_t dep_hash_0(const ButtonBase<Self>& component) {
           std::uint64_t hash = tessera::ui::kEffectHashSeed;
@@ -745,9 +748,13 @@ namespace button_demo {
       schedule_update();
     }
     template <class Self>
-    void ButtonBase<Self>::handler_2(const tessera::ui::Event& event) {
+    void ButtonBase<Self>::handler_2(const tessera::ui::ClickEvent& e) {
       using namespace Button_detail;
-      (void)event;
+      (void)e;
+      const tessera::ui::StateBatch tessera_batch;
+      if ((prop_disabled_ || prop_loading_)) {
+      stop_propagation_requested_ = true;
+      }
       if ((!(prop_disabled_ || prop_loading_))) {
       if (prop_onPress_) {
       prop_onPress_();

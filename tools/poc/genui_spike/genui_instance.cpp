@@ -2,6 +2,7 @@
 
 #include "genui_instance.hpp"
 #include "genui_trust.hpp"
+#include "tessera/compiler/eval/payload_use.hpp"
 #include "tessera/ui/automation/scene_snapshot.hpp"
 #include "tessera/ui/automation/snapshot_json.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
@@ -520,7 +521,8 @@ ClickResult Instance::press(std::uint64_t target) {
             unrun_.push_back(handler.handler);
             continue;
         }
-        if (params != nullptr && !params->empty()) {
+        if (params != nullptr && !params->empty() &&
+            !eval::runs_without_payload(*actions, params->front().name)) {
             unrun_.push_back(handler.handler); // a payload parameter has no record value to bind
             continue;
         }
