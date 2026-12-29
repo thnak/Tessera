@@ -34,11 +34,10 @@ public:
         mount(component_);
     }
 
-    [[nodiscard]] std::string summary() const {
-        return text_of(summary_id_).value_or("<absent>");
-    }
-    void set_summary_id(std::uint64_t id) {
-        summary_id_ = id;
+    // The samples' status line is the only text with a space in it.
+    [[nodiscard]] std::string summary() {
+        const std::string* text = find_summary(root());
+        return text == nullptr ? "<absent>" : *text;
     }
     // The node whose first text child reads `label`.
     [[nodiscard]] ui::Node* item(std::string_view label) {
@@ -100,8 +99,20 @@ private:
         return nullptr;
     }
 
+    static const std::string* find_summary(ui::Node& node) {
+        const auto& paint = node.paint_data();
+        if (paint.has_value() && paint->text.find(' ') != std::string::npos) {
+            return &paint->text;
+        }
+        for (const auto& child : node.children()) {
+            if (const std::string* found = find_summary(*child)) {
+                return found;
+            }
+        }
+        return nullptr;
+    }
+
     Component component_;
-    std::uint64_t summary_id_ = 1;
 };
 
 void test_sortable_list() {

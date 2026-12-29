@@ -41,13 +41,13 @@ export function CardBoard() {
 
   return (
     <View className="board">
-      <View ref={left} className={toTodo.over ? "column over" : "column"}>
+      <View ref={left} className={toTodo.over ? "column over" : "column"} windowing="off">
         {todo.map((item) => <Card key={item} id={item} onEnd={ended} />)}
       </View>
-      <View ref={right} className={toDone.over ? "column over" : "column"}>
+      <View ref={right} className={toDone.over ? "column over" : "column"} windowing="off">
         {done.map((item) => <Card key={item} id={item} onEnd={ended} />)}
       </View>
-      <Text automationId="1">
+      <Text>
         {todo.reduce((all, item) => all + item + " ", "") + "| " + done.reduce(
           (all, item) => all + item + " ",
           ""

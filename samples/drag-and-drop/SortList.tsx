@@ -20,7 +20,7 @@ export function SortList() {
   const [items, setItems] = useState<string[]>(["alpha", "bravo", "charlie", "delta"]);
 
   return (
-    <View className="list">
+    <View className="list" windowing="off">
       {items.map((item) => (
         <SortRow
           key={item}
@@ -38,7 +38,7 @@ export function SortList() {
             ])}
         />
       ))}
-      <Text automationId="1">{items.reduce((all, item) => all + item + " ", "")}</Text>
+      <Text>{items.reduce((all, item) => all + item + " ", "")}</Text>
     </View>
   );
 }
