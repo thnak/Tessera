@@ -154,6 +154,8 @@ void test_disabled_in_drawer() {
                                       {"button", "Off leaf"},
                                       {"button", "Off branch"},
                                       {"button", "Off button"},
+                                      {"button", "Off action"},
+                                      {"button", "Busy action"},
                                       {"link", "Off link"},
                                       {"listitem", "Off item"}}) {
         ui::Node* target = f.by(role, label);

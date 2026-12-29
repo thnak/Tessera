@@ -63,6 +63,12 @@ export function OverlayNavPage() {
         <Item label="Off item" disabled onSelect={() => setLog(`${log}x;`)}>
           <Text>Off item</Text>
         </Item>
+        <Button label="Off action" disabled onPress={() => setLog(`${log}x;`)}>
+          <Text>Off action</Text>
+        </Button>
+        <Button label="Busy action" loading onPress={() => setLog(`${log}x;`)}>
+          <Text>Busy action</Text>
+        </Button>
       </MobileNav>
       <NavHeadingMenu heading="Products">
         <NavHeadingMenuItem label="Editor" description="Write things" icon="tabler:pencil" current

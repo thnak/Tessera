@@ -197,11 +197,11 @@ ir::Node component_2_node_3() {
     node.id = "node::3";
     node.ui_id = "11038180495847328519";
     node.source.file = "packages/tessera-ui/Button.tsx";
-    node.source.offset = 3714;
+    node.source.offset = 3859;
     node.source.length = 10;
-    node.source.line = 77;
+    node.source.line = 81;
     node.source.column = 80;
-    node.source.end_line = 77;
+    node.source.end_line = 81;
     node.source.end_column = 90;
     return node;
 }
@@ -212,11 +212,11 @@ ir::Node component_2_node_2() {
     node.id = "node::2";
     node.ui_id = "5191766230386900855";
     node.source.file = "packages/tessera-ui/Button.tsx";
-    node.source.offset = 3641;
+    node.source.offset = 3786;
     node.source.length = 90;
-    node.source.line = 77;
+    node.source.line = 81;
     node.source.column = 7;
-    node.source.end_line = 77;
+    node.source.end_line = 81;
     node.source.end_column = 97;
     node.props.emplace("className", [] { std::vector<ir::TemplatePart> parts; parts.push_back(ir::text_part("tbtn-content")); parts.push_back(ir::expr_part(ir::make_conditional(ir::make_ref("prop::loading"), ir::make_literal(std::string(" tbtn-content-hidden")), ir::make_literal(std::string(""))))); parts.push_back(ir::text_part("")); return ir::make_template(std::move(parts)); }());
     node.children.push_back(component_2_node_3());
@@ -229,11 +229,11 @@ ir::Node component_2_node_5() {
     node.id = "node::5";
     node.ui_id = "9152791552109158272";
     node.source.file = "packages/tessera-ui/Button.tsx";
-    node.source.offset = 3781;
+    node.source.offset = 3926;
     node.source.length = 37;
-    node.source.line = 78;
+    node.source.line = 82;
     node.source.column = 50;
-    node.source.end_line = 78;
+    node.source.end_line = 82;
     node.source.end_column = 87;
     node.component = "comp::Spinner";
     node.props.emplace("label", ir::make_literal(std::string("Loading")));
@@ -247,11 +247,11 @@ ir::Node component_2_node_4() {
     node.id = "node::4";
     node.ui_id = "18033993405742376555";
     node.source.file = "packages/tessera-ui/Button.tsx";
-    node.source.offset = 3750;
+    node.source.offset = 3895;
     node.source.length = 75;
-    node.source.line = 78;
+    node.source.line = 82;
     node.source.column = 19;
-    node.source.end_line = 78;
+    node.source.end_line = 82;
     node.source.end_column = 94;
     node.props.emplace("className", ir::make_literal(std::string("tbtn-spinner")));
     node.condition = ir::make_ref("prop::loading");
@@ -265,11 +265,11 @@ ir::Node component_2_node_1() {
     node.id = "node::1";
     node.ui_id = "5321357928840649125";
     node.source.file = "packages/tessera-ui/Button.tsx";
-    node.source.offset = 3279;
-    node.source.length = 559;
-    node.source.line = 67;
+    node.source.offset = 3355;
+    node.source.length = 628;
+    node.source.line = 68;
     node.source.column = 5;
-    node.source.end_line = 79;
+    node.source.end_line = 83;
     node.source.end_column = 12;
     node.props.emplace("aria-busy", ir::make_ref("prop::loading"));
     node.props.emplace("aria-disabled", ir::make_ref("prop::disabled"));
@@ -289,11 +289,11 @@ ir::Component make_component_2() {
     component.component_id = "13725232823086942303";
     component.name = "Button";
     component.source.file = "packages/tessera-ui/Button.tsx";
-    component.source.offset = 2610;
-    component.source.length = 1235;
-    component.source.line = 43;
+    component.source.offset = 2686;
+    component.source.length = 1304;
+    component.source.line = 44;
     component.source.column = 1;
-    component.source.end_line = 81;
+    component.source.end_line = 85;
     component.source.end_column = 2;
     {
         ir::Prop prop;
@@ -368,19 +368,26 @@ ir::Component make_component_2() {
             return actions;
         }();
             handler.source.file = "packages/tessera-ui/Button.tsx";
-            handler.source.offset = 2977;
+            handler.source.offset = 3053;
             handler.source.length = 39;
-            handler.source.line = 56;
+            handler.source.line = 57;
             handler.source.column = 13;
-            handler.source.end_line = 58;
+            handler.source.end_line = 59;
             handler.source.end_column = 4;
             component.handlers.push_back(std::move(handler));
         }
         {
             ir::Handler handler;
             handler.id = "handler::2";
+            handler.params.push_back(ir::Param{"e", "ClickEvent"});
             handler.actions = [] {
             std::vector<ir::Action> actions;
+        {
+            ir::Action action;
+            action.kind = ir::ActionKind::StopPropagation;
+            action.guard = ir::make_binary("||", ir::make_ref("prop::disabled"), ir::make_ref("prop::loading"));
+            actions.push_back(std::move(action));
+        }
         {
             ir::Action action;
             action.kind = ir::ActionKind::CallProp;
@@ -391,12 +398,12 @@ ir::Component make_component_2() {
             return actions;
         }();
             handler.source.file = "packages/tessera-ui/Button.tsx";
-            handler.source.offset = 3603;
-            handler.source.length = 24;
-            handler.source.line = 75;
+            handler.source.offset = 3679;
+            handler.source.length = 93;
+            handler.source.line = 76;
             handler.source.column = 16;
-            handler.source.end_line = 75;
-            handler.source.end_column = 40;
+            handler.source.end_line = 79;
+            handler.source.end_column = 8;
             component.handlers.push_back(std::move(handler));
         }
         {
@@ -405,11 +412,11 @@ ir::Component make_component_2() {
             effect.deps.push_back("prop::loading");
             effect.handler = "handler::1";
             effect.source.file = "packages/tessera-ui/Button.tsx";
-            effect.source.offset = 2967;
+            effect.source.offset = 3043;
             effect.source.length = 62;
-            effect.source.line = 56;
+            effect.source.line = 57;
             effect.source.column = 3;
-            effect.source.end_line = 58;
+            effect.source.end_line = 59;
             effect.source.end_column = 17;
             component.effects.push_back(std::move(effect));
         }
@@ -436,11 +443,11 @@ ir::Component make_component_2() {
             behavior.outputs.push_back(ir::BehaviorOutput{"hovered", "bool"});
             behavior.outputs.push_back(ir::BehaviorOutput{"focused", "bool"});
             behavior.source.file = "packages/tessera-ui/Button.tsx";
-            behavior.source.offset = 2838;
+            behavior.source.offset = 2914;
             behavior.source.length = 60;
-            behavior.source.line = 54;
+            behavior.source.line = 55;
             behavior.source.column = 3;
-            behavior.source.end_line = 54;
+            behavior.source.end_line = 55;
             behavior.source.end_column = 63;
             component.behaviors.push_back(std::move(behavior));
         }
@@ -463,11 +470,11 @@ ir::Component make_component_2() {
             }
             behavior.outputs.push_back(ir::BehaviorOutput{"announced", "bool"});
             behavior.source.file = "packages/tessera-ui/Button.tsx";
-            behavior.source.offset = 3032;
+            behavior.source.offset = 3108;
             behavior.source.length = 161;
-            behavior.source.line = 59;
+            behavior.source.line = 60;
             behavior.source.column = 3;
-            behavior.source.end_line = 64;
+            behavior.source.end_line = 65;
             behavior.source.end_column = 6;
             component.behaviors.push_back(std::move(behavior));
         }

@@ -99,7 +99,7 @@ Uses Icon and `<Overlay>` (ADR-081, [overlay-lowering.md](../../design/overlay-l
 
 ## 9. Current state
 
-Implemented and shown on the gallery Navigation page (goldens `navigation_light` and `navigation_dark`), with a runtime check in `gallery_catalogue_runtime` (`navigation_drawer` shows it open). The drawer is a window-anchored modal overlay, so `OverlayHost::place()` keeps it inside the safe viewport (issue #301). Gaps: no swipe-to-close gesture (needs a drag gesture seam). A click on anything in the content closes the drawer, a group caption or padding included, because the handler cannot tell what was clicked; a disabled `Button` inside the drawer closes it too (`Button` is in the compiled-component registry, and its click still bubbles).
+Implemented and shown on the gallery Navigation page (goldens `navigation_light` and `navigation_dark`), with a runtime check in `gallery_catalogue_runtime` (`navigation_drawer` shows it open). The drawer is a window-anchored modal overlay, so `OverlayHost::place()` keeps it inside the safe viewport (issue #301). Gaps: no swipe-to-close gesture (needs a drag gesture seam). A click on anything in the content closes the drawer, a group caption or padding included, because the handler cannot tell what was clicked.
 
 ## 10. Decisions and open questions
 

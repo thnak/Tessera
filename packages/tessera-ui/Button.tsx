@@ -9,8 +9,9 @@
 // rule, so the Button falls back to the `tbtn` base look in that dimension (the spec's dev
 // diagnostic does not exist yet, docs/specs/components/Button.md section 9).
 //
-// A disabled or loading Button never calls `onPress` and never shows as pressed; it keeps its
-// accessible name and reports `aria-disabled`. While `loading`, the content stays in layout but
+// A disabled or loading Button never calls `onPress` and never shows as pressed, and its click stops
+// there (a `MobileNav` drawer stays open); it keeps its accessible name and reports
+// `aria-disabled`. While `loading`, the content stays in layout but
 // transparent (`tbtn-content-hidden` in `button.css`), a `Spinner` draws centred over it, the outer
 // size does not change, and the Button reports `aria-busy`. Loading wins over disabled for painting
 // (the spinner shows even when both are set); both block activation (Button.md ORD1/FR6). The
@@ -27,7 +28,7 @@
 // Button that merely renders does not speak. An initially-loading Button announces nothing on
 // mount: the first render is not an edge it witnessed.
 
-import { Children, useAnnounce, useEffect, useRef, usePressFeedback, useState } from "tessera";
+import { Children, ClickEvent, useAnnounce, useEffect, useRef, usePressFeedback, useState } from "tessera";
 import { Spinner } from "./Spinner";
 
 export type ButtonProps = {
@@ -72,7 +73,10 @@ export function Button({
       aria-disabled={disabled}
       aria-busy={loading}
       className={`tbtn tbtn-${variantName} tbtn-${size} ${loading ? "tbtn-loading" : disabled ? "tbtn-disabled" : press.pressed ? "tbtn-pressed" : "tbtn-idle"}`}
-      onClick={() => !busy && onPress()}
+      onClick={(e: ClickEvent) => {
+        busy && e.stopPropagation();
+        !busy && onPress();
+      }}
     >
       <View className={`tbtn-content${loading ? " tbtn-content-hidden" : ""}`}>{children}</View>
       {loading && <View className="tbtn-spinner"><Spinner label="Loading" size="sm" /></View>}
