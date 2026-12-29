@@ -166,11 +166,11 @@ void test_a_file_without_forms_is_untouched() {
 }
 
 void test_an_unsupported_form_is_refused_and_not_rewritten() {
-    const std::string source =
-        "import { useForm } from \"react-hook-form\";\n"
-        "export function A() {\n  const { register, watch } = useForm();\n  return <View />;\n}\n";
+    const std::string source = "import { useForm } from \"react-hook-form\";\n"
+                               "export function A() {\n  const { register, setValue } = "
+                               "useForm();\n  return <View />;\n}\n";
     const jsx::FormsCodemodResult result = jsx::codemod_forms(source);
-    check(!result.ok(), "watch is refused");
+    check(!result.ok(), "setValue is refused");
     check(result.text == source && !result.changed, "and the file is left as it was");
     check(!result.diagnostics.empty() &&
               result.diagnostics.front().code == "TESSERA_FORMS_UNSUPPORTED",

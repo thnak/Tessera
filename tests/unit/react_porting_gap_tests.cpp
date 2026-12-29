@@ -137,6 +137,19 @@ void test_constant_record_rows() {
              "a typed constant table is a list source and a list prop");
 }
 
+void test_watch_and_get_values_read_a_field() {
+    const std::string source =
+        "import { useForm } from \"react-hook-form\";\n"
+        "function Page() {\n"
+        "  const [sent, setSent] = useState<string>(\"\");\n"
+        "  const { register, handleSubmit, watch, getValues } = useForm();\n"
+        "  const name = watch(\"name\");\n"
+        "  const show = () => setSent(getValues(\"name\"));\n"
+        "  return <form onSubmit={handleSubmit((d) => setSent(d.name))}>"
+        "<input {...register(\"name\")} /><span onClick={show}>{name}{sent}</span></form>;\n}\n";
+    check_eq(generate_errors(source, true), "", "watch and getValues read the field's mirror");
+}
+
 } // namespace
 
 int main() {
@@ -146,5 +159,6 @@ int main() {
     test_context_imported_from_another_file();
     test_zod_inferred_types_and_coercion();
     test_constant_record_rows();
+    test_watch_and_get_values_read_a_field();
     return failures == 0 ? 0 : 1;
 }

@@ -516,7 +516,8 @@ rows) and assigns fresh keys, `reset()` restores the baseline rows.
 
 ### 10.3 Not done
 
-`useFieldArray` (a list editor in the generated Form; the model of section 10.2 exists), `watch`/`useWatch`,
+`useFieldArray` (a list editor in the generated Form; the model of section 10.2 exists), `useWatch`,
+`watch` without a literal field name,
 `trigger`, `setFocus`, `setValue`/`getValues`, `mode`/`reValidateMode` (accepted and ignored with a warning: the
 generated form validates on blur and submit), `reset(values)`, async handlers and async zod refinements,
 `FormProvider`/`useFormContext`, non-text controls (a checkbox, radio or select is refused), a typed value
@@ -538,6 +539,7 @@ in a form outside it is `TESSERA_FORMS_UNSUPPORTED` with the accepted form in th
 | `<Controller name control render={({ field }) => <input {...field} />} />` | the same Field | `field.*` attributes are removed; `rules` is the `opts` object; only a text widget |
 | `{errors.a && <p>{errors.a.message}</p>}` | removed | the Field renders its own error; `errors` anywhere else is refused |
 | `isDirty`, `isSubmitting`, `isSubmitted`, `isValid`, `submitCount` | states of the same names | set by the Form's `on...` callback props (section 5.2); never during the first build |
+| `watch("a")`, `getValues("a")` | the same mirror state `data.a` reads | one literal field name, registered by an input |
 | `reset()` in a handler or a handler prop | `setTsrFormResetKey(tsrFormResetKey + 1)` | the Form resets on a changed `resetKey`, which restores the defaults and clears touched, dirty, issues, `isSubmitted` and `submitCount` |
 | `data.a` (also `data.a.b`, or a destructured parameter) in the `handleSubmit` handler | a string state `tsrValue_a`, read through `parseIntOr(..., 0)` for a number field | the mirror is set by the Field's `onValidate` on every edit and on a reset; `data` as a whole is refused |
 | `z.object({...})` of `zodResolver(schema)` | each field's `validators` | the const must be in the same file and is removed |

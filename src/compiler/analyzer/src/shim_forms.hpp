@@ -116,6 +116,8 @@ struct FormContext {
     std::string handle_name;
     std::string reset_name;
     std::string control_name;
+    std::string watch_name;  // `watch`, empty when not destructured
+    std::string values_name; // `getValues`
     std::string errors_name;
     std::vector<FlagState> flags;
     std::string reset_state; // the resetKey state, empty without `reset`
@@ -145,6 +147,10 @@ struct FormContext {
 // Replaces `data.x` reads in a submit handler arrow with its mirror state reads and drops the
 // `data` parameter (shim_forms.cpp). Records the mirrors in `context`.
 void rewrite_data_reads(Expr& arrow, FormContext& context);
+
+// Replaces the `watch("x")` and `getValues("x")` reads of `item` with the field's mirror state
+// (shim_forms_data.cpp). Records the mirrors in `context`.
+void rewrite_field_reads(ModuleItem& item, FormContext& context);
 
 // The text the codemod writes for the pieces the shim synthesizes (shim_forms_text.cpp).
 [[nodiscard]] std::string js_string(std::string_view text);

@@ -5,6 +5,7 @@
 // the generated Form and Field call to keep the component's states current.
 
 #include "shim_forms_build.hpp"
+#include "shim_walk.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -154,7 +155,48 @@ struct DataReads {
     }
 };
 
+// `watch("x")` and `getValues("x")` read the mirror of one registered field, as `data.x` does.
+struct FieldReads {
+    DataReads& reads;
+    bool operator()(JsxNode&) const {
+        return true;
+    }
+    bool operator()(Expr& expr) const {
+        FormContext& ctx = reads.ctx;
+        const bool watch = !ctx.watch_name.empty() && is_call_of(expr, ctx.watch_name);
+        const bool get = !ctx.values_name.empty() && is_call_of(expr, ctx.values_name);
+        if (!watch && !get) {
+            return true;
+        }
+        if (expr.operands.size() != 2 || !expr.operands[1] ||
+            expr.operands[1]->kind != ExprKind::String) {
+            ctx.sink->error(kCode, "a form value is read one named field at a time", expr.span,
+                            watch ? "write watch(\"email\")" : "write getValues(\"email\")");
+            reads.bad = true;
+            return false;
+        }
+        const Span at = expr.span;
+        const std::string field = expr.operands[1]->text;
+        ExprPtr read = reads.read(field, at);
+        reads.record(at, *read);
+        expr = std::move(*read);
+        return false;
+    }
+};
+
 } // namespace
+
+void rewrite_field_reads(ModuleItem& item, FormContext& context) {
+    if (context.watch_name.empty() && context.values_name.empty()) {
+        return;
+    }
+    DataReads reads{context, {}, {}, false};
+    FieldReads visitor{reads};
+    walk_item(item, visitor);
+    if (reads.bad) {
+        context.failed = true;
+    }
+}
 
 void rewrite_data_reads(Expr& arrow, FormContext& context) {
     DataReads reads{context, {}, {}, false};

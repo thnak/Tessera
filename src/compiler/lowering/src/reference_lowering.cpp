@@ -101,7 +101,7 @@ ir::ExprPtr append_field(LoweringState& state, ir::ExprPtr base, std::string_vie
 // names its type (`const TABS: Tab[] = [...]`). Nullopt for any other initializer.
 std::optional<ir::ExprPtr> inline_record_rows(LoweringState& state, const NameResolver& resolver,
                                               std::string_view name, const jsx::Expr& initializer) {
-    if (initializer.kind != jsx::ExprKind::Array ||
+    if (state.context.tier == jsx::Tier::Interpreted || initializer.kind != jsx::ExprKind::Array ||
         !std::ranges::any_of(initializer.operands, [](const jsx::ExprPtr& element) {
             return element && element->kind == jsx::ExprKind::Object;
         })) {
@@ -118,12 +118,7 @@ std::optional<ir::ExprPtr> inline_record_rows(LoweringState& state, const NameRe
         }
     }
     if (record == nullptr) {
-        fail(state, kUnsupported,
-             "the rows of `" + std::string(name) + "` need a declared record type",
-             initializer.span,
-             "annotate it: `const " + std::string(name) +
-                 ": Row[] = [...]` with `type Row = { ... }`");
-        return ir::ExprPtr{};
+        return std::nullopt; // no record to build: the ordinary object-literal rejection applies
     }
     std::vector<ir::ExprPtr> rows;
     rows.reserve(initializer.operands.size());

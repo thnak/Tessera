@@ -139,6 +139,10 @@ struct Pass {
                 ctx.handle_name = binding.local;
             } else if (binding.key == "reset") {
                 ctx.reset_name = binding.local;
+            } else if (binding.key == "watch") {
+                ctx.watch_name = binding.local;
+            } else if (binding.key == "getValues") {
+                ctx.values_name = binding.local;
             } else if (binding.key == "control") {
                 ctx.control_name = binding.local;
             } else if (binding.key == "formState" && !binding.nested.empty()) {
@@ -161,8 +165,9 @@ struct Pass {
                 }
             } else {
                 fail("`" + binding.key + "` of `useForm` is not supported", binding.span,
-                     "supported: register, handleSubmit, reset, control, formState { errors, "
-                     "isDirty, isSubmitting, isSubmitted, isValid, submitCount }");
+                     "supported: register, handleSubmit, reset, watch, getValues, control, "
+                     "formState { errors, isDirty, isSubmitting, isSubmitted, isValid, submitCount "
+                     "}");
                 return false;
             }
         }
@@ -266,6 +271,10 @@ struct Pass {
             state_texts.push_back(handler_text(flag.handler, flag.setter, kind));
         }
         rewrite_resets(item, ctx);
+        rewrite_field_reads(item, ctx);
+        if (ctx.failed) {
+            return;
+        }
         if (!rewrite_form_jsx(item, ctx)) {
             return;
         }
@@ -279,7 +288,7 @@ struct Pass {
             const bool registered = std::ranges::any_of(
                 ctx.fields, [&](const FieldSpec& spec) { return spec.name == field; });
             if (!registered) {
-                fail("the submit handler reads `" + field + "`, which no input registers", span);
+                fail("the component reads `" + field + "`, which no input registers", span);
                 return;
             }
             const FieldSpec& spec = *std::ranges::find_if(

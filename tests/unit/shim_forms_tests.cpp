@@ -211,10 +211,10 @@ void test_the_handler_reads_state_mirrors() {
 
 void test_unsupported_forms_are_refused_by_name() {
     const std::string input = "<input {...register(\"a\")} />";
-    expect_code("watch",
+    expect_code("setValue",
                 std::string(kImports) +
                     "export function Nav({ id }: { id: string }) {\n"
-                    "  const { register, watch } = useForm();\n  return <View />;\n}\n",
+                    "  const { register, setValue } = useForm();\n  return <View />;\n}\n",
                 "TESSERA_FORMS_UNSUPPORTED");
     expect_code(
         "a formState member",
