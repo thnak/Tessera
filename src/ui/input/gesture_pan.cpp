@@ -126,7 +126,8 @@ void InputPump::apply_gesture_pan(Node& root) {
             // A selection-handle drag claims the pointer before scroll (G-02 of text-editing-v1):
             // the drag recognizer still wins the arena, but its scroll side is declined, so the
             // handle moves its endpoint instead of panning the content under it.
-            if (router_.static_selection_handle_drag_active()) {
+            if (router_.static_selection_handle_drag_active() ||
+                router_.drag().claims_scroll(event.pointer_id)) {
                 slot->active = false;
             }
             if (slot->active) {
@@ -138,7 +139,7 @@ void InputPump::apply_gesture_pan(Node& root) {
             if (slot == nullptr || !slot->active) {
                 break;
             }
-            if (blocked) {
+            if (blocked || router_.drag().claims_scroll(event.pointer_id)) {
                 slot->active = false;
                 break;
             }

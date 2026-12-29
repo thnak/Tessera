@@ -26,6 +26,7 @@ set(_tessera_lowering_core_sources
     src/component_names.cpp
     src/control_lowering.cpp
     src/callback_forward.cpp
+    src/callback_placeholder.cpp
     src/css_module_class_name.cpp
     src/event_lowering.cpp
     src/node_custom_element.cpp

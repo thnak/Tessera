@@ -292,6 +292,11 @@ private:
     // point. Runs where the arena batch is consumed, before the gesture callback, so a handler's
     // `preventDefault` is known before observers see the gesture.
     void apply_context_menu_long_press(Node& root);
+    // In-app drag (ADR-091): a won long press lifts an armed touch press, and what the session
+    // fired joins `fired_accelerators()`.
+    void apply_drag_long_press(Node& root);
+    void collect_drag_fired();
+    void record_fired(BindingId id);
     // Applies the current arena event batch to the scroll model (see the class comment). Runs in
     // `pump` only: a NodeId is resolved against the root passed there, and time-driven ticks never
     // emit drag events.

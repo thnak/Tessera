@@ -23,7 +23,8 @@ State of the code (updated 2026-12-15, #1794; the spec was first written before 
   `behavior` hooks (`useFocusTrap`, `useListFocus`, `useScrollLock`, `useHotkeys`, `useClipboard`,
   `useClipboardRead`, `useOverflow`, `useElementSize`, `useIntersection`, `useDocumentTitle`,
   `useWindowEvent`, `useInteractiveRole`, `useAnnounce`, `useTransition`, `useDeferredValue`,
-  `usePressFeedback`, `useMenuAim`).
+  `usePressFeedback`, `useMenuAim`, `useDraggable`, `useDropTarget`; the last two are specified in
+  [drag-and-drop-v1.md](drag-and-drop-v1.md)).
 - The front end (`src/compiler/rules/src/hooks.cpp`) recognizes the core hooks of `jsx-subset-v1.md`
   section 7 and every manifest hook; an unknown `use*` is `TESSERA_REACT_UNKNOWN_HOOK`.
 - Lowering (`src/compiler/lowering/src/binding_lowering.cpp`) and code generation
@@ -397,6 +398,7 @@ the machinery's.
 | 8 | a behavior deadline wakes an idle host and `useMenuAim` reports idle at exactly 150 ms on a manual clock | `menu_aim`, `host_behavior_binding` |
 | 9 | the library Button (`usePressFeedback`) reports `pressed` through a parent | `library_button_runtime` |
 | 10 | the preview session drives a behavior the same way the base does | `codegen_behaviors_runtime` |
+| 4, 8 | `useDraggable` / `useDropTarget` lower, attach and fire through the pump | `drag_drop`, `dnd_tsx` |
 | 12 | every hook has a spec with a verification map | the `docs` gate (link and index check) |
 
 ## 14. Open items

@@ -77,8 +77,8 @@ const Node* selection_scope_root(const Node& node) noexcept {
 void InputRouter::static_selection_press(Node& root, Node& target, const InputEvent& input,
                                          bool primary) {
     const StaticSelectionBridge& bridge = static_selection_bridge_;
-    if (!primary || !bridge_ready(bridge)) {
-        return;
+    if (!primary || !bridge_ready(bridge) || drag_.phase() != DragSession::Phase::Idle) {
+        return; // a press on a drag source drags; it does not select
     }
     // The press peeks the streak it would complete; the release-time count in the synthesizer
     // stays authoritative for the click itself. Peeking is what makes a double-click select its

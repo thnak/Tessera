@@ -235,9 +235,34 @@ void test_behavior_output_effect_dependency() {
           "an output dependency lowers to the beh:: reference");
 }
 
+// `useDraggable` / `useDropTarget` (ADR-091): one behavior each, and an omitted `onDragStart`
+// keeps its place so `onDragEnd` stays the fifth option.
+void test_drag_hooks_lower() {
+    const auto fixture = parse(component(
+        "  const card = useRef<View>(null);\n"
+        "  const [last, setLast] = useState<string>(\"\");\n"
+        "  const drag = useDraggable(card, { id: \"a\", onDragEnd: (id) => setLast(id) });\n"
+        "  const drop = useDropTarget(card, { onDrop: (id, x, y) => setLast(id) });\n"));
+    const auto lowered = lower(*fixture);
+    if (!lowered || lowered->behaviors.size() != 2) {
+        check(false, "the drag fixture lowers: " + lowering_hooks_test::first_code(lowered));
+        return;
+    }
+    const ir::Behavior& drag = lowered->behaviors[0];
+    check(drag.behavior == "draggable" && drag.outputs.size() == 1, "useDraggable is draggable");
+    check(drag.args.size() == 5 && drag.args[3].name == "onDragStart" &&
+              drag.args[3].handler.empty() && drag.args[4].name == "onDragEnd" &&
+              !drag.args[4].handler.empty(),
+          "the omitted callback is a placeholder before the written one");
+    const ir::Behavior& drop = lowered->behaviors[1];
+    check(drop.behavior == "drop_target" && drop.args.size() == 3 && !drop.args[2].handler.empty(),
+          "useDropTarget is drop_target with its callback");
+}
+
 } // namespace
 
 int main() {
+    test_drag_hooks_lower();
     test_callback_options_lower();
     test_callback_options_are_checked();
     test_press_feedback_lowers();

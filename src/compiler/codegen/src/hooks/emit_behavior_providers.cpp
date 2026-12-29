@@ -43,6 +43,9 @@ constexpr BehaviorProvider kBehaviorProviders[] = {
     {"intersection", "tessera/ui/behavior/intersection.hpp",
      "tessera::ui::behavior::create_intersection"},
     {"menu_aim", "tessera/ui/behavior/menu_aim.hpp", "tessera::ui::behavior::create_menu_aim"},
+    {"draggable", "tessera/ui/behavior/draggable.hpp", "tessera::ui::behavior::create_draggable"},
+    {"drop_target", "tessera/ui/behavior/drop_target.hpp",
+     "tessera::ui::behavior::create_drop_target"},
 };
 
 } // namespace

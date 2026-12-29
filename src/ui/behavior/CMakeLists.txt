@@ -6,6 +6,8 @@ add_library(tessera_behavior STATIC
     clipboard_read.cpp
     deferred_value.cpp
     document_title.cpp
+    draggable.cpp
+    drop_target.cpp
     element_size.cpp
     focus_trap.cpp
     hotkeys.cpp

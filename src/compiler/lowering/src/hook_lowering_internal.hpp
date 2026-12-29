@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/compiler/jsx/hook_manifest.hpp"
 #include "tessera/compiler/lowering/component_names.hpp"
 #include "tessera/compiler/lowering/hook_lowering.hpp"
 
@@ -100,6 +101,11 @@ void add_view_transition_host(HookState& state, LoweredHooks& out);
 
 // Lowers the arrows queued by `lower_behavior_hook`, filling each behavior arg's handler id.
 void lower_pending_callbacks(HookState& state, LoweredHooks& out);
+// callback_placeholder.cpp: true when the source writes a callback option declared after `field`,
+// and the arg that then holds `field`'s place.
+[[nodiscard]] bool writes_later_callback(const jsx::HookEntry& hook, const jsx::HookParam& field,
+                                         const jsx::Expr* options);
+[[nodiscard]] ir::BehaviorArg absent_callback_arg(const std::string& name);
 
 // Lowers the inline effect bodies queued by `lower_effect_hook`, filling each effect's handler id.
 void lower_pending_effects(HookState& state, LoweredHooks& out);

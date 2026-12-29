@@ -171,6 +171,8 @@ void InputRouter::reset() {
         static_selection_revalidate(*root_);
     }
     end_static_selection_gesture();
+    drag_.reset(root_);
+    drag_swallow_space_up_ = false;
     clear_captures();
     clicks_.clear();
     // Reset drops state without synthesizing boundary events; there is no input being dispatched.

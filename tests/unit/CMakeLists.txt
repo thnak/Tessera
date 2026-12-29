@@ -3657,6 +3657,11 @@ tessera_add_test_executable(input_pump_behavior_tests TEST input_pump_behavior
     SOURCES input_pump_behavior_tests.cpp
     LIBS tessera_input_pump)
 
+# In-app drag and drop (ADR-091, docs/specs/drag-and-drop-v1.md).
+tessera_add_test_executable(drag_drop_tests TEST drag_drop
+    SOURCES drag_drop_tests.cpp
+    LIBS tessera_input_pump)
+
 tessera_add_test_executable(input_hover_tests TEST input_hover
     SOURCES input_hover_tests.cpp
     LIBS tessera_scene)
@@ -3920,6 +3925,8 @@ if (TARGET tessera_codegen_cli AND TARGET tessera_testing AND NOT CMAKE_CROSSCOM
         TESSERA_PHOTO_VIEWER_CSS="${_photo_viewer_dir}/photo-viewer.css")
 endif ()
 add_subdirectory(dom_tsx)
+# In-app drag and drop from TSX (ADR-091): the sample compiled and driven under TestApp.
+add_subdirectory(dnd_tsx)
 # Build-time names and style tables from TSX (ADR-120): generated component under TestApp.
 add_subdirectory(static_style)
 # Add-on conformance fixture (ADR-082 slice 7): one add-on with element, service and stylesheet.

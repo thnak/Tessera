@@ -1,0 +1,91 @@
+# In-app drag and drop v1
+
+Status: implemented (engine, `useDraggable`, `useDropTarget`; issue #1324)
+Decision: [ADR-091](../../decisions/ADR-091-in-app-drag-and-drop.md)
+Related: [behavior-hooks-v1.md](behavior-hooks-v1.md),
+[scroll-and-gestures-v1.md](scroll-and-gestures-v1.md), [accessibility-v1.md](accessibility-v1.md)
+
+## 1. Hooks
+
+```tsx
+const card = useRef<View>(null);
+const drag = useDraggable(card, {
+  id: "card-1",            // required: what the drop target receives
+  group: "cards",          // default "default"
+  disabled: false,
+  onDragStart: (id) => ...,
+  onDragEnd: (id, dropped) => ...,   // dropped: a target took it
+});
+const column = useRef<View>(null);
+const drop = useDropTarget(column, {
+  group: "cards",
+  disabled: false,
+  onDrop: (id, x, y) => ...,         // x, y: the point in the target's box, logical px
+});
+// drag.dragging, drop.over
+```
+
+A target accepts only sources of its own group. A node may be both a source and a target (a sortable
+row). A source is made focusable while its hook is attached. The source never assumes a move: the
+target's `onDrop` changes the data, and `onDragEnd` reports whether a target took the item.
+Callbacks follow [behavior-hooks-v1.md](behavior-hooks-v1.md) section 4; the source's `onDragEnd`
+runs before the target's `onDrop`, because a drop handler may move and remount the source.
+
+## 2. Lift
+
+| Input | Lifts when |
+| --- | --- |
+| Mouse, pen | The left button moves 8 logical px from the press |
+| Touch | A long press; a finger that moves first scrolls as usual |
+| Keyboard | Space on the focused source |
+
+A press on a text field or a slider inside a source belongs to that control. A press on a source
+starts no static text selection. When the drag lifts, the content under the press receives
+`PointerCancel`, so no click, `:active` or gesture pan follows.
+
+## 3. During the drag
+
+- The session is owned by the window's `InputRouter` and takes every pointer, key and text event
+  of the drag before the content sees it. The wheel still scrolls, and the target is found again.
+- The target is the nearest accepting target at or around the node hit under the pointer
+  (`pointer-events` and clipping apply); the source's own subtree is skipped.
+- Within 40 px of an edge of the scroll container under the pointer the container scrolls, up to
+  900 px per second, with a step capped at 1/30 s. The loop ticks only while it scrolls.
+- Keyboard: the arrows cycle the accepting targets in document order (and scroll them into view),
+  Space or Enter drops, Escape cancels. A keyboard drop reports the target's centre.
+
+## 4. Cancel
+
+Escape, `PointerCancel` of the dragging pointer, and window blur or focus change cancel: the source
+gets `onDragEnd(id, false)` and no target hears anything. Escape cancels the drag before it would
+close an overlay. Removing the source during a drag ends the session without callbacks.
+
+## 5. Announcements
+
+The lift, each new target, the drop and the cancel are queued on the window's
+`AnnouncementQueue` (the assertive channel), naming a node by its `aria-label`, else the source's
+id. A host that supplies no queue hears nothing.
+
+## 6. Callback ids
+
+A session reports what happened as binding ids from `0xF0000000` up (accelerators count from 1,
+window events use `0xFFFF0000`). `InputPump` adds them to `fired_accelerators()`, including those
+of a long press claimed by `tick`, and the owner dispatches them like any other behavior binding.
+
+## 7. Limits of v1
+
+- The source itself follows the pointer through a transform and a raised `z-index` on it and its
+  ancestors. There is no separate overlay drag layer yet, so a clipping ancestor (`overflow:
+  hidden`, a scroll container) still clips the item outside its box.
+- No motion for the neighbours that make room (FLIP, issue #1320), no confirmation step for
+  destructive moves, and no windowed-list slot for an off-screen target.
+- No hand-off to the OS drag of the platform shell, and no file drop.
+- The design-time preview runs the callbacks, but a handler that rebuilds the tree ends the drag.
+
+## 8. Verification
+
+| Rule | Test |
+| --- | --- |
+| 2, 3, 4, 5, 6 | `drag_drop` |
+| 1: lowering | `lowering_behaviors` |
+| 1: generated code, keyed reorder by pointer and keyboard, two columns | `dnd_tsx` (`samples/drag-and-drop`) |

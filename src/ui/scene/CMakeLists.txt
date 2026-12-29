@@ -31,6 +31,9 @@ add_library(tessera_scene STATIC
     overlay_spotlight.cpp
     event.cpp
     click_synthesis.cpp
+    drag_dispatch.cpp
+    drag_session.cpp
+    drag_session_motion.cpp
     dirty_pass.cpp
     focus.cpp
     focus_scope.cpp

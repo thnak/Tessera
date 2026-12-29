@@ -4647,6 +4647,14 @@ header include/tessera/ui/behavior/document_title.hpp
 class include/tessera/ui/behavior/document_title.hpp tessera::ui::behavior::DocumentTitle
 function include/tessera/ui/behavior/document_title.hpp tessera::ui::behavior::create_document_title
 
+header include/tessera/ui/behavior/draggable.hpp
+class include/tessera/ui/behavior/draggable.hpp tessera::ui::behavior::Draggable
+function include/tessera/ui/behavior/draggable.hpp tessera::ui::behavior::create_draggable
+
+header include/tessera/ui/behavior/drop_target.hpp
+class include/tessera/ui/behavior/drop_target.hpp tessera::ui::behavior::DropTargetBehavior
+function include/tessera/ui/behavior/drop_target.hpp tessera::ui::behavior::create_drop_target
+
 header include/tessera/ui/behavior/element_size.hpp
 class include/tessera/ui/behavior/element_size.hpp tessera::ui::behavior::ElementSize
 class include/tessera/ui/behavior/element_size.hpp tessera::ui::layout::LayoutReadModel
@@ -6970,6 +6978,17 @@ variable include/tessera/ui/scene/dirty_mask.hpp tessera::ui::g_binding_trace_ho
 header include/tessera/ui/scene/dirty_pass.hpp
 class include/tessera/ui/scene/dirty_pass.hpp tessera::ui::DirtyPass
 struct include/tessera/ui/scene/dirty_pass.hpp tessera::ui::DirtyNode
+
+header include/tessera/ui/scene/drag_entry.hpp
+class include/tessera/ui/scene/drag_entry.hpp tessera::ui::DragSession
+struct include/tessera/ui/scene/drag_entry.hpp tessera::ui::DragEntry
+struct include/tessera/ui/scene/drag_entry.hpp tessera::ui::DragSource
+struct include/tessera/ui/scene/drag_entry.hpp tessera::ui::DropTarget
+enum include/tessera/ui/scene/drag_entry.hpp tessera::ui::DragEventKind
+constant include/tessera/ui/scene/drag_entry.hpp tessera::ui::kDragBindingBase
+
+header include/tessera/ui/scene/drag_session.hpp
+class include/tessera/ui/scene/drag_session.hpp tessera::ui::DragSession
 
 header include/tessera/ui/scene/element_kind.hpp
 class include/tessera/ui/scene/element_kind.hpp tessera::ui::ElementKind

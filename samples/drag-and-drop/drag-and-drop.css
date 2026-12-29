@@ -1,0 +1,41 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  width: 200px;
+}
+
+.row {
+  height: 40px;
+}
+
+.row.over {
+  background-color: #dbeafe;
+}
+
+.row.dragging,
+.card.dragging {
+  opacity: 0.7;
+}
+
+.board {
+  display: flex;
+  flex-direction: row;
+  width: 420px;
+  height: 200px;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  width: 200px;
+  height: 200px;
+  margin-right: 10px;
+}
+
+.column.over {
+  background-color: #dbeafe;
+}
+
+.card {
+  height: 40px;
+}

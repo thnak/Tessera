@@ -277,6 +277,8 @@ void lower_behavior_hook(HookState& state, std::size_t index, LoweredHooks& out,
                     }
                     if (callback != nullptr) {
                         behavior.args.push_back(std::move(callback_arg));
+                    } else if (writes_later_callback(*hook, field, info->options)) {
+                        behavior.args.push_back(absent_callback_arg(field.name));
                     }
                     continue;
                 }

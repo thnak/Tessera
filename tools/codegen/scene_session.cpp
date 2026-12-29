@@ -374,7 +374,15 @@ bool PreviewSession::dispatch(const PreviewInput& input) {
             unrun_reason_ = slot->reason;
         }
     }
-    const bool accelerated = run_behavior_accelerator(result.accelerator_fired);
+    bool accelerated = run_behavior_accelerator(result.accelerator_fired);
+    // What a drag session fired (useDraggable / useDropTarget), copied out first: a handler may
+    // rebuild the tree.
+    const std::vector<std::uint32_t> dragged(router_.drag().fired().begin(),
+                                             router_.drag().fired().end());
+    router_.drag().clear_fired();
+    for (const std::uint32_t id : dragged) {
+        accelerated = run_behavior_accelerator(id) || accelerated;
+    }
     if (dirty_) {
         // The scope changed, so the tree's text and boxes are stale. Rebuilding is the preview's
         // `apply_state`: the scope is the source of truth and the scene is derived from it.

@@ -373,6 +373,72 @@
         ]
       },
       "lowering": { "kind": "behavior", "behavior": "menu_aim" }
+    },
+    {
+      "name": "useDraggable",
+      "params": [
+        { "name": "target", "kind": "ref", "element": "any" },
+        {
+          "name": "options",
+          "kind": "options",
+          "ts": "DraggableOptions",
+          "ir": "record",
+          "fields": [
+            { "name": "id", "ts": "string", "ir": "string" },
+            { "name": "group", "ts": "string", "ir": "string", "default": "default" },
+            { "name": "disabled", "ts": "boolean", "ir": "bool", "default": false },
+            {
+              "name": "onDragStart",
+              "kind": "handler",
+              "ts": "(id: string) => void",
+              "payload": [{ "name": "id", "type": "string" }]
+            },
+            {
+              "name": "onDragEnd",
+              "kind": "handler",
+              "ts": "(id: string, dropped: boolean) => void",
+              "payload": [
+                { "name": "id", "type": "string" },
+                { "name": "dropped", "type": "bool" }
+              ]
+            }
+          ]
+        }
+      ],
+      "returns": {
+        "fields": [{ "name": "dragging", "ts": "boolean", "ir": "bool", "default": false }]
+      },
+      "lowering": { "kind": "behavior", "behavior": "draggable" }
+    },
+    {
+      "name": "useDropTarget",
+      "params": [
+        { "name": "target", "kind": "ref", "element": "any" },
+        {
+          "name": "options",
+          "kind": "options",
+          "ts": "DropTargetOptions",
+          "ir": "record",
+          "fields": [
+            { "name": "group", "ts": "string", "ir": "string", "default": "default" },
+            { "name": "disabled", "ts": "boolean", "ir": "bool", "default": false },
+            {
+              "name": "onDrop",
+              "kind": "handler",
+              "ts": "(id: string, x: number, y: number) => void",
+              "payload": [
+                { "name": "id", "type": "string" },
+                { "name": "x", "type": "float" },
+                { "name": "y", "type": "float" }
+              ]
+            }
+          ]
+        }
+      ],
+      "returns": {
+        "fields": [{ "name": "over", "ts": "boolean", "ir": "bool", "default": false }]
+      },
+      "lowering": { "kind": "behavior", "behavior": "drop_target" }
     }
   ]
 }

@@ -154,7 +154,7 @@ InputDispatchResult dispatch_input(Node& root, const InputEvent& input) {
     return dispatch_to_target(*target, event);
 }
 
-InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
+InputDispatchResult InputRouter::dispatch_content(Node& root, const InputEvent& input) {
     // Captures resolve through the root of the scene currently receiving input.
     root_ = &root;
 

@@ -5,6 +5,7 @@
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/input/key_bindings.hpp"
 #include "tessera/ui/scene/click_synthesis.hpp"
+#include "tessera/ui/scene/drag_session.hpp"
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
@@ -289,6 +290,15 @@ public:
         return accelerators_;
     }
 
+    // In-app drag and drop (ADR-091, drag-and-drop-v1.md): the session every event passes first.
+    // `useDraggable` and `useDropTarget` register with it, and the owner dispatches what it fired.
+    [[nodiscard]] DragSession& drag() {
+        return drag_;
+    }
+    [[nodiscard]] const DragSession& drag() const {
+        return drag_;
+    }
+
     // Static-text selection (issue #1326 slice 2): the bridge the app host installs so a press
     // over a selectable `Text` node starts a selection. Borrowed by value; the host clears it
     // before the state it points at dies. Like the accelerators it is app state and survives
@@ -315,6 +325,15 @@ private:
         NodeId node_id = 0;
         Node* node = nullptr;
     };
+
+    // Everything a drag session does not take (input_dispatch.cpp).
+    InputDispatchResult dispatch_content(Node& root, const InputEvent& input);
+    // The drag layer (drag_dispatch.cpp): true when the event belongs to the drag.
+    bool drag_take(Node& root, const InputEvent& input, InputDispatchResult& result);
+    bool drag_take_lifted(Node& root, const InputEvent& input, InputDispatchResult& result);
+    void drag_lift(Node& root);
+    // A long press the gesture arena won lifts an armed touch press (the input pump calls it).
+    bool drag_long_press(Node& root, std::uint32_t pointer_id);
 
     void set_hover(Node* target, const InputEvent& input);
     void clear_hover(bool emit_events, const InputEvent& input);
@@ -412,6 +431,8 @@ private:
     NodeId scrollbar_hover_id_ = 0;
     bool scrollbar_hover_pinned_ = false;
     ClickSynthesizer clicks_;
+    DragSession drag_;
+    bool drag_swallow_space_up_ = false;
     LinkHandler link_handler_;
     EscapeDefault escape_default_ = nullptr;
     void* escape_default_user_ = nullptr;

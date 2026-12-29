@@ -147,7 +147,7 @@ This page is the map and reading order for the framework.
   security limits, phases (proposed, stage 6)
 - [`specs/text-editing-v1.md`](specs/text-editing-v1.md) — selection/caret/IME/undo/clipboard,
   TextInput/TextArea, secure fields; detail design in [`specs/text-editing-v1/detail-design.md`](specs/text-editing-v1/detail-design.md)
-- [`specs/scroll-and-gestures-v1.md`](specs/scroll-and-gestures-v1.md) — scroll physics, nested
+- [`specs/drag-and-drop-v1.md`](specs/drag-and-drop-v1.md) — in-app drag and drop (ADR-091); [`specs/scroll-and-gestures-v1.md`](specs/scroll-and-gestures-v1.md) — scroll physics, nested
   scroll, gesture arena, sticky/anchoring; [`specs/interaction-defaults-v1.md`](specs/interaction-defaults-v1.md) (Tessera-owned defaults, OS-consulted list)
 - [`specs/animation-v1.md`](specs/animation-v1.md) — transitions/springs, interaction feedback,
   scroll fling/snap, overscroll stretch/spring-back, reduced motion

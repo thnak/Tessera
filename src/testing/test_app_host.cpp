@@ -33,6 +33,10 @@ appfw::AsyncEffectHost& TestApp::async_effect_host() noexcept {
 // router at attach time; a behavior that reads the layout re-reads it right after each frame's
 // layout, as in a window.
 void TestApp::tick_behavior_hooks() {
+    // A drag holding at a scroll edge moves with no input, as the window driver's pump does.
+    if (pump_.router().drag().dragging()) {
+        (void)pump_.pump(root_, loop_);
+    }
     for (const BehaviorHook& hook : behavior_hooks_) {
         hook.tick(hook.component, clock_.now_seconds());
     }

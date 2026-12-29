@@ -2,6 +2,7 @@
 
 #include "gesture_internal.hpp"
 #include "tessera/ui/input_pump.hpp"
+#include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll.hpp"
@@ -80,19 +81,21 @@ InputPumpStats InputPump::pump(Node& root, runtime::RuntimeLoop& loop) {
                                              event.type == InputEventType::PointerUp)) {
             pointer_observer_(pointer_observer_user_, event);
         }
-        if (input_filter_ != nullptr && input_filter_(input_filter_user_, root, event)) {
+        // Escape cancels a drag before it may close the overlay the drag is in.
+        const bool cancels_drag = router_.drag().dragging() &&
+                                  event.type == InputEventType::KeyDown &&
+                                  event.key == key::kEscape;
+        if (!cancels_drag && input_filter_ != nullptr &&
+            input_filter_(input_filter_user_, root, event)) {
             // Swallowed before dispatch: it counts as handled, and the arena never sees it.
             ++stats.dispatched;
             continue;
         }
         const InputDispatchResult result = router_.dispatch(root, event);
         if (result.accelerator_fired != kInvalidBindingId) {
-            if (fired_count_ < fired_.size()) {
-                fired_[fired_count_++] = result.accelerator_fired;
-            } else {
-                ++dropped_accelerators_;
-            }
+            record_fired(result.accelerator_fired);
         }
+        collect_drag_fired();
         if (result.dispatched) {
             ++stats.dispatched;
         } else {
@@ -108,6 +111,7 @@ InputPumpStats InputPump::pump(Node& root, runtime::RuntimeLoop& loop) {
             apply_gesture_pan(root);
             apply_gesture_pinch(root);
             apply_gesture_double_tap(root);
+            apply_drag_long_press(root);
             apply_context_menu_long_press(root);
             deliver_gestures();
         }
@@ -124,13 +128,42 @@ InputPumpStats InputPump::pump(Node& root, runtime::RuntimeLoop& loop) {
     total_.dropped += stats.dropped;
     total_.overflowed = total_.overflowed || stats.overflowed;
 
-    if (stats.consumed > 0 && post_dispatch_ != nullptr) {
+    // A drag near a scroll edge keeps scrolling with no input, and a waiting touch press keeps the
+    // loop ticking until its long press.
+    const bool scrolling = router_.drag().step(root, loop.now_seconds());
+    collect_drag_fired();
+    const bool drag_changed = router_.drag().take_changed();
+    if ((stats.consumed > 0 || drag_changed) && post_dispatch_ != nullptr) {
         post_dispatch_(post_dispatch_user_, router_, fired_accelerators());
     }
-    if (stats.consumed > 0) {
+    if (stats.consumed > 0 || drag_changed || scrolling ||
+        (gestures_enabled_ && router_.drag().awaiting_long_press())) {
         loop.request_frame();
     }
     return stats;
+}
+
+void InputPump::record_fired(BindingId id) {
+    if (fired_count_ < fired_.size()) {
+        fired_[fired_count_++] = id;
+    } else {
+        ++dropped_accelerators_;
+    }
+}
+
+void InputPump::collect_drag_fired() {
+    for (const BindingId id : router_.drag().fired()) {
+        record_fired(id);
+    }
+    router_.drag().clear_fired();
+}
+
+void InputPump::apply_drag_long_press(Node& root) {
+    for (const GestureEvent& gesture : gesture_arena_.events()) {
+        if (gesture.kind == GestureKind::LongPress && gesture.phase == GesturePhase::Began) {
+            (void)router_.drag_long_press(root, gesture.pointer_id);
+        }
+    }
 }
 
 void InputPump::enable_gestures(const GestureConfig& config) {
@@ -163,12 +196,24 @@ void InputPump::tick(double timestamp_s) {
     // here, so a long-press claimed on a tick reaches the gesture callback only; `pump` is where
     // the request is translated (the app path pumps every frame while a contact is held).
     gesture_arena_.tick(timestamp_s);
+    fired_count_ = 0;
+    if (gesture_root_ != nullptr) {
+        apply_drag_long_press(*gesture_root_);
+    }
     deliver_gestures();
+    // A lift by long press has no input batch of its own to report its callback with.
+    collect_drag_fired();
+    if (router_.drag().take_changed() && post_dispatch_ != nullptr) {
+        post_dispatch_(post_dispatch_user_, router_, fired_accelerators());
+    }
 }
 
 void InputPump::apply_context_menu_long_press(Node& root) {
     if (context_menu_hook_ == nullptr) {
         return;
+    }
+    if (router_.drag().dragging()) {
+        return; // the long press lifted an item
     }
     for (const GestureEvent& gesture : gesture_arena_.events()) {
         // Only a won long-press asks for a menu: Began is the claim, and the arena has already
@@ -224,7 +269,8 @@ void InputPump::deliver_gestures() {
         }
         // The scene LongPress dispatch runs before the callback so observers see the post-dispatch
         // scene (the same order as the scroll handoff in pump()).
-        if (event.kind == GestureKind::LongPress && event.phase == GesturePhase::Began) {
+        if (event.kind == GestureKind::LongPress && event.phase == GesturePhase::Began &&
+            !router_.drag().dragging()) {
             // Static-text word selection (issue #1326 tail): a long press on selectable text
             // selects the word under the point through the same bridge press path a double-click
             // uses. It runs before the scene event so an `onLongPress` handler observes the
