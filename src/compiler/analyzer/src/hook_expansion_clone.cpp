@@ -23,6 +23,8 @@ ExprPtr clone_expr(const Expr& expr) {
     copy->param_bindings = expr.param_bindings;
     copy->param_pattern = expr.param_pattern;
     copy->array_pattern = expr.array_pattern;
+    copy->type_annotation = expr.type_annotation ? clone_type(*expr.type_annotation) : nullptr;
+    copy->cast_type = expr.cast_type ? clone_type(*expr.cast_type) : nullptr;
     copy->arrow_block_body = expr.arrow_block_body;
     copy->is_async = expr.is_async;
     copy->operands.reserve(expr.operands.size());
@@ -60,6 +62,11 @@ ExprPtr clone_expr(const Expr& expr) {
     copy->computed_keys.reserve(expr.computed_keys.size());
     for (const ExprPtr& key : expr.computed_keys) {
         copy->computed_keys.push_back(key ? clone_expr(*key) : nullptr);
+    }
+    copy->boundaries.reserve(expr.boundaries.size());
+    for (const HelperBoundary& boundary : expr.boundaries) {
+        copy->boundaries.push_back(
+            HelperBoundary{boundary.type ? clone_type(*boundary.type) : nullptr, boundary.label});
     }
     copy->jsx = expr.jsx ? clone_jsx(*expr.jsx) : nullptr;
     return copy;

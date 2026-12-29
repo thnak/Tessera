@@ -3,6 +3,7 @@
 #pragma once
 
 #include "catalog_keys.hpp"
+#include "project_walk_paths.hpp"
 #include "scene_project.hpp"
 #include "tessera/compiler/jsx/diagnostic.hpp"
 #include "tessera/compiler/jsx/hook_expansion.hpp"
@@ -37,6 +38,11 @@
 // import-graph cascade order and the native build's.
 namespace tessera::compiler::codegen::cli {
 
+namespace detail {
+// How many files deep a chain of helper imports is followed.
+inline constexpr std::size_t kMaxHelperImportChain = 32;
+} // namespace detail
+
 // One parsed project file. Heap-allocated and never moved: the map views the text, the analysis
 // views the parse tree, and `lowering::ModuleSource` holds pointers to all three.
 struct WalkUnit {
@@ -61,21 +67,6 @@ struct WalkFailure {
     std::string file;
     std::string message;
 };
-
-// POSIX separators and no leading `./` (automation-ids-v1 section 2.1), so a `\` from a Windows
-// path does not give a document no Linux run reproduces.
-[[nodiscard]] inline std::string normalize_project_path(std::string_view file) {
-    std::string path(file);
-    for (char& character : path) {
-        if (character == '\\') {
-            character = '/';
-        }
-    }
-    while (path.rfind("./", 0) == 0) {
-        path.erase(0, 2);
-    }
-    return path;
-}
 
 class ProjectWalk {
 public:
@@ -118,48 +109,6 @@ public:
     }
 
 private:
-    static const ProjectFile* find_file(std::span<const ProjectFile> files, std::string_view path) {
-        for (const ProjectFile& file : files) {
-            if (normalize_project_path(file.path) == path) {
-                return &file;
-            }
-        }
-        return nullptr;
-    }
-
-    static std::string directory_of(std::string_view path) {
-        const std::size_t slash = path.rfind('/');
-        return slash == std::string_view::npos ? std::string() : std::string(path.substr(0, slash));
-    }
-
-    static std::string without_source_extension(std::string_view path) {
-        for (const std::string_view extension :
-             {std::string_view(".tsx"), std::string_view(".jsx")}) {
-            if (path.size() > extension.size() &&
-                path.compare(path.size() - extension.size(), extension.size(), extension) == 0) {
-                return std::string(path.substr(0, path.size() - extension.size()));
-            }
-        }
-        return std::string(path);
-    }
-
-    // The source file an extension-less relative import names, or null. Mirrors the lowering's rule
-    // (`find_project_file`: the path without its extension), so the walk reaches exactly the files
-    // the lowering will ask for.
-    static const ProjectFile* find_import_target(std::span<const ProjectFile> sources,
-                                                 std::string_view key) {
-        for (const ProjectFile& file : sources) {
-            if (without_source_extension(normalize_project_path(file.path)) == key) {
-                return &file;
-            }
-        }
-        return nullptr;
-    }
-
-    static bool is_relative(std::string_view specifier) {
-        return specifier.rfind("./", 0) == 0 || specifier.rfind("../", 0) == 0;
-    }
-
     // The project-relative key a bare specifier names through a configured package root, or empty
     // when the walk must not chase it as a file: `pkg/Sub` is `<root>/Sub`, a bare `pkg` is
     // `<root>/index` -- the lowering's rule (`resolve_project_file`), so walk and lowering reach
@@ -321,6 +270,8 @@ private:
         // rewritten into service calls), but the declaring file is still part of the project and
         // has to be walked, or its record type and its `stores` entry never reach the lowering.
         std::vector<ImportRef> imports;
+        std::set<std::string> binding{path};
+        bind_helper_imports(*unit->parsed.root, path, binding);
         for (const jsx::ModuleItem& item : unit->parsed.root->items) {
             if (item.kind == jsx::ItemKind::Import || item.kind == jsx::ItemKind::ReExport) {
                 imports.push_back(ImportRef{item.kind, item.source, item.side_effect,
@@ -407,7 +358,8 @@ private:
     // nothing. It is separate from the unit on purpose: the units keep the walk's pre-order, which
     // the order of the stylesheets (and so the cascade) follows, while a declaration must be
     // expanded BEFORE its importer, so the two cannot be one walk.
-    const Declaring* declaring_of(const ProjectFile& target) {
+    const Declaring* declaring_of(const ProjectFile& target,
+                                  std::set<std::string>* chain = nullptr) {
         namespace jsx = tessera::compiler::jsx;
         const std::string key = normalize_project_path(target.path);
         if (const auto known = declaring_.find(key); known != declaring_.end()) {
@@ -420,6 +372,13 @@ private:
             declaring->sink = std::make_unique<jsx::DiagnosticSink>(*declaring->map, jsx::Limits{});
             jsx::FrontEndOptions options;
             options.catalog_keys = catalog_keys_ ? &*catalog_keys_ : nullptr;
+            // A helper module may call another one's helpers (ADR-128), so its own imports are
+            // bound first. A file already on the chain is a cycle, which the lowering reports.
+            std::set<std::string> own;
+            std::set<std::string>& binding = chain != nullptr ? *chain : own;
+            binding.insert(key);
+            bind_helper_imports(*declaring->parsed.root, key, binding);
+            binding.erase(key);
             (void)jsx::expand_custom_hooks(*declaring->parsed.root, *declaring->map, options,
                                            *declaring->sink);
         }
@@ -450,6 +409,33 @@ private:
             if (declaring->parsed.root != nullptr && declaring->map != nullptr) {
                 jsx::import_stores(*unit.parsed.root, *declaring->parsed.root, item.source);
                 jsx::import_outlet_types(*unit.parsed.root, *declaring->parsed.root, item.source);
+            }
+        }
+    }
+
+    // ADR-128: binds the pure helpers the project files `module` imports declare, before its own
+    // expansion inlines them. `chain` holds the files being bound, so a cycle ends.
+    void bind_helper_imports(tessera::compiler::jsx::Module& module, const std::string& path,
+                             std::set<std::string>& chain) {
+        namespace jsx = tessera::compiler::jsx;
+        for (const jsx::ModuleItem& item : module.items) {
+            if (item.kind != jsx::ItemKind::Import || item.side_effect || item.type_only ||
+                !item.css_module_binding.empty() || item.source.empty() ||
+                chain.size() > detail::kMaxHelperImportChain) {
+                continue;
+            }
+            const std::string key = is_relative(item.source)
+                                        ? tessera::compiler::lowering::join_project_path(
+                                              directory_of(path), item.source)
+                                        : package_key(item.source);
+            const ProjectFile* target =
+                key.empty() ? nullptr : find_import_target(input_.sources, key);
+            if (target == nullptr || chain.contains(normalize_project_path(target->path))) {
+                continue;
+            }
+            const Declaring* declaring = declaring_of(*target, &chain);
+            if (declaring->parsed.root != nullptr && declaring->map != nullptr) {
+                jsx::import_helpers(module, *declaring->parsed.root, item.source);
             }
         }
     }

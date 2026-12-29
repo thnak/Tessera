@@ -39,6 +39,10 @@ add_library(tessera_jsx_frontend STATIC
     src/parser_statement.cpp
     src/parser_string_types.cpp
     src/parser_guard.cpp
+    src/parser_helper.cpp
+    src/helper_expansion.cpp
+    src/helper_inline.cpp
+    src/helper_substitute.cpp
     src/parser_memo.cpp
     src/parser_number_hint.cpp
     src/parser_reducer.cpp

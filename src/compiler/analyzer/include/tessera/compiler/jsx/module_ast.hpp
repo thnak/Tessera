@@ -8,7 +8,10 @@
 #include "tessera/compiler/jsx/type_ast.hpp"
 #include "tessera/compiler/jsx/value_namespace.hpp"
 
+#include <cstddef>
 #include <cstdint>
+#include <map>
+#include <memory>
 #include <set>
 #include <string>
 #include <vector>
@@ -222,6 +225,24 @@ struct ModuleItem {
     // interpreted tier (compiled units keep skipping unrelated lowercase helpers). The body is a
     // `Block` of `const` locals and one final `return` expression.
     ExprPtr helper_body;
+
+    // ADR-128: why a compiled-tier helper body could not be read as statements. The helper
+    // expansion reports it; empty for every other item.
+    std::string helper_error;
+    Span helper_error_span;
+    bool helper_impure = false; // the failure is a write, reported as impure
+};
+
+// ADR-128: one pure project helper, normalized to a single expression over its parameters. An
+// importing module shares the template, so it is immutable once built.
+struct HelperTemplate {
+    std::string name;
+    std::vector<std::string> params;
+    std::vector<TypePtr> param_types; // one per param, same-file aliases resolved
+    ExprPtr body;                     // parameters appear as identifiers; no helper call left
+    std::size_t nodes = 0;            // expression nodes of `body`
+    std::size_t depth = 1;            // 1 + the deepest helper this one inlined
+    bool exported = false;
 };
 
 // One record alias this module imports from a declaring file, for the router shim's outlet
@@ -261,6 +282,11 @@ struct Module {
     // point: a name declared later in the file or imported. The parse repeats seeded with the
     // declared ones, and a driver seeds the imported ones (`collect_imported_namespaces`).
     std::set<std::string> unresolved_namespace_reads;
+    // ADR-128: the helpers this file declares, filled by the helper expansion, and the ones it
+    // imports, bound by `import_helpers` before that expansion, keyed by the local name. A null
+    // template is a helper that was already rejected in its own file.
+    std::map<std::string, std::shared_ptr<const HelperTemplate>> helpers;
+    std::map<std::string, std::shared_ptr<const HelperTemplate>> imported_helpers;
 };
 
 } // namespace tessera::compiler::jsx

@@ -102,7 +102,7 @@ bool finish_one(std::span<const std::unique_ptr<SourceFile>> sources, std::size_
             }
             const auto found =
                 std::ranges::find_if(sources, [&](const std::unique_ptr<SourceFile>& other) {
-                    return other->path == *target;
+                    return other->path == *target || other->path == internal::ts_variant(*target);
                 });
             if (found == sources.end() || found->get() == &file) {
                 continue;
@@ -128,6 +128,7 @@ bool finish_one(std::span<const std::unique_ptr<SourceFile>> sources, std::size_
         if (file.parsed.root != nullptr) {
             for (const auto& [at, source] : bound) {
                 jsx::import_stores(*file.parsed.root, *sources[at]->parsed.root, source);
+                jsx::import_helpers(*file.parsed.root, *sources[at]->parsed.root, source);
                 jsx::import_outlet_types(*file.parsed.root, *sources[at]->parsed.root, source);
             }
         }

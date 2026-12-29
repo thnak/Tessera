@@ -67,6 +67,11 @@ TESSERA_REACT_CONTEXT_FORM	react-context-form	`Ctx` is not a context declared in
 TESSERA_REACT_CUSTOM_HOOK	react-custom-hook	custom hook `useThing` is not supported
 TESSERA_REACT_EFFECT_DEPS	react-effect-deps	`useEffect` needs a dependency array (V1 dependencies are exact)
 TESSERA_REACT_EFFECT_RETURN	react-effect-return	the final `return` of an effect must return a cleanup arrow function
+TESSERA_REACT_HELPER_CALL	react-helper-call	`twice` takes 1 argument(s), but the call passes 0
+TESSERA_REACT_HELPER_FORM	react-helper-form	helper `half`: it needs a return type that is a value type
+TESSERA_REACT_HELPER_IMPURE	react-helper-impure	`document` is not a parameter, a local or a constant of this file
+TESSERA_REACT_HELPER_RECURSION	react-helper-recursion	helper `down` calls itself, directly or through another helper
+TESSERA_REACT_HELPER_SIZE	react-helper-size	this call of `four` expands to 2047 expression nodes, more than 512
 TESSERA_REACT_HOOK_ARG	react-hook-arg	`useThing` takes 1 to 1 argument(s), but the call passes 0
 TESSERA_REACT_HOOK_CYCLE	react-hook-cycle	hook `useA` calls itself, directly or through another hook
 TESSERA_REACT_HOOK_DEP	react-hook-dep	`limit` of `useWatch` is an effect dependency, so it must be passed a plain name

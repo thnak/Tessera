@@ -204,44 +204,27 @@ bool Parser::parse_component_body(ModuleItem& item) {
         tier_ == Tier::Interpreted) {
         return parse_guard_body(item);
     }
-    // A helper's body is not lowered, so it is skipped rather than parsed: it may return a value,
-    // call anything, and use forms the subset does not have. Skipping keeps the component beside it
-    // compilable, which is the whole point of recognising the helper (issue #660's corpus).
+    // A helper's body is read as a statement list: the interpreted tier turns it into a function
+    // value (ADR-140 section 3.1, #1797) and the compiled tier inlines it at each call (ADR-128).
+    // A type guard is interpreted only and is skipped in the compiled tier.
     //
     // ADR-066 item 4 is the exception: a reducer is a helper whose `switch` body the lowering
-    // reads, so a helper that declares a `switch` is parsed rather than skipped. The distinction is
-    // made after the body is seen, because the body is what says which kind of helper it is.
+    // reads, recognised by that form and parsed below.
     if (item.kind == ItemKind::Helper && !helper_has_switch()) {
-        if (tier_ == Tier::Interpreted) {
-            // ADR-140 section 3.1 (#1797): a local helper function in the interpreted tier is a
-            // callable function value. Its body is parsed as a block of const locals and a final
-            // return; the lowering turns it into a lambda.
-            std::vector<ExprPtr> statements;
-            if (!parse_statement_list(statements)) {
-                return false;
-            }
-            if (!expect_punct("}", LexMode::Code)) {
-                return false;
-            }
-            ExprPtr block = make_expr(ExprKind::Block, item.name_span.offset);
-            block->operands = std::move(statements);
-            item.helper_body = std::move(block);
-            return true;
+        if (tier_ != Tier::Interpreted) {
+            return parse_compiled_helper_body(item);
         }
-        int depth = 1;
-        while (!fatal_ && depth > 0) {
-            if (cur_.kind == TokenKind::Eof) {
-                fail_unexpected("`}`");
-                return false;
-            }
-            if (at_punct("{")) {
-                ++depth;
-            } else if (at_punct("}")) {
-                --depth;
-            }
-            advance(LexMode::Code);
+        std::vector<ExprPtr> statements;
+        if (!parse_statement_list(statements)) {
+            return false;
         }
-        return !fatal_;
+        if (!expect_punct("}", LexMode::Code)) {
+            return false;
+        }
+        ExprPtr block = make_expr(ExprKind::Block, item.name_span.offset);
+        block->operands = std::move(statements);
+        item.helper_body = std::move(block);
+        return true;
     }
     // ADR-066 item 4: a reducer is a helper whose body the lowering reads. It is not a component,
     // so it has no `return <element>`; its body is one `switch` and is parsed as a statement list.

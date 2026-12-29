@@ -396,6 +396,11 @@ bool is_checked_cast_target(const jsx::TypeNode& type, const ExpressionLoweringC
 
 ir::ExprPtr lower_expr(LoweringState& state, const jsx::Expr& expr) {
     ir::ExprPtr lowered = lower_expr_inner(state, expr);
+    for (const jsx::HelperBoundary& boundary : expr.boundaries) {
+        if (lowered) {
+            lowered = cross_helper_boundary(state, std::move(lowered), boundary, expr.span);
+        }
+    }
     if (!lowered || !expr.cast_type || state.context.tier != jsx::Tier::Interpreted ||
         !is_checked_cast_target(*expr.cast_type, state.context)) {
         return lowered;

@@ -32,6 +32,7 @@ set(_tessera_lowering_core_sources
     src/node_custom_element.cpp
     src/custom_element_records.cpp
     src/expression_lowering.cpp
+    src/helper_boundary.cpp
     src/function_lowering.cpp
     src/jsx_expression_lowering.cpp
     src/handler_actions.cpp

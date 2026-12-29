@@ -48,6 +48,11 @@ void import_stores(Module& importer, const Module& declaring, std::string_view i
 // `declaring` need only outlive this call.
 void import_outlet_types(Module& importer, const Module& declaring, std::string_view import_source);
 
+// ADR-128: binds the pure helpers `declaring` exports that `importer` imports from
+// `import_source`, under the local names. `declaring` must already be expanded. Runs before
+// `expand_custom_hooks` of the importer, which inlines the calls.
+void import_helpers(Module& importer, const Module& declaring, std::string_view import_source);
+
 // True for a package specifier this pass owns (`react-router-dom`, `zustand`, ...).
 [[nodiscard]] bool is_shim_package(std::string_view specifier) noexcept;
 

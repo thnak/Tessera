@@ -19,7 +19,7 @@ namespace tessera::schema {
 
 // The kind a listed file gets. `Other` is "not accepted UI code": it is shown, never read.
 enum class ProjectFileKind : std::uint8_t {
-    Source, // `.tsx` / `.jsx`
+    Source, // `.tsx` / `.jsx`, and a `.ts` helper module (not `.d.ts`)
     Style,  // `.css`
     Config, // `tessera.json`
     Theme,  // the theme asset named by `assets.theme`

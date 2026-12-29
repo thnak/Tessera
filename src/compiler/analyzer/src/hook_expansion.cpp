@@ -14,6 +14,7 @@
 #include "async_effects.hpp"
 #include "dom_queries.hpp"
 #include "dom_substitutes.hpp"
+#include "helper_expansion_internal.hpp"
 #include "hook_expansion_expander.hpp"
 #include "image_target_scope.hpp"
 #include "tessera/compiler/jsx/hook_inventory.hpp"
@@ -169,9 +170,10 @@ const ExpandedRegion* CallSiteMap::find(Span span) const {
     return best;
 }
 
-ExpansionMetrics expand_custom_hooks(Module& module, const SourceMap& map,
-                                     const FrontEndOptions& options, DiagnosticSink& sink) {
-    (void)map;
+namespace {
+
+ExpansionMetrics expand_shims_and_hooks(Module& module, const SourceMap& map,
+                                        const FrontEndOptions& options, DiagnosticSink& sink) {
     ExpansionMetrics metrics;
     std::set<std::string> declared_hooks;
     if (options.used_hooks != nullptr) {
@@ -243,6 +245,19 @@ ExpansionMetrics expand_custom_hooks(Module& module, const SourceMap& map,
     }
     if (options.used_hooks != nullptr) {
         collect_hooks(module, declared_hooks, *options.used_hooks);
+    }
+    return metrics;
+}
+
+} // namespace
+
+ExpansionMetrics expand_custom_hooks(Module& module, const SourceMap& map,
+                                     const FrontEndOptions& options, DiagnosticSink& sink) {
+    ExpansionMetrics metrics = expand_shims_and_hooks(module, map, options, sink);
+    // ADR-128: helpers are inlined last, so a call inside an expanded custom hook is seen. The
+    // interpreted tier keeps a helper as a function value (ADR-140 section 3.1).
+    if (module.tier == Tier::Compiled) {
+        internal::expand_helpers(module, sink, metrics.call_sites);
     }
     return metrics;
 }

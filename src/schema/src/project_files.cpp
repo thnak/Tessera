@@ -112,7 +112,9 @@ ProjectFileKind classify_project_file(std::string_view path, const ProjectFileCo
     if (!context.theme.empty() && path == context.theme) {
         return ProjectFileKind::Theme;
     }
-    if (ends_with(path, ".tsx") || ends_with(path, ".jsx")) {
+    // `.ts` holds the pure helper modules of ADR-128; a `.d.ts` only declares types for editors.
+    if (ends_with(path, ".tsx") || ends_with(path, ".jsx") ||
+        (ends_with(path, ".ts") && !ends_with(path, ".d.ts"))) {
         return ProjectFileKind::Source;
     }
     if (ends_with(path, ".css")) {

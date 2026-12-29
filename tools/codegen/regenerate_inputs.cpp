@@ -105,8 +105,14 @@ load_source_files(const Options& options, const ProjectIdentity& identity,
             }
         }
         for (const std::string& specifier : specifiers) {
-            const std::optional<std::string> target =
-                import_target(source.path, specifier, identity);
+            std::optional<std::string> target = import_target(source.path, specifier, identity);
+            // A helper module is commonly `.ts` (ADR-128); the `.tsx` spelling wins when both
+            // exist.
+            std::error_code script_error;
+            if (target && !fs::is_regular_file(identity.root / fs::path(*target), script_error) &&
+                fs::is_regular_file(identity.root / fs::path(ts_variant(*target)), script_error)) {
+                target = ts_variant(*target);
+            }
             if (!target || !seen.insert(*target).second) {
                 continue;
             }

@@ -182,4 +182,9 @@ std::optional<ProjectIdentity> resolve_identity(const Options& options, Outcome&
 std::optional<std::string> import_target(std::string_view from_file, std::string_view specifier,
                                          const ProjectIdentity& identity);
 
+// The `.ts` spelling of a `.tsx` path `import_target` returned (ADR-128 helper modules).
+[[nodiscard]] inline std::string ts_variant(std::string_view path) {
+    return std::string(path.substr(0, path.size() - 1));
+}
+
 } // namespace tessera::compiler::codegen::cli::internal

@@ -70,7 +70,8 @@ const jsx::ModuleItem* find_local(const jsx::Module& module, std::string_view na
             kind = TypeNameKind::Alias;
             return &item;
         }
-        if (item.kind == jsx::ItemKind::Component || item.kind == jsx::ItemKind::Const) {
+        if (item.kind == jsx::ItemKind::Component || item.kind == jsx::ItemKind::Const ||
+            (item.kind == jsx::ItemKind::Helper && item.exported)) {
             kind = TypeNameKind::Value;
             return &item;
         }
@@ -150,7 +151,8 @@ ProjectTypeNames build_type_names(std::span<const ProjectFileScope> files) {
             if (item.kind == jsx::ItemKind::TypeAlias) {
                 out.entries.push_back(
                     TypeNameEntry{file.file, item.name, TypeNameKind::Alias, file.file, &item});
-            } else if (item.kind == jsx::ItemKind::Const || item.kind == jsx::ItemKind::Component) {
+            } else if (item.kind == jsx::ItemKind::Const || item.kind == jsx::ItemKind::Component ||
+                       (item.kind == jsx::ItemKind::Helper && item.exported)) {
                 out.entries.push_back(
                     TypeNameEntry{file.file, item.name, TypeNameKind::Value, {}, nullptr});
             }

@@ -1,7 +1,7 @@
 corpus: 68 file(s)
 front end accepted: 57 (83.8%), 11 rejected
 front end accepted with a component declaration: 57 (83.8%)
-pipeline accepted: 50 (73.5%)
+pipeline accepted: 51 (75.0%)
 warnings: 2
 
 front-end rejections (code, occurrences, files):
@@ -24,8 +24,8 @@ front-end first rejections (code, files):
 
 pipeline rejections (first blocking code, files):
   TESSERA_JSX_PARSE_UNEXPECTED_TOKEN 4
-  TESSERA_IR_UNSUPPORTED 3
   TESSERA_IR_UNKNOWN_PROP 2
+  TESSERA_IR_UNSUPPORTED 2
   TESSERA_JSX_SUBSET_DOM 2
   TESSERA_IR_BINDING 1
   TESSERA_IR_UNRESOLVED 1
@@ -42,7 +42,7 @@ files:
   accepted react/components/export-default.tsx components=1 pipeline=ok
   accepted react/components/fragment-root.tsx components=1 pipeline=ok
   accepted react/components/function-component.tsx components=1 pipeline=ok
-  accepted react/components/helper-function.tsx components=1 pipeline=TESSERA_IR_UNSUPPORTED
+  accepted react/components/helper-function.tsx components=1 pipeline=ok
   accepted react/components/jsdoc-in-props-type.tsx components=1 pipeline=ok
   accepted react/components/memo-component.tsx components=1 pipeline=ok
   accepted react/components/react-default-import.tsx components=1 pipeline=ok

@@ -3432,6 +3432,9 @@ if (TESSERA_BUILD_TESTS)
         # ADR-103: object-literal record props on a component reference (emit tool + runtime).
         include(${CMAKE_CURRENT_SOURCE_DIR}/record_prop_tests.cmake)
 
+        # ADR-128: pure project helpers, inlined (emit tool + runtime).
+        include(${CMAKE_CURRENT_SOURCE_DIR}/helper_tests.cmake)
+
         # ADR-126: the Stage element, compiled versus evaluated (emit tool + runtime).
         include(${CMAKE_CURRENT_SOURCE_DIR}/stage_tests.cmake)
 

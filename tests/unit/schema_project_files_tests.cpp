@@ -66,6 +66,8 @@ void test_classification() {
     const Case cases[] = {
         {"tessera.json", Kind::Config},
         {"ui/App.tsx", Kind::Source},
+        {"utils/format.ts", Kind::Source},
+        {"ui/elements.d.ts", Kind::Other},
         {"ui/Old.jsx", Kind::Source},
         {"ui/app.css", Kind::Style},
         {"themes/app.json", Kind::Theme},

@@ -66,6 +66,10 @@ struct LoweringState {
 [[nodiscard]] ir::ExprPtr lower_jsx_expression(LoweringState& state, const jsx::Expr& expr);
 
 [[nodiscard]] ir::ExprPtr lower_expr(LoweringState& state, const jsx::Expr& expr);
+// ADR-128 (helper_boundary.cpp): converts or rejects an inlined helper value.
+[[nodiscard]] ir::ExprPtr cross_helper_boundary(LoweringState& state, ir::ExprPtr value,
+                                                const jsx::HelperBoundary& boundary,
+                                                jsx::Span span);
 [[nodiscard]] ir::ExprPtr lower_literal(LoweringState& state, const jsx::Expr& expr);
 [[nodiscard]] ir::ExprPtr lower_reference(LoweringState& state, const jsx::Expr& expr);
 // The dotted source chain of an identifier/member expression (`a.b.c`), or empty when the

@@ -17,6 +17,7 @@
 
 #include "jsx_diagnostics_cases.hpp"
 #include "jsx_diagnostics_cases_async.hpp"
+#include "jsx_diagnostics_cases_helpers.hpp"
 #include "jsx_diagnostics_cases_hooks.hpp"
 #include "jsx_diagnostics_cases_tier.hpp"
 #include "jsx_test_util.hpp"
@@ -57,6 +58,7 @@ const std::vector<jsx_registry::Case>& all_cases() {
         all.insert(all.end(), jsx_registry::kAsyncCases.begin(), jsx_registry::kAsyncCases.end());
         all.insert(all.end(), jsx_registry::kTierCases.begin(), jsx_registry::kTierCases.end());
         all.insert(all.end(), jsx_registry::kHookCases.begin(), jsx_registry::kHookCases.end());
+        all.insert(all.end(), jsx_registry::kHelperCases.begin(), jsx_registry::kHelperCases.end());
         return all;
     }();
     return merged;

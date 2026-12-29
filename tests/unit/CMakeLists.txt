@@ -2897,6 +2897,11 @@ tessera_add_test_executable(hook_expansion_tests TEST hook_expansion
     SOURCES hook_expansion_tests.cpp
     LIBS tessera_lowering)
 
+# ADR-128: pure project helpers, differential against the hand-written expression, and diagnostics.
+tessera_add_test_executable(helper_expansion_tests TEST helper_expansion
+    SOURCES helper_expansion_tests.cpp
+    LIBS tessera_lowering)
+
 # Issue #1559: the hook provider contract across the built-in manifest, the engine behavior
 # registry and codegen's provider table.
 tessera_add_test_executable(hook_provider_manifest_tests

@@ -98,6 +98,14 @@ struct ParamPatternBinding {
     std::string local;
 };
 
+// ADR-128: a declared helper parameter, local or return type that an inlined expression crossed.
+// The lowering converts a numeric value to it, as a call of a real function would, and rejects a
+// value of another kind. `label` names the position for the diagnostic.
+struct HelperBoundary {
+    TypePtr type;
+    std::string label;
+};
+
 struct ObjectProperty {
     std::string key; // decoded
     bool key_is_string = false;
@@ -173,6 +181,9 @@ struct Expr {
     // as before (issue #1884); the interpreted tier lowers it to a checked cast when T is a
     // declared type. Null when the expression carries no assertion.
     TypePtr cast_type;
+    // ADR-128: the types this value crossed while helpers were inlined, innermost first. Empty for
+    // every expression the author wrote.
+    std::vector<HelperBoundary> boundaries;
     JsxPtr jsx;
 };
 

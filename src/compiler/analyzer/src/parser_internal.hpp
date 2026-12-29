@@ -295,9 +295,9 @@ private:
     ExprPtr fold_accumulator_body(ExprPtr body, const std::string& accumulator,
                                   Span accumulator_span);
     ExprPtr parse_case_body(bool& broke);
-    // Whether the helper body about to be parsed declares a `switch` (a reducer).
-    bool helper_has_switch();
-    // ADR-066 item 4: the body of a reducer helper, recorded on the item.
+    bool helper_has_switch();                          // a `switch` body is a reducer
+    bool parse_compiled_helper_body(ModuleItem& item); // ADR-128, parser_helper.cpp
+    bool skip_body();                                  // past the body's `}`
     bool parse_reducer_body(ModuleItem& item);
     ExprPtr parse_template();
     ExprPtr parse_array();
