@@ -6,8 +6,10 @@ Scaffolds the settings template, builds it against this checkout, runs `tessera 
 every Linux format for real and the Windows formats structurally (they are packaged from stand-in PE
 files: nothing Windows runs here).
 
-    python3 -B scripts/ci/package_e2e.py --tessera build/ci/src/harness/tessera_harness_cli \
+    xvfb-run -a python3 -B scripts/ci/package_e2e.py --tessera build/ci/src/harness/tessera_harness_cli \
         --work build/package-e2e [--appimage-runtime FILE] [--require appimage,msi]
+
+The update checks launch the installed app in a window, so run it under xvfb-run.
 
 A format whose host tool is missing (mksquashfs and a runtime, flatpak-builder, wixl) is reported
 as SKIP; --require turns a skip into a failure. Exit 0 when nothing failed.
@@ -37,6 +39,8 @@ PACKAGE_TABLE = {
     ],
     "perMachine": True,
     "data": [
+        # The window title's cache: the pipeline cache a launch with a window writes.
+        {"kind": "cache", "path": "Settings-App"},
         {"kind": "cache", "path": APP_ID},
         {"kind": "settings", "path": APP_ID},
         {"kind": "documents", "path": "Settings App"},
@@ -90,20 +94,33 @@ class Lane:
         config.write_text(json.dumps(document, indent=2) + "\n")
         return key
 
-    def publish(self, installed: Path, version: str) -> None:
+    def publish(self, installed: Path, version: str, broken: bool = False) -> None:
         """A newer release of the installed payload, checked the way a publisher would."""
         payload = self.work / f"payload-{version}"
         shutil.copytree(installed / "slots" / "a", payload)
         document = json.loads((payload / "payload.json").read_text())
         document["version"] = version
         (payload / "payload.json").write_text(json.dumps(document) + "\n")
+        if broken:  # the same binary, which now fails before it can present a frame
+            (payload / "assets" / "fonts" / "NotoSans-Regular.ttf").write_bytes(b"not a font")
         share = str(self.work / "share")
         checks.run([self.update_tool, "publish", "--payload", str(payload), "--release", share,
                     "--secret", str(self.work / "release.key")])
         checks.run([self.tessera, "package", "verify", share, "--project", str(self.project)])
 
+    def present(self, launcher: Path, env: dict[str, str]) -> None:
+        """Runs the installed app in its window: the framework reports it healthy by itself."""
+        elsewhere = self.work / "elsewhere"
+        elsewhere.mkdir(exist_ok=True)
+        output = checks.run([str(launcher), "--frames", "3"], cwd=elsewhere, env=env)
+        if f"{NAME}: skipped" in output:
+            checks.fail("no window: the update checks need a display (run under xvfb-run)")
+        if "TESSERA_UPDATE_HEALTH" in output or " presented=0" in output:
+            checks.fail("the launched app presented nothing or could not report its health")
+
     def updates(self, installed: Path, launcher: Path, env: dict[str, str]) -> None:
-        """An update applied, rolled back and then kept, all through the installed launcher."""
+        """An update that fails before its first frame is rolled back; a good one is confirmed by
+        the launched app and kept. All through the installed launcher."""
         where = ["--root", str(installed), "--app", APP_ID, "--platform",
                  f"linux-{os.uname().machine}", "--key", self.update_key]
 
@@ -111,28 +128,31 @@ class Lane:
             checks.run([self.update_tool, "fetch", *where, "--source",
                         str(self.work / "share"), "--auto", "yes"], env=env)
 
-        def current(slot: str, when: str) -> None:
+        def expect(slot: str, pending: bool, when: str) -> None:
             found = (installed / "current").read_text().strip()
-            if found != slot:
-                checks.fail(f"{when}: current is {found!r}, expected {slot!r}")
+            state = json.loads((installed / "state.json").read_text())
+            if found != slot or state["pending"] != pending:
+                checks.fail(f"{when}: current={found!r} pending={state['pending']}, expected "
+                            f"{slot!r} pending={pending}")
 
-        self.publish(installed, "0.2.0")
+        self.publish(installed, "0.2.0", broken=True)
         fetch()
-        current("a", "after download")
-        self.run_app([str(launcher)], env)
-        current("b", "first launch after download")
-        self.run_app([str(launcher)], env)
-        current("b", "second unconfirmed launch")
-        self.run_app([str(launcher)], env)
-        current("a", "rollback after two unconfirmed launches")
+        expect("a", False, "after download")
+        for attempt in ("first", "second"):
+            checks.run([str(launcher), "--frames", "3"], cwd=self.work, env=env, expect=-6)
+            expect("b", True, f"{attempt} launch of the broken version")
+        self.present(launcher, env)
+        expect("a", False, "rollback after two launches without a frame")
 
         self.publish(installed, "0.3.0")
         fetch()
-        self.run_app([str(launcher)], env)
-        checks.run([self.update_tool, "confirm", *where, "--version", "0.3.0"], env=env)
+        self.run_app([str(launcher)], env)  # a capture exits without presenting a window frame
+        expect("b", True, "a launch that presents nothing")
+        self.present(launcher, env)
+        expect("b", False, "the first presented frame")
         for _ in range(3):
             self.run_app([str(launcher)], env)
-        current("b", "confirmed update")
+        expect("b", False, "confirmed update")
 
         tampered = self.work / "share-tampered"
         shutil.copytree(self.work / "share", tampered)

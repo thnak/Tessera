@@ -413,7 +413,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y mold \
             cmake ninja-build libvulkan-dev mesa-vulkan-drivers glslc glslang-tools \
-            libx11-dev libcurl4-openssl-dev
+            libx11-dev libcurl4-openssl-dev xvfb xauth
 
       - name: Select lavapipe ICD
         run: |
@@ -455,7 +455,7 @@ jobs:
             https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
           echo "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d  $RUNNER_TEMP/appimage-runtime" \
             | sha256sum -c -
-          python3 -B scripts/ci/package_e2e.py \
+          xvfb-run -a python3 -B scripts/ci/package_e2e.py \
             --tessera "$(find build/ci -type f -name tessera_harness_cli -perm -u+x | head -n1)" \
             --work build/package-e2e --jobs "$(nproc)" \
             --appimage-runtime "$RUNNER_TEMP/appimage-runtime" --require appimage,msi
