@@ -46,22 +46,6 @@
 namespace tessera::compiler::codegen::internal {
 namespace {
 
-// Whether a list loop repeats over a constant table of records.
-bool loops_over_record_rows(const ir::Node& node, const ir::IrModule& module) {
-    const ir::Expr* source = node.loop ? node.loop->source.get() : nullptr;
-    while (source != nullptr && !source->operands.empty() &&
-           (source->kind == ir::ExprKind::ListFilter || source->kind == ir::ExprKind::ListSlice)) {
-        source = source->operands.front().get();
-    }
-    if (source != nullptr &&
-        find_record_type(module, ir::constant_list_element(*source)) != nullptr) {
-        return true;
-    }
-    return std::ranges::any_of(node.children, [&](const ir::Node& child) {
-        return loops_over_record_rows(child, module);
-    });
-}
-
 bool uses_record_types(const ir::Component& component, const ir::IrModule& module) {
     if (loops_over_record_rows(component.root, module)) {
         return true;

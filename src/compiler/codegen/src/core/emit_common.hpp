@@ -70,6 +70,10 @@ namespace tessera::compiler::codegen::internal {
 // The decoded types of every `fetch` step (ADR-075) in `component`'s handlers, appended to `out`.
 void collect_fetch_types(const ir::Component& component, std::vector<std::string>& out);
 
+// Whether a list loop under `node` repeats over a constant table of records, so the component names
+// their struct.
+[[nodiscard]] bool loops_over_record_rows(const ir::Node& node, const ir::IrModule& module);
+
 // The single type inside any `list<>`/`optional<>` wrappers (`optional<Size>` -> `Size`).
 [[nodiscard]] std::string_view innermost_record_name(std::string_view ir_type);
 

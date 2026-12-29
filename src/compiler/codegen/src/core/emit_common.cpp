@@ -166,6 +166,21 @@ bool fail_unsupported(std::string& error, std::string message) {
     return false;
 }
 
+bool loops_over_record_rows(const ir::Node& node, const ir::IrModule& module) {
+    const ir::Expr* source = node.loop ? node.loop->source.get() : nullptr;
+    while (source != nullptr && !source->operands.empty() &&
+           (source->kind == ir::ExprKind::ListFilter || source->kind == ir::ExprKind::ListSlice)) {
+        source = source->operands.front().get();
+    }
+    if (source != nullptr &&
+        find_record_type(module, ir::constant_list_element(*source)) != nullptr) {
+        return true;
+    }
+    return std::ranges::any_of(node.children, [&](const ir::Node& child) {
+        return loops_over_record_rows(child, module);
+    });
+}
+
 std::string_view innermost_record_name(std::string_view ir_type) {
     for (const std::string_view wrapper : {"list<", "optional<"}) {
         if (ir_type.size() > wrapper.size() + 1 && ir_type.rfind(wrapper, 0) == 0 &&
