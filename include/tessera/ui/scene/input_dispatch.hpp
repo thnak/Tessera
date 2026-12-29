@@ -181,6 +181,8 @@ public:
     static constexpr std::size_t kMaxPointerCaptures = 8;
 
     InputDispatchResult dispatch(Node& root, const InputEvent& input);
+    // A `FileDrop` event with the files the queue held for it (drag-and-drop-v1.md section 9).
+    InputDispatchResult dispatch_file_drop(Node& root, const InputEvent& input, FileList files);
     void reset();
 
     // Smooths the default action of a notched wheel (docs/specs/interaction-defaults-v1.md section

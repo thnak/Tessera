@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string_view>
 
 namespace tessera::ui {
 
@@ -195,11 +196,19 @@ public:
     // disabled. Callback delivery is bounded by GestureArena::kMaxEvents per call.
     void tick(double timestamp_s);
 
+    // The owner's rule for a dropped path, applied to the files of a drop before any target sees
+    // them; a refused one counts as rejected. The window driver installs the shell module's path
+    // check here (platform-shell-v1.md section 8). `nullptr` keeps the queue's own bounds only.
+    using FileFilter = bool (*)(std::string_view path);
+    void set_file_filter(FileFilter filter) {
+        file_filter_ = filter;
+    }
+
     // Accelerator bindings (`InputDispatchResult::accelerator_fired`) that fired during the last
     // pump() call, in dispatch order. Bounded by kMaxFiredPerPump and allocation-free: a burst
     // beyond the bound drops the excess (counted by `dropped_accelerators()`), which a single tick
     // of key events cannot reach in practice. The view is valid until the next pump() call.
-    static constexpr std::size_t kMaxFiredPerPump = 16;
+    static constexpr std::size_t kMaxFiredPerPump = DragSession::kMaxFired + 16;
     [[nodiscard]] std::span<const BindingId> fired_accelerators() const {
         return std::span<const BindingId>(fired_.data(), fired_count_);
     }
@@ -295,6 +304,7 @@ private:
     // In-app drag (ADR-091): a won long press lifts an armed touch press, and what the session
     // fired joins `fired_accelerators()`.
     void apply_drag_long_press(Node& root);
+    void filter_files(FileList& files) const;
     void collect_drag_fired();
     void record_fired(BindingId id);
     // Applies the current arena event batch to the scroll model (see the class comment). Runs in
@@ -312,6 +322,7 @@ private:
     bool gestures_enabled_ = false;
     InputFilter input_filter_ = nullptr;
     void* input_filter_user_ = nullptr;
+    FileFilter file_filter_ = nullptr;
     PointerObserver pointer_observer_ = nullptr;
     void* pointer_observer_user_ = nullptr;
     PostDispatchHook post_dispatch_ = nullptr;

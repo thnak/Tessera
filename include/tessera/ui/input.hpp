@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/detail/cache_line.hpp"
+#include "tessera/ui/file_drop.hpp"
 
 #include <array>
 #include <atomic>
@@ -44,6 +45,12 @@ enum class InputEventType : std::uint8_t {
     // `selection_start` UTF-8 bytes before the caret and `selection_end` bytes after it, in the
     // unit of the surrounding text the window published. Carries no payload.
     DeleteSurrounding,
+    // Files dragged in from another application (drag-and-drop-v1.md section 9). `x`/`y` are the
+    // point in the window. There is no separate enter event: the first move enters. A drop's files
+    // travel beside the queue (`InputQueue::stage_files`), and its token is in `device_id`.
+    FileDragMove,
+    FileDragLeave,
+    FileDrop,
 };
 
 enum class VolumeDirection : std::uint8_t {
@@ -163,6 +170,15 @@ public:
         return capacity_;
     }
     [[nodiscard]] bool empty() const;
+
+    // Keeps the files of a `FileDrop` event until it is consumed and returns their token (never 0).
+    // Call before `push`, from the producer. Only the last kFileSlots drops are kept, so a consumer
+    // that falls behind loses the oldest files, never memory.
+    static constexpr std::size_t kFileSlots = 4;
+    [[nodiscard]] std::uint32_t stage_files(FileList files);
+    // Moves the files of `token` out; an empty list for an unknown or already taken token.
+    [[nodiscard]] FileList take_files(std::uint32_t token);
+
     [[nodiscard]] bool overflowed() const {
         return producer_.overflowed.load(std::memory_order_relaxed);
     }
@@ -186,8 +202,15 @@ private:
         std::atomic<std::size_t> head{0};
     };
 
+    struct FileSlot {
+        std::uint32_t token = 0;
+        FileList files;
+    };
+
     std::vector<InputEvent> buffer_;
     std::size_t capacity_ = 0;
+    std::array<FileSlot, kFileSlots> file_slots_{};
+    std::uint32_t last_file_token_ = 0;
     // The two groups are cache-line aligned, so `InputQueue` itself is padded to a line boundary;
     // that padding is the point (see tessera/detail/cache_line.hpp).
     TESSERA_CACHE_LINE_BEGIN

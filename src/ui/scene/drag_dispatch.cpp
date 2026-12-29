@@ -8,6 +8,8 @@
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 
+#include <utility>
+
 namespace tessera::ui {
 namespace {
 
@@ -38,6 +40,19 @@ InputDispatchResult consumed(EventType type) {
 InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
     root_ = &root;
     InputDispatchResult result;
+    if (input.type == InputEventType::FileDragMove) {
+        drag_.file_move(root, input.x, input.y);
+        result.dispatched = drag_.over() != nullptr;
+        return result;
+    }
+    if (input.type == InputEventType::FileDragLeave || input.type == InputEventType::FileDrop) {
+        // A drop's files arrive through `dispatch_file_drop`; without them it only ends the drag.
+        drag_.file_leave(root);
+        return result;
+    }
+    if (input.type == InputEventType::PointerDown && drag_.files_over()) {
+        drag_.file_leave(root); // a backend lost the leave of a file drag
+    }
     if (drag_take(root, input, result)) {
         return result;
     }
@@ -59,6 +74,15 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
     if (input.type == InputEventType::Wheel) {
         drag_.refresh(root); // the content moved under the pointer
     }
+    return result;
+}
+
+InputDispatchResult InputRouter::dispatch_file_drop(Node& root, const InputEvent& input,
+                                                    FileList files) {
+    root_ = &root;
+    InputDispatchResult result;
+    drag_.file_drop(root, input.x, input.y, std::move(files));
+    result.dispatched = true;
     return result;
 }
 

@@ -13,6 +13,8 @@
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
+#include <string>
+#include <utility>
 
 namespace tessera::ui {
 namespace {
@@ -91,7 +93,14 @@ InputPumpStats InputPump::pump(Node& root, runtime::RuntimeLoop& loop) {
             ++stats.dispatched;
             continue;
         }
-        const InputDispatchResult result = router_.dispatch(root, event);
+        InputDispatchResult result;
+        if (event.type == InputEventType::FileDrop) {
+            FileList files = queue_.take_files(event.device_id);
+            filter_files(files);
+            result = router_.dispatch_file_drop(root, event, std::move(files));
+        } else {
+            result = router_.dispatch(root, event);
+        }
         if (result.accelerator_fired != kInvalidBindingId) {
             record_fired(result.accelerator_fired);
         }
@@ -141,6 +150,15 @@ InputPumpStats InputPump::pump(Node& root, runtime::RuntimeLoop& loop) {
         loop.request_frame();
     }
     return stats;
+}
+
+void InputPump::filter_files(FileList& files) const {
+    if (file_filter_ == nullptr) {
+        return;
+    }
+    const std::size_t offered = files.paths.size();
+    std::erase_if(files.paths, [this](const std::string& path) { return !file_filter_(path); });
+    files.rejected += static_cast<std::uint32_t>(offered - files.paths.size());
 }
 
 void InputPump::record_fired(BindingId id) {

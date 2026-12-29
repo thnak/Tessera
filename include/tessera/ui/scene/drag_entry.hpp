@@ -2,12 +2,14 @@
 
 #pragma once
 
+#include "tessera/ui/file_drop.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 
 #include <cstdint>
 #include <string>
 
 // What a drag source and a drop target tell the drag session (ADR-091, drag-and-drop-v1.md). The
+// same targets take files dragged in from the operating system. The
 // behaviors `useDraggable` and `useDropTarget` own these records and register them; the session
 // only borrows them, so both sides unlink themselves and neither can outlive the other.
 namespace tessera::ui {
@@ -20,9 +22,18 @@ enum class DragEventKind : std::uint8_t {
     Start = 0,
     End = 1,
     Drop = 2,
+    FileEnter = 3,
+    FileLeave = 4,
+    FilesRejected = 5,
+    // The first of kMaxDropFiles consecutive kinds, one per dropped file.
+    File = 6,
 };
 
 inline constexpr std::uint32_t kDragBindingBase = 0xF0000000U;
+// The bindings of one entry, so a new `DragEventKind` cannot reach the next entry's.
+inline constexpr std::uint32_t kDragBindingStride = 32;
+static_assert(static_cast<std::uint32_t>(DragEventKind::File) + kMaxDropFiles <=
+              kDragBindingStride);
 
 struct DragEntry {
     Node* node = nullptr;
@@ -34,8 +45,10 @@ struct DragEntry {
     // The session this entry is registered with, null when it is not.
     DragSession* session = nullptr;
 
-    [[nodiscard]] std::uint32_t binding(DragEventKind kind) const {
-        return kDragBindingBase + serial * 4U + static_cast<std::uint32_t>(kind);
+    // `file` is the index of the dropped file and only goes with `DragEventKind::File`.
+    [[nodiscard]] std::uint32_t binding(DragEventKind kind, std::uint32_t file = 0) const {
+        return kDragBindingBase + serial * kDragBindingStride + static_cast<std::uint32_t>(kind) +
+               file;
     }
 };
 
@@ -49,10 +62,14 @@ struct DragSource : DragEntry {
 
 struct DropTarget : DragEntry {
     bool over = false;
+    // True when this target takes files from the operating system.
+    bool accepts_files = false;
     // The last drop: the source's id and the point in the target's box.
     std::string drop_id;
     float drop_x = 0.0f;
     float drop_y = 0.0f;
+    // The files of the last file drop.
+    FileList dropped;
 };
 
 } // namespace tessera::ui

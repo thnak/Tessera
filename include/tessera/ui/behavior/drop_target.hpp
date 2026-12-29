@@ -10,8 +10,10 @@
 #include <memory>
 #include <span>
 
-// `drop_target` (ADR-091, drag-and-drop-v1.md): `useDropTarget(ref, {group, disabled, onDrop})`
-// declares that the ref's node accepts draggables of its group. The output is `over`.
+// `drop_target` (ADR-091, drag-and-drop-v1.md): `useDropTarget(ref, {group, disabled, onDrop,
+// onFile, onFilesRejected, onFileEnter, onFileLeave})` declares that the ref's node accepts
+// draggables of its group and, with `onFile` or `onFilesRejected`, files from the operating system.
+// The output is `over`.
 namespace tessera::ui::behavior {
 
 class DropTargetBehavior final : public Behavior {
@@ -30,8 +32,15 @@ private:
     void apply(const ArgsView& args);
     void sample();
 
+    // The index of the dropped file `fired` stands for, or the file count when it stands for none.
+    [[nodiscard]] std::uint32_t file_of_binding(std::uint32_t fired) const;
+
     DropTarget target_;
     std::uint32_t drop_handler_ = 0;
+    std::uint32_t file_handler_ = 0;
+    std::uint32_t rejected_handler_ = 0;
+    std::uint32_t enter_handler_ = 0;
+    std::uint32_t leave_handler_ = 0;
     std::array<OutputValue, 1> outputs_{};
 };
 

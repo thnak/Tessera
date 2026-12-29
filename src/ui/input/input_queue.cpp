@@ -4,6 +4,7 @@
 
 #include <limits>
 #include <stdexcept>
+#include <utility>
 
 namespace tessera::ui {
 namespace {
@@ -12,8 +13,10 @@ bool same_pointer_move(const InputEvent& previous, const InputEvent& next) {
     // Coalescing is per pointer id and per device kind: events of different kinds are never merged
     // even when a producer reuses an id, so a mouse move cannot absorb a touch contact (or the
     // other way round) and lose the kind that the router branches on.
-    return previous.type == InputEventType::PointerMove &&
-           next.type == InputEventType::PointerMove && previous.pointer_id == next.pointer_id &&
+    // A file drag reports only its position, so consecutive moves coalesce like pointer moves.
+    return (previous.type == InputEventType::PointerMove ||
+            previous.type == InputEventType::FileDragMove) &&
+           next.type == previous.type && previous.pointer_id == next.pointer_id &&
            previous.pointer_kind == next.pointer_kind;
 }
 
@@ -47,6 +50,25 @@ bool InputQueue::pop(InputEvent& event) {
     event = buffer_[head % buffer_.size()];
     consumer_.head.store(head + 1, std::memory_order_release);
     return true;
+}
+
+std::uint32_t InputQueue::stage_files(FileList files) {
+    if (++last_file_token_ == 0) {
+        ++last_file_token_;
+    }
+    FileSlot& slot = file_slots_[last_file_token_ % kFileSlots];
+    slot.token = last_file_token_;
+    slot.files = std::move(files);
+    return slot.token;
+}
+
+FileList InputQueue::take_files(std::uint32_t token) {
+    FileSlot& slot = file_slots_[token % kFileSlots];
+    if (token == 0 || slot.token != token) {
+        return {};
+    }
+    slot.token = 0;
+    return std::exchange(slot.files, {});
 }
 
 std::size_t InputQueue::size() const {

@@ -431,7 +431,26 @@
                 { "name": "x", "type": "float" },
                 { "name": "y", "type": "float" }
               ]
-            }
+            },
+            {
+              "name": "onFile",
+              "kind": "handler",
+              "ts": "(path: string, name: string, index: number, count: number) => void",
+              "payload": [
+                { "name": "path", "type": "string" },
+                { "name": "name", "type": "string" },
+                { "name": "index", "type": "int" },
+                { "name": "count", "type": "int" }
+              ]
+            },
+            {
+              "name": "onFilesRejected",
+              "kind": "handler",
+              "ts": "(count: number) => void",
+              "payload": [{ "name": "count", "type": "int" }]
+            },
+            { "name": "onFileEnter", "kind": "handler", "ts": "() => void", "payload": [] },
+            { "name": "onFileLeave", "kind": "handler", "ts": "() => void", "payload": [] }
           ]
         }
       ],

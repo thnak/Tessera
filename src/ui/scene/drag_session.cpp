@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace tessera::ui {
 namespace {
@@ -123,6 +124,9 @@ DropTarget* DragSession::target_on(const Node& node) const {
 }
 
 bool DragSession::accepts(const DropTarget& target) const {
+    if (files_) {
+        return !target.disabled && target.accepts_files;
+    }
     return source_ != nullptr && !target.disabled && target.group == source_->group;
 }
 
@@ -202,6 +206,10 @@ void DragSession::move(Node& root, float x, float y) {
 }
 
 void DragSession::refresh(Node& root) {
+    if (files_) {
+        retarget(root);
+        return;
+    }
     if (phase_ != Phase::Dragging || keyboard_) {
         return;
     }
@@ -211,7 +219,7 @@ void DragSession::refresh(Node& root) {
 }
 
 void DragSession::retarget(Node& root) {
-    Node* const source_node = find_node_in(root, source_->node_id);
+    Node* const source_node = files_ ? nullptr : find_node_in(root, source_->node_id);
     Node* const hit = root.hit_test_deep(x_, y_);
     hit_id_ = hit != nullptr ? hit->id() : 0;
     DropTarget* found = nullptr;
@@ -227,15 +235,75 @@ void DragSession::set_over(DropTarget* target) {
     if (over_ == target) {
         return;
     }
-    if (over_ != nullptr) {
-        over_->over = false;
+    if (over_ != nullptr && files_) {
+        fire(over_->binding(DragEventKind::FileLeave));
     }
+    clear_over();
     over_ = target;
     changed_ = true;
     if (over_ != nullptr) {
         over_->over = true;
+        if (files_) {
+            fire(over_->binding(DragEventKind::FileEnter));
+        }
         announce("Over", over_->node, "a drop target");
     }
+}
+
+void DragSession::clear_over() {
+    if (over_ != nullptr) {
+        over_->over = false;
+        over_ = nullptr;
+        changed_ = true;
+    }
+}
+
+void DragSession::file_move(Node& root, float x, float y) {
+    if (phase_ == Phase::Dragging) {
+        return;
+    }
+    disarm();
+    x_ = x;
+    y_ = y;
+    files_ = true;
+    retarget(root);
+}
+
+void DragSession::file_leave(Node& root) {
+    (void)root;
+    if (!files_) {
+        return;
+    }
+    set_over(nullptr);
+    files_ = false;
+    last_step_s_ = -1.0;
+    changed_ = true;
+}
+
+void DragSession::file_drop(Node& root, float x, float y, FileList files) {
+    if (phase_ == Phase::Dragging) {
+        return;
+    }
+    file_move(root, x, y);
+    DropTarget* const target = over_;
+    if (target != nullptr && find_node_in(root, target->node_id) == target->node) {
+        const rendering::rhi::Rect bounds = target->node->world_bounds();
+        target->drop_x = x - bounds.x;
+        target->drop_y = y - bounds.y;
+        target->dropped = std::move(files);
+        const auto count = static_cast<std::uint32_t>(target->dropped.paths.size());
+        for (std::uint32_t i = 0; i < count; ++i) {
+            fire(target->binding(DragEventKind::File, i));
+        }
+        if (target->dropped.rejected > 0) {
+            fire(target->binding(DragEventKind::FilesRejected));
+        }
+        announce("Dropped on", target->node, "a drop target");
+    }
+    clear_over();
+    files_ = false;
+    last_step_s_ = -1.0;
+    changed_ = true;
 }
 
 void DragSession::cycle(Node& root, int direction) {
@@ -316,7 +384,8 @@ void DragSession::reset(Node* root) {
     }
     visual_ = false;
     raised_.clear();
-    set_over(nullptr);
+    clear_over();
+    files_ = false;
     if (source_ != nullptr) {
         source_->dragging = false;
         changed_ = true;

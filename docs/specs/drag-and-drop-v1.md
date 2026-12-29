@@ -1,6 +1,7 @@
 # In-app drag and drop v1
 
-Status: implemented (engine, `useDraggable`, `useDropTarget`; issue #1324)
+Status: implemented (engine, `useDraggable`, `useDropTarget`; issue #1324; files from the operating
+system, issue #1905)
 Decision: [ADR-091](../../decisions/ADR-091-in-app-drag-and-drop.md)
 Related: [behavior-hooks-v1.md](behavior-hooks-v1.md),
 [scroll-and-gestures-v1.md](scroll-and-gestures-v1.md), [accessibility-v1.md](accessibility-v1.md)
@@ -21,6 +22,11 @@ const drop = useDropTarget(column, {
   group: "cards",
   disabled: false,
   onDrop: (id, x, y) => ...,         // x, y: the point in the target's box, logical px
+  // Files from the operating system (section 9).
+  onFile: (path, name, index, count) => ...,
+  onFilesRejected: (count) => ...,
+  onFileEnter: () => ...,
+  onFileLeave: () => ...,
 });
 // drag.dragging, drop.over
 ```
@@ -79,7 +85,7 @@ of a long press claimed by `tick`, and the owner dispatches them like any other 
   hidden`, a scroll container) still clips the item outside its box.
 - No motion for the neighbours that make room (FLIP, issue #1320), no confirmation step for
   destructive moves, and no windowed-list slot for an off-screen target.
-- No hand-off to the OS drag of the platform shell, and no file drop.
+- No hand-off of an in-app drag to the OS drag of another application.
 - The design-time preview runs the callbacks, but a handler that rebuilds the tree ends the drag.
 
 ## 8. Verification
@@ -90,3 +96,41 @@ of a long press claimed by `tick`, and the owner dispatches them like any other 
 | 1: lowering | `lowering_behaviors` |
 | 1: generated code, keyed reorder by pointer and keyboard, two columns | `dnd_tsx` (`samples/drag-and-drop`) |
 | 1: `dragging` and `over` re-render during a drag | `library_sortable` |
+| 9: URI list, bounds, targeting, callbacks | `file_drop` |
+| 9: XDND | `window_x11_file_drop` (a second connection is the drag source; needs an X server) |
+
+## 9. Files from the operating system
+
+A drag of files from a file manager, or from any application that offers them, reaches the same
+drop targets as an in-app drag. A target takes files when it has `onFile` or `onFilesRejected`;
+`group` does not apply, and `disabled` does. The target is found as in section 3, with the same edge
+autoscroll, and `over` is true while the files are over it.
+
+| Moment | What runs |
+|---|---|
+| The files come over an accepting target | `onFileEnter` |
+| They move to another target or leave the window | `onFileLeave` of the target left |
+| They are dropped on a target | `onFile` once per kept file, in the offered order, then `onFilesRejected` once if any was refused |
+
+A drop calls no `onFileLeave`. The callbacks carry one file each because a behavior callback carries
+scalar values only: `index` runs from 0 to `count - 1`, so a handler that replaces a list starts
+over at `index === 0` and appends with a functional update.
+
+**Bounds.** A dropped path is untrusted input. A drop delivers at most 16 files; a path is at most
+4096 bytes, absolute, and free of control characters; a `text/uri-list` payload over 64 KiB is
+refused whole. The window driver also applies the shell module's path rule
+([platform-shell-v1.md](platform-shell-v1.md) section 8), which refuses `..` components and
+executable extensions. Refused files are counted, never delivered. Nothing opens or stats a dropped
+file: the app gets names and paths, not sizes or contents.
+
+**Input events.** A window backend queues `FileDragMove` (the first one enters), `FileDragLeave` and
+`FileDrop`. The files of a drop travel beside the fixed-size event, in the `InputQueue`. A pointer
+press or move ends a file drag whose leave was lost.
+
+**Platforms.** A window advertises itself as a drop target only while its scene has a file target
+(`hal::Window::set_file_drop_enabled`). The operating system then shows the copy cursor over the
+whole window, not only over the target: a drop elsewhere does nothing.
+
+| Backend | Mechanism |
+|---|---|
+| X11 | XDND version 5; only `text/uri-list` is read, and a payload sent in increments is refused |

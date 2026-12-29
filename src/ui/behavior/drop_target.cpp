@@ -11,7 +11,13 @@ namespace tessera::ui::behavior {
 namespace {
 
 // The manifest's option order.
-constexpr std::string_view kOptionNames[] = {"group", "disabled", "onDrop"};
+constexpr std::string_view kOptionNames[] = {
+    "group", "disabled", "onDrop", "onFile", "onFilesRejected", "onFileEnter", "onFileLeave"};
+
+std::uint32_t handler_arg(const ArgsView& args, std::string_view name) {
+    const ArgValue* const value = args.find(name, kOptionNames);
+    return value != nullptr && value->kind == ArgValue::Kind::Handler ? value->handler : 0;
+}
 
 } // namespace
 
@@ -53,7 +59,8 @@ void DropTargetBehavior::detach() {
         target_.session->remove(target_);
     }
     target_.node = nullptr;
-    drop_handler_ = 0;
+    target_.dropped = {};
+    drop_handler_ = file_handler_ = rejected_handler_ = enter_handler_ = leave_handler_ = 0;
     outputs_ = {};
 }
 
@@ -61,27 +68,61 @@ std::span<const OutputValue> DropTargetBehavior::outputs() const {
     return outputs_;
 }
 
-std::uint32_t DropTargetBehavior::handler_for_binding(std::uint32_t fired) const {
-    return target_.session != nullptr && fired == target_.binding(DragEventKind::Drop)
-               ? drop_handler_
-               : 0;
+std::uint32_t DropTargetBehavior::file_of_binding(std::uint32_t fired) const {
+    const auto count = static_cast<std::uint32_t>(target_.dropped.paths.size());
+    const std::uint32_t first = target_.binding(DragEventKind::File);
+    return fired >= first && fired - first < count ? fired - first : count;
 }
 
-CallbackPayload DropTargetBehavior::payload_for_binding(std::uint32_t /*fired*/) const {
+std::uint32_t DropTargetBehavior::handler_for_binding(std::uint32_t fired) const {
+    if (target_.session == nullptr) {
+        return 0;
+    }
+    if (fired == target_.binding(DragEventKind::Drop)) {
+        return drop_handler_;
+    }
+    if (fired == target_.binding(DragEventKind::FileEnter)) {
+        return enter_handler_;
+    }
+    if (fired == target_.binding(DragEventKind::FileLeave)) {
+        return leave_handler_;
+    }
+    if (fired == target_.binding(DragEventKind::FilesRejected)) {
+        return rejected_handler_;
+    }
+    return file_of_binding(fired) < target_.dropped.paths.size() ? file_handler_ : 0;
+}
+
+CallbackPayload DropTargetBehavior::payload_for_binding(std::uint32_t fired) const {
     CallbackPayload payload;
-    (void)payload.push_string(target_.drop_id);
-    (void)payload.push_number(target_.drop_x);
-    (void)payload.push_number(target_.drop_y);
+    if (fired == target_.binding(DragEventKind::Drop)) {
+        (void)payload.push_string(target_.drop_id);
+        (void)payload.push_number(target_.drop_x);
+        (void)payload.push_number(target_.drop_y);
+    } else if (fired == target_.binding(DragEventKind::FilesRejected)) {
+        (void)payload.push_number(target_.dropped.rejected);
+    } else if (const std::uint32_t file = file_of_binding(fired);
+               file < target_.dropped.paths.size()) {
+        const std::string& path = target_.dropped.paths[file];
+        (void)payload.push_string(path);
+        (void)payload.push_string(dropped_file_name(path));
+        (void)payload.push_number(file);
+        (void)payload.push_number(static_cast<double>(target_.dropped.paths.size()));
+    }
     return payload;
 }
 
 void DropTargetBehavior::apply(const ArgsView& args) {
     const ArgValue* const group = args.find("group", kOptionNames);
     const ArgValue* const disabled = args.find("disabled", kOptionNames);
-    const ArgValue* const drop = args.find("onDrop", kOptionNames);
     target_.group = group != nullptr ? std::string(group->text) : std::string();
     target_.disabled = disabled != nullptr && disabled->boolean;
-    drop_handler_ = drop != nullptr && drop->kind == ArgValue::Kind::Handler ? drop->handler : 0;
+    drop_handler_ = handler_arg(args, "onDrop");
+    file_handler_ = handler_arg(args, "onFile");
+    rejected_handler_ = handler_arg(args, "onFilesRejected");
+    enter_handler_ = handler_arg(args, "onFileEnter");
+    leave_handler_ = handler_arg(args, "onFileLeave");
+    target_.accepts_files = file_handler_ != 0 || rejected_handler_ != 0;
 }
 
 std::unique_ptr<Behavior> create_drop_target() {

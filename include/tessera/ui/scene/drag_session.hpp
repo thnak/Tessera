@@ -14,9 +14,10 @@
 #include <string_view>
 #include <vector>
 
-// The in-app drag session of one `InputRouter` (ADR-091, docs/specs/drag-and-drop-v1.md). The
-// router decides which input events belong to a drag; this class holds the state: the registered
-// sources and targets, the lifted item, the target under it, the drag visual and the autoscroll.
+// The drag session of one `InputRouter` (ADR-091, docs/specs/drag-and-drop-v1.md): an in-app
+// drag, or files dragged in from the operating system. The router decides which input events belong
+// to a drag; this class holds the state: the registered sources and targets, the lifted item, the
+// target under it, the drag visual and the autoscroll.
 namespace tessera::ui {
 
 class DragSession {
@@ -25,7 +26,8 @@ public:
     static constexpr float kAutoscrollEdgePx = 40.0f;
     static constexpr float kAutoscrollMaxSpeed = 900.0f; // logical px per second
     static constexpr double kAutoscrollMaxStep = 1.0 / 30.0;
-    static constexpr std::size_t kMaxFired = 8;
+    // Enter, leave and rejection around the files of one drop.
+    static constexpr std::size_t kMaxFired = kMaxDropFiles + 8;
     // Puts the dragged node and its ancestors above their siblings for the duration.
     static constexpr int kDragZIndex = 1 << 20;
 
@@ -101,6 +103,17 @@ public:
     void cycle(Node& root, int direction);
     void drop(Node& root);
     void cancel(Node& root);
+    // Files from the operating system are over the window at (x, y) in scene coordinates. Ignored
+    // while an in-app item is lifted.
+    void file_move(Node& root, float x, float y);
+    // The files left the window or the source cancelled.
+    void file_leave(Node& root);
+    // The files were dropped at (x, y): the target there takes them, if any does.
+    void file_drop(Node& root, float x, float y, FileList files);
+    [[nodiscard]] bool files_over() const {
+        return files_;
+    }
+
     // Finds the target again and re-places the visual, after the scene moved under the pointer.
     void refresh(Node& root);
     // One frame of edge autoscroll. True while it scrolls, so the loop keeps ticking.
@@ -132,6 +145,8 @@ private:
     void end(Node& root, bool commit);
     void retarget(Node& root);
     void set_over(DropTarget* target);
+    // `set_over` without the file enter/leave callbacks: after a drop or a removal.
+    void clear_over();
     void apply_visual(Node& root);
     void restore_visual(Node& root);
     void fire(std::uint32_t binding);
@@ -145,6 +160,8 @@ private:
     Phase phase_ = Phase::Idle;
     bool keyboard_ = false;
     bool changed_ = false;
+    // A file drag is over the window; never true while `phase_` is Dragging.
+    bool files_ = false;
     DragSource* source_ = nullptr;
     DropTarget* over_ = nullptr;
     InputEvent press_{};

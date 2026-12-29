@@ -3715,6 +3715,11 @@ tessera_add_test_executable(drag_drop_tests TEST drag_drop
     SOURCES drag_drop_tests.cpp
     LIBS tessera_input_pump)
 
+# Files dragged in from the operating system (drag-and-drop-v1.md section 9).
+tessera_add_test_executable(file_drop_tests TEST file_drop
+    SOURCES file_drop_tests.cpp
+    LIBS tessera_input_pump tessera_behavior)
+
 tessera_add_test_executable(input_hover_tests TEST input_hover
     SOURCES input_hover_tests.cpp
     LIBS tessera_scene)

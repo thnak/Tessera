@@ -7,6 +7,7 @@
 #include "tessera/testing/test_app.hpp"
 
 #include <cstdlib>
+#include <utility>
 
 namespace tessera::testing {
 
@@ -70,6 +71,33 @@ void TestApp::install_host_services() {
         !provided) {
         std::abort(); // a fresh kit scope cannot refuse its third service: a kit bug
     }
+}
+
+void TestApp::drag_files(float x, float y) {
+    ui::InputEvent event;
+    event.type = ui::InputEventType::FileDragMove;
+    event.x = x;
+    event.y = y;
+    send(event);
+}
+
+void TestApp::leave_files() {
+    ui::InputEvent event;
+    event.type = ui::InputEventType::FileDragLeave;
+    send(event);
+}
+
+void TestApp::drop_files(float x, float y, std::span<const std::string> paths) {
+    ui::FileList files;
+    for (const std::string& path : paths) {
+        ui::add_dropped_path(files, path);
+    }
+    ui::InputEvent event;
+    event.type = ui::InputEventType::FileDrop;
+    event.x = x;
+    event.y = y;
+    event.device_id = pump_.queue().stage_files(std::move(files));
+    send(event);
 }
 
 hal::MemoryClipboard& TestApp::clipboard() noexcept {

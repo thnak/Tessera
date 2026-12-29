@@ -72,7 +72,7 @@ void DragSession::restore_visual(Node& root) {
 }
 
 bool DragSession::step(Node& root, double now_s) {
-    if (phase_ != Phase::Dragging || keyboard_) {
+    if (!files_ && (phase_ != Phase::Dragging || keyboard_)) {
         last_step_s_ = -1.0;
         return false;
     }

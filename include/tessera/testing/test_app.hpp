@@ -55,6 +55,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -348,6 +349,11 @@ public:
     // Dispatches one normalized event through the pump. Use it for the events `tap`/`type_text` do
     // not cover (a wheel, a key, `BackRequested`, a system button from `os_events()`).
     void send(const ui::InputEvent& event);
+    // Files dragged in from the operating system, as a window backend delivers them: a move over
+    // (x, y), the leave, and the drop of `paths` there (drag-and-drop-v1.md section 9).
+    void drag_files(float x, float y);
+    void leave_files();
+    void drop_files(float x, float y, std::span<const std::string> paths);
     // Delivers one system button press (the `hal::SyntheticEventInjector` mapping): its OS events
     // through `dispatch_os_events`, then its input events through the pump.
     void press(hal::SystemButton button);
