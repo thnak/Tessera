@@ -226,6 +226,15 @@ void set_initial_position(LayoutNode& node, Direction direction, float owner_wid
         inline_end_margin(node.style, cross_axis, direction, owner_width) + relative_cross;
 }
 
+namespace {
+
+// `min-height: 0`, or any overflow but `visible`, opts a column item out.
+[[nodiscard]] bool has_automatic_minimum(const LayoutNode& child) noexcept {
+    return child.style.overflow == Overflow::Visible && !child.style.min_height.is_defined();
+}
+
+} // namespace
+
 float compute_flex_basis_for_child(LayoutTree& tree, LayoutNode& node, LayoutNode& child,
                                    const LayoutArgs& args, float width, SizingMode width_mode,
                                    float height, SizingMode height_mode, float owner_width,
@@ -245,6 +254,7 @@ float compute_flex_basis_for_child(LayoutTree& tree, LayoutNode& node, LayoutNod
         resolve_flex_basis(child.style, main_axis, main_axis_owner_size, owner_width);
     const bool row_dim_defined = item_length_is_definite(child, Dimension::Width, owner_width);
     const bool column_dim_defined = item_length_is_definite(child, Dimension::Height, owner_height);
+    child.content_floored = false;
 
     if (is_defined(resolved_basis) && is_defined(main_axis_size)) {
         const float padding_border =
@@ -336,6 +346,8 @@ float compute_flex_basis_for_child(LayoutTree& tree, LayoutNode& node, LayoutNod
         const float padding_border =
             padding_border_for_axis(child.style, main_axis, direction, owner_width);
         child.computed_flex_basis = max_or_defined(measured_main, padding_border);
+        // Only the content-sized case: `min-height: 0`, or any overflow but `visible`, opts out.
+        child.content_floored = !is_main_row && has_automatic_minimum(child);
     }
     return child.computed_flex_basis;
 }
@@ -352,11 +364,17 @@ float compute_flex_basis_for_children(LayoutTree& tree, LayoutNode& node, const 
                 continue;
             }
             if (single_flex_child != nullptr || inexact_equals(resolve_flex_grow(*child), 0.0f) ||
-                inexact_equals(resolve_flex_shrink(*child), 0.0f)) {
+                inexact_equals(child->style.flex_shrink, 0.0f)) {
                 single_flex_child = nullptr;
                 break;
             }
             single_flex_child = child;
+        }
+        // An item with an automatic minimum must be measured: its content is that minimum.
+        if (single_flex_child != nullptr && !is_row(main_axis) &&
+            has_automatic_minimum(*single_flex_child) &&
+            !single_flex_child->style.flex_basis.is_defined()) {
+            single_flex_child = nullptr;
         }
     }
     for (LayoutNode* const child : node.items) {
@@ -373,6 +391,7 @@ float compute_flex_basis_for_children(LayoutTree& tree, LayoutNode& node, const 
         }
         if (child == single_flex_child) {
             child->computed_flex_basis = 0.0f;
+            child->content_floored = false;
         } else {
             child->computed_flex_basis = compute_flex_basis_for_child(
                 tree, node, *child, args, inner_width, args.width_mode, inner_height,

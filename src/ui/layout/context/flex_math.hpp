@@ -283,7 +283,7 @@ inline float bound_axis(const ResolvedStyle& style, FlexDirection axis, float va
     return node.parent == nullptr ? 0.0f : node.style.flex_grow;
 }
 [[nodiscard]] inline float resolve_flex_shrink(const LayoutNode& node) noexcept {
-    return node.parent == nullptr ? 0.0f : node.style.flex_shrink;
+    return node.parent == nullptr || node.content_floored ? 0.0f : node.style.flex_shrink;
 }
 [[nodiscard]] inline bool is_node_flexible(const LayoutNode& node) noexcept {
     return !node.is_out_of_flow() &&

@@ -114,6 +114,13 @@ nearest positioned ancestor (the root's is the viewport), by calling `compute_ch
 inset-derived known dimensions. This replaces the old grid rule that placed absolute children as
 items (ADR-143 delta D2, recorded on the corpus).
 
+Flex items have the automatic minimum size of CSS Flexbox 1 section 4.5 in one case: a column item
+whose size comes from its content (`height` and `flex-basis` auto, `overflow: visible`,
+`min-height` unset) does not shrink below that content, so it overflows its container instead of
+being overlapped by the next sibling. `min-height: 0` or any other `overflow` opts out. Not yet
+applied: the row direction, and items with a declared `height` or `flex-basis`, which still shrink
+past their content.
+
 ### 3.3 Grid
 
 The supported values are the compatibility matrix in

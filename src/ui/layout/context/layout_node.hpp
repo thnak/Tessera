@@ -81,6 +81,10 @@ struct LayoutNode {
     bool has_last_layout = false;
     bool style_changed = false;
     bool saw_inexact_call = false;
+    // Set with the flex basis when that is the item's content height in a column: CSS's automatic
+    // minimum size (Flexbox 1 section 4.5) then equals the basis, so the item cannot shrink. Here
+    // and not beside the basis: this is padding, so the node does not grow.
+    bool content_floored = false;
     std::uint32_t sync_pass = 0;
 
     // --- transient calculation state (one pass; see flex_context.cpp) -----------------------
