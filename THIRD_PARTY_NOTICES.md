@@ -25,6 +25,16 @@ modules, roles, and status is [`docs/specs/dependencies.md`](docs/specs/dependen
 - Copyright: Sean Barrett and contributors
 - Upstream: https://github.com/nothings/stb
 
+### Monocypher
+
+- Used by: `src/appfw/update/` (Ed25519 signatures of update manifests)
+- Fetched at configure time from
+  `https://github.com/LoupVaillant/Monocypher/archive/refs/tags/4.0.2.tar.gz` (SHA-256
+  `bc1ca30b1b2654e4e7daf2492c0d204200e55137f23fda6b7142fd7d523bd6b4`); not vendored in the tree
+- License: BSD-2-Clause (upstream also offers CC0-1.0)
+- Copyright: Copyright (c) 2017-2023 Loup Vaillant, 2017-2019 Michael Savage, 2017-2023 Fabio Scotoni
+- Upstream: https://monocypher.org
+
 ### cgltf
 
 - Files: `third_party/cgltf/cgltf.h`

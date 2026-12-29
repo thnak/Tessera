@@ -41,6 +41,29 @@ if (TESSERA_ENABLE_VIEWER3D)
     endif()
 endif()
 
+# Monocypher gives the updater Ed25519 (docs/specs/updates-and-distribution-v1.md section 5):
+# two small C files, no build system of its own is used. Used under BSD-2-Clause.
+include(FetchContent)
+FetchContent_Declare(
+    monocypher
+    URL https://github.com/LoupVaillant/Monocypher/archive/refs/tags/4.0.2.tar.gz
+    URL_HASH SHA256=bc1ca30b1b2654e4e7daf2492c0d204200e55137f23fda6b7142fd7d523bd6b4
+    SOURCE_SUBDIR tessera_not_a_subdirectory
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+FetchContent_MakeAvailable(monocypher)
+add_library(tessera_monocypher STATIC
+    ${monocypher_SOURCE_DIR}/src/monocypher.c
+    ${monocypher_SOURCE_DIR}/src/optional/monocypher-ed25519.c)
+target_include_directories(tessera_monocypher SYSTEM PUBLIC
+    $<BUILD_INTERFACE:${monocypher_SOURCE_DIR}/src>
+    $<BUILD_INTERFACE:${monocypher_SOURCE_DIR}/src/optional>)
+set_target_properties(tessera_monocypher PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if (MSVC)
+    tessera_vendored_quiet(tessera_monocypher)
+else()
+    target_compile_options(tessera_monocypher PRIVATE -w)
+endif()
+
 # FreeType backs font loading and glyph metrics in the text stack (ADR-006). The source tree is
 # large, so it is pinned by archive hash and fetched at configure time instead of vendored; the
 # image codecs are not needed inside a UI framework and stay disabled.

@@ -1,7 +1,6 @@
 # Dependency map (v0.1)
 
-Tessera buys infrastructure and builds differentiators. We use mature libraries for text, vector
-paths, and GPU plumbing; we build the scene graph, the layout engine, the compiler, the runtime model,
+Tessera buys infrastructure and builds differentiators. We use mature libraries for text, vector paths, and GPU plumbing; we build the scene graph, the layout engine, the compiler, the runtime model,
 and the headless agent loop.
 
 This file is the canonical list. Every new dependency must be added here with its license, module, role, and status.
@@ -224,6 +223,7 @@ Mobile/foldable signals use AndroidX WindowManager via JNI; iOS/iPadOS/macOS use
 | OpenSSL | V1 optional alternative | Apache-2.0 | `services/networking` | TLS alternative |
 | libsodium | V1 optional | ISC | `services/networking` | Crypto primitives |
 | sqlite3 | V1 optional | Public domain | `services/storage` | Local structured storage; opt-in `tessera_appfw_storage_sqlite` (`TESSERA_APPFW_SQLITE`, #837): amalgamation 3.54.1, SHA-256 `0a9c8e34352dad46006aa82836d5383bff9dc6bc9ce5a60553c05aa30e6ad1f9` ([note](../design/storage-sqlite.md)) |
+| Monocypher | V1 optional | BSD-2-Clause | `appfw/update` | Ed25519 signatures of update manifests (4.0.2, SHA-256 `bc1ca30b1b2654e4e7daf2492c0d204200e55137f23fda6b7142fd7d523bd6b4`; dual BSD-2-Clause / CC0-1.0, used as BSD-2-Clause; fetched at configure time, static) |
 | zstd | V1 optional | BSD-3-Clause | `services/storage` | Compression |
 
 ## 8. Diagnostics

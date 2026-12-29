@@ -10,6 +10,7 @@ canonical license text, unmodified. These files are inputs to the generated
 | File | License | Canonical source |
 |---|---|---|
 | [`Apache-2.0.txt`](Apache-2.0.txt) | Apache-2.0 | https://www.apache.org/licenses/LICENSE-2.0.txt |
+| [`BSD-2-Clause.txt`](BSD-2-Clause.txt) | BSD-2-Clause | https://github.com/spdx/license-list-data/blob/main/text/BSD-2-Clause.txt |
 | [`BSD-3-Clause.txt`](BSD-3-Clause.txt) | BSD-3-Clause | https://github.com/spdx/license-list-data/blob/main/text/BSD-3-Clause.txt |
 | [`curl.txt`](curl.txt) | curl | https://github.com/spdx/license-list-data/blob/main/text/curl.txt |
 | [`FTL.txt`](FTL.txt) | FTL (FreeType License) | https://github.com/spdx/license-list-data/blob/main/text/FTL.txt |

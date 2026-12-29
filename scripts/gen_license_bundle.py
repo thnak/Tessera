@@ -40,6 +40,7 @@ import check_dependencies as deps  # noqa: E402  (sibling script, stdlib only)
 # Canonical license name (as parsed by check_dependencies) -> text file in licenses/.
 LICENSE_FILES: Dict[str, str] = {
     "Apache-2.0": "Apache-2.0.txt",
+    "BSD-2-Clause": "BSD-2-Clause.txt",
     "BSD-3-Clause": "BSD-3-Clause.txt",
     "FTL": "FTL.txt",
     "IJG": "IJG.txt",

@@ -8,7 +8,7 @@
     ]
   },
   "dataLicense": "CC0-1.0",
-  "documentNamespace": "https://github.com/thnak/Tessera/spdx/tessera-0.0.1-243c78a6673a9382",
+  "documentNamespace": "https://github.com/thnak/Tessera/spdx/tessera-0.0.1-20aaa5aa19015a6f",
   "hasExtractedLicensingInfos": [
     {
       "extractedText": "SQLite Is Public Domain\n\nAll of the code and documentation in SQLite has been dedicated to the public domain by the\nauthors. All code authors, and representatives of the companies they work for, have signed\naffidavits dedicating their contributions to the public domain and originals of those signed\naffidavits are stored in a firesafe at the main offices of Hwaci. All contributors are citizens of\ncountries that allow creative works to be dedicated into the public domain. Anyone is free to\ncopy, modify, publish, use, compile, sell, or distribute the original SQLite code, either in\nsource code form or as a compiled binary, for any purpose, commercial or non-commercial, and by\nany means.",
@@ -249,6 +249,16 @@
       "supplier": "NOASSERTION"
     },
     {
+      "SPDXID": "SPDXRef-Package-Monocypher",
+      "copyrightText": "Copyright (c) 2017-2023 Loup Vaillant, 2017-2019 Michael Savage, 2017-2023 Fabio Scotoni",
+      "downloadLocation": "https://monocypher.org",
+      "filesAnalyzed": false,
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
+      "name": "Monocypher",
+      "supplier": "NOASSERTION"
+    },
+    {
       "SPDXID": "SPDXRef-Package-OpenSSL",
       "copyrightText": "The OpenSSL Project",
       "downloadLocation": "NOASSERTION",
@@ -479,6 +489,11 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-Inja",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-Tessera"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-Monocypher",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-Tessera"
     },
