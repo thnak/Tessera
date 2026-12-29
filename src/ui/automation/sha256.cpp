@@ -2,6 +2,7 @@
 
 #include "tessera/ui/automation/sha256.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -106,31 +107,55 @@ Sha256Digest digest_of(const std::array<std::uint32_t, 8>& state) noexcept {
 
 } // namespace
 
-Sha256Digest sha256(std::span<const std::uint8_t> data) noexcept {
-    std::array<std::uint32_t, 8> state = kInitialState;
-    std::size_t offset = 0;
-    for (; offset + kBlockBytes <= data.size(); offset += kBlockBytes) {
-        compress(state, data.data() + offset);
-    }
+Sha256Hasher::Sha256Hasher() noexcept
+    : state_(kInitialState) {}
 
+void Sha256Hasher::update(std::string_view bytes) noexcept {
+    const auto* data = reinterpret_cast<const std::uint8_t*>(bytes.data());
+    std::size_t size = bytes.size();
+    auto used = static_cast<std::size_t>(length_ % kBlockBytes);
+    length_ += size;
+    if (used != 0) {
+        const std::size_t take = std::min(size, kBlockBytes - used);
+        std::copy_n(data, take, block_.begin() + static_cast<std::ptrdiff_t>(used));
+        data += take;
+        size -= take;
+        if (used + take < kBlockBytes) {
+            return;
+        }
+        compress(state_, block_.data());
+    }
+    for (; size >= kBlockBytes; data += kBlockBytes, size -= kBlockBytes) {
+        compress(state_, data);
+    }
+    std::copy_n(data, size, block_.begin());
+}
+
+Sha256Digest Sha256Hasher::finish() noexcept {
     // A message is padded with 0x80, zero bytes, and its length in bits as a big-endian 64-bit
     // word in the final block; a remainder of 56 bytes or more needs one extra block.
-    const std::size_t remainder = data.size() - offset;
+    const auto remainder = static_cast<std::size_t>(length_ % kBlockBytes);
     std::array<std::uint8_t, kBlockBytes> tail{};
     for (std::size_t index = 0; index < remainder; ++index) {
-        tail[index] = data[offset + index];
+        tail[index] = block_[index];
     }
     tail[remainder] = 0x80U;
     if (remainder >= 56) {
-        compress(state, tail.data());
+        compress(state_, tail.data());
         tail.fill(0);
     }
-    const std::uint64_t bit_length = static_cast<std::uint64_t>(data.size()) * 8U;
+    const std::uint64_t bit_length = length_ * 8U;
     for (std::size_t index = 0; index < 8; ++index) {
         tail[kBlockBytes - 1 - index] = static_cast<std::uint8_t>(bit_length >> (index * 8U));
     }
-    compress(state, tail.data());
-    return digest_of(state);
+    compress(state_, tail.data());
+    return digest_of(state_);
+}
+
+Sha256Digest sha256(std::span<const std::uint8_t> data) noexcept {
+    Sha256Hasher hasher;
+    hasher.update(std::string_view(reinterpret_cast<const char*>(data.data()), data.size()));
+    return hasher.finish();
 }
 
 Sha256Digest sha256(std::string_view text) noexcept {
