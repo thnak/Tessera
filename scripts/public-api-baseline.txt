@@ -154,6 +154,7 @@ class include/tessera/app/window.hpp tessera::rendering::rhi::Device
 class include/tessera/app/window.hpp tessera::runtime::Clock
 class include/tessera/app/window.hpp tessera::ui::FocusManager
 class include/tessera/app/window.hpp tessera::ui::InputRouter
+class include/tessera/app/window.hpp tessera::ui::accessibility::AnnouncementQueue
 class include/tessera/app/window.hpp tessera::ui::assets::AssetBundle
 class include/tessera/app/window.hpp tessera::ui::assets::ComposedAssetBundle
 class include/tessera/app/window.hpp tessera::ui::text::TextInputRuntime
@@ -4342,6 +4343,7 @@ struct include/tessera/ui/accessibility/uia_events.hpp tessera::ui::a11y::UiaEve
 struct include/tessera/ui/accessibility/uia_events.hpp tessera::ui::a11y::UiaEventDiff
 enum include/tessera/ui/accessibility/uia_events.hpp tessera::ui::a11y::UiaEventKind
 function include/tessera/ui/accessibility/uia_events.hpp tessera::ui::a11y::make_uia_focus_event
+function include/tessera/ui/accessibility/uia_events.hpp tessera::ui::a11y::make_uia_notification_event
 function include/tessera/ui/accessibility/uia_events.hpp tessera::ui::a11y::make_uia_property_event
 function include/tessera/ui/accessibility/uia_events.hpp tessera::ui::a11y::make_uia_structure_event
 function include/tessera/ui/accessibility/uia_events.hpp tessera::ui::a11y::queue_snapshot_diff
