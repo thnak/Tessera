@@ -55,9 +55,9 @@ void expect_texts(const tessera::ui::Node& root, std::string_view expected,
 
 RouteTable make_table() {
     RouteTableConfig config;
-    for (const auto& [id, path] : {std::pair{"home", "/"}, std::pair{"page", "/page"},
-                                  std::pair{"late", "/late"}, std::pair{"nest", "/nest"},
-          std::pair{"not_found", "/nope"}}) {
+    for (const auto& [id, path] :
+         {std::pair{"home", "/"}, std::pair{"page", "/page"}, std::pair{"late", "/late"},
+          std::pair{"nest", "/nest"}, std::pair{"not_found", "/nope"}}) {
         config.routes.push_back(
             RouteDef{id, path, {}, Presentation::Page, false, DuplicatePolicy::Ignore});
     }
@@ -223,8 +223,8 @@ int main() {
         list<demo::Rows>(attach_first, "mounted", "list items with a mount effect");
         list<demo::PageRows>(attach_first, "/", "list items with a service read");
         if (failures != 0) {
-            tessera::testing::err() << "(order: attach " << (attach_first ? "before" : "after")
-                                    << " mount)\n";
+            tessera::testing::err()
+                << "(order: attach " << (attach_first ? "before" : "after") << " mount)\n";
             break;
         }
     }

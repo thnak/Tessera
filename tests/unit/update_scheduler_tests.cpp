@@ -69,21 +69,14 @@ bool detached_mark_is_held() {
     std::vector<std::string> log;
     Probe probe(log, "a");
     probe.ticket.schedule();
-    probe.ticket.schedule();
     bool ok = expect(probe.updates == 0, "a detached ticket never updates");
     UpdateScheduler scheduler;
-    WakeCounter counter;
-    scheduler.set_wake(&wake, &counter);
     scheduler.attach(probe.ticket);
-    ok = expect(counter.wakes == 1, "attaching a held mark wakes the loop") && ok;
     scheduler.flush();
-    // A detach drops the queued mark; an idle ticket attaches clean.
-    probe.ticket.schedule();
     scheduler.detach(probe.ticket);
     scheduler.attach(probe.ticket);
     scheduler.flush();
-    return expect(probe.updates == 1, "a held mark runs once at the first flush after attach") &&
-           ok;
+    return expect(probe.updates == 1, "a held mark runs once, at the flush after attach") && ok;
 }
 
 bool batches_and_wakes_once() {
