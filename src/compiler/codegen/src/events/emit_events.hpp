@@ -128,6 +128,8 @@ struct EventAdapter {
     // `media_typed` is true when the handler takes the MediaEvent payload.
     bool media = false;
     bool media_typed = false;
+    // A `Lottie` event (#1323): `function` is a LottieBinding::Handler, which takes no payload.
+    bool lottie = false;
     // Issue #1199: a handler bound to a scene event of a list-template node that reads the loop
     // item/index (`Handler::captures`). The adapter's context is then the item record's adapter
     // object, not the owner component, so a click on any template node runs the right item's values

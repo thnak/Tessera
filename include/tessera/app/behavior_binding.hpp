@@ -19,7 +19,9 @@
 #pragma once
 
 #include "tessera/app/window_notice.hpp"
+#include "tessera/ui/assets/asset_bundle.hpp"
 #include "tessera/ui/behavior/behavior.hpp"
+#include "tessera/ui/behavior/content_host.hpp"
 #include "tessera/ui/behavior/deadline_table.hpp"
 #include "tessera/ui/behavior/menu_aim_arbiter.hpp"
 #include "tessera/ui/behavior/window_event.hpp"
@@ -84,6 +86,16 @@ public:
         // coordination lives here too, one table per bound component tree.
         services_.deadline = {&ui::behavior::DeadlineTable::request_from_sink, &deadlines_};
         services_.menu_aim = &arbiter_;
+        // What a `Lottie` element paints through, on a host that can lend a paint slot and a
+        // device.
+        if constexpr (requires(ui::paint::NodePaintHook& hook) {
+                          host.host().add_node_paint_hook(hook);
+                          host.device();
+                          host.image_assets();
+                      }) {
+            content_ = content_host_of(host);
+            services_.content = &content_;
+        }
         // Services go to the router before the attach: the generated attach reads them from it.
         host.input_router().set_host_services(&services_);
         // The root focus lend: a component whose only focus need is its own (no behavior seam
@@ -153,6 +165,35 @@ public:
     HostBehaviorBinding& operator=(HostBehaviorBinding&&) = delete;
 
 private:
+    static ui::behavior::ContentHost content_host_of(Host& host) {
+        ui::behavior::ContentHost content;
+        content.context = &host;
+        content.add_paint_hook = [](void* context, ui::paint::NodePaintHook& hook) {
+            return static_cast<Host*>(context)->host().add_node_paint_hook(hook);
+        };
+        content.remove_paint_hook = [](void* context, ui::paint::NodePaintHook& hook) {
+            (void)static_cast<Host*>(context)->host().remove_node_paint_hook(hook);
+        };
+        content.device = [](void* context) -> rendering::rhi::Device* {
+            return static_cast<Host*>(context)->device();
+        };
+        content.asset = [](void* context, std::string_view name) -> std::span<const std::byte> {
+            const ui::assets::AssetBundle* bundle = static_cast<Host*>(context)->image_assets();
+            if (bundle == nullptr) {
+                return {};
+            }
+            const auto found = bundle->find(name);
+            return found ? std::span<const std::byte>(found->bytes) : std::span<const std::byte>{};
+        };
+        content.reduced_motion = [](void* context) {
+            return static_cast<Host*>(context)->host().reduced_motion();
+        };
+        content.root = [](void* context) -> const ui::Node* {
+            return &static_cast<Host*>(context)->host().root_node();
+        };
+        return content;
+    }
+
     static void on_input(void* user, ui::InputRouter& /*router*/,
                          std::span<const ui::BindingId> fired) {
         auto& self = *static_cast<HostBehaviorBinding*>(user);
@@ -204,6 +245,7 @@ private:
     Host* host_;
     Component* component_;
     ui::behavior::Services services_;
+    ui::behavior::ContentHost content_;
     std::unique_ptr<ui::behavior::WindowTitleSink> title_sink_;
     ui::behavior::DeadlineTable deadlines_;
     ui::behavior::MenuAimArbiter arbiter_;

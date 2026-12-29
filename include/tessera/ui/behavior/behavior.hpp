@@ -20,6 +20,7 @@ class Clipboard;
 namespace tessera::ui {
 class InputRouter;
 namespace behavior {
+struct ContentHost;
 class WindowTitleSink;
 class MenuAimArbiter;
 } // namespace behavior
@@ -116,6 +117,9 @@ struct Services {
     // What the window lends to `Video` and `AudioPlayer` (`media::MediaHost`). Null in a window
     // without one: a media element then shows its poster and an error.
     media::MediaHost* media = nullptr;
+    // What the window lends to a `Lottie` element (`ContentHost`, content_host.hpp). Null in a
+    // build whose host paints no hosted content: the element then reports an error.
+    const ContentHost* content = nullptr;
 };
 
 // One evaluated option value. The manifest declares each field's type, so a behavior reads the

@@ -6384,6 +6384,154 @@
       ],
       "refType": "Markdown",
       "tag": "Markdown"
+    },
+    {
+      "acceptsClassName": true,
+      "acceptsStyle": true,
+      "children": "none",
+      "constraints": [],
+      "events": [
+        {
+          "name": "onComplete",
+          "note": "a play without loop reached its end; once per play"
+        },
+        {
+          "name": "onError",
+          "note": "the document could not be read or decoded; once"
+        },
+        {
+          "name": "onAnimationStart",
+          "note": "bubbles; from the animation runtime at a tick boundary",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationIteration",
+          "note": "bubbles; not fired for the last iteration",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationCancel",
+          "note": "bubbles; style removal or supersession",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onTransitionRun",
+          "note": "bubbles; when the transition is created",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionStart",
+          "note": "bubbles; when its delay has elapsed",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionCancel",
+          "note": "bubbles; supersession or reversal",
+          "payload": "TransitionEvent"
+        }
+      ],
+      "impliedRole": "img",
+      "irKind": "Lottie",
+      "note": "a Lottie animation that plays on the runtime clock",
+      "props": [
+        {
+          "lowersTo": "props.src",
+          "name": "src",
+          "note": "embedded asset name of a .lottie.json document (assets.images)",
+          "required": true,
+          "type": "string",
+          "value": "expr"
+        },
+        {
+          "default": "false",
+          "lowersTo": "props.playing",
+          "name": "playing",
+          "note": "controlled playing; `defaultPlaying` is the uncontrolled counterpart",
+          "type": "bool",
+          "value": "expr"
+        },
+        {
+          "default": "false",
+          "lowersTo": "props.defaultPlaying",
+          "name": "defaultPlaying",
+          "note": "uncontrolled initial playing",
+          "type": "bool",
+          "value": "expr"
+        },
+        {
+          "default": "false",
+          "lowersTo": "props.autoPlay",
+          "name": "autoPlay",
+          "note": "another name of `defaultPlaying`",
+          "type": "bool",
+          "value": "expr"
+        },
+        {
+          "default": "false",
+          "lowersTo": "props.loop",
+          "name": "loop",
+          "note": "repeat within the segment; onComplete does not fire",
+          "type": "bool",
+          "value": "expr"
+        },
+        {
+          "default": "1",
+          "lowersTo": "props.speed",
+          "name": "speed",
+          "note": "0.25 to 4; another value plays at 1",
+          "type": "number",
+          "value": "expr"
+        },
+        {
+          "default": "0",
+          "lowersTo": "props.segmentStart",
+          "name": "segmentStart",
+          "note": "first composition frame played",
+          "type": "number",
+          "value": "expr"
+        },
+        {
+          "lowersTo": "props.segmentEnd",
+          "name": "segmentEnd",
+          "note": "frame the played range ends before; unset is the last",
+          "type": "number",
+          "value": "expr"
+        },
+        {
+          "lowersTo": "props.marker",
+          "name": "marker",
+          "note": "a named marker of the document; wins over segmentStart/segmentEnd",
+          "type": "string",
+          "value": "expr"
+        },
+        {
+          "default": "contain",
+          "lowersTo": "props.fit",
+          "name": "fit",
+          "note": "how the composition maps into the box",
+          "type": "\"contain\" | \"cover\" | \"fill\"",
+          "value": "literal"
+        },
+        {
+          "lowersTo": "props.label",
+          "name": "label",
+          "note": "accessible name; without one the animation is decorative",
+          "type": "string",
+          "value": "expr"
+        }
+      ],
+      "refType": "Lottie",
+      "tag": "Lottie"
     }
   ],
   "roleTokens": [

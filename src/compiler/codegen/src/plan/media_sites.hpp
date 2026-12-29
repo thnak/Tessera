@@ -18,8 +18,11 @@ struct MediaSite {
 };
 
 [[nodiscard]] bool is_media_node(const ir::Node& node);
+// A `Lottie` (#1323): it owns a `LottieBinding` through the same seam as a media node's binding.
+[[nodiscard]] bool is_lottie_node(const ir::Node& node);
 
-// Walks the node tree in the same pre-order as emit_node and the metadata collectors.
+// The `Video`, `AudioPlayer` and `Lottie` nodes. Walks the node tree in the same pre-order as
+// emit_node and the metadata collectors.
 [[nodiscard]] std::vector<MediaSite> collect_media_sites(const ir::Node& root);
 
 // The generated member name (`media_3_`) of the binding of one node.

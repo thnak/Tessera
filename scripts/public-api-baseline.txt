@@ -3228,6 +3228,14 @@ function include/tessera/rendering/path/gpu_path_scene.hpp tessera::rendering::p
 function include/tessera/rendering/path/gpu_path_scene.hpp tessera::rendering::path::pack_rgba
 constant include/tessera/rendering/path/gpu_path_scene.hpp tessera::rendering::path::kGpuMaxDashEntries
 
+header include/tessera/rendering/path/lottie_animation.hpp
+class include/tessera/rendering/path/lottie_animation.hpp tessera::rendering::path::LottieAnimation
+struct include/tessera/rendering/path/lottie_animation.hpp tessera::rendering::path::LottieLimits
+struct include/tessera/rendering/path/lottie_animation.hpp tessera::rendering::path::LottieSegment
+enum include/tessera/rendering/path/lottie_animation.hpp tessera::rendering::path::LottieError
+enum include/tessera/rendering/path/lottie_animation.hpp tessera::rendering::path::LottieFit
+function include/tessera/rendering/path/lottie_animation.hpp tessera::rendering::path::to_string
+
 header include/tessera/rendering/path/path_model.hpp
 struct include/tessera/rendering/path/path_model.hpp tessera::rendering::path::GradientPaint
 struct include/tessera/rendering/path/path_model.hpp tessera::rendering::path::GradientStop
@@ -4620,6 +4628,7 @@ class include/tessera/ui/behavior/behavior.hpp tessera::ui::media::MediaHost
 struct include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::ArgValue
 struct include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::ArgsView
 struct include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::CallbackPayload
+struct include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::ContentHost
 struct include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::OutputValue
 struct include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::Services
 struct include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::Targets
@@ -4635,6 +4644,12 @@ header include/tessera/ui/behavior/clipboard_read.hpp
 class include/tessera/ui/behavior/clipboard_read.hpp tessera::hal::Clipboard
 class include/tessera/ui/behavior/clipboard_read.hpp tessera::ui::behavior::ClipboardRead
 function include/tessera/ui/behavior/clipboard_read.hpp tessera::ui::behavior::create_clipboard_read
+
+header include/tessera/ui/behavior/content_host.hpp
+class include/tessera/ui/behavior/content_host.hpp tessera::rendering::rhi::Device
+class include/tessera/ui/behavior/content_host.hpp tessera::ui::Node
+class include/tessera/ui/behavior/content_host.hpp tessera::ui::paint::NodePaintHook
+struct include/tessera/ui/behavior/content_host.hpp tessera::ui::behavior::ContentHost
 
 header include/tessera/ui/behavior/deadline_table.hpp
 class include/tessera/ui/behavior/deadline_table.hpp tessera::ui::behavior::DeadlineTable
@@ -6311,6 +6326,15 @@ function include/tessera/ui/layout/pixel_snap.hpp tessera::ui::layout::snap_scal
 header include/tessera/ui/layout/table_span.hpp
 class include/tessera/ui/layout/table_span.hpp tessera::ui::Node
 function include/tessera/ui/layout/table_span.hpp tessera::ui::layout::apply_table_spans
+
+header include/tessera/ui/lottie/lottie_binding.hpp
+class include/tessera/ui/lottie/lottie_binding.hpp tessera::ui::Node
+class include/tessera/ui/lottie/lottie_binding.hpp tessera::ui::lottie::LottieBinding
+class include/tessera/ui/lottie/lottie_binding.hpp tessera::ui::paint::NodePaintHook
+enum include/tessera/ui/lottie/lottie_binding.hpp tessera::ui::lottie::LottieEventKind
+
+header include/tessera/ui/lottie/lottie_playback.hpp
+class include/tessera/ui/lottie/lottie_playback.hpp tessera::ui::lottie::LottiePlayback
 
 header include/tessera/ui/map/map_raster.hpp
 struct include/tessera/ui/map/map_raster.hpp tessera::ui::map::MapImage

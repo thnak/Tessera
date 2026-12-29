@@ -80,6 +80,7 @@ Types of attribute values are checked by the type pass (`TESSERA_JSX_TYPE_MISMAT
 | `CustomElement` | `CustomElement` | none | `CustomElement` | same |
 | `Canvas` | `Canvas` | none | `Canvas` | same |
 | `Markdown` | `Markdown` | none | `Markdown` | [`elements-other.md`](elements-other.md) |
+| `Lottie` | `Lottie` | none | `Lottie` | [`Lottie.md`](../components/Lottie.md) |
 
 Library components (`Form`, `Field`, `Checkbox`, ...) and project components are not intrinsics
 (subset spec section 11); they lower to `Component` nodes.

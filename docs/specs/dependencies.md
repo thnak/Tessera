@@ -4,8 +4,7 @@ Tessera buys infrastructure and builds differentiators. We use mature libraries 
 paths, and GPU plumbing; we build the scene graph, the layout engine, the compiler, the runtime model,
 and the headless agent loop.
 
-This file is the canonical list. Every new dependency must be added here with its license,
-module, role, and status.
+This file is the canonical list. Every new dependency must be added here with its license, module, role, and status.
 
 ## Principles
 
@@ -42,7 +41,8 @@ Acronyms and project terms used below (RHI, SPIR-V, lavapipe, VRR, damage, golde
 | stb_image_write | PoC (proof of concept)/demo only | Public domain / MIT | `tools/poc` | PNG output in the Phase 0 (proof-of-concept stage, executables under `tools/poc/`) and batched2d demos |
 | stb_image | V1 hard (vendored, `third_party/stb`) | Public domain / MIT | `rendering/image` | PNG/JPEG decode for embedded image assets (RGBA8, production-linked); `third_party/stb/stb_image.h` |
 | cgltf | V1 optional (vendored, `TESSERA_ENABLE_VIEWER3D`, [ADR-099](../../decisions/ADR-099-gltf-3d-viewer-and-rhi-3d-extension.md)) | MIT | `ui/viewer3d` | glTF 2.0 parsing for the 3D viewer (v1.15, commit `360db1a95480fe102ae9c69b27c5d101167ff5ba`, SHA-256 `e378a21c084bf1f288bb799de827bb26906efb024255f1ecf1705ea13f11c6ec`); images decode via the existing stb_image path |
-| ThorVG | V1 hard (FetchContent v1.1.3, `TESSERA_ENABLE_THORVG` default ON since [ADR-057](../../decisions/ADR-057-vector-paths-thorvg-default-and-exit.md); spike Go) | MIT | `rendering/path` | Vector paths behind `rendering::PathRasterizer`: CPU raster into RGBA8, uploaded through the RHI; SVG assets later |
+| ThorVG | V1 hard (FetchContent v1.1.3, `TESSERA_ENABLE_THORVG` default ON since [ADR-057](../../decisions/ADR-057-vector-paths-thorvg-default-and-exit.md); spike Go) | MIT | `rendering/path` | Vector paths behind `rendering::PathRasterizer`: CPU raster into RGBA8, uploaded through the RHI; SVG assets later. Its Lottie loader is optional: its own static library, linked only by an app that uses `<Lottie>`, Expressions (JerryScript) off ([ADR-154](../../decisions/ADR-154-lottie-through-thorvg.md)) |
+| RapidJSON | V1 optional (vendored inside the ThorVG archive; linked only with the Lottie loader, [ADR-154](../../decisions/ADR-154-lottie-through-thorvg.md)) | MIT | `rendering/path` | JSON parsing for Lottie documents |
 | Skia Graphite | Fallback only ([ADR-004](../../decisions/ADR-004-buy-vector-path-rasterization.md); owner chose ThorVG first) | BSD-3-Clause | `rendering/backend` | Vector paths/text, Vulkan backend |
 | Dawn | V1 optional (native/headless) | BSD-3-Clause | `rendering/backend/webgpu` | Native WebGPU implementation; the Wasm viewer uses the browser WebGPU via Emscripten |
 | Emscripten (emsdk 7.0.0, `tools/emsdk-version.txt`) | V1 hard for design-time | MIT / UIUC | `designer/web`, `rendering/backend/webgpu`, `src/compiler/codegen` | C++ → WebAssembly toolchain; the `wasm-webgpu` preset and the WebGPU CI lane build `tessera_webgpu` with it, and the `wasm-compiler` build preset builds the codegen CLI for the native-versus-Wasm IR parity gate (issue #164); installed by emsdk outside the repository, not vendored |

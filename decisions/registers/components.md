@@ -20,6 +20,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 ### Proposed
 
 - [ADR-064](../ADR-064-astryx-style-component-system.md) — The first-party UI library follows Astryx's system design: catalogue, anatomy, theme model and behavior hooks — **Proposed** (amends ADR-047).
+- [ADR-154](../ADR-154-lottie-through-thorvg.md) — `<Lottie>` plays through ThorVG's Lottie loader, linked only where it is used — **Proposed**.
 <!-- generated:register-decisions:end -->
 
 ## Open questions and recorded decisions

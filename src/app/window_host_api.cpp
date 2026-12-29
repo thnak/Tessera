@@ -171,6 +171,10 @@ rendering::rhi::Device* WindowHost::device() const noexcept {
     return impl_->device;
 }
 
+const ui::assets::AssetBundle* WindowHost::image_assets() const noexcept {
+    return impl_ == nullptr ? nullptr : impl_->options.image_assets;
+}
+
 rendering::rhi::Device* WindowHost::video_device() {
     rendering::rhi::Device* const current = device();
     if (current == nullptr || current->status() != rendering::rhi::DeviceStatus::Ready ||

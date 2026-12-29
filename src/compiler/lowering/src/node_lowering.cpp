@@ -4,6 +4,7 @@
 // of docs/specs/ir-v1.md section 3, on top of the slice 6 hook and binding data.
 
 #include "node_attribute_checks.hpp"
+#include "node_lottie.hpp"
 #include "node_lowering_internal.hpp"
 #include "node_media_props.hpp"
 #include "record_internal.hpp"
@@ -259,7 +260,8 @@ std::optional<ir::Node> make_node(NodeState& state, const jsx::JsxNode& element)
     if (info->kind == ir::NodeKind::Markdown && !apply_markdown_node(state, element, node)) {
         return std::nullopt;
     }
-    if (!apply_media_node(state, element, *info, node)) {
+    if (!apply_media_node(state, element, *info, node) ||
+        !apply_lottie_node(state, element, *info, node)) {
         return std::nullopt;
     }
     if (!check_reserved_class(state, node, element.span)) {

@@ -8,6 +8,7 @@
 #pragma once
 
 #include "elements_basic_data.hpp"
+#include "elements_lottie_data.hpp"
 #include "elements_markdown_data.hpp"
 #include "elements_media_data.hpp"
 #include "elements_other_data.hpp"
@@ -32,6 +33,7 @@ inline constexpr auto kVirtualEventsAll = data::with_animation_events(data::kVir
 inline constexpr auto kCustomElementEventsAll =
     data::with_animation_events(data::kCustomElementEvents);
 inline constexpr auto kMediaEventsAll = data::with_animation_events(data::kMediaEvents);
+inline constexpr auto kLottieEventsAll = data::with_animation_events(data::kLottieEvents);
 
 inline constexpr ElementRow kElements[] = {
     {"View", "View", ChildrenKind::TextAndNodes, "View", "generic", true, true, data::kViewProps,
@@ -153,6 +155,18 @@ inline constexpr ElementRow kElements[] = {
     {"Markdown", "Markdown", ChildrenKind::None, "Markdown", "region", true, true,
      data::kMarkdownProps, data::kMarkdownEvents, data::kMarkdownConstraints,
      "runtime CommonMark renderer; onLink passes the pressed link destination"},
+    // Issue #1323: a Lottie animation (docs/specs/components/Lottie.md).
+    {"Lottie",
+     "Lottie",
+     ChildrenKind::None,
+     "Lottie",
+     "img",
+     true,
+     true,
+     data::kLottieProps,
+     kLottieEventsAll,
+     {},
+     "a Lottie animation that plays on the runtime clock"},
 };
 
 constexpr bool element_rows_are_valid(std::span<const ElementRow> list) {
@@ -184,8 +198,8 @@ constexpr bool element_rows_are_valid(std::span<const ElementRow> list) {
     return true;
 }
 
-static_assert(std::size(kElements) == 19,
-              "the intrinsic list has 19 tags (16 plus Video/AudioPlayer/Markdown)");
+static_assert(std::size(kElements) == 20,
+              "the intrinsic list has 20 tags (16 plus Video/AudioPlayer/Markdown/Lottie)");
 
 static_assert(element_rows_are_valid(kElements), "element rows have names and lowering targets");
 

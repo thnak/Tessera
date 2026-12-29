@@ -14,8 +14,8 @@ component: Lottie
 family: Content
 tier: 5
 status: draft
-implementation: none
-verified_by: []
+implementation: partial
+verified_by: [lottie, codegen_lottie_tsx_runtime, app_window_lottie]
 ```
 
 The template's family list has no Media family, so `Content` (the family Icon uses) is the nearest
@@ -26,14 +26,14 @@ stage, not ADR-064 tier 5; both points are open in section 10.
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `src`, `label`, `playing`, `defaultPlaying`, `loop`, `speed`, `segmentStart`, `segmentEnd`, `marker`, `fit`, `onComplete`, `onError` | section 3 |
+| Props | `src`, `label`, `playing`, `defaultPlaying`, `autoPlay`, `loop`, `speed`, `segmentStart`, `segmentEnd`, `marker`, `fit`, `onComplete`, `onError` | section 3 |
 | Playback | Advances on the fixed-step clock; paused, finished and reduced-motion states hold one frame | FR3 to FR6 |
 | Render-on-demand | A paused, off-screen, hidden or unmounted player requests no frame, no raster and no present | FR7, PR3 |
 | Reduced motion | Shows one static frame and never advances by itself | FR8, ORD1 |
 | Accessibility | Named `img` or decorative `aria-hidden`; no autoplay by default; a long loop needs a pause path | AR1 to AR6 |
 | Theming | One target (`lottie`); the frames are authored, so a theme sizes and clips, never recolours | AV1 |
 | Compatibility | A prop name, a closed value or a part name is never removed in a minor release | section 10 |
-| Dependency | Needs a Lottie decoder; none is accepted yet and the ThorVG-off build has no backend | section 9 |
+| Dependency | ThorVG's Lottie loader, linked only where used ([ADR-154](../../../decisions/ADR-154-lottie-through-thorvg.md)); a ThorVG-off build reports `unsupported` | section 9 |
 
 ## 2. Intent and ownership
 
@@ -51,23 +51,24 @@ still raster), and not a Video (decoded media with audio and a media service).
 
 | Concept | Closed values or type | Default | Meaning | Invalid value |
 |---|---|---|---|---|
-| `src` | embedded asset name of a `.json` Lottie document | required | The animation to play | Compile error when missing |
+| `src` | embedded asset name of a `.lottie.json` document under `assets.images` | required | The animation to play | Compile error when missing |
 | `label` | text | `""` | Accessible name; empty makes the animation decorative | n/a |
 | `playing` | boolean | none | Controlled playback; when written it owns the state | n/a |
 | `defaultPlaying` | boolean | false | Initial playback only when `playing` is not written | n/a |
+| `autoPlay` | boolean | false | Another name of `defaultPlaying`; writing two of `playing`, `defaultPlaying`, `autoPlay` is a compile error | Compile error |
 | `loop` | boolean | false | Repeat within the segment forever | n/a |
-| `speed` | number | `1` | Playback rate, `0.25` to `4` | Clamps to `1` with a dev diagnostic |
+| `speed` | number | `1` | Playback rate, `0.25` to `4` | Plays at `1` |
 | `segmentStart`, `segmentEnd` | number (frames) | whole composition | The played range | Start after end falls back to the whole composition |
-| `marker` | text | none | A named marker range from the document | Unknown marker falls back to the whole composition with a dev diagnostic |
+| `marker` | text | none | A named marker range from the document | Unknown marker falls back to the segment props |
 | `fit` | `contain`, `cover`, `fill` | `contain` | Maps the composition box into the node box | Falls back to `contain` |
 | `onComplete` | `() => void` | none | Called once when a non-looping play reaches its end | n/a |
-| `onError` | `(error) => void` | none | Called once when decode or rasterization fails | n/a |
+| `onError` | `() => void` | none | Called once when the document is missing, refused or cannot be decoded | n/a |
 
 ## 4. Behavior rules
 
 | Id | Rule | Reason |
 |---|---|---|
-| FR1 | `src` MUST name an embedded asset whose bytes are a Lottie `.json` document; v1 MUST NOT read the filesystem or a network URL at run time and MUST NOT accept `.lottie` (dotLottie). | Rendering input must be deterministic, offline and pinned with the binary ([resource-lifecycle-v1](../resource-lifecycle-v1.md)); dotLottie needs a ZIP reader the decoder does not have. |
+| FR1 | `src` MUST name an embedded asset whose bytes are a Lottie `.lottie.json` document; v1 MUST NOT read the filesystem or a network URL at run time and MUST NOT accept `.lottie` (dotLottie). | Rendering input must be deterministic, offline and pinned with the binary ([resource-lifecycle-v1](../resource-lifecycle-v1.md)); dotLottie needs a ZIP reader the decoder does not have. |
 | FR2 | Decoding MUST run off the UI thread through the async runtime with documented limits (input bytes, frames, layers); a failure MUST call `onError` once and MUST leave a stable, empty box, never throw or crash. | Animation JSON is untrusted authoring data; every other decoder seam returns a value ([image_loader](../../../include/tessera/rendering/image/image_loader.hpp) is the model). |
 | FR3 | Playback MUST advance on the fixed-step simulation clock (`RuntimeLoop`), never the wall clock; `playing: false` MUST hold the current frame and advance none. | Determinism and the `ManualClock` tests (animation-v1 section 9, ADR-017). |
 | FR4 | With `loop` false, reaching the end MUST stop on the final frame (fill forwards) and call `onComplete` once per play; with `loop` true it MUST loop within the segment and MUST NOT call `onComplete`. | Matches the media contract (`onEnded` is not fired when looping) and avoids an unbounded callback stream. |
@@ -134,7 +135,7 @@ still raster), and not a Video (decoded media with audio and a media service).
 - **Composes:** nothing; a Lottie is a leaf. If it must be clickable, the app wraps it in a Button.
 - **Hooks:** `useReducedMotion()` (implemented, #1316, ADR-090 decision 4). No animator hook exists
   or is added: ADR-090 rejects per-frame app hooks, so the engine owns the tick.
-- **Rendering seam:** a decoder backend behind a `LottieRenderer` interface, modeled on
+- **Rendering seam:** a decoder backend behind the `LottieAnimation` interface, modeled on
   `PathRasterizer`/`SvgDocumentCache`: the third-party header stays in one adapter and the layering
   gate in `src/rendering/path/CMakeLists.txt` is extended to it. The output is RGBA8 uploaded
   through the RHI and drawn as a texture, because `PaintKind` is static `Text`, `Vector`, `Image`.
@@ -144,121 +145,49 @@ still raster), and not a Video (decoded media with audio and a media service).
 
 ## 8. Verification map
 
-| Rule | Test | States | Failure signal |
-|---|---|---|---|
-| FR1 | Evidence gap: no component and no decoder; asset import is `asset_image`/`project_images` | decoding | Reads a file at run time |
-| FR2 | Evidence gap: no decoder; the limit-and-value pattern is `image_loader`, `svg_loader` | decoding, error | Throw, crash or unbounded allocation |
-| FR3 | Evidence gap: no component; the clock half is `runtime_loop`, `animation_loop` | playing, paused | Frame advances on wall time |
-| FR4 | Evidence gap: no component; callback semantics are `animation_callback`, `animation_event` | completed, looping | `onComplete` twice or while looping |
-| FR5 | Evidence gap: no component | playing | Speed ignored or unbounded |
-| FR6 | Evidence gap: no component; the decoder API has `segment`/marker | segment, marker | Marker ignored or both applied |
-| FR7 | Evidence gap: no component. Host halves: `app_idle`, `app_window_occluded`, `app_window_occluded_config`, `paint_cull`; no node-level on-screen signal exists | suspended | Frames while hidden or scrolled away |
-| FR8 | Evidence gap: no component. Flag and clamp halves: `animation_reduced_motion`, `reduced_motion_host`, `app_host_appearance` | reduced motion | Animates under the preference |
-| FR9 | Evidence gap: no cache; the pattern is `image_texture_cache`, `path_texture_cache`, `svg_document_cache`, `cache_growth` | resize, repeat | Re-rasterizes every draw |
-| FR10 | Evidence gap: no golden | all | Distorted aspect ratio |
-| AR1, AR2 | Evidence gap: no component; the icon precedent is `library_icon_runtime` | named, decorative | Unnamed image in the tree |
-| AR3 | Evidence gap: no default to test; the policy is ADR-019 | autoplay | Motion without intent |
-| AR4 | Evidence gap: no component; the hook is `reduced_motion_parity` | reduced motion | App must opt in |
-| AR5 | Evidence gap: no asset lint | flashing content | Component adds a flash |
-| AR6 | Evidence gap: no accessibility snapshot | named | Motion-only meaning |
-| ORD1 | Evidence gap: no component; the precedence is the runtime's | reduced + playing | Both apply |
-| ORD2 | Evidence gap: no component | hidden + playing | Present while hidden |
-| ORD3 | Evidence gap: no component | looping | Completion fires |
-| ORD4 | Evidence gap: no component | marker + segment | Both applied |
-| ORD5 | Evidence gap: no component | paused + speed | Speed advances |
-| AV1 | Evidence gap: no gallery page or golden | all themes | Theme recolours frames |
-| AV2 | Evidence gap: no golden or parity page | fixed instants | Frame drifts past tolerance |
-| PR1 | Evidence gap: no allocation test; the pattern is `behavior_allocation` | playing (cache hit) | Allocation per frame |
-| PR2 | Evidence gap: no async decode | decoding | Decode on the UI thread |
-| PR3 | Evidence gap: no component; the host half is `app_idle` | paused | Present while static |
-| PR4 | Evidence gap: no cache; `scripts/check_memory_budget.py` has no row | all | Unbounded growth |
-| PR5 | Evidence gap: no component; the damage half is `damage_pass`, `redraw_plan` | playing | Relayout per frame |
+| Rules | Test | What it checks |
+|---|---|---|
+| FR1, FR2 (limits, errors) | `lottie`, `codegen_lottie_tsx_runtime` | Decode from bytes; byte, nesting, frame and size caps; cycles refused; no file read; `onError` once |
+| FR3 to FR6, ORD1, ORD3 to ORD5 | `lottie`, `codegen_lottie_tsx_runtime` | Fixed steps, speed, segment, marker, loop, one `onComplete` |
+| FR7, PR3, ORD2 | `codegen_lottie_tsx_runtime`, `app_window_lottie` | Paused, finished, off-screen and unmounted arm no wake and present nothing |
+| FR8, AR4 | `lottie`, `codegen_lottie_tsx_runtime` | Reduced motion holds the first frame |
+| FR10, AV2 | `lottie` | `contain` and `fill`; golden contact sheet `tests/golden/lottie/square_sheet.png` |
+| AR1, AR2 | `codegen_lottie_tsx_runtime` | A labelled element is an image |
 
-Goldens, when they exist, follow [golden-tests-v1](../golden-tests-v1.md) and #1312: one PNG contact
-sheet per scene at fixed instants (0, 25 %, 50 %, 100 %, after fill, paused, reduced motion), from
-lavapipe, under `tests/golden/gpu/`, with proposed ctest names `lottie_golden_<scene>`.
+Not covered by a test: FR9 cache reuse, PR1 allocation, PR4, PR5, `cover`, device loss.
 
 ## 9. Current state
 
-No `packages/tessera-ui/Lottie.tsx` or `lottie.css` exists, and no engine code mentions Lottie. There
-is no component, no decoder, no test and no golden; every section 8 row is an evidence gap, not a
-missing tweak.
+`<Lottie>` is a compiler intrinsic (IR kind `Lottie`), played by `ui::lottie::LottieBinding`
+(`src/ui/lottie`) over the decoder seam `rendering::path::LottieAnimation` (`src/rendering/path`).
+The window driver lends it a paint slot, the device and `WindowOptions::image_assets` through
+`bind_behaviors`. Give the element a size in CSS: it has no intrinsic size.
 
-Gaps against sections 3 to 6:
+```tsx
+<Lottie src="assets/anim/spinner.lottie.json" label="Loading" autoPlay loop speed={2} />
+```
 
-- **No decoder is built.** ThorVG v1.1.3 is already a pinned MIT dependency
-  ([dependencies.md](../dependencies.md), [ADR-057](../../../decisions/ADR-057-vector-paths-thorvg-default-and-exit.md)),
-  and its source tree has `src/loaders/lottie/` (about 8.3 k lines / 296 KiB of loader `.cpp`
-  sources; 6.4 MiB for the directory with RapidJSON and JerryScript). The
-  local wrapper `cmake/ThorVG.cmake` writes a `config.h` with only the SVG and raw loaders and globs
-  only those directories, so the Lottie loader is **not compiled today**. Upstream's default meson
-  `loaders` already includes `lottie`.
-- **A Lottie decoder is a new dependency-scope decision either way.** Enabling ThorVG's loader adds
-  RapidJSON (MIT, vendored in that directory) and, only for Lottie Expressions, JerryScript
-  (Apache-2.0, 5.2 MiB of source). Both licenses are permissive and on the allowlist, but
-  `docs/specs/dependencies.md` has no row for either, `THIRD_PARTY_NOTICES.md` has no entry, and
-  `scripts/check_dependencies.py` requires a notice for every production-linked component. The
-  alternative decoder would be a new pinned fetch under `scripts/check_pins.py`. Either way the
-  size, build-time and determinism evidence ADR-057 asks for does not exist yet.
-- **The no-ThorVG build has no backend.** `-DTESSERA_ENABLE_THORVG=OFF` is the Windows CI lane's
-  configuration and a supported user configuration; a Lottie component there must report the asset
-  as unsupported (`onError`), not fail to build.
-- **dotLottie is not in the decoder.** ThorVG 1.1.3 has no `.lottie`/ZIP handling; its README only
-  says the separate dotLottie player uses ThorVG. A `.lottie` file needs a ZIP reader and a manifest
-  parser before FR1 can be relaxed.
-- **No animated-frame paint path.** `PaintKind` is `Text`, `Vector`, `Image`; an image is a static
-  embedded asset, and the paint pass emits a draw per resolved node. There is no seam that turns
-  "frame N of asset A at size S" into a texture the paint pass draws, and no `LottieRenderer`
-  interface. The `PathTextureCache`/`ImageTextureCache` pattern is the design to copy.
-- **No per-node on-screen signal.** Paint-pass culling (issue #487, `paint_cull`) happens after
-  layout and does not feed back into the animation runtime, and the window-level occlusion pause
-  (`pause_when_occluded`, `app_window_occluded`) covers the whole window. A Lottie scrolled out of a
-  Scroll view stays "visible" in the scene and would keep requesting frames until such a signal
-  exists (FR7, ORD2).
-- **Reduced motion does not reach a non-CSS player.** `AnimationRuntime::set_reduced_motion` clamps
-  CSS animations and springs; a Lottie player is neither, so it must read
-  `MediaContext::prefers_reduced_motion` itself (FR8). `useReducedMotion()` exists (#1316) but the
-  engine-side player would read the context directly.
-- **No asset type for JSON.** `project_images` imports raster assets and `tessera_embed_assets`
-  embeds arbitrary bytes, but a `src` prop has no declared asset kind, so the compiler cannot check
-  that the named asset is a Lottie document.
-- **No golden format yet.** #1312 (fixed-instant contact sheets) is open; #1323 is the component
-  issue.
+Differences from sections 3 to 6:
+
+- Decoding and rasterization run on the UI thread (FR2, PR2 are not met), and there is one texture per
+  element, no cache shared between elements (PR4).
+- `onError` carries no error value; no state classes, `--lottie-*` variables or `lottie.css` exist.
+- Raster images and text inside a document are not drawn: ThorVG is built without those loaders.
+- The web driver lends no content host, so a web build reports `onError`.
+- `<Lottie>` inside a list template is a compile error, as `Video` is: render a component per row.
+- An element that leaves the screen without any frame being drawn is noticed on the next frame.
 
 ## 10. Decisions and open questions
 
-- **DEC1:** The decoder candidate is ThorVG's own Lottie loader, because ThorVG is already pinned
-  MIT, already behind the path seam, and already built on the Linux lane; adding RapidJSON is a
-  transitive of that same archive. Alternatives not chosen here: a separate C++ Lottie library
-  (new pin, new size/license evidence), lottie-web (a JS runtime, rejected by
-  [ADR-024](../../../decisions/ADR-024-native-first-boundaries.md)), writing a decoder (out of
-  scope), Skia (no Lottie loader). This is a candidate, not an accepted dependency.
-- **DEC2:** `defaultPlaying` is `false`: the library adds no motion without an explicit opt-in,
-  matching the power-aware default (ADR-019), the reduced-motion rule and WCAG 2.2.2.
-- **DEC3:** There is no `autoplay` prop even though the issue names one; `defaultPlaying` is the
-  same concept under the controlled/uncontrolled naming every other library component uses (the
-  media spec's `playing`/`defaultPlaying` pair).
-- **DEC4:** Reduced motion holds one frame, not "animate slower"; the frame is the first by default,
-  because a decorative loop's first frame is its poster and its last frame is an arbitrary pose.
-  The choice between first and last is open (below).
-- **DEC5:** Off-screen suspension is the runtime's job, not the component's: the component exposes
-  `playing`, and a visibility signal (window state, cull result or a future observer) pauses it.
+- **DEC1:** ThorVG's Lottie loader, in its own archive
+  ([ADR-154](../../../decisions/ADR-154-lottie-through-thorvg.md)); Lottie Expressions stay off.
+- **DEC2:** playback starts paused: the library adds no motion without an explicit opt-in
+  (ADR-019, WCAG 2.2.2). `autoPlay` is that opt-in under the HTML name the issue uses.
+- **DEC3:** reduced motion holds the first frame of the played range.
+- **DEC4:** off-screen suspension is the binding's: it reads the scene boxes and scroll ancestors on
+  each frame.
+- **DEC5:** segments are composition frames; `marker` names a range of the document.
 - **DEC6:** dotLottie is deferred; v1 reads `.json` only.
-- **DEC7:** A frame is rasterized to a texture and cached, mirroring the image path, rather than
-  rebuilt into path geometry per frame.
-- **DEC8:** `family: Content` and `tier: 5` are the nearest template values, not catalogue
-  membership: ADR-064's 28 components do not include Lottie and its tier 5 is collections.
-- **Open:** which decoder, and whether ThorVG's loader is accepted as a dependency in its own right
-  (RapidJSON and JerryScript need notice and dependency rows; expressions may stay off).
-- **Open:** whether Lottie is stage 5 in the sense of `component-library.md`, whether it is a
-  catalogue tier at all, and whether it ships in v1; the current answer to each is "no" (it is
-  post-V1 in the widget-set note and absent from ADR-064's catalogue).
-- **Open:** first or last frame under reduced motion, and whether that is a prop or a fixed rule.
-- **Open:** the memory budget number (frames cached per animation, total raster bytes) and whether
-  the cache is per component, per window or process-wide.
-- **Open:** whether a failed decode shows a fallback part or nothing, and whether `onError` is
-  required before the component can ship.
-- **Open:** segment units (compositions are frame-based, app authors think in seconds) and whether
-  marker names, frames or normalized `0..1` values are the public surface.
-- **Open:** Lottie Expressions support (JerryScript) on or off; off is smaller and more
-  deterministic, and a file that needs them would render the base animation.
+- **Open:** the memory budget and the scope of a shared frame cache.
+- **Open:** whether a failed document shows a fallback part.
+- **Open:** whether Lottie is a catalogue tier, and whether it is part of v1.

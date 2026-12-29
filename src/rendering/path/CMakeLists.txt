@@ -33,11 +33,23 @@ if (TESSERA_ENABLE_THORVG)
     target_link_libraries(tessera_path PRIVATE tessera_thorvg)
 endif()
 
+# The Lottie decoder (ADR-154): its own archive, so only an application that shows a Lottie links it
+# and ThorVG's Lottie loader.
+add_library(tessera_lottie_decoder STATIC lottie_animation.cpp)
+target_include_directories(tessera_lottie_decoder PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(tessera_lottie_decoder PUBLIC cxx_std_23)
+if (TESSERA_ENABLE_THORVG)
+    target_sources(tessera_lottie_decoder PRIVATE lottie_graph.cpp thorvg_lottie_loader.cpp)
+    target_compile_definitions(tessera_lottie_decoder PRIVATE TESSERA_HAVE_THORVG=1)
+    target_link_libraries(tessera_lottie_decoder PRIVATE tessera_thorvg_lottie)
+endif()
+
 # Layering gate (configure time): the third-party dependencies must not leak out of their
 # adapters. Only these implementation files may include a ThorVG header; public headers, UI code,
 # renderer code and the PoC tools go through the path seam. The check runs in every configuration,
 # including the default one where ThorVG is disabled.
-set(_path_adapter_names thorvg_path_rasterizer.cpp thorvg_svg_loader.cpp)
+set(_path_adapter_names thorvg_path_rasterizer.cpp thorvg_svg_loader.cpp
+    thorvg_lottie_loader.cpp)
 set(_path_layering_violations "")
 file(GLOB_RECURSE _path_scan_files
     "${PROJECT_SOURCE_DIR}/include/tessera/*.hpp"

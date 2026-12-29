@@ -211,6 +211,7 @@ answers it in the source spec or design note.
 | [ADR-151](ADR-151-start-view-transition-in-handlers.md) | `startViewTransition` in a handler: an implicit `ViewTransitionHost` service | Accepted | compiler |
 | [ADR-152](ADR-152-navigator-route-transitions.md) | `<Navigator>` sets the route-transition policy of a window | Accepted | compiler |
 | [ADR-153](ADR-153-render-time-state-reads.md) | a handler reads the render-time value of state | Accepted | compiler |
+| [ADR-154](ADR-154-lottie-through-thorvg.md) | `<Lottie>` plays through ThorVG's Lottie loader, linked only where it is used | Proposed | components |
 <!-- generated:adr-index:end -->
 
 ## Dependency graph
@@ -372,6 +373,7 @@ direction is "references", so a line names the ADRs that entry builds on or rela
 - **ADR-151** (compiler): links ADR-035, ADR-050, ADR-090, ADR-104, ADR-139
 - **ADR-152** (compiler): links ADR-035, ADR-105, ADR-139, ADR-151
 - **ADR-153** (compiler): links ADR-040, ADR-056, ADR-066, ADR-104, ADR-124
+- **ADR-154** (components): links ADR-019, ADR-024, ADR-057
 <!-- generated:adr-graph:end -->
 
 ## Adding an ADR

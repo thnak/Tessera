@@ -150,18 +150,21 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
         // Every event of a media node that is not a scene event comes from its MediaBinding.
         const bool media =
             is_media_node(node) && find_event_type(jsx_name) == nullptr && !size_change;
-        if ((size_change || image_load || image_load_error || markdown_link || media) &&
+        // `Lottie` `onComplete`/`onError` come from its LottieBinding.
+        const bool lottie =
+            is_lottie_node(node) && find_event_type(jsx_name) == nullptr && !size_change;
+        if ((size_change || image_load || image_load_error || markdown_link || media || lottie) &&
             in_item_template) {
             return fail(error, "`" + jsx_name +
                                    "` inside a virtual item template is not "
                                    "supported yet (a realized row would need its own observation)");
         }
         const EventTypeMapping* mapping =
-            (size_change || image_load || image_load_error || markdown_link || media)
+            (size_change || image_load || image_load_error || markdown_link || media || lottie)
                 ? nullptr
                 : find_event_type(jsx_name);
         if (mapping == nullptr && !size_change && !image_load && !image_load_error &&
-            !markdown_link && !media) {
+            !markdown_link && !media && !lottie) {
             return fail(error, "event `" + jsx_name + "` has no scene EventType in this slice");
         }
         const std::vector<ir::Param>* params = nullptr;
@@ -262,6 +265,17 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
             adapter.method = method;
             adapter.call =
                 "component->" + method + "(" + (typed ? "event" : "tessera::ui::Event{}") + ");";
+            adapters.push_back(std::move(adapter));
+            continue;
+        }
+        if (lottie) {
+            if (typed) {
+                return fail(error, "`" + jsx_name + "` of a `Lottie` takes no payload");
+            }
+            adapter.lottie = true;
+            adapter.function = "lottie_" + jsx_name.substr(2) + "_" + std::to_string(ordinal);
+            adapter.method = method;
+            adapter.call = "component->" + method + "(tessera::ui::Event{});";
             adapters.push_back(std::move(adapter));
             continue;
         }

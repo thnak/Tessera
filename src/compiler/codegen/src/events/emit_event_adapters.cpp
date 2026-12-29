@@ -23,7 +23,7 @@ void emit_event_adapters(CppWriter& writer, std::string_view component_name,
             thunk_params = "(void* context, const tessera::ui::layout::SizeChange& size)";
         } else if (adapter.image_load) {
             thunk_params = "(void* context, std::size_t index)";
-        } else if (adapter.image_load_error) {
+        } else if (adapter.image_load_error || adapter.lottie) {
             thunk_params = "(void* context)";
         } else if (adapter.markdown_link) {
             thunk_params = "(void* context, const std::string& url)";

@@ -89,6 +89,9 @@ enum class NodeKind : std::uint8_t {
     // (`{render()}`): a JSX element value is built in place, a scalar becomes a Text node, and
     // null/false renders nothing. Added last like the other additive kinds; interpreted tier only.
     Dynamic,
+    // Issue #1323 (docs/specs/components/Lottie.md): a Lottie animation, played by the
+    // LottieBinding. A leaf box; added last like the other additive kinds.
+    Lottie,
 };
 
 std::string_view node_kind_name(NodeKind kind);

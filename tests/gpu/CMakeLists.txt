@@ -2437,6 +2437,17 @@ if (TARGET tessera_app_window)
             SKIP_REGULAR_EXPRESSION "skipped")
     endif()
 
+    # `<Lottie>` on the window path (#1323): zero presents when paused or finished, pixels when not.
+    if (TESSERA_ENABLE_THORVG)
+        add_executable(app_window_lottie_tests app_window_lottie_tests.cpp)
+        target_compile_definitions(app_window_lottie_tests PRIVATE
+            TESSERA_LOTTIE_DIR="${PROJECT_SOURCE_DIR}/tests/fixtures/lottie"
+            TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+        target_link_libraries(app_window_lottie_tests PRIVATE tessera_app_window tessera_lottie)
+        add_test(NAME app_window_lottie COMMAND app_window_lottie_tests)
+        set_tests_properties(app_window_lottie PROPERTIES SKIP_REGULAR_EXPRESSION "skipped")
+    endif()
+
     # Device-loss recovery on the real window path: one injected device-lost fault, release of the
     # lost generation, recovery through the runtime controller, a recreated device + presentation
     # stack, and frames presented afterwards. Needs the backend fault-injection seam.

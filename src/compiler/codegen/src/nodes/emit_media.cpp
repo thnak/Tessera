@@ -5,6 +5,7 @@
 #include "expr/value_ops.hpp"
 #include "plan/emit_dynamic_collect.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -39,6 +40,18 @@ constexpr MediaProp kProps[] = {
     {"fit", "set_fit", PropType::Text},
     {"poster", "set_poster", PropType::Text},
     {"controls", "set_controls", PropType::Boolean},
+};
+
+constexpr MediaProp kLottieProps[] = {
+    {"src", "set_src", PropType::Text},
+    {"defaultPlaying", "set_default_playing", PropType::Boolean},
+    {"playing", "set_playing", PropType::Boolean},
+    {"loop", "set_loop", PropType::Boolean},
+    {"speed", "set_speed", PropType::Number},
+    {"segmentStart", "set_segment_start", PropType::Number},
+    {"segmentEnd", "set_segment_end", PropType::Number},
+    {"marker", "set_marker", PropType::Text},
+    {"fit", "set_fit", PropType::Text},
 };
 
 std::string update_method(const MediaSite& site) {
@@ -95,8 +108,15 @@ std::string_view event_kind(std::string_view jsx_name) {
 } // namespace
 
 void emit_media_header_include(CppWriter& writer, const std::vector<MediaSite>& sites) {
-    if (!sites.empty()) {
-        writer.line("#include \"tessera/ui/behavior/host_services.hpp\"");
+    if (sites.empty()) {
+        return;
+    }
+    writer.line("#include \"tessera/ui/behavior/host_services.hpp\"");
+    const auto lottie = [](const MediaSite& site) { return is_lottie_node(*site.node); };
+    if (std::any_of(sites.begin(), sites.end(), lottie)) {
+        writer.line("#include \"tessera/ui/lottie/lottie_binding.hpp\"");
+    }
+    if (!std::all_of(sites.begin(), sites.end(), lottie)) {
         writer.line("#include \"tessera/ui/media/media_binding.hpp\"");
     }
 }
@@ -104,6 +124,13 @@ void emit_media_header_include(CppWriter& writer, const std::vector<MediaSite>& 
 void emit_media_declarations(CppWriter& writer, const std::vector<MediaSite>& sites) {
     for (const MediaSite& site : sites) {
         const std::string kind(ir::node_kind_name(site.node->kind));
+        if (is_lottie_node(*site.node)) {
+            writer.line("// The decoder and playback of the `Lottie` with pre-order index " +
+                        std::to_string(site.ordinal) + ".");
+            writer.line("tessera::ui::lottie::LottieBinding " + media_member(site.ordinal) + ";");
+            writer.line("void " + update_method(site) + "();");
+            continue;
+        }
         writer.line("// The player, surface and chrome of the `" + kind +
                     "` with pre-order index " + std::to_string(site.ordinal) + ".");
         writer.line("tessera::ui::media::MediaBinding " + media_member(site.ordinal) +
@@ -117,7 +144,10 @@ bool emit_media_sources(CppWriter& writer, const ir::Component& component,
                         const std::vector<MediaSite>& sites, std::string& error) {
     for (const MediaSite& site : sites) {
         writer.open("void " + component.name + "::" + update_method(site) + "()");
-        for (const MediaProp& prop : kProps) {
+        const std::span<const MediaProp> props = is_lottie_node(*site.node)
+                                                     ? std::span<const MediaProp>(kLottieProps)
+                                                     : std::span<const MediaProp>(kProps);
+        for (const MediaProp& prop : props) {
             const ir::Expr* value = prop_value(*site.node, prop.name);
             if (value == nullptr) {
                 continue;
@@ -155,10 +185,18 @@ void emit_media_update(CppWriter& writer, const std::vector<MediaSite>& sites) {
 }
 
 void emit_media_node(NodeEmitContext& context) {
-    if (!is_media_node(context.node)) {
+    const bool lottie = is_lottie_node(context.node);
+    if (!lottie && !is_media_node(context.node)) {
         return;
     }
     const std::string member = "this->" + media_member(context.ordinal);
+    for (const EventAdapter& adapter : context.state.adapters) {
+        if (adapter.ordinal == context.ordinal && adapter.lottie) {
+            context.writer.line(member + ".on(tessera::ui::lottie::LottieEventKind::" +
+                                std::string(event_kind(adapter.jsx_name)) + ", &" +
+                                adapter.function + ", this);");
+        }
+    }
     for (const EventAdapter& adapter : context.state.adapters) {
         if (adapter.ordinal == context.ordinal && adapter.media) {
             context.writer.line(member + ".on(tessera::ui::media::MediaEventKind::" +

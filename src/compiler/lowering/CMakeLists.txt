@@ -69,6 +69,7 @@ set(_tessera_lowering_core_sources
     src/node_stage.cpp
     src/node_flow_figure.cpp
     src/node_image_sources.cpp
+    src/node_lottie.cpp
     src/node_media.cpp
     src/node_markdown.cpp
     src/node_media_props.cpp

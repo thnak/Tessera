@@ -92,6 +92,10 @@ export interface MarkdownElement {
   readonly kind: "Markdown";
 }
 
+export interface LottieElement {
+  readonly kind: "Lottie";
+}
+
 export interface PointerEvent {
   x: number;
   y: number;
@@ -865,6 +869,31 @@ export interface MarkdownProps extends CommonProps {
   onLink?: (e: string) => void;
 }
 
+export interface LottieProps extends CommonProps {
+  ref?: ElementRef<LottieElement>;
+  src: string;
+  playing?: boolean;
+  defaultPlaying?: boolean;
+  autoPlay?: boolean;
+  loop?: boolean;
+  speed?: number;
+  segmentStart?: number;
+  segmentEnd?: number;
+  marker?: string;
+  fit?: "contain" | "cover" | "fill";
+  label?: string;
+  onComplete?: (e: unknown) => void;
+  onError?: (e: unknown) => void;
+  onAnimationStart?: (e: AnimationEvent) => void;
+  onAnimationIteration?: (e: AnimationEvent) => void;
+  onAnimationEnd?: (e: AnimationEvent) => void;
+  onAnimationCancel?: (e: AnimationEvent) => void;
+  onTransitionRun?: (e: TransitionEvent) => void;
+  onTransitionStart?: (e: TransitionEvent) => void;
+  onTransitionEnd?: (e: TransitionEvent) => void;
+  onTransitionCancel?: (e: TransitionEvent) => void;
+}
+
 export interface divProps extends ViewProps {
 }
 
@@ -1371,6 +1400,7 @@ declare global {
       Video: VideoProps;
       AudioPlayer: AudioPlayerProps;
       Markdown: MarkdownProps;
+      Lottie: LottieProps;
       div: divProps;
       section: sectionProps;
       article: articleProps;

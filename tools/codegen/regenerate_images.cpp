@@ -115,9 +115,16 @@ std::string mime_of(image::ImageFormat format) {
     return "application/octet-stream";
 }
 
+// A Lottie document is embedded beside the images, for `<Lottie src>` (ADR-154). Only the double
+// extension, so an unrelated JSON file under an `assets.images` root stays out of the binary.
+bool is_lottie_document(const fs::path& file) {
+    return file.filename().string().ends_with(".lottie.json");
+}
+
 bool has_image_extension(const fs::path& file) {
     const std::string ext = file.extension().string();
-    return ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".webp";
+    return ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".webp" ||
+           is_lottie_document(file);
 }
 
 std::optional<std::vector<std::uint8_t>> read_bytes(const fs::path& file) {
@@ -140,6 +147,9 @@ bool check_limits(const ProjectIdentity& identity, const std::string& path,
                    " bytes exceeds imageMaxFileBytes (" +
                    std::to_string(identity.image_max_file_bytes) + ")");
         return false;
+    }
+    if (is_lottie_document(path)) {
+        return true; // vector data: the decoder caps it when it loads (LottieLimits)
     }
     const std::expected<image::ImageSizeProbe, image::ImageError> probe =
         image::probe_image_size(bytes);
@@ -261,7 +271,7 @@ bool collect_root(const ProjectIdentity& identity, const std::string& root_path,
                        "` is not a normalized project-relative asset path: " + reason);
             return false;
         }
-        asset.mime = mime_of(format);
+        asset.mime = is_lottie_document(file) ? "application/lottie+json" : mime_of(format);
         asset.bytes = *bytes;
         if (!by_name.emplace(asset.name, std::move(asset)).second) {
             report(outcome, true,

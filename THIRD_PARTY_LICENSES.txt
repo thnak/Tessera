@@ -14,7 +14,7 @@ remains the full component map.
 Where the dependency map lists a dual license, the bundle ships the elected permissive
 option (miniaudio: MIT-0, rpmalloc: MIT); libjpeg-turbo ships BSD-3-Clause and IJG.
 
-Components (38)
+Components (39)
 ----------------
 
 AndroidX WindowManager (androidx.window:window 1.5.1)
@@ -108,6 +108,10 @@ OpenSSL
 Perfetto SDK
   License: Apache-2.0
   Copyright: Google
+
+RapidJSON
+  License: MIT
+  Copyright: 2015 THL A29 Limited, a Tencent company, and Milo Yip
 
 rpmalloc
   License: MIT

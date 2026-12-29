@@ -1,4 +1,4 @@
-# Other elements: Image, Path, Spacer, Scroll, VirtualList, VirtualGrid, ErrorBoundary, Suspense, Overlay, CustomElement, Canvas, Markdown
+# Other elements: Image, Path, Spacer, Scroll, VirtualList, VirtualGrid, ErrorBoundary, Suspense, Overlay, CustomElement, Canvas, Markdown, Lottie
 
 Part of [`jsx-intrinsics-v1`](README.md). Notation: README section 2. Common attributes apply as
 stated in [`common-and-events.md`](common-and-events.md) section 1 (its "Not on" column).
@@ -340,3 +340,21 @@ block children are produced by the runtime binding rather than a JSX `.map` temp
 inside a list template is rejected by codegen as deferred. Codegen emits the host node, the
 optional `MarkdownBinding` member and the link callback thunk; an unchanged dynamic source is a
 cache hit in `MarkdownBinding::set_source` (no parse, allocation or node churn).
+
+## 8. `Lottie`
+
+IR kind `Lottie`; component spec [`Lottie.md`](../../specs/components/Lottie.md) (issue #1323). A leaf
+box that a `LottieBinding` paints.
+
+| Prop / event | Type | Req | Default | Value | IR | Notes |
+|---|---|---|---|---|---|---|
+| `src` | string | yes | - | E | `props.src` | A `.lottie.json` asset under `assets.images` |
+| `label` | string | no | "" | E | `aria-label` | Named: `img`; empty: `aria-hidden` |
+| `playing` / `defaultPlaying` / `autoPlay` | boolean | no | false | E | `props.playing` / `props.defaultPlaying` | `autoPlay` lowers to `defaultPlaying`; two of the three are `TESSERA_JSX_PROP_CONFLICT` |
+| `loop` | boolean | no | false | E | `props.loop` | |
+| `speed` | number | no | 1 | E | `props.speed` | 0.25 to 4 |
+| `segmentStart`, `segmentEnd`, `marker` | number, number, string | no | whole | E | `props.*` | Composition frames; `marker` wins |
+| `fit` | `"contain" \| "cover" \| "fill"` | no | `contain` | L | `props.fit` | |
+| `onComplete`, `onError` | `() => void` | no | none | H | `events.*` | A handler parameter is rejected |
+
+Children: none. Inside a list template it is rejected by codegen as deferred.

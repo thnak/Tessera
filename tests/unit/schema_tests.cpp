@@ -55,9 +55,9 @@ const schema::EventRow* find_event(const schema::ElementRow& element, std::strin
 
 void test_schema_version_and_counts() {
     check_eq(std::to_string(schema::kSchemaVersion), "1", "the schema version");
-    check(schema::elements().size() == 19,
-          "19 intrinsic elements (README section 3; Canvas added "
-          "by P18, Video/AudioPlayer by #1793, Markdown by #1615)");
+    check(schema::elements().size() == 20,
+          "20 intrinsic elements (README section 3; Canvas added "
+          "by P18, Video/AudioPlayer by #1793, Markdown by #1615, Lottie by #1323)");
     check(schema::type_records().size() == 21,
           "21 payload records (section 2 plus ImageLoadEvent #1358, ContextMenuEvent #1327, "
           "LongPressEvent #1328, GestureEvent #1861 and MediaEvent #1301)");
@@ -90,7 +90,7 @@ void test_element_rows() {
         "View",        "Text",          "Button",      "TextInput", "TextArea",
         "Image",       "Path",          "Scroll",      "Spacer",    "VirtualList",
         "VirtualGrid", "ErrorBoundary", "Suspense",    "Overlay",   "CustomElement",
-        "Canvas",      "Video",         "AudioPlayer", "Markdown",
+        "Canvas",      "Video",         "AudioPlayer", "Markdown",  "Lottie",
     };
     check(schema::elements().size() == std::size(kExpectedTags), "one row per element");
     for (std::size_t i = 0; i < schema::elements().size() && i < std::size(kExpectedTags); ++i) {

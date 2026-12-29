@@ -64,6 +64,8 @@ std::string_view node_kind_name(NodeKind kind) {
         return "Markdown";
     case NodeKind::Dynamic:
         return "Dynamic";
+    case NodeKind::Lottie:
+        return "Lottie";
     }
     return "";
 }

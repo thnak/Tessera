@@ -384,10 +384,12 @@ constexpr std::pair<std::string_view, std::string_view> kMediaIcons[] = {
 };
 
 void add_media_icons(const ir::IrModule& module, std::vector<VectorAsset>& assets) {
-    const bool plays = std::any_of(module.components.begin(), module.components.end(),
-                                   [](const ir::Component& component) {
-                                       return !collect_media_sites(component.root).empty();
-                                   });
+    const bool plays = std::any_of(
+        module.components.begin(), module.components.end(), [](const ir::Component& component) {
+            const std::vector<MediaSite> sites = collect_media_sites(component.root);
+            return std::any_of(sites.begin(), sites.end(),
+                               [](const MediaSite& site) { return is_media_node(*site.node); });
+        });
     if (!plays) {
         return;
     }

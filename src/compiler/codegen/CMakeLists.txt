@@ -3052,6 +3052,33 @@ if (TESSERA_BUILD_TESTS)
                      ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
             FEATURES cxx_std_23)
 
+        # `<Lottie>` from TSX, end to end (#1323): playback, onComplete, and what wakes nothing.
+        if (TESSERA_ENABLE_THORVG)
+            add_executable(codegen_lottie_tsx_emit
+                ${PROJECT_SOURCE_DIR}/tests/unit/codegen_lottie_tsx_emit.cpp)
+            target_link_libraries(codegen_lottie_tsx_emit PRIVATE
+                tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir)
+            set(_tessera_lottie_tsx_dir
+                ${PROJECT_BINARY_DIR}/src/compiler/codegen/codegen_lottie_tsx)
+            add_custom_command(
+                OUTPUT ${_tessera_lottie_tsx_dir}/LottieProbe.g.hpp
+                       ${_tessera_lottie_tsx_dir}/LottieLoop.g.hpp
+                COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_lottie_tsx_dir}
+                COMMAND codegen_lottie_tsx_emit ${_tessera_lottie_tsx_dir}
+                DEPENDS codegen_lottie_tsx_emit
+                VERBATIM)
+            tessera_add_test_executable(codegen_lottie_tsx_runtime_tests
+                TEST codegen_lottie_tsx_runtime
+                SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_lottie_tsx_runtime_tests.cpp
+                        ${_tessera_lottie_tsx_dir}/LottieProbe.g.hpp
+                        ${_tessera_lottie_tsx_dir}/LottieLoop.g.hpp
+                LIBS tessera_lottie tessera_rhi_null tessera_appfw_core
+                INCLUDES ${_tessera_lottie_tsx_dir} ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
+                FEATURES cxx_std_23)
+            target_compile_definitions(codegen_lottie_tsx_runtime_tests PRIVATE
+                TESSERA_LOTTIE_DIR="${PROJECT_SOURCE_DIR}/tests/fixtures/lottie")
+        endif()
+
         # Issue #1159: the SVG element contact sheet from TSX. The build-time emitter runs the real
         # front end (svg rewrite -> Path -> codegen) and writes `SvgSheet.g.hpp` plus its synthesized
         # asset bundle; `svg_elements_golden_tests` in tests/gpu compiles and paints it on lavapipe.

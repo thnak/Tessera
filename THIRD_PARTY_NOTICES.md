@@ -109,6 +109,15 @@ modules, roles, and status is [`docs/specs/dependencies.md`](docs/specs/dependen
 - Copyright: 2020 - 2026 ThorVG Project
 - Upstream: https://github.com/thorvg/thorvg (v1.1.3)
 
+### RapidJSON (inside ThorVG)
+
+- Used by: ThorVG's Lottie loader and `src/rendering/path/lottie_graph.cpp`, linked only into an
+  application that uses `<Lottie>`
+- From the pinned ThorVG archive (`src/loaders/lottie/rapidjson`); not vendored in the tree
+- License: MIT
+- Copyright: 2015 THL A29 Limited, a Tencent company, and Milo Yip
+- Upstream: https://github.com/Tencent/rapidjson
+
 ### IBM Plex Sans and IBM Plex Mono (opt-in font pack)
 
 - Files: `packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-{Regular,SemiBold,Bold}.ttf`,
@@ -201,6 +210,7 @@ modules, roles, and status is [`docs/specs/dependencies.md`](docs/specs/dependen
 | SheenBidi | Apache-2.0 | Tejus Adiga |
 | ICU | Unicode License v3 | Unicode, Inc. / ICU contributors |
 | ThorVG | MIT | ThorVG Project |
+| RapidJSON (in ThorVG's Lottie loader) | MIT | THL A29 Limited, a Tencent company, and Milo Yip |
 | Skia (fallback) | BSD-3-Clause | Google LLC |
 | Dawn | BSD-3-Clause | Google LLC |
 | Emscripten | MIT / UIUC | Emscripten contributors |

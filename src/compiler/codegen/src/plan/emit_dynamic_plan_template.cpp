@@ -49,7 +49,7 @@ bool PlanWalk::validate_template_node(const ir::Node& node, unsigned node_ordina
                                ") is deferred until a per-item Markdown binding lands; render the "
                                "document through a Markdown node outside the list");
     }
-    if (is_media_node(node)) {
+    if (is_media_node(node) || is_lottie_node(node)) {
         return fail(error, "`" + std::string(ir::node_kind_name(node.kind)) +
                                "` inside a list template (" + node.id +
                                ") is deferred: a per-item player needs per-item storage; put it in "

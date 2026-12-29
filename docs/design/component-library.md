@@ -412,7 +412,7 @@ Gap-closure decisions:
 
 ## 9. Deferred/open questions
 
-- Lottie: ThorVG's Lottie loader versus a separate library, after a size and license check.
+- Lottie: decided for ThorVG's loader ([ADR-154](../../decisions/ADR-154-lottie-through-thorvg.md), proposed).
 - Spreadsheet formula engine scope beyond the stage-5 subset.
 - Map tile provider and tile licensing.
 - Video on Linux: closed by [ADR-138](../../decisions/ADR-138-media-engine.md) section 3: GStreamer

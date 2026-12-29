@@ -12,6 +12,18 @@
 
 include(FetchContent)
 
+# Writes `output` as `input` with `from` replaced by `to`; a pinned source without `from` is an error.
+function(_tessera_thorvg_patch input output from to)
+    file(READ "${input}" _text)
+    string(REPLACE "\r\n" "\n" _text "${_text}")
+    string(FIND "${_text}" "${from}" _at)
+    if (_at EQUAL -1)
+        message(FATAL_ERROR "ThorVG: ${input} no longer contains '${from}'; re-check cmake/ThorVG.cmake")
+    endif()
+    string(REPLACE "${from}" "${to}" _text "${_text}")
+    file(CONFIGURE OUTPUT "${output}" CONTENT "@_text@" @ONLY)
+endfunction()
+
 function(tessera_add_thorvg)
     set(TESSERA_THORVG_VERSION "1.1.3")
     set(TESSERA_THORVG_URL
@@ -91,6 +103,24 @@ function(tessera_add_thorvg)
             "ThorVG: global operator new/delete override removed for the sanitizer build")
     endif()
 
+    # The Lottie loader (ADR-154, issue #1323) is a separate archive, so an application that shows no
+    # Lottie links none of it. ThorVG's loader registry names every loader it was compiled with, which
+    # would pull the Lottie one into every ThorVG application; the one case is replaced by a factory
+    # pointer that only tessera_thorvg_lottie sets. A second patch removes the loader's one route to
+    # the filesystem: an image asset that names an external path is left empty.
+    set(_tvg_lottie_dir "${CMAKE_CURRENT_BINARY_DIR}/thorvg-lottie")
+    file(MAKE_DIRECTORY "${_tvg_lottie_dir}")
+
+    set(_tvg_loader_mgr "${thorvg_SOURCE_DIR}/src/renderer/tvgLoaderMgr.cpp")
+    _tessera_thorvg_patch("${_tvg_loader_mgr}" "${_tvg_lottie_dir}/tvgLoaderMgr.cpp"
+        "#ifdef THORVG_LOTTIE_LOADER_SUPPORT\n        case FileType::Lot: return new LottieLoader;\n#endif"
+        "        case FileType::Lot: return tessera_tvg_lottie_factory ? tessera_tvg_lottie_factory() : nullptr;")
+    _tessera_thorvg_patch("${_tvg_lottie_dir}/tvgLoaderMgr.cpp" "${_tvg_lottie_dir}/tvgLoaderMgr.cpp"
+        "static tvg::Loader* _find(FileType type)"
+        "tvg::Loader* (*tessera_tvg_lottie_factory)() = nullptr;\n\nstatic tvg::Loader* _find(FileType type)")
+    list(REMOVE_ITEM _tvg_renderer "${_tvg_loader_mgr}")
+    list(APPEND _tvg_renderer "${_tvg_lottie_dir}/tvgLoaderMgr.cpp")
+
     add_library(tessera_thorvg STATIC
         ${_tvg_common}
         ${_tvg_renderer}
@@ -126,6 +156,39 @@ function(tessera_add_thorvg)
         tessera_vendored_quiet(tessera_thorvg)
     else()
         target_compile_options(tessera_thorvg PRIVATE -w)
+    endif()
+
+    file(GLOB _tvg_lottie "${thorvg_SOURCE_DIR}/src/loaders/lottie/*.cpp")
+    set(_tvg_lottie_model "${thorvg_SOURCE_DIR}/src/loaders/lottie/tvgLottieModel.cpp")
+    list(REMOVE_ITEM _tvg_lottie "${_tvg_lottie_model}")
+    _tessera_thorvg_patch("${_tvg_lottie_model}" "${_tvg_lottie_dir}/tvgLottieModel.cpp"
+        "picture->load(asset.path);" "Result::NonSupport; // no filesystem access (ADR-154)")
+    file(CONFIGURE OUTPUT "${_tvg_lottie_dir}/tessera_tvg_lottie_register.cpp" CONTENT [=[
+#include "tvgLottieLoader.h"
+
+extern tvg::Loader* (*tessera_tvg_lottie_factory)();
+
+void tessera_tvg_register_lottie() {
+    tessera_tvg_lottie_factory = []() -> tvg::Loader* { return new LottieLoader; };
+}
+]=] @ONLY)
+    add_library(tessera_thorvg_lottie STATIC
+        ${_tvg_lottie}
+        "${_tvg_lottie_dir}/tvgLottieModel.cpp"
+        "${_tvg_lottie_dir}/tessera_tvg_lottie_register.cpp")
+    # Lottie Expressions (JerryScript) stay off: no script engine in a shipped app (ADR-024).
+    target_include_directories(tessera_thorvg_lottie PUBLIC
+        $<BUILD_INTERFACE:${thorvg_SOURCE_DIR}/src/loaders/lottie>)
+    target_link_libraries(tessera_thorvg_lottie PUBLIC tessera_thorvg)
+    set_target_properties(tessera_thorvg_lottie PROPERTIES
+        CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+    if (WIN32)
+        target_compile_definitions(tessera_thorvg_lottie PRIVATE NOMINMAX _CRT_SECURE_NO_WARNINGS)
+    endif()
+    if (MSVC)
+        tessera_vendored_quiet(tessera_thorvg_lottie)
+    else()
+        target_compile_options(tessera_thorvg_lottie PRIVATE -w)
     endif()
 
     get_target_property(_tvg_source_count tessera_thorvg SOURCES)

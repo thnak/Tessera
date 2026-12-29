@@ -7,7 +7,7 @@ namespace {
 
 void walk(const ir::Node& node, unsigned& ordinal, std::vector<MediaSite>& out) {
     const unsigned self = ++ordinal;
-    if (is_media_node(node)) {
+    if (is_media_node(node) || is_lottie_node(node)) {
         out.push_back(MediaSite{self, &node});
     }
     for (const ir::Node& child : node.children) {
@@ -25,6 +25,10 @@ void walk(const ir::Node& node, unsigned& ordinal, std::vector<MediaSite>& out) 
 
 bool is_media_node(const ir::Node& node) {
     return node.kind == ir::NodeKind::Video || node.kind == ir::NodeKind::AudioPlayer;
+}
+
+bool is_lottie_node(const ir::Node& node) {
+    return node.kind == ir::NodeKind::Lottie;
 }
 
 std::vector<MediaSite> collect_media_sites(const ir::Node& root) {

@@ -5815,3 +5815,15 @@ endif()
 tessera_add_test_executable(frames_upload_tests TEST frames_upload
     SOURCES frames_upload_tests.cpp
     LIBS tessera_frames_upload tessera_rhi_null)
+
+# `<Lottie>` (#1323, ADR-154): the playback state, the decoder's limits and a golden contact sheet of
+# its CPU frames. Regenerate: `lottie_tests --update-goldens`.
+tessera_add_test_executable(lottie_tests TEST lottie
+    SOURCES lottie_tests.cpp
+    LIBS tessera_lottie tessera_lottie_decoder tessera_golden tessera_stb)
+target_compile_definitions(lottie_tests PRIVATE
+    TESSERA_LOTTIE_DIR="${PROJECT_SOURCE_DIR}/tests/fixtures/lottie"
+    TESSERA_LOTTIE_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/lottie")
+if (TESSERA_ENABLE_THORVG)
+    target_compile_definitions(lottie_tests PRIVATE TESSERA_HAVE_THORVG=1)
+endif()
