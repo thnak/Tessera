@@ -48,7 +48,9 @@ constexpr std::string_view kSvg =
     "<circle cx=\"32\" cy=\"32\" r=\"24\" fill=\"#e03030\"/>"
     "<path d=\"M12 40 L32 8 L52 40\" fill=\"none\" stroke=\"#2040d0\" stroke-width=\"4\"/></svg>";
 constexpr std::uint32_t kFrames = 24;
-constexpr std::uint32_t kMaxIterations = 400;
+// A hang guard only. A count of pumps cannot be one: a pump that is not due presents nothing, so
+// the count a run needs depends on how fast the frames are.
+constexpr std::chrono::seconds kDeadline{60};
 // Past the 128 px route line, and a different size every frame so each frame is a new raster.
 constexpr std::uint32_t kFirstSize = 140;
 
@@ -116,6 +118,9 @@ int main() {
     options.font_path = TESSERA_TEST_FONT;
     options.blocking_font_load = true;
     options.validation = true;
+    // Frames slow enough (lavapipe on a loaded machine) make the adaptive controller cap presents
+    // at 30 Hz, which is its job and not what this test is about.
+    options.runtime.adaptive_quality = false;
     options.vector_assets = &bundle;
 
     std::uint64_t draws = 0;
@@ -136,8 +141,8 @@ int main() {
             return 0;
         }
         std::uint32_t size = kFirstSize;
-        for (std::uint32_t attempt = 0;
-             attempt < kMaxIterations && host.stats().presented < kFrames; ++attempt) {
+        const auto deadline = std::chrono::steady_clock::now() + kDeadline;
+        while (host.stats().presented < kFrames && std::chrono::steady_clock::now() < deadline) {
             const std::uint32_t before = host.stats().presented;
             set_vector(icon, ++size);
             (void)host.pump_once();
