@@ -35,13 +35,22 @@ void Draggable::attach(const Targets& targets, const Services& services, const A
         made_focusable_ = true;
     }
     services.router->drag().add(source_);
+    sample();
     announce_drag_on(services.router->drag(), services.announcements);
 }
 
 void Draggable::update(const ArgsView& args) {
     if (source_.node != nullptr) {
         apply(args);
+        sample();
     }
+}
+
+// The session moves `dragging` outside any call into the behavior, so the output is a sample taken
+// here: `Instance::refresh` tells a change by comparing the outputs before and after this.
+void Draggable::sample() {
+    outputs_[0].kind = OutputValue::Kind::Bool;
+    outputs_[0].boolean = source_.dragging;
 }
 
 void Draggable::detach() {
@@ -58,11 +67,10 @@ void Draggable::detach() {
     source_.node = nullptr;
     start_handler_ = 0;
     end_handler_ = 0;
+    outputs_ = {};
 }
 
 std::span<const OutputValue> Draggable::outputs() const {
-    outputs_[0].kind = OutputValue::Kind::Bool;
-    outputs_[0].boolean = source_.dragging;
     return outputs_;
 }
 

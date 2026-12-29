@@ -29,12 +29,13 @@ public:
 
 private:
     void apply(const ArgsView& args);
+    void sample();
 
     DragSource source_;
     bool made_focusable_ = false;
     std::uint32_t start_handler_ = 0;
     std::uint32_t end_handler_ = 0;
-    mutable std::array<OutputValue, 1> outputs_{};
+    std::array<OutputValue, 1> outputs_{};
 };
 
 // The factory this behavior's generated hook attaches (issue #1559).

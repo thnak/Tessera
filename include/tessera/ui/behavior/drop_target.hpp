@@ -28,10 +28,11 @@ public:
 
 private:
     void apply(const ArgsView& args);
+    void sample();
 
     DropTarget target_;
     std::uint32_t drop_handler_ = 0;
-    mutable std::array<OutputValue, 1> outputs_{};
+    std::array<OutputValue, 1> outputs_{};
 };
 
 // The factory this behavior's generated hook attaches (issue #1559).

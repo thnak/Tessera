@@ -31,13 +31,21 @@ void DropTargetBehavior::attach(const Targets& targets, const Services& services
     target_.node_id = target_.node->id();
     apply(args);
     services.router->drag().add(target_);
+    sample();
     announce_drag_on(services.router->drag(), services.announcements);
 }
 
 void DropTargetBehavior::update(const ArgsView& args) {
     if (target_.node != nullptr) {
         apply(args);
+        sample();
     }
+}
+
+// A sample, for the reason in draggable.cpp.
+void DropTargetBehavior::sample() {
+    outputs_[0].kind = OutputValue::Kind::Bool;
+    outputs_[0].boolean = target_.over;
 }
 
 void DropTargetBehavior::detach() {
@@ -46,11 +54,10 @@ void DropTargetBehavior::detach() {
     }
     target_.node = nullptr;
     drop_handler_ = 0;
+    outputs_ = {};
 }
 
 std::span<const OutputValue> DropTargetBehavior::outputs() const {
-    outputs_[0].kind = OutputValue::Kind::Bool;
-    outputs_[0].boolean = target_.over;
     return outputs_;
 }
 

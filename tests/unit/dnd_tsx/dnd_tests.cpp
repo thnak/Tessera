@@ -52,6 +52,18 @@ public:
         pointer(ui::InputEventType::PointerUp, b.x + b.width / 2, b.y + b.height / 2);
         settle();
     }
+    // Presses `from` and moves over `to` without releasing; `release` cancels the drag.
+    void hold(ui::Node& from, ui::Node& to) {
+        const auto a = from.world_bounds();
+        const auto b = to.world_bounds();
+        pointer(ui::InputEventType::PointerDown, a.x + a.width / 2, a.y + a.height / 2);
+        pointer(ui::InputEventType::PointerMove, b.x + b.width / 2, b.y + b.height / 2);
+        settle();
+    }
+    void release() {
+        pointer(ui::InputEventType::PointerCancel, 0, 0);
+        settle();
+    }
     void click(ui::Node& node) {
         const auto box = node.world_bounds();
         pointer(ui::InputEventType::PointerDown, box.x + box.width / 2, box.y + box.height / 2);
@@ -125,6 +137,13 @@ void test_sortable_list() {
     ui::Node* alpha = app.item("alpha");
     ui::Node* charlie = app.item("charlie");
     testing::expect(alpha != nullptr && charlie != nullptr, "the rows exist");
+    app.hold(*alpha, *charlie);
+    testing::expect(alpha->class_name() == "row dragging", "the lifted row re-renders");
+    testing::expect(charlie->class_name() == "row over", "and so does the row under the pointer");
+    app.release();
+    testing::expect(alpha->class_name() == "row" && charlie->class_name() == "row",
+                    "a cancel restores both");
+
     app.drag(*alpha, *charlie);
     testing::expect_eq(app.summary(), std::string("bravo charlie alpha delta "),
                        "a row dragged down lands at the target's place");
