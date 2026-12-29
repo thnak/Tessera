@@ -54,7 +54,7 @@ namespace demo {
       // prop `label`.
       std::string prop_label_ = {};
       // prop `options`.
-      Options prop_options_ = {};
+      std::optional<Options> prop_options_ = {};
       // prop `series`.
       std::vector<Series> prop_series_ = {};
     private:
@@ -80,15 +80,10 @@ namespace demo {
       // its cell's bit; apply_state() re-evaluates a binding only when a cell it reads is
       // dirty. The bit constants are public so an owner can mark a child's prop.
       static constexpr std::size_t kBit_prop_label_ = 0;
-      static constexpr std::size_t kBit_prop_options_axis_max_ = 1;
-      static constexpr std::size_t kBit_prop_options_axis_min_ = 2;
-      static constexpr std::size_t kBit_prop_options_axis_title_ = 3;
-      static constexpr std::size_t kBit_prop_options_colors_ = 4;
-      static constexpr std::size_t kBit_prop_options_log_ = 5;
-      static constexpr std::size_t kBit_prop_options_ticks_ = 6;
-      static constexpr std::size_t kBit_prop_series_ = 7;
+      static constexpr std::size_t kBit_prop_options_ = 1;
+      static constexpr std::size_t kBit_prop_series_ = 2;
     private:
-      tessera::ui::DirtyMask<9> dirty_ = tessera::ui::DirtyMask<9>::all();
+      tessera::ui::DirtyMask<4> dirty_ = tessera::ui::DirtyMask<4>::all();
     public:
       // Marks one cell dirty without scheduling (the caller schedules).
       void note_dirty(std::size_t bit);
@@ -109,7 +104,7 @@ namespace demo {
       // defines; build() static_asserts that it does (static dispatch, no vtable).
       // Accessors for developer code: names come from the TSX, not the generated fields.
       [[nodiscard]] const std::string& label() const { return prop_label_; }
-      [[nodiscard]] const Options& options() const { return prop_options_; }
+      [[nodiscard]] const std::optional<Options>& options() const { return prop_options_; }
       [[nodiscard]] const std::vector<Series>& series() const { return prop_series_; }
     };
     template <class Self>
@@ -139,9 +134,9 @@ namespace demo {
         return std::string(value);
       }
       // meta binding of node::1 `aria-label` reads: prop::label.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_1_aria_label = tessera::ui::DirtyMask<9>::of({0, 8});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<4> kDirty_meta_1_aria_label = tessera::ui::DirtyMask<4>::of({0, 3});
       // meta binding of node::1 `className` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<9> kDirty_meta_1_className = tessera::ui::DirtyMask<9>::of({8});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<4> kDirty_meta_1_className = tessera::ui::DirtyMask<4>::of({3});
     }
     template <class Self>
     void PlotBase<Self>::build(tessera::ui::Node& parent) {

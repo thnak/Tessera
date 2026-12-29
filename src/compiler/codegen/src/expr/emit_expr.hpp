@@ -4,8 +4,10 @@
 
 #include "core/codegen_internal.hpp"
 
+#include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace tessera::compiler::codegen::internal {
@@ -25,6 +27,17 @@ namespace tessera::compiler::codegen::internal {
 // `String`. Defined in `emit_expr_operand.cpp`.
 [[nodiscard]] bool string_operand(const ir::Expr& expr, const ir::Component& component,
                                   const LocalBindings& locals);
+
+// The equalities C++ cannot spell operand by operand: a key name, `e.target === e.currentTarget`
+// and a nullable value against `null`. Nullopt for any other expression. Defined in
+// `emit_expr_operand.cpp`.
+[[nodiscard]] std::optional<ExprEmission>
+emit_special_equality(const ir::Expr& expr, const ir::Component& component,
+                      const LocalBindings& locals, std::span<const ir::RecordType> records);
+
+// The error of a plain field read (`user.name`) on a nullable record. Defined in
+// `emit_expr_operand.cpp`.
+[[nodiscard]] std::string nullable_field_error(std::string_view id);
 
 // True when the emitted C++ of `expr` is a `const char*`: a string literal, or a conditional whose
 // branches both are. Defined in `emit_expr_operand.cpp`.

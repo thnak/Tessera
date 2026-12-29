@@ -15,6 +15,7 @@
 #include "emit_expr_calls.hpp"
 #include "expr_hoist.hpp"
 #include "tessera/compiler/ir/handler_type.hpp"
+#include "value_ops.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -130,12 +131,6 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
 
 namespace {
 
-const LocalBinding* key_target(const ir::Expr& expr, const LocalBindings& locals) {
-    const LocalBinding* local =
-        expr.kind == ir::ExprKind::Ref ? find_local(locals, expr.id) : nullptr;
-    return local != nullptr && local->ir_type == "KeyTarget" ? local : nullptr;
-}
-
 ExprEmission emit_expr_direct(const ir::Expr& expr, const ir::Component& component,
                               const LocalBindings& locals,
                               std::span<const ir::RecordType> records) {
@@ -211,6 +206,9 @@ ExprEmission emit_expr_direct(const ir::Expr& expr, const ir::Component& compone
             if (split == std::string_view::npos || !member_prefix(base.substr(0, split + 2))) {
                 return fail("record field `" + expr.id + "` does not name a declared cell or prop");
             }
+            if (declared_ir_type(component, base).starts_with("optional<")) {
+                return fail(nullable_field_error(expr.id));
+            }
             return ExprEmission{member_name(base) + std::string(expr.id.substr(dot)), {}};
         }
         const std::size_t split = expr.id.find("::");
@@ -224,37 +222,9 @@ ExprEmission emit_expr_direct(const ir::Expr& expr, const ir::Component& compone
         if (expr.operands.size() != 2 || !expr.operands[0] || !expr.operands[1]) {
             return fail("a binary expression needs two operands");
         }
-        if (expr.op == "==" || expr.op == "!=") {
-            // `e.key == "Escape"` (issue #236): the C++ payload carries a key code, not the W3C
-            // string, so the comparison goes through `key_is`.
-            for (std::size_t side = 0; side < 2; ++side) {
-                const ir::Expr& key = *expr.operands[side];
-                const ir::Expr& name = *expr.operands[1 - side];
-                const LocalBinding* local =
-                    key.kind == ir::ExprKind::Ref ? find_local(locals, key.id) : nullptr;
-                if (local == nullptr || local->ir_type != "KeyName") {
-                    continue;
-                }
-                const auto* text = name.kind == ir::ExprKind::Literal
-                                       ? std::get_if<std::string>(&name.literal)
-                                       : nullptr;
-                if (text == nullptr) {
-                    return fail("`" + key.id + "` can only be compared with a string literal");
-                }
-                return ExprEmission{std::string(expr.op == "!=" ? "(!" : "(") +
-                                        "tessera::ui::key_is(" + local->cpp + ", " +
-                                        escape_string(*text) + "))",
-                                    {}};
-            }
-            // `e.target === e.currentTarget`: the payload records whether the handler's node is
-            // the event's target.
-            const LocalBinding* left_node = key_target(*expr.operands[0], locals);
-            const LocalBinding* right_node = key_target(*expr.operands[1], locals);
-            if (left_node != nullptr && right_node != nullptr && left_node != right_node &&
-                left_node->cpp == right_node->cpp) {
-                return ExprEmission{
-                    std::string(expr.op == "!=" ? "(!" : "(") + left_node->cpp + ".at_target)", {}};
-            }
+        if (std::optional<ExprEmission> special =
+                emit_special_equality(expr, component, locals, records)) {
+            return *std::move(special);
         }
         ExprEmission left = emit_expr(*expr.operands[0], component, locals, records);
         if (!left.error.empty()) {

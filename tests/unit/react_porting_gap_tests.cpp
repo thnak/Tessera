@@ -64,12 +64,20 @@ void test_optional_chain_over_non_optional_bases() {
                                  "function Page({ u }: { u: U }) {\n"
                                  "  return <div>{u?.name}</div>;\n}\n";
     check_eq(generate_errors(required), "", "`?.` over a required record generates");
-    const auto fixture = parse_file("ui/Page.tsx", "type U = { name: string };\n"
-                                                   "function Page({ u }: { u?: U }) {\n"
-                                                   "  return <div>{u?.name}</div>;\n}\n");
-    const auto omittable = lowering::lower_module(fixture->module_source(), "demo");
-    check(!omittable.has_value() && contains(first_message(omittable), "omittable prop"),
-          "`?.` over an omittable prop of a plain type is refused");
+    const std::string omittable = "type U = { name: string };\n"
+                                  "function Page({ u }: { u?: U }) {\n"
+                                  "  return <div>{u?.name}</div>;\n}\n";
+    check_eq(generate_errors(omittable), "", "`?.` over an omittable record prop generates");
+    const std::string plain =
+        generate_errors("type U = { name: string };\n"
+                        "function Page({ u }: { u?: U }) {\n  return <div>{u.name}</div>;\n}\n");
+    check(contains(plain, "may be null") && contains(plain, "u?.name"),
+          "a plain field read of a nullable record names the fix: " + plain);
+    const std::string passed =
+        generate_errors("type U = { name: string };\n"
+                        "function Show({ u }: { u: U }) { return <div>{u.name}</div>; }\n"
+                        "function Page({ u }: { u?: U }) { return <Show u={u} />; }\n");
+    check(contains(passed, "may be null"), "a nullable record for a required prop: " + passed);
 }
 
 void test_function_type_aliases() {

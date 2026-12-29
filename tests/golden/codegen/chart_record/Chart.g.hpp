@@ -61,7 +61,7 @@ namespace demo {
       // prop `type`.
       std::string prop_type_ = {};
       // prop `options`.
-      ChartOptionsRec prop_options_ = {};
+      ChartOptionsRec prop_options_ = ChartOptionsRec{};
       // prop `series`.
       std::vector<ChartSeriesRec> prop_series_ = {};
     private:

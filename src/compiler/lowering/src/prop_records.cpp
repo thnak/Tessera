@@ -222,7 +222,7 @@ DeclaredPropsKind lower_declared_props(NodeState& state, std::vector<ir::Prop>& 
                       view.file, member.span);
             return DeclaredPropsKind::Error;
         }
-        const std::optional<std::string> type =
+        std::optional<std::string> type =
             lower_prop_type(*member.type, state.context.anonymous_records, state.context.tier);
         if (!type) {
             fail_type(state, "TESSERA_IR_UNSUPPORTED",
@@ -332,6 +332,12 @@ DeclaredPropsKind lower_declared_props(NodeState& state, std::vector<ir::Prop>& 
                     return DeclaredPropsKind::Error;
                 }
             }
+        }
+        // An omittable record prop with no default is nullable (owner decision 2026-12-29): an
+        // omitted prop is null, which a default record could not be told apart from.
+        if (member.optional && !default_value && state.context.records != nullptr &&
+            find_record(*state.context.records, *type) != nullptr) {
+            *type = "optional<" + *type + ">";
         }
         props.push_back(ir::Prop{member.name, *type, std::move(default_value), member.optional});
     }

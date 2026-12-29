@@ -114,8 +114,8 @@ bool resolve_callback(const ir::IrModule& module, const ir::Component& owner, co
     return true;
 }
 
-bool collect_value(const ir::Component& target, std::string_view name, const ir::Expr& value,
-                   ComponentInstance& instance, std::string& error,
+bool collect_value(const ir::Component& owner, const ir::Component& target, std::string_view name,
+                   const ir::Expr& value, ComponentInstance& instance, std::string& error,
                    std::span<const ir::RecordType> records) {
     const ir::Prop* prop = find_declared_prop(target, name);
     if (prop == nullptr) {
@@ -139,6 +139,14 @@ bool collect_value(const ir::Component& target, std::string_view name, const ir:
         }
         return fail(error, "prop `" + std::string(name) + "` of component `" + target.name +
                                "` expects `" + prop->type + "`, got a " + got);
+    }
+    // A nullable value (an omittable record prop, `T | null`) has no plain form to assign.
+    if (value.kind == ir::ExprKind::Ref &&
+        expr_ir_type_string(value, owner, records) == "optional<" + prop->type + ">") {
+        return fail(error, "prop `" + std::string(name) + "` of component `" + target.name +
+                               "` expects `" + prop->type +
+                               "`, got a value that may be null; declare the prop `" +
+                               std::string(name) + "?: " + prop->type + "`");
     }
     instance.props.push_back(PropBinding{prop->name, prop->type, &value, {}});
     return true;
@@ -238,7 +246,8 @@ bool collect_instance_props(const ir::IrModule& module, const ir::Component& own
     for (const ir::Prop& prop : target.props) {
         const auto found = node.props.find(prop.name);
         if (found != node.props.end() && found->second) {
-            if (!collect_value(target, prop.name, *found->second, instance, error, module.types)) {
+            if (!collect_value(owner, target, prop.name, *found->second, instance, error,
+                               module.types)) {
                 return false;
             }
         }

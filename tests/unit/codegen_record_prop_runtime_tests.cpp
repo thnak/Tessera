@@ -106,7 +106,8 @@ struct Fixture {
 void test_constant_record_and_list_reach_the_child() {
     Fixture f;
     const demo::Plot& fixed = f.page.child_2();
-    const demo::gen::Options& options = fixed.options();
+    check(fixed.options().has_value(), "a passed record is not null");
+    const demo::gen::Options options = fixed.options().value_or(demo::gen::Options{});
     check(options.ticks == 5 && !options.log, "scalar members arrive");
     check(options.colors.size() == 2 && options.colors[0] == "#fff" && options.colors[1] == "#000",
           "a list of strings arrives in order");
@@ -129,21 +130,21 @@ void test_constant_record_and_list_reach_the_child() {
 void test_dynamic_record_follows_the_caller() {
     Fixture f;
     const demo::Plot& live = f.page.child_3();
-    check(live.options().ticks == 0 && !live.options().log, "the initial caller values arrive");
-    check(live.options().axis.min.has_value() && *live.options().axis.min == -1.0,
+    check(live.options()->ticks == 0 && !live.options()->log, "the initial caller values arrive");
+    check(live.options()->axis.min.has_value() && *live.options()->axis.min == -1.0,
           "a constant member of a dynamic record arrives");
 
     f.page.set_log(true);
     const ui::UpdateFlushStats after_state = f.scheduler.flush();
-    check(live.options().log, "a state change reaches the child");
+    check(live.options()->log, "a state change reaches the child");
     check(after_state.updated == 2, "only the caller and the live child ran after a state change");
 
     f.page.prop_top_ = 7;
     f.page.note_dirty(demo::gen::DashBase<demo::Dash>::kBit_prop_top_);
     f.page.schedule_update();
     f.scheduler.flush();
-    check(live.options().ticks == 7, "a prop change reaches the child");
-    check(live.options().log, "the earlier state is kept");
+    check(live.options()->ticks == 7, "a prop change reaches the child");
+    check(live.options()->log, "the earlier state is kept");
 }
 
 void test_equal_value_does_not_wake_the_child() {

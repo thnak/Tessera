@@ -132,6 +132,13 @@ std::optional<TextValueType> dotted_text_type(const ir::Component& component,
         }
         // The base names a cell whose type is a record: walk the remaining path through the table.
         std::string_view current = type_name;
+        // A field of a nullable prop or state is typed as the field, so that `emit_expr` is reached
+        // and names the fix (`u?.name`).
+        constexpr std::string_view kOptional = "optional<";
+        if ((base.starts_with("prop::") || base.starts_with("state::")) &&
+            current.starts_with(kOptional) && current.ends_with('>')) {
+            current = current.substr(kOptional.size(), current.size() - kOptional.size() - 1);
+        }
         std::string_view rest = id.substr(dot + 1);
         while (!rest.empty()) {
             const std::size_t next = rest.find('.');

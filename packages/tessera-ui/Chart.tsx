@@ -159,7 +159,9 @@ export type ChartProps = {
   series?: ChartSeriesRec[];
 };
 
-export function Chart({ label, id }: ChartProps) {
+// `options = {}` keeps the omitted prop the default record the chart host reads; an omittable record
+// without a default would be nullable.
+export function Chart({ label, id, options = {} }: ChartProps) {
   return (
     <View role="group" aria-label={label} className="tchartx">
       <View id={id} role="img" aria-label={label} className="tchartx-surface"></View>
