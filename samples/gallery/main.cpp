@@ -199,7 +199,10 @@ int run_capture(const Args& args, const Resources& resources, Scene& scene) {
             if constexpr (gallery::kHostsCharts<decltype(scene.page)>) {
                 charts = std::make_unique<gallery::ChartsHost>(
                     device, scene.root,
-                    gallery::chart_surfaces<decltype(scene.page)>(device, rasterizer));
+                    gallery::chart_surfaces<decltype(scene.page)>(
+                        device, rasterizer,
+                        chart_host != nullptr ? gallery::chart_colors(*chart_host)
+                                              : gallery::ChartColors{}));
                 if (chart_host != nullptr) {
                     (void)chart_host->add_tick_host(*charts);
                     (void)chart_host->add_node_paint_hook(*charts->paint_hook());
@@ -276,7 +279,8 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
             if (tessera::rendering::rhi::Device* device = host.device(); device != nullptr) {
                 charts = std::make_unique<gallery::ChartsHost>(
                     *device, scene.root,
-                    gallery::chart_surfaces<decltype(scene.page)>(*device, *chart_rasterizer));
+                    gallery::chart_surfaces<decltype(scene.page)>(
+                        *device, *chart_rasterizer, gallery::chart_colors(host.host())));
                 (void)host.host().add_tick_host(*charts);
                 (void)host.host().add_node_paint_hook(*charts->paint_hook());
             }

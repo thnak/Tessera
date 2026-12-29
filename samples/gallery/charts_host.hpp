@@ -12,6 +12,7 @@
 
 #include "ChartsPage.hpp"
 #include "MarksPage.hpp"
+#include "tessera/app/host.hpp"
 #include "tessera/rendering/path/path_model.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/rendering/rhi/device.hpp"
@@ -26,8 +27,12 @@
 #include "tessera/ui/scene/node.hpp"
 
 #include <array>
+#include <charconv>
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -45,16 +50,50 @@ struct HostedSurface {
     std::unique_ptr<tessera::ui::chart::ChartSurface> surface;
 };
 
-inline tessera::ui::chart::LineChartConfig line_config(float value_max) {
+// The role colours a surface paints with. A surface is a raster, so no sheet rule reaches it: the
+// host reads the active theme's tokens, as an app filling these boxes has to. The defaults are the
+// light theme's values, for a host that has no theme.
+struct ChartColors {
+    tessera::rendering::path::Rgba8 accent{11, 92, 173, 255};
+    tessera::rendering::path::Rgba8 success{26, 107, 58, 255};
+    tessera::rendering::path::Rgba8 warning{138, 90, 0, 255};
+    tessera::rendering::path::Rgba8 danger{179, 38, 30, 255};
+};
+
+// A theme token written as `#rrggbb`; any other spelling keeps `fallback`.
+inline tessera::rendering::path::Rgba8 token_color(const tessera::app::AppHost& host,
+                                                   std::string_view name,
+                                                   tessera::rendering::path::Rgba8 fallback) {
+    const std::optional<std::string_view> value = host.theme_token(name);
+    std::uint32_t rgb = 0;
+    if (!value || value->size() != 7 || value->front() != '#' ||
+        std::from_chars(value->data() + 1, value->data() + 7, rgb, 16).ptr != value->data() + 7) {
+        return fallback;
+    }
+    return {static_cast<std::uint8_t>(rgb >> 16), static_cast<std::uint8_t>(rgb >> 8),
+            static_cast<std::uint8_t>(rgb), 255};
+}
+
+inline ChartColors chart_colors(const tessera::app::AppHost& host) {
+    ChartColors colors;
+    colors.accent = token_color(host, "--accent", colors.accent);
+    colors.success = token_color(host, "--success", colors.success);
+    colors.warning = token_color(host, "--warning", colors.warning);
+    colors.danger = token_color(host, "--danger", colors.danger);
+    return colors;
+}
+
+inline tessera::ui::chart::LineChartConfig line_config(float value_max,
+                                                       tessera::rendering::path::Rgba8 color) {
     tessera::ui::chart::LineChartConfig config;
     config.width = 320;
     config.height = 144;
     config.pixels_per_second = 20.0;
     config.value_min = 0.0F;
     config.value_max = value_max;
-    config.stroke = tessera::rendering::path::StrokeStyle{
-        tessera::rendering::path::Rgba8{11, 92, 173, 255}, 2.0F,
-        tessera::rendering::path::LineCap::round, tessera::rendering::path::LineJoin::round, 4.0F};
+    config.stroke =
+        tessera::rendering::path::StrokeStyle{color, 2.0F, tessera::rendering::path::LineCap::round,
+                                              tessera::rendering::path::LineJoin::round, 4.0F};
     return config;
 }
 
@@ -71,28 +110,26 @@ inline void seed_trend(tessera::ui::chart::ChartSeriesRing& ring) {
 // The five boxes of ChartsPage.
 inline std::vector<HostedSurface>
 charts_page_surfaces(tessera::rendering::rhi::Device& device,
-                     tessera::rendering::path::PathRasterizer& rasterizer) {
+                     tessera::rendering::path::PathRasterizer& rasterizer,
+                     const ChartColors& theme) {
     std::array<std::unique_ptr<tessera::ui::chart::ChartSurface>, 5> result;
-    result[0] = tessera::ui::chart::ChartSurface::make_line(device, rasterizer, line_config(100.0F),
-                                                            64, "CPU load");
+    result[0] = tessera::ui::chart::ChartSurface::make_line(
+        device, rasterizer, line_config(100.0F, theme.accent), 64, "CPU load");
     seed_trend(result[0]->series());
-    result[1] = tessera::ui::chart::ChartSurface::make_area(device, rasterizer, line_config(100.0F),
-                                                            64, "Memory use");
+    result[1] = tessera::ui::chart::ChartSurface::make_area(
+        device, rasterizer, line_config(100.0F, theme.accent), 64, "Memory use");
     seed_trend(result[1]->series());
     tessera::ui::chart::SparklineConfig spark;
     spark.width = 120;
     spark.height = 32;
     spark.stroke = tessera::rendering::path::StrokeStyle{
-        tessera::rendering::path::Rgba8{26, 107, 58, 255}, 1.5F,
-        tessera::rendering::path::LineCap::round, tessera::rendering::path::LineJoin::round, 4.0F};
+        theme.success, 1.5F, tessera::rendering::path::LineCap::round,
+        tessera::rendering::path::LineJoin::round, 4.0F};
     result[2] = tessera::ui::chart::ChartSurface::make_sparkline(device, rasterizer, spark, 64,
                                                                  "Requests trend");
     seed_trend(result[2]->series());
-    const std::array<tessera::rendering::path::Rgba8, 4> colors{
-        tessera::rendering::path::Rgba8{11, 92, 173, 255},
-        tessera::rendering::path::Rgba8{26, 107, 58, 255},
-        tessera::rendering::path::Rgba8{138, 90, 0, 255},
-        tessera::rendering::path::Rgba8{179, 38, 30, 255}};
+    const std::array<tessera::rendering::path::Rgba8, 4> colors{theme.accent, theme.success,
+                                                                theme.warning, theme.danger};
     const std::array<std::string, 4> labels{"Healthy", "Peak", "Degraded", "Down"};
     const std::array<float, 4> values{42.0F, 27.0F, 19.0F, 12.0F};
     tessera::ui::chart::PieChartConfig pie;
@@ -124,17 +161,15 @@ charts_page_surfaces(tessera::rendering::rhi::Device& device,
 // text.
 inline std::vector<HostedSurface>
 marks_page_surfaces(tessera::rendering::rhi::Device& device,
-                    tessera::rendering::path::PathRasterizer& rasterizer) {
+                    tessera::rendering::path::PathRasterizer& rasterizer,
+                    const ChartColors& theme) {
     tessera::ui::chart::SankeyChartConfig config;
     config.width = 360;
     config.height = 240;
     config.spec.data.nodes = {
-        {"wages", "Wages", tessera::rendering::path::Rgba8{11, 92, 173, 255}},
-        {"rent", "Rent received", tessera::rendering::path::Rgba8{26, 107, 58, 255}},
-        {"budget", "Budget", tessera::rendering::path::Rgba8{138, 90, 0, 255}},
-        {"housing", "Housing", tessera::rendering::path::Rgba8{179, 38, 30, 255}},
-        {"food", "Food", tessera::rendering::path::Rgba8{11, 92, 173, 255}},
-        {"savings", "Savings", tessera::rendering::path::Rgba8{26, 107, 58, 255}}};
+        {"wages", "Wages", theme.accent},    {"rent", "Rent received", theme.success},
+        {"budget", "Budget", theme.warning}, {"housing", "Housing", theme.danger},
+        {"food", "Food", theme.accent},      {"savings", "Savings", theme.success}};
     config.spec.data.links = {{"wages", "budget", 60},
                               {"rent", "budget", 20},
                               {"budget", "housing", 35},
@@ -153,11 +188,12 @@ inline constexpr bool kHostsCharts =
 
 template<typename Page>
 std::vector<HostedSurface> chart_surfaces(tessera::rendering::rhi::Device& device,
-                                          tessera::rendering::path::PathRasterizer& rasterizer) {
+                                          tessera::rendering::path::PathRasterizer& rasterizer,
+                                          const ChartColors& theme) {
     if constexpr (std::is_same_v<Page, MarksPage>) {
-        return marks_page_surfaces(device, rasterizer);
+        return marks_page_surfaces(device, rasterizer, theme);
     } else {
-        return charts_page_surfaces(device, rasterizer);
+        return charts_page_surfaces(device, rasterizer, theme);
     }
 }
 
