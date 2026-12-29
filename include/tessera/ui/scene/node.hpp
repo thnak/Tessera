@@ -103,6 +103,7 @@ public:
     using BoundEventHandler = tessera::ui::BoundEventHandler;
 
     static constexpr std::size_t kMaxMetadataBytes = tessera::ui::kMaxMetadataBytes;
+    static constexpr std::size_t kMaxClassListBytes = tessera::ui::kMaxClassListBytes;
     static constexpr std::size_t kMaxAriaPairs = tessera::ui::kMaxAriaPairs;
     static constexpr std::size_t kMaxAriaNameBytes = tessera::ui::kMaxAriaNameBytes;
     static constexpr std::size_t kMaxAriaValueBytes = tessera::ui::kMaxAriaValueBytes;

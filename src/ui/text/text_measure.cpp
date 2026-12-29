@@ -22,6 +22,9 @@ namespace tessera::ui::text {
 using tessera::detail::lower;
 namespace {
 
+// `rem` is the root font size, a constant in this engine as in layout and `font-size`.
+constexpr float kRootFontSize = 16.0f;
+
 std::string trim(std::string_view value) {
     return std::string(tessera::detail::trim(value));
 }
@@ -125,8 +128,10 @@ void parse_text_flow(const style::ComputedStyle& computed, float font_size, Text
                 result.text_indent = typed->as_float();
                 break;
             case style::Unit::Em:
-            case style::Unit::Rem:
                 result.text_indent = typed->as_float() * font_size;
+                break;
+            case style::Unit::Rem:
+                result.text_indent = typed->as_float() * kRootFontSize;
                 break;
             default:
                 break;
@@ -201,8 +206,10 @@ TextStyle parse_text_style(const style::ComputedStyle& computed,
                 result.line_height = typed->as_float();
                 break;
             case style::Unit::Em:
-            case style::Unit::Rem:
                 result.line_height = typed->as_float() * result.font_size;
+                break;
+            case style::Unit::Rem:
+                result.line_height = typed->as_float() * kRootFontSize;
                 break;
             default:
                 break;
@@ -220,8 +227,10 @@ TextStyle parse_text_style(const style::ComputedStyle& computed,
                 result.letter_spacing = typed->as_float();
                 break;
             case style::Unit::Em:
-            case style::Unit::Rem:
                 result.letter_spacing = typed->as_float() * result.font_size;
+                break;
+            case style::Unit::Rem:
+                result.letter_spacing = typed->as_float() * kRootFontSize;
                 break;
             default:
                 break;
@@ -240,8 +249,10 @@ TextStyle parse_text_style(const style::ComputedStyle& computed,
                 parsed = typed->as_float();
                 break;
             case style::Unit::Em:
-            case style::Unit::Rem:
                 parsed = typed->as_float() * result.font_size;
+                break;
+            case style::Unit::Rem:
+                parsed = typed->as_float() * kRootFontSize;
                 break;
             default:
                 break;

@@ -10,6 +10,7 @@ add_library(tessera_style_stylesheet STATIC
     # canonical text/parse helpers, so they cannot live in `tessera_scene`.
     inline_style_setters.cpp
     typed_tables_box.cpp
+    compile_diagnostics.cpp
     scene_style_counters.cpp
     component_parts.cpp
     compiled_stylesheet.cpp

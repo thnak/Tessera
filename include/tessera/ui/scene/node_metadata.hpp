@@ -50,6 +50,9 @@ struct PaintData;
 // Element metadata is borrowed (docs/design/scene-graph.md section 5): every string is a view the
 // caller keeps alive, so the caps below shorten a view and nothing here copies text into the node.
 inline constexpr std::size_t kMaxMetadataBytes = 256;
+// A class attribute is a list, and utility-class CSS writes hundreds of bytes of it per element; a
+// cut list loses its last classes without a diagnostic, so it has its own, larger cap.
+inline constexpr std::size_t kMaxClassListBytes = 4096;
 inline constexpr std::size_t kMaxAriaPairs = 16;
 inline constexpr std::size_t kMaxAriaNameBytes = 32;
 inline constexpr std::size_t kMaxAriaValueBytes = 128;

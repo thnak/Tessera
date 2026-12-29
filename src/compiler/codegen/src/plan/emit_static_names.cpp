@@ -15,8 +15,10 @@
 namespace tessera::compiler::codegen::internal {
 namespace {
 
-// `kMaxMetadataBytes` of the scene node (include/tessera/ui/scene/node_metadata.hpp).
+// `kMaxMetadataBytes` and `kMaxClassListBytes` of the scene node
+// (include/tessera/ui/scene/node_metadata.hpp).
 constexpr std::size_t kMaxNameBytes = 256;
+constexpr std::size_t kMaxClassBytes = 4096;
 constexpr std::uint32_t kStaticBit = 0x80000000U;
 constexpr std::uint32_t kSymbolSeed = 2166136261U;
 constexpr std::uint32_t kClassSeed = 0x9E3779B9U;
@@ -206,7 +208,7 @@ std::optional<std::vector<std::string>> closed_class_values(const ir::Expr& expr
         values = std::move(next);
     }
     if (std::ranges::any_of(values,
-                            [](const std::string& v) { return v.size() > kMaxNameBytes; })) {
+                            [](const std::string& v) { return v.size() > kMaxClassBytes; })) {
         return std::nullopt;
     }
     return values;
@@ -255,7 +257,7 @@ std::optional<std::string> closed_class_choice(const ir::Expr& expr, const ir::C
 }
 
 bool static_class_text(std::string_view text) {
-    return !blank(text) && text.size() <= kMaxNameBytes;
+    return !blank(text) && text.size() <= kMaxClassBytes;
 }
 
 bool static_id_text(std::string_view text) {

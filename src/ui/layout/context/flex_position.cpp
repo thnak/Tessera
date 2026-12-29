@@ -112,8 +112,12 @@ void justify_main_axis(LayoutTree& tree, LayoutNode& node, const LayoutArgs& arg
         const bool can_skip_flex =
             !args.perform_layout && sizing_mode_cross_dim == SizingMode::StretchFit;
         if (can_skip_flex) {
-            line.layout.main_dim += margin_for_axis(child.style, main_axis, available_inner_width) +
-                                    child.computed_flex_basis;
+            // The hypothetical main size, so min-height and max-height reach an auto parent.
+            line.layout.main_dim +=
+                margin_for_axis(child.style, main_axis, available_inner_width) +
+                bound_axis_within_min_and_max(child.style, dimension_of(main_axis),
+                                              child.computed_flex_basis, main_axis_owner_size,
+                                              available_inner_width);
             line.layout.cross_dim = available_inner_cross_dim;
         } else {
             line.layout.main_dim += calc_dim(child, main_axis) +

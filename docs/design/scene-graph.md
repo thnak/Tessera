@@ -102,7 +102,7 @@ The dispatcher is UI-thread-only. No locking, no async delivery, and no event po
 `Node` stores additive, allocation-free element metadata for codegen and future selector/accessibility
 use: `set_element_kind`/`element_kind` (an `ElementKind`: a 2-byte id, the engine's names are constants and any other name is interned once into a bounded table; name cut at 256 bytes),
 `set_element_id`/`clear_element_id` and `set_class_name`/`clear_class_name` (interned handles, see
-below; setting or clearing marks `Dirty::Style` and is a no-op when unchanged), `set_automation_id`/`automation_id`
+below, cut at 4096 bytes for a class list and 256 for an id; setting or clearing marks `Dirty::Style` and is a no-op when unchanged), `set_automation_id`/`automation_id`
 (`std::uint64_t`, 0 means unset), `set_role`/`clear_role`, and `set_aria(name, value)`/
 `clear_aria`/`aria_attributes()` (fixed cap `kMaxAriaPairs = 16`; name and value caps 32/128 bytes;
 replacing an existing name updates it in place; a full cap or an empty name returns false, it never

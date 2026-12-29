@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "compile_diagnostics.hpp"
 #include "scope_prelude.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/foundation/value/typed_print.hpp"
@@ -133,6 +134,8 @@ void Preparer::rules(const StyleSheet& sheet, std::uint32_t layer, int depth, bo
     }
     std::stable_sort(items.begin(), items.end(),
                      [](const Item& lhs, const Item& rhs) { return lhs.offset < rhs.offset; });
+
+    detail::diagnose_nesting(sheet, out_.diagnostics);
 
     bool imports_allowed = top_level;
     for (const Item& item : items) {
@@ -270,6 +273,7 @@ void Preparer::rule(const Rule& source, std::uint32_t layer) {
         return;
     }
     type_declarations(expanded.declarations, *out_.typed_tables);
+    detail::diagnose_unfolded_math(expanded.declarations, out_.diagnostics);
     PreparedItem item = make_item(PreparedItemKind::Rule);
     item.selectors = std::move(parsed.list);
     // The authored text and the rule's offset, kept for the designer's `style.info`

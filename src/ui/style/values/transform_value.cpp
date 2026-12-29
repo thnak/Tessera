@@ -87,6 +87,13 @@ bool parse_length_spec(std::string_view text, float& value, bool& percent, bool 
         value = parsed;
         return true;
     }
+    if (ends_with(view, "rem")) {
+        if (!parse_float(view.substr(0, view.size() - 3), parsed)) {
+            return false;
+        }
+        value = parsed * 16.0f;
+        return true;
+    }
     if (ends_with(view, "%")) {
         if (!parse_float(view.substr(0, view.size() - 1), parsed)) {
             return false;

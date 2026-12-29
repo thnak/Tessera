@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "calc_fold.hpp"
 #include "color/color_names.hpp"
 #include "tessera/foundation/value/parse_counters.hpp"
 #include "tessera/foundation/value/symbol.hpp"
@@ -312,6 +313,11 @@ std::optional<ComputedValue> parse_typed_value_impl(PropertyId property, std::st
     if (property == PropertyId::Count || text.empty() || keeps_raw_text(property)) {
         return std::nullopt;
     }
+    // Folded before any grammar below, so none of them needs its own `calc()`.
+    const std::optional<std::string> folded = detail::fold_constant_math(text);
+    if (folded) {
+        text = *folded;
+    }
     ComputedValue value;
     value.id = property;
 
@@ -354,6 +360,11 @@ std::optional<ComputedValue> parse_typed_value_impl(PropertyId property, std::st
     float number = 0.0f;
     std::string_view suffix;
     if (split_number(text, number, suffix)) {
+        // `opacity: 75%` is the number 0.75 (CSS Color 4); every reader takes a number.
+        if (property == PropertyId::Opacity && suffix == "%") {
+            number /= 100.0f;
+            suffix = {};
+        }
         if (assign_number_suffix(value, number, suffix, count)) {
             return value;
         }

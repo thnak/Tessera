@@ -54,8 +54,8 @@ public:
     void fill_rect(const Rect& rect, const Color& color) override {
         fills.push_back({rect, color, false, 0.0f, 0.0f});
     }
-    void fill_rounded_rect(const Rect& rect, const Color& color, float) override {
-        fill_rect(rect, color);
+    void fill_rounded_rect(const Rect& rect, const Color& color, float radius) override {
+        fills.push_back({rect, color, false, radius, 0.0f});
     }
     void fill_rounded_ring(const Rect& rect, const Color& color, float radius,
                            float width) override {
@@ -198,6 +198,12 @@ int main() {
         check(near(reach, 0.0f), "a negative offset beyond the width reaches nowhere");
         paint_box(".x{width:10px}", false, &reach);
         check(near(reach, 0.0f), "no outline, no reach");
+    }
+
+    {
+        // A utility-class build writes radii in rem; they are 16px each.
+        const RecordingSink sink = paint_box(".x{background-color:red;border-radius:0.5rem}");
+        check(!sink.fills.empty() && near(sink.fills.front().radius, 8.0f), "a rem radius");
     }
 
     const std::string text = ".x{color:#0000ff;font-size:16px}";

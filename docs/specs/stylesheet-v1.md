@@ -57,7 +57,7 @@ on a browser, a DOM, JavaScript, or the platform text stack.
 - Full CSS Grid (subgrid and features the compatibility matrix does not list); grid lanes (`display: grid-lanes`) is its own formatting context ([`grid-lanes-v1.md`](grid-lanes-v1.md)).
 - Full SVG/CSS path/filter/shader effects.
 - Every color space and every `@`-rule.
-- CSS nesting in V1 (parsed only; the release that evaluates it is not specified, see
+- CSS nesting in V1 (skipped with a diagnostic; the release that evaluates it is not specified, see
   section 17). Isolation is by class scoping ([`css-isolation.md`](../design/css-isolation.md)).
 - Web fonts beyond committed test fonts ([ADR-006](../../decisions/ADR-006-text-stack.md), text stack).
 - Browser-style quirks modes, vendor prefixes semantics, or importing a browser's UA stylesheet wholesale. The user-agent origin reproduces the browser's default look rule by rule, as far as possible, and names each impossible exception ([ADR-063](../../decisions/ADR-063-browser-matching-user-agent-defaults.md)).
@@ -214,7 +214,7 @@ The property registry expands shorthands into longhands before the cascade:
 
 - `margin`, `padding`, `border`, `border-top/right/bottom/left`, `border-radius`, `border-width/style/color`, `font` (system-font, `small-caps` and stretch forms are diagnosed)
 - `flex`, `gap`, `overflow`, `inset` (top/right/bottom/left), `place-items`, `place-content`
-- logical: `margin-inline`, `padding-inline`, `inset-inline`, `inset-block`, `border-inline-width/style/color`,
+- logical: `margin-inline`, `padding-inline`, `inset-inline`, `inset-block`, `margin-block`, `padding-block`, `border-inline-width/style/color`,
   `border-inline-start`, `border-inline-end` (section 11.1)
 - `transition`/`animation` are registered for the cascade and `@supports` only; the animation
   module parses them (section 11). `background` expands to `background-color`, the
@@ -233,7 +233,7 @@ diagnostic.
   `svmax`, `lvw`, `lvh`, `lvmin`, `lvmax`, `dvw`, `dvh`, `dvmin`, `dvmax`, all through one table
   (`viewport_units.hpp`) so layout, grid and `@media` agree; `vi`/`vb` are not in V1.
 - percentage: resolved by the consumer (layout vs paint) with documented rules
-- `calc()` with `+ - * /`, nested `calc()`, and `min()`/`max()`/`clamp()`
+- `calc()` with `+ - * /`, nested `calc()`, and `min()`/`max()`/`clamp()`: constant ones (px, `rem`, numbers, `%`) fold when typed; a box length that needs context is diagnosed
 
 ### 8.2 Other values
 
@@ -442,7 +442,7 @@ and RTL layouts.
 | Margin | `margin-inline-start`, `margin-inline-end` | `margin-inline` (1-2 values) |
 | Padding | `padding-inline-start`, `padding-inline-end` | `padding-inline` (1-2 values) |
 | Insets | `inset-inline-start`, `inset-inline-end` | `inset-inline` (1-2 values) |
-| Block insets | (none: spellings of `top` / `bottom`) | `inset-block-start`, `inset-block-end`, `inset-block` (1-2 values); horizontal writing mode only |
+| Block axis | (none: spellings of the `top` / `bottom` longhands) | `inset-block`, `margin-block`, `padding-block` (1-2 values) and their `-start`/`-end`; horizontal writing mode only |
 | Border | `border-inline-start/end-width/style/color` | `border-inline-width/style/color` (1-2 values), `border-inline-start`, `border-inline-end` (`<width> \|\| <style> \|\| <color>`) |
 
 - The inline-start side is the physical `left` in LTR and the physical `right` in RTL; inline-end is

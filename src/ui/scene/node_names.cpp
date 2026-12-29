@@ -30,7 +30,7 @@ std::string_view NodeNames::class_name() const {
 
 Dirty NodeNames::set_class_name(std::string_view class_name) {
     const style::ClassList next =
-        style::class_lists().intern(bounded_text(class_name, kMaxMetadataBytes));
+        style::class_lists().intern(bounded_text(class_name, kMaxClassListBytes));
     if (next == class_list_) {
         return Dirty::Clean;
     }

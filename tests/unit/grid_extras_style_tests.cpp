@@ -175,7 +175,8 @@ int main() {
         !expect(!parse_grid_line("a b").valid, "two names are invalid") ||
         !expect(!parse_grid_line("0 a").valid, "a zero occurrence is invalid") ||
         !expect(!parse_grid_line("span 0 a").valid, "a zero span is invalid") ||
-        !expect(!parse_grid_line("span a / span b").valid, "span on both sides is invalid")) {
+        !expect(parse_grid_line("span a / span b").valid,
+                "of two named spans the end one is dropped")) {
         return 7;
     }
 

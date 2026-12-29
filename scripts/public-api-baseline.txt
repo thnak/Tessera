@@ -7202,6 +7202,7 @@ constant include/tessera/ui/scene/node_metadata.hpp tessera::ui::kMaxAriaHrefByt
 constant include/tessera/ui/scene/node_metadata.hpp tessera::ui::kMaxAriaNameBytes
 constant include/tessera/ui/scene/node_metadata.hpp tessera::ui::kMaxAriaPairs
 constant include/tessera/ui/scene/node_metadata.hpp tessera::ui::kMaxAriaValueBytes
+constant include/tessera/ui/scene/node_metadata.hpp tessera::ui::kMaxClassListBytes
 constant include/tessera/ui/scene/node_metadata.hpp tessera::ui::kMaxEventBindings
 constant include/tessera/ui/scene/node_metadata.hpp tessera::ui::kMaxInlineStyleDeclarations
 constant include/tessera/ui/scene/node_metadata.hpp tessera::ui::kMaxInlineStyleNameBytes

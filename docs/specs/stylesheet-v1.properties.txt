@@ -310,6 +310,12 @@ longhand border-inline-end-color layout-direction
 shorthand margin-inline layout-direction
 shorthand padding-inline layout-direction
 shorthand inset-inline layout-direction
+shorthand margin-block layout-direction
+shorthand margin-block-start layout-direction
+shorthand margin-block-end layout-direction
+shorthand padding-block layout-direction
+shorthand padding-block-start layout-direction
+shorthand padding-block-end layout-direction
 shorthand inset-block layout-direction
 shorthand inset-block-start layout-direction
 shorthand inset-block-end layout-direction

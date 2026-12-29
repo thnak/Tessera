@@ -94,6 +94,7 @@ public:
                 }
             }
         }
+        sheet.nested = std::move(nested_);
         return sheet;
     }
 
@@ -216,6 +217,12 @@ private:
                 continue;
             }
             if (peek().type == TokenType::AtKeyword) {
+                nested_.push_back(peek().offset);
+                skip_statement_or_block();
+                continue;
+            }
+            if (at_nested_rule()) {
+                nested_.push_back(peek().offset);
                 skip_statement_or_block();
                 continue;
             }
@@ -240,6 +247,30 @@ private:
             }
         }
         return declarations;
+    }
+
+    // A `{` before the next `;` or `}` outside parentheses means a nested style rule, not a
+    // declaration. Only a custom property may hold braces in its value.
+    [[nodiscard]] bool at_nested_rule() const {
+        if (peek().type == TokenType::Ident && peek().value.starts_with("--")) {
+            return false;
+        }
+        int depth = 0;
+        for (std::size_t i = index_; i < tokens_.size(); ++i) {
+            const TokenType type = tokens_[i].type;
+            if (type == TokenType::Function || type == TokenType::LeftParen ||
+                type == TokenType::LeftBracket) {
+                ++depth;
+            } else if (type == TokenType::RightParen || type == TokenType::RightBracket) {
+                --depth;
+            } else if (depth == 0 && type == TokenType::LeftBrace) {
+                return true;
+            } else if (depth == 0 &&
+                       (type == TokenType::Semicolon || type == TokenType::RightBrace)) {
+                return false;
+            }
+        }
+        return false;
     }
 
     std::string collect_value() {
@@ -284,32 +315,37 @@ private:
         }
     }
 
+    // Consumes one `@statement;`, or a prelude and its whole `{...}` block. Parentheses in the
+    // prelude
+    // (`@media (hover: hover)`, `&:not(.a)`) do not end it. A `}` before the block is the end of
+    // the enclosing rule and is left there.
     void skip_statement_or_block() {
-        int depth = 0;
+        int parentheses = 0;
+        int braces = 0;
         while (!at_end()) {
-            const Token token = take();
-            if (depth == 0 && token.type == TokenType::Semicolon) {
+            const TokenType type = peek().type;
+            if (braces == 0 && parentheses == 0 && type == TokenType::RightBrace) {
                 return;
             }
-            if (token.type == TokenType::Function || token.type == TokenType::LeftParen ||
-                token.type == TokenType::LeftBracket || token.type == TokenType::LeftBrace) {
-                ++depth;
-            } else if (token.type == TokenType::RightParen ||
-                       token.type == TokenType::RightBracket ||
-                       token.type == TokenType::RightBrace) {
-                if (depth == 0) {
-                    return;
-                }
-                --depth;
-                if (depth == 0) {
-                    return;
-                }
+            take();
+            if (type == TokenType::Function || type == TokenType::LeftParen ||
+                type == TokenType::LeftBracket) {
+                ++parentheses;
+            } else if (type == TokenType::RightParen || type == TokenType::RightBracket) {
+                --parentheses;
+            } else if (type == TokenType::LeftBrace) {
+                ++braces;
+            } else if (type == TokenType::RightBrace && --braces == 0) {
+                return;
+            } else if (type == TokenType::Semicolon && braces == 0 && parentheses == 0) {
+                return;
             }
         }
     }
 
     std::vector<Token> tokens_;
     std::size_t index_ = 0;
+    std::vector<std::size_t> nested_;
 };
 
 } // namespace

@@ -116,7 +116,9 @@ int main() {
         !expect(!parse_grid_line("span 100001").valid, "span above the line ceiling is rejected") ||
         !expect(!parse_grid_line("100001").valid, "line above the ceiling is rejected") ||
         !expect(!parse_grid_line("1 2 3").valid, "three numbers are rejected") ||
-        !expect(!parse_grid_line("span 2 / span 3").valid, "span on both sides is rejected")) {
+        !expect(parse_grid_line("span 2 / span 3").valid &&
+                    parse_grid_line("span 2 / span 3").span == 2,
+                "of two spans the end one is dropped")) {
         return 5;
     }
 

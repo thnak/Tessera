@@ -52,6 +52,9 @@ struct AtRule {
 struct StyleSheet {
     std::vector<Rule> rules;
     std::vector<AtRule> at_rules;
+    // Source offsets of rules and at-rules written inside a declaration block (CSS nesting). V1
+    // does not evaluate them; they are skipped whole and reported.
+    std::vector<std::size_t> nested;
 };
 
 StyleSheet parse_stylesheet(std::string_view source);

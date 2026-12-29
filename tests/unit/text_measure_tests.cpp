@@ -103,6 +103,16 @@ int main() {
         return 9;
     }
 
+    ComputedStyle rooted;
+    rooted.set("font-size", "20px");
+    rooted.set("line-height", "1.5rem");
+    rooted.set("letter-spacing", "0.125rem");
+    const TextStyle rooted_style = tessera::ui::text::text_style_from(rooted);
+    if (!expect(near(rooted_style.line_height, 24.0f) && near(rooted_style.letter_spacing, 2.0f),
+                "rem is the root size, not the node's font size")) {
+        return 10;
+    }
+
     ComputedStyle multiplied;
     multiplied.set("font-size", "10px");
     multiplied.set("line-height", "5");

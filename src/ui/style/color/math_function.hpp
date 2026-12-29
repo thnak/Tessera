@@ -27,11 +27,21 @@ struct MathValue {
     MathType type = MathType::Number;
 };
 
+// What a caller with no layout context may still resolve. Off by default, so `filter` and relative
+// colours keep rejecting both.
+struct MathOptions {
+    // Pixels per `rem`; 0 rejects the unit. The engine's root font size does not vary.
+    double rem_px = 0.0;
+    // Accept the `infinity` constant (`calc(infinity * 1px)`), as the largest length in use.
+    bool infinity = false;
+};
+
 // True when `text` (trimmed) starts with one of the four function names and an opening parenthesis.
 [[nodiscard]] bool is_math_function(std::string_view text);
 
 // Evaluates one whole math function; nullopt when it is malformed, mixes types, divides by zero,
 // uses a context-dependent unit, nests past the depth budget or leaves a finite range.
-[[nodiscard]] std::optional<MathValue> evaluate_math_function(std::string_view text);
+[[nodiscard]] std::optional<MathValue> evaluate_math_function(std::string_view text,
+                                                              MathOptions options = {});
 
 } // namespace tessera::ui::style::detail

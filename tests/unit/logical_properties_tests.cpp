@@ -301,16 +301,24 @@ bool test_invalid_values_are_diagnosed() {
     }
 
     // Logical properties V1 does not implement are unsupported properties, not silent drops.
-    result = registry.expand(Declaration{"margin-block-start", "1px", false, 0});
+    result = registry.expand(Declaration{"border-block-start", "1px solid red", false, 0});
     if (!expect(result.declarations.empty() && result.diagnostics.size() == 1 &&
                     result.diagnostics[0].kind == StyleDiagnosticKind::UnsupportedProperty,
-                "margin-block-* is an unsupported property")) {
+                "border-block-* is an unsupported property")) {
+        return false;
+    }
+    result = registry.expand(Declaration{"margin-block", "1px 2px", false, 0});
+    if (!expect(result.declarations.size() == 2 &&
+                    result.declarations[0].property == "margin-top" &&
+                    result.declarations[1].property == "margin-bottom" &&
+                    result.declarations[1].value == "2px",
+                "margin-block is top and bottom")) {
         return false;
     }
 
     // The diagnostics discipline holds through the compiled stylesheet pipeline too.
     const auto compiled =
-        compile_stylesheet(".a { margin-inline: 1px 2px 3px; margin-block-end: 4px; }");
+        compile_stylesheet(".a { margin-inline: 1px 2px 3px; border-block-end: 4px solid; }");
     if (!expect(compiled.diagnostics().size() == 2, "two compiled diagnostics") ||
         !expect(compiled.diagnostics()[0].kind == StyleDiagnosticKind::InvalidShorthand,
                 "compiled invalid shorthand")) {
@@ -325,7 +333,7 @@ bool test_supports_agrees() {
                   "@supports accepts a logical longhand") &&
            expect(supported_value("(margin-inline: 1px 2px)", registry),
                   "@supports accepts a logical shorthand") &&
-           expect(!supported_value("(margin-block-start: 1px)", registry),
+           expect(!supported_value("(border-block-start: 1px solid)", registry),
                   "@supports rejects an unimplemented logical property") &&
            expect(supported_value("(text-align: start)", registry),
                   "@supports accepts text-align start");

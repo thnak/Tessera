@@ -15,11 +15,14 @@ using tessera::detail::is_css_whitespace;
 
 constexpr int kMaxDepth = 16;
 constexpr double kPi = 3.14159265358979323846;
+// What browsers report for an infinite length; larger than any box, and exact enough in a float.
+constexpr double kInfinity = 33554428.0;
 
 class Parser {
 public:
-    explicit Parser(std::string_view text)
-        : text_(text) {}
+    Parser(std::string_view text, MathOptions options)
+        : text_(text),
+          options_(options) {}
 
     // `<name>(...)` taking the whole input.
     std::optional<MathValue> parse_whole() {
@@ -34,6 +37,7 @@ public:
 private:
     std::string_view text_;
     std::size_t pos_ = 0;
+    MathOptions options_;
 
     void skip_space() {
         while (pos_ < text_.size() && is_css_whitespace(text_[pos_])) {
@@ -178,11 +182,23 @@ private:
             }
             return value;
         }
+        if (options_.infinity && consume_infinity()) {
+            return MathValue{kInfinity, MathType::Number};
+        }
         const char c = text_[pos_];
         if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
             return parse_function(depth + 1);
         }
         return parse_dimension();
+    }
+
+    bool consume_infinity() {
+        constexpr std::string_view kName = "infinity";
+        if (text_.substr(pos_, kName.size()) != kName) {
+            return false;
+        }
+        pos_ += kName.size();
+        return true;
     }
 
     std::optional<MathValue> parse_dimension() {
@@ -211,6 +227,9 @@ private:
         }
         if (unit == "px") {
             return MathValue{number, MathType::Length};
+        }
+        if (unit == "rem" && options_.rem_px > 0.0) {
+            return MathValue{number * options_.rem_px, MathType::Length};
         }
         if (unit == "deg") {
             return MathValue{number, MathType::Angle};
@@ -246,8 +265,8 @@ bool is_math_function(std::string_view text) {
     return false;
 }
 
-std::optional<MathValue> evaluate_math_function(std::string_view text) {
-    return Parser(tessera::detail::trim(text)).parse_whole();
+std::optional<MathValue> evaluate_math_function(std::string_view text, MathOptions options) {
+    return Parser(tessera::detail::trim(text), options).parse_whole();
 }
 
 } // namespace tessera::ui::style::detail

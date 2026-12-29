@@ -2371,6 +2371,10 @@ tessera_add_test_executable(layout_tests TEST layout
     SOURCES layout_tests.cpp
     LIBS tessera_style_assign tessera_layout)
 
+tessera_add_test_executable(built_css_tests TEST built_css
+    SOURCES built_css_tests.cpp
+    LIBS tessera_layout tessera_style_stylesheet)
+
 tessera_add_test_executable(logical_layout_tests TEST logical_layout
     SOURCES logical_layout_tests.cpp
     LIBS tessera_layout tessera_style_stylesheet)

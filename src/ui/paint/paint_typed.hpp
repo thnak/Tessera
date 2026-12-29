@@ -13,6 +13,21 @@
 
 namespace tessera::ui::paint::detail {
 
+// The px of an absolute or root-relative length; nullopt for a unit that needs context. The
+// engine's root font size is a constant, as in layout.
+inline std::optional<float> constant_px(const style::ComputedValue& value) {
+    if (value.tag != style::ValueTag::Length) {
+        return std::nullopt;
+    }
+    if (value.unit == style::Unit::Px) {
+        return value.as_float();
+    }
+    if (value.unit == style::Unit::Rem) {
+        return value.as_float() * 16.0f;
+    }
+    return std::nullopt;
+}
+
 // Typed scalar reads: the value was parsed at prepare and carried in the style's typed delta, or
 // comes from the registry's typed initial. Returning nullopt leaves the text path for holes and
 // hand-built styles.
@@ -22,9 +37,8 @@ inline std::optional<float> typed_px_length(const style::ComputedStyle& style,
     if (!value) {
         return std::nullopt;
     }
-    if (value->tag == style::ValueTag::Length && value->unit == style::Unit::Px) {
-        const float px = value->as_float();
-        return std::isfinite(px) && px >= 0.0f ? std::optional<float>{px} : std::nullopt;
+    if (const std::optional<float> px = constant_px(*value)) {
+        return std::isfinite(*px) && *px >= 0.0f ? px : std::nullopt;
     }
     if (value->tag == style::ValueTag::Number) {
         const float number = value->as_float();

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "ident_escape.hpp"
 #include "selector_limits.hpp"
 #include "tessera/ui/style/selector/selector.hpp"
 #include "tessera/ui/style/syntax/tokenizer.hpp"
@@ -254,7 +255,7 @@ private:
         bool saw_pseudo_element = false;
 
         if (!at_end() && peek().type == TokenType::Ident) {
-            compound.tag = symbols().intern(take().value);
+            compound.tag = symbols().intern(detail::unescape_identifier(take().value));
             any = true;
         } else if (!at_end() && is_delim(peek(), '*')) {
             take();
@@ -271,12 +272,13 @@ private:
                 if (at_end() || peek().type != TokenType::Ident) {
                     return false;
                 }
-                compound.classes.push_back(symbols().intern(take().value));
+                compound.classes.push_back(
+                    symbols().intern(detail::unescape_identifier(take().value)));
                 any = true;
                 continue;
             }
             if (peek().type == TokenType::Hash) {
-                compound.id = symbols().intern(take().value);
+                compound.id = symbols().intern(detail::unescape_identifier(take().value));
                 any = true;
                 continue;
             }

@@ -79,8 +79,11 @@ void test_id_and_class_dirty() {
     node.clear_dirty(ui::Dirty::All);
     node.set_class_name("box wide");
     check(node.dirty() == ui::Dirty::Clean, "setting the same className is a no-op");
-    node.set_class_name(long_text(ui::Node::kMaxMetadataBytes + 4));
-    check(node.class_name().size() == ui::Node::kMaxMetadataBytes,
+    node.set_class_name(long_text(ui::Node::kMaxClassListBytes - 4));
+    check(node.class_name().size() == ui::Node::kMaxClassListBytes - 4,
+          "a long utility-class list is kept whole");
+    node.set_class_name(long_text(ui::Node::kMaxClassListBytes + 4));
+    check(node.class_name().size() == ui::Node::kMaxClassListBytes,
           "className is truncated to the byte cap");
     node.clear_dirty(ui::Dirty::All);
     node.clear_class_name();

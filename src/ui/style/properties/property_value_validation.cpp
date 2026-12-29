@@ -26,6 +26,7 @@
 #include "text/font_misc_values.hpp"
 #include "text/text_flow_values.hpp"
 #include "ui_misc_values.hpp"
+#include "values/calc_fold.hpp"
 #include "var/substitution.hpp"
 
 #include <algorithm>
@@ -456,7 +457,8 @@ bool validate_property_value(const Declaration& declaration, std::string_view pr
     }
     if (property == "translate" || property == "rotate" || property == "scale") {
         if (detail::has_substitution_function(value) ||
-            valid_individual_transform(property, value)) {
+            valid_individual_transform(
+                property, detail::fold_constant_math(value).value_or(std::string(value)))) {
             return true;
         }
         out.push_back(StyleDiagnostic{

@@ -69,7 +69,7 @@ bool ends_with(std::string_view text, std::string_view suffix) {
     return text.size() >= suffix.size() && text.substr(text.size() - suffix.size()) == suffix;
 }
 
-// `px`, `%` (of `reference`) or a bare 0.
+// `px`, `rem`, `%` (of `reference`) or a bare 0.
 bool parse_length(std::string_view text, float reference, float& px) {
     tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Length);
     const std::string token = lower(trim(text));
@@ -81,6 +81,11 @@ bool parse_length(std::string_view text, float reference, float& px) {
         }
         px = value;
         return true;
+    }
+    if (ends_with(view, "rem")) {
+        const bool ok = parse_float(view.substr(0, view.size() - 3), value);
+        px = value * 16.0f;
+        return ok;
     }
     if (ends_with(view, "%")) {
         if (!parse_float(view.substr(0, view.size() - 1), value)) {

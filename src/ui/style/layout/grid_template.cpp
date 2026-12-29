@@ -341,8 +341,11 @@ GridLine parse_grid_line(std::string_view value) {
         if (!start.is_span && start.line == 0 && !start.name.empty()) {
             end.name = start.name;
         }
-    } else if (!parse_line_side(parts[1], end) || (start.is_span && end.is_span)) {
+    } else if (!parse_line_side(parts[1], end)) {
         return result;
+    } else if (start.is_span && end.is_span) {
+        // `span 2 / span 2`: the end span is dropped (CSS Grid 1 section 8.3).
+        end = LineSide{};
     }
     if (start.is_span) {
         // `span 2 / 4` ends at line 4 and starts two tracks earlier.

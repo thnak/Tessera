@@ -123,7 +123,7 @@ bool parse_nth(std::string_view argument, int& a, int& b) {
         return false;
     }
     if (compact == "odd") {
-        a = 1;
+        a = 2;
         b = 1;
         return true;
     }

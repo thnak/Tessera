@@ -105,7 +105,7 @@ bool test_substitution() {
                  {"font-family", "\"env(safe-area-inset-top)\""}},
                 &env);
     return expect(value_of(style, "padding-top") == "47px", "env substitutes") &&
-           expect(value_of(style, "padding-bottom") == "calc(34.5px + 8px)", "env inside calc") &&
+           expect(value_of(style, "padding-bottom") == "42.5px", "env inside a constant calc") &&
            expect(value_of(style, "width") == "400px", "argument whitespace is normalised") &&
            expect(value_of(style, "margin-left") == "0px",
                   "an existing variable ignores its fallback") &&

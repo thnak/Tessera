@@ -55,6 +55,24 @@ std::optional<float> parse_direction(std::string_view text) {
     return top ? 0.0f : right ? 90.0f : bottom ? 180.0f : 270.0f;
 }
 
+// `in srgb` (CSS Color 4 interpolation method) names what the ramp does anyway, so it is dropped
+// from the direction argument. Other spaces stay and are refused.
+std::string without_srgb_method(std::string_view argument, bool& found) {
+    std::string head = tessera::detail::lower(tessera::detail::trim(argument));
+    constexpr std::string_view kMethod = "in srgb";
+    found = true;
+    if (head == kMethod) {
+        head.clear();
+    } else if (head.ends_with(" in srgb")) {
+        head.resize(head.size() - kMethod.size() - 1);
+    } else if (head.starts_with("in srgb ")) {
+        head.erase(0, kMethod.size() + 1);
+    } else {
+        found = false;
+    }
+    return head;
+}
+
 } // namespace
 
 // Parses the inside of `linear-gradient(...)` (the text between the parentheses) into `out`.
@@ -67,11 +85,15 @@ bool parse_linear_body(std::string_view inner, LinearGradientValue& out) {
     }
 
     std::size_t first_stop = 0;
-    if (const std::optional<float> angle = parse_angle(parts[0])) {
+    bool in_srgb = false;
+    const std::string head = without_srgb_method(parts[0], in_srgb);
+    if (const std::optional<float> angle = parse_angle(head)) {
         out.angle_degrees = std::fmod(std::fmod(*angle, 360.0f) + 360.0f, 360.0f);
         first_stop = 1;
-    } else if (const std::optional<float> direction = parse_direction(parts[0])) {
+    } else if (const std::optional<float> direction = parse_direction(head)) {
         out.angle_degrees = *direction;
+        first_stop = 1;
+    } else if (in_srgb && head.empty()) {
         first_stop = 1;
     }
 
