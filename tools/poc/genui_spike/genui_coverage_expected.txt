@@ -116,6 +116,7 @@ ListInput OK
 ListInputRow OK
 ListItem OK
 Map OK
+Masonry OK
 MediaTheme OK
 Menu OK
 MenuGroup OK
@@ -151,6 +152,9 @@ PowerSearchEditor OK
 PowerSearchToken OK
 PowerSearchTokens OK
 ProgressBar OK
+PropertyGrid OK
+PropertyGroup OK
+PropertyRow OK
 Radio OK
 RadioGroup OK
 RadioOptions OK
@@ -227,6 +231,9 @@ TransferListSelector OK
 Tree OK
 TreeItem OK
 TreeLeaf OK
+TreeTable OK
+TreeTableLeaf OK
+TreeTableRow OK
 TwoPane OK
 Typeahead OK
 ValidationSummary OK
