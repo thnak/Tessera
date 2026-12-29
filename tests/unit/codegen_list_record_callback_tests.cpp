@@ -152,6 +152,9 @@ int main() {
               "the capture is hash-guarded by the read leaf");
         check(!contains(text, "effect_hash(item_cb_2_onOpen_hash, n.title)"),
               "an unread field is not hashed");
+        // The item builder binds the same lambda the refresh pass does, not the whole record.
+        check(!contains(text, "tessera_cap_0 = n]") && !contains(text, "tessera_cap_0 = n,"),
+              "the item builder captures the leaf too");
     }
 
     error.clear();

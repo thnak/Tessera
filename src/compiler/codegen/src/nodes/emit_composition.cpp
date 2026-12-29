@@ -338,8 +338,13 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
         if (state.locals == nullptr) {
             return fail_unsupported(error, "a per-item instance needs the item builder locals");
         }
+        // The record types, so that a capture of one field of a record item (#1239) is the same
+        // here as in the refresh pass.
+        const std::span<const ir::RecordType> records =
+            state.module != nullptr ? std::span<const ir::RecordType>(state.module->types)
+                                    : std::span<const ir::RecordType>{};
         if (!emit_item_instance_props(writer, state.component, *collected, state.item_out, field,
-                                      *state.locals, true, error)) {
+                                      *state.locals, true, error, records)) {
             return false;
         }
         // Distinct ids per item and per instance, as for a static instance (issue #295); the host
