@@ -72,6 +72,23 @@ bool detached_is_noop() {
            expect(probe.updates == 0, "a detached ticket never updates");
 }
 
+bool held_mark_runs_once_attached() {
+    std::vector<std::string> log;
+    Probe probe(log, "a");
+    probe.ticket.schedule_or_hold();
+    UpdateScheduler scheduler;
+    WakeCounter counter;
+    scheduler.set_wake(&wake, &counter);
+    scheduler.attach(probe.ticket);
+    bool ok = expect(counter.wakes == 1, "attaching a held ticket wakes the loop");
+    scheduler.flush();
+    ok = expect(probe.updates == 1, "a held mark runs at the first flush") && ok;
+    scheduler.detach(probe.ticket);
+    scheduler.attach(probe.ticket);
+    scheduler.flush();
+    return expect(probe.updates == 1, "a held mark is consumed once") && ok;
+}
+
 bool batches_and_wakes_once() {
     std::vector<std::string> log;
     UpdateScheduler scheduler;
@@ -467,6 +484,9 @@ int main() {
     }
     if (!detached_is_noop()) {
         return 1;
+    }
+    if (!held_mark_runs_once_attached()) {
+        return 13;
     }
     if (!batches_and_wakes_once()) {
         return 2;

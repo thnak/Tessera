@@ -13,6 +13,14 @@ void UpdateTicket::schedule() {
     }
 }
 
+void UpdateTicket::schedule_or_hold() {
+    if (scheduler_ != nullptr) {
+        scheduler_->mark(*this);
+    } else {
+        queued_ = true;
+    }
+}
+
 void UpdateTicket::after_flush(UpdateFn fn) {
     if (scheduler_ != nullptr && fn != nullptr) {
         scheduler_->defer(*this, fn);
@@ -40,6 +48,8 @@ void UpdateScheduler::attach(UpdateTicket& ticket) {
     if (ticket.scheduler_ == this) {
         return;
     }
+    // A mark held while detached (`schedule_or_hold`).
+    const bool held = ticket.scheduler_ == nullptr && ticket.queued_;
     if (ticket.scheduler_ != nullptr) {
         ticket.scheduler_->detach(ticket);
     }
@@ -51,6 +61,9 @@ void UpdateScheduler::attach(UpdateTicket& ticket) {
     lists_stale_ = true;
     if (reduced_motion_ && ticket.motion != nullptr) {
         ticket.motion(ticket.context, true);
+    }
+    if (held) {
+        mark(ticket);
     }
 }
 

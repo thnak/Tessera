@@ -373,7 +373,8 @@ bool emit_environment_definitions(CppWriter& writer, const ir::Component& compon
             if (!marked) {
                 writer.line("mark_all_dirty();");
             }
-            writer.line("schedule_update();");
+            // A provider may hand the value down during build(), before the scheduler is attached.
+            writer.line("update_ticket_.schedule_or_hold();");
             writer.close("");
             writer.line("");
             continue;

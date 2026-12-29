@@ -1811,6 +1811,9 @@ if (TESSERA_BUILD_TESTS)
                 set(_tessera_context_handler_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_context_handler)
                 add_custom_command(
                     OUTPUT ${_tessera_context_handler_dir}/NavLink.g.hpp
+                           ${_tessera_context_handler_dir}/Mark.g.hpp
+                           ${_tessera_context_handler_dir}/Box.g.hpp
+                           ${_tessera_context_handler_dir}/BoxPage.g.hpp
                            ${_tessera_context_handler_dir}/NavHost.g.hpp
                            ${_tessera_context_handler_dir}/RecordLink.g.hpp
                            ${_tessera_context_handler_dir}/RecordHost.g.hpp
@@ -1824,6 +1827,9 @@ if (TESSERA_BUILD_TESTS)
                 tessera_add_test_executable(codegen_context_handler_runtime_tests
                     TEST codegen_context_handler_runtime
                     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_context_handler_runtime_tests.cpp
+                            ${_tessera_context_handler_dir}/Mark.g.hpp
+                            ${_tessera_context_handler_dir}/Box.g.hpp
+                            ${_tessera_context_handler_dir}/BoxPage.g.hpp
                             ${_tessera_context_handler_dir}/NavLink.g.hpp
                             ${_tessera_context_handler_dir}/NavHost.g.hpp
                             ${_tessera_context_handler_dir}/RecordLink.g.hpp

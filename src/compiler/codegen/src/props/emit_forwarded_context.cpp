@@ -74,7 +74,8 @@ bool emit_forwarded_context_definitions(CppWriter& writer, const ir::Component& 
         // update and moves the sinks below (and any direct leaf). No synchronous hop: a sink
         // registered on this component may set this component again (the Shell hookup), which
         // would recurse (issue #1187).
-        writer.line("schedule_update();");
+        // Held while detached: the value usually arrives during build().
+        writer.line("update_ticket_.schedule_or_hold();");
         writer.close("");
         writer.line("");
         writer.open("void " + owner.name + "::on_slot_context_" + context.context + "(" + sink +

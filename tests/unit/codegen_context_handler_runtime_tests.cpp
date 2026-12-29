@@ -4,6 +4,7 @@
 // consumer's click calls it through the provider's generated base. Both the direct-handler form
 // and the record-valued context form are compiled from the TSX fixture and exercised.
 
+#include "BoxPage.hpp"
 #include "NavHost.hpp"
 #include "NavLayout.hpp"
 #include "RecordHost.hpp"
@@ -11,6 +12,7 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <optional>
 #include <string_view>
@@ -115,6 +117,20 @@ int main() {
             check(has_text(root, "/slot"),
                   "a provider wrapping its own slot reaches the caller-owned consumer");
         }
+    }
+    {
+        // A consumer in slot content shows the provided value after the first frame: the value
+        // arrives during build(), before a scheduler is attached.
+        ui::Node root(4);
+        ui::UpdateScheduler scheduler;
+        context_handler::BoxPage page;
+        page.prop_tone_ = "dark";
+        page.build(root);
+        page.attach_scheduler(scheduler);
+        page.mount();
+        (void)scheduler.flush();
+        check(has_text(root, "slot:dark"), "a slot consumer shows the provided value");
+        page.detach_scheduler(scheduler);
     }
     if (failures == 0) {
         tessera::testing::out() << "codegen_context_handler: ok\n";
