@@ -309,6 +309,8 @@ capability, never by a suppressed diagnostic.
 | Thumbnail | built | `src` takes an asset path or an `https://` URL, lazy, with `onLoad`/`onError` (#1300) |
 | Sortable | built | controlled list over `useDraggable`/`useDropTarget`; Space-arrow keyboard drag and move buttons; no FLIP motion or drag layer yet (drag-and-drop-v1 section 7) |
 | Kanban | built | controlled columns and cards, drag or buttons, focus follows a card across columns; no column reorder, card content beyond a title, or scrolling columns (a scroll container clips the lifted card) |
+| MenuBar | built | data-driven one-level menus ([spec](../specs/components/MenuBar.md)); submenus, F10/Alt, mnemonics and the platform menu bar are not built |
+| StatusBar, SplitButton, FloatingActionButton | built | [StatusBar](../specs/components/StatusBar.md), [SplitButton](../specs/components/SplitButton.md), [FloatingActionButton](../specs/components/FloatingActionButton.md) |
 
 ## 4. Contracts
 

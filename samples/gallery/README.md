@@ -14,6 +14,7 @@ The catalogue pages show every library component the pages above do not, by them
 - `MarkdownPage` (`--page markdown`): the `Markdown` intrinsic with its block and inline kinds.
 - `SortablePage` (`--page sortable`): Sortable and Kanban with the page applying each move; `library_sortable` compiles the same page and drives it by pointer and keyboard.
 - `ChoicesPage` (`--page choices`): the inputs and selectors that hand their caller a string: RadioOptions, Link under a LinkProvider, Typeahead, Tokenizer, ListInput and a controlled PowerSearch; `gallery_choices_runtime` drives it by pointer and keyboard.
+- `ShellPage` (`--page shell`): MenuBar, SplitButton, FloatingActionButton and StatusBar laid out as a window; `gallery_shell_runtime` drives it by pointer and keyboard.
 - `MarksPage` (`--page marks`): ChartSwatch, ChartErrorBar, ChartCandlestick, CapsuleStatus, the SankeyChart surface and the Map frame.
 
 Adding one is a name in `_gallery_catalogue_page_names` (`CMakeLists.txt`), its components and sheets in the two lists

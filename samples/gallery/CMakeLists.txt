@@ -60,7 +60,7 @@ set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptySta
 set(_gallery_catalogue_page_names ContentPage LayoutPage FieldsPage NavigationPage OverlaysPage MarksPage
     MarkdownPage FormTagsPage ChoicesPage DataViewsPage
     DataViewsTreeRow PickersPage
-    SortablePage)
+    SortablePage ShellPage)
 set(_gallery_catalogue_components
     AspectRatio AvatarGroup Blockquote Citation Code CodeBlock HoverCard Kbd Label LineClamp
     MediaTheme MetadataItem MetadataList SyntaxTheme Thumbnail Timer Timestamp AppBar ButtonGroup
@@ -73,7 +73,8 @@ set(_gallery_catalogue_components
     InfoTip Lightbox MoreMenu Tour CapsuleStatus ChartCandlestick ChartErrorBar ChartSwatch Map
     SankeyChart HtmlSelect HtmlDateInput HtmlTimeInput HtmlFileInput
     TreeTable TreeTableRow TreeTableLeaf PropertyGrid PropertyGroup PropertyRow Masonry ColorPicker
-    Sortable SortableItem Kanban KanbanColumn KanbanCard)
+    Sortable SortableItem Kanban KanbanColumn KanbanCard
+    MenuBar MenuBarMenu StatusBar StatusBarItem SplitButton FloatingActionButton)
 set(_gallery_catalogue_css
     aspect-ratio.css avatar-group.css blockquote.css citation.css code.css codeblock.css
     hovercard.css kbd.css label.css line-clamp.css media-theme.css metadata-list.css
@@ -85,7 +86,7 @@ set(_gallery_catalogue_css
     page-control.css scroll-spy.css tab-bar-more-list.css top-nav.css bottomsheet.css
     bottomsheet-switcher.css drawer.css info-tip.css lightbox.css tour.css chart-marks.css
     live-capsule.css map.css markdown.css tree-table.css property-grid.css masonry.css
-    color-picker.css sortable.css kanban.css)
+    color-picker.css sortable.css kanban.css menubar.css statusbar.css splitbutton.css fab.css)
 list(APPEND _gallery_widget_names ${_gallery_catalogue_components})
 set(_gallery_catalogue_pages)
 set(_gallery_catalogue_srcs)
@@ -739,6 +740,17 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(gallery_choices_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_choices_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME gallery_choices_runtime COMMAND gallery_choices_runtime_tests)
+    # The shell page in the same fixture: MenuBar, SplitButton, FloatingActionButton and StatusBar.
+    add_executable(gallery_shell_runtime_tests shell_runtime_tests.cpp)
+    target_link_libraries(gallery_shell_runtime_tests PRIVATE gallery_pages gallery_resources
+        gallery_window_fixture)
+    target_compile_definitions(gallery_shell_runtime_tests PRIVATE ${_gallery_defs})
+    target_link_libraries(gallery_shell_runtime_tests PRIVATE tessera_scene tessera_behavior
+        tessera_text_edit tessera_animation tessera_layout tessera_virtual tessera_appfw_core
+        tessera_app_window tessera_style_stylesheet tessera_css_module)
+    target_include_directories(gallery_shell_runtime_tests PRIVATE ${_gallery_gen})
+    target_compile_features(gallery_shell_runtime_tests PRIVATE cxx_std_23)
+    add_test(NAME gallery_shell_runtime COMMAND gallery_shell_runtime_tests)
 
     # Headless contract of the foundations components (issue #240): heading levels, the visually
     # hidden text kept in the tree, and Stack parts, through the generated page.
@@ -1008,7 +1020,13 @@ if (TESSERA_BUILD_TESTS)
         "sortable_light|--page sortable --theme instrument-light --width 640 --height 720"
         "sortable_dark|--page sortable --theme instrument-dark --width 640 --height 720"
         "sortable_high_contrast|--page sortable --theme instrument-high-contrast --width 640 --height 720"
-        "sortable_rtl|--page sortable --rtl --width 640 --height 720")
+        "sortable_rtl|--page sortable --rtl --width 640 --height 720"
+        "shell_light|--page shell --theme instrument-light --width 640 --height 640"
+        "shell_dark|--page shell --theme instrument-dark --width 640 --height 640"
+        "shell_high_contrast|--page shell --theme instrument-high-contrast --width 640 --height 640"
+        "shell_rtl|--page shell --rtl --width 640 --height 640"
+        "shell_menubar|--page shell --width 640 --height 640 --click tmenubar-title"
+        "shell_splitbutton|--page shell --width 640 --height 640 --click tmenu-trigger")
     # The data views page: TreeTable, PropertyGrid and Masonry.
     foreach (_theme light dark high-contrast)
         string(REPLACE "-" "_" _golden "${_theme}")

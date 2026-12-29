@@ -23,6 +23,24 @@
   flex-shrink: 0;
 }
 
+/* The shell page's mock window: the stage is the positioned ancestor of its floating button. */
+.g-window {
+  display: flex;
+  flex-direction: column;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+}
+
+.g-stage {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  gap: var(--space-3);
+  min-height: 300px;
+  padding: var(--space-4);
+}
+
 .g-title {
   font-size: var(--font-size-title);
   line-height: var(--line-height-title);
