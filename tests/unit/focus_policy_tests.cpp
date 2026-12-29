@@ -123,13 +123,13 @@ int main() {
         !expect(has_state(c.pseudo_state(), PseudoState::Focus), "negative target gets :focus") ||
         !expect(has_flag(c.dirty(), Dirty::Style), "focus marks Style dirty") ||
         !expect(!manager.request_focus(&hidden_child), "hidden positive tab_index cannot focus") ||
-        !expect(manager.focus_next(root), "next from skipped node starts at first candidate") ||
-        !expect(manager.focused() == &e, "next from negative starts at first positive")) {
+        !expect(manager.focus_next(root), "next from a skipped node") ||
+        !expect(manager.focused() == &d, "next from negative is the next stop in tree order")) {
         return 3;
     }
     if (!expect(manager.request_focus(&c), "re-focus negative") ||
         !expect(manager.focus_previous(root), "previous from skipped node") ||
-        !expect(manager.focused() == &g, "previous from negative starts at last candidate")) {
+        !expect(manager.focused() == &b, "previous from negative is the previous stop")) {
         return 4;
     }
 

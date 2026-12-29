@@ -389,6 +389,10 @@ tessera_add_test_executable(focus_scope_tests TEST focus_scope
     SOURCES focus_scope_tests.cpp
     LIBS tessera_scene)
 
+tessera_add_test_executable(focus_tab_order_tests TEST focus_tab_order
+    SOURCES focus_tab_order_tests.cpp
+    LIBS tessera_scene)
+
 tessera_add_test_executable(focus_policy_tests TEST focus_policy
     SOURCES focus_policy_tests.cpp
     LIBS tessera_scene)

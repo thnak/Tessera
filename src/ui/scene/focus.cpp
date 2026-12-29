@@ -106,6 +106,24 @@ std::vector<Node*> tab_order(Node& root, const std::unordered_map<NodeId, NodeId
     return ordered;
 }
 
+// Sequential navigation from a node that is not itself a Tab stop (`tabIndex={-1}`): the nearest
+// stop after (before) it in tree order, as in a browser; nullptr when there is none that way.
+Node* neighbour_stop(Node& base, const Node& from, const std::vector<Node*>& order, bool forward) {
+    std::vector<Node*> tree_order;
+    collect_focusable(base, tree_order);
+    const auto at = std::find(tree_order.begin(), tree_order.end(), &from);
+    if (at == tree_order.end()) {
+        return nullptr;
+    }
+    std::size_t index = static_cast<std::size_t>(at - tree_order.begin());
+    while (forward ? ++index < tree_order.size() : index-- > 0) {
+        if (std::find(order.begin(), order.end(), tree_order[index]) != order.end()) {
+            return tree_order[index];
+        }
+    }
+    return nullptr;
+}
+
 bool visible_chain(const Node& node) {
     for (const Node* current = &node; current != nullptr; current = current->parent()) {
         if (!current->rendered() || current->presence_exiting()) {
@@ -401,6 +419,11 @@ bool FocusManager::move_focus(Node& root, bool forward) {
     const auto current = std::find(order.begin(), order.end(), focused_);
     std::size_t index = 0;
     if (current == order.end()) {
+        if (focused_ != nullptr) {
+            if (Node* stop = neighbour_stop(base, *focused_, order, forward)) {
+                return request_focus(stop);
+            }
+        }
         index = forward ? 0 : order.size() - 1;
     } else {
         const std::size_t position = static_cast<std::size_t>(current - order.begin());
