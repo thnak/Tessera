@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // Behaviour of the navigation and shell components (component-library.md section 4): AppBar,
-// Toolbar, Breadcrumb, Sidebar, NavIcon, TabBarMoreList and BottomNavigation.
+// Toolbar, IconButton, Breadcrumb, Sidebar, NavIcon, TabBarMoreList, BottomNavigation and Link.
 
 #include "NavPage.hpp"
 #include "activation.hpp"
@@ -12,9 +12,17 @@ using namespace library_behaviour;
 using Nav = Fixture<libbehaviour::NavPage>;
 
 Nav make() {
-    return Nav{"icon.css",         "iconbutton.css",       "safe-area.css", "app-bar.css",
-               "toolbar.css",      "breadcrumb.css",       "sidebar.css",   "nav-icon.css",
-               "tab-bar-more-list.css", "bottom-navigation.css"};
+    return Nav{"icon.css",
+               "iconbutton.css",
+               "safe-area.css",
+               "app-bar.css",
+               "toolbar.css",
+               "breadcrumb.css",
+               "sidebar.css",
+               "nav-icon.css",
+               "tab-bar-more-list.css",
+               "bottom-navigation.css",
+               "link.css"};
 }
 
 void test_bars() {
@@ -138,6 +146,12 @@ void test_tab_bar_and_bottom_navigation() {
              "TabBarMoreList and BottomNavigation: Tab visits every item in order");
 }
 
+void test_link() {
+    Nav f = make();
+    expect_activation(f, "link", "Terms", "terms;");
+    expect_disabled(f, "link", "Draft");
+}
+
 } // namespace
 
 int main() {
@@ -145,5 +159,6 @@ int main() {
     test_breadcrumb();
     test_sidebar_and_nav_icons();
     test_tab_bar_and_bottom_navigation();
+    test_link();
     return library_behaviour::failures == 0 ? 0 : 1;
 }

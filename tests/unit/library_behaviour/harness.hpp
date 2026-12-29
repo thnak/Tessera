@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
 // Shared harness of the library behaviour tests: one generated fixture page mounted over a
-// `TestApp` with the window's `OverlayHost`, the library sheets and the Instrument theme. Input goes
-// through the real `InputRouter`: pointer events hit-test the laid-out tree and keys follow focus.
+// `TestApp` with the window's `OverlayHost`, the library sheets and the Instrument theme. Input
+// goes through the real `InputRouter`: pointer events hit-test the laid-out tree and keys follow
+// focus.
 
 #pragma once
 
@@ -74,7 +75,7 @@ inline bool shown(const ui::Node* node) {
     return node != nullptr;
 }
 
-template <typename Predicate>
+template<typename Predicate>
 void collect(ui::Node& node, const Predicate& predicate, std::vector<ui::Node*>& out) {
     if (predicate(node)) {
         out.push_back(&node);
@@ -111,7 +112,7 @@ inline std::string read_file(const std::string& path) {
     return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
 }
 
-template <typename Page> struct Fixture {
+template<typename Page> struct Fixture {
     explicit Fixture(std::initializer_list<const char*> sheets)
         : app(config(sheets)) {
         overlay_service.emplace(app.host().overlays());
@@ -161,7 +162,7 @@ template <typename Page> struct Fixture {
     }
 
     // The window tree followed by the overlay and modal layers.
-    template <typename Predicate> std::vector<ui::Node*> all(const Predicate& predicate) {
+    template<typename Predicate> std::vector<ui::Node*> all(const Predicate& predicate) {
         std::vector<ui::Node*> out;
         collect(app.root(), predicate, out);
         for (const ui::OverlayLayer layer : {ui::OverlayLayer::Overlay, ui::OverlayLayer::Modal}) {

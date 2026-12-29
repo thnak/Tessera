@@ -15,9 +15,21 @@ using namespace library_behaviour;
 using Page = Fixture<libbehaviour::OverlayNavPage>;
 
 Page make() {
-    return Page{"icon.css",    "iconbutton.css", "button.css",           "info-tip.css",
-                "mobile-nav.css", "sidebar.css",    "nav-heading-menu.css", "safe-area.css", "spinner.css", "nav-icon.css", "tab-bar-more-list.css",
-                "bottom-navigation.css", "tree.css", "link.css", "item.css"};
+    return Page{"icon.css",
+                "iconbutton.css",
+                "button.css",
+                "info-tip.css",
+                "mobile-nav.css",
+                "sidebar.css",
+                "nav-heading-menu.css",
+                "safe-area.css",
+                "spinner.css",
+                "nav-icon.css",
+                "tab-bar-more-list.css",
+                "bottom-navigation.css",
+                "tree.css",
+                "link.css",
+                "item.css"};
 }
 
 // How many times the Site drawer asked to toggle.
@@ -146,7 +158,8 @@ void test_disabled_in_drawer() {
                                       {"listitem", "Off item"}}) {
         ui::Node* target = f.by(role, label);
         f.click(target);
-        check(f.open_modals() == 1, std::string(label) + ": a disabled click leaves the drawer open");
+        check(f.open_modals() == 1,
+              std::string(label) + ": a disabled click leaves the drawer open");
         if (f.open_modals() != 1) {
             f.click(f.by("button", "Open inert"));
         }

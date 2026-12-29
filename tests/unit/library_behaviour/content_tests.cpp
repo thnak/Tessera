@@ -13,9 +13,8 @@ using namespace library_behaviour;
 using Content = Fixture<libbehaviour::ContentPage>;
 
 Content make() {
-    return Content{"accordion.css", "tree.css",         "validationsummary.css",
-                   "fieldset.css",  "table.css",        "timeline.css",
-                   "descriptions.css", "chart.css"};
+    return Content{"accordion.css", "tree.css",     "validationsummary.css", "fieldset.css",
+                   "table.css",     "timeline.css", "descriptions.css",      "chart.css"};
 }
 
 void test_accordion() {

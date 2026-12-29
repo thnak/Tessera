@@ -10,7 +10,7 @@
 
 namespace library_behaviour {
 
-template <typename Fix>
+template<typename Fix>
 void expect_activation(Fix& f, std::string_view role, std::string_view label,
                        std::string_view token) {
     const std::string who = std::string(role) + " " + std::string(label);
@@ -30,8 +30,7 @@ void expect_activation(Fix& f, std::string_view role, std::string_view label,
     check_eq(f.calls(), role == "link" ? std::string_view{} : token, who + ": Space");
 }
 
-template <typename Fix>
-void expect_disabled(Fix& f, std::string_view role, std::string_view label) {
+template<typename Fix> void expect_disabled(Fix& f, std::string_view role, std::string_view label) {
     const std::string who = std::string(role) + " " + std::string(label);
     ui::Node* node = f.by(role, label);
     check(node != nullptr, who + ": exists while disabled");

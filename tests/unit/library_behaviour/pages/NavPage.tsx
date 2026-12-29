@@ -6,6 +6,7 @@ import { BottomNavigationItem } from "./BottomNavigationItem";
 import { Breadcrumb } from "./Breadcrumb";
 import { BreadcrumbItem } from "./BreadcrumbItem";
 import { IconButton } from "./IconButton";
+import { Link } from "./Link";
 import { NavIcon } from "./NavIcon";
 import { Sidebar } from "./Sidebar";
 import { SidebarGroup } from "./SidebarGroup";
@@ -59,6 +60,12 @@ export function NavPage() {
         <BottomNavigationItem label="Offline" icon="tabler:x" disabled onSelect={() => setLog(`${log}offline;`)} />
         <BottomNavigationItem label="Profile" icon="tabler:user" onSelect={() => setLog(`${log}profile;`)} />
       </BottomNavigation>
+      <Link label="Terms" onFollow={() => setLog(`${log}terms;`)}>
+        <Text>Terms</Text>
+      </Link>
+      <Link label="Draft" disabled onFollow={() => setLog(`${log}draft;`)}>
+        <Text>Draft</Text>
+      </Link>
     </View>
   );
 }

@@ -10,10 +10,11 @@ endif ()
 
 set(_lib ${PROJECT_SOURCE_DIR}/packages/tessera-ui)
 set(_gen ${CMAKE_CURRENT_BINARY_DIR}/generated)
-set(_pages NavPage ContentPage OverlayNavPage)
+set(_pages NavPage ContentPage OverlayNavPage HeavyPage)
 set(_components
     Accordion AccordionItem AppBar BottomNavigation BottomNavigationItem Breadcrumb BreadcrumbItem
-    Button ChartAxisX ChartLegend DescriptionItem Descriptions FieldSet Icon IconButton InfoTip Item Link
+    Button ChartAxisX ChartLegend DescriptionItem Descriptions Dialog Menu MenuItem Popover Select SelectOption Tab
+    TabPanel Tabs FieldSet Icon IconButton InfoTip Item Link
     MobileNav
     NavHeadingMenu NavHeadingMenuItem NavIcon Sidebar
     SidebarGroup SidebarItem Spinner TabBarMoreItem TabBarMoreList Table TableCell TableHeadCell TableRow
@@ -57,7 +58,7 @@ target_include_directories(library_behaviour_pages PUBLIC ${_gen})
 target_link_libraries(library_behaviour_pages PUBLIC tessera_testing tessera_behavior)
 target_compile_features(library_behaviour_pages PUBLIC cxx_std_23)
 
-foreach (_suite navigation content overlay_nav)
+foreach (_suite navigation content overlay_nav heavy)
     add_executable(library_behaviour_${_suite}_tests ${_suite}_tests.cpp harness.hpp)
     target_link_libraries(library_behaviour_${_suite}_tests PRIVATE library_behaviour_pages)
     target_compile_definitions(library_behaviour_${_suite}_tests PRIVATE
