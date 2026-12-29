@@ -3934,6 +3934,8 @@ if (TARGET tessera_codegen_cli AND TARGET tessera_testing AND NOT CMAKE_CROSSCOM
         TESSERA_PHOTO_VIEWER_CSS="${_photo_viewer_dir}/photo-viewer.css")
 endif ()
 add_subdirectory(dom_tsx)
+# Behaviour of the tessera-ui components, from fixture pages over the shipped TSX.
+add_subdirectory(library_behaviour)
 # In-app drag and drop from TSX (ADR-091): the sample compiled and driven under TestApp.
 add_subdirectory(dnd_tsx)
 # Build-time names and style tables from TSX (ADR-120): generated component under TestApp.
