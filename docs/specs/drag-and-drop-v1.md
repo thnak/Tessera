@@ -134,5 +134,6 @@ whole window, not only over the target: a drop elsewhere does nothing.
 
 | Backend | Mechanism |
 |---|---|
+| Win32 | An OLE `IDropTarget` reading `CF_HDROP`, registered on the window thread (which must not be in a multithreaded COM apartment). While registered it replaces `WM_DROPFILES` for that window, so the shell module's drop listener gets nothing |
 | X11 | XDND version 5; only `text/uri-list` is read, and a payload sent in increments is refused |
 | Wayland | `wl_data_device` (version 3 for actions); the data is read from the offer's pipe without blocking and given up on after 5 s. A compositor without `wl_data_device_manager` delivers nothing |

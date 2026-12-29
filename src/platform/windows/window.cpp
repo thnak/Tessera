@@ -17,6 +17,7 @@
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/hal/window.hpp"
 #include "win32_connection.hpp"
+#include "win32_file_drop.hpp"
 #include "win32_input.hpp"
 #include "win32_text_input.hpp"
 #include "win32_window.hpp"
@@ -129,8 +130,17 @@ public:
     }
     void set_input_queue(ui::InputQueue* queue) override {
         input_.set_queue(queue);
+        file_drop_.set_queue(queue);
     }
     // Text input (issue #1894): the focused field's TSF document, IMM32 as the fallback.
+    void set_file_drop_enabled(bool enabled) override {
+        if (GetCurrentThreadId() == owner_thread_) {
+            file_drop_.set_enabled(hwnd_, enabled);
+        }
+    }
+    [[nodiscard]] bool supports_file_drop() const noexcept override {
+        return true;
+    }
     void set_text_input_active(bool active) override {
         text_input_.set_active(active);
     }
@@ -163,6 +173,7 @@ private:
     EventQueue events_;
     Win32InputTranslator input_;
     detail::Win32TextInput text_input_;
+    detail::Win32FileDrop file_drop_;
     AccessibilityRoot accessibility_root_{};
     bool focused_ = false;
     bool minimized_ = false;
@@ -265,6 +276,7 @@ Win32Window::~Win32Window() {
     SetWindowLongPtrW(hwnd_, GWLP_USERDATA, 0);
     if (GetCurrentThreadId() == owner_thread_) {
         text_input_.detach(input_);
+        file_drop_.detach();
         DestroyWindow(hwnd_);
     }
     hwnd_ = nullptr;
@@ -522,6 +534,7 @@ LRESULT Win32Window::handle_message(HWND window, UINT message, WPARAM wparam, LP
     case WM_NCDESTROY:
         // The hook must not survive the window: its context may already be gone.
         accessibility_root_ = {};
+        file_drop_.detach();
         hwnd_ = nullptr;
         SetWindowLongPtrW(window, GWLP_USERDATA, 0);
         return DefWindowProcW(window, message, wparam, lparam);

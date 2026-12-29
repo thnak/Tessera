@@ -185,9 +185,12 @@ the hand-off reports success. Both take an injected launcher, tested by `appfw_s
   `IoTaskExecutor` worker, never on the UI thread. `CoInitializeEx` is per-thread, so the worker
   initializes COM itself; `RPC_E_CHANGED_MODE` is handled as "already initialized", not as an error,
   because a pooled worker may have been initialized by an earlier task.
-- **External file drop** is the `WM_DROPFILES` path, which needs no OLE registration and no
-  `IDropTarget` on the window. The handler copies the dropped paths and bounds them at
-  `kMaxShellDropFiles`; it never opens a file. Section 3's *internal* drag is the scene's own gesture
+- **External file drop** in this module is the `WM_DROPFILES` path. The handler copies the dropped
+  paths and bounds them at `kMaxShellDropFiles`; it never opens a file. A drop target in the UI does
+  not use it: it needs drag-over, which `WM_DROPFILES` does not report, so the window backends
+  deliver files to the scene themselves
+  ([drag-and-drop-v1.md](../specs/drag-and-drop-v1.md) section 9). On Win32 that registers an OLE
+  `IDropTarget`, only while the scene has a file target. Section 3's *internal* drag is the scene's own gesture
   pipeline (a `DragRecognizer` claim), not a platform drag, so the platform only has to answer "a file
   was dropped here".
 
@@ -201,9 +204,7 @@ Named so the next slice does not have to rediscover it:
 - **The menu bar and tray models** - `window-chrome-v1.md` owns the menu *model*; this module owns
   only the capability bits.
 - **Global shortcuts** - "later" in the spec's table.
-- **OLE drag-and-drop with a drag image** - the `WM_DROPFILES` path is the V1 mechanism; an
-  `IDropTarget` would add OLE registration to every window for a drag image the engine can draw
-  itself.
+- **Dragging out of the application** - no back end offers its content to another application.
 - **Most non-Windows back ends** - Linux serves `OpenUrl` and the file dialogs (section 5.1 and
   above); its clipboard and drop, and Wasm/Android's dialogs, are not written; macOS and iOS are not
   written. The seam is ready for them, and the module reports `Unsupported` where a back end returns
