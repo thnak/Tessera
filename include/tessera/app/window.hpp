@@ -130,10 +130,8 @@ struct WindowOptions {
     // Section 6.2 lists the keys still unwired. The defaults match RuntimeConfig{} exactly, so a
     // caller that does not set it keeps today's behaviour.
     tessera::RuntimeConfig runtime;
-    // The resolved root `window-backdrop` request (glass-v1.md section 6). `Disabled` keeps the
-    // window opaque, `Auto` picks the platform's best material, and a material it lacks falls back
-    // to opaque with TESSERA_GLASS_WINDOW_UNSUPPORTED. Any other value makes the client
-    // translucent.
+    // The resolved root `window-backdrop` (glass-v1.md section 6): `Auto` takes the platform's
+    // best; a material it lacks is opaque with TESSERA_GLASS_WINDOW_UNSUPPORTED.
     hal::WindowBackdrop backdrop = hal::WindowBackdrop::Disabled;
     // Window chrome (docs/specs/window-chrome-v1.md): `window.titleBar` and the resolved
     // `{background, foreground, scheme}` of the startup manifest. `Custom` mounts the framework
