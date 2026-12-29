@@ -27,6 +27,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-111](../ADR-111-handler-language-gaps.md) — Handler and state language gaps for real-app ports — **Implemented**.
 - [ADR-121](../ADR-121-lazy-is-lazy-init.md) — `lazy` is lazy initialization, never code loading — **Accepted**.
 - [ADR-124](../ADR-124-promise-style-handler-apis.md) — Promise-style handler APIs in TSX and the lifetime Tessera manages for them — **Accepted**.
+- [ADR-128](../ADR-128-pure-helper-modules.md) — Pure project helper modules by compile-time inlining — **Accepted**.
 - [ADR-131](../ADR-131-named-and-indexed-slots.md) — Named and indexed slots: element props, `{name}`, `{list[i]}` and slot forwarding — **Implemented**.
 - [ADR-132](../ADR-132-list-sort-in-tsx.md) — List sort in TSX expressions — **Implemented**.
 - [ADR-133](../ADR-133-multi-root-components.md) — Multi-root components: a component may return a fragment whose roots join the caller's parent — **Implemented**.
@@ -41,7 +42,6 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-065](../ADR-065-custom-hooks-by-compile-time-inlining.md) — Custom hooks are accepted in V1 by compile-time inlining — **Proposed** (amends ADR-036).
 - [ADR-066](../ADR-066-react-core-additions-for-v1.md) — React core additions for V1 — **Proposed**.
 - [ADR-080](../ADR-080-conditional-instance-keeps-state.md) — A conditional component instance keeps its state (keep-alive branch slots) — **Proposed** (amended by ADR-087).
-- [ADR-128](../ADR-128-pure-helper-modules.md) — Pure project helper modules by compile-time inlining — **Proposed**.
 - [ADR-149](../ADR-149-data-driven-generated-components.md) — Data-driven generated components — **Proposed**.
 
 ### Superseded or withdrawn

@@ -105,7 +105,7 @@ These rules apply identically in the IR evaluator (Wasm designer) and in generat
 
 ### 4.2 Pure functions
 
-A `call` expression may name only the functions in this table. They are pure, total (never throw), locale-independent, and are named without a namespace. In source they are imported by name from `"tessera"` ([`jsx-subset-v1.md`](jsx-subset-v1.md) section 4). `Math.max`/`Math.min` map to `max`/`min`, or to `maxOf`/`minOf` for one spread argument (`Math.max(...list)`, issue #1884); other `Math.*` calls are not available in pure source (a Stage frame expression adds its frame functions).
+A `call` expression may name only the functions in this table. They are pure, total (never throw), locale-independent, and are named without a namespace. In source they are imported by name from `"tessera"` ([`jsx-subset-v1.md`](jsx-subset-v1.md) section 4). `Math.max`/`Math.min` map to `max`/`min`, or to `maxOf`/`minOf` for one spread argument (`Math.max(...list)`, issue #1884); other `Math.*` calls are not available in pure source (a Stage frame expression adds its frame functions). A project's own [pure helper](pure-helpers-v1.md) is inlined before lowering and is never a `call`.
 
 | Function | Signature | Result |
 |---|---|---|

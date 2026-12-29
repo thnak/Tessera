@@ -122,7 +122,7 @@ should land; each is additive to the IR (`irVersion` stays 1, `ir-v1.md` section
 
 `node_modules` is never read. Pure helper functions the *project* writes (`utils/format.ts`) may be
 compiled by the same front end when they fit the expression subset; that needs its own ADR and is not
-decided here. A package that is class B is replaced by its shim; a package that is neither is a class
+decided here (decided since: [ADR-128](ADR-128-pure-helper-modules.md)). A package that is class B is replaced by its shim; a package that is neither is a class
 D diagnostic. This keeps the "no JS toolchain, hermetic CI" property of ADR-036.
 
 ### 5. Order of work
@@ -168,6 +168,15 @@ Each step is its own issue family under milestone V1-M5; none is started by this
 4. Should `tessera port-check` be built first, before any language change?
 5. Tailwind/Sass: is "run by the project's own build, `.css` accepted" the policy, or should Tessera
    document a recommended Node-side step?
+
+Owner answers (2026-12-29):
+
+1. Yes; the four classes are in use.
+2. Already decided: bare `number` is rejected.
+3. Yes; built ([ADR-065](ADR-065-custom-hooks-by-compile-time-inlining.md),
+   [ADR-066](ADR-066-react-core-additions-for-v1.md)).
+4. Done ([#546](https://github.com/thnak/Tessera/issues/546)).
+5. The project's own build emits `.css`.
 
 ## Follow-up
 

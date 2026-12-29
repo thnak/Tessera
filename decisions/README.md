@@ -185,7 +185,7 @@ answers it in the source spec or design note.
 | [ADR-125](ADR-125-born-parked-rows.md) | Rows that start outside the window are born parked | Implemented | runtime |
 | [ADR-126](ADR-126-stage-3d-scene-component.md) | Stage, a tiered 3D scene component with a declarative three.js-style TSX API | Proposed | rendering |
 | [ADR-127](ADR-127-safety-profile.md) | Tessera safety profile | Proposed | governance |
-| [ADR-128](ADR-128-pure-helper-modules.md) | Pure project helper modules by compile-time inlining | Proposed | compiler |
+| [ADR-128](ADR-128-pure-helper-modules.md) | Pure project helper modules by compile-time inlining | Accepted | compiler |
 | [ADR-129](ADR-129-openapi-services.md) | OpenAPI to typed services at build time (no runtime spec parsing) | Proposed | app-framework |
 | [ADR-130](ADR-130-app-identity.md) | App identity: display name, icon, id, publisher, description and categories in `app`, platform files generated from them | Implemented | tooling |
 | [ADR-131](ADR-131-named-and-indexed-slots.md) | Named and indexed slots: element props, `{name}`, `{list[i]}` and slot forwarding | Implemented | compiler |

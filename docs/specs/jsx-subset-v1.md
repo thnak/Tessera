@@ -197,7 +197,7 @@ Rules:
   form takes the same parameter and body rules; its body may be a block or one JSX element, in
   parentheses or not. `const A: React.FC<Props>` (`FC`, `FunctionComponent`) supplies the
   parameter's annotation. Anonymous components are rejected ([`component-model-v1.md`](component-model-v1.md)
-  section 8); a lowercase `const` arrow is an ordinary constant.
+  section 8); a lowercase `const` arrow is an ordinary constant (with a full signature, a [pure helper](pure-helpers-v1.md), as is a lowercase `function`).
 - **Top-level constants** (`ConstDecl`) made of literals and earlier constants of the same file are
   inlined where read; a component's own name wins. So are lists of them; not yet objects or imports.
 - **Cycles**: an import cycle between files is an error (`TESSERA_JSX_SUBSET_IMPORT_CYCLE`).
@@ -437,7 +437,7 @@ Operator precedence and left associativity follow JavaScript for the operators l
   implicit string/number coercion: `"a" + 1` is an error.
 - The pure-function allowlist is defined in [`ir-v1.md`](ir-v1.md) section 4.2. A function is used by
   importing its name from `"tessera"` and calling it; `Math.max`/`Math.min` map to `max`/`min` (and to
-  `maxOf`/`minOf` for one spread list argument `Math.max(...list)`, issue #1884); other calls are `TESSERA_JSX_SUBSET_CALL`.
+  `maxOf`/`minOf` for one spread list argument `Math.max(...list)`, issue #1884); [pure helpers](pure-helpers-v1.md) are inlined first; other calls are `TESSERA_JSX_SUBSET_CALL`.
   `/pattern/.test(text)` lowers to `regexTest(pattern, text)` and is the only accepted use of a regex literal (elsewhere `TESSERA_IR_UNSUPPORTED`); the byte-wise subset is literals, `.` (not CR/LF), `^`/`$` anchors, classes with `\d \w \s`, groups, `|`, `* + ? {m,n}` (no flags, backreferences or lookaround; `TESSERA_JSX_LEX_INVALID_REGEX`). Named caps: pattern 256 bytes, 512 nodes, 1024 instructions, 64 classes, depth 32, repeat 64 and `2^20` steps; an over-cap or over-long match is false.
 - Member access `a.b` is accepted only when the front end knows the record type of `a` (props type,
   type alias, loop item type); elsewhere `TESSERA_JSX_SUBSET_MEMBER`. `a[i]` reads a `list<T>` (a literal index

@@ -1,10 +1,10 @@
 # ADR-128: Pure project helper modules by compile-time inlining
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-10
 - Area: compiler
 - Issues: none
-- Evidence: Proposed; the purity/helper-module rules await a spike (the evidence and open questions are in the ADR, with the port-helper guide at [tsx-port-helpers.md](../docs/guides/tsx-port-helpers.md)).
+- Evidence: Accepted 2026-12-29 and implemented: [helper_expansion.cpp](../src/compiler/analyzer/src/helper_expansion.cpp), [pure-helpers-v1](../docs/specs/pure-helpers-v1.md), [helper_expansion_tests.cpp](../tests/unit/helper_expansion_tests.cpp), [codegen_helpers_runtime_tests.cpp](../tests/unit/codegen_helpers_runtime_tests.cpp).
 - Related: [ADR-058](ADR-058-react-vite-port-compatibility-tiers.md) (port classes; section 4
   asks for this ADR), [ADR-065](ADR-065-custom-hooks-by-compile-time-inlining.md) (the expansion
   pass reused here), [ADR-066](ADR-066-react-core-additions-for-v1.md) (the measured helper
@@ -19,7 +19,7 @@
   project writes and this ADR makes callable; a **helper module** is a file that declares one or
   more; **inlining** is replacing a call by the helper's normalized body with the arguments
   substituted; a **call site** is one call of a helper in a pure expression.
-- History: **Proposed**. The direction is the owner's (a React + Vite port should not have to hand-inline its own `utils/format.ts`); the form, the purity rules, the diagnostics and the limits below are the proposal to review. This is the "own ADR" that [ADR-058](ADR-058-react-vite-port-compatibility-tiers.md) section 4 requires, and it refines item 5 of that ADR's order of work.
+- History: **Accepted** by the owner 2026-12-29; the open points are settled in "Open questions". Proposed first: The direction is the owner's (a React + Vite port should not have to hand-inline its own `utils/format.ts`); the form, the purity rules, the diagnostics and the limits below are the proposal to review. This is the "own ADR" that [ADR-058](ADR-058-react-vite-port-compatibility-tiers.md) section 4 requires, and it refines item 5 of that ADR's order of work.
 
 ## Context
 
@@ -252,45 +252,37 @@ none of them falls back to the "skipped body" behaviour of `parser_component.cpp
 
 ## Evidence required before Accepted
 
-This ADR stays Proposed until a spike exists, as ADR-065 and ADR-066 did:
+Each item has been met:
 
-- **A corpus fixture set** of real helper modules (`format`, `pluralize`, `initials`, a record
-  formatter, a helper calling a helper) compiled both as a helper call and as the hand-inlined
-  expression, asserting the same IR after id mapping (the ADR-065 differential test).
-- **A measurement of the size cap**: generated component size and added nodes for a helper used
-  many times, to set the depth/node numbers rather than guessing.
-- **Diagnostic fixtures** for each code of decision 7, including the "form does not fit" cases that
-  must not silently stay on the skipped-body path.
-- **A check that the port corpus moves**: the ADR-066 helper-using fixtures that currently stop at
-  `TESSERA_JSX_SUBSET_CALL` or `TESSERA_IR_UNRESOLVED` compile once the module is a helper module.
-
-The implementing issues wait for Acceptance; the ADR-058 section 5 item 5 work is reordered to the
-helper module once this is Accepted.
+- **Differential fixtures** (format, plural, initials, a helper calling a helper, constants,
+  cross-file) compile both as a helper call and as the hand-inlined expression to the same IR.
+- **The size cap measurement** is in [pure-helpers-v1 section 6](../docs/specs/pure-helpers-v1.md).
+- **Diagnostic fixtures** exist for each code of decision 7.
+- **The port corpus** moved: the in-repo React corpus measure accepts 51 of 68 files through the whole
+  pipeline (50 before), the gain being its helper-function fixture.
 
 ## Open questions
 
-- **Compile-time top-level constants.** May a helper read a top-level `const` (a
-  compile-time-evaluated literal or record, [`jsx-subset-v1.md`](../docs/specs/jsx-subset-v1.md)
-  section 4), or does V1 keep helpers closed over nothing? Allowing it is pure and convenient; the
-  purity proof would then include "the constant is compile-time". Left open.
-- **The size and depth numbers.** Provisional until the measurement above.
-- **Function-typed parameters.** Deferred (decision 3); reopen only if a measured corpus needs
-  them.
-- **Helpers in a handler body that is not a pure expression.** A helper call inside a setter
-  argument is already a pure expression and should lower; a helper used where the handler grammar
-  allows only setters and service calls is out of scope and should stay `TESSERA_REACT_HELPER_CALL`.
-  The boundary needs one test.
-- **Where the helper typing lives.** Whether the editor typings generator emits a declaration for
-  each exported helper, as it does for exported custom hooks
-  ([`custom-hooks-v1.md`](../docs/specs/custom-hooks-v1.md) section 8).
+Settled when the ADR was implemented (2026-12-29):
+
+- **Compile-time top-level constants.** A helper may read a top-level constant of its own file, which
+  is inlined with it. A constant is immutable, so purity holds. An imported constant is not read.
+- **The size and depth numbers.** Depth 8 (as custom hooks), 512 nodes for one call, 4096 for one
+  component with a warning from 1024. The measurement is in the spec.
+- **Function-typed parameters.** Still deferred (decision 3).
+- **Handler bodies.** A helper call inside a setter or service argument inlines; a call as a
+  statement is `TESSERA_REACT_HELPER_CALL`.
+- **Editor typings.** None are generated: the helper's own TypeScript declaration types the call.
+
+Refinements found while implementing, all in the spec:
+
+- A declared numeric parameter or return type converts the value, as a function call would;
+  substitution alone would have changed `int`/`float` arithmetic.
+- An `else if` chain without a last `else` falls through to the statements after it.
+- A lowercase arrow constant without a full signature stays a constant; only a call of it is an error.
+- A helper with a `switch` stays the reducer form of ADR-066 and is not a callable helper.
 
 ## Follow-up
 
-- Update [`jsx-subset-v1.md`](../docs/specs/jsx-subset-v1.md) sections 4 and 8 and
-  [`ir-v1-expr.md`](../docs/specs/ir-v1-expr.md) section 4.2 when this is Accepted, and add a
-  `docs/specs/pure-helpers-v1.md` if the rules outgrow the subset spec.
-- Write the helper rules into ADR-058 section 4 and move section 5 item 5 to "in progress" when
-  the spike starts; record the answer to issue [#552](https://github.com/thnak/Tessera/issues/552).
-- Register the five diagnostics with fixtures; extend the expansion pass with the
-  expression-normalization step and its differential tests.
-- Re-measure the port corpus (ADR-066's `scripts/corpus_react_port.py`) after the slice lands.
+- Re-measure the external port corpus (`scripts/corpus_react_port.py`).
+- Re-exports of helpers, and argument checks for record and optional types.
