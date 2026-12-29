@@ -7,6 +7,7 @@
 #include "a11y_text.hpp"
 #include "a11y_text_resolution.hpp"
 #include "tessera/schema/intrinsics.hpp"
+#include "tessera/foundation/value/keyword.hpp"
 #include "tessera/ui/accessibility/a11y_tree.hpp"
 #include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -246,7 +247,7 @@ private:
         // its children are laid out: they are read as children of its parent. One that carries a
         // role is still emitted, so the role is not lost.
         const bool contents =
-            empty && style.keyword(style::PropertyId::Display) == Keyword::Contents;
+            empty && style.keyword(style::PropertyId::Display) == style::Keyword::Contents;
         if (contents && parent != kInvalidIndex && derive_role(node) == Role::Generic) {
             visit_children(node, clip, depth, parent);
             return;
