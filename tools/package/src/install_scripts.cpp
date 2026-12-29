@@ -71,6 +71,7 @@ else
 fi
 # A reinstall replaces the program files; user data lives elsewhere.
 rm -rf -- "$root/slots" "$root/state.json" "$root/state.lock" "$root/stage.lock"
+rm -f -- "$root"/state.json.*.tmp "$root"/current.*.tmp
 cp -R "$here/root/." "$root/"
 cp "$here/uninstall.sh" "$root/uninstall.sh"
 chmod 755 "$root/$name" "$root/slots/a/$name" "$root/uninstall.sh"
@@ -202,6 +203,7 @@ fi
 rm -rf -- "$root/slots"
 rm -f -- "$root/$name" "$root/current" "$root/state.json" "$root/state.lock" \
     "$root/stage.lock" "$root/installed-files" "$root/.tessera-install" "$root/uninstall.sh"
+rm -f -- "$root"/state.json.*.tmp "$root"/current.*.tmp
 rmdir "$root" 2>/dev/null || echo "$name: $root holds other files; left in place"
 echo "$name uninstalled"
 )SH";

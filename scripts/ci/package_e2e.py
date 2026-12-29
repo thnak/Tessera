@@ -142,6 +142,7 @@ class Lane:
         checks.run([str(source / "install.sh")], env=env)  # reinstall over itself
 
         data = self.data_dirs(home)
+        checks.updater_files(installed)
         checks.run([str(installed / "uninstall.sh"), "--keep-data"], env=env)
         if data["cache"].exists():
             checks.fail("uninstall left the cache")

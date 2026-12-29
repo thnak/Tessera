@@ -74,6 +74,13 @@ def slots(installed: Path, name: str, run_app, env: dict[str, str]) -> None:
     (installed / "current").write_text("a\n")
 
 
+def updater_files(installed: Path) -> None:
+    """What the updater may leave under the root; the uninstaller removes it."""
+    for name in ("state.json", "state.lock", "stage.lock", "state.json.1.tmp", "current.1.tmp"):
+        (installed / name).write_text("x\n")
+    shutil.copytree(installed / "slots" / "a", installed / "slots" / "b")
+
+
 def only_data_left(home: Path, kept: list[Path]) -> None:
     mime = home / ".local" / "share" / "mime"
     for path in home.rglob("*"):

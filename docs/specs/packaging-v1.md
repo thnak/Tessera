@@ -97,7 +97,8 @@ and a second cache directory named by the window title as the framework's image 
 `/usr/local/share`; `TESSERA_SYSTEM_PREFIX` stages it under another root. A directory the installer
 did not make is never overwritten. A reinstall replaces the slots and the updater's state files.
 
-`uninstall.sh` (in the install directory) removes the program, its desktop files and the **caches**.
+`uninstall.sh` (in the install directory) removes the program, the updater's files (`slots/b`,
+`state.json`, its lock and temporary files), the desktop files and the **caches**.
 Settings and documents are **kept** unless `--purge` is given or the answer at the prompt is yes;
 without a terminal they are kept. A per-machine uninstall touches no user's data. Base directories:
 cache `$XDG_CACHE_HOME`, settings `$XDG_CONFIG_HOME`, documents `$XDG_DATA_HOME`.
