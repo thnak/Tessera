@@ -425,6 +425,9 @@ add_subdirectory(src/app)
 # ADR-050 opt-in app framework (AF1, issue #173): the service layer sits beside `src/app` and is not
 # part of it, so an app that does not adopt the framework links none of it.
 add_subdirectory(src/appfw)
+if (NOT EMSCRIPTEN)
+    add_subdirectory(src/appfw/update)
+endif ()
 # App-level test support (issue #454): the deterministic stack an app's own test drives - the manual
 # clock and queues, the service fakes, the synthetic OS events and the `tap`/`type_text`/`advance`
 # verbs. No shipping target links it; it is a static library so that separation is a build-graph fact.
@@ -469,6 +472,9 @@ if (TESSERA_BUILD_TOOLS)
     # cross-compile where nothing else in tools/ can run.
     add_subdirectory(tools/port-check)
     add_subdirectory(tools/fmt)
+    if (NOT EMSCRIPTEN)
+        add_subdirectory(tools/update)
+    endif ()
 endif ()
 add_subdirectory(tools/identity)
 # `tessera package` (issue #1863) and the launcher its packages carry. A cross-compile has no host

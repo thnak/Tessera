@@ -3943,6 +3943,10 @@ add_subdirectory(dom_tsx)
 add_subdirectory(library_behaviour)
 # In-app drag and drop from TSX (ADR-091): the sample compiled and driven under TestApp.
 add_subdirectory(dnd_tsx)
+# The updater (issue #1862).
+if (NOT EMSCRIPTEN)
+    add_subdirectory(update)
+endif ()
 # Build-time names and style tables from TSX (ADR-120): generated component under TestApp.
 add_subdirectory(static_style)
 # Add-on conformance fixture (ADR-082 slice 7): one add-on with element, service and stylesheet.

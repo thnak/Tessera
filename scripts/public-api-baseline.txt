@@ -1316,6 +1316,147 @@ struct include/tessera/appfw/timer_host.hpp tessera::appfw::TimerSlot
 function include/tessera/appfw/timer_host.hpp tessera::appfw::system_epoch_offset_ms
 constant include/tessera/appfw/timer_host.hpp tessera::appfw::kMinTimerIntervalMs
 
+header include/tessera/appfw/update/client.hpp
+class include/tessera/appfw/update/client.hpp tessera::appfw::update::UpdateClient
+struct include/tessera/appfw/update/client.hpp tessera::appfw::update::DownloadProgress
+
+header include/tessera/appfw/update/engine.hpp
+class include/tessera/appfw/update/engine.hpp tessera::appfw::update::UpdateEngine
+struct include/tessera/appfw/update/engine.hpp tessera::appfw::update::CheckResult
+struct include/tessera/appfw/update/engine.hpp tessera::appfw::update::EngineConfig
+struct include/tessera/appfw/update/engine.hpp tessera::appfw::update::Offer
+alias include/tessera/appfw/update/engine.hpp tessera::appfw::update::ProgressFn
+function include/tessera/appfw/update/engine.hpp tessera::appfw::update::apply_policy
+
+header include/tessera/appfw/update/error.hpp
+struct include/tessera/appfw/update/error.hpp tessera::appfw::update::UpdateError
+enum include/tessera/appfw/update/error.hpp tessera::appfw::update::UpdateErrorCode
+
+header include/tessera/appfw/update/host.hpp
+class include/tessera/appfw/update/host.hpp tessera::appfw::update::HeldLock
+class include/tessera/appfw/update/host.hpp tessera::appfw::update::UpdateHost
+function include/tessera/appfw/update/host.hpp tessera::appfw::update::native_update_host
+
+header include/tessera/appfw/update/install.hpp
+struct include/tessera/appfw/update/install.hpp tessera::appfw::update::InstallConfig
+struct include/tessera/appfw/update/install.hpp tessera::appfw::update::LaunchInfo
+function include/tessera/appfw/update/install.hpp tessera::appfw::update::approve_staged
+function include/tessera/appfw/update/install.hpp tessera::appfw::update::confirm_healthy
+function include/tessera/appfw/update/install.hpp tessera::appfw::update::join_path
+function include/tessera/appfw/update/install.hpp tessera::appfw::update::launch_boot
+function include/tessera/appfw/update/install.hpp tessera::appfw::update::load_state
+function include/tessera/appfw/update/install.hpp tessera::appfw::update::slot_path
+function include/tessera/appfw/update/install.hpp tessera::appfw::update::trusted_keys
+function include/tessera/appfw/update/install.hpp tessera::appfw::update::update_state
+
+header include/tessera/appfw/update/install_settings.hpp
+struct include/tessera/appfw/update/install_settings.hpp tessera::appfw::update::InstallSettings
+function include/tessera/appfw/update/install_settings.hpp tessera::appfw::update::encode_install_settings
+function include/tessera/appfw/update/install_settings.hpp tessera::appfw::update::find_install_settings
+function include/tessera/appfw/update/install_settings.hpp tessera::appfw::update::parse_install_settings
+function include/tessera/appfw/update/install_settings.hpp tessera::appfw::update::report_healthy
+constant include/tessera/appfw/update/install_settings.hpp tessera::appfw::update::kSettingsFile
+
+header include/tessera/appfw/update/manifest.hpp
+struct include/tessera/appfw/update/manifest.hpp tessera::appfw::update::KeyRotation
+struct include/tessera/appfw/update/manifest.hpp tessera::appfw::update::Manifest
+struct include/tessera/appfw/update/manifest.hpp tessera::appfw::update::ManifestFile
+function include/tessera/appfw/update/manifest.hpp tessera::appfw::update::encode_manifest
+function include/tessera/appfw/update/manifest.hpp tessera::appfw::update::encode_rotation
+function include/tessera/appfw/update/manifest.hpp tessera::appfw::update::parse_manifest
+function include/tessera/appfw/update/manifest.hpp tessera::appfw::update::parse_rotation
+function include/tessera/appfw/update/manifest.hpp tessera::appfw::update::valid_release_path
+function include/tessera/appfw/update/manifest.hpp tessera::appfw::update::valid_token
+constant include/tessera/appfw/update/manifest.hpp tessera::appfw::update::kMaxManifestBytes
+constant include/tessera/appfw/update/manifest.hpp tessera::appfw::update::kMaxManifestFiles
+constant include/tessera/appfw/update/manifest.hpp tessera::appfw::update::kMaxPathBytes
+constant include/tessera/appfw/update/manifest.hpp tessera::appfw::update::kMaxPathDepth
+constant include/tessera/appfw/update/manifest.hpp tessera::appfw::update::kMaxPayloadBytes
+constant include/tessera/appfw/update/manifest.hpp tessera::appfw::update::kMaxTrustedKeys
+
+header include/tessera/appfw/update/plan.hpp
+struct include/tessera/appfw/update/plan.hpp tessera::appfw::update::ApplyAllowed
+struct include/tessera/appfw/update/plan.hpp tessera::appfw::update::Channel
+struct include/tessera/appfw/update/plan.hpp tessera::appfw::update::ChannelPolicy
+struct include/tessera/appfw/update/plan.hpp tessera::appfw::update::PlanInput
+struct include/tessera/appfw/update/plan.hpp tessera::appfw::update::ReleaseView
+struct include/tessera/appfw/update/plan.hpp tessera::appfw::update::Transition
+struct include/tessera/appfw/update/plan.hpp tessera::appfw::update::UpdateDecision
+enum include/tessera/appfw/update/plan.hpp tessera::appfw::update::DecisionKind
+function include/tessera/appfw/update/plan.hpp tessera::appfw::update::apply_allowed
+function include/tessera/appfw/update/plan.hpp tessera::appfw::update::default_channel_policy
+function include/tessera/appfw/update/plan.hpp tessera::appfw::update::parse_channel_policy
+function include/tessera/appfw/update/plan.hpp tessera::appfw::update::plan_update
+constant include/tessera/appfw/update/plan.hpp tessera::appfw::update::kRollbackFailedLaunches
+
+header include/tessera/appfw/update/policy.hpp
+struct include/tessera/appfw/update/policy.hpp tessera::appfw::update::EnterprisePolicy
+function include/tessera/appfw/update/policy.hpp tessera::appfw::update::parse_policy
+function include/tessera/appfw/update/policy.hpp tessera::appfw::update::read_policy_file
+function include/tessera/appfw/update/policy.hpp tessera::appfw::update::system_policy
+
+header include/tessera/appfw/update/publish.hpp
+struct include/tessera/appfw/update/publish.hpp tessera::appfw::update::PublishRequest
+alias include/tessera/appfw/update/publish.hpp tessera::appfw::update::Seed
+function include/tessera/appfw/update/publish.hpp tessera::appfw::update::public_key
+function include/tessera/appfw/update/publish.hpp tessera::appfw::update::publish_release
+function include/tessera/appfw/update/publish.hpp tessera::appfw::update::sign_document
+function include/tessera/appfw/update/publish.hpp tessera::appfw::update::verify_release_folder
+
+header include/tessera/appfw/update/semver.hpp
+struct include/tessera/appfw/update/semver.hpp tessera::appfw::update::SemVer
+
+header include/tessera/appfw/update/signature.hpp
+struct include/tessera/appfw/update/signature.hpp tessera::appfw::update::SignedDocument
+struct include/tessera/appfw/update/signature.hpp tessera::appfw::update::TrustedKeys
+enum include/tessera/appfw/update/signature.hpp tessera::appfw::update::SignedKind
+alias include/tessera/appfw/update/signature.hpp tessera::appfw::update::PublicKey
+alias include/tessera/appfw/update/signature.hpp tessera::appfw::update::Signature
+function include/tessera/appfw/update/signature.hpp tessera::appfw::update::apply_rotation
+function include/tessera/appfw/update/signature.hpp tessera::appfw::update::parse_public_key
+function include/tessera/appfw/update/signature.hpp tessera::appfw::update::signing_input
+function include/tessera/appfw/update/signature.hpp tessera::appfw::update::to_hex
+function include/tessera/appfw/update/signature.hpp tessera::appfw::update::verify_signature
+
+header include/tessera/appfw/update/slot_files.hpp
+function include/tessera/appfw/update/slot_files.hpp tessera::appfw::update::file_error
+function include/tessera/appfw/update/slot_files.hpp tessera::appfw::update::hash_file
+function include/tessera/appfw/update/slot_files.hpp tessera::appfw::update::verify_slot
+function include/tessera/appfw/update/slot_files.hpp tessera::appfw::update::wipe_slot
+constant include/tessera/appfw/update/slot_files.hpp tessera::appfw::update::kSlotManifest
+constant include/tessera/appfw/update/slot_files.hpp tessera::appfw::update::kSlotSignature
+constant include/tessera/appfw/update/slot_files.hpp tessera::appfw::update::kSlotStaging
+
+header include/tessera/appfw/update/source.hpp
+class include/tessera/appfw/update/source.hpp tessera::appfw::update::UpdateSource
+struct include/tessera/appfw/update/source.hpp tessera::appfw::update::SourceConfig
+alias include/tessera/appfw/update/source.hpp tessera::appfw::update::BlockingHttp
+alias include/tessera/appfw/update/source.hpp tessera::appfw::update::TransportFactory
+function include/tessera/appfw/update/source.hpp tessera::appfw::update::blocking_http
+function include/tessera/appfw/update/source.hpp tessera::appfw::update::make_source
+
+header include/tessera/appfw/update/state.hpp
+struct include/tessera/appfw/update/state.hpp tessera::appfw::update::SlotRef
+struct include/tessera/appfw/update/state.hpp tessera::appfw::update::UpdateState
+enum include/tessera/appfw/update/state.hpp tessera::appfw::update::BootAction
+enum include/tessera/appfw/update/state.hpp tessera::appfw::update::ClientPhase
+enum include/tessera/appfw/update/state.hpp tessera::appfw::update::Slot
+function include/tessera/appfw/update/state.hpp tessera::appfw::update::begin_stage
+function include/tessera/appfw/update/state.hpp tessera::appfw::update::boot_transition
+function include/tessera/appfw/update/state.hpp tessera::appfw::update::can_transition
+function include/tessera/appfw/update/state.hpp tessera::appfw::update::client_phase_name
+function include/tessera/appfw/update/state.hpp tessera::appfw::update::confirm_health
+function include/tessera/appfw/update/state.hpp tessera::appfw::update::decode_state
+function include/tessera/appfw/update/state.hpp tessera::appfw::update::encode_state
+function include/tessera/appfw/update/state.hpp tessera::appfw::update::finish_stage
+function include/tessera/appfw/update/state.hpp tessera::appfw::update::has_failed
+function include/tessera/appfw/update/state.hpp tessera::appfw::update::highest_seen
+function include/tessera/appfw/update/state.hpp tessera::appfw::update::note_highest
+function include/tessera/appfw/update/state.hpp tessera::appfw::update::other_slot
+function include/tessera/appfw/update/state.hpp tessera::appfw::update::slot_name
+constant include/tessera/appfw/update/state.hpp tessera::appfw::update::kMaxFailedVersions
+constant include/tessera/appfw/update/state.hpp tessera::appfw::update::kMaxRotations
+
 header include/tessera/appfw/view_transition_host.hpp
 class include/tessera/appfw/view_transition_host.hpp tessera::appfw::ImmediateViewTransitionHost
 class include/tessera/appfw/view_transition_host.hpp tessera::appfw::ViewTransitionHost
@@ -4593,6 +4734,7 @@ constant include/tessera/ui/automation/scene_snapshot.hpp tessera::ui::automatio
 constant include/tessera/ui/automation/scene_snapshot.hpp tessera::ui::automation::kMaxSnapshotPathBytes
 
 header include/tessera/ui/automation/sha256.hpp
+class include/tessera/ui/automation/sha256.hpp tessera::ui::automation::Sha256Hasher
 struct include/tessera/ui/automation/sha256.hpp tessera::ui::automation::Sha256Digest
 function include/tessera/ui/automation/sha256.hpp tessera::ui::automation::sha256
 function include/tessera/ui/automation/sha256.hpp tessera::ui::automation::to_hex

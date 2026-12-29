@@ -1,0 +1,420 @@
+{
+  "vectors": [
+    {
+      "name": "newer release is offered",
+      "installedChannel": "stable",
+      "installedVersion": "1.0.0",
+      "targetChannel": "",
+      "consent": false,
+      "signatureVerified": true,
+      "allowDowngrade": false,
+      "signedDowngrades": false,
+      "release": {
+        "version": "1.1.0",
+        "signed": true,
+        "artifact": true
+      },
+      "expect": {
+        "kind": "offer",
+        "reason": "none",
+        "applyMode": "prompt"
+      }
+    },
+    {
+      "name": "same version",
+      "installedChannel": "stable",
+      "installedVersion": "1.1.0",
+      "targetChannel": "",
+      "consent": false,
+      "signatureVerified": true,
+      "allowDowngrade": false,
+      "signedDowngrades": false,
+      "release": {
+        "version": "1.1.0",
+        "signed": true,
+        "artifact": true
+      },
+      "expect": {
+        "kind": "up-to-date",
+        "reason": "none",
+        "applyMode": ""
+      }
+    },
+    {
+      "name": "build metadata does not order",
+      "installedChannel": "stable",
+      "installedVersion": "1.1.0+a",
+      "targetChannel": "",
+      "consent": false,
+      "signatureVerified": true,
+      "allowDowngrade": false,
+      "signedDowngrades": false,
+      "release": {
+        "version": "1.1.0+b",
+        "signed": true,
+        "artifact": true
+      },
+      "expect": {
+        "kind": "up-to-date",
+        "reason": "none",
+        "applyMode": ""
+      }
+    },
+    {
+      "name": "no release on the channel",
+      "installedChannel": "stable",
+      "installedVersion": "1.0.0",
+      "targetChannel": "",
+      "consent": false,
+      "signatureVerified": true,
+      "allowDowngrade": false,
+      "signedDowngrades": false,
+      "release": null,
+      "expect": {
+        "kind": "up-to-date",
+        "reason": "none",
+        "applyMode": ""
+      }
+    },
+    {
+      "name": "no artifact for the platform",
+      "installedChannel": "stable",
+      "installedVersion": "1.0.0",
+      "targetChannel": "",
+      "consent": false,
+      "signatureVerified": true,
+      "allowDowngrade": false,
+      "signedDowngrades": false,
+      "release": {
+        "version": "1.1.0",
+        "signed": true,
+        "artifact": false
+      },
+      "expect": {
+        "kind": "up-to-date",
+        "reason": "none",
+        "applyMode": ""
+      }
+    },
+    {
+      "name": "unknown target channel",
+      "installedChannel": "stable",
+      "installedVersion": "1.0.0",
+      "targetChannel": "canary",
+      "consent": false,
+      "signatureVerified": true,
+      "allowDowngrade": false,
+      "signedDowngrades": false,
+      "release": {
+        "version": "1.1.0",
+        "signed": true,
+        "artifact": true
+      },
+      "expect": {
+        "kind": "blocked",
+        "reason": "channels.id",
+        "applyMode": ""
+      }
+    },
+    {
+      "name": "unknown installed channel",
+      "installedChannel": "canary",
+      "installedVersion": "1.0.0",
+      "targetChannel": "stable",
+      "consent": false,
+      "signatureVerified": true,
+      "allowDowngrade": false,
+      "signedDowngrades": false,
+      "release": {
+        "version": "1.1.0",
+        "signed": true,
+        "artifact": true
+      },
+      "expect": {
+        "kind": "blocked",
+        "reason": "channels.id",
+        "applyMode": ""
+      }
+    },
+    {
+      "name": "less stable needs consent",
+      "installedChannel": "stable",
+      "installedVersion": "1.0.0",
+      "targetChannel": "beta",
+      "consent": false,
+      "signatureVerified": true,
+      "allowDowngrade": false,
+      "signedDowngrades": false,
+      "release": {
+        "version": "1.1.0-beta.1",
+        "signed": true,
+        "artifact": true
+      },
+      "expect": {
+        "kind": "blocked",
+        "reason": "channels.transition-direction",
+        "applyMode": ""
+      }
+    },
+    {
+      "name": "less stable with consent",
+      "installedChannel": "stable",
+      "installedVersion": "1.0.0",
+      "targetChannel": "beta",
+      "consent": true,
+      "signatureVerified": true,
+      "allowDowngrade": false,
+      "signedDowngrades": false,
+      "release": {
+        "version": "1.1.0-beta.1",
+        "signed": true,
+        "artifact": true
+      },
+      "expect": {
+        "kind": "offer",
+        "reason": "none",
+        "applyMode": "prompt"
+      }
+    },
+    {
+      "name": "promotion is free",
+      "installedChannel": "beta",
+      "installedVersion": "1.0.0-beta.1",
+      "targetChannel": "stable",
+      "consent": false,
+      "signatureVerified": true,
+      "allowDowngrade": false,
+      "signedDowngrades": false,
+      "release": {
+        "version": "1.0.0",
+        "signed": true,
+        "artifact": true
+      },
+      "expect": {
+        "kind": "offer",
+        "reason": "none",
+        "applyMode": "prompt"
+      }
+    },
+    {
+      "name": "nightly consent mode",
+      "installedChannel": "stable",
+      "installedVersion": "1.0.0",
+      "targetChannel": "nightly",
+      "consent": true,
+      "signatureVerified": true,
+      "allowDowngrade": false,
+      "signedDowngrades": false,
+      "release": {
+        "version": "1.1.0-nightly.3",
+        "signed": true,
+        "artifact": true
+      },
+      "expect": {
+        "kind": "offer",
+        "reason": "none",
+        "applyMode": "manual"
+      }
+    },
+    {
+      "name": "prerelease numbers compare as numbers",
+      "installedChannel": "beta",
+      "installedVersion": "1.0.0-beta.9",
+      "targetChannel": "",
+      "consent": false,
+      "signatureVerified": true,
+      "allowDowngrade": false,
+      "signedDowngrades": false,
+      "release": {
+        "version": "1.0.0-beta.10",
+        "signed": true,
+        "artifact": true
+      },
+      "expect": {
+        "kind": "offer",
+        "reason": "none",
+        "applyMode": "prompt"
+      }
+    },
+    {
+      "name": "release outranks its prerelease",
+      "installedChannel": "stable",
+      "installedVersion": "1.0.0",
+      "targetChannel": "",
+      "consent": false,
+      "signatureVerified": true,
+      "allowDowngrade": false,
+      "signedDowngrades": false,
+      "release": {
+        "version": "1.0.0-rc.1",
+        "signed": true,
+        "artifact": true
+      },
+      "expect": {
+        "kind": "blocked",
+        "reason": "channels.downgrade",
+        "applyMode": ""
+      }
+    },
+    {
+      "name": "downgrade is blocked",
+      "installedChannel": "stable",
+      "installedVersion": "1.2.0",
+      "targetChannel": "",
+      "consent": false,
+      "signatureVerified": true,
+      "allowDowngrade": false,
+      "signedDowngrades": false,
+      "release": {
+        "version": "1.1.0",
+        "signed": true,
+        "artifact": true
+      },
+      "expect": {
+        "kind": "blocked",
+        "reason": "channels.downgrade",
+        "applyMode": ""
+      }
+    },
+    {
+      "name": "downgrade needs the signed policy",
+      "installedChannel": "stable",
+      "installedVersion": "1.2.0",
+      "targetChannel": "",
+      "consent": false,
+      "signatureVerified": true,
+      "allowDowngrade": true,
+      "signedDowngrades": false,
+      "release": {
+        "version": "1.1.0",
+        "signed": true,
+        "artifact": true
+      },
+      "expect": {
+        "kind": "blocked",
+        "reason": "channels.downgrade",
+        "applyMode": ""
+      }
+    },
+    {
+      "name": "signed downgrade",
+      "installedChannel": "stable",
+      "installedVersion": "1.2.0",
+      "targetChannel": "",
+      "consent": false,
+      "signatureVerified": true,
+      "allowDowngrade": true,
+      "signedDowngrades": true,
+      "release": {
+        "version": "1.1.0",
+        "signed": true,
+        "artifact": true
+      },
+      "expect": {
+        "kind": "offer",
+        "reason": "none",
+        "applyMode": "prompt"
+      }
+    },
+    {
+      "name": "signed downgrade still needs the signature",
+      "installedChannel": "stable",
+      "installedVersion": "1.2.0",
+      "targetChannel": "",
+      "consent": false,
+      "signatureVerified": false,
+      "allowDowngrade": true,
+      "signedDowngrades": true,
+      "release": {
+        "version": "1.1.0",
+        "signed": true,
+        "artifact": true
+      },
+      "expect": {
+        "kind": "blocked",
+        "reason": "channels.downgrade",
+        "applyMode": ""
+      }
+    },
+    {
+      "name": "unsigned release",
+      "installedChannel": "stable",
+      "installedVersion": "1.0.0",
+      "targetChannel": "",
+      "consent": false,
+      "signatureVerified": true,
+      "allowDowngrade": false,
+      "signedDowngrades": false,
+      "release": {
+        "version": "1.1.0",
+        "signed": false,
+        "artifact": true
+      },
+      "expect": {
+        "kind": "blocked",
+        "reason": "manifests.shape",
+        "applyMode": ""
+      }
+    },
+    {
+      "name": "unverified signature",
+      "installedChannel": "stable",
+      "installedVersion": "1.0.0",
+      "targetChannel": "",
+      "consent": false,
+      "signatureVerified": false,
+      "allowDowngrade": false,
+      "signedDowngrades": false,
+      "release": {
+        "version": "1.1.0",
+        "signed": true,
+        "artifact": true
+      },
+      "expect": {
+        "kind": "blocked",
+        "reason": "manifests.shape",
+        "applyMode": ""
+      }
+    },
+    {
+      "name": "offered version is not SemVer",
+      "installedChannel": "stable",
+      "installedVersion": "1.0.0",
+      "targetChannel": "",
+      "consent": false,
+      "signatureVerified": true,
+      "allowDowngrade": false,
+      "signedDowngrades": false,
+      "release": {
+        "version": "1.1",
+        "signed": true,
+        "artifact": true
+      },
+      "expect": {
+        "kind": "blocked",
+        "reason": "ledger.release",
+        "applyMode": ""
+      }
+    },
+    {
+      "name": "installed version is not SemVer",
+      "installedChannel": "stable",
+      "installedVersion": "one",
+      "targetChannel": "",
+      "consent": false,
+      "signatureVerified": true,
+      "allowDowngrade": false,
+      "signedDowngrades": false,
+      "release": {
+        "version": "1.1.0",
+        "signed": true,
+        "artifact": true
+      },
+      "expect": {
+        "kind": "blocked",
+        "reason": "ledger.release",
+        "applyMode": ""
+      }
+    }
+  ]
+}
