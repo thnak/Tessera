@@ -55,7 +55,12 @@ bool flatten(const Expr& expr, std::string_view z, std::string& base, std::vecto
            !current->operands[0]->operands.empty()) {
         const Expr& member = *current->operands[0];
         const Expr& object = *member.operands[0];
-        if (object.kind == ExprKind::Identifier && object.text == z) {
+        // `z.coerce.number()`: a form's values are strings already, so coercion changes no rule.
+        const bool coerced = object.kind == ExprKind::Member && object.text == "coerce" &&
+                             !object.operands.empty() && object.operands[0] &&
+                             object.operands[0]->kind == ExprKind::Identifier &&
+                             object.operands[0]->text == z;
+        if (coerced || (object.kind == ExprKind::Identifier && object.text == z)) {
             base = member.text;
             base_call = current;
             std::reverse(reversed.begin(), reversed.end());

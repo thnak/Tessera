@@ -158,6 +158,22 @@ TypePtr Parser::parse_type_primary() {
             report("TESSERA_JSX_TYPE_NUMBER", "bare `number` is not a Tessera type", name_span,
                    number_type_hint(number_context_));
         }
+        // `z.infer<typeof schema>` (#1532): the forms shim reads the schema itself, so the type is
+        // only a name. Nothing reads its members, and a use outside a form fails as any unknown.
+        if (at_punct("<") && (name == "z.infer" || name == "z.input" || name == "z.output")) {
+            advance(LexMode::Code);
+            if (cur_.is_keyword("typeof")) {
+                advance(LexMode::Code);
+                if (cur_.kind == TokenKind::Identifier) {
+                    advance(LexMode::Code);
+                    if (expect_punct(">", LexMode::Code)) {
+                        return type;
+                    }
+                }
+            }
+            fail_unexpected("`typeof schema>`");
+            return nullptr;
+        }
         if (at_punct("<")) {
             advance(LexMode::Code);
             while (!fatal_) {

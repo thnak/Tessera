@@ -480,6 +480,7 @@ regardless of touch, so a ported form sets `FormConfig::require_touched_for_subm
 
 | zod | Rule matrix | Notes |
 |---|---|---|
+| `z.coerce.string()` / `.number()` | as the plain type | a form value is a string already |
 | `z.string().min(1)` / `.nonempty()` | `Required` | `min(n>1)` is `MinLength`; `max(n)` `MaxLength`; `length(n)` both |
 | `z.string().email()/.url()/.uuid()` | `Pattern` glob, code `email`/`url`/`uuid` | shape check, deliberately looser than the zod regex |
 | `.regex(/^AB-.*$/)` | `Pattern` | only anchors, literals, `.`, `.*`, `.+`; flags other than `u`, classes, groups: dropped |
@@ -519,7 +520,7 @@ rows) and assigns fresh keys, `reset()` restores the baseline rows.
 `trigger`, `setFocus`, `setValue`/`getValues`, `mode`/`reValidateMode` (accepted and ignored with a warning: the
 generated form validates on blur and submit), `reset(values)`, async handlers and async zod refinements,
 `FormProvider`/`useFormContext`, non-text controls (a checkbox, radio or select is refused), a typed value
-(`z.infer`), and a float `NumericRange`.
+(`z.infer<typeof schema>` is accepted as a name only), and a float `NumericRange`.
 
 ### 10.4 The front-end lowering (shim) and the codemod
 

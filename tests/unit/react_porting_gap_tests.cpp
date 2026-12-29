@@ -15,9 +15,10 @@ using namespace lowering_module_test;
 namespace codegen = tessera::compiler::codegen;
 
 // The codegen errors of a one-file project, joined; empty when it generates.
-std::string generate_errors(const std::string& source) {
+std::string generate_errors(const std::string& source, bool expand = false) {
     Project project;
-    project.add(parse_file("ui/Page.tsx", source));
+    project.add(expand ? parse_file_expanded("ui/Page.tsx", source)
+                       : parse_file("ui/Page.tsx", source));
     auto lowered = project.lower("demo");
     check(lowered.has_value(), "the module lowers: " + source);
     if (!lowered) {
@@ -108,6 +109,22 @@ void test_context_imported_from_another_file() {
           "a provider and consumer of an imported context lower");
 }
 
+void test_zod_inferred_types_and_coercion() {
+    const std::string source =
+        "import { useForm } from \"react-hook-form\";\n"
+        "import { zodResolver } from \"@hookform/resolvers/zod\";\n"
+        "import { z } from \"zod\";\n"
+        "const schema = z.object({ name: z.string().min(1), age: z.coerce.number().int() });\n"
+        "type Values = z.infer<typeof schema>;\n"
+        "function Page() {\n"
+        "  const [saved, setSaved] = useState<string>(\"\");\n"
+        "  const { register, handleSubmit } = useForm<Values>({ resolver: zodResolver(schema) });\n"
+        "  const submit = (data: Values) => setSaved(data.name);\n"
+        "  return <form onSubmit={handleSubmit(submit)}><input {...register(\"name\")} />"
+        "<input {...register(\"age\")} /><span>{saved}</span></form>;\n}\n";
+    check_eq(generate_errors(source, true), "", "a z.infer form type and z.coerce generate");
+}
+
 } // namespace
 
 int main() {
@@ -115,5 +132,6 @@ int main() {
     test_optional_chain_over_non_optional_bases();
     test_function_type_aliases();
     test_context_imported_from_another_file();
+    test_zod_inferred_types_and_coercion();
     return failures == 0 ? 0 : 1;
 }
