@@ -303,7 +303,7 @@ capability, never by a suppressed diagnostic.
 | TopNav, Outline | built | automatic More menu is TopNav `items` mode (#1654, #1669); scroll-spy is the caller-composed `ScrollSpy` (#1653) |
 | Timer | built | ticks itself with `useNow` (#1611) from `startedAt` while `running` |
 | Timestamp | built | relative time ticks with `useNow` (#1611); the multi-row hover card composes `HoverCard` (label + ISO date/time, plus the relative words in relative mode) |
-| TreeTable | partial | `TreeTable`/`TreeTableRow`/`TreeTableLeaf` over `DataGrid` ([spec](../specs/components/TreeTable.md)). Missing: the accessibility tree does not map `aria-level` and there is no `treegrid` role, so depth is not announced |
+| TreeTable | built | `TreeTable`/`TreeTableRow`/`TreeTableLeaf` over `DataGrid` with `role="treegrid"`; `aria-level` reaches UIA and AT-SPI ([spec](../specs/components/TreeTable.md)). Engine-wide gap left: a collapsed node is not told apart from a leaf (no UIA ExpandCollapse, no AT-SPI `EXPANDABLE`) |
 | PropertyGrid | built | editors are slots ([spec](../specs/components/PropertyGrid.md)); gallery `--page data-views` |
 | Masonry | built | over `display: grid-lanes` ([spec](../specs/components/Masonry.md)); not virtualized (virtualization-v1 excludes masonry) |
 | Thumbnail | built | `src` takes an asset path or an `https://` URL, lazy, with `onLoad`/`onError` (#1300) |

@@ -6,6 +6,7 @@
 // focus, the windowed long tree, editors with reset and collapsible categories, and the shortest
 // lane placement. Laid out over the gallery sheets; input through the real `InputRouter`. No GPU.
 
+#include "tessera/ui/accessibility/a11y_tree.hpp"
 #include "wavec_fixture.hpp"
 
 #include <iostream>
@@ -22,7 +23,7 @@ using Fixture = wavec::PageFixture<gallery::DataViewsPage>;
 
 std::string rows_of(Fixture& f, std::string_view grid) {
     std::string names;
-    ui::Node* table = f.by_role("grid", grid);
+    ui::Node* table = f.by_role("treegrid", grid);
     for (ui::Node* node : f.all([](const ui::Node& n) { return n.role() == "row"; }, table)) {
         const std::string name = aria(*node, "aria-label");
         if (name != "<absent>") {
@@ -89,9 +90,42 @@ void check_tree(Fixture& f) {
         [](const ui::Node& n) {
             return n.role() == "row" && aria(n, "aria-label").starts_with("entry-");
         },
-        f.by_role("grid", "Build output"));
+        f.by_role("treegrid", "Build output"));
     check(!long_rows.empty() && long_rows.size() < 40,
           "the long tree is windowed: " + std::to_string(long_rows.size()));
+}
+
+class NoStyles final : public tessera::ui::a11y::StyleProvider {
+public:
+    [[nodiscard]] tessera::ui::style::ComputedStyle compute(const ui::Node&) override {
+        return {};
+    }
+};
+
+// What a platform bridge is given for the generated TreeTable: the treegrid with its table counts
+// and each row's depth.
+void check_snapshot(Fixture& f) {
+    namespace a11y = tessera::ui::a11y;
+    ui::Node* table = f.by_role("treegrid", "Project files");
+    check(table != nullptr, "a treegrid named Project files");
+    if (table == nullptr) {
+        return;
+    }
+    NoStyles styles;
+    a11y::A11ySnapshot snapshot;
+    (void)a11y::build_a11y_tree(*table, styles, snapshot);
+    check(!snapshot.nodes.empty() && snapshot.nodes.front().role == a11y::Role::TreeGrid,
+          "the snapshot root is a treegrid");
+    std::string levels;
+    for (const a11y::A11yNode& node : snapshot.nodes) {
+        if (node.role == a11y::Role::Row && node.level() != 0) {
+            levels += std::string(a11y::name_of(node)) + ":" + std::to_string(node.level()) + " ";
+        }
+    }
+    check(levels == "src:1 ui:2 main.cpp:2 docs:1 index.md:2 README.md:1 ",
+          "the rows carry their depth: " + levels);
+    check(!snapshot.nodes.empty() && snapshot.nodes.front().table().column_count == 3,
+          "three columns");
 }
 
 void check_properties(Fixture& f) {
@@ -172,6 +206,7 @@ int main() {
     check(f.ok(), "the page mounts with the gallery sheets");
     if (f.ok()) {
         check_tree(f);
+        check_snapshot(f);
         check_properties(f);
         check_masonry(f);
     }

@@ -16,7 +16,7 @@ verified_by: [data_grid_page_model, data_grid_sort_state, data_grid_selection_mo
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | Frame: `label`, `total`, `columnCount`, `density`, `scroll`, `selectable`, `loading`, `page`, `pageSize`, `onPageChange`; parts in section 3 | section 3 |
+| Props | Frame: `label`, `total`, `columnCount`, `density`, `scroll`, `tree`, `selectable`, `loading`, `page`, `pageSize`, `onPageChange`; parts in section 3 | section 3 |
 | Behavior | Controlled, keyed by `rowId`; sort, select, resize, page, loading and empty overlay | FR1 to FR9 |
 | Accessibility | `grid` with counts, `row`, `columnheader`, `gridcell`, `rowgroup`; keyboard on rows or cells, sort button, handles and editor | AR1 to AR8 |
 | Models | C++ paging, sort, selection by id, column sizing, row and cell cursor, column order and pinning, column visibility, edit session | section 4.2 |
@@ -109,7 +109,7 @@ component instance, #1219; see `samples/gallery/DataGridDemoRow.tsx`).
 
 | Id | Rule | Criterion |
 |---|---|---|
-| AR1 | The container is `role="grid"` named by `label` with `aria-rowcount` (rows plus the header), `aria-colcount`, `aria-multiselectable` and `aria-busy`. The tokens `grid` and `gridcell` are aliases of the table and cell roles in the accessibility tree ([ADR-109](../../../decisions/ADR-109-data-grid.md)), so counts and positions are derived as for a table. | 1.3.1, 4.1.2 |
+| AR1 | The container is `role="grid"` (`role="treegrid"` with `tree`, as [`TreeTable`](TreeTable.md) uses it) named by `label` with `aria-rowcount` (rows plus the header), `aria-colcount`, `aria-multiselectable` and `aria-busy`. The tokens `grid` and `gridcell` are aliases of the table and cell roles in the accessibility tree ([ADR-109](../../../decisions/ADR-109-data-grid.md)), so counts and positions are derived as for a table. | 1.3.1, 4.1.2 |
 | AR2 | Rows are `row` with `aria-rowindex` (header 1, data `index + 2`) and `aria-selected`; head cells `columnheader` (with `aria-colindex`); body cells `gridcell`; the body `rowgroup`. | 1.3.1 |
 | AR3 | Each body row of a paged (eager) body is one stop of a `focusGroup="vertical"`: Up, Down, Home, End move; Space selects; Enter activates. A `VirtualList` body has no focus group, so its realized rows are ordinary tab stops until the engine gives a virtual list one (`move_row_cursor` is the model). | 2.1.1 |
 | AR7 | With cell navigation each cell is a stop of a `focusGroup="grid"` body: one Tab stop, Left and Right move in the row, Up and Down keep the column, Home and End are the row ends, Ctrl+Home and Ctrl+End the first and last cell, Page Up and Down ten rows, no wrap. A focused `textbox` (the cell editor) keeps its keys. Enter or F2 starts editing. | 2.1.1 |

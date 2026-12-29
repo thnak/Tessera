@@ -8,8 +8,8 @@
 // controlled model as `DataGrid`, so a `VirtualList` windows a long tree). `total` is the number of
 // visible rows. Parts: those of `datagrid.css`, plus `tree-table.css`.
 //
-// Accessibility: the `grid` of `DataGrid` named by `label`; each row is a `row` with
-// `aria-level`, a branch row also `aria-expanded`.
+// Accessibility: a `treegrid` named by `label`; each row is a `row` with `aria-level`, a branch
+// row also `aria-expanded`.
 
 import { Children } from "tessera";
 import { DataGrid } from "./DataGrid";
@@ -46,6 +46,7 @@ export function TreeTable({
       columnCount={columnCount}
       density={density}
       scroll={scroll}
+      tree={true}
       selectable={selectable}
       loading={loading}
       loadingLabel={loadingLabel}

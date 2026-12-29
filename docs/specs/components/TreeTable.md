@@ -10,7 +10,7 @@ component: TreeTable
 family: Table and List
 tier: 4
 status: current
-implementation: partial (packages/tessera-ui/TreeTable.tsx, TreeTableRow.tsx, TreeTableLeaf.tsx, tree-table.css)
+implementation: complete (packages/tessera-ui/TreeTable.tsx, TreeTableRow.tsx, TreeTableLeaf.tsx, tree-table.css)
 verified_by: [gallery_data_views_runtime, gallery_golden_data_views_light]
 ```
 
@@ -21,8 +21,7 @@ verified_by: [gallery_data_views_runtime, gallery_golden_data_views_light]
 | Props | `TreeTable`: a `DataGrid` without paging; rows: `rowId`, `index`, `name`, `level`, `expanded`, `selected` | section 3 |
 | Behavior | Expansion and selection are controlled; the caller renders the visible rows | FR1 to FR5 |
 | Keyboard | Up/Down/Home/End rove; Right/Left open and close; Space selects; Enter activates | AR3 |
-| Accessibility | `grid` of `row`s with `aria-level`; branches add `aria-expanded` | AR1 to AR4 |
-| Compatibility | The role may become `treegrid` when the engine has it (SemVer-minor) | DEC2 |
+| Accessibility | `treegrid` of `row`s with `aria-level`; branches add `aria-expanded` | AR1 to AR4 |
 
 ## 2. Intent and ownership
 
@@ -68,8 +67,8 @@ PR1: one row is one row node, a name cell and the caller's cells; nothing per fr
 
 | Id | Rule | Criterion |
 |---|---|---|
-| AR1 | The container is the `grid` of `DataGrid` named by `label`; rows are `row` named by `name`. | 1.3.1 |
-| AR2 | Each row carries `aria-level`; a branch also `aria-expanded`. | 4.1.2 |
+| AR1 | The container is a `treegrid` (`DataGrid` with `tree`) named by `label`; rows are `row` named by `name`. | 1.3.1 |
+| AR2 | Each row carries `aria-level`, which the accessibility tree hands to UIA and AT-SPI; a branch also `aria-expanded`. | 4.1.2 |
 | AR3 | The row group (`focusGroup="vertical"`) is one Tab stop; keys act only while the row holds focus. | 2.1.1 |
 | AR4 | The twisty is a named `button` outside the Tab order (Right/Left are its keyboard form). | 2.1.1 |
 
@@ -100,9 +99,10 @@ scalar props around the row (#1219), as for `DataGridRow`.
 
 Implemented. Gaps:
 
-- The accessibility tree does not map `aria-level`, and the engine has no `treegrid` role, so a
-  screen reader hears a grid with expandable rows but no depth. The attribute is set, so no
-  component change is needed when the tree maps it.
+- The accessibility tree records only that a node is expanded, so a closed branch looks like a
+  leaf to assistive technology (the same for `Tree` and `Details`): no AT-SPI `EXPANDABLE` and
+  no UIA ExpandCollapse pattern.
+- Android has no level property, so its mapping does not carry the depth.
 - No Left-to-parent or Right-to-first-child focus moves; six levels of indent; no flattening model
   (the caller decides which rows are visible).
 
@@ -110,4 +110,4 @@ Implemented. Gaps:
 
 - DEC1: controlled expansion, unlike `TreeItem`, because rows are siblings in one row group and a
   list windows them.
-- DEC2: role `grid` until the engine's role list has `treegrid`.
+- DEC2: role `treegrid` (owner decision 2026-12-29).

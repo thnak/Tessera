@@ -20,7 +20,7 @@
 // scroll container, no position trick is needed). Give the body `class="tdg-body"` as before.
 //
 // Accessibility: the container is a `grid` (ARIA grid, an alias of the table role in the
-// accessibility tree, ADR-109) named by `label` with `aria-rowcount` (rows plus the
+// accessibility tree, ADR-109), or a `treegrid` with `tree` (what `TreeTable` sets), named by `label` with `aria-rowcount` (rows plus the
 // header), `aria-colcount`, `aria-multiselectable` and `aria-busy`; rows are `row`, header cells
 // `columnheader`, body cells `gridcell`. The loading
 // overlay is a `status` named by `loadingLabel` and the empty one a `status` named by `emptyLabel`.
@@ -34,6 +34,7 @@ export type DataGridProps = {
   columnCount: int;
   density?: string;
   scroll?: boolean;
+  tree?: boolean;
   selectable?: string;
   loading?: boolean;
   loadingLabel?: string;
@@ -52,6 +53,7 @@ export function DataGrid({
   columnCount,
   density = "comfortable",
   scroll = false,
+  tree = false,
   selectable = "none",
   loading = false,
   loadingLabel = "Loading",
@@ -71,7 +73,7 @@ export function DataGrid({
     <View className={`tdg ${density === "compact" ? "tdg-compact" : "tdg-comfortable"} ${scroll ? "tdg-scroll" : "tdg-flow"}`}>
       <View className="tdg-frame">
         <View
-          role="grid"
+          role={tree ? "treegrid" : "grid"}
           aria-label={label}
           aria-rowcount={total + 1}
           aria-colcount={columnCount}

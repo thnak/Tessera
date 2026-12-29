@@ -694,7 +694,7 @@ if (TESSERA_BUILD_TESTS)
     target_compile_definitions(gallery_data_views_runtime_tests PRIVATE ${_gallery_defs})
     target_link_libraries(gallery_data_views_runtime_tests PRIVATE tessera_scene tessera_behavior
         tessera_text_edit tessera_animation tessera_layout tessera_virtual tessera_appfw_core
-        tessera_app_window tessera_style_stylesheet tessera_css_module)
+        tessera_app_window tessera_style_stylesheet tessera_css_module tessera_accessibility)
     add_test(NAME gallery_data_views_runtime COMMAND gallery_data_views_runtime_tests)
 
     # Runtime proof of the wave C overlay and date components through the generated `WaveCPage`
