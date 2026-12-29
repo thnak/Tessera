@@ -69,9 +69,7 @@ Non-goals:
 - Whitespace: space, tab, LF, CR.
 - Comments: `// ...` to end of line and `/* ... */` (not nested). Comments are kept with their spans
   because binding annotations are comments (section 9.3).
-- `IDENT = [A-Za-z_$][A-Za-z0-9_$]*`. A state, prop, record field or list item named like a C++
-  keyword (`long`, `short`, `template`) is refused by codegen with `TESSERA_CODEGEN_UNSUPPORTED`,
-  because the generated base spells these names as written. Only ASCII is allowed in identifiers. Text inside strings,
+- `IDENT = [A-Za-z_$][A-Za-z0-9_$]*`. A state, prop, record field or list item named like a C++ keyword (`long`, `template`) is `TESSERA_CODEGEN_UNSUPPORTED`. Only ASCII is allowed in identifiers. Text inside strings,
   templates and JSX text may contain any Unicode.
 - Reserved: `import`, `export`, `from`, `function`, `const`, `return`, `true`, `false`, `null`, `as`.
   Words that are keywords in TypeScript or JavaScript but unused here (`class`, `let`, `var`, `if`,
@@ -201,9 +199,7 @@ Rules:
   parameter's annotation. Anonymous components are rejected ([`component-model-v1.md`](component-model-v1.md)
   section 8); a lowercase `const` arrow is an ordinary constant (with a full signature, a [pure helper](pure-helpers-v1.md), as is a lowercase `function`).
 - **Top-level constants** (`ConstDecl`) made of literals and earlier constants of the same file are
-  inlined where read; a component's own name wins. So are lists and object literals of them; not yet imports.
-  A list of objects is a constant table of a declared record (`const TABS: Tab[] = [...]`): a list
-  source (also under `filter`/`slice`) or a list prop.
+  inlined where read; a component's own name wins. So are lists and object literals of them (not yet imports); a `const TABS: Tab[] = [{...}]` table is a list source (also under `filter`/`slice`) or a list prop.
 - **Cycles**: an import cycle between files is an error (`TESSERA_JSX_SUBSET_IMPORT_CYCLE`).
 - No top-level statements other than the items above.
 
