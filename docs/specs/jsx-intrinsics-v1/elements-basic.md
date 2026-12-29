@@ -90,10 +90,10 @@ fills the line box of each slice of the run, behind the glyphs, and is not inher
   the runtime keeps the parent's value for measurement and painting. The exception is a smaller
   `font-size` coming from the alias default (`sub`, `sup`, `small`), `className` or the stylesheet: the run is
   measured and drawn at that size ([`inline-size-runs.md`](../../design/inline-size-runs.md)); a size not below
-  the parent's is ignored, and the line box stays the parent's. `font-family` is accepted but
-  inert in V1: the text stack paints one app face, so it changes neither metrics nor glyphs (the
-  `code` default uses it and becomes effective when font selection lands). That rule is what lets the
-  parent's single measured run stay exact (V1 assumes one face per paragraph; sizes are shrink runs only).
+  the parent's is ignored, and the line box stays the parent's. `font-family` on a span is accepted
+  but inert: a span keeps the paragraph's family ([`text-font-family.md`](../../design/text-font-family.md);
+  the `code` default uses it, so it changes neither metrics nor glyphs). That rule is what lets the
+  parent's single measured run stay exact (V1 assumes one family per paragraph; sizes are shrink runs only).
 - **Events and hittesting.** A span with `onClick` or a role is a hit target: when a pointer press
   hits the parent's text box, the run under the point resolves to the span, and `onClick` is
   dispatched to the span (bubbling to the parent as usual). A span with neither never receives input

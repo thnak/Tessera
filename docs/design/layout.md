@@ -305,9 +305,8 @@ Included in the signature:
 
 Deliberately excluded: paint-only and interaction longhands, which cannot move a box — all colors,
 backgrounds, borders' `*-color`/`border-radius`, `box-shadow`, `opacity`, `visibility`,
-`transform`, `z-index`, `text-overflow` (documented paint-only in `text_measure.hpp`),
-`font-family` (the measure seam receives `text::TextStyle`, which carries no family), and any
-custom property. `ComputedStyle` is a sorted map, so declaration insertion order does not affect
+`transform`, `z-index`, `text-overflow` (documented paint-only in `text_measure.hpp`), and any
+custom property (`font-family` is a layout longhand: it picks the measured face). `ComputedStyle` is a sorted map, so declaration insertion order does not affect
 the signature, and only present layout properties are folded in: removing a property whose value
 equalled the engine default still triggers a (safe, redundant) reflow.
 

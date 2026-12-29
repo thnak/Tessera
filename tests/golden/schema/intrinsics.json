@@ -147,7 +147,7 @@
       "target": "Text"
     },
     {
-      "note": "inline span; injects font-family: monospace (no font selection yet, so no metric change)",
+      "note": "inline span; injects font-family: monospace (a span keeps the paragraph's family, so no metric change)",
       "status": "mapped",
       "tag": "code",
       "target": "Text"
@@ -1143,7 +1143,7 @@
       "target": "Text"
     },
     {
-      "note": "inline span; injects font-family: monospace (no font selection yet, so no metric change)",
+      "note": "inline span; injects font-family: monospace (a span keeps the paragraph's family, so no metric change)",
       "status": "mapped",
       "tag": "kbd",
       "target": "Text"

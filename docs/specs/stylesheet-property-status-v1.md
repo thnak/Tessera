@@ -235,7 +235,7 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `counter-set` | applied | Sets the nearest in-scope counter (creating one when absent) at generation time; same resolver and domain as `counter-reset`. `counters` |
 | `list-style-image` | applied | `none` or one `url()` naming an asset, drawn as a 1 em square marker outside the item or in the inside first-line box; falls back to the type when `PaintContext::marker_image_available` reports the asset unavailable. `image-set()` and gradients are rejected. Inherited, initial `none`; a layout property ([`list-style-image.md`](../design/list-style-image.md)). `list_style_image` |
 | `list-style-position` | applied | `outside` (paint only) and `inside`: the item's first descendant Text reserves the marker's box at the start of its first line (`TextStyle::first_line_indent`, `list_marker_inside.cpp`) and draws the marker into it, so a change dirties layout ([`list-style-inside.md`](../design/list-style-inside.md)). `list_style` |
-| `font-family` | parsed only | The measure seam takes a `text::TextStyle`, which has no family field: V1 ships one deterministic stub/FreeType face, so a family list has nothing to select. `layout_signature.cpp` classifies it paint-only for the same reason. Becomes **applied** when the text seam grows a family field and a font stack. |
+| `font-family` | applied | `WeightedShaper` picks the family among the loaded faces (then the weight inside it), for measuring, painting and every text cache; `monospace` matches a fixed-pitch family, and an inline span keeps the paragraph's family ([`text-font-family.md`](../design/text-font-family.md)). Inherited; a layout property. `font_family` |
 
 ## 5. Interaction and visibility
 

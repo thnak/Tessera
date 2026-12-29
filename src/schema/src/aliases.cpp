@@ -202,7 +202,7 @@ constexpr AliasRow kAliases[] = {
     plain("em", "Text", AliasStatus::Mapped, "inline span; injects font-style: italic"),
     plain(
         "code", "Text", AliasStatus::Mapped,
-        "inline span; injects font-family: monospace (no font selection yet, so no metric change)"),
+        "inline span; injects font-family: monospace (a span keeps the paragraph's family, so no metric change)"),
     {"p", "Text", AliasStatus::Mapped, rows(kInjectRoleParagraph), {}, {}, false, "", ""},
     {"label",
      "Text",
@@ -285,7 +285,7 @@ constexpr AliasRow kAliases[] = {
           "inline span; injects a yellow background and black text"),
     plain(
         "kbd", "Text", AliasStatus::Mapped,
-        "inline span; injects font-family: monospace (no font selection yet, so no metric change)"),
+        "inline span; injects font-family: monospace (a span keeps the paragraph's family, so no metric change)"),
     plain("sub", "Text", AliasStatus::Mapped,
           "inline span; injects vertical-align: sub and font-size: 0.83em, a size run inside a "
           "`Text`"),

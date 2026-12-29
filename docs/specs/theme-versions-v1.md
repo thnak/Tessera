@@ -66,15 +66,19 @@ TTFs and the license text (`OFL.txt`, OFL-1.1, Reserved Font Name "Plex"; entrie
   `file`, `family`, `weight`, `style`, lowercase-hex `sha256` and `bytes`. A malformed manifest, a
   path outside the pack or a repeated file is `TESSERA_FONT_PACK_MANIFEST`. A font changes only with a new
   pack version and new hashes.
-- The theme asset has an optional top-level `fontPacks` object: theme id to `{ "id", "version" }`. The
+- The theme asset has an optional top-level `fontPacks` object: theme id to `{ "id", "version" }`, or
+  to an array of them when the theme takes faces from several packs (a display and a body family). The
   theme parser ignores it and the blob does not carry it, like a pin it is a build-time check.
+- A pack only pins files: an app still loads its faces itself, and CSS `font-family` picks among them
+  ([text-font-family.md](../design/text-font-family.md)). Two listed packs with one id are
+  `TESSERA_FONT_PACK_MANIFEST`.
 - **The pin is exact**, not a range: a pinned theme never changes look, so the pack version a theme names
-  must equal the pack's version. A pin naming an unknown theme, an unversioned theme, another pack id or
+  must equal the pack's version. A pin naming an unknown theme, an unversioned theme, a pack id that is not listed or
   another version is `TESSERA_FONT_PACK_PIN`, naming the theme and both versions. Taking a new pack
   version is therefore a deliberate theme edit (and a theme version bump with reviewed goldens, section 1).
 - Implementation: `include/tessera/ui/style/theme/font_pack.hpp` (`parse_font_pack`, `read_theme_font_pins`,
   `check_theme_font_pins`), `src/ui/style/theme/font_pack.cpp`. `tools/codegen` runs the check when the project
-  config names the manifest in `assets.fontPack` (a project-relative path to `font-pack.json`, #970), right
+  config names the manifests in `assets.fontPack` (a project-relative path to `font-pack.json` or an array of them, #970), right
   after `assets.themePins`: a pin the pack does not satisfy exits 1 with `TESSERA_FONT_PACK_PIN`, an unreadable
   or malformed manifest with `TESSERA_FONT_PACK_MANIFEST`, and no theme header is written. An app that names no
   pack has not opted in and its theme's pins are not checked.

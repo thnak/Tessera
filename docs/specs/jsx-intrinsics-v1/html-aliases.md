@@ -50,7 +50,7 @@ against it.
 | `label` | `Text` | - | mapped | `htmlFor` (a string or an expression) becomes `aria-for`: a click focuses the control with that `id` and activates it (section 3.5). As an inline span it forwards the same way (section 3.5) |
 | `b`, `strong` | `Text` | `style.font-weight: 700` | mapped | Inline span inside `Text`; the injected weight is a default, not a wrapper style |
 | `i`, `em` | `Text` | `style.font-style: italic` | mapped | Inline span inside `Text`; default style as for `b` |
-| `code` | `Text` | `style.font-family: monospace` | mapped | Inline span inside `Text`; the V1 text stack paints one app face, so the family is recorded but changes no metrics (no font selection yet) |
+| `code` | `Text` | `style.font-family: monospace` | mapped | Inline span inside `Text`; a span keeps the paragraph's family, so the family is recorded but changes no metrics |
 | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` | `Text` | `role="heading"`, `aria-level="1"`-`"6"` | mapped | The level is `aria-level`; the user-agent sheet sizes it ([ua-audit.md](../../reference/ua-audit.md)); not an inline span |
 | `a` | `Text` | `role="link"` | mapped | `href` is an absolute route path or a URL (section 3.5). As a child of `Text` it is an inline span: `onClick` and a static `href` work (section 3.5) |
 | `button` | `Button` | - | mapped | `type` rule in section 3.1 |

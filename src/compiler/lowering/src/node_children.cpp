@@ -36,8 +36,8 @@ bool is_span_tag(std::string_view tag) {
 }
 
 // A span may not change glyph advances or line boxes; the parent's measurement stays exact.
-// `font-family` is accepted (the injected `code` default) but inert while the text stack paints one
-// app face, so it cannot change metrics.
+// `font-family` is accepted (the injected `code` default) but inert: a span keeps the paragraph's
+// family, so it cannot change metrics.
 bool is_metric_style(std::string_view name) {
     return name == "font-size" || name == "letter-spacing" || name == "white-space";
 }
