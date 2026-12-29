@@ -332,13 +332,9 @@ See [`i18n-v1.md`](i18n-v1.md).
 
 ```json
 "updates": {
-  "enabled": true,
-  "channel": "stable",
-  "manifestUrl": "https://updates.example.com/manifest.json",
-  "publicKey": "ed25519:...",
-  "checkOnStart": true,
-  "autoDownload": true,
-  "autoApply": "onRestart"
+  "enabled": true, "channel": "stable",
+  "source": "https://updates.example.com/app", "publicKey": "ed25519:<64 hex>",
+  "checkOnStart": true, "autoDownload": true, "autoApply": "onRestart"
 }
 ```
 
@@ -346,11 +342,14 @@ See [`i18n-v1.md`](i18n-v1.md).
 |---|---|---|---|
 | `enabled` | boolean | `false` | Off unless explicitly enabled |
 | `channel` | string | `stable` | `stable`, `beta`, `nightly` |
-| `manifestUrl` | string | — | HTTPS allowlisted host |
-| `publicKey` | string | — | Signature verification key |
+| `manifestUrl` | string | — | Earlier name of `source`; set only one of the two |
+| `source` | string | — | HTTPS URL, network share or local folder of release folders |
+| `publicKey` | string | — | `ed25519:<64 hex>`, the pinned root key |
+| `keySequence` | integer | `0` | Key rotations `publicKey` already includes |
 | `checkOnStart` | boolean | `true` | Background check, never blocks startup |
 | `autoDownload` | boolean | `true` | Resumable/background |
-| `autoApply` | string | `onRestart` | `onRestart`, `prompt`, `manual` |
+| `autoApply` | string | `onRestart` | `onRestart`, `prompt`, `manual`: how the app offers an approved update. None of them skips consent |
+| `applyWithoutAsking` | boolean | `false` | The only opt-in to apply at the next launch without asking |
 
 See [`updates-and-distribution-v1.md`](updates-and-distribution-v1.md).
 

@@ -4,6 +4,7 @@
 #include "driver.hpp"
 #include "formats.hpp"
 #include "identity_driver.hpp"
+#include "tessera/appfw/update/publish.hpp"
 #include "tessera/harness/json_parse.hpp"
 #include "tessera/ui/automation/sha256.hpp"
 
@@ -31,6 +32,7 @@ namespace fs = std::filesystem;
 
 constexpr std::string_view kUsage =
     "usage: tessera package --project <dir> (--build <dir> | --exe <file>) [options]\n"
+    "       tessera package verify <release folder> (--key ed25519:<hex> | --project <dir>)\n"
     "  --format LIST      tar,portable,appimage,flatpak (linux); portable,msix,msi (windows);\n"
     "                     default: every format of the platform\n"
     "  --platform NAME    linux or windows (default: this host)\n"
@@ -416,11 +418,54 @@ Result<void> sign_file(const BuildOptions& options, const fs::path& file) {
     return {};
 }
 
+namespace {
+
+// `tessera package verify <folder>`: the signed release folder, before it is copied to the source.
+int verify_release(std::span<const std::string_view> args) {
+    namespace update = appfw::update;
+    constexpr std::string_view kVerifyUsage =
+        "usage: tessera package verify <release folder> (--key ed25519:<hex> | --project <dir>)\n";
+    if (args.size() != 3 || (args[1] != "--key" && args[1] != "--project")) {
+        std::cerr << kVerifyUsage;
+        return 2;
+    }
+    std::string key_text(args[2]);
+    if (args[1] == "--project") {
+        const Result<std::string> text = read_file(fs::path(args[2]) / "tessera.json");
+        const auto document = text ? harness::parse_json(*text) : harness::parse_json("");
+        const auto config = document ? read_package_config(*document)
+                                     : Result<PackageConfig>(std::unexpected("cannot read it"));
+        if (!config || config->updates.public_key.empty()) {
+            std::cerr << "tessera package: tessera.json has no usable updates.publicKey\n";
+            return 2;
+        }
+        key_text = config->updates.public_key;
+    }
+    if (key_text.starts_with("ed25519:")) {
+        key_text.erase(0, 8);
+    }
+    const auto key = update::parse_public_key(key_text);
+    if (!key) {
+        std::cerr << "tessera package: " << key.error().message << '\n';
+        return 2;
+    }
+    const auto files = hal::create_native_file_system();
+    const std::vector<std::string> problems =
+        update::verify_release_folder(std::string(args[0]), {&*key, 1}, *files);
+    for (const std::string& problem : problems) {
+        std::cerr << problem << '\n';
+    }
+    if (problems.empty()) {
+        std::cout << "ok\n";
+    }
+    return problems.empty() ? 0 : 1;
+}
+
+} // namespace
+
 int run_package(std::span<const std::string_view> args) {
     if (!args.empty() && args.front() == "verify") {
-        std::cerr << "tessera package: verify (signed release folders) belongs to the updater and "
-                     "is not implemented here\n";
-        return 2;
+        return verify_release(args.subspan(1));
     }
     const Result<Arguments> parsed = parse(args);
     if (!parsed) {

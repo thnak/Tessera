@@ -56,9 +56,12 @@ does a symbolic link.
 
 The launcher reads `current`, sets the working directory to that slot (the app reads its resources
 relative to it), sets `TESSERA_LAUNCH_CWD` to the directory it was started from, and starts
-`slots/<current>/<its own file name>`. A relative path argument therefore resolves in the slot. It
-does no health check and no rollback; those belong to the updater. AppImage, Flatpak and MSIX
-images are read-only, so an app shipped that way must not enable the updater.
+`slots/<current>/<its own file name>`. A relative path argument therefore resolves in the slot.
+
+With `updates.enabled` in `tessera.json` the payload carries `updater.json`, and the launcher runs the
+updater's `launch_boot` first: it applies a consented update and rolls a twice-failed one back
+([updates](updates-and-distribution-v1.md) section 6.5). The app reports health after its first
+frame with `report_healthy`. AppImage, Flatpak and MSIX installs run with the updater off.
 
 Licenses: `slots/a/licenses/` holds `LICENSE`, `THIRD_PARTY_NOTICES.md`,
 `THIRD_PARTY_LICENSES.txt` and `sbom.spdx.json` of the framework
@@ -130,7 +133,8 @@ OID, which Windows 11 installs only with `Add-AppxPackage -AllowUnsigned`.
 **MSI.** Per-user into `%LOCALAPPDATA%\\Programs\\<display name>` with no elevation; with
 `perMachine`, a second installer into `Program Files` for Group Policy. Major upgrades replace the
 previous version. It adds a Start menu shortcut, protocol handlers and file associations. It does
-not remove caches, and it does not remove files the updater added (`slots/b`, state).
+not remove caches or the updater's `slots/b`; it does remove the updater's state files, on install
+and uninstall, so an upgrade starts from what it installed.
 
 ## 6. Signing
 
@@ -141,7 +145,8 @@ command fails the run. Without it nothing is signed; release manifest signing is
 ## 7. Verification
 
 `scripts/ci/package_e2e.py` scaffolds an app, builds and packages it, installs, renders
-(`--capture`, against the scaffold golden), switches slots and uninstalls the Linux formats, and
+(`--capture`, against the scaffold golden), switches slots, applies, rolls back and confirms signed updates through the installed launcher,
+uninstalls the Linux formats, and
 checks the Windows formats from stand-in PE files. CI runs it in the `new-project-capture` job.
 `tests/unit/package_tests.cpp` covers the archive writers and the `package` table.
 
@@ -152,4 +157,6 @@ checks the Windows formats from stand-in PE files. CI runs it in the `new-projec
 - The Flatpak bundle has not been built or run in a sandbox.
 - The bootstrapper with TSX installer pages, its size budget and its goldens.
 - Version resources on the Windows launcher; notarization and macOS formats.
-- The release folder and `tessera package verify` ([updates](updates-and-distribution-v1.md)).
+- `tessera package` writes no signed release folder: `tessera-update publish` makes one from a
+  payload, and `tessera package verify` checks it
+  ([updates](updates-and-distribution-v1.md) sections 6.4-6.6).

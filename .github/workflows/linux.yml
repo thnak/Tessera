@@ -428,7 +428,7 @@ jobs:
       - name: Build the tessera CLI
         run: |
           cmake --preset ci -DTESSERA_WARNINGS_AS_ERRORS=ON -DTESSERA_BUILD_TESTS=OFF -DTESSERA_BUILD_POC=OFF
-          cmake --build --preset ci --target tessera_harness_cli
+          cmake --build --preset ci --target tessera_harness_cli tessera_update_tool
 
       - name: Scaffold, build and capture the settings template
         run: |

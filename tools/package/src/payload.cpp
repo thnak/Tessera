@@ -2,6 +2,7 @@
 
 #include "linux_desktop.hpp"
 #include "payload.hpp"
+#include "tessera/appfw/update/install_settings.hpp"
 #include "tessera/harness/json_write.hpp"
 #include "tessera/ui/automation/sha256.hpp"
 
@@ -147,6 +148,23 @@ bool is_portable_path(std::string_view path) {
     return true;
 }
 
+// What the launcher and the app read to update this install.
+std::string updater_settings(const Payload& payload) {
+    namespace update = appfw::update;
+    const UpdatesConfig& from = payload.config.updates;
+    update::InstallSettings settings;
+    settings.install.id = payload.identity.id;
+    settings.install.platform = std::string(to_string(payload.os)) + "-" + payload.arch;
+    settings.install.channel = from.channel;
+    settings.install.key_sequence = from.key_sequence;
+    // read_package_config accepted the key's shape.
+    settings.install.keys = {
+        update::parse_public_key(from.public_key).value_or(update::PublicKey{})};
+    settings.source = from.source;
+    settings.auto_apply = from.auto_apply;
+    return update::encode_install_settings(settings);
+}
+
 Result<std::string> manifest_json(const Payload& payload) {
     using harness::JsonValue;
     JsonValue::Array data;
@@ -276,6 +294,9 @@ Result<Payload> build_payload(const PayloadInput& input) {
                                    "trailing '.' or space, no device name, not *.part): " +
                                    entry.path);
         }
+    }
+    if (payload.config.updates.enabled) {
+        root.push_back(Entry{"slots/a/updater.json", updater_settings(payload)});
     }
     Result<std::string> manifest = manifest_json(payload);
     if (!manifest) {

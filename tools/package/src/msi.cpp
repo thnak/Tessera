@@ -220,6 +220,14 @@ private:
         }
         std::string xml = "    <DirectoryRef Id=\"INSTALLDIR\">\n      " +
                           component("CFolders", "") + "\n        " + key_value("Folders") + "\n";
+        // A reinstall or upgrade starts from the installed payload, not an updater state left by
+        // the one before it.
+        int index = 0;
+        for (const std::string_view name :
+             {"state.json", "state.lock", "stage.lock", "state.json.*.tmp", "current.*.tmp"}) {
+            xml += "        <RemoveFile Id=\"Updater" + std::to_string(index++) + "\" Name=\"" +
+                   std::string(name) + "\" On=\"both\"/>\n";
+        }
         for (const std::string& folder : folders_) {
             xml += "        <RemoveFolder Id=\"R" + folder + "\" Directory=\"" + folder +
                    "\" On=\"uninstall\"/>\n";

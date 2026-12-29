@@ -26,7 +26,18 @@ struct FileAssociation {
     std::string name;      // shown to people
 };
 
+// The `updates` table of tessera.json (updates-and-distribution-v1.md section 6.6).
+struct UpdatesConfig {
+    bool enabled = false;
+    std::string channel = "stable";
+    std::string source;     // https URL or folder
+    std::string public_key; // 64 hex characters
+    std::uint64_t key_sequence = 0;
+    bool auto_apply = false;
+};
+
 struct PackageConfig {
+    UpdatesConfig updates;
     std::vector<std::string> include; // extra project-relative files or directories
     std::vector<DataEntry> data;      // empty: the defaults for the app
     std::vector<std::string> protocols;

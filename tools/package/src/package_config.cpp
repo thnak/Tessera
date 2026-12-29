@@ -119,6 +119,43 @@ Result<void> read_handlers(const JsonValue& table, PackageConfig& config) {
     return {};
 }
 
+Result<UpdatesConfig> read_updates(const JsonValue& table) {
+    const auto wrong = [](std::string_view field, std::string_view message) {
+        return std::unexpected("tessera.json: updates." + std::string(field) + ": " +
+                               std::string(message));
+    };
+    if (table.as_object() == nullptr) {
+        return std::unexpected("tessera.json: updates must be an object");
+    }
+    UpdatesConfig updates;
+    for (const auto& [key, value] : *table.as_object()) {
+        const std::string text(value.as_string().value_or(""));
+        if (key == "enabled" && value.as_bool()) {
+            updates.enabled = *value.as_bool();
+        } else if (key == "channel" && made_of(text, "-")) {
+            updates.channel = text;
+        } else if ((key == "source" || key == "manifestUrl") && !text.empty() &&
+                   updates.source.empty()) {
+            updates.source = text;
+        } else if (key == "publicKey" && text.size() == 72 && text.starts_with("ed25519:") &&
+                   text.find_first_not_of("0123456789abcdef", 8) == std::string::npos) {
+            updates.public_key = text.substr(8);
+        } else if (key == "keySequence" && value.as_integer() && *value.as_integer() >= 0) {
+            updates.key_sequence = static_cast<std::uint64_t>(*value.as_integer());
+        } else if (key == "applyWithoutAsking" && value.as_bool()) {
+            updates.auto_apply = *value.as_bool();
+        } else if (key != "checkOnStart" && key != "autoDownload" &&
+                   (key != "autoApply" ||
+                    (text != "onRestart" && text != "prompt" && text != "manual"))) {
+            return wrong(key, "is not a known field or has a malformed value");
+        }
+    }
+    if (updates.enabled && (updates.source.empty() || updates.public_key.empty())) {
+        return wrong("enabled", "needs a source and a publicKey (ed25519:<64 hex>)");
+    }
+    return updates;
+}
+
 } // namespace
 
 std::string_view to_string(DataKind kind) noexcept {
@@ -151,6 +188,13 @@ bool is_safe_relative_path(std::string_view path) noexcept {
 
 Result<PackageConfig> read_package_config(const JsonValue& root) {
     PackageConfig config;
+    if (const JsonValue* updates = root.find("updates")) {
+        auto read = read_updates(*updates);
+        if (!read) {
+            return std::unexpected(read.error());
+        }
+        config.updates = std::move(*read);
+    }
     const JsonValue* table = root.find("package");
     if (table == nullptr) {
         return config;

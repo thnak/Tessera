@@ -16,6 +16,7 @@ as SKIP; --require turns a skip into a failure. Exit 0 when nothing failed.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -67,10 +68,77 @@ class Lane:
         fonts.mkdir(parents=True, exist_ok=True)
         shutil.copy(capture.FONT, fonts / "NotoSans-Regular.ttf")
         checks.add_package_table(self.project / "tessera.json", PACKAGE_TABLE)
+        self.update_key = self.enable_updates()
         capture.run(["cmake", "-S", str(self.project), "-B", str(self.build), "-G", "Ninja",
                      "-DCMAKE_BUILD_TYPE=Release", f"-DTESSERA_SOURCE_DIR={ROOT}",
                      *self.args.cmake_arg])
         capture.run(["cmake", "--build", str(self.build), "--target", NAME, "-j", self.args.jobs])
+
+    def enable_updates(self) -> str:
+        """A release key, and the `updates` table that makes the packaged app update itself."""
+        tool = Path(self.args.update_tool).resolve()
+        if not tool.is_file():
+            checks.fail(f"tessera-update not found at {tool}; build tessera_update_tool")
+        self.update_tool = str(tool)
+        key = checks.run([self.update_tool, "keygen", "--secret",
+                          str(self.work / "release.key")]).strip().splitlines()[-1]
+        config = self.project / "tessera.json"
+        document = json.loads(config.read_text())
+        document["updates"] = {"enabled": True, "channel": "stable",
+                               "source": str(self.work / "share"),
+                               "publicKey": f"ed25519:{key}", "autoApply": "onRestart", "applyWithoutAsking": False}
+        config.write_text(json.dumps(document, indent=2) + "\n")
+        return key
+
+    def publish(self, installed: Path, version: str) -> None:
+        """A newer release of the installed payload, checked the way a publisher would."""
+        payload = self.work / f"payload-{version}"
+        shutil.copytree(installed / "slots" / "a", payload)
+        document = json.loads((payload / "payload.json").read_text())
+        document["version"] = version
+        (payload / "payload.json").write_text(json.dumps(document) + "\n")
+        share = str(self.work / "share")
+        checks.run([self.update_tool, "publish", "--payload", str(payload), "--release", share,
+                    "--secret", str(self.work / "release.key")])
+        checks.run([self.tessera, "package", "verify", share, "--project", str(self.project)])
+
+    def updates(self, installed: Path, launcher: Path, env: dict[str, str]) -> None:
+        """An update applied, rolled back and then kept, all through the installed launcher."""
+        where = ["--root", str(installed), "--app", APP_ID, "--platform",
+                 f"linux-{os.uname().machine}", "--key", self.update_key]
+
+        def fetch() -> None:
+            checks.run([self.update_tool, "fetch", *where, "--source",
+                        str(self.work / "share"), "--auto", "yes"], env=env)
+
+        def current(slot: str, when: str) -> None:
+            found = (installed / "current").read_text().strip()
+            if found != slot:
+                checks.fail(f"{when}: current is {found!r}, expected {slot!r}")
+
+        self.publish(installed, "0.2.0")
+        fetch()
+        current("a", "after download")
+        self.run_app([str(launcher)], env)
+        current("b", "first launch after download")
+        self.run_app([str(launcher)], env)
+        current("b", "second unconfirmed launch")
+        self.run_app([str(launcher)], env)
+        current("a", "rollback after two unconfirmed launches")
+
+        self.publish(installed, "0.3.0")
+        fetch()
+        self.run_app([str(launcher)], env)
+        checks.run([self.update_tool, "confirm", *where, "--version", "0.3.0"], env=env)
+        for _ in range(3):
+            self.run_app([str(launcher)], env)
+        current("b", "confirmed update")
+
+        tampered = self.work / "share-tampered"
+        shutil.copytree(self.work / "share", tampered)
+        (tampered / "releases" / "0.3.0" / f"linux-{os.uname().machine}" / NAME).write_bytes(b"x")
+        checks.run([self.tessera, "package", "verify", str(tampered), "--key",
+                    f"ed25519:{self.update_key}"], expect=1)
 
     def package(self, out: Path, *extra: str) -> str:
         command = [self.tessera, "package", "--project", str(self.project), "--out", str(out),
@@ -140,6 +208,12 @@ class Lane:
         self.run_app([str(link)], env)
         checks.slots(installed, NAME, self.run_app, env)
         checks.run([str(source / "install.sh")], env=env)  # reinstall over itself
+
+        self.updates(installed, link, env)
+        checks.run([str(source / "install.sh")], env=env)  # a reinstall wins over updater state
+        if (installed / "state.json").exists() or (installed / "current").read_text() != "a\n":
+            checks.fail("reinstall kept the updater's state")
+        self.run_app([str(link)], env)
 
         data = self.data_dirs(home)
         checks.updater_files(installed)
@@ -233,7 +307,12 @@ def main() -> int:
     parser.add_argument("--jobs", default="4")
     parser.add_argument("--cmake-arg", action="append", default=[],
                         help="extra configure argument for the scaffold (repeatable)")
-    lane = Lane(parser.parse_args())
+    parser.add_argument("--update-tool", help="tessera-update (default: beside the CLI's build)")
+    args = parser.parse_args()
+    if not args.update_tool:
+        build = Path(args.tessera).resolve().parents[2]
+        args.update_tool = str(build / "tools" / "update" / "tessera-update")
+    lane = Lane(args)
     shutil.rmtree(lane.work, ignore_errors=True)
     lane.work.mkdir(parents=True)
 

@@ -4,6 +4,8 @@
 # A build-host tool; the launcher is the one program here that ships inside a package.
 add_executable(tessera_launcher launcher/launcher.cpp)
 target_compile_features(tessera_launcher PRIVATE cxx_std_23)
+# Apply and rollback of updates: the launcher's half of the updater, which has no network code.
+target_link_libraries(tessera_launcher PRIVATE tessera_appfw_update_launch)
 if (WIN32)
     set_target_properties(tessera_launcher PROPERTIES WIN32_EXECUTABLE TRUE)
 endif ()
@@ -25,7 +27,8 @@ target_include_directories(tessera_packager PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/s
 target_compile_features(tessera_packager PUBLIC cxx_std_23)
 target_link_libraries(tessera_packager
     PUBLIC tessera_app_identity
-    PRIVATE tessera_automation tessera_stb)
+    PRIVATE tessera_automation tessera_stb tessera_appfw_update_publish
+    tessera_appfw_update_launch)
 # Build-tree fallbacks: an installed tool finds the launcher and the license files beside itself.
 target_compile_definitions(tessera_packager PRIVATE
     TESSERA_SOURCE_ROOT="${PROJECT_SOURCE_DIR}"

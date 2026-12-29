@@ -221,13 +221,16 @@ field	tessera.json	project-config-v1::`ui`::limits.maxNestingDepth	integer	no	12
 field	tessera.json	project-config-v1::`ui`::limits.maxTokens	integer	no	200000
 field	tessera.json	project-config-v1::`ui`::sourceDirs	string[]	yes	—
 field	tessera.json	project-config-v1::`ui`::styles	string[]	no	[]
+field	tessera.json	project-config-v1::`updates`::applyWithoutAsking	boolean	-	false
 field	tessera.json	project-config-v1::`updates`::autoApply	string	-	onRestart
 field	tessera.json	project-config-v1::`updates`::autoDownload	boolean	-	true
 field	tessera.json	project-config-v1::`updates`::channel	string	-	stable
 field	tessera.json	project-config-v1::`updates`::checkOnStart	boolean	-	true
 field	tessera.json	project-config-v1::`updates`::enabled	boolean	-	false
+field	tessera.json	project-config-v1::`updates`::keySequence	integer	-	0
 field	tessera.json	project-config-v1::`updates`::manifestUrl	string	-	—
 field	tessera.json	project-config-v1::`updates`::publicKey	string	-	—
+field	tessera.json	project-config-v1::`updates`::source	string	-	—
 field	tessera.json	project-config-v1::`window`::appearance	string	-	auto
 field	tessera.json	project-config-v1::`window`::height	integer	-	800
 field	tessera.json	project-config-v1::`window`::resizable	boolean	-	true
