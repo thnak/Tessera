@@ -179,7 +179,7 @@ inline constexpr std::array<std::string_view, 34> kPageNames{
     "controls",    "tables",     "tags",     "dialog",     "settings",   "display",       "charts",
     "foundations", "widgets",    "inputs",   "hotkeys",    "wavea",      "chart-options", "wavec",
     "waved",       "wavee",      "datagrid", "instrument", "chart-maps", "content",       "layout",
-    "fields",      "navigation", "overlays", "marks",      "markdown",      "form-tags"};
+    "fields",      "navigation", "overlays", "marks",      "markdown",   "form-tags"};
 
 // Whether `name` is a page. `--page`'s validation is this and nothing else, so an unknown page and
 // a known one are answered by the same list.

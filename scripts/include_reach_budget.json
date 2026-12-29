@@ -10,7 +10,7 @@
     "include/tessera/foundation/value/typed_print.hpp": 1162,
     "include/tessera/foundation/value/typed_theme_tokens.hpp": 642,
     "include/tessera/foundation/value/typed_value.hpp": 1651,
-    "include/tessera/foundation/value/value_fwd.hpp": 1248,
+    "include/tessera/foundation/value/value_fwd.hpp": 1250,
     "include/tessera/hal/appearance.hpp": 1054,
     "include/tessera/hal/cursor.hpp": 613,
     "include/tessera/hal/display.hpp": 628,

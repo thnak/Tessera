@@ -2,15 +2,15 @@
 
 // See form_controls.hpp. Two rewrites, both on the AST of one component:
 //
-//   * `onChange`: `e.target.value` (and `e.currentTarget.value`) becomes the parameter itself, which
-//     is the adapter's string; `onChange={setX}` becomes `(v) => setX(v)`. A handler declared in the
-//     body and passed by name is rewritten the same way.
+//   * `onChange`: `e.target.value` (and `e.currentTarget.value`) becomes the parameter itself,
+//   which
+//     is the adapter's string; `onChange={setX}` becomes `(v) => setX(v)`. A handler declared in
+//     the body and passed by name is rewritten the same way.
 //   * `<select>`: the `<option>` children become the attributes `#values`, `#options` and
 //     `#optionDisabled` (`#` cannot be written in JSX; the lowering strips it). A static option is
 //     one array element; `list.map(..)` and `cond && <option/>` are spread into the same arrays.
 
 #include "form_controls.hpp"
-
 #include "hook_expansion_internal.hpp"
 #include "shim_walk.hpp"
 
@@ -82,7 +82,8 @@ struct TextBuilder {
 
 class Options {
 public:
-    explicit Options(DiagnosticSink& sink) : sink_(sink) {}
+    explicit Options(DiagnosticSink& sink)
+        : sink_(sink) {}
 
     // Appends the list elements of one child of the `<select>`; false after reporting.
     bool add_child(const JsxNode& child) {
@@ -205,16 +206,16 @@ private:
 
     // `list.map((x) => <option key={..} value={..}>..</option>)`: the same map three times.
     bool add_map(const Expr& call) {
-        const bool map = call.kind == ExprKind::Call && call.operands.size() == 2 &&
-                         call.operands[0]->kind == ExprKind::Member &&
-                         call.operands[0]->text == "map" &&
-                         call.operands[1]->kind == ExprKind::Arrow &&
-                         !call.operands[1]->arrow_block_body &&
-                         call.operands[1]->operands.size() == 1 &&
-                         call.operands[1]->operands[0]->kind == ExprKind::Jsx &&
-                         call.operands[1]->operands[0]->jsx;
+        const bool map =
+            call.kind == ExprKind::Call && call.operands.size() == 2 &&
+            call.operands[0]->kind == ExprKind::Member && call.operands[0]->text == "map" &&
+            call.operands[1]->kind == ExprKind::Arrow && !call.operands[1]->arrow_block_body &&
+            call.operands[1]->operands.size() == 1 &&
+            call.operands[1]->operands[0]->kind == ExprKind::Jsx &&
+            call.operands[1]->operands[0]->jsx;
         if (!map) {
-            return fail(call.span, "the options of a `<select>` are not in a form the compiler reads");
+            return fail(call.span,
+                        "the options of a `<select>` are not in a form the compiler reads");
         }
         OptionValues option;
         if (!read_option(*call.operands[1]->operands[0]->jsx, option)) {
@@ -273,8 +274,7 @@ private:
                 }
                 out.can_disable = true;
             } else {
-                sink_.error(kAttrCode,
-                            "`" + attribute.name + "` is not supported on an `<option>`",
+                sink_.error(kAttrCode, "`" + attribute.name + "` is not supported on an `<option>`",
                             attribute.span,
                             "an `<option>` takes `value`, `disabled` and `key`; choose the initial "
                             "option with `defaultValue` on the `<select>`");
@@ -302,7 +302,9 @@ bool is_named(const Expr& expr, std::string_view name) {
 // adapter passes the value, so there is no event object behind the parameter.
 class EventReads {
 public:
-    EventReads(std::string_view param, DiagnosticSink& sink) : param_(param), sink_(sink) {}
+    EventReads(std::string_view param, DiagnosticSink& sink)
+        : param_(param),
+          sink_(sink) {}
 
     void rewrite(ExprPtr& expr) {
         if (!expr) {
@@ -375,7 +377,9 @@ bool is_state_setter(const ModuleItem& component, std::string_view name) {
 
 class Rewriter {
 public:
-    Rewriter(ModuleItem& component, DiagnosticSink& sink) : component_(component), sink_(sink) {}
+    Rewriter(ModuleItem& component, DiagnosticSink& sink)
+        : component_(component),
+          sink_(sink) {}
 
     bool operator()(JsxNode& node) {
         if (node.kind != JsxKind::Element) {

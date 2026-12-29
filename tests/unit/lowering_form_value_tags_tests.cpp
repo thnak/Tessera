@@ -20,11 +20,14 @@ constexpr std::string_view kLibrary =
     "export function HtmlSelect({ label }: HtmlSelectProps) { return <Text>{label}</Text>; }\n"
     "export type HtmlDateInputProps = { label: string; value?: string; controlled?: boolean;\n"
     "  onChange?: (value: string) => void };\n"
-    "export function HtmlDateInput({ label }: HtmlDateInputProps) { return <Text>{label}</Text>; }\n"
+    "export function HtmlDateInput({ label }: HtmlDateInputProps) { return <Text>{label}</Text>; "
+    "}\n"
     "export type HtmlFileInputProps = { label: string; value?: string; onBrowse?: () => void };\n"
-    "export function HtmlFileInput({ label }: HtmlFileInputProps) { return <Text>{label}</Text>; }\n";
+    "export function HtmlFileInput({ label }: HtmlFileInputProps) { return <Text>{label}</Text>; "
+    "}\n";
 
-constexpr const char* kImport = "import { HtmlSelect, HtmlDateInput, HtmlFileInput } from \"./lib\";";
+constexpr const char* kImport =
+    "import { HtmlSelect, HtmlDateInput, HtmlFileInput } from \"./lib\";";
 
 struct Lowered {
     Project project;
@@ -35,7 +38,8 @@ struct Lowered {
 std::unique_ptr<Lowered> lower_page(std::string_view body, std::string_view imports = kImport) {
     auto lowered = std::make_unique<Lowered>();
     lowered->project.add(parse_file("ui/lib.tsx", std::string(kLibrary)));
-    lowered->project.add(parse_file_expanded("ui/Page.tsx",
+    lowered->project.add(parse_file_expanded(
+        "ui/Page.tsx",
         "import { useState } from \"tessera\";\n" + std::string(imports) +
             "\nexport function Page() {\n  const [v, setV] = useState<string>(\"a\");\n"
             "  const [on, setOn] = useState<boolean>(false);\n"
@@ -70,9 +74,9 @@ const ir::Node* only_child(const Lowered& page, const std::string& what) {
 }
 
 void test_select_static() {
-    const auto page = lower_page(
-        "<select aria-label=\"F\" value={v} onChange={(e) => setV(e.target.value)}>"
-        "<option value=\"a\">Apple</option><option>Pear</option></select>");
+    const auto page =
+        lower_page("<select aria-label=\"F\" value={v} onChange={(e) => setV(e.target.value)}>"
+                   "<option value=\"a\">Apple</option><option>Pear</option></select>");
     const ir::Node* node = only_child(*page, "a static select");
     if (node == nullptr) {
         return;
@@ -88,10 +92,10 @@ void test_select_static() {
 }
 
 void test_select_dynamic() {
-    const auto page = lower_page(
-        "<select aria-label=\"F\" defaultValue=\"x\" onChange={setV}>"
-        "{names.map((n) => <option key={n} value={n} disabled={on}>{n}!</option>)}"
-        "{on && <option value=\"z\">Z</option>}</select>");
+    const auto page =
+        lower_page("<select aria-label=\"F\" defaultValue=\"x\" onChange={setV}>"
+                   "{names.map((n) => <option key={n} value={n} disabled={on}>{n}!</option>)}"
+                   "{on && <option value=\"z\">Z</option>}</select>");
     const ir::Node* node = only_child(*page, "a mapped and conditional select");
     if (node == nullptr) {
         return;
@@ -105,8 +109,9 @@ void test_select_dynamic() {
 }
 
 void test_handlers_and_inputs() {
-    const auto date = lower_page("<input type=\"date\" aria-label=\"D\" value={v} "
-                                 "onChange={(e: React.ChangeEvent) => setV(e.currentTarget.value)} />");
+    const auto date =
+        lower_page("<input type=\"date\" aria-label=\"D\" value={v} "
+                   "onChange={(e: React.ChangeEvent) => setV(e.currentTarget.value)} />");
     if (const ir::Node* node = only_child(*date, "a date input")) {
         check_eq(node->component, "comp::HtmlDateInput", "date is the adapter");
         check(node->props.count("controlled") == 1, "date value is controlled");
@@ -122,8 +127,8 @@ void test_handlers_and_inputs() {
 
 // The code of the first diagnostic the front end's rewrite reports for `body`.
 std::string rewrite_code(std::string_view body) {
-    const std::string source = "export function Page() { return <View>" + std::string(body) +
-                               "</View>; }\n";
+    const std::string source =
+        "export function Page() { return <View>" + std::string(body) + "</View>; }\n";
     jsx::ModuleParseResult parsed = jsx::parse_module(source);
     const jsx::SourceMap map(source);
     jsx::DiagnosticSink sink(map, jsx::Limits{});
@@ -167,8 +172,8 @@ void test_diagnostics() {
         check_eq(first_code(page->result), entry.code, std::string("rejected: ") + entry.body);
     }
     const auto unimported = lower_page("<select aria-label=\"F\"><option>A</option></select>", "");
-    check(!unimported->result && contains(unimported->result.error().front().suggestion,
-                                          "tessera-ui/HtmlSelect"),
+    check(!unimported->result &&
+              contains(unimported->result.error().front().suggestion, "tessera-ui/HtmlSelect"),
           "the missing import is named");
 }
 
