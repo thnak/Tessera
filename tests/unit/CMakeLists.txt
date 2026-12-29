@@ -2529,7 +2529,7 @@ add_test(NAME weighted_shaper COMMAND weighted_shaper_tests
 add_executable(font_family_tests
     font_family_tests.cpp)
 
-target_link_libraries(font_family_tests PRIVATE tessera_text tessera_paint)
+target_link_libraries(font_family_tests PRIVATE tessera_text tessera_paint tessera_style_assign)
 
 add_test(NAME font_family COMMAND font_family_tests
     "${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-Regular.ttf"
