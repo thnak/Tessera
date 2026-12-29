@@ -4283,7 +4283,7 @@ tessera_add_test_executable(a11y_span_tests TEST a11y_span
 
 tessera_add_test_executable(a11y_table_tests TEST a11y_table
     SOURCES a11y_table_tests.cpp
-    LIBS tessera_accessibility)
+    LIBS tessera_style_assign tessera_accessibility)
 
 tessera_add_test_executable(a11y_table_grid_tests TEST a11y_table_grid
     SOURCES a11y_table_grid_tests.cpp

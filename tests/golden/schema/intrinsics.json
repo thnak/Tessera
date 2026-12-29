@@ -2696,7 +2696,7 @@
         "Suspense",
         "Overlay"
       ],
-      "note": "heading level 1-6; `h1`-`h6` inject it and the user-agent sheet sizes by it",
+      "note": "heading level 1-6 (`h1`-`h6` inject it and the user-agent sheet sizes by it), or the depth of a treegrid row",
       "type": "string",
       "value": "expr"
     },
@@ -6573,7 +6573,8 @@
     "listbox",
     "option",
     "grid",
-    "gridcell"
+    "gridcell",
+    "treegrid"
   ],
   "schemaVersion": 1,
   "style": [
