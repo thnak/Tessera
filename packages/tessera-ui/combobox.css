@@ -43,6 +43,8 @@
 }
 
 .tcbx-input {
+  /* The full height of the field: a box of one line height clips the descenders. */
+  align-self: stretch;
   flex-grow: 1;
   flex-shrink: 1;
   min-width: 0px;

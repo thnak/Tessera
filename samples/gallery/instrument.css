@@ -18,6 +18,8 @@
   max-width: 1200px;
   padding: var(--space-6);
   background: linear-gradient(180deg, var(--mat-chassis-a), var(--mat-chassis-b));
+  /* The canvas takes the root's colour, so the window right of the 1200 px page is not white. */
+  background-color: var(--mat-chassis-b);
   color: var(--on-surface);
   font-family: var(--font-sans);
   font-size: var(--font-size-body);

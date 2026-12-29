@@ -56,6 +56,7 @@ std::optional<Resources> load_resources() {
                              "accordion.css",
                              "section.css",
                              "fieldset.css",
+                             "field.css",
                              "validationsummary.css",
                              "copybutton.css",
                              "stepper.css",

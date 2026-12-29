@@ -265,8 +265,9 @@ Specified in [`live-capsule-v1`](../specs/live-capsule-v1.md); this section is t
   ([`component-parts-v1.md`](../specs/component-parts-v1.md)): the label is `field-label`, and the
   value and error texts are `field-status` (a theme may style both together, or distinguish the
   error by the text it carries). `part` is a space-separated literal list, so codegen emits
-  `set_part(...)` on the `Text` node and a `Field`-hosted stylesheet can reach it with
-  `.field::part(field-status)`.
+  `set_part(...)` on the `Text` node and a stylesheet can reach it with
+  `Field::part(field-status)` (the compound before `::part` matches the component instance, so a class
+  of the component's inner box does not work there).
 
 ### 3.6 Astryx catalogue: blocked components and partial builds
 

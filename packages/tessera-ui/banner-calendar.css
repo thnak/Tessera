@@ -42,8 +42,17 @@
 .tbnc-slide {
   flex-direction: column;
   flex-grow: 1;
-  align-items: center;
-  justify-content: center;
+  flex-basis: 0px;
+  min-height: 0px;
+}
+
+/* The owner's picture has no size of its own in layout, so the slide gives it one: all of the
+   stage above the caption, cropped rather than stretched. */
+.tbnc-slide > * {
+  flex-grow: 1;
+  width: 100%;
+  min-height: 0px;
+  object-fit: cover;
 }
 
 .tbnc-caption {

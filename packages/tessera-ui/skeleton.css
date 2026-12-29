@@ -5,7 +5,7 @@
    tokens only. */
 
 .tsk {
-  background-color: var(--surface-sunken);
+  background-color: var(--surface-pressed);
   border-radius: var(--radius-md);
   animation: tsk-pulse 1200ms ease-in-out infinite alternate;
 }

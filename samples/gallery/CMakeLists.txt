@@ -103,7 +103,7 @@ endforeach ()
 # The widget stylesheets, read by resources.cpp from one directory (the web build preloads them at
 # /gallery under the same names).
 set(_gallery_widget_css tabs.css iconbutton.css link.css chip.css banner.css empty-state.css
-    textfield.css list.css breadcrumb.css pagination.css stat.css descriptions.css gauge.css toolbar.css sidebar.css bottom-navigation.css rating.css range-slider.css pin-input.css accordion.css section.css fieldset.css validationsummary.css copybutton.css stepper.css timeline.css table.css tree.css
+    textfield.css list.css breadcrumb.css pagination.css stat.css descriptions.css gauge.css toolbar.css sidebar.css bottom-navigation.css rating.css range-slider.css pin-input.css accordion.css section.css fieldset.css field.css validationsummary.css copybutton.css stepper.css timeline.css table.css tree.css
     dialog.css dialogheroheader.css alertdialog.css popover.css tooltip.css menu.css select.css combobox.css multiselector.css powersearch.css transferlist.css transferlistselector.css complexselector.css commandpalette.css toast.css calendar.css datepicker.css
     rangecalendar.css daterangepicker.css timepicker.css datetimepicker.css monthpicker.css yearpicker.css weekstrip.css heatmap-calendar.css banner-calendar.css agenda-calendar.css countdown.css datagrid.css segmented.css)
 set(_gallery_primitives ${PROJECT_SOURCE_DIR}/packages/tessera-ui/primitives/Progress.tsx
@@ -353,6 +353,7 @@ if (EMSCRIPTEN)
         accordion.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/accordion.css
         section.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/section.css
         fieldset.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/fieldset.css
+        field.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/field.css
         validationsummary.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/validationsummary.css
         copybutton.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/copybutton.css
         stepper.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/stepper.css
@@ -913,7 +914,8 @@ if (TESSERA_BUILD_TESTS)
     # The date family pages (wave D and E), closed: the layout of every component in light.
     list(APPEND _gallery_cases
         "waved_closed|--page waved --width 640 --height 2600"
-        "wavee_closed|--page wavee --width 640 --height 1500")
+        # The banner stage fades in (BannerCalendar): 400 ms is past it, so the picture and caption show.
+        "wavee_closed|--page wavee --width 640 --height 1500 --advance-ms 400")
     # The DataGrid page (issue #1531): the paged, sortable grid, the compact virtual list, the empty
     # and the loading grid, per theme.
     foreach (_theme light dark)
@@ -922,8 +924,8 @@ if (TESSERA_BUILD_TESTS)
     endforeach ()
     # The catalogue pages: light and dark, plus the states a click or a device shows.
     list(APPEND _gallery_cases
-        "content_light|--page content --theme instrument-light --width 640 --height 900"
-        "content_dark|--page content --theme instrument-dark --width 640 --height 900"
+        "content_light|--page content --theme instrument-light --width 640 --height 940"
+        "content_dark|--page content --theme instrument-dark --width 640 --height 940"
         "layout_light|--page layout --theme instrument-light --width 640 --height 1060"
         "layout_dark|--page layout --theme instrument-dark --width 640 --height 1060"
         "layout_rtl|--page layout --rtl --width 640 --height 1060"
@@ -939,8 +941,8 @@ if (TESSERA_BUILD_TESTS)
         "overlays_infotip|--page overlays --width 560 --height 480 --click tinf-trigger"
         "marks_light|--page marks --theme instrument-light --width 560 --height 930"
         "marks_dark|--page marks --theme instrument-dark --width 560 --height 930"
-        "markdown_light|--page markdown --theme instrument-light --width 560 --height 640"
-        "markdown_dark|--page markdown --theme instrument-dark --width 560 --height 640")
+        "markdown_light|--page markdown --theme instrument-light --width 560 --height 660"
+        "markdown_dark|--page markdown --theme instrument-dark --width 560 --height 660")
     foreach (_case IN LISTS _gallery_cases)
         string(REPLACE "|" ";" _parts "${_case}")
         list(GET _parts 0 _name)
