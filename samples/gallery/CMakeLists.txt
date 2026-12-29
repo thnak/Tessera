@@ -1001,7 +1001,7 @@ if (TESSERA_BUILD_TESTS)
     foreach (_theme light dark high-contrast)
         string(REPLACE "-" "_" _golden "${_theme}")
         list(APPEND _gallery_cases
-            "data_views_${_golden}|--page data-views --theme instrument-${_theme} --width 640 --height 1100")
+            "data_views_${_golden}|--page data-views --theme instrument-${_theme} --width 640 --height 920")
     endforeach ()
     foreach (_case IN LISTS _gallery_cases)
         string(REPLACE "|" ";" _parts "${_case}")
