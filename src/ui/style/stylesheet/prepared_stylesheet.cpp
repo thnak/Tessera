@@ -329,7 +329,7 @@ void Preparer::layer_at_rule(const AtRule& source, std::uint32_t layer, int dept
         }
     }
     out_.items.push_back(std::move(item));
-    rules(parse_stylesheet(source.block), target, depth + 1);
+    rules(parse_at_rule_block(source), target, depth + 1);
 }
 
 void Preparer::scope_at_rule(const AtRule& source, std::uint32_t layer, int depth) {
@@ -347,7 +347,7 @@ void Preparer::scope_at_rule(const AtRule& source, std::uint32_t layer, int dept
     if (!whole_sheet) {
         scopes_.push_back(std::move(region));
     }
-    rules(parse_stylesheet(source.block), layer, depth + 1);
+    rules(parse_at_rule_block(source), layer, depth + 1);
     if (!whole_sheet) {
         scopes_.pop_back();
     }
@@ -375,7 +375,7 @@ void Preparer::at_rule(const AtRule& source, std::uint32_t layer, int depth) {
             return;
         }
         media_.push_back(std::move(query.list));
-        rules(parse_stylesheet(source.block), layer, depth + 1);
+        rules(parse_at_rule_block(source), layer, depth + 1);
         media_.pop_back();
         return;
     }
@@ -389,7 +389,7 @@ void Preparer::at_rule(const AtRule& source, std::uint32_t layer, int depth) {
         item.container = query.query;
         out_.items.push_back(std::move(item));
         containers_.push_back(std::move(query.query));
-        rules(parse_stylesheet(source.block), layer, depth + 1);
+        rules(parse_at_rule_block(source), layer, depth + 1);
         containers_.pop_back();
         return;
     }
@@ -412,7 +412,7 @@ void Preparer::at_rule(const AtRule& source, std::uint32_t layer, int depth) {
             return;
         }
         if (evaluate_supports(condition.condition, registry_)) {
-            rules(parse_stylesheet(source.block), layer, depth + 1);
+            rules(parse_at_rule_block(source), layer, depth + 1);
         }
         return;
     }
@@ -422,7 +422,7 @@ void Preparer::at_rule(const AtRule& source, std::uint32_t layer, int depth) {
             return;
         }
         ++starting_style_depth_;
-        rules(parse_stylesheet(source.block), layer, depth + 1);
+        rules(parse_at_rule_block(source), layer, depth + 1);
         --starting_style_depth_;
         return;
     }

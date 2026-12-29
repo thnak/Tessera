@@ -147,8 +147,9 @@ private:
             return rule;
         }
 
-        take();
+        const Token brace = take();
         rule.has_block = true;
+        rule.block_offset = brace.offset + brace.text.size();
         int braces = 1;
         while (!at_end()) {
             const Token token = take();
@@ -160,7 +161,9 @@ private:
                     break;
                 }
             }
-            append_text(rule.block, token);
+            // Verbatim, comments included: an offset into the block is then an offset into the
+            // sheet once `block_offset` is added.
+            rule.block.append(token.text.data(), token.text.size());
         }
         return rule;
     }
@@ -354,6 +357,25 @@ StyleSheet parse_stylesheet(std::string_view source) {
     Tokenizer tokenizer(source);
     Parser parser(tokenizer.tokenize());
     return parser.parse();
+}
+
+StyleSheet parse_at_rule_block(const AtRule& at_rule) {
+    StyleSheet sheet = parse_stylesheet(at_rule.block);
+    const std::size_t base = at_rule.block_offset;
+    for (Rule& rule : sheet.rules) {
+        rule.offset += base;
+        for (Declaration& declaration : rule.declarations) {
+            declaration.offset += base;
+        }
+    }
+    for (AtRule& nested : sheet.at_rules) {
+        nested.offset += base;
+        nested.block_offset += base;
+    }
+    for (std::size_t& offset : sheet.nested) {
+        offset += base;
+    }
+    return sheet;
 }
 
 } // namespace tessera::ui::style

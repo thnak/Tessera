@@ -47,6 +47,7 @@ struct AtRule {
     std::string block;
     bool has_block = false;
     std::size_t offset = 0;
+    std::size_t block_offset = 0; // where `block` starts in the source
 };
 
 struct StyleSheet {
@@ -58,5 +59,8 @@ struct StyleSheet {
 };
 
 StyleSheet parse_stylesheet(std::string_view source);
+
+// The rules of `at_rule`'s block, with every offset relative to the source the at-rule came from.
+StyleSheet parse_at_rule_block(const AtRule& at_rule);
 
 } // namespace tessera::ui::style
