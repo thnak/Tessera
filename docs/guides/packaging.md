@@ -12,6 +12,9 @@ Status: target for Big Step F (production breadth; see [AGENTS.md, Big Steps](..
 - Consuming the framework from another project (installed CMake package, FetchContent, vcpkg overlay
   port, Conan recipe) is documented in [`consume.md`](consume.md) (issue #1846).
 
+To package an app built with the framework (`tessera package`: installers, portable builds, AppImage,
+Flatpak, MSIX, MSI), see [`app-packaging.md`](app-packaging.md).
+
 ## 2. Build
 
 ```bash

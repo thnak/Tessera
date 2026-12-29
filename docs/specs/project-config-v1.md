@@ -476,7 +476,7 @@ See [diagnostics-config-v1.md](diagnostics-config-v1.md). Key defaults:
 24. `loading.brand.logo` is covered by `assets.images`; `loading.brand.background` is a plain colour
     or an existing theme token; a route id used by a `Resources.*` declaration resolves in the
     navigation table ([navigation-v1.md](navigation-v1.md)).
-25. `app.displayName`, `icon`, `id`, `publisher`, `description` and `categories` follow [app-identity-v1.md](app-identity-v1.md): named `TESSERA_APP_*` diagnostics for a bad id, a missing or non-square icon file and an unknown member of `app`.
+25. `app.displayName`, `icon`, `id`, `publisher`, `description` and `categories` follow [app-identity-v1.md](app-identity-v1.md): named `TESSERA_APP_*` diagnostics for a bad id, a missing or non-square icon file and an unknown member of `app`. The optional `package` table follows [packaging-v1.md](packaging-v1.md) section 3.
 
 ## Example
 
