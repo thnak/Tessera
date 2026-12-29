@@ -23,6 +23,15 @@ struct IconRef {
 };
 
 inline constexpr IconRef kIcons[] = {
+    {"line-md:arrow-up", "icons/line-md/arrow-up.svg", 24, 24, false},
+    {"line-md:bell-loop", "icons/line-md/bell-loop.svg", 24, 24, false},
+    {"line-md:close", "icons/line-md/close.svg", 24, 24, false},
+    {"line-md:confirm", "icons/line-md/confirm.svg", 24, 24, false},
+    {"line-md:home", "icons/line-md/home.svg", 24, 24, false},
+    {"line-md:loading-loop", "icons/line-md/loading-loop.svg", 24, 24, false},
+    {"line-md:loading-twotone-loop", "icons/line-md/loading-twotone-loop.svg", 24, 24, false},
+    {"line-md:menu", "icons/line-md/menu.svg", 24, 24, false},
+    {"line-md:menu-to-close-transition", "icons/line-md/menu-to-close-transition.svg", 24, 24, false},
     {"mdi:account", "icons/mdi/account.svg", 24, 24, false},
     {"mdi:house", "icons/mdi/house.svg", 24, 24, false},
     {"tabler:arrow-left", "icons/tabler/arrow-left.svg", 24, 24, false},

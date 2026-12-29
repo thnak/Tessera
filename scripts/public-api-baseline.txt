@@ -7046,6 +7046,14 @@ function include/tessera/ui/presence.hpp tessera::ui::presence_clear
 function include/tessera/ui/presence.hpp tessera::ui::presence_enter
 function include/tessera/ui/presence.hpp tessera::ui::presence_reverse
 
+header include/tessera/ui/qr/qr_code.hpp
+struct include/tessera/ui/qr/qr_code.hpp tessera::ui::QrMatrix
+enum include/tessera/ui/qr/qr_code.hpp tessera::ui::QrLevel
+function include/tessera/ui/qr/qr_code.hpp tessera::ui::qr_encode
+function include/tessera/ui/qr/qr_code.hpp tessera::ui::qr_path
+constant include/tessera/ui/qr/qr_code.hpp tessera::ui::kQrQuietZone
+constant include/tessera/ui/qr/qr_code.hpp tessera::ui::kQrViewBox
+
 header include/tessera/ui/responsive/environment_set.hpp
 class include/tessera/ui/responsive/environment_set.hpp tessera::ui::responsive::EnvironmentSet
 struct include/tessera/ui/responsive/environment_set.hpp tessera::ui::responsive::EnvironmentConsumer
@@ -7431,6 +7439,7 @@ alias include/tessera/ui/scene/node_types.hpp tessera::ui::NodeId
 constant include/tessera/ui/scene/node_types.hpp tessera::ui::kMaxSceneDepth
 
 header include/tessera/ui/scene/paint_data.hpp
+class include/tessera/ui/scene/paint_data.hpp tessera::ui::Node
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintData
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintDataRareBlock
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintDataTextBlock
@@ -7445,6 +7454,7 @@ enum include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintTextAlign
 enum include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintWrap
 function include/tessera/ui/scene/paint_data.hpp tessera::ui::TESSERA_CACHE_LINE_GROUP
 function include/tessera/ui/scene/paint_data.hpp tessera::ui::TESSERA_CACHE_LINE_SLAB_GROUP
+function include/tessera/ui/scene/paint_data.hpp tessera::ui::apply_path_data
 constant include/tessera/ui/scene/paint_data.hpp tessera::ui::kMaxPaintSpans
 constant include/tessera/ui/scene/paint_data.hpp tessera::ui::kSelectionHandleReachBelow
 constant include/tessera/ui/scene/paint_data.hpp tessera::ui::kSelectionHandleReachSide
@@ -8780,6 +8790,11 @@ prop packages/tessera-ui/AlertDialog.tsx AlertDialog.open
 prop packages/tessera-ui/AlertDialog.tsx AlertDialog.title
 prop packages/tessera-ui/AlertDialog.tsx AlertDialog.variant
 
+component packages/tessera-ui/AnimatedIcon.tsx AnimatedIcon
+prop packages/tessera-ui/AnimatedIcon.tsx AnimatedIcon.label
+prop packages/tessera-ui/AnimatedIcon.tsx AnimatedIcon.name
+prop packages/tessera-ui/AnimatedIcon.tsx AnimatedIcon.size
+
 component packages/tessera-ui/AppBar.tsx AppBar
 prop packages/tessera-ui/AppBar.tsx AppBar.backLabel
 prop packages/tessera-ui/AppBar.tsx AppBar.children
@@ -9668,6 +9683,18 @@ component packages/tessera-ui/Indicator.tsx Indicator
 prop packages/tessera-ui/Indicator.tsx Indicator.on
 prop packages/tessera-ui/Indicator.tsx Indicator.shape
 
+component packages/tessera-ui/InfiniteScroll.tsx InfiniteScroll
+prop packages/tessera-ui/InfiniteScroll.tsx InfiniteScroll.children
+prop packages/tessera-ui/InfiniteScroll.tsx InfiniteScroll.endLabel
+prop packages/tessera-ui/InfiniteScroll.tsx InfiniteScroll.hasMore
+prop packages/tessera-ui/InfiniteScroll.tsx InfiniteScroll.label
+prop packages/tessera-ui/InfiniteScroll.tsx InfiniteScroll.loadMoreLabel
+prop packages/tessera-ui/InfiniteScroll.tsx InfiniteScroll.loading
+prop packages/tessera-ui/InfiniteScroll.tsx InfiniteScroll.loadingLabel
+prop packages/tessera-ui/InfiniteScroll.tsx InfiniteScroll.onLoadMore
+prop packages/tessera-ui/InfiniteScroll.tsx InfiniteScroll.threshold
+part packages/tessera-ui/InfiniteScroll.tsx InfiniteScroll::items
+
 component packages/tessera-ui/InfoTip.tsx InfoTip
 prop packages/tessera-ui/InfoTip.tsx InfoTip.align
 prop packages/tessera-ui/InfoTip.tsx InfoTip.controlled
@@ -10205,6 +10232,25 @@ prop packages/tessera-ui/PropertyRow.tsx PropertyRow.modified
 prop packages/tessera-ui/PropertyRow.tsx PropertyRow.name
 prop packages/tessera-ui/PropertyRow.tsx PropertyRow.onReset
 prop packages/tessera-ui/PropertyRow.tsx PropertyRow.resetLabel
+
+component packages/tessera-ui/PullToRefresh.tsx PullToRefresh
+prop packages/tessera-ui/PullToRefresh.tsx PullToRefresh.children
+prop packages/tessera-ui/PullToRefresh.tsx PullToRefresh.label
+prop packages/tessera-ui/PullToRefresh.tsx PullToRefresh.onRefresh
+prop packages/tessera-ui/PullToRefresh.tsx PullToRefresh.pullLabel
+prop packages/tessera-ui/PullToRefresh.tsx PullToRefresh.refreshLabel
+prop packages/tessera-ui/PullToRefresh.tsx PullToRefresh.refreshing
+prop packages/tessera-ui/PullToRefresh.tsx PullToRefresh.refreshingLabel
+prop packages/tessera-ui/PullToRefresh.tsx PullToRefresh.releaseLabel
+prop packages/tessera-ui/PullToRefresh.tsx PullToRefresh.threshold
+part packages/tessera-ui/PullToRefresh.tsx PullToRefresh::items
+
+component packages/tessera-ui/QRCode.tsx QRCode
+prop packages/tessera-ui/QRCode.tsx QRCode.label
+prop packages/tessera-ui/QRCode.tsx QRCode.level
+prop packages/tessera-ui/QRCode.tsx QRCode.size
+prop packages/tessera-ui/QRCode.tsx QRCode.tooLongLabel
+prop packages/tessera-ui/QRCode.tsx QRCode.value
 
 component packages/tessera-ui/Radio.tsx Radio
 prop packages/tessera-ui/Radio.tsx Radio.children
@@ -11132,6 +11178,9 @@ prop packages/tessera-ui/YearPickerRow.tsx YearPickerRow.row
 prop packages/tessera-ui/YearPickerRow.tsx YearPickerRow.start
 prop packages/tessera-ui/YearPickerRow.tsx YearPickerRow.today
 prop packages/tessera-ui/YearPickerRow.tsx YearPickerRow.value
+
+component packages/tessera-ui/icons/AnimatedIconGlyph.tsx AnimatedIconGlyph
+prop packages/tessera-ui/icons/AnimatedIconGlyph.tsx AnimatedIconGlyph.name
 
 component packages/tessera-ui/icons/IconGlyph.tsx IconGlyph
 prop packages/tessera-ui/icons/IconGlyph.tsx IconGlyph.name

@@ -24,3 +24,13 @@ tabler:star-filled
 tabler:caret-up-filled
 tabler:caret-down-filled
 tabler:minus
+# Animated icons (SVG SMIL, converted at build time; AnimatedIcon draws them).
+line-md:arrow-up
+line-md:bell-loop
+line-md:close
+line-md:confirm
+line-md:home
+line-md:loading-loop
+line-md:loading-twotone-loop
+line-md:menu
+line-md:menu-to-close-transition

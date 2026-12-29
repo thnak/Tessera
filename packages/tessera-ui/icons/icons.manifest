@@ -4,6 +4,15 @@
 #
 # Feed this file to tessera_embed_assets(<target> MANIFEST <this file> ...) so the
 # imported icons become embedded vector assets.
+icons/line-md/arrow-up.svg = icons/line-md/arrow-up.svg
+icons/line-md/bell-loop.svg = icons/line-md/bell-loop.svg
+icons/line-md/close.svg = icons/line-md/close.svg
+icons/line-md/confirm.svg = icons/line-md/confirm.svg
+icons/line-md/home.svg = icons/line-md/home.svg
+icons/line-md/loading-loop.svg = icons/line-md/loading-loop.svg
+icons/line-md/loading-twotone-loop.svg = icons/line-md/loading-twotone-loop.svg
+icons/line-md/menu.svg = icons/line-md/menu.svg
+icons/line-md/menu-to-close-transition.svg = icons/line-md/menu-to-close-transition.svg
 icons/mdi/account.svg = icons/mdi/account.svg
 icons/mdi/house.svg = icons/mdi/house.svg
 icons/tabler/arrow-left.svg = icons/tabler/arrow-left.svg

@@ -7,6 +7,11 @@ Each set below is a pinned Iconify package imported at build time and embedded a
 vector assets (ADR-047 item 8). CC-BY sets are listed with the attribution their
 license requires; every set is listed with its license and copyright holder.
 
+line-md (Material Line Icons)
+  License: MIT (https://github.com/cyberalien/line-md/blob/main/license.txt)
+  Copyright: Vjacheslav Trushkin (https://github.com/cyberalien/line-md)
+  Icons: arrow-up, bell-loop, close, confirm, home, loading-loop, loading-twotone-loop, menu, menu-to-close-transition
+
 mdi (Material Design Icons)
   License: Apache-2.0 (https://github.com/Templarian/MaterialDesign/blob/master/LICENSE)
   Copyright: Pictogrammers (https://github.com/Templarian/MaterialDesign)

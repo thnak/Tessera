@@ -1,0 +1,85 @@
+/* SPDX-License-Identifier: MIT */
+
+/* PullToRefresh: a bounded vertical scroll with a pull indicator above its content. Set
+   `--tptr-height` (or the part) for another size. */
+
+.tptr {
+  display: flex;
+  flex-direction: column;
+  height: var(--tptr-height, 320px);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--on-surface);
+}
+
+.tptr-bar {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--border-width) solid var(--border);
+}
+
+.tptr-button {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.tptr-button:hover {
+  background-color: var(--surface-hover);
+}
+
+.tptr-button:active {
+  background-color: var(--surface-pressed);
+}
+
+.tptr-button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tptr-disabled {
+  opacity: var(--opacity-disabled);
+}
+
+.tptr-scroll {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.tptr-indicator {
+  flex-shrink: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  transition: height var(--motion-normal) var(--motion-easing-decelerate);
+}
+
+/* While the finger holds it, the indicator follows the finger with no easing. */
+.tptr-dragging {
+  transition: none;
+}
+
+.tptr-items {
+  flex-shrink: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tptr-indicator {
+    transition: none;
+  }
+}

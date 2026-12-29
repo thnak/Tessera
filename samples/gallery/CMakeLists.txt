@@ -60,7 +60,7 @@ set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptySta
 set(_gallery_catalogue_page_names ContentPage LayoutPage FieldsPage NavigationPage OverlaysPage MarksPage
     MarkdownPage FormTagsPage ChoicesPage DataViewsPage
     DataViewsTreeRow PickersPage
-    SortablePage ShellPage)
+    SortablePage ShellPage FeedbackPage)
 set(_gallery_catalogue_components
     AspectRatio AvatarGroup Blockquote Citation Code CodeBlock HoverCard Kbd Label LineClamp
     MediaTheme MetadataItem MetadataList SyntaxTheme Thumbnail Timer Timestamp AppBar ButtonGroup
@@ -74,7 +74,8 @@ set(_gallery_catalogue_components
     SankeyChart HtmlSelect HtmlDateInput HtmlTimeInput HtmlFileInput
     TreeTable TreeTableRow TreeTableLeaf PropertyGrid PropertyGroup PropertyRow Masonry ColorPicker
     Sortable SortableItem Kanban KanbanColumn KanbanCard
-    MenuBar MenuBarMenu StatusBar StatusBarItem SplitButton FloatingActionButton)
+    MenuBar MenuBarMenu StatusBar StatusBarItem SplitButton FloatingActionButton
+    InfiniteScroll PullToRefresh QRCode AnimatedIcon)
 set(_gallery_catalogue_css
     aspect-ratio.css avatar-group.css blockquote.css citation.css code.css codeblock.css
     hovercard.css kbd.css label.css line-clamp.css media-theme.css metadata-list.css
@@ -86,7 +87,8 @@ set(_gallery_catalogue_css
     page-control.css scroll-spy.css tab-bar-more-list.css top-nav.css bottomsheet.css
     bottomsheet-switcher.css drawer.css info-tip.css lightbox.css tour.css chart-marks.css
     live-capsule.css map.css markdown.css tree-table.css property-grid.css masonry.css
-    color-picker.css sortable.css kanban.css menubar.css statusbar.css splitbutton.css fab.css)
+    color-picker.css sortable.css kanban.css menubar.css statusbar.css splitbutton.css fab.css
+    infinite-scroll.css pull-to-refresh.css qrcode.css icons/animated-icons.css)
 list(APPEND _gallery_widget_names ${_gallery_catalogue_components})
 set(_gallery_catalogue_pages)
 set(_gallery_catalogue_srcs)
@@ -115,6 +117,7 @@ set(_gallery_widget_css tabs.css iconbutton.css link.css chip.css banner.css emp
 set(_gallery_primitives ${PROJECT_SOURCE_DIR}/packages/tessera-ui/primitives/Progress.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/primitives/Slider.tsx)
 set(_gallery_icon_glyph ${PROJECT_SOURCE_DIR}/packages/tessera-ui/icons/IconGlyph.tsx)
+set(_gallery_animated_glyph ${PROJECT_SOURCE_DIR}/packages/tessera-ui/icons/AnimatedIconGlyph.tsx)
 # The Settings starter template lives in samples/settings (issues #240, #527) and builds only on the
 # library components above; the gallery runs it as `--page settings`.
 set(_gallery_settings_page ${PROJECT_SOURCE_DIR}/samples/settings/SettingsPage.tsx)
@@ -144,6 +147,8 @@ set(_gallery_outputs
     ${_gallery_gen}/HotkeysPage.g.hpp ${_gallery_gen}/HotkeysPage.hpp ${_gallery_gen}/HotkeysPage.cpp
     ${_gallery_gen}/Icon.g.hpp ${_gallery_gen}/Icon.hpp ${_gallery_gen}/Icon.cpp
     ${_gallery_gen}/IconGlyph.g.hpp ${_gallery_gen}/IconGlyph.hpp ${_gallery_gen}/IconGlyph.cpp
+    ${_gallery_gen}/AnimatedIconGlyph.g.hpp ${_gallery_gen}/AnimatedIconGlyph.hpp
+    ${_gallery_gen}/AnimatedIconGlyph.cpp
     ${_gallery_gen}/IconsPage.g.hpp ${_gallery_gen}/IconsPage.hpp ${_gallery_gen}/IconsPage.cpp
     ${_gallery_gen}/ListsPage.g.hpp ${_gallery_gen}/ListsPage.hpp ${_gallery_gen}/ListsPage.cpp
     ${_gallery_gen}/ControlsPage.g.hpp ${_gallery_gen}/ControlsPage.hpp
@@ -244,6 +249,8 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E make_directory ${_gallery_gen}/src/icons
     COMMAND ${CMAKE_COMMAND} -E copy ${_gallery_icon} ${_gallery_gen}/src/Icon.tsx
     COMMAND ${CMAKE_COMMAND} -E copy ${_gallery_icon_glyph} ${_gallery_gen}/src/icons/IconGlyph.tsx
+    COMMAND ${CMAKE_COMMAND} -E copy ${_gallery_animated_glyph}
+            ${_gallery_gen}/src/icons/AnimatedIconGlyph.tsx
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/IconsPage.tsx ${_gallery_gen}/src/IconsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/ListsPage.tsx ${_gallery_gen}/src/ListsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_controls} ${_gallery_gen}/src
@@ -289,6 +296,7 @@ add_custom_command(
             ${_gallery_gen}/src/SwatchPage.tsx ${_gallery_gen}/src/HotkeysPage.tsx
             ${_gallery_gen}/src/Icon.tsx
             ${_gallery_gen}/src/icons/IconGlyph.tsx ${_gallery_gen}/src/IconsPage.tsx
+            ${_gallery_gen}/src/icons/AnimatedIconGlyph.tsx
             ${_gallery_gen}/src/ListsPage.tsx ${_gallery_gen}/src/ControlsPage.tsx
             ${_gallery_gen}/src/InstrumentPage.tsx
             ${_gallery_gen}/src/InstrumentInputPanels.tsx
@@ -322,7 +330,7 @@ add_custom_command(
             ${CMAKE_CURRENT_SOURCE_DIR}/FormPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DashPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/MaterialPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/SwatchPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/HotkeysPage.tsx
-            ${_gallery_icon} ${_gallery_icon_glyph}
+            ${_gallery_icon} ${_gallery_icon_glyph} ${_gallery_animated_glyph}
             ${CMAKE_CURRENT_SOURCE_DIR}/IconsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/ListsPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/TablesPage.tsx ${_gallery_catalogue_pages}
             ${CMAKE_CURRENT_SOURCE_DIR}/form.module.css
@@ -1026,7 +1034,11 @@ if (TESSERA_BUILD_TESTS)
         "shell_high_contrast|--page shell --theme instrument-high-contrast --width 640 --height 640"
         "shell_rtl|--page shell --rtl --width 640 --height 640"
         "shell_menubar|--page shell --width 640 --height 640 --click tmenubar-title"
-        "shell_splitbutton|--page shell --width 640 --height 640 --click tmenu-trigger")
+        "shell_splitbutton|--page shell --width 640 --height 640 --click tmenu-trigger"
+        "feedback_light|--page feedback --theme instrument-light --width 560 --height 1100 --frames 2 --advance-ms 2000"
+        "feedback_dark|--page feedback --theme instrument-dark --width 560 --height 1100 --frames 2 --advance-ms 2000"
+        "feedback_high_contrast|--page feedback --theme instrument-high-contrast --width 560 --height 1100 --frames 2 --advance-ms 2000"
+        "feedback_rtl|--page feedback --rtl --width 560 --height 1100 --frames 2 --advance-ms 2000")
     # The data views page: TreeTable, PropertyGrid and Masonry.
     foreach (_theme light dark high-contrast)
         string(REPLACE "-" "_" _golden "${_theme}")

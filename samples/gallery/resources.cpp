@@ -158,7 +158,11 @@ std::optional<Resources> load_resources() {
                              "masonry.css",
                              "color-picker.css",
                              "sortable.css",
-                             "kanban.css"}) {
+                             "kanban.css",
+                             "infinite-scroll.css",
+                             "pull-to-refresh.css",
+                             "qrcode.css",
+                             "icons/animated-icons.css"}) {
         const auto sheet =
             read_file((std::string(TESSERA_GALLERY_WIDGETS_DIR) + "/" + name).c_str());
         if (!sheet) {

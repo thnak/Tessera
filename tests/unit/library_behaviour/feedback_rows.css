@@ -1,0 +1,5 @@
+/* SPDX-License-Identifier: MIT */
+/* Fixed row heights, so the feedback tests know what fills a view. */
+.row {
+  height: 40px;
+}

@@ -160,14 +160,14 @@ pass `onClick` through; a plain `View` has no `disabled` prop.
   with presentation attributes inherited from the root `<svg>` and attribute-carrying `<g>` groups;
   unknown tags/attributes and transforms stay absent), which `Icon` selects by name; `currentColor`
   is a tint (white document, `tint_current_color`, node `color`).
-- **Still to come:** the AnimatedIcon SMIL/keyframe converter below.
-- **AnimatedIcon** converts the SVG SMIL animations that animated Iconify sets use, plus CSS
+- **AnimatedIcon** ([spec](../specs/components/AnimatedIcon.md)) converts the SVG SMIL animations that animated Iconify sets use, plus CSS
   `@keyframes` inside the SVG, into Tessera keyframes at build time. Supported subset: `opacity`,
   `stroke-dasharray`, `stroke-dashoffset`, fill and stroke colors, path `d` when both shapes have
   the same command structure, `animateTransform` rotate/translate/scale, `begin` offsets and
   `<id>.end` chaining, `repeatCount`, `keyTimes`, `keySplines`, and linear/spline/discrete
   `calcMode`. Anything else reports `TESSERA_ICON_ANIMATION_UNSUPPORTED` and falls back to the
-  static first frame.
+  static first frame, or leaves the icon out when its shapes cannot be drawn (a mask or filter).
+  The tool writes `AnimatedIconGlyph.tsx` and `animated-icons.css` beside `IconGlyph.tsx`.
 - Animated icons run on the animation runtime: they respect reduced motion (end state shown),
   pause when hidden and keep render-on-demand. The same presentation properties animate from
   ordinary CSS `transition`/`@keyframes` on a `Path` (issue #1322): `opacity`, `fill`, `stroke`,
@@ -311,6 +311,7 @@ capability, never by a suppressed diagnostic.
 | Kanban | built | controlled columns and cards, drag or buttons, focus follows a card across columns; no column reorder, card content beyond a title, or scrolling columns (a scroll container clips the lifted card) |
 | MenuBar | built | data-driven one-level menus ([spec](../specs/components/MenuBar.md)); submenus, F10/Alt, mnemonics and the platform menu bar are not built |
 | StatusBar, SplitButton, FloatingActionButton | built | [StatusBar](../specs/components/StatusBar.md), [SplitButton](../specs/components/SplitButton.md), [FloatingActionButton](../specs/components/FloatingActionButton.md) |
+| InfiniteScroll, PullToRefresh, QRCode, AnimatedIcon | built | specs under [`components/`](../specs/components/_template.md); `QRCode` needed the `qrPath` built-in and a computed `Path` `d`; open engine gap: the animations of a removed node are not cancelled |
 
 ## 4. Contracts
 

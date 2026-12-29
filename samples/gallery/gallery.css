@@ -75,6 +75,17 @@
   background-color: var(--accent);
 }
 
+.g-feed-row {
+  padding: var(--space-3);
+  border-bottom: var(--border-width) solid var(--border);
+}
+
+.g-action {
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
 .g-note {
   font-size: var(--font-size-label);
   line-height: var(--line-height-label);
