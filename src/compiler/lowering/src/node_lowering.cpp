@@ -3,6 +3,7 @@
 // Slice 7 entry point: the returned JSX element of one analysed component becomes the IR node tree
 // of docs/specs/ir-v1.md section 3, on top of the slice 6 hook and binding data.
 
+#include "narrowing.hpp"
 #include "node_attribute_checks.hpp"
 #include "node_lottie.hpp"
 #include "node_lowering_internal.hpp"
@@ -470,6 +471,9 @@ LoweredComponentResult lower_component(const HookLoweringContext& base_context) 
     // scanned sheet to report a class no TSX reads.
     lowered.css_module_uses = std::move(state.css_module_uses);
     lowered.warnings = std::move(state.warnings);
+    if (context.records != nullptr) {
+        internal::narrow_nullables(component, *context.records);
+    }
     return lowered;
 }
 

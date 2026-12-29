@@ -165,7 +165,7 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
                     LocalBinding{owner.index, "static_cast<int>(tessera_index)", "int"});
             }
         }
-        const ExprEmission condition = emit_expr(*node.condition, component, locals);
+        const ExprEmission condition = emit_expr(*node.condition, component, locals, records);
         if (!condition.error.empty()) {
             return fail(error, "the condition of `" + node.id + "`: " + condition.error);
         }

@@ -166,8 +166,22 @@ ir::ExprPtr lower_binary(LoweringState& state, const jsx::Expr& expr) {
         }
         return ir::make_coalesce(std::move(value), std::move(fallback));
     }
+    const auto is_nullish = [](const jsx::Expr& operand) {
+        return operand.kind == jsx::ExprKind::Null ||
+               (operand.kind == jsx::ExprKind::Identifier && operand.text == "undefined");
+    };
+    // The parser lets `== null` and `!= null` through: over a nullable value they are the strict
+    // forms (jsx-subset-v1.md section 8.2).
+    const bool equality =
+        expr.text == "===" || expr.text == "!==" || expr.text == "==" || expr.text == "!=";
+    const bool nullish =
+        equality && (is_nullish(*expr.operands[0]) || is_nullish(*expr.operands[1]));
+    std::string source = expr.text;
+    if (nullish && source.size() == 2) {
+        source += '=';
+    }
     std::string op;
-    if (!map_binary_op(expr.text, op)) {
+    if (!map_binary_op(source, op)) {
         const std::string suggestion = expr.text == "==" || expr.text == "!="
                                            ? "use `===` or `!==`"
                                            : "ir-v1.md section 4 lists the supported operators";
@@ -175,11 +189,15 @@ ir::ExprPtr lower_binary(LoweringState& state, const jsx::Expr& expr) {
              suggestion);
         return nullptr;
     }
-    ir::ExprPtr left = lower_expr(state, *expr.operands[0]);
+    const auto lower_operand = [&](const jsx::Expr& operand) {
+        return nullish && is_nullish(operand) ? ir::make_literal(ir::Null{})
+                                              : lower_expr(state, operand);
+    };
+    ir::ExprPtr left = lower_operand(*expr.operands[0]);
     if (!left) {
         return nullptr;
     }
-    ir::ExprPtr right = lower_expr(state, *expr.operands[1]);
+    ir::ExprPtr right = lower_operand(*expr.operands[1]);
     if (!right) {
         return nullptr;
     }

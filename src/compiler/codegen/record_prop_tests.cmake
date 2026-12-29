@@ -65,6 +65,30 @@ target_link_libraries(codegen_record_prop_runtime_tests PRIVATE
 target_compile_features(codegen_record_prop_runtime_tests PRIVATE cxx_std_23)
 add_test(NAME codegen_record_prop_runtime COMMAND codegen_record_prop_runtime_tests)
 
+# Issue #1533: reads of nullable values inside guards. `codegen_narrowing_emit` compiles the page at
+# build time; the runtime test builds it and checks each form with the value present and absent.
+add_executable(codegen_narrowing_emit
+    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_narrowing_emit.cpp)
+target_link_libraries(codegen_narrowing_emit PRIVATE
+    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir)
+set(_tessera_narrowing_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_narrowing)
+add_custom_command(
+    OUTPUT ${_tessera_narrowing_dir}/Live.g.hpp
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_narrowing_dir}
+    COMMAND codegen_narrowing_emit ${_tessera_narrowing_dir}
+    DEPENDS codegen_narrowing_emit
+    VERBATIM)
+add_executable(codegen_narrowing_runtime_tests
+    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_narrowing_runtime_tests.cpp
+    ${_tessera_narrowing_dir}/Live.g.hpp)
+target_include_directories(codegen_narrowing_runtime_tests PRIVATE
+    ${_tessera_narrowing_dir}
+    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_narrowing)
+target_link_libraries(codegen_narrowing_runtime_tests PRIVATE
+    tessera_scene tessera_appfw_core tessera_virtual)
+target_compile_features(codegen_narrowing_runtime_tests PRIVATE cxx_std_23)
+add_test(NAME codegen_narrowing_runtime COMMAND codegen_narrowing_runtime_tests)
+
 # The map family's TSX records (ADR-117): the real Chart.tsx and the gallery's ChartMapsPage.tsx compiled
 # at build time, built under TestApp, mapped with map_spec_from_records, hosted by real map surfaces on
 # a null device and driven by the deterministic clock.

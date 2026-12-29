@@ -3181,6 +3181,11 @@ tessera_add_test_executable(react_porting_gap_tests TEST react_porting_gap
     SOURCES react_porting_gap_tests.cpp
     LIBS tessera_lowering tessera_codegen)
 
+# Narrowing of nullable values (#1533): the refused reads and the evaluator's agreement.
+tessera_add_test_executable(narrowing_tests TEST narrowing
+    SOURCES narrowing_tests.cpp
+    LIBS tessera_lowering tessera_codegen tessera_ir_eval)
+
 tessera_add_test_executable(lowering_control_reject_tests TEST lowering_control_reject
     SOURCES lowering_control_reject_tests.cpp
     LIBS tessera_lowering)

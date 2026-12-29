@@ -39,6 +39,20 @@ emit_special_equality(const ir::Expr& expr, const ir::Component& component,
 // `emit_expr_operand.cpp`.
 [[nodiscard]] std::string nullable_field_error(std::string_view id);
 
+// `base` followed by the member path `fields` (`""` or `.a.b`), going through every optional that
+// `present` marks (`ir::Expr::present`). Defined in `emit_present.cpp`, like the two below.
+[[nodiscard]] std::string present_path(std::string_view base, std::string_view fields,
+                                       std::uint32_t present);
+
+// True when `expr` is a reference whose own nullable value a condition proves present, so its
+// type is the inner one.
+[[nodiscard]] bool leaf_present(const ir::Expr& expr);
+
+// True when the path `fields` reads through an optional member that nothing proves present.
+[[nodiscard]] bool member_needs_guard(std::string_view base_type, std::string_view fields,
+                                      std::uint32_t present,
+                                      std::span<const ir::RecordType> records);
+
 // True when the emitted C++ of `expr` is a `const char*`: a string literal, or a conditional whose
 // branches both are. Defined in `emit_expr_operand.cpp`.
 [[nodiscard]] bool char_pointer_text(const ir::Expr& expr);

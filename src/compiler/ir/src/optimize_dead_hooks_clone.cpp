@@ -76,6 +76,7 @@ ExprPtr clone_expr(const Expr& in) {
         out->parts.push_back(TemplatePart{part.text, clone_expr_ptr(part.expr)});
     }
     out->type = in.type;
+    out->present = in.present;
     for (const RecordField& field : in.fields) {
         out->fields.push_back(RecordField{field.name, clone_expr_ptr(field.value)});
     }

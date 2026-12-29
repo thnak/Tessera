@@ -230,7 +230,7 @@ and no silent skipping.
 | `useMemo`/`useCallback` list that disagrees with the inferred set, or names an expression | `TESSERA_REACT_MEMO_DEPS` | A mismatch is a warning (the compiler recomputes on the inferred set); a non-name element is an error like `useEffect`'s; an absent list is accepted (`react-compat.md` 4.2.1) |
 | Lowercase tags with no alias mapping | `TESSERA_JSX_SUBSET_HTML_TAG` | See the alternative in `jsx-intrinsics-v1/html-aliases.md` |
 | Member tags outside the built-in startup namespaces, namespace tags, dotted component types | `TESSERA_JSX_SUBSET_DYNAMIC_TAG` | Use a fixed tag; the startup exception is [`startup-api-v1.md`](startup-api-v1.md) section 4. A plain `<C>` whose tag resolves to a value at run time is a dynamic feature (section 19), not a member tag |
-| `==`, `!=` | `TESSERA_JSX_SUBSET_LOOSE_EQUALITY` | Use `===`, `!==` |
+| `==`, `!=` (other than against `null`/`undefined`) | `TESSERA_JSX_SUBSET_LOOSE_EQUALITY` | Use `===`, `!==` |
 | `??`, `?.`, `**`, bitwise operators, comma, `typeof` outside the interpreted tier, `instanceof`, `delete`, `void` (except `??`/`?.` over optionals, `key in value` membership, `void run();` starting the `async function run()` of an effect, section 12.2, and `typeof` in the interpreted tier, section 19) | `TESSERA_JSX_SUBSET_OPERATOR` | Not available in the compiled tier |
 | Arbitrary calls, method calls other than `.set`/`.map` (`.test` only on a regex literal) | `TESSERA_JSX_SUBSET_CALL` | Use an allowlisted function or a native handler |
 | Arrow or function values outside section 9, JSX as a value, dynamic `<C>` tags (compiled tier) | `TESSERA_JSX_SUBSET_FUNCTION_VALUE` | Declare a handler, or compile the unit for the interpreted tier (ADR-140, section 19) |

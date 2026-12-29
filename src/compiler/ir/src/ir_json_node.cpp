@@ -295,6 +295,9 @@ JsonValue expr_to_json(const Expr* expr) {
         json.set("element", expr->element ? to_json(*expr->element) : JsonValue{});
         break;
     }
+    if (expr->present != 0) {
+        json.set("present", JsonValue::integer(expr->present));
+    }
     return json;
 }
 
@@ -303,18 +306,6 @@ JsonValue value_to_json(const Expr* expr) {
         return literal_to_json(expr->literal);
     }
     return expr_to_json(expr);
-}
-
-JsonValue to_json(const SourceSpan& span) {
-    JsonValue json = JsonValue::object();
-    json.set("file", JsonValue::string(span.file));
-    json.set("offset", JsonValue::integer(span.offset));
-    json.set("length", JsonValue::integer(span.length));
-    json.set("line", JsonValue::integer(span.line));
-    json.set("column", JsonValue::integer(span.column));
-    json.set("endLine", JsonValue::integer(span.end_line));
-    json.set("endColumn", JsonValue::integer(span.end_column));
-    return json;
 }
 
 JsonValue params_to_json(const std::vector<Param>& params) {

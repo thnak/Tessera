@@ -47,6 +47,8 @@ set(_tessera_lowering_core_sources
     src/handler_captures.cpp
     src/handler_control.cpp
     src/handler_branch.cpp
+    src/narrowing.cpp
+    src/narrowing_expr.cpp
     src/handler_service.cpp
     src/handler_setter.cpp
     src/handler_preview.cpp

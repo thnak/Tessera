@@ -172,6 +172,10 @@ void test_subset_rejections_keep_parsing() {
     }
     check_eq(dump_expr("a == b"), "(binary == (id a) (id b))", "operator spelling is preserved");
     check_eq(codes(parse_expression("key in map")), "", "`in` is accepted for maps");
+    for (const char* nullish : {"a == null", "a != null", "undefined != a", "a == undefined"}) {
+        check_eq(codes(parse_expression(nullish)), "",
+                 std::string("a null test is accepted: ") + nullish);
+    }
 
     const auto two = parse_expression("a == b != c");
     check_eq(codes(two), "TESSERA_JSX_SUBSET_LOOSE_EQUALITY;TESSERA_JSX_SUBSET_LOOSE_EQUALITY;",

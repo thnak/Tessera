@@ -21,6 +21,11 @@ struct BinaryOperator {
 constexpr std::string_view kOperatorCode = "TESSERA_JSX_SUBSET_OPERATOR";
 constexpr std::string_view kNotAvailable = "not available in V1";
 
+bool is_nullish(const Expr& expr) {
+    return expr.kind == ExprKind::Null ||
+           (expr.kind == ExprKind::Identifier && expr.text == "undefined");
+}
+
 BinaryOperator binary_operator(const Token& token) {
     if (token.kind == TokenKind::Keyword) {
         // Issue #1884: `key in map` is accepted for maps (lowered to `mapHas`); `instanceof`
@@ -192,15 +197,19 @@ ExprPtr Parser::parse_binary(int min_precedence) {
         if (info.precedence == 0 || info.precedence < min_precedence) {
             break;
         }
-        if (!info.code.empty()) {
-            report(info.code, std::string(info.message), cur_.span, std::string(info.suggestion));
-        }
         const std::uint32_t begin = lhs->span.offset;
+        const Span at = cur_.span;
         std::string op(cur_.text);
         advance(LexMode::Code);
         ExprPtr rhs = parse_binary(info.precedence + 1);
         if (!rhs) {
             return nullptr;
+        }
+        // `x != null` and `x == null` (or `undefined`) mean what the strict forms mean over a
+        // nullable value, so this one loose comparison is accepted (jsx-subset-v1.md section 8.2).
+        const bool loose = op == "==" || op == "!=";
+        if (!info.code.empty() && !(loose && (is_nullish(*lhs) || is_nullish(*rhs)))) {
+            report(info.code, std::string(info.message), at, std::string(info.suggestion));
         }
         std::vector<ExprPtr> operands;
         operands.push_back(std::move(lhs));

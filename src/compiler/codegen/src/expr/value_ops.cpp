@@ -162,7 +162,7 @@ bool emit_value_ops(CppWriter& writer, const ir::Expr& expr, const ir::Component
             !expr.operands[2]) {
             return fail(error, "a conditional needs three operands");
         }
-        const ExprEmission test = emit_expr(*expr.operands[0], component, locals);
+        const ExprEmission test = emit_expr(*expr.operands[0], component, locals, records);
         if (!test.error.empty()) {
             return fail(error, test.error);
         }

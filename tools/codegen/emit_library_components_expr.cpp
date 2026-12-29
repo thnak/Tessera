@@ -159,6 +159,10 @@ bool expr_source(const ir::Expr& expr, std::string& out, std::string& error) {
     }
     case ir::ExprKind::Ref:
         out = "ir::make_ref(" + quoted(expr.id) + ")";
+        if (expr.present != 0) {
+            out = "[] { ir::ExprPtr read = " + out +
+                  "; read->present = " + std::to_string(expr.present) + "U; return read; }()";
+        }
         return true;
     case ir::ExprKind::Binary:
         if (expr.operands.size() != 2) {

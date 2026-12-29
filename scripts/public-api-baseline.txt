@@ -7453,6 +7453,9 @@ struct include/tessera/ui/scene/paint_gradient.hpp tessera::ui::RadialGradientGe
 enum include/tessera/ui/scene/paint_gradient.hpp tessera::ui::GradientShape
 alias include/tessera/ui/scene/paint_gradient.hpp tessera::ui::RadialGradient
 
+header include/tessera/ui/scene/present.hpp
+function include/tessera/ui/scene/present.hpp tessera::ui::present
+
 header include/tessera/ui/scene/regex_nodes.hpp
 struct include/tessera/ui/scene/regex_nodes.hpp tessera::ui::regex_detail::CharSet
 struct include/tessera/ui/scene/regex_nodes.hpp tessera::ui::regex_detail::Inst

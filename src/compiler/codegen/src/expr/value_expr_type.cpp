@@ -6,6 +6,7 @@
 // hard limit; the emission half stays there.
 
 #include "core/emit_common.hpp"
+#include "emit_expr.hpp"
 #include "tessera/compiler/ir/numeric_types.hpp"
 #include "value_ops.hpp"
 
@@ -138,24 +139,28 @@ std::string_view expr_ir_type(const ir::Expr& expr, const ir::Component& compone
     if (expr.kind != ir::ExprKind::Ref) {
         return {};
     }
+    // A read a condition proves present has the inner type.
+    const auto narrowed = [&expr](std::string_view type) {
+        return leaf_present(expr) ? unwrap_optional(type) : type;
+    };
     const std::string_view id = expr.id;
     if (const LocalBinding* local = find_local(locals, id)) {
-        return local->ir_type;
+        return narrowed(local->ir_type);
     }
     const std::size_t dot = id.find('.');
     if (dot != std::string_view::npos) {
         if (const LocalBinding* local = find_local(locals, id.substr(0, dot))) {
-            return walk_members(records, local->ir_type, id.substr(dot + 1));
+            return narrowed(walk_members(records, local->ir_type, id.substr(dot + 1)));
         }
     }
     if (const std::string_view type = declared_ir_type(component, id); !type.empty()) {
-        return type;
+        return narrowed(type);
     }
     for (std::size_t cut = id.rfind('.'); cut != std::string_view::npos;
          cut = cut == 0 ? std::string_view::npos : id.rfind('.', cut - 1)) {
         if (const std::string_view base = declared_ir_type(component, id.substr(0, cut));
             !base.empty()) {
-            return walk_members(records, base, id.substr(cut + 1));
+            return narrowed(walk_members(records, base, id.substr(cut + 1)));
         }
     }
     return {};
@@ -268,6 +273,12 @@ std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Componen
         }
         return std::nullopt;
     case ir::ExprKind::Ref:
+        if (leaf_present(expr)) {
+            const std::string_view type = expr_ir_type(expr, component, records, locals);
+            if (!type.empty()) {
+                return text_value_type(type);
+            }
+        }
         if (const std::optional<TextValueType> local = local_text_type(locals, expr.id, records)) {
             return local;
         }

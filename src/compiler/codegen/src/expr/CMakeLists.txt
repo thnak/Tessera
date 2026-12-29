@@ -10,6 +10,7 @@ add_library(tessera_codegen_expr STATIC
     emit_expr.cpp
     emit_expr_calls.cpp
     emit_expr_operand.cpp
+    emit_present.cpp
     emit_expr_tail.cpp
     emit_initializer.cpp
     emit_list_concat.cpp

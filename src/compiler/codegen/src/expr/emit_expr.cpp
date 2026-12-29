@@ -148,7 +148,7 @@ ExprEmission emit_expr_direct(const ir::Expr& expr, const ir::Component& compone
                             "` is not a value; read one of its fields or pass it to a callback "
                             "prop");
             }
-            return ExprEmission{local->cpp, {}};
+            return ExprEmission{present_path(local->cpp, {}, expr.present), {}};
         }
         // A resource (ADR-067 item 1, issue #1525): `res::<name>.status|data|error`.
         if (expr.id.rfind("res::", 0) == 0) {
@@ -160,8 +160,10 @@ ExprEmission emit_expr_direct(const ir::Expr& expr, const ir::Component& compone
         if (expr.id.rfind("obs::", 0) == 0) {
             const std::size_t dot = expr.id.find('.');
             std::string stem = member_name(expr.id.substr(0, dot));
-            return ExprEmission{
-                stem + "value()" + (dot == std::string::npos ? "" : expr.id.substr(dot)), {}};
+            return ExprEmission{present_path(stem + "value()",
+                                             dot == std::string::npos ? "" : expr.id.substr(dot),
+                                             expr.present),
+                                {}};
         }
         // A behavior output (ADR-064 item 7, behavior-hooks-v1.md section 5): `beh::<name>.<field>`
         // reads the generated accessor `<member><field>()`, which returns the manifest default
@@ -195,7 +197,13 @@ ExprEmission emit_expr_direct(const ir::Expr& expr, const ir::Component& compone
                 if (text_value_type(binding->ir_type).has_value()) {
                     return fail("`" + expr.id + "` reads a field of a primitive loop item");
                 }
-                return ExprEmission{binding->cpp + std::string(expr.id.substr(dot)), {}};
+                if (member_needs_guard(binding->ir_type, std::string_view(expr.id).substr(dot),
+                                       expr.present, records)) {
+                    return fail(nullable_field_error(expr.id));
+                }
+                return ExprEmission{
+                    present_path(binding->cpp, std::string_view(expr.id).substr(dot), expr.present),
+                    {}};
             }
             // ADR-066 item 4: a dotted read into a record-typed cell. The IR has no member-access
             // expression, so the dot is part of the id (ir-v1-expr.md section 4.3, "dotted
@@ -206,17 +214,20 @@ ExprEmission emit_expr_direct(const ir::Expr& expr, const ir::Component& compone
             if (split == std::string_view::npos || !member_prefix(base.substr(0, split + 2))) {
                 return fail("record field `" + expr.id + "` does not name a declared cell or prop");
             }
-            if (declared_ir_type(component, base).starts_with("optional<")) {
+            const std::string_view type = declared_ir_type(component, base);
+            const std::string_view fields = std::string_view(expr.id).substr(dot);
+            if ((type.starts_with("optional<") && (expr.present & 1U) == 0) ||
+                member_needs_guard(type, fields, expr.present, records)) {
                 return fail(nullable_field_error(expr.id));
             }
-            return ExprEmission{member_name(base) + std::string(expr.id.substr(dot)), {}};
+            return ExprEmission{present_path(member_name(base), fields, expr.present), {}};
         }
         const std::size_t split = expr.id.find("::");
         if (split == std::string::npos || !member_prefix(expr.id.substr(0, split + 2))) {
             return fail("unsupported reference `" + expr.id +
                         "`; a local is only visible inside the list template that binds it");
         }
-        return ExprEmission{member_name(expr.id), {}};
+        return ExprEmission{present_path(member_name(expr.id), {}, expr.present), {}};
     }
     case ir::ExprKind::Binary: {
         if (expr.operands.size() != 2 || !expr.operands[0] || !expr.operands[1]) {
@@ -361,7 +372,9 @@ ExprEmission emit_expr_direct(const ir::Expr& expr, const ir::Component& compone
         if (expr.id.empty()) {
             return fail("a record update needs a base reference");
         }
-        ExprEmission base = emit_expr(*ir::make_ref(expr.id), component, locals, records);
+        const ir::ExprPtr source = ir::make_ref(expr.id);
+        source->present = expr.present;
+        ExprEmission base = emit_expr(*source, component, locals, records);
         if (!base.error.empty()) {
             return base;
         }

@@ -13,7 +13,7 @@ V1 expressions are pure and statically analyzable:
 | Kind | Shape | Notes |
 |---|---|---|
 | `literal` | `{ "kind": "literal", "value": 42 }` | bool/int/float/string/null |
-| `ref` | `{ "kind": "ref", "id": "state::count" }` | prop/state/ref/animated/environment/local |
+| `ref` | `{ "kind": "ref", "id": "state::count" }` | prop/state/ref/animated/environment/local. `present` (optional, also on `recordUpdate` for its `base`) is a bit mask: bit `i` set means the first `i + 1` dotted segments of the id name a nullable value a guard proves present ([nullable values](jsx-subset-v1-nullable.md)) |
 | `binary` | `{ "kind": "binary", "op": "+", "left": Expr, "right": Expr }` | `+ - * / % == != < <= > >= && \|\|`; `+` concatenates when either operand is a string (section 4.1) |
 | `unary` | `{ "kind": "unary", "op": "!", "value": Expr }` | `! - +`; `typeof` (ADR-140 interpreted tier) yields `"string"`, `"number"`, `"boolean"` or `"object"` |
 | `conditional` | `{ "kind": "conditional", "test": Expr, "then": Expr, "else": Expr }` | no side effects |

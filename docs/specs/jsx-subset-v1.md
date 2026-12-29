@@ -430,9 +430,9 @@ Operator precedence and left associativity follow JavaScript for the operators l
 | `typeof a`, `Array.isArray(a)`, a user guard call (interpreted, part 2 section 19) | `unary` (`typeof`), `call` (`isArray`), `typeGuard` |
 | `a as T` to a declared type, `unknown` or a tuple (interpreted, part 2 section 19) | `checkCast`; a primitive assertion such as `as int` stays a dropped no-op |
 
-- `==` and `!=` are rejected with the suggestion "use `===`/`!==`" (`TESSERA_JSX_SUBSET_LOOSE_EQUALITY`).
+- `==` and `!=` are rejected with the suggestion "use `===`/`!==`" (`TESSERA_JSX_SUBSET_LOOSE_EQUALITY`), except against `null` or `undefined` ([nullable values](jsx-subset-v1-nullable.md)).
 - `??` and `?.` are accepted only over an `optional<T>` (ADR-066 item 1) and a list read (ADR-134): the IR has
-  no null literal, so both are their own expression kinds. A plain `.` on an optional stays an error.
+  no null literal, so both are their own expression kinds. A plain `.` on an optional is an error outside a [guard](jsx-subset-v1-nullable.md).
 - Operands must have compatible IR types; a mismatch is `TESSERA_JSX_TYPE_MISMATCH`. There is no
   implicit string/number coercion: `"a" + 1` is an error.
 - The pure-function allowlist is defined in [`ir-v1.md`](ir-v1.md) section 4.2. A function is used by

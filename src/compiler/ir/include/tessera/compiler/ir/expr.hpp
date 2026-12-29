@@ -154,6 +154,10 @@ struct Expr {
     std::vector<ExprPtr> operands;   // Binary, Unary, Conditional, Call
     std::vector<TemplatePart> parts; // Template
     std::string type;                // Record: the declared record name
+    // Ref, RecordUpdate (its base): bit `i` is set when the first `i + 1` segments of `id` name a
+    // nullable value that a condition proves present, so the read goes through it (ir-v1-expr.md
+    // section 4.1, "narrowed reads"). Zero for every other kind.
+    std::uint32_t present = 0;
     std::vector<RecordField> fields; // Record: one entry per member value, in member order
     // Element: the JSX node template as a value. Shared so copying an Expr keeps the template
     // immutable and the IR tree remains acyclic (the template owns its own expressions).

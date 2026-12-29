@@ -68,6 +68,13 @@ bool emit_generated_base(const ir::Component& component,
         out_lines.end()) {
         includes.push_back("#include <type_traits>");
     }
+    // Only a component that reads through a guarded optional includes the helper, so the others
+    // keep their bytes.
+    constexpr std::string_view kPresent = "tessera::ui::present(";
+    if (legacy_header.find(kPresent) != std::string::npos ||
+        legacy_source.find(kPresent) != std::string::npos) {
+        includes.push_back("#include \"tessera/ui/scene/present.hpp\"");
+    }
     const Lines locator_ids = emit_locator_ids(component);
     if (!locator_ids.empty() &&
         std::find(out_lines.begin(), out_lines.end(), "#include <cstdint>") == out_lines.end() &&

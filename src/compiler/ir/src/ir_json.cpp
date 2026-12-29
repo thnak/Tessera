@@ -419,4 +419,16 @@ std::string write_ir_json(const IrModule& module) {
     return to_text(to_json(module));
 }
 
+JsonValue to_json(const SourceSpan& span) {
+    JsonValue json = JsonValue::object();
+    json.set("file", JsonValue::string(span.file));
+    json.set("offset", JsonValue::integer(span.offset));
+    json.set("length", JsonValue::integer(span.length));
+    json.set("line", JsonValue::integer(span.line));
+    json.set("column", JsonValue::integer(span.column));
+    json.set("endLine", JsonValue::integer(span.end_line));
+    json.set("endColumn", JsonValue::integer(span.end_column));
+    return json;
+}
+
 } // namespace tessera::compiler::ir

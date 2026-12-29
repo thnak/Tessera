@@ -30,7 +30,8 @@ std::string nullable_field_error(std::string_view id) {
     std::string chained = name;
     chained.replace(chained.find('.'), 1, "?.");
     return "`" + name + "` reads a field of a value that may be null; write `" + chained +
-           "` (with `?? fallback` where a value is needed)";
+           "` (with `?? fallback` where a value is needed), or read it inside a check that the "
+           "value is there (`if (value)`, `value && ...`)";
 }
 
 std::optional<ExprEmission> emit_special_equality(const ir::Expr& expr,
@@ -68,8 +69,8 @@ std::optional<ExprEmission> emit_special_equality(const ir::Expr& expr,
         left_node->cpp == right_node->cpp) {
         return ExprEmission{std::string(negated ? "(!" : "(") + left_node->cpp + ".at_target)", {}};
     }
-    // A nullable value against `null`: `std::optional` compares with `std::nullopt`, never
-    // `nullptr`.
+    // A nullable value against `null`. A member read counts: an optional member's declared type
+    // does not say so, and no other member compares with `null`.
     for (std::size_t side = 0; side < 2; ++side) {
         const ir::Expr& value = *expr.operands[side];
         const ir::Expr& other = *expr.operands[1 - side];
@@ -77,7 +78,9 @@ std::optional<ExprEmission> emit_special_equality(const ir::Expr& expr,
             !std::holds_alternative<ir::Null>(other.literal)) {
             continue;
         }
-        if (value.kind != ir::ExprKind::OptionalField &&
+        const bool member =
+            value.kind == ir::ExprKind::Ref && value.id.find('.') != std::string::npos;
+        if (value.kind != ir::ExprKind::OptionalField && !member &&
             !expr_ir_type_string(value, component, records, locals).starts_with("optional<")) {
             continue;
         }
@@ -118,6 +121,12 @@ bool string_operand(const ir::Expr& expr, const ir::Component& component,
     }
     if (expr.kind != ir::ExprKind::Ref) {
         return false;
+    }
+    if (leaf_present(expr)) {
+        const std::string type = expr_ir_type_string(expr, component, {}, locals);
+        if (!type.empty()) {
+            return type == "string" || type == "color";
+        }
     }
     for (const LocalBinding& local : locals) {
         if (local.name == expr.id) {
