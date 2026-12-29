@@ -9,7 +9,7 @@ family: Form Controls
 tier: 5
 status: implemented (open-while-typing)
 implementation: partial (packages/tessera-ui/Typeahead.tsx, typeahead.css; rows and popup from select.css)
-verified_by: [library_forms_inputs]
+verified_by: [library_forms_inputs, gallery_choices_runtime]
 ---
 ```
 
@@ -17,7 +17,7 @@ verified_by: [library_forms_inputs]
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `label`, `options`, `groups`, `disabledOptions`, `defaultText`, `placeholder`, `emptyText`, `clearLabel`, `loading`, `disabled`, `onChange`, `onClear` | section 3 |
+| Props | `label`, `options`, `groups`, `disabledOptions`, `defaultText`, `placeholder`, `emptyText`, `clearLabel`, `loading`, `disabled`, `onChange`, `onQueryChange`, `onClear` | section 3 |
 | Behavior | Text filters the list on an overlay popup; choosing writes the label into the input | FR1 to FR7 |
 | Accessibility | `textbox`, `listbox` popup, `button` clear, `status` empty | AR1 to AR5 |
 | Theming | Parts `ttyp*`; `typeahead.css`, `select.css` | section 6 |
@@ -45,6 +45,7 @@ A field where the user searches a result list. It owns the text, the chosen posi
 | `loading` | bool | false | Shows a Spinner in the end lane | n/a |
 | `disabled` | bool | false | No input, no popup | n/a |
 | `onChange` | `(index: int) => void` | none | 1-based position of the chosen result; not called for hand edits | n/a |
+| `onQueryChange` | `(query: string) => void` | none | The text the user typed, and `""` after the clear button; a chosen row is not a query | n/a |
 | `onClear` | `() => void` | none | The clear button | n/a |
 
 ## 4. Behavior rules
@@ -58,6 +59,7 @@ A field where the user searches a result list. It owns the text, the chosen posi
 | FR5 | When no row matches and no result is chosen, the popup MUST show `emptyText`. | An empty list must say why. |
 | FR6 | The clear button MUST empty the text and the choice, close the popup and call `onClear`; it MUST show only when the text is non-empty and the field enabled. | Clearing is explicit. |
 | FR7 | The listbox MUST be a `focusGroup="vertical"` with `typeahead`; a disabled row MUST be skipped. | Engine behavior; disabled contract. |
+| FR8 | Every edit of the text MUST call `onQueryChange(text)` once, and the clear button `onQueryChange("")`. | The caller loads `options` for the query. |
 | AV1 | A theme may restyle the field, spinner and empty line; it may not drop the empty state. | The empty state is behavior. |
 | PR1 | The component MUST NOT allocate or relayout the surrounding page per keystroke or per repaint beyond its own subtree. | A form of many fields must stay cheap. |
 
@@ -111,6 +113,7 @@ ORD1: disabled beats open and loading.
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
 | FR1 to FR7, AR1 to AR5 (structure, roles, classes) | `library_forms_inputs` (lowers, validates, generates; the sheet styles every class) | rest | Lowering error, an unstyled class, a color literal |
+| FR2, FR4, FR8 | `gallery_choices_runtime` (`test_typeahead_query`: typing, a keyboard choice, the clear button) | a missing or extra query report |
 | Interaction rules | Headless expectations in `packages/tessera-ui/_registration/Typeahead.txt` section (c); evidence gap until a runtime test is registered | all | Wrong role, focus or callback |
 | AV1, PR1 | Evidence gap: no golden or repaint probe | all | Unreadable theme, parent relayout |
 

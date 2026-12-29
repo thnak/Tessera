@@ -58,7 +58,7 @@ set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptySta
 # is copied, generated and compiled; its components and sheets go in the two lists below, its row in
 # page_table.hpp. scripts/check_sample_outputs.py reads the same lists.
 set(_gallery_catalogue_page_names ContentPage LayoutPage FieldsPage NavigationPage OverlaysPage MarksPage
-    MarkdownPage FormTagsPage)
+    MarkdownPage FormTagsPage ChoicesPage)
 set(_gallery_catalogue_components
     AspectRatio AvatarGroup Blockquote Citation Code CodeBlock HoverCard Kbd Label LineClamp
     MediaTheme MetadataItem MetadataList SyntaxTheme Thumbnail Timer Timestamp AppBar ButtonGroup
@@ -218,7 +218,9 @@ set(_gallery_outputs
     ${_gallery_gen}/Spacer.g.hpp ${_gallery_gen}/Spacer.hpp ${_gallery_gen}/Spacer.cpp
     ${_gallery_gen}/gallery_types.hpp ${_gallery_gen}/gallery_style_tables.hpp
     ${_gallery_gen}/gallery_vector_assets.hpp ${_gallery_gen}/automation.manifest.json
-    ${_gallery_widget_outputs} ${_gallery_catalogue_outputs})
+    ${_gallery_widget_outputs} ${_gallery_catalogue_outputs}
+    # The second component of Link.tsx.
+    ${_gallery_gen}/LinkProvider.g.hpp ${_gallery_gen}/LinkProvider.hpp ${_gallery_gen}/LinkProvider.cpp)
 include(${CMAKE_CURRENT_LIST_DIR}/data_driven.cmake)
 add_custom_command(
     OUTPUT ${_gallery_outputs}
@@ -709,6 +711,17 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(gallery_catalogue_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_catalogue_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME gallery_catalogue_runtime COMMAND gallery_catalogue_runtime_tests)
+    # The choices page in the same fixture: the string callbacks of the inputs and selectors.
+    add_executable(gallery_choices_runtime_tests choices_runtime_tests.cpp)
+    target_link_libraries(gallery_choices_runtime_tests PRIVATE gallery_pages gallery_resources
+        gallery_window_fixture)
+    target_compile_definitions(gallery_choices_runtime_tests PRIVATE ${_gallery_defs})
+    target_link_libraries(gallery_choices_runtime_tests PRIVATE tessera_scene tessera_behavior
+        tessera_text_edit tessera_animation tessera_layout tessera_virtual tessera_appfw_core
+        tessera_app_window tessera_style_stylesheet tessera_css_module)
+    target_include_directories(gallery_choices_runtime_tests PRIVATE ${_gallery_gen})
+    target_compile_features(gallery_choices_runtime_tests PRIVATE cxx_std_23)
+    add_test(NAME gallery_choices_runtime COMMAND gallery_choices_runtime_tests)
 
     # Headless contract of the foundations components (issue #240): heading levels, the visually
     # hidden text kept in the tree, and Stack parts, through the generated page.
@@ -966,7 +979,11 @@ if (TESSERA_BUILD_TESTS)
         "marks_light|--page marks --theme instrument-light --width 560 --height 930"
         "marks_dark|--page marks --theme instrument-dark --width 560 --height 930"
         "markdown_light|--page markdown --theme instrument-light --width 560 --height 660"
-        "markdown_dark|--page markdown --theme instrument-dark --width 560 --height 660")
+        "markdown_dark|--page markdown --theme instrument-dark --width 560 --height 660"
+        "choices_light|--page choices --theme instrument-light --width 640 --height 1000"
+        "choices_dark|--page choices --theme instrument-dark --width 640 --height 1000"
+        "choices_high_contrast|--page choices --theme instrument-high-contrast --width 640 --height 1000"
+        "choices_rtl|--page choices --rtl --width 640 --height 1000")
     foreach (_case IN LISTS _gallery_cases)
         string(REPLACE "|" ";" _parts "${_case}")
         list(GET _parts 0 _name)

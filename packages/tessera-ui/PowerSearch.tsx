@@ -13,8 +13,11 @@
 // by default (`defaultValue` seeds the records with empty field and `op`, and the value equal to
 // the label); with `controlled` the caller owns the list through `value`, the component does not
 // mutate its own records, and `onAdd(position)`, `onReplace(position)`, `onRemove(position)` and
-// `onClear()` report the action. A string is not a callback payload in V1 (#1091), so an edit's
-// new text still belongs to the caller's own copy in controlled mode. `endContent` is a named slot
+// `onClear()` report the action. The texts come in their own callbacks, one per value:
+// `onSubmitText(text)` for a raw Enter; for the editor `onOpenEditor(position)` (0 for a new filter),
+// `onDraftField`, `onDraftOperator` and `onDraftValue` as the draft is filled, and
+// `onSaveText(label)` at Save. Each draft callback comes from an earlier event than Save, so a caller
+// that stores them has the whole record when `onSaveText` arrives. `endContent` is a named slot
 // drawn at the end of the inline field row.
 //
 // A touch layout passes `sheet={true}` (issue #1618): the bar collapses to a trigger button that
@@ -61,6 +64,12 @@ export type PowerSearchProps = {
   onRemove?: (position: int) => void;
   onClear?: () => void;
   onChange?: (count: int) => void;
+  onSubmitText?: (text: string) => void;
+  onOpenEditor?: (position: int) => void;
+  onDraftField?: (field: string) => void;
+  onDraftOperator?: (op: string) => void;
+  onDraftValue?: (value: string) => void;
+  onSaveText?: (label: string) => void;
 };
 
 export function PowerSearch({
@@ -83,6 +92,12 @@ export function PowerSearch({
   onRemove,
   onClear,
   onChange,
+  onSubmitText,
+  onOpenEditor,
+  onDraftField,
+  onDraftOperator,
+  onDraftValue,
+  onSaveText,
 }: PowerSearchProps) {
   const [ownTokens, setOwnTokens] = useState<PowerSearchTokenRec[]>(
     defaultValue.map((v) => ({ label: v, field: "", op: "", value: v }))
@@ -105,6 +120,7 @@ export function PowerSearch({
     if (!disabled && editValue !== "") {
       const nextLabel = editField !== "" &&
         editOp !== "" ? `${editField} ${editOp} ${editValue}` : editField !== "" ? `${editField}:${editValue}` : editOp !== "" ? `${editOp} ${editValue}` : editValue;
+      onSaveText(nextLabel);
       if (editIndex >= 0) {
         onChange(tokens.length);
         onReplace && onReplace(editIndex + 1);
@@ -173,6 +189,14 @@ export function PowerSearch({
                 setEditValue(
                   controlled ? value[position - 1].value : ownTokens[position - 1].value
                 );
+                onOpenEditor(position);
+                onDraftField(
+                  controlled ? value[position - 1].field : ownTokens[position - 1].field
+                );
+                onDraftOperator(controlled ? value[position - 1].op : ownTokens[position - 1].op);
+                onDraftValue(
+                  controlled ? value[position - 1].value : ownTokens[position - 1].value
+                );
               }}
               onRemove={(position: int) => {
                 onChange(tokens.length - 1);
@@ -194,6 +218,7 @@ export function PowerSearch({
               onKeyDown={(e: KeyEvent) => {
                 if (e.key === "Enter" && text !== "" && !disabled) {
                   onChange(tokens.length + 1);
+                  onSubmitText(text);
                   onAdd && onAdd(tokens.length + 1);
                   if (!controlled) {
                     setOwnTokens([...tokens, { label: text, field: "", op: "", value: text }]);
@@ -238,6 +263,10 @@ export function PowerSearch({
                       setEditField(field);
                       setEditOp(operators.length > 0 ? operators[0] : "");
                       setEditValue("");
+                      onOpenEditor(0);
+                      onDraftField(field);
+                      onDraftOperator(operators.length > 0 ? operators[0] : "");
+                      onDraftValue("");
                     }
                   }}
                 >
@@ -271,10 +300,22 @@ export function PowerSearch({
           disabled={disabled}
           saveLabel={saveLabel}
           cancelLabel={cancelLabel}
-          onPickField={(index: int) => setEditField(fields[index])}
-          onPickOperator={(index: int) => setEditOp(operators[index])}
-          onPickValue={(index: int) => setEditValue(values[index])}
-          onValueChange={(e: TextChangeEvent) => setEditValue(e.value)}
+          onPickField={(index: int) => {
+            setEditField(fields[index]);
+            onDraftField(fields[index]);
+          }}
+          onPickOperator={(index: int) => {
+            setEditOp(operators[index]);
+            onDraftOperator(operators[index]);
+          }}
+          onPickValue={(index: int) => {
+            setEditValue(values[index]);
+            onDraftValue(values[index]);
+          }}
+          onValueChange={(e: TextChangeEvent) => {
+            setEditValue(e.value);
+            onDraftValue(e.value);
+          }}
           onSave={saveEdit}
           onCancel={cancelEdit}
         />
@@ -310,6 +351,14 @@ export function PowerSearch({
                 setEditValue(
                   controlled ? value[position - 1].value : ownTokens[position - 1].value
                 );
+                onOpenEditor(position);
+                onDraftField(
+                  controlled ? value[position - 1].field : ownTokens[position - 1].field
+                );
+                onDraftOperator(controlled ? value[position - 1].op : ownTokens[position - 1].op);
+                onDraftValue(
+                  controlled ? value[position - 1].value : ownTokens[position - 1].value
+                );
               }}
               onRemove={(position: int) => {
                 onChange(tokens.length - 1);
@@ -331,6 +380,7 @@ export function PowerSearch({
               onKeyDown={(e: KeyEvent) => {
                 if (e.key === "Enter" && text !== "" && !disabled) {
                   onChange(tokens.length + 1);
+                  onSubmitText(text);
                   onAdd && onAdd(tokens.length + 1);
                   if (!controlled) {
                     setOwnTokens([...tokens, { label: text, field: "", op: "", value: text }]);
@@ -370,10 +420,22 @@ export function PowerSearch({
               disabled={disabled}
               saveLabel={saveLabel}
               cancelLabel={cancelLabel}
-              onPickField={(index: int) => setEditField(fields[index])}
-              onPickOperator={(index: int) => setEditOp(operators[index])}
-              onPickValue={(index: int) => setEditValue(values[index])}
-              onValueChange={(e: TextChangeEvent) => setEditValue(e.value)}
+              onPickField={(index: int) => {
+                setEditField(fields[index]);
+                onDraftField(fields[index]);
+              }}
+              onPickOperator={(index: int) => {
+                setEditOp(operators[index]);
+                onDraftOperator(operators[index]);
+              }}
+              onPickValue={(index: int) => {
+                setEditValue(values[index]);
+                onDraftValue(values[index]);
+              }}
+              onValueChange={(e: TextChangeEvent) => {
+                setEditValue(e.value);
+                onDraftValue(e.value);
+              }}
               onSave={saveEdit}
               onCancel={cancelEdit}
             />
@@ -394,6 +456,10 @@ export function PowerSearch({
                       setEditField(field);
                       setEditOp(operators.length > 0 ? operators[0] : "");
                       setEditValue("");
+                      onOpenEditor(0);
+                      onDraftField(field);
+                      onDraftOperator(operators.length > 0 ? operators[0] : "");
+                      onDraftValue("");
                     }
                   }}
                 >

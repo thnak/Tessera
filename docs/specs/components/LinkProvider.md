@@ -1,15 +1,15 @@
 # LinkProvider
 
-**Blocked: component not built (string callback prop, #1091).** A provider that lets an app route every [Link](../../design/component-catalogue/utility.md) through its own navigation (a router call, a deep link, an external-browser policy) without passing a handler to each link. Static contexts can now carry a declared handler or a record holding one (issue #1612); the component still needs its callback prop bound to a provider value and `Link`/`Breadcrumb` reading the context.
+**Built**, in `packages/tessera-ui/Link.tsx` beside [Link](../../design/component-catalogue/utility.md). A provider that lets an app route every Link through its own navigation (a router call, a deep link, an external-browser policy) without passing a handler to each link. It uses a static context that carries a declared handler (issue #1612); the href reaches the caller as a string callback payload (#1091).
 
 ```text
 ---
 component: LinkProvider
 family: Utility
 tier: 0
-status: draft
-implementation: none (blocked: the callback prop provider value and `Link` reading the context; compiler handler contexts landed with #1612)
-verified_by: [none]
+status: partial (a Link made by a list template does not get the handler; no `external` policy; BreadcrumbItem does not read it)
+implementation: partial (packages/tessera-ui/Link.tsx)
+verified_by: [gallery_choices_runtime]
 ---
 ```
 
@@ -17,8 +17,8 @@ verified_by: [none]
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `onNavigate`, `external`, `children` | section 3 |
-| Behavior | Descendant Links resolve their action through the provider | FR1 to FR3 |
+| Props | `onNavigate`, `children` (and `href` on Link) | section 3 |
+| Behavior | Descendant Links resolve their action through the provider | FR1 to FR4 |
 | Accessibility | None added; Link keeps its role | AR1 |
 | Theming | No parts | section 6 |
 | Compatibility | A Link with its own `onFollow` keeps precedence | ORD1 |
@@ -28,6 +28,7 @@ verified_by: [none]
 Apps with a router want one place to decide how a link navigates. React does this with a context holding a component or function.
 
 - **Owns:** the app-wide navigation policy value.
+- **Lives in:** `Link.tsx`: a static context reaches only the module that declares it, so `import { Link, LinkProvider } from "tessera-ui/Link"`.
 - **Does not own:** the Link look, or the router (`router-shim`).
 
 ## 3. Public concepts
@@ -35,7 +36,7 @@ Apps with a router want one place to decide how a link navigates. React does thi
 | Concept | Closed values or type | Default | Meaning | Invalid value |
 |---|---|---|---|---|
 | `onNavigate` | `(href: string) => void` | none | Handler for a followed link | n/a |
-| `external` | `system`, `inapp` | `system` | Where external hrefs open | Unknown acts as `system` |
+| `href` (on `Link`) | string | `""` | The target a Link without `onFollow` hands to the provider | `""` calls nothing |
 | `children` | nodes | empty | The scoped subtree | n/a |
 
 ## 4. Behavior rules
@@ -43,8 +44,9 @@ Apps with a router want one place to decide how a link navigates. React does thi
 | Id | Rule | Reason |
 |---|---|---|
 | FR1 | A Link under the provider with no `onFollow` of its own MUST call `onNavigate` with its target. | One policy for many links. |
-| FR2 | Outside any provider a Link MUST behave as today. | Adding the provider is non-breaking. |
+| FR2 | Outside any provider a Link without `onFollow` MUST do nothing; with one it behaves as before. | Adding the provider is non-breaking. |
 | FR3 | The provider value MUST be a pure expression of its props. | ADR-066 item 5: static contexts only. |
+| FR4 | A disabled Link MUST call neither. | Disabled contract. |
 | ORD1 | A Link's own `onFollow` wins over the provider. | The nearest, most specific handler decides. |
 
 | State | Carried by | Painted by |
@@ -76,13 +78,28 @@ Apps with a router want one place to decide how a link navigates. React does thi
 
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
-| FR1 to FR3, ORD1, AR1 | Evidence gap: not implemented (component pending; handler-context compiler support is covered by the lowering/codegen tests of #1612) | n/a | n/a |
+| FR1, FR2, ORD1 | `gallery_choices_runtime` (`test_link_provider`: pointer and Enter, a Link inside another component, own `onFollow`, outside a provider) | the wrong target, or a call that should not happen |
+| FR1 for a list-made Link | Evidence gap: fails today (section 9) | a silent no-op |
+| FR3, FR4, AR1 | Evidence gap: no probe beyond lowering | n/a |
 
 ## 9. Current state
 
-Not built. **Compiler support landed** (issue #1612): a static context can carry a declared handler (`createContext<(href: string) => void>(null)`) or a record holding one; the provider names a declared handler or `null`, the consumer calls it (`nav(href)` / `ctx.navigate(href)`), and the generated base passes a static thunk (no `std::function`), including through slot content and intermediates. **Still missing:** `onNavigate` is `(href: string) => void`, and a string is not a callback prop payload in V1 (component-model-v1.md section 3, [#1091](https://github.com/thnak/Tessera/issues/1091), owner decision), so the provider cannot hand the target to the caller. Then: `Link` needs an `href` prop, `Link`/`BreadcrumbItem` read the context, plus the `external` policy. Interim: pass `onFollow` per Link, or route through the `router-shim`.
+Built. `Link` takes `href` and an optional `onFollow`; `LinkProvider` provides `onNavigate` to every Link
+under it, also through other components. Three gaps:
+
+- **A `Link` made by a `.map` under the provider does nothing.** The generated code hands the handler to
+  the component instances written in the markup only, never to the instances of a list template (an
+  engine bug, not a library choice). Until it is fixed, give such a Link its own `onFollow`.
+
+- **`external` (`system` or `inapp`) is not a prop.** TSX has no action that opens a URL in the
+  system browser, so the component cannot act on the choice; `onNavigate` receives every href and
+  the app decides.
+- **`BreadcrumbItem` does not read the provider.** A component reads a context only when its own
+  module declares it (a `useContext` of an imported context is `TESSERA_REACT_CONTEXT_FORM`), and
+  `BreadcrumbItem` has its own module. Pass `onFollow` to it.
 
 ## 10. Decisions and open questions
 
 - **DEC1:** keep Link's own `onFollow` authoritative.
+- **DEC2:** the provider lives in `Link.tsx` until a context can be imported.
 - **Open:** whether the engine adds a `navigate` service instead of a context handler.

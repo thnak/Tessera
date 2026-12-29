@@ -28,7 +28,7 @@ its named anatomy parts, and the Tessera component that fills the role today.
 | `MultiSelector` | core | Field; Trigger; Icon-rendered start icon; Caller-rendered start content; Trigger clear button; Status icon; Indicator icon; Search row; Search icon; Search clear button; Option row; Option checkbox indicator; Option divider; Section heading; Empty state; Pointer popup; Touch sheet heading; Touch sheet | Built (partial) — MultiSelector (search row, controlled value and aria-multiselectable built; automatic sheet selection is caller-chosen) |
 | `NumberInput` | core | Label; Description; Icon; Placeholder; Number steppers | Built — NumberInput |
 | `PowerSearch` | core | Label; Filter tokens; Search input; Filter editor; Clear all; End content; Sheet trigger and sheets | Built (partial) — PowerSearch (typed filter editor, end content, defaultValue, record token list and controlled value built; automatic sheet selection is caller-chosen and controlled text waits on #1091) |
-| `RadioList` | core | Group label; Description; Options; Status message | Built — RadioGroup |
+| `RadioList` | core | Group label; Description; Options; Status message | Built — RadioGroup; `RadioOptions` owns a string value |
 | `RichTextEditor` | richtext | — | Planned (post-V1) |
 | `SelectableCardGroup` | core | — | Built — SelectableCardGroup |
 | `Selector` | core | Field; Trigger; Icon-rendered start icon; Caller-rendered start content; Trigger clear button; Status icon; Indicator icon; Search row; Search icon; Search clear button; Option row; SelectorOption-rendered content; Bare caller-rendered option content; Option selection indicator; Option divider; Section heading; Empty state; Pointer popup; Touch sheet heading; Touch sheet | Built — Select; Selector |

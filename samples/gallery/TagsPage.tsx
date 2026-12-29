@@ -80,7 +80,11 @@ export function TagsPage() {
         <summary>Returns</summary>
         <Text>Thirty days, unused.</Text>
       </details>
-      <RadioOptions label="Billing" options={["Monthly", "Yearly", "Never"]} defaultValue={1} />
+      <RadioOptions
+        label="Billing"
+        options={["Monthly", "Yearly", "Never"]}
+        defaultValue="Monthly"
+      />
       <Text className="g-note">Plan {plan}, level {level}</Text>
     </View>
   );

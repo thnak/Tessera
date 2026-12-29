@@ -7,7 +7,7 @@ family: Form Controls
 tier: 5
 status: implemented-pending-verification
 implementation: complete, packages/tessera-ui/PowerSearch.tsx, PowerSearchToken.tsx, PowerSearchTokens.tsx, PowerSearchEditor.tsx, powersearch.css
-verified_by: [library_form_selectors (lowering, validation, codegen, class coverage); gallery_wavec_runtime (headless runtime)]
+verified_by: [gallery_choices_runtime, library_form_selectors (lowering, validation, codegen, class coverage); gallery_wavec_runtime (headless runtime)]
 ---
 ```
 
@@ -53,6 +53,10 @@ A single bar for composing several filters ("status is open owner:me"). Not a si
 | `onRemove` | `(position: int) => void` | none | The token at 1-based `position` was removed | n/a |
 | `onClear` | `() => void` | none | Clear all emptied the tokens | n/a |
 | `onChange` | `(count: int) => void` | none | The token count after a change | n/a |
+| `onSubmitText` | `(text: string) => void` | none | A raw Enter made a filter with this text | n/a |
+| `onOpenEditor` | `(position: int) => void` | none | The editor opened for the token at 1-based `position`, 0 for a new filter | n/a |
+| `onDraftField`, `onDraftOperator`, `onDraftValue` | `(text: string) => void` | none | The draft field, operator and value: on opening the editor, and on each pick or keystroke | n/a |
+| `onSaveText` | `(label: string) => void` | none | Save committed a filter with this label | n/a |
 
 ## 4. Behavior rules
 
@@ -69,6 +73,7 @@ A single bar for composing several filters ("status is open owner:me"). Not a si
 | FR9 | `endContent`, when given, MUST render at the end of the inline bar's field row; the sheet variant does not draw it (a named slot is placed once, ADR-131). | Caller-owned trailing control. |
 | FR10 | At build `defaultValue` MUST seed the token records (label and value equal each text, empty field and op) and the count; with `controlled`, `value` supplies the records instead. The inline editor is a declarative popup on the overlay layer anchored to the field, while the sheet editor mounts inline in the sheet. | Seed and editor placement. |
 | FR11 | A raw Enter MUST append an untyped record (label and value equal the text, empty field and op), report `onAdd(position)` and the new count, and in controlled mode MUST NOT mutate `value`. | Commit a raw filter. |
+| FR12 | A raw Enter MUST call `onSubmitText(text)`; opening the editor MUST call `onOpenEditor` and the three draft callbacks with the seeded values; a pick or keystroke MUST report its value; Save MUST call `onSaveText(label)`. | A controlled caller builds the record from them; each draft arrives in an earlier event than Save. |
 | AV1 | A theme may restyle the field, tokens, editor and buttons; it may not change the commit-on-Enter rule or the 24 px target. | Interaction is portable. |
 
 States: disabled `aria-disabled`/`tps-disabled`. ORD1: `disabled` beats every action.
@@ -113,6 +118,7 @@ Composes `PowerSearchToken`, `PowerSearchTokens`, `PowerSearchEditor`, `TextInpu
 | FR1 to FR6, FR8, FR9, AR2 to AR4 | `gallery_wavec_runtime` (`test_powersearch_editor`: seed, typed field/operator/value replace, new filter, empty value no-op, Cancel, Escape, raw Enter, end content; `test_powersearch_sheet`) | wrong filter state |
 | FR3, FR4, FR5, FR11 | `gallery_wavec_runtime` (`test_powersearch_owned`: record token list, controlled removal updates the caller's list, raw Enter reports without mutating controlled state) | controlled mutation |
 | FR10 | `gallery_wavec_runtime` (`test_powersearch_editor` and `test_powersearch_sheet`) | wrong seed or overlay |
+| FR12 | `gallery_choices_runtime` (`test_power_search`: raw Enter, replace by pointer, a new filter by keyboard, remove, all on a controlled list) | the caller list differs |
 | Section 6 | `library_form_selectors` class coverage of `powersearch.css` | unstyled class |
 
 ## 9. Current state
@@ -124,9 +130,8 @@ end-content slot, inline overlay editor and sheet variant, the `PowerSearchToken
 list with `PowerSearchTokens` rendering and `PowerSearchEditor` sharing one editor, the controlled
 `value`/`controlled` mode with `onAdd`/`onReplace`/`onRemove`/`onClear` position callbacks. Gaps:
 
-- **No string callback payload (#1091).** The caller knows positions and counts; a newly typed
-  filter's text still lives in the component unless uncontrolled (or read through a caller
-  `bind::`). Controlled updates that add or replace text cannot be inferred from the payload.
+- **One text per callback.** A callback has one parameter, so a controlled caller assembles a typed
+  record from `onOpenEditor`, the three draft callbacks and `onSaveText`.
 - **No automatic sheet selection and no end content in the sheet.** `sheet` is chosen by the
   caller; `endContent` renders only in the inline field because a named slot is placed once
   (ADR-131).
@@ -143,7 +148,8 @@ list with `PowerSearchTokens` rendering and `PowerSearchEditor` sharing one edit
 - DEC3: `endContent` is a named `ReactNode` slot (`{endContent && ...}`), the same pattern as
   Layout's named slots (ADR-131); it is placed once, in the inline field, so the sheet variant does
   not repeat it.
-- DEC4: controlled mode uses `value`/`controlled` and scalar position callbacks; the text payload
-  waits on #1091.
+- DEC4: controlled mode uses `value`/`controlled`, scalar position callbacks and one string callback per
+  text. Draft texts are reported as they change, not at Save, because a handler cannot read state an
+  earlier callback of the same event set.
 - Open: automatic sheet selection; an end-content placement inside the sheet (one named slot cannot
   be placed in two exclusive branches).

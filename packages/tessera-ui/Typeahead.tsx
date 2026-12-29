@@ -7,9 +7,10 @@
 // matches, and a chosen state that shows the picked result as a token in the field.
 //
 // Choosing a row writes its label into the input, reports its 1-based position through
-// `onChange(index: int)` (a string is not a callback payload in V1, #1091) and closes the popup;
-// editing the text clears the choice. The clear button empties the text and the choice and calls
-// `onClear`. Typing a non-empty query opens the popup while focus stays in the input (the Overlay
+// `onChange(index: int)` and closes the popup; editing the text clears the choice. The clear button
+// empties the text and the choice and calls `onClear`. `onQueryChange(query)` reports the text the
+// user typed (and "" after a clear), so a caller can load `options` for it; choosing a row is not a
+// query. Typing a non-empty query opens the popup while focus stays in the input (the Overlay
 // is `focus="first"`: opening takes no focus, so the user keeps typing); clearing the text closes
 // it. ArrowDown in the input opens the popup (when closed) and moves focus into the listbox
 // (`focusGroup="vertical"` with `typeahead`: arrows rove, Home and End jump, a typed letter jumps
@@ -46,6 +47,7 @@ export type TypeaheadProps = {
   loading?: boolean;
   disabled?: boolean;
   onChange?: (index: int) => void;
+  onQueryChange?: (query: string) => void;
   onClear?: () => void;
 };
 
@@ -61,6 +63,7 @@ export function Typeahead({
   loading = false,
   disabled = false,
   onChange,
+  onQueryChange,
   onClear,
 }: TypeaheadProps) {
   const [open, setOpen] = useState<bool>(false);
@@ -84,6 +87,7 @@ export function Typeahead({
             setText(e.value);
             setChosen(0);
             setOpen(e.value !== "" && !disabled);
+            onQueryChange(e.value);
           }}
           onKeyDown={(e: KeyEvent) => {
             if (e.key === "ArrowDown" && !disabled) {
@@ -103,6 +107,7 @@ export function Typeahead({
               setText("");
               setChosen(0);
               setOpen(false);
+              onQueryChange("");
               onClear();
             }}
           >

@@ -9,7 +9,7 @@ family: Form Controls
 tier: 3
 status: partial (multi-field records and drag reorder blocked)
 implementation: partial (packages/tessera-ui/ListInput.tsx, ListInputRow.tsx, list-input.css)
-verified_by: [library_forms_inputs]
+verified_by: [library_forms_inputs, gallery_choices_runtime]
 ---
 ```
 
@@ -45,6 +45,8 @@ Settings such as a list of hosts or tags are a list of records the user edits in
 | `disabled` | bool | false | No edit, no actions | n/a |
 | `onAdd` | `() => void` | none | Add pressed | n/a |
 | `onEdit`, `onRemove`, `onMoveUp`, `onMoveDown` | `(index: int) => void` | none | 1-based position of the row | n/a |
+| `onItemFocus` | `(index: int) => void` | none | Focus entered the row at this position | n/a |
+| `onItemText` | `(text: string) => void` | none | The new text of the row last reported by `onItemFocus` | n/a |
 
 ## 4. Behavior rules
 
@@ -54,7 +56,7 @@ Settings such as a list of hosts or tags are a list of records the user edits in
 | FR2 | An empty `items` MUST show `emptyText`. | An empty list must say so. |
 | FR3 | Add MUST call `onAdd` and MUST be disabled (`aria-disabled`, no call) when `max > 0` and the count reached it. | Bounded lists. |
 | FR4 | Remove MUST call `onRemove(position)`; the move buttons MUST call `onMoveUp`/`onMoveDown(position)`; the first row's up and the last row's down MUST be disabled. | The caller applies the reorder. |
-| FR5 | An edit MUST call `onEdit(position)` and MUST NOT carry the text; the row field is seeded from `items` with `defaultValue`, so the typed text stays. | The callback has one parameter, the position. |
+| FR5 | An edit MUST call `onEdit(position)` and then `onItemText(text)`; the row field is seeded from `items` with `defaultValue`, so a caller that ignores the text does not undo it. Focus entering a row MUST call `onItemFocus(position)`. | A callback has one parameter; focus is its own event, so the position is committed before any typing. |
 | FR6 | A non-empty `error` MUST render as text below the list. | Color is never the only signal. |
 | FR7 | A disabled ListInput MUST NOT call any callback. | Disabled contract. |
 | AV1 | A theme may restyle rows and buttons; reorder MUST stay available without a pointer drag. | Keyboard reorder is the contract. |
@@ -107,6 +109,7 @@ ORD1: disabled beats max.
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
 | FR1 to FR7, AR1 to AR4 (structure, roles, classes) | `library_forms_inputs` (lowers, validates, generates; the sheet styles every class) | rest | Lowering error, an unstyled class, a color literal |
+| FR5 | `gallery_choices_runtime` (`test_list_input`: a clicked row and a keyboard-focused row) | text written to the wrong row |
 | Interaction rules | Headless expectations in `packages/tessera-ui/_registration/ListInput.txt` section (c); evidence gap until a runtime test is registered | all | Wrong role, focus or callback |
 | AV1, PR1 | Evidence gap: no golden or repaint probe | all | Unreadable theme, parent relayout |
 
@@ -114,7 +117,7 @@ ORD1: disabled beats max.
 
 Implemented for one-field records, keyboard reorder through buttons.
 
-**Blocked capabilities.** (1) Multi-field records and first-record field labels need a record-typed list prop; `items` is `string[]` today. (2) Pointer drag-to-reorder needs drag-and-drop events, which the input layer does not provide. (3) The edited text reaches the caller only through a `bind::` member, because a string is not a callback payload (#1091).
+**Blocked capabilities.** (1) Multi-field records and first-record field labels need a record-typed list prop; `items` is `string[]` today. (2) Pointer drag-to-reorder is not wired; the buttons reorder. (3) A callback cannot carry the position and the text together (one parameter), hence `onItemFocus` plus `onItemText`; a caller must not combine the two in one handler, where the position read is still the previous one ([state-updates-v1](../state-updates-v1.md) U1).
 
 ## 10. Decisions and open questions
 

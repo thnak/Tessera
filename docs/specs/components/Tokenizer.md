@@ -7,9 +7,9 @@ The multi-value token entry, written against the [template](_template.md): remov
 component: Tokenizer
 family: Form Controls
 tier: 5
-status: partial (free-text tokens blocked on #1091)
+status: implemented
 implementation: partial (packages/tessera-ui/Tokenizer.tsx, TokenizerToken.tsx, tokenizer.css; rows and popup from select.css)
-verified_by: [library_forms_inputs]
+verified_by: [library_forms_inputs, gallery_choices_runtime]
 ---
 ```
 
@@ -17,7 +17,7 @@ verified_by: [library_forms_inputs]
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `label`, `tokens`, `suggestions`, `placeholder`, `removeLabel`, `clearLabel`, `loading`, `disabled`, `endContent`, `onAdd`, `onRemove`, `onClear` | section 3 |
+| Props | `label`, `tokens`, `suggestions`, `placeholder`, `removeLabel`, `clearLabel`, `loading`, `disabled`, `endContent`, `onAdd`, `onCreate`, `onQueryChange`, `onRemove`, `onClear` | section 3 |
 | Behavior | Controlled tokens; choosing a suggestion reports its position | FR1 to FR6 |
 | Accessibility | `group` of tokens, `textbox`, `listbox`, `button`s | AR1 to AR4 |
 | Theming | Parts `ttk*`; `tokenizer.css`, `select.css` | section 6 |
@@ -28,7 +28,7 @@ verified_by: [library_forms_inputs]
 A field that collects several values as chips. The caller owns the data, so the component reports what the user chose, not a new list.
 
 - **Owns:** The input text, the open state, the filtering of suggestions, the layout of tokens and input.
-- **Does not own:** The token list and suggestions (the caller), creating a token from free text (section 9), placement and dismissal (the overlay host).
+- **Does not own:** The token list and suggestions (the caller), turning free text into a token (the caller, from `onCreate`), placement and dismissal (the overlay host).
 
 ## 3. Public concepts
 
@@ -44,6 +44,8 @@ A field that collects several values as chips. The caller owns the data, so the 
 | `disabled` | bool | false | No input, no remove, no popup | n/a |
 | `endContent` | `ReactNode` | none | Named slot after the clear button (ADR-131) | n/a |
 | `onAdd` | `(index: int) => void` | none | 1-based position of the chosen suggestion | n/a |
+| `onCreate` | `(text: string) => void` | none | Enter in a non-empty input made a free-text token; unset, Enter does nothing | n/a |
+| `onQueryChange` | `(query: string) => void` | none | The typed text, and `""` once a token is taken | n/a |
 | `onRemove` | `(index: int) => void` | none | 1-based position of the removed token | n/a |
 | `onClear` | `() => void` | none | Clear all | n/a |
 
@@ -57,6 +59,8 @@ A field that collects several values as chips. The caller owns the data, so the 
 | FR4 | Choosing a suggestion MUST clear the text, close the popup and call `onAdd(position)`. | One action per choice. |
 | FR5 | Clear-all MUST show only when there is at least one token and the field is enabled, and MUST call `onClear`. | Destructive control stays hidden when useless. |
 | FR6 | A disabled Tokenizer MUST NOT open, edit or remove. | Disabled contract. |
+| FR11 | With `onCreate`, Enter in a non-empty, enabled input MUST call it with the text, empty the input and close the popup. | Free-text tokens. |
+| FR12 | Every edit of the text MUST call `onQueryChange(text)`; taking a token MUST call `onQueryChange("")`. | The caller loads `suggestions` for the query. |
 | FR7 | Backspace in an empty, enabled input with tokens MUST call `onRemove` with the last position. | Keyboard removal without leaving the field. |
 | AV1 | A theme may restyle the chips and field; token wrapping is part of the contract. | Many tokens must stay reachable. |
 | PR1 | The component MUST NOT allocate or relayout the surrounding page per keystroke or per repaint beyond its own subtree. | A form of many fields must stay cheap. |
@@ -109,17 +113,17 @@ ORD1: disabled beats open.
 |---|---|---|---|
 | FR1 to FR6, AR1 to AR4 (structure, roles, classes) | `library_forms_inputs` (lowers, validates, generates; the sheet styles every class) | rest | Lowering error, an unstyled class, a color literal |
 | FR1, FR7, `endContent` | `gallery_catalogue_runtime` (fields page); `gallery_golden_fields_*` pin the look | rest, typed text, empty text | A token removed while text is typed, or not removed when empty |
+| FR11, FR12 | `gallery_choices_runtime` (`test_tokenizer_create`: empty Enter, typed Enter, pointer remove) | no token, or a token from empty text |
 | Other interaction rules | Headless expectations in `packages/tessera-ui/_registration/Tokenizer.txt` section (c); evidence gap until a runtime test is registered | all | Wrong role, focus or callback |
 | AV1, PR1 | Evidence gap: no golden or repaint probe | all | Unreadable theme, parent relayout |
 
 ## 9. Current state
 
-Implemented for suggestion-driven tokens, with the `endContent` slot and Backspace removal of the last token.
-
-**Blocked capability.** Creating a token from free text on Enter needs the typed text delivered to the caller, and V1 callbacks take scalar payloads only (a string is not a callback payload, #1091); the caller could read it through a `bind::` member after a payload-free `onCreate`, which is not added yet.
+Implemented: suggestion tokens, free-text tokens (`onCreate`), the query callback, the `endContent` slot
+and Backspace removal of the last token. The text is not trimmed; the caller does that if it wants to.
 
 ## 10. Decisions and open questions
 
 - **DEC1:** Controlled, because tokens are the caller's data.
 - **DEC2:** Remove is a separate button per token (as in Chip), not a nested control.
-- **Open:** `onCreate` with a `bind::` text.
+- **DEC3:** `onCreate` is opt-in: without it Enter keeps the typed text.

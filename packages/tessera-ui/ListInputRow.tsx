@@ -5,8 +5,8 @@
 // owner passes the value and one payload-free callback per action, so the owner's `.map` can bind
 // each to the row's index (the subset allows that on a component's callback prop).
 //
-// The text lives in the owner's data, not here: an edit calls `onEdit` and the caller, which cannot
-// receive a string payload in V1 (#1091), reads the new text through a `bind::` member. The reorder
+// The text lives in the owner's data, not here: an edit calls `onEdit(value)` with the new text, and
+// `onFocus` tells the owner which row the user is in. The reorder
 // control is a pair of buttons ("Move up", "Move down") rather than a drag handle, so reordering works
 // from the keyboard, a screen reader and a pointer alike; the first row's up and the last row's down
 // are disabled. Parts: `tlinp-row`, `tlinp-field`, `tlinp-action` from `list-input.css`.
@@ -25,7 +25,8 @@ export type ListInputRowProps = {
   moveUpLabel?: string;
   moveDownLabel?: string;
   disabled?: boolean;
-  onEdit?: () => void;
+  onEdit?: (value: string) => void;
+  onFocus?: () => void;
   onRemove?: () => void;
   onMoveUp?: () => void;
   onMoveDown?: () => void;
@@ -41,12 +42,16 @@ export function ListInputRow({
   moveDownLabel = "Move down",
   disabled = false,
   onEdit,
+  onFocus,
   onRemove,
   onMoveUp,
   onMoveDown,
 }: ListInputRowProps) {
   return (
-    <View className={`tlinp-row ${disabled ? "tlinp-row-disabled" : "tlinp-row-enabled"}`}>
+    <View
+      className={`tlinp-row ${disabled ? "tlinp-row-disabled" : "tlinp-row-enabled"}`}
+      onFocus={() => onFocus()}
+    >
       <View
         role="button"
         tabIndex={0}
@@ -70,12 +75,12 @@ export function ListInputRow({
       <TextInput
         className="tlinp-field"
         aria-label={label}
-        // `defaultValue`, not `value`: `onEdit` cannot hand the text to the owner, so a controlled
-        // field would undo the edit. A changed `value` still replaces the text.
+        // `defaultValue`, not `value`: a caller that ignores the text must not undo the edit. A
+        // changed `value` still replaces the text.
         defaultValue={value}
         disabled={disabled}
         aria-disabled={disabled}
-        onChange={(e: TextChangeEvent) => onEdit()}
+        onChange={(e: TextChangeEvent) => onEdit(e.value)}
       />
       <View
         role="button"

@@ -10,7 +10,7 @@ its named anatomy parts, and the Tessera component that fills the role today.
 |---|---|---|---|
 | `InternationalizationProvider` | core | Provider boundary | Partial — InternationalizationProvider (runtime locale scope landed #1613; TSX provider pending) |
 | `Layer` | core | — | Built — Layer host |
-| `LinkProvider` | core | — | Spec — LinkProvider (blocked: callback prop value and Link reading the context; compiler handler contexts landed #1612) |
+| `LinkProvider` | core | — | Built — `LinkProvider` in `Link.tsx` (no `external` policy; BreadcrumbItem and list-made Links do not get it) |
 | `MediaTheme` | core | — | Built — MediaTheme |
 | `SyntaxTheme` | core | — | Built — SyntaxTheme |
 | `Theme` | core | — | Built — Theme scope |

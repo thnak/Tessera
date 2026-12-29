@@ -3,11 +3,11 @@
 // `Tokenizer`, the multi-value token entry of the Instrument library (docs/specs/components/
 // Tokenizer.md, ADR-064 tier 5, ADR-081): a row of removable tokens, a search input and a popup
 // `listbox` of suggestions on the overlay host. It is controlled, because the tokens are the
-// caller's data: `tokens` and `suggestions` are string lists the caller owns, and the three callbacks
-// carry scalar payloads only (a string is not a callback payload in V1, #1091): `onAdd(index)` is the
+// caller's data: `tokens` and `suggestions` are string lists the caller owns. `onAdd(index)` is the
 // 1-based position of the chosen suggestion, `onRemove(index)` the 1-based position of the removed
-// token, and `onClear` the clear-all button. Free-text tokens (create on Enter) need a string payload
-// and are a follow-up (the spec, section 9).
+// token, and `onClear` the clear-all button. With `onCreate`, Enter in a non-empty input makes a
+// free-text token: it reports the text and empties the input. `onQueryChange(query)` reports the
+// typed text (and "" once a token is taken), so a caller can load `suggestions` for it.
 //
 // ArrowDown in the input opens the popup and focus moves into the listbox (`focusGroup="vertical"`
 // with `typeahead`); typing narrows the rows with a case-insensitive `includes` (ADR-100, hidden rows
@@ -40,6 +40,8 @@ export type TokenizerProps = {
   disabled?: boolean;
   endContent?: ReactNode;
   onAdd?: (index: int) => void;
+  onCreate?: (text: string) => void;
+  onQueryChange?: (query: string) => void;
   onRemove?: (index: int) => void;
   onClear?: () => void;
 };
@@ -55,6 +57,8 @@ export function Tokenizer({
   disabled = false,
   endContent,
   onAdd,
+  onCreate,
+  onQueryChange,
   onRemove,
   onClear,
 }: TokenizerProps) {
@@ -84,10 +88,21 @@ export function Tokenizer({
             placeholder={placeholder}
             disabled={disabled}
             aria-disabled={disabled}
-            onChange={(e: TextChangeEvent) => setText(e.value)}
+            onChange={(e: TextChangeEvent) => {
+              setText(e.value);
+              onQueryChange(e.value);
+            }}
             onKeyDown={(e: KeyEvent) => {
               if (e.key === "ArrowDown" && !disabled) {
                 setOpen(true);
+              }
+              if (e.key === "Enter" && text !== "" && !disabled) {
+                if (onCreate) {
+                  onCreate(text);
+                  onQueryChange("");
+                  setText("");
+                  setOpen(false);
+                }
               }
               if (e.key === "Backspace" && !disabled && text === "" && length(tokens) > 0) {
                 onRemove(length(tokens));
@@ -135,6 +150,7 @@ export function Tokenizer({
               onSelect={() => {
                 setText("");
                 setOpen(false);
+                onQueryChange("");
                 onAdd(i + 1);
               }}
             />

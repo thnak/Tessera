@@ -9564,10 +9564,14 @@ prop packages/tessera-ui/LineClamp.tsx LineClamp.lines
 prop packages/tessera-ui/LineClamp.tsx LineClamp.text
 
 component packages/tessera-ui/Link.tsx Link
+component packages/tessera-ui/Link.tsx LinkProvider
 prop packages/tessera-ui/Link.tsx Link.children
 prop packages/tessera-ui/Link.tsx Link.disabled
+prop packages/tessera-ui/Link.tsx Link.href
 prop packages/tessera-ui/Link.tsx Link.label
 prop packages/tessera-ui/Link.tsx Link.onFollow
+prop packages/tessera-ui/Link.tsx LinkProvider.children
+prop packages/tessera-ui/Link.tsx LinkProvider.onNavigate
 
 component packages/tessera-ui/List.tsx List
 prop packages/tessera-ui/List.tsx List.children
@@ -9585,6 +9589,8 @@ prop packages/tessera-ui/ListInput.tsx ListInput.label
 prop packages/tessera-ui/ListInput.tsx ListInput.max
 prop packages/tessera-ui/ListInput.tsx ListInput.onAdd
 prop packages/tessera-ui/ListInput.tsx ListInput.onEdit
+prop packages/tessera-ui/ListInput.tsx ListInput.onItemFocus
+prop packages/tessera-ui/ListInput.tsx ListInput.onItemText
 prop packages/tessera-ui/ListInput.tsx ListInput.onMoveDown
 prop packages/tessera-ui/ListInput.tsx ListInput.onMoveUp
 prop packages/tessera-ui/ListInput.tsx ListInput.onRemove
@@ -9599,6 +9605,7 @@ prop packages/tessera-ui/ListInputRow.tsx ListInputRow.last
 prop packages/tessera-ui/ListInputRow.tsx ListInputRow.moveDownLabel
 prop packages/tessera-ui/ListInputRow.tsx ListInputRow.moveUpLabel
 prop packages/tessera-ui/ListInputRow.tsx ListInputRow.onEdit
+prop packages/tessera-ui/ListInputRow.tsx ListInputRow.onFocus
 prop packages/tessera-ui/ListInputRow.tsx ListInputRow.onMoveDown
 prop packages/tessera-ui/ListInputRow.tsx ListInputRow.onMoveUp
 prop packages/tessera-ui/ListInputRow.tsx ListInputRow.onRemove
@@ -9887,8 +9894,14 @@ prop packages/tessera-ui/PowerSearch.tsx PowerSearch.label
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.onAdd
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.onChange
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.onClear
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.onDraftField
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.onDraftOperator
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.onDraftValue
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.onOpenEditor
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.onRemove
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.onReplace
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.onSaveText
+prop packages/tessera-ui/PowerSearch.tsx PowerSearch.onSubmitText
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.operators
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.placeholder
 prop packages/tessera-ui/PowerSearch.tsx PowerSearch.saveLabel
@@ -10536,6 +10549,8 @@ prop packages/tessera-ui/Tokenizer.tsx Tokenizer.label
 prop packages/tessera-ui/Tokenizer.tsx Tokenizer.loading
 prop packages/tessera-ui/Tokenizer.tsx Tokenizer.onAdd
 prop packages/tessera-ui/Tokenizer.tsx Tokenizer.onClear
+prop packages/tessera-ui/Tokenizer.tsx Tokenizer.onCreate
+prop packages/tessera-ui/Tokenizer.tsx Tokenizer.onQueryChange
 prop packages/tessera-ui/Tokenizer.tsx Tokenizer.onRemove
 prop packages/tessera-ui/Tokenizer.tsx Tokenizer.placeholder
 prop packages/tessera-ui/Tokenizer.tsx Tokenizer.removeLabel
@@ -10687,6 +10702,7 @@ prop packages/tessera-ui/Typeahead.tsx Typeahead.label
 prop packages/tessera-ui/Typeahead.tsx Typeahead.loading
 prop packages/tessera-ui/Typeahead.tsx Typeahead.onChange
 prop packages/tessera-ui/Typeahead.tsx Typeahead.onClear
+prop packages/tessera-ui/Typeahead.tsx Typeahead.onQueryChange
 prop packages/tessera-ui/Typeahead.tsx Typeahead.options
 prop packages/tessera-ui/Typeahead.tsx Typeahead.placeholder
 part packages/tessera-ui/Typeahead.tsx Typeahead::field-label

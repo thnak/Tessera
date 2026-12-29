@@ -15,6 +15,7 @@
 #include "ChartMapsPage.hpp"
 #include "ChartOptionsPage.hpp"
 #include "ChartsPage.hpp"
+#include "ChoicesPage.hpp"
 #include "ContentPage.hpp"
 #include "ControlsPage.hpp"
 #include "DashPage.hpp"
@@ -78,7 +79,7 @@ inline constexpr bool kNeedsOverlays =
     std::is_same_v<Page, DialogPage> || std::is_same_v<Page, ContentPage> ||
     std::is_same_v<Page, FieldsPage> || std::is_same_v<Page, NavigationPage> ||
     std::is_same_v<Page, OverlaysPage> || std::is_same_v<Page, FormTagsPage> ||
-    std::is_same_v<Page, SettingsPage>;
+    std::is_same_v<Page, ChoicesPage> || std::is_same_v<Page, SettingsPage>;
 
 // One generated page in a scene root. `Page` is `gallery::Gallery`, `gallery::SafeAreaPage`, and so
 // on. It exists so `run_capture` and `run_window` stay templates over "a page in a root" rather
@@ -176,13 +177,13 @@ private:
 // below is instantiated at the call site. `gallery_page_table_tests` walks both and fails if a name
 // here has no branch there, or the reverse - which is the drift a second list would otherwise
 // invite.
-inline constexpr std::array<std::string_view, 35> kPageNames{
+inline constexpr std::array<std::string_view, 36> kPageNames{
     "buttons",    "safe-area",     "form",        "dash",      "swatch",  "icons",
     "lists",      "controls",      "tables",      "tags",      "dialog",  "settings",
     "display",    "charts",        "foundations", "widgets",   "inputs",  "hotkeys",
     "wavea",      "chart-options", "wavec",       "waved",     "wavee",   "datagrid",
     "instrument", "chart-maps",    "content",     "layout",    "fields",  "navigation",
-    "overlays",   "marks",         "markdown",    "form-tags", "material"};
+    "overlays",   "marks",         "markdown",    "form-tags", "material",   "choices"};
 
 // Whether `name` is a page. `--page`'s validation is this and nothing else, so an unknown page and
 // a known one are answered by the same list.
@@ -274,6 +275,8 @@ template<typename Visitor> [[nodiscard]] bool visit_page(std::string_view name, 
         visit(std::type_identity<OverlaysPage>{});
     } else if (name == "form-tags") {
         visit(std::type_identity<FormTagsPage>{});
+    } else if (name == "choices") {
+        visit(std::type_identity<ChoicesPage>{});
     } else if (name == "marks") {
         visit(std::type_identity<MarksPage>{});
     } else {
