@@ -26,8 +26,9 @@ static void emit_rect(PaintSink& sink, const rhi::Rect& rect,
     ++counter;
 }
 
-void paint_background(const style::ComputedStyle& style, const rhi::Rect& rect, float opacity,
-                      const rhi::Color& current, PaintSink& sink, PaintStats& stats) {
+void paint_background(const style::ComputedStyle& style, const rhi::Rect& rect, const Frame& frame,
+                      float opacity, const rhi::Color& current, PaintSink& sink,
+                      PaintStats& stats) {
     const std::optional<rhi::Color> color = detail::background_color(style, current);
     if (!color || color->a <= 0.0f || opacity <= 0.0f) {
         return;
@@ -38,8 +39,17 @@ void paint_background(const style::ComputedStyle& style, const rhi::Rect& rect, 
         return;
     }
 
-    const std::optional<float> radius = detail::uniform_radius(style);
-    if (radius && *radius > 0.0f) {
+    const std::optional<float> radius = detail::uniform_radius(style, rect);
+    std::optional<ShapeClipDraw> ellipse;
+    if (const auto elliptical = detail::elliptical_radius(style, rect)) {
+        ellipse = detail::elliptical_clip_draw(*elliptical, rect, frame);
+    }
+    if (ellipse) {
+        // The renderer's rounded fill is circular; an elliptical box is a fill under its shape.
+        sink.push_shape_clip(*ellipse);
+        sink.fill_rect(rect, value);
+        sink.pop_clip();
+    } else if (radius && *radius > 0.0f) {
         sink.fill_rounded_rect(rect, value, clamp_radius(*radius, rect));
     } else {
         sink.fill_rect(rect, value);
@@ -298,7 +308,7 @@ bool paint_dashed_borders(const style::ComputedStyle& style, const rhi::Rect& re
     // through the frame (the gradient clip's rule); a rotation or skew that a rounded rect cannot
     // represent falls back to square corners instead of dropping the border.
     bool pushed_clip = false;
-    const std::optional<float> radius = detail::uniform_radius(style);
+    const std::optional<float> radius = detail::uniform_radius(style, rect);
     if (radius && *radius > 0.0f) {
         RoundedClip clip = detail::corner_clip(style, rect);
         if (frame.active) {
@@ -381,7 +391,7 @@ static bool same_rgba(const rhi::Color& lhs, const rhi::Color& rhs) {
 std::optional<RingBorder> rounded_ring(const style::ComputedStyle& style, const rhi::Rect& rect,
                                        float opacity, const rhi::Color& current,
                                        float device_scale) {
-    const std::optional<float> radius = detail::uniform_radius(style);
+    const std::optional<float> radius = detail::uniform_radius(style, rect);
     if (!radius || *radius <= 0.0f) {
         return std::nullopt;
     }

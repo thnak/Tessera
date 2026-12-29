@@ -69,7 +69,7 @@ bool paint_box_and_border(const Node& node, const style::ComputedStyle& style,
                           PaintStats& stats, bool reduce_effects,
                           BackgroundLayerCache* const layer_cache, const rhi::Rect* cull) {
     bool trimmed = false;
-    paint_background(style, rect, opacity, current, sink, stats);
+    paint_background(style, rect, frame, opacity, current, sink, stats);
     paint_gradient(node, style, rect, frame, opacity, sink, stats, layer_cache);
     // A collapsed table and its cells give their borders to the table's resolved lines, which
     // `paint_collapsed_table_borders` paints after the cells.
@@ -87,8 +87,8 @@ bool paint_box_and_border(const Node& node, const style::ComputedStyle& style,
         paint_borders(style, rect, opacity, current, device_scale, sink, stats);
     }
     // The inset shadows sit above the background and border, below the content.
-    paint_box_shadows(style, rect, uniform_radius(style).value_or(0.0f), opacity, current, sink,
-                      stats, ShadowLayer::Inset, reduce_effects);
+    paint_box_shadows(style, rect, uniform_radius(style, rect).value_or(0.0f), opacity, current,
+                      sink, stats, ShadowLayer::Inset, reduce_effects);
     return trimmed;
 }
 

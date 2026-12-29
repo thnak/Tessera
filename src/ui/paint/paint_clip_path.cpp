@@ -91,6 +91,41 @@ std::optional<ShapeClipDraw> map_shape_frame(ShapeClipDraw draw, const Frame& fr
 
 } // namespace
 
+std::optional<ShapeClipDraw> elliptical_clip_draw(const EllipticalRadius& radius,
+                                                  const rhi::Rect& rect, const Frame& frame) {
+    using Kind = rendering::gpu::clip::RecordKind;
+    ShapeClipDraw draw;
+    rendering::gpu::clip::ClipRecord& record = draw.record;
+    record.x = rect.x;
+    record.y = rect.y;
+    record.width = rect.width;
+    record.height = rect.height;
+    // A full ellipse uses the ellipse record, whose anti-aliasing follows the curve.
+    constexpr float kHalfTolerance = 0.25f;
+    const bool whole = radius.x >= rect.width * 0.5f - kHalfTolerance &&
+                       radius.y >= rect.height * 0.5f - kHalfTolerance;
+    record.kind = static_cast<std::uint32_t>(whole ? Kind::Ellipse : Kind::RoundedRect);
+    std::optional<ShapeClipDraw> mapped = map_shape_frame(std::move(draw), frame);
+    if (!mapped || whole) {
+        return mapped;
+    }
+    float scale_x = radius.x;
+    float scale_y = radius.y;
+    if (frame.active) {
+        const rhi::Mat3& m = frame.world;
+        const float sx = std::sqrt(m.m[0] * m.m[0] + m.m[1] * m.m[1]);
+        const float sy = std::sqrt(m.m[3] * m.m[3] + m.m[4] * m.m[4]);
+        const bool quarter_turn = std::abs(m.m[0]) < 1.0e-4f && std::abs(m.m[4]) < 1.0e-4f;
+        scale_x = quarter_turn ? radius.y * sy : radius.x * sx;
+        scale_y = quarter_turn ? radius.x * sx : radius.y * sy;
+    }
+    for (int index = 0; index < 4; ++index) {
+        mapped->record.radii[index] = scale_x;
+        mapped->record.radii[4 + index] = scale_y;
+    }
+    return mapped;
+}
+
 std::optional<ShapeClipDraw> clip_path_draw(const style::ComputedStyle& style,
                                             const rhi::Rect& rect, const Frame& frame) {
     if (!parsed_paint_style(style).has_clip_path) {

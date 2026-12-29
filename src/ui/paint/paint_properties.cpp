@@ -240,26 +240,25 @@ rhi::Color current_color(const style::ComputedStyle& style) {
     return parsed_paint_style(style).current;
 }
 
-static std::optional<float> resolve_uniform_radius(const style::ComputedStyle& style) {
+static void resolve_corner_radii(const style::ComputedStyle& style, ParsedPaintStyle& parsed) {
     static constexpr style::PropertyId kRadiusIds[4] = {
         style::PropertyId::BorderTopLeftRadius, style::PropertyId::BorderTopRightRadius,
         style::PropertyId::BorderBottomRightRadius, style::PropertyId::BorderBottomLeftRadius};
-    float radii[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     for (int index = 0; index < 4; ++index) {
-        const std::optional<float> typed = typed_px_length(style, kRadiusIds[index]);
-        if (!typed) {
-            // A missing radius (bare style) is 0; a non-px/unsupported radius is not uniform.
-            if (style.find(kRadiusIds[static_cast<std::size_t>(index)]) == nullptr) {
-                continue;
+        const auto value = style.effective_typed(kRadiusIds[index]);
+        if (value && value->tag == style::ValueTag::Percent) {
+            const float percent = value->as_float();
+            if (std::isfinite(percent) && percent >= 0.0f) {
+                parsed.corner_radii[index] = percent / 100.0f;
+                parsed.radius_percent |= static_cast<std::uint8_t>(1u << index);
             }
-            return std::nullopt;
+        } else if (const auto px = typed_px_length(style, kRadiusIds[index])) {
+            parsed.corner_radii[index] = *px;
+        } else if (style.find(kRadiusIds[index]) != nullptr) {
+            // A missing radius (bare style) is 0; any other unit is not resolvable here.
+            parsed.radius_supported = false;
         }
-        radii[index] = *typed;
     }
-    if (radii[0] != radii[1] || radii[0] != radii[2] || radii[0] != radii[3]) {
-        return std::nullopt;
-    }
-    return radii[0];
 }
 
 static bool declares_shadow(const style::ComputedStyle& style, style::PropertyId id) {
@@ -326,18 +325,11 @@ static bool resolve_clips_children(const style::ComputedStyle& style) {
 const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
     return style.derived<ParsedPaintStyle>(
         style::ComputedStyle::DerivedSlot::Paint, [](const style::ComputedStyle& source) {
-            static constexpr style::PropertyRef kRadiusProperties[4] = {
-                "border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius",
-                "border-bottom-left-radius"};
             ParsedPaintStyle parsed;
             parsed.current = resolve_current_color(source);
             parsed.opacity = resolve_opacity(source);
             parsed.background = color_value(source, "background-color", parsed.current);
-            parsed.uniform_radius = resolve_uniform_radius(source);
-            for (int index = 0; index < 4; ++index) {
-                parsed.corner_radii[index] =
-                    length_value(source, kRadiusProperties[index]).value_or(0.0f);
-            }
+            resolve_corner_radii(source, parsed);
             const BorderWidths widths = resolve_border_widths(source);
             parsed.border_top = widths.top;
             parsed.border_right = widths.right;

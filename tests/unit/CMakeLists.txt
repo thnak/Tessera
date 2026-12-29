@@ -5399,6 +5399,10 @@ tessera_add_test_executable(outline_paint_tests TEST outline_paint
     SOURCES outline_paint_tests.cpp
     LIBS tessera_scene_style tessera_paint tessera_style_stylesheet tessera_scene)
 
+tessera_add_test_executable(radius_percent_paint_tests TEST radius_percent_paint
+    SOURCES radius_percent_paint_tests.cpp
+    LIBS tessera_scene_style tessera_paint tessera_style_stylesheet tessera_scene)
+
 tessera_add_test_executable(ui_misc_style_tests TEST ui_misc_style
     SOURCES ui_misc_style_tests.cpp
     LIBS tessera_style_properties)

@@ -36,10 +36,12 @@ struct ParsedPaintStyle {
     rhi::Color current{0.0f, 0.0f, 0.0f, 1.0f};
     float opacity = 1.0f;
     std::optional<rhi::Color> background;
-    std::optional<float> uniform_radius;
-    float corner_radii[4] = {0.0f, 0.0f, 0.0f,
-                             0.0f}; // top-left, top-right, bottom-right, bottom-left
-    float border_top = 0.0f;        // unclamped; see BorderWidths below
+    // Top-left, top-right, bottom-right, bottom-left. Px, or a fraction of the box for a corner
+    // whose bit is set in `radius_percent` (resolved against the rect being painted).
+    float corner_radii[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    std::uint8_t radius_percent = 0;
+    bool radius_supported = true; // false for a unit this pass cannot resolve (`em`, `calc()`)
+    float border_top = 0.0f;      // unclamped; see BorderWidths below
     float border_right = 0.0f;
     float border_bottom = 0.0f;
     float border_left = 0.0f;
@@ -160,7 +162,24 @@ std::optional<rhi::Rect> scrollport_clip(const Node& node, const style::Computed
                                          const rhi::Rect& rect);
 
 // The shared corner radius when all four radii are equal, else nullopt. Missing radii count as 0.
-std::optional<float> uniform_radius(const style::ComputedStyle& style);
+// The one radius every corner of `rect` shares, for the circular primitives. Nullopt when corners
+// differ or use an unsupported unit. A percentage on a non-square box is elliptical; the circular
+// readers get the smaller axis (see `elliptical_radius` for the exact shape).
+std::optional<float> uniform_radius(const style::ComputedStyle& style, const rhi::Rect& rect);
+
+// The horizontal and vertical radius of four equal elliptical corners (`border-radius: 50%` on a
+// non-square box), already scaled so opposite corners do not overlap. Nullopt when circular.
+struct EllipticalRadius {
+    float x = 0.0f;
+    float y = 0.0f;
+};
+std::optional<EllipticalRadius> elliptical_radius(const style::ComputedStyle& style,
+                                                  const rhi::Rect& rect);
+
+// The clip that shapes a fill to elliptical corners, mapped into device space. Nullopt for a frame
+// a rounded box cannot represent.
+std::optional<ShapeClipDraw> elliptical_clip_draw(const EllipticalRadius& radius,
+                                                  const rhi::Rect& rect, const Frame& frame);
 
 // True when the element clips its children: `overflow-x` or `overflow-y` is any value other than
 // `visible` (hidden/clip/scroll/auto). The paint pass uses one clip rect for both axes.

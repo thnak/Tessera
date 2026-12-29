@@ -341,7 +341,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
         // The backdrop sits beneath everything the node paints, including its box shadow.
         paint_backdrop(style, rect, painted_frame, effective_opacity, context, *own, stats);
         // The outer shadow sits beneath the node's own background, borders and content.
-        const std::optional<float> shadow_radius = detail::uniform_radius(style);
+        const std::optional<float> shadow_radius = detail::uniform_radius(style, rect);
         detail::paint_box_shadows(style, rect, shadow_radius.value_or(0.0f), effective_opacity,
                                   current, *own, stats, detail::ShadowLayer::Outer,
                                   context.reduce_effects);

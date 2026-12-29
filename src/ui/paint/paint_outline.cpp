@@ -92,7 +92,7 @@ void paint_outline(const style::ComputedStyle& style, const rhi::Rect& rect, flo
         return;
     }
     // The outline follows the corner radius, pushed out by the gap and the line (CSS UI 4).
-    const std::optional<float> radius = uniform_radius(style);
+    const std::optional<float> radius = uniform_radius(style, rect);
     const float outer_radius = radius.has_value() && *radius > 0.0f ? *radius + grow : 0.0f;
     if (outer_radius > 0.0f) {
         sink.fill_rounded_ring(outer, color, clamp_radius(outer_radius, outer), width);

@@ -205,7 +205,7 @@ bool paint_and_text_read_typed_values_without_parsing() {
     (void)tessera::ui::paint::detail::opacity_value(styled);
     (void)tessera::ui::paint::detail::border_widths(styled, {0.0f, 0.0f, 100.0f, 100.0f});
     (void)tessera::ui::paint::detail::border_colors(styled, current);
-    (void)tessera::ui::paint::detail::uniform_radius(styled);
+    (void)tessera::ui::paint::detail::uniform_radius(styled, {0.0f, 0.0f, 100.0f, 100.0f});
     (void)tessera::ui::paint::detail::clips_children(styled);
     (void)tessera::ui::paint::detail::font_size_value(styled);
     (void)tessera::ui::paint::detail::font_weight_value(styled);
@@ -327,7 +327,7 @@ bool hand_built_typed_style_reads_without_parsing() {
     (void)tessera::ui::paint::detail::opacity_value(style);
     (void)tessera::ui::paint::detail::border_widths(style, {0.0f, 0.0f, 100.0f, 100.0f});
     (void)tessera::ui::paint::detail::border_colors(style, current);
-    (void)tessera::ui::paint::detail::uniform_radius(style);
+    (void)tessera::ui::paint::detail::uniform_radius(style, {0.0f, 0.0f, 100.0f, 100.0f});
     (void)tessera::ui::paint::detail::clips_children(style);
     (void)tessera::ui::paint::detail::font_size_value(style);
     (void)tessera::ui::paint::detail::font_weight_value(style);

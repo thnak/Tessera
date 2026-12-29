@@ -18,8 +18,9 @@ struct RingBorder {
     float radius = 0.0f;
 };
 
-void paint_background(const style::ComputedStyle& style, const rhi::Rect& rect, float opacity,
-                      const rhi::Color& current, PaintSink& sink, PaintStats& stats);
+// `frame` maps the shape clip an elliptical corner needs into device space.
+void paint_background(const style::ComputedStyle& style, const rhi::Rect& rect, const Frame& frame,
+                      float opacity, const rhi::Color& current, PaintSink& sink, PaintStats& stats);
 
 // Four edge strips; a rounded uniform border uses `rounded_ring` instead.
 void paint_borders(const style::ComputedStyle& style, const rhi::Rect& rect, float opacity,
