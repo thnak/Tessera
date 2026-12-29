@@ -308,9 +308,9 @@ void test_slice_of_a_handler_parameter_is_the_string_form() {
         if (caller == nullptr) {
             continue;
         }
-        const auto& handlers = caller->handlers;
-        const ir::Expr* value = handlers.size() == 1 && handlers[0].actions.size() == 1
-                                    ? handlers[0].actions[0].value.get()
+        const auto& owned = caller->handlers;
+        const ir::Expr* value = owned.size() == 1 && owned[0].actions.size() == 1
+                                    ? owned[0].actions[0].value.get()
                                     : nullptr;
         check(value != nullptr && value->kind == ir::ExprKind::Call && value->id == "slice",
               handler + std::string(" is the string slice"));
