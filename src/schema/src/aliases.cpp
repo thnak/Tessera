@@ -51,6 +51,9 @@ constexpr AliasTypeMap kInputTypeMap[] = {
     {"checkbox", {}},
     {"radio", {}},
     {"range", {}},
+    {"date", {}},
+    {"time", {}},
+    {"file", {}},
     {"password", rows(kInjectSecure)},
     {"email", rows(kInjectModeEmail)},
     {"tel", rows(kInjectModeTel)},
@@ -341,6 +344,10 @@ constexpr AliasRow kAliases[] = {
           "lowers onto the library `Dialog` as a modal (ADR-081): `open` controls it, `aria-label` "
           "becomes its `title`, `onClose` reports Escape, Back and the close button; a press "
           "outside does not dismiss"),
+    plain("select", "View", AliasStatus::Mapped,
+          "lowers onto the library adapter `HtmlSelect` (the value is the option's string)"),
+    plain("option", "View", AliasStatus::Mapped,
+          "only as a child of `select` (`value`, `disabled`, `key`; text content)"),
     plain("summary", "View", AliasStatus::Mapped,
           "only as a child of `details`; a `summary` anywhere else is TESSERA_IR_UNSUPPORTED"),
 
@@ -364,8 +371,6 @@ constexpr AliasRow kAliases[] = {
     // clang-format on
 
     // Section 5: no mapping.
-    {"select", "", AliasStatus::Planned, {}, {}, {}, false, kAltSelect, "", 1132},
-    {"option", "", AliasStatus::Planned, {}, {}, {}, false, kAltSelect, "", 1132},
     {"optgroup", "", AliasStatus::Planned, {}, {}, {}, false, kAltSelect, "", 1132},
     {"datalist", "", AliasStatus::Planned, {}, {}, {}, false, kAltSelect, "", 1132},
     {"canvas", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1158},
@@ -413,6 +418,7 @@ constexpr AliasRewrite kAliasRewrites[] = {
     {"text", AliasKind::Rewrite, std::span<const AliasRewriteProp>(kSvgText)},
     {"picture", AliasKind::Rewrite, std::span<const AliasRewriteProp>(kPictureProps)},
     {"source", AliasKind::Rewrite, std::span<const AliasRewriteProp>(kSourceProps)},
+    {"option", AliasKind::Rewrite, std::span<const AliasRewriteProp>(kOptionProps)},
 };
 
 constexpr bool alias_rewrites_are_valid(std::span<const AliasRewrite> list) {

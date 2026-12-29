@@ -10,6 +10,7 @@
 //   const { pathname } = useLocation();  ->  shim_location.cpp
 // Zustand: shim_store.cpp; forms: shim_forms.cpp. The output is subset code, adding no IR kind.
 
+#include "form_controls.hpp"
 #include "shim_blocker.hpp"
 #include "shim_forms.hpp"
 #include "shim_i18n.hpp"
@@ -62,6 +63,7 @@ public:
 private:
     void run_passes() {
         shim::rewrite_svg(module_, sink_);
+        shim::rewrite_form_controls(module_, sink_);
         check_imports();
         shim::rewrite_i18n(module_, sink_, i18n_, catalog_, used_, defaulted_);
         shim::rewrite_location(module_, sink_, location_local_);

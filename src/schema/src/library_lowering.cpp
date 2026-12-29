@@ -107,6 +107,59 @@ constexpr LibraryAttr kDialogAttrs[] = {
      "use `aria-label`; the library `Dialog` names its region with `title`"},
 };
 
+// The value-shaped controls (#1132, #1133) lower onto adapters that speak HTML's strings. The
+// front end (form_controls.cpp) has already turned `e.target.value` into the callback's string.
+constexpr std::string_view kChangeType = "(e: { target: { value: string } }) => void";
+
+constexpr LibraryAttr kSelectAttrs[] = {
+    {"value", "value", "string", ""},
+    {"defaultValue", "defaultValue", "string", ""},
+    {"disabled", "disabled", "boolean", ""},
+    {"onChange", "onChange", kChangeType, "", "string"},
+    {"aria-label", "label", "string", ""},
+    {"multiple", "", "", "one choice only: use the library `MultiSelector`"},
+    {"size", "", "", "a `<select>` is always the popup form; use a `listbox` of your own"},
+    TESSERA_INPUT_FORM_REJECTS,
+};
+
+constexpr LibraryAttr kDateAttrs[] = {
+    {"value", "value", "string", ""},
+    {"defaultValue", "defaultValue", "string", ""},
+    {"min", "min", "string", ""},
+    {"max", "max", "string", ""},
+    {"disabled", "disabled", "boolean", ""},
+    {"onChange", "onChange", kChangeType, "", "string"},
+    {"aria-label", "label", "string", ""},
+    TESSERA_INPUT_FORM_REJECTS,
+    {"step", "", "", "every day is selectable; use `DatePicker` with `disabledDays`"},
+};
+
+constexpr LibraryAttr kTimeAttrs[] = {
+    {"value", "value", "string", ""},
+    {"defaultValue", "defaultValue", "string", ""},
+    {"min", "min", "string", ""},
+    {"max", "max", "string", ""},
+    {"step", "step", "number", ""},
+    {"disabled", "disabled", "boolean", ""},
+    {"onChange", "onChange", kChangeType, "", "string"},
+    {"aria-label", "label", "string", ""},
+    TESSERA_INPUT_FORM_REJECTS,
+};
+
+// `value` is the shown file name, `onClick` opens the app's own picker, and `onChange` reports the
+// clear control with the empty string: there is no `FileList`.
+constexpr LibraryAttr kFileAttrs[] = {
+    {"value", "value", "string", ""},
+    {"disabled", "disabled", "boolean", ""},
+    {"onClick", "onBrowse", "() => void", ""},
+    {"onChange", "onChange", kChangeType, "", "string"},
+    {"aria-label", "label", "string", ""},
+    {"accept", "", "", "filter in the picker `onClick` opens (`ShellService::open_file`)"},
+    {"multiple", "", "", "the library `FileInput` holds one file"},
+    {"capture", "", "", "camera capture is not in V1"},
+    TESSERA_INPUT_FORM_REJECTS,
+};
+
 #undef TESSERA_INPUT_COMMON_REJECTS
 #undef TESSERA_INPUT_FORM_REJECTS
 
@@ -115,6 +168,13 @@ constexpr LibraryLowering kLowerings[] = {
      "controlled"},
     {"input", "radio", "Radio", "tessera-ui/Radio", rows(kRadioAttrs)},
     {"input", "range", "Range", "tessera-ui/Range", rows(kRangeAttrs), "value", "controlled"},
+    {"input", "date", "HtmlDateInput", "tessera-ui/HtmlDateInput", rows(kDateAttrs), "value",
+     "controlled"},
+    {"input", "time", "HtmlTimeInput", "tessera-ui/HtmlTimeInput", rows(kTimeAttrs), "value",
+     "controlled"},
+    {"input", "file", "HtmlFileInput", "tessera-ui/HtmlFileInput", rows(kFileAttrs)},
+    {"select", "", "HtmlSelect", "tessera-ui/HtmlSelect", rows(kSelectAttrs), "value",
+     "controlled"},
     {"progress", "", "ProgressBar", "tessera-ui/ProgressBar", rows(kProgressAttrs)},
     {"meter", "", "Meter", "tessera-ui/Meter", rows(kMeterAttrs)},
     {"details", "", "Details", "tessera-ui/Details", rows(kDetailsAttrs)},

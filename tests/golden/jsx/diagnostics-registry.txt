@@ -40,6 +40,8 @@ TESSERA_JSX_SUBSET_CLASS	subset-class	`new` is not supported
 TESSERA_JSX_SUBSET_DOM	subset-dom	`dangerouslySetInnerHTML` is not supported
 TESSERA_JSX_SUBSET_DYNAMIC_TAG	subset-dynamic-tag	member tags (`<A.B>`) are not supported
 TESSERA_JSX_SUBSET_FUNCTION_VALUE	subset-function-value	`function` is not supported
+TESSERA_JSX_SUBSET_HTML_ATTR	subset-html-attr	`selected` is not supported on an `<option>`
+TESSERA_JSX_SUBSET_HTML_TAG	subset-html-tag	a `<select>` holds only `<option>` elements; `<optgroup>` is not supported
 TESSERA_JSX_SUBSET_IMPORT	subset-import	`export default` is not supported for this form
 TESSERA_JSX_SUBSET_LITERAL	subset-literal	a record spread must be the first entry of the object literal
 TESSERA_JSX_SUBSET_LOOSE_EQUALITY	subset-loose-equality	loose equality is not supported

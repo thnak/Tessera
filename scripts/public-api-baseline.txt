@@ -9381,6 +9381,45 @@ prop packages/tessera-ui/HoverCard.tsx HoverCard.onAction
 prop packages/tessera-ui/HoverCard.tsx HoverCard.side
 prop packages/tessera-ui/HoverCard.tsx HoverCard.triggerLabel
 
+component packages/tessera-ui/HtmlDateInput.tsx HtmlDateInput
+prop packages/tessera-ui/HtmlDateInput.tsx HtmlDateInput.controlled
+prop packages/tessera-ui/HtmlDateInput.tsx HtmlDateInput.defaultValue
+prop packages/tessera-ui/HtmlDateInput.tsx HtmlDateInput.disabled
+prop packages/tessera-ui/HtmlDateInput.tsx HtmlDateInput.label
+prop packages/tessera-ui/HtmlDateInput.tsx HtmlDateInput.max
+prop packages/tessera-ui/HtmlDateInput.tsx HtmlDateInput.min
+prop packages/tessera-ui/HtmlDateInput.tsx HtmlDateInput.onChange
+prop packages/tessera-ui/HtmlDateInput.tsx HtmlDateInput.value
+
+component packages/tessera-ui/HtmlFileInput.tsx HtmlFileInput
+prop packages/tessera-ui/HtmlFileInput.tsx HtmlFileInput.disabled
+prop packages/tessera-ui/HtmlFileInput.tsx HtmlFileInput.label
+prop packages/tessera-ui/HtmlFileInput.tsx HtmlFileInput.onBrowse
+prop packages/tessera-ui/HtmlFileInput.tsx HtmlFileInput.onChange
+prop packages/tessera-ui/HtmlFileInput.tsx HtmlFileInput.value
+
+component packages/tessera-ui/HtmlSelect.tsx HtmlSelect
+prop packages/tessera-ui/HtmlSelect.tsx HtmlSelect.controlled
+prop packages/tessera-ui/HtmlSelect.tsx HtmlSelect.defaultValue
+prop packages/tessera-ui/HtmlSelect.tsx HtmlSelect.disabled
+prop packages/tessera-ui/HtmlSelect.tsx HtmlSelect.label
+prop packages/tessera-ui/HtmlSelect.tsx HtmlSelect.onChange
+prop packages/tessera-ui/HtmlSelect.tsx HtmlSelect.optionDisabled
+prop packages/tessera-ui/HtmlSelect.tsx HtmlSelect.options
+prop packages/tessera-ui/HtmlSelect.tsx HtmlSelect.value
+prop packages/tessera-ui/HtmlSelect.tsx HtmlSelect.values
+
+component packages/tessera-ui/HtmlTimeInput.tsx HtmlTimeInput
+prop packages/tessera-ui/HtmlTimeInput.tsx HtmlTimeInput.controlled
+prop packages/tessera-ui/HtmlTimeInput.tsx HtmlTimeInput.defaultValue
+prop packages/tessera-ui/HtmlTimeInput.tsx HtmlTimeInput.disabled
+prop packages/tessera-ui/HtmlTimeInput.tsx HtmlTimeInput.label
+prop packages/tessera-ui/HtmlTimeInput.tsx HtmlTimeInput.max
+prop packages/tessera-ui/HtmlTimeInput.tsx HtmlTimeInput.min
+prop packages/tessera-ui/HtmlTimeInput.tsx HtmlTimeInput.onChange
+prop packages/tessera-ui/HtmlTimeInput.tsx HtmlTimeInput.step
+prop packages/tessera-ui/HtmlTimeInput.tsx HtmlTimeInput.value
+
 component packages/tessera-ui/Icon.tsx Icon
 prop packages/tessera-ui/Icon.tsx Icon.label
 prop packages/tessera-ui/Icon.tsx Icon.mirror

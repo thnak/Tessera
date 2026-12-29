@@ -219,6 +219,17 @@ inline const std::vector<Case> kCases = {
     fixture("TESSERA_JSX_SUBSET_SPREAD", "subset-spread", Entry::kModule,
             "function A(props: P) { return <B {...f()}/>; }\n", 33, 8),
     fixture("TESSERA_JSX_SUBSET_STATEMENT", "subset-statement", Entry::kExpression, "if", 0, 2),
+    // The `<select>` rewrite of the front end (#1132); the lowering reports both codes too.
+    fixture("TESSERA_JSX_SUBSET_HTML_ATTR", "subset-html-attr", Entry::kExpansion,
+            "function A() {\n"
+            "  return <select><option selected>A</option></select>;\n"
+            "}\n",
+            40, 8, 2),
+    fixture("TESSERA_JSX_SUBSET_HTML_TAG", "subset-html-tag", Entry::kExpansion,
+            "function A() {\n"
+            "  return <select><optgroup /></select>;\n"
+            "}\n",
+            32, 12, 2),
     fixture("TESSERA_JSX_SUBSET_STYLE_DYNAMIC", "subset-style-dynamic", Entry::kJsx,
             "<A style={s}/>", 3, 9),
     fixture("TESSERA_JSX_SUBSET_SVG", "subset-svg", Entry::kExpansion,
@@ -465,14 +476,6 @@ inline const std::vector<Skip> kSkips = {
     {"TESSERA_JSX_TIMER_INTERVAL_CLAMPED", "lowering", "pinned in lowering_timer_tests.cpp"},
     {"TESSERA_JSX_SUBSET_ANIMATED_READ", "analyzer (later slice)",
      "reading an animated value needs the hook/type state of the later analysis slice"},
-    // Issue #592 / ADR-039: the parser accepts every lowercase tag, so this code is now reported by
-    // the lowering alias lookup (src/compiler/lowering/src/schema_bridge.cpp) for a tag that is
-    // neither an element, nor an alias row, nor a component. The scan below covers the front end
-    // and the rules, not lowering, so the case is pinned in lowering_inline_span_tests.cpp
-    // (`test_unmapped_tag_diagnostic`) instead of a fixture here.
-    {"TESSERA_JSX_SUBSET_HTML_TAG", "lowering",
-     "reported by the lowering alias lookup for a lowercase tag with no mapping (issue #592); "
-     "lowering is outside this registry's source scan and fixtures"},
     {"TESSERA_JSX_SUBSET_IMPORT_CYCLE", "project resolver",
      "an import cycle spans files; the single-file parser cannot decide it"},
     // Decision 8 of docs/design/jsx-ir-lowering.md: a `const` local is inlined, so a local defined

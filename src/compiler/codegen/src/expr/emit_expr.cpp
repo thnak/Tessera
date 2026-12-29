@@ -342,8 +342,9 @@ ExprEmission emit_expr_direct(const ir::Expr& expr, const ir::Component& compone
         // The predicate may read a generated member (`prop_query_`) or an enclosing loop's index
         // and item (`tessera_index`), so the lambda captures by reference: it runs immediately,
         // inside the full expression, so no reference outlives its referent.
-        const std::string text = "tessera::ui::filter_list(" + list.text + ", [&](const auto& " +
-                                 expr.id + ") { return " + predicate.text + "; })";
+        const std::string text = "tessera::ui::filter_list(" + list.text + ", [&](" +
+                                 list_item_param(expr.id, predicate.text) + ") { return " +
+                                 predicate.text + "; })";
         return ExprEmission{text, {}};
     }
     case ir::ExprKind::ListSlice: {
@@ -413,7 +414,7 @@ ExprEmission emit_expr_direct(const ir::Expr& expr, const ir::Component& compone
     case ir::ExprKind::Call:
         return emit_call_expr(expr, component, locals, records);
     case ir::ExprKind::Array:
-        return emit_constant_list(expr, component, records);
+        return emit_array(expr, component, locals, records);
     case ir::ExprKind::Record: {
         // ADR-051 section 5: a record value is designated aggregate initialization
         // (`Size{.w = 1, .h = 2}`), so the member names and their order are compiler-checked

@@ -160,14 +160,18 @@ ExprEmission emit_list_map(const ir::Expr& expr, const ir::Component& component,
     if (!value.error.empty()) {
         return value;
     }
+    // A literal is `const char*`; the list is one of strings.
+    const bool literal = expr.operands[1]->kind == ir::ExprKind::Literal &&
+                         std::holds_alternative<std::string>(expr.operands[1]->literal);
+    const std::string body = literal ? "std::string(" + value.text + ")" : value.text;
+    const std::string item = list_item_param(expr.id, body);
     if (expr.id2.empty()) {
-        return ExprEmission{"tessera::ui::map_list(" + list.text + ", [&](const auto& " + expr.id +
-                                ") { return " + value.text + "; })",
+        return ExprEmission{"tessera::ui::map_list(" + list.text + ", [&](" + item + ") { return " +
+                                body + "; })",
                             {}};
     }
-    return ExprEmission{"tessera::ui::map_list_indexed(" + list.text + ", [&](const auto& " +
-                            expr.id + ", std::int32_t " + expr.id2 + ") { return " + value.text +
-                            "; })",
+    return ExprEmission{"tessera::ui::map_list_indexed(" + list.text + ", [&](" + item +
+                            ", std::int32_t " + expr.id2 + ") { return " + body + "; })",
                         {}};
 }
 

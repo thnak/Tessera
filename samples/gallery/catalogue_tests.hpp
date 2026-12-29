@@ -29,6 +29,10 @@ void test_lightbox();
 void test_tour();
 void test_toasts();
 
+// catalogue_form_tags_tests.cpp
+void test_form_tag_select();
+void test_form_tag_inputs();
+
 // catalogue_picker_tests.cpp
 void test_range_calendar();
 void test_picker_keys();

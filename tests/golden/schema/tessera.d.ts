@@ -964,7 +964,7 @@ export interface buttonProps extends ButtonProps {
 }
 
 export interface inputProps extends Omit<TextInputProps, "defaultValue" | "value" | "onChange"> {
-  type?: "text" | "checkbox" | "radio" | "range" | "password" | "email" | "tel" | "url" | "search" | "number";
+  type?: "text" | "checkbox" | "radio" | "range" | "date" | "time" | "file" | "password" | "email" | "tel" | "url" | "search" | "number";
   autoComplete?: string;
   checked?: boolean;
   defaultChecked?: boolean;
@@ -974,6 +974,7 @@ export interface inputProps extends Omit<TextInputProps, "defaultValue" | "value
   step?: number;
   value?: string | number;
   onChange?: ((e: TextChangeEvent) => void) | ((value: number) => void);
+  onClick?: () => void;
 }
 
 export interface textareaProps extends TextAreaProps {
@@ -1103,6 +1104,20 @@ export interface formProps extends ViewProps {
 export interface dialogProps extends ViewProps {
   open?: boolean;
   onClose?: () => void;
+}
+
+export interface selectProps extends ViewProps {
+  value?: string;
+  defaultValue?: string;
+  disabled?: boolean;
+  onChange?: (e: { target: { value: string } }) => void;
+}
+
+export interface optionProps {
+  value?: string | number;
+  disabled?: boolean;
+  key?: string | number;
+  children?: string | number | (string | number)[];
 }
 
 export interface summaryProps extends ViewProps {
@@ -1420,6 +1435,8 @@ declare global {
       details: detailsProps;
       form: formProps;
       dialog: dialogProps;
+      select: selectProps;
+      option: optionProps;
       summary: summaryProps;
       svg: svgProps;
       g: gProps;

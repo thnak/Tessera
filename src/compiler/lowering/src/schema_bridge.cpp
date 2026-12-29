@@ -295,6 +295,11 @@ std::optional<ElementInfo> resolve_element(NodeState& state, const jsx::JsxNode&
         lowering != nullptr) {
         return resolve_library_lowering(state, element, *lowering);
     }
+    if (element.tag == "option") {
+        fail_node(state, "TESSERA_IR_UNSUPPORTED", "`<option>` is only a child of a `<select>`",
+                  element.tag_span, "write it as a child of `<select>`");
+        return std::nullopt;
+    }
     if (element.tag == "summary") {
         fail_node(state, "TESSERA_IR_UNSUPPORTED",
                   "`<summary>` is only the summary of a `<details>`", element.tag_span,

@@ -40,7 +40,7 @@ void test_input_type() {
     }
     const auto plain = parse(component("", "<input type=\"text\" />"));
     check(lower(*plain).has_value(), "text is the default and is dropped");
-    check_eq(code_of("<input type=\"file\" />"), "TESSERA_JSX_SUBSET_HTML_INPUT_TYPE",
+    check_eq(code_of("<input type=\"color\" />"), "TESSERA_JSX_SUBSET_HTML_INPUT_TYPE",
              "an unsupported type is named");
     check_eq(code_of("<input type={kind} />"), "TESSERA_JSX_PROP_NOT_LITERAL",
              "`type` is a literal");

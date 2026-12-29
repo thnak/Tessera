@@ -422,6 +422,12 @@ inline constexpr AliasRewriteProp kSvgTextProps[] = {
 // `<picture>`/`<source>` are rewritten onto the `<img>` and its structured `sources` (#1299,
 // #1159). `picture` carries only `key`; `source` carries the grouping attributes.
 inline constexpr AliasRewriteProp kPictureProps[] = {{"key", "string | number", false}};
+// `<option>` is folded into its `<select>`'s lists by the front end (#1132).
+inline constexpr AliasRewriteProp kOptionProps[] = {
+    {"value", "string | number", false},
+    {"disabled", "boolean", false},
+    {"key", "string | number", false},
+    {"children", "string | number | (string | number)[]", false}};
 inline constexpr AliasRewriteProp kSourceProps[] = {{"srcSet", "string", false},
                                                     {"media", "string", false},
                                                     {"sizes", "string", false},

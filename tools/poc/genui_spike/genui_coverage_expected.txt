@@ -94,6 +94,10 @@ HeatmapCalendar OK
 HeatmapCell OK
 HeatmapColumn OK
 HoverCard OK
+HtmlDateInput OK
+HtmlFileInput OK
+HtmlSelect OK
+HtmlTimeInput OK
 Icon OK
 IconButton OK
 Indicator OK

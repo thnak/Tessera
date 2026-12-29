@@ -1,0 +1,6 @@
+HtmlSelect, HtmlDateInput, HtmlTimeInput, HtmlFileInput
+(a) CSS: none of their own; they need the CSS of the component each wraps (select.css, datepicker.css,
+    calendar.css, timepicker.css, file-input.css and their dependencies).
+(b) Gallery page "form-tags" (samples/gallery/FormTagsPage.tsx) writes them as <select> and
+    input type="date"|"time"|"file" (html-aliases.md section 3.8, #1132/#1133).
+(d) Runtime contract: ctest gallery_form_tags_runtime.

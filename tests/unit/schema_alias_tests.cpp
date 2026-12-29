@@ -85,7 +85,7 @@ void test_aliases() {
     check(schema::alias_style_defaults("span").empty(), "span injects no style");
     check(schema::alias_style_defaults("div").empty(), "a non-emphasis alias injects no style");
     const schema::AliasRow* input = schema::find_alias("input");
-    check(input != nullptr && input->type_map.size() == 9 && input->type_map_closed,
+    check(input != nullptr && input->type_map.size() == 12 && input->type_map_closed,
           "input has a closed type map");
     bool password_secure = false;
     for (const schema::AliasTypeMap& entry : input->type_map) {
@@ -123,9 +123,17 @@ void test_aliases() {
               find_attr(*cell, "rowSpan")->rename == "aria-rowspan",
           "td spans are renamed to aria-colspan and aria-rowspan");
     const schema::AliasRow* select = schema::find_alias("select");
-    check(select != nullptr && select->status == schema::AliasStatus::Planned &&
-              select->issue == 1132 && !select->alternative.empty(),
-          "select has no mapping and an alternative");
+    const schema::AliasRow* group = schema::find_alias("optgroup");
+    check(select != nullptr && select->status == schema::AliasStatus::Mapped &&
+              schema::find_library_lowering("select", "") != nullptr,
+          "select is mapped and lowers onto the library HtmlSelect (#1132)");
+    check(group != nullptr && group->status == schema::AliasStatus::Planned &&
+              group->issue == 1132 && !group->alternative.empty(),
+          "optgroup has no mapping and an alternative");
+    check(schema::find_library_lowering("input", "date") != nullptr &&
+              schema::find_library_lowering("input", "time") != nullptr &&
+              schema::find_library_lowering("input", "file") != nullptr,
+          "date, time and file lower onto library components (#1133)");
     const schema::AliasRow* form = schema::find_alias("form");
     check(form != nullptr && form->status == schema::AliasStatus::Mapped &&
               schema::find_library_lowering("form", "") != nullptr,
@@ -170,7 +178,7 @@ void test_aliases() {
               schema::find_library_lowering("input", "range") != nullptr &&
               schema::find_library_lowering("input", "radio") != nullptr,
           "progress, meter, details, range and radio lower onto library components");
-    check(schema::library_lowerings().size() == 8, "eight library lowerings");
+    check(schema::library_lowerings().size() == 12, "twelve library lowerings");
     for (const schema::LibraryLowering& lowering : schema::library_lowerings()) {
         const schema::AliasRow* row = schema::find_alias(lowering.tag);
         check(row != nullptr && row->status == schema::AliasStatus::Mapped,
@@ -231,7 +239,7 @@ void test_aliases() {
     check(audio != nullptr && audio->status == schema::AliasStatus::Mapped &&
               audio->target == "AudioPlayer",
           "audio is mapped onto AudioPlayer (#1793)");
-    check(schema::find_alias_rewrite("div") == nullptr && schema::alias_rewrites().size() == 14,
+    check(schema::find_alias_rewrite("div") == nullptr && schema::alias_rewrites().size() == 15,
           "only the rewrite tags have rewrite typings");
 
     for (const schema::AliasRow& alias : schema::aliases()) {

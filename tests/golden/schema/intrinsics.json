@@ -615,6 +615,171 @@
           "component": "Range",
           "import": "tessera-ui/Range",
           "type": "range"
+        },
+        {
+          "attrs": [
+            {
+              "name": "value",
+              "rename": "value"
+            },
+            {
+              "name": "defaultValue",
+              "rename": "defaultValue"
+            },
+            {
+              "name": "min",
+              "rename": "min"
+            },
+            {
+              "name": "max",
+              "rename": "max"
+            },
+            {
+              "name": "disabled",
+              "rename": "disabled"
+            },
+            {
+              "name": "onChange",
+              "rename": "onChange"
+            },
+            {
+              "name": "aria-label",
+              "rename": "label"
+            },
+            {
+              "name": "name",
+              "suggestion": "form and validation belong to library `Form`/`Field`"
+            },
+            {
+              "name": "required",
+              "suggestion": "form and validation belong to library `Form`/`Field`"
+            },
+            {
+              "name": "form",
+              "suggestion": "form and validation belong to library `Form`/`Field`"
+            },
+            {
+              "name": "autoFocus",
+              "suggestion": "use `autoFocus` on a focusable `View`"
+            },
+            {
+              "name": "step",
+              "suggestion": "every day is selectable; use `DatePicker` with `disabledDays`"
+            }
+          ],
+          "component": "HtmlDateInput",
+          "import": "tessera-ui/HtmlDateInput",
+          "type": "date"
+        },
+        {
+          "attrs": [
+            {
+              "name": "value",
+              "rename": "value"
+            },
+            {
+              "name": "defaultValue",
+              "rename": "defaultValue"
+            },
+            {
+              "name": "min",
+              "rename": "min"
+            },
+            {
+              "name": "max",
+              "rename": "max"
+            },
+            {
+              "name": "step",
+              "rename": "step"
+            },
+            {
+              "name": "disabled",
+              "rename": "disabled"
+            },
+            {
+              "name": "onChange",
+              "rename": "onChange"
+            },
+            {
+              "name": "aria-label",
+              "rename": "label"
+            },
+            {
+              "name": "name",
+              "suggestion": "form and validation belong to library `Form`/`Field`"
+            },
+            {
+              "name": "required",
+              "suggestion": "form and validation belong to library `Form`/`Field`"
+            },
+            {
+              "name": "form",
+              "suggestion": "form and validation belong to library `Form`/`Field`"
+            },
+            {
+              "name": "autoFocus",
+              "suggestion": "use `autoFocus` on a focusable `View`"
+            }
+          ],
+          "component": "HtmlTimeInput",
+          "import": "tessera-ui/HtmlTimeInput",
+          "type": "time"
+        },
+        {
+          "attrs": [
+            {
+              "name": "value",
+              "rename": "value"
+            },
+            {
+              "name": "disabled",
+              "rename": "disabled"
+            },
+            {
+              "name": "onClick",
+              "rename": "onBrowse"
+            },
+            {
+              "name": "onChange",
+              "rename": "onChange"
+            },
+            {
+              "name": "aria-label",
+              "rename": "label"
+            },
+            {
+              "name": "accept",
+              "suggestion": "filter in the picker `onClick` opens (`ShellService::open_file`)"
+            },
+            {
+              "name": "multiple",
+              "suggestion": "the library `FileInput` holds one file"
+            },
+            {
+              "name": "capture",
+              "suggestion": "camera capture is not in V1"
+            },
+            {
+              "name": "name",
+              "suggestion": "form and validation belong to library `Form`/`Field`"
+            },
+            {
+              "name": "required",
+              "suggestion": "form and validation belong to library `Form`/`Field`"
+            },
+            {
+              "name": "form",
+              "suggestion": "form and validation belong to library `Form`/`Field`"
+            },
+            {
+              "name": "autoFocus",
+              "suggestion": "use `autoFocus` on a focusable `View`"
+            }
+          ],
+          "component": "HtmlFileInput",
+          "import": "tessera-ui/HtmlFileInput",
+          "type": "file"
         }
       ],
       "note": "`type` must be a string literal and is removed; [Q19] `autoComplete` tokens",
@@ -623,9 +788,11 @@
       "target": "TextInput",
       "typeMap": {
         "checkbox": {},
+        "date": {},
         "email": {
           "inputMode": "email"
         },
+        "file": {},
         "number": {
           "inputMode": "numeric"
         },
@@ -640,6 +807,7 @@
         "tel": {
           "inputMode": "tel"
         },
+        "time": {},
         "url": {
           "inputMode": "url"
         }
@@ -1364,6 +1532,89 @@
       "note": "lowers onto the library `Dialog` as a modal (ADR-081): `open` controls it, `aria-label` becomes its `title`, `onClose` reports Escape, Back and the close button; a press outside does not dismiss",
       "status": "mapped",
       "tag": "dialog",
+      "target": "View"
+    },
+    {
+      "library": [
+        {
+          "attrs": [
+            {
+              "name": "value",
+              "rename": "value"
+            },
+            {
+              "name": "defaultValue",
+              "rename": "defaultValue"
+            },
+            {
+              "name": "disabled",
+              "rename": "disabled"
+            },
+            {
+              "name": "onChange",
+              "rename": "onChange"
+            },
+            {
+              "name": "aria-label",
+              "rename": "label"
+            },
+            {
+              "name": "multiple",
+              "suggestion": "one choice only: use the library `MultiSelector`"
+            },
+            {
+              "name": "size",
+              "suggestion": "a `<select>` is always the popup form; use a `listbox` of your own"
+            },
+            {
+              "name": "name",
+              "suggestion": "form and validation belong to library `Form`/`Field`"
+            },
+            {
+              "name": "required",
+              "suggestion": "form and validation belong to library `Form`/`Field`"
+            },
+            {
+              "name": "form",
+              "suggestion": "form and validation belong to library `Form`/`Field`"
+            },
+            {
+              "name": "autoFocus",
+              "suggestion": "use `autoFocus` on a focusable `View`"
+            }
+          ],
+          "component": "HtmlSelect",
+          "import": "tessera-ui/HtmlSelect"
+        }
+      ],
+      "note": "lowers onto the library adapter `HtmlSelect` (the value is the option's string)",
+      "status": "mapped",
+      "tag": "select",
+      "target": "View"
+    },
+    {
+      "kind": "rewrite",
+      "note": "only as a child of `select` (`value`, `disabled`, `key`; text content)",
+      "rewriteProps": [
+        {
+          "name": "value",
+          "type": "string | number"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean"
+        },
+        {
+          "name": "key",
+          "type": "string | number"
+        },
+        {
+          "name": "children",
+          "type": "string | number | (string | number)[]"
+        }
+      ],
+      "status": "mapped",
+      "tag": "option",
       "target": "View"
     },
     {
@@ -2182,18 +2433,6 @@
       "status": "partial",
       "tag": "source",
       "target": "Image"
-    },
-    {
-      "alternative": "Planned (#1132; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s",
-      "issue": 1132,
-      "status": "planned",
-      "tag": "select"
-    },
-    {
-      "alternative": "Planned (#1132; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s",
-      "issue": 1132,
-      "status": "planned",
-      "tag": "option"
     },
     {
       "alternative": "Planned (#1132; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s",

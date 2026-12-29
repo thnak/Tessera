@@ -124,7 +124,8 @@ to attributes that exist on no intrinsic (`class`, `accessKey`, ...).
 | `"email"`, `"tel"`, `"url"`, `"search"` | `inputMode` of the same name | No validation |
 | `"number"` | `inputMode="numeric"` | The value stays a `string`; no number parsing, no min/max/step ([Q26]) |
 | `"checkbox"`, `"radio"`, `"range"` | the library `Checkbox`, `Radio`, `Range`, not a `TextInput` | Section 3.8 |
-| anything else (`file`, `date`, `time`, `color`, `hidden`, `submit`, `button`, `reset`, ...) | none: `TESSERA_JSX_SUBSET_HTML_INPUT_TYPE` | `submit`/`button`: `<Button>` |
+| `date`, `time`, `file` | a library component, section 3.8 | |
+| anything else (`color`, `hidden`, `submit`, `button`, `reset`, ...) | none: `TESSERA_JSX_SUBSET_HTML_INPUT_TYPE` | `submit`/`button`: `<Button>` |
 
 | Attribute | Result |
 |---|---|
@@ -216,13 +217,17 @@ counting rules are in [`list-style.md`](../../design/list-style.md) section 2.
 
 ### 3.8 Tags that lower onto library components (issue #1041, ADR-059 group E)
 
-`input type="checkbox"|"radio"|"range"`, `progress`, `meter`, `details`, `form` (#1134) and `dialog` (#1052) resolve to a component of the library instead of an intrinsic ([`library_lowering.cpp`](../../../src/schema/src/library_lowering.cpp), `schema::find_library_lowering`). The file **imports the component under its library name** (`import { Checkbox } from "tessera-ui/Checkbox"`); a file without the import is `TESSERA_IR_UNRESOLVED` and the suggestion is the import line. The import is also how a project picks the styled component or its own. The `type` literal is dropped; every attribute below is rewritten onto a prop, and any other attribute (except `className`, `key`, `ref`, `automationId`) is `TESSERA_JSX_SUBSET_HTML_ATTR`.
+`input type="checkbox"|"radio"|"range"|"date"|"time"|"file"`, `select` (#1132, #1133), `progress`, `meter`, `details`, `form` (#1134) and `dialog` (#1052) resolve to a component of the library instead of an intrinsic ([`library_lowering.cpp`](../../../src/schema/src/library_lowering.cpp), `schema::find_library_lowering`). The file **imports the component under its library name** (`import { Checkbox } from "tessera-ui/Checkbox"`); a file without the import is `TESSERA_IR_UNRESOLVED` and the suggestion is the import line. The import is also how a project picks the styled component or its own. The `type` literal is dropped; every attribute below is rewritten onto a prop, and any other attribute (except `className`, `key`, `ref`, `automationId`) is `TESSERA_JSX_SUBSET_HTML_ATTR`.
 
 | Tag | Component | Rewrites | Rejected |
 |---|---|---|---|
 | `input type="checkbox"` | `Checkbox` | `checked` (also sets `controlled`), `defaultChecked`, `disabled`; `onChange` to `onToggle`; `aria-label` to `label` | `name`, `required`, `form`, `value`, `autoFocus` |
 | `input type="radio"` | `Radio` | `checked` to `selected`, `disabled`; `onChange` to `onSelect`; `aria-label` to `label` | as `checkbox` |
 | `input type="range"` | `Range` | `defaultValue`, `min`, `max`, `step`, `disabled`, `value` (also sets `controlled`), `onChange`; `aria-label` to `label` | the form attributes (`name`, `required`, `form`, `autoFocus`) |
+| `select` | `HtmlSelect` (over `Select`) | `value` (also sets `controlled`), `defaultValue`, `disabled`, `onChange`; `aria-label` to `label` (required); `option` children | `multiple`, `size`, the form attributes |
+| `input type="date"` | `HtmlDateInput` (over `DatePicker`) | `value` (also sets `controlled`), `defaultValue`, `min`, `max`, `disabled`, `onChange`; `aria-label` to `label` (required) | `step`, the form attributes |
+| `input type="time"` | `HtmlTimeInput` (over `TimePicker`) | as `date`, plus `step` (seconds) | the form attributes |
+| `input type="file"` | `HtmlFileInput` (over `FileInput`) | `value` (the file name shown), `disabled`, `onClick` to `onBrowse`, `onChange`; `aria-label` to `label` (required) | `accept`, `multiple`, `capture`, the form attributes |
 | `progress` | `ProgressBar` | `value`, `max`; `aria-label` to `label` | anything else |
 | `meter` | `Meter` | `value`, `min`, `max`, `low`, `high`, `optimum`; `aria-label` to `label` | anything else |
 | `details` | `Details` | `open` to `defaultOpen`; the first `<summary>` child is the `summary` prop | `name`, `onToggle` |
@@ -230,6 +235,13 @@ counting rules are in [`list-style.md`](../../design/list-style.md) section 2.
 | `dialog` | `Dialog` | `open` (the controlled state; absent lowers to `false`, the browser's closed default), `onClose` (a payload-free handler), `aria-label` to `title` | `onCancel`, `aria-labelledby`, any other attribute; a missing `aria-label` is `TESSERA_IR_UNSUPPORTED` |
 
 Values are integers (the primitives are `int`): `progress` and `meter` have no fractional value, and a `progress` without `max` has `max=100`, not 1 as in a browser. A callback attribute takes no parameter (`onChange={() => setOn(!on)}`), as every component callback does, except the `onChange` of `type="range"`: it takes the new `int` value, `onChange={(v) => setLevel(v)}` (the parameter needs no annotation; an annotation must be `int`); and the `onSubmit` of `form`: the React idiom `(e) => { e.preventDefault(); ... }` is the same payload-free handler, because a form never navigates (`preventDefault()` is a no-op there) — the parameter may be read only through that call, and any other read keeps the rejection (#1140 item 3, [`forms-and-validation-v1.md`](../forms-and-validation-v1.md) section 5.3). A written `value` makes the range controlled (the lowering sets `controlled`); without `value` it is uncontrolled and `defaultValue` seeds it. The `<summary>` of a `details` holds static text; a `summary` anywhere else, a `details` without one, or a summary with elements is `TESSERA_IR_UNSUPPORTED`. `form` and its `type="submit"|"reset"` buttons are specified in [`forms-and-validation-v1.md`](../forms-and-validation-v1.md) section 5.3. A `<dialog>` is the styled library `Dialog` in the modal layer ([`components/Dialog.md`](../components/Dialog.md)): `open` is still the only input that opens or closes (the caller clears it in `onClose`), Escape and Back dismiss and call `onClose`, a press outside does not dismiss, and the library `Dialog` supplies the scrim, inert base, focus trap and restore. `aria-label` names the dialog and becomes its visible `title`; without it the dialog is unnamed, so lowering rejects the element. The children are the body; `showModal()`/`close()` style imperative calls are not part of the subset, so a port writes the controlled `open` prop and the state it reads. The tag gets the library defaults (`md` size, the Close control, no footer); the other `Dialog` props (`description`, `size`, `flush`, labels and action callbacks) are not HTML attributes, so use the library `Dialog` for those. The styled components are in [`component-library.md`](../../design/component-library.md); the typings carry the attributes of every row (`checked?`, `min?`, `open?`, ...).
+
+**Value-shaped controls** (`select`, `date`, `time`, `file`, #1132/#1133). Their values are strings, as in HTML, and their `onChange` reads as in React: `onChange={(e) => setX(e.target.value)}` (`e.currentTarget.value` too), `onChange={setX}`, or a handler of the component body with one parameter, passed by name. The front end turns the parameter into the value itself, so any other read of the event is `TESSERA_JSX_SUBSET_HTML_ATTR`. An `aria-label` is required (`TESSERA_IR_UNSUPPORTED` without it). Each adapter is imported like every component above (`import { HtmlSelect } from "tessera-ui/HtmlSelect"`).
+
+- `select`: the children are `<option value disabled key>` with text content (the value is the text when there is no `value`), `list.map((x) => <option ...>)` with an expression body, and `cond && <option ...>`. Uncontrolled with no matching `defaultValue`, the first option is shown; a controlled `value` that names no option shows none. `optgroup`, `selected` and any other child are rejected.
+- `date`: `"yyyy-mm-dd"`, `""` for none, also for `min` and `max`; the control is a calendar popup with a clear button, not typed segments.
+- `time`: `"HH:MM"` or `"HH:MM:SS"`, `""` for none; a `step` that is not a multiple of 60 shows seconds.
+- `file`: there is **no built-in picker and no `FileList`**. `onClick` runs the app's own picker (for example over `ShellService::open_file`), `value` is the name to show, and `onChange` is called with `""` when the user clears it; `e.target.files` is rejected.
 
 ### 3.9 `<video>` and `<audio>` (to `Video` / `AudioPlayer`, #1793)
 
@@ -293,7 +305,7 @@ rejected tag has none, and the two lists agree.
 
 | Tags | Status | Issue | Alternative |
 |---|---|---|---|
-| `select`, `option`, `optgroup`, `datalist` | planned | #1132 | The popup waits for the overlay element of ADR-081. Until then `RadioGroup` with `Radio`s |
+| `optgroup`, `datalist` | planned | #1132 | `select` with flat `option`s is mapped (section 3.8); for groups or suggestions use the library `Selector` or `ComboBox` |
 | `track`, `canvas` | planned | #1158 | `track` inside `<video>`/`<audio>` is deferred with a warning (section 3.9); otherwise use `Text` captions or `CustomElement` ([`custom-elements-v1.md`](../custom-elements-v1.md)) |
 | `popover` | rejected | - | There is no `<popover>` element: `popover` is a browser attribute; use the library `Popover` component over `<Overlay>` (issue #1210). The attribute family is rejected in section 3.1 |
 | `title`, `style` | planned | #1209 | None: the app shell, `tessera.json` and `import "./file.css"` replace them. `title` waits for the window-title setting, `style` for the stylesheet engine |

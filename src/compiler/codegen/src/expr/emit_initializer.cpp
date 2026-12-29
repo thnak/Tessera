@@ -5,6 +5,7 @@
 
 #include "core/codegen_internal.hpp"
 #include "emit_expr.hpp"
+#include "value_ops.hpp"
 
 #include <string>
 #include <utility>
@@ -45,22 +46,52 @@ ExprEmission emit_initializer_expr(const ir::Expr& expr, const ir::Component& co
     return ExprEmission{std::move(text), {}};
 }
 
-ExprEmission emit_constant_list(const ir::Expr& expr, const ir::Component& component,
-                                std::span<const ir::RecordType> records) {
-    // Any other array literal is a state or prop initial value only, which has its own emitter.
-    const std::optional<std::string> type =
-        cpp_type("list<" + std::string(ir::constant_list_element(expr)) + ">", records);
-    if (ir::constant_list_element(expr).empty() || !type) {
-        return fail("an array literal in an expression position needs literals of one type");
+ExprEmission emit_array(const ir::Expr& expr, const ir::Component& component,
+                        const LocalBindings& locals, std::span<const ir::RecordType> records) {
+    const std::string_view constant = ir::constant_list_element(expr);
+    if (!constant.empty()) {
+        const std::optional<std::string> type =
+            cpp_type("list<" + std::string(constant) + ">", records);
+        const ExprEmission values = emit_initializer_expr(expr, component, records);
+        if (!type) {
+            return fail("an array literal has no C++ list type");
+        }
+        if (!values.error.empty()) {
+            return values;
+        }
+        // One shared list for every instance, built on first use.
+        return ExprEmission{"([]() -> const " + *type + "& { static const " + *type + " values" +
+                                values.text + "; return values; }())",
+                            {}};
     }
-    const ExprEmission values = emit_initializer_expr(expr, component, records);
-    if (!values.error.empty()) {
-        return values;
+    std::string element;
+    std::string items;
+    for (const ir::ExprPtr& operand : expr.operands) {
+        if (!operand) {
+            return fail("an array literal has a missing element");
+        }
+        const std::string type = expr_ir_type_owned(*operand, component, records, locals);
+        if (type.empty() || (!element.empty() && element != type)) {
+            return fail("an array literal in an expression position needs elements of one type");
+        }
+        element = type;
+        const ExprEmission value = emit_expr(*operand, component, locals, records);
+        if (!value.error.empty()) {
+            return value;
+        }
+        items += (items.empty() ? "" : ", ") + value.text;
     }
-    // One shared list for every instance, built on first use.
-    return ExprEmission{"([]() -> const " + *type + "& { static const " + *type + " values" +
-                            values.text + "; return values; }())",
-                        {}};
+    const std::optional<std::string> type = cpp_type("list<" + element + ">", records);
+    if (element.empty() || !type) {
+        return fail("an array literal in an expression position needs elements of one type");
+    }
+    return ExprEmission{*type + "{" + items + "}", {}};
+}
+
+std::string list_item_param(const std::string& name, const std::string& body) {
+    return (body.find(name) == std::string::npos ? "[[maybe_unused]] const auto& "
+                                                 : "const auto& ") +
+           name;
 }
 
 } // namespace tessera::compiler::codegen::internal

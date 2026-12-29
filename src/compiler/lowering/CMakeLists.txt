@@ -21,6 +21,7 @@ set(_tessera_lowering_core_sources
     src/dynamic_features.cpp
     src/method_lowering.cpp
     src/component_lowering.cpp
+    src/library_attribute_lowering.cpp
     src/form_prevent_default.cpp
     src/component_names.cpp
     src/control_lowering.cpp

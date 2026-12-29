@@ -244,5 +244,7 @@ int main() {
     catalogue::test_range_calendar();
     catalogue::test_picker_keys();
     catalogue::test_banner_calendar();
+    catalogue::test_form_tag_select();
+    catalogue::test_form_tag_inputs();
     return wavec::failures == 0 ? 0 : 1;
 }

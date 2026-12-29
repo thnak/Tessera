@@ -58,7 +58,7 @@ set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptySta
 # is copied, generated and compiled; its components and sheets go in the two lists below, its row in
 # page_table.hpp. scripts/check_sample_outputs.py reads the same lists.
 set(_gallery_catalogue_page_names ContentPage LayoutPage FieldsPage NavigationPage OverlaysPage MarksPage
-    MarkdownPage)
+    MarkdownPage FormTagsPage)
 set(_gallery_catalogue_components
     AspectRatio AvatarGroup Blockquote Citation Code CodeBlock HoverCard Kbd Label LineClamp
     MediaTheme MetadataItem MetadataList SyntaxTheme Thumbnail Timer Timestamp AppBar ButtonGroup
@@ -69,7 +69,7 @@ set(_gallery_catalogue_components
     NavIcon Outline OutlineItem PageControl PageControlDot ScrollSpy TabBarMoreItem TabBarMoreList
     TopNav TopNavFlex TopNavItem BottomSheet BottomSheetSwitcher ContextMenu Drawer DropdownMenu
     InfoTip Lightbox MoreMenu Tour CapsuleStatus ChartCandlestick ChartErrorBar ChartSwatch Map
-    SankeyChart)
+    SankeyChart HtmlSelect HtmlDateInput HtmlTimeInput HtmlFileInput)
 set(_gallery_catalogue_css
     aspect-ratio.css avatar-group.css blockquote.css citation.css code.css codeblock.css
     hovercard.css kbd.css label.css line-clamp.css media-theme.css metadata-list.css
@@ -681,7 +681,7 @@ if (TESSERA_BUILD_TESTS)
     # The catalogue pages in the same fixture: roles, state and overlays of the components no other page
     # shows.
     add_executable(gallery_catalogue_runtime_tests catalogue_runtime_tests.cpp
-                   catalogue_overlay_tests.cpp catalogue_picker_tests.cpp
+                   catalogue_overlay_tests.cpp catalogue_picker_tests.cpp catalogue_form_tags_tests.cpp
                    wavec_fixture.cpp)
     target_link_libraries(gallery_catalogue_runtime_tests PRIVATE gallery_pages gallery_resources)
     target_compile_definitions(gallery_catalogue_runtime_tests PRIVATE ${_gallery_defs})
