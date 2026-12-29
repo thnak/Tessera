@@ -152,7 +152,9 @@ std::optional<Resources> load_resources() {
                              "tree-table.css",
                              "property-grid.css",
                              "masonry.css",
-                             "color-picker.css"}) {
+                             "color-picker.css",
+                             "sortable.css",
+                             "kanban.css"}) {
         const auto sheet =
             read_file((std::string(TESSERA_GALLERY_WIDGETS_DIR) + "/" + name).c_str());
         if (!sheet) {

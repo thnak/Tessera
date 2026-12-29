@@ -89,3 +89,4 @@ of a long press claimed by `tick`, and the owner dispatches them like any other 
 | 2, 3, 4, 5, 6 | `drag_drop` |
 | 1: lowering | `lowering_behaviors` |
 | 1: generated code, keyed reorder by pointer and keyboard, two columns | `dnd_tsx` (`samples/drag-and-drop`) |
+| 1: `dragging` and `over` re-render during a drag | `library_sortable` |

@@ -59,7 +59,8 @@ set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptySta
 # page_table.hpp. scripts/check_sample_outputs.py reads the same lists.
 set(_gallery_catalogue_page_names ContentPage LayoutPage FieldsPage NavigationPage OverlaysPage MarksPage
     MarkdownPage FormTagsPage ChoicesPage DataViewsPage
-    DataViewsTreeRow PickersPage)
+    DataViewsTreeRow PickersPage
+    SortablePage)
 set(_gallery_catalogue_components
     AspectRatio AvatarGroup Blockquote Citation Code CodeBlock HoverCard Kbd Label LineClamp
     MediaTheme MetadataItem MetadataList SyntaxTheme Thumbnail Timer Timestamp AppBar ButtonGroup
@@ -71,7 +72,8 @@ set(_gallery_catalogue_components
     TopNav TopNavFlex TopNavItem BottomSheet BottomSheetSwitcher ContextMenu Drawer DropdownMenu
     InfoTip Lightbox MoreMenu Tour CapsuleStatus ChartCandlestick ChartErrorBar ChartSwatch Map
     SankeyChart HtmlSelect HtmlDateInput HtmlTimeInput HtmlFileInput
-    TreeTable TreeTableRow TreeTableLeaf PropertyGrid PropertyGroup PropertyRow Masonry ColorPicker)
+    TreeTable TreeTableRow TreeTableLeaf PropertyGrid PropertyGroup PropertyRow Masonry ColorPicker
+    Sortable SortableItem Kanban KanbanColumn KanbanCard)
 set(_gallery_catalogue_css
     aspect-ratio.css avatar-group.css blockquote.css citation.css code.css codeblock.css
     hovercard.css kbd.css label.css line-clamp.css media-theme.css metadata-list.css
@@ -83,7 +85,7 @@ set(_gallery_catalogue_css
     page-control.css scroll-spy.css tab-bar-more-list.css top-nav.css bottomsheet.css
     bottomsheet-switcher.css drawer.css info-tip.css lightbox.css tour.css chart-marks.css
     live-capsule.css map.css markdown.css tree-table.css property-grid.css masonry.css
-    color-picker.css)
+    color-picker.css sortable.css kanban.css)
 list(APPEND _gallery_widget_names ${_gallery_catalogue_components})
 set(_gallery_catalogue_pages)
 set(_gallery_catalogue_srcs)
@@ -1002,7 +1004,11 @@ if (TESSERA_BUILD_TESTS)
         "pickers_light|--page pickers --theme instrument-light --width 640 --height 900"
         "pickers_dark|--page pickers --theme instrument-dark --width 640 --height 900"
         "pickers_high_contrast|--page pickers --theme instrument-high-contrast --width 640 --height 900"
-        "pickers_rtl|--page pickers --rtl --width 640 --height 900")
+        "pickers_rtl|--page pickers --rtl --width 640 --height 900"
+        "sortable_light|--page sortable --theme instrument-light --width 640 --height 720"
+        "sortable_dark|--page sortable --theme instrument-dark --width 640 --height 720"
+        "sortable_high_contrast|--page sortable --theme instrument-high-contrast --width 640 --height 720"
+        "sortable_rtl|--page sortable --rtl --width 640 --height 720")
     # The data views page: TreeTable, PropertyGrid and Masonry.
     foreach (_theme light dark high-contrast)
         string(REPLACE "-" "_" _golden "${_theme}")

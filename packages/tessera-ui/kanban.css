@@ -1,0 +1,147 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Kanban look (docs/specs/components/Kanban.md): columns side by side on a sunken ground, each a
+   header, its cards and an end zone. `tkb-drag` marks the lifted card, `tkb-over` the place it would
+   take. No column clips its cards, so a lifted card can leave it. Theme tokens only. */
+
+.tkb {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  width: 100%;
+  font-family: var(--font-sans);
+  color: var(--on-surface);
+}
+
+.tkb-columns {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: row;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.tkb-col {
+  display: flex;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0px;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0px;
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-sunken);
+}
+
+.tkb-col-head {
+  flex-shrink: 0;
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+}
+
+.tkb-cards {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.tkb-card {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  box-sizing: border-box;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  cursor: grab;
+}
+
+.tkb-title {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.tkb-moves {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.tkb-move {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height-compact);
+  height: var(--control-height-compact);
+  border-radius: var(--radius-md);
+  color: var(--on-surface-muted);
+  cursor: pointer;
+}
+
+.tkb-move:hover {
+  background-color: var(--surface-hover);
+}
+
+/* The column arrows point along the reading direction. */
+.tkb-side {
+  transform: scaleX(var(--tessera-dir-sign,1));
+}
+
+.tkb-move-off {
+  opacity: var(--opacity-disabled);
+}
+
+.tkb-card:focus-visible,
+.tkb-move:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tkb-end {
+  display: flex;
+  flex-grow: 1;
+  flex-shrink: 0;
+  align-items: flex-start;
+  min-height: var(--space-10);
+  margin-top: var(--space-2);
+  border-width: var(--border-width);
+  border-style: dashed;
+  border-color: transparent;
+  border-radius: var(--radius-md);
+}
+
+.tkb-empty {
+  padding: var(--space-2);
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.tkb-card.tkb-over,
+.tkb-end.tkb-over {
+  border-color: var(--accent);
+  background-color: var(--surface-selected);
+}
+
+.tkb-drag {
+  border-color: var(--border-strong);
+  opacity: 0.7;
+  cursor: grabbing;
+}
+
+.tkb-disabled {
+  opacity: var(--opacity-disabled);
+}

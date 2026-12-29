@@ -12,6 +12,7 @@ The catalogue pages show every library component the pages above do not, by them
 - `NavigationPage` (`--page navigation`): TopNav (composed and overflowing), MobileNav, NavHeadingMenu, NavIcon, Outline, TabBarMoreList, ScrollSpy, Carousel and PageControl.
 - `OverlaysPage` (`--page overlays`): DropdownMenu, MoreMenu, ContextMenu, HoverCard, InfoTip, Drawer, BottomSheet, BottomSheetSwitcher, Lightbox, Tour, ToastRegion and ToastRegionBottom.
 - `MarkdownPage` (`--page markdown`): the `Markdown` intrinsic with its block and inline kinds.
+- `SortablePage` (`--page sortable`): Sortable and Kanban with the page applying each move; `library_sortable` compiles the same page and drives it by pointer and keyboard.
 - `ChoicesPage` (`--page choices`): the inputs and selectors that hand their caller a string: RadioOptions, Link under a LinkProvider, Typeahead, Tokenizer, ListInput and a controlled PowerSearch; `gallery_choices_runtime` drives it by pointer and keyboard.
 - `MarksPage` (`--page marks`): ChartSwatch, ChartErrorBar, ChartCandlestick, CapsuleStatus, the SankeyChart surface and the Map frame.
 

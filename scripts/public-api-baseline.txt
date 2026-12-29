@@ -9686,6 +9686,43 @@ prop packages/tessera-ui/Item.tsx Item.onSelect
 prop packages/tessera-ui/Item.tsx Item.selected
 part packages/tessera-ui/Item.tsx Item::item
 
+component packages/tessera-ui/Kanban.tsx Kanban
+prop packages/tessera-ui/Kanban.tsx Kanban.cards
+prop packages/tessera-ui/Kanban.tsx Kanban.columns
+prop packages/tessera-ui/Kanban.tsx Kanban.disabled
+prop packages/tessera-ui/Kanban.tsx Kanban.label
+prop packages/tessera-ui/Kanban.tsx Kanban.moveButtons
+prop packages/tessera-ui/Kanban.tsx Kanban.onMove
+
+component packages/tessera-ui/KanbanCard.tsx KanbanCard
+prop packages/tessera-ui/KanbanCard.tsx KanbanCard.disabled
+prop packages/tessera-ui/KanbanCard.tsx KanbanCard.first
+prop packages/tessera-ui/KanbanCard.tsx KanbanCard.focusMe
+prop packages/tessera-ui/KanbanCard.tsx KanbanCard.group
+prop packages/tessera-ui/KanbanCard.tsx KanbanCard.id
+prop packages/tessera-ui/KanbanCard.tsx KanbanCard.last
+prop packages/tessera-ui/KanbanCard.tsx KanbanCard.left
+prop packages/tessera-ui/KanbanCard.tsx KanbanCard.moveButtons
+prop packages/tessera-ui/KanbanCard.tsx KanbanCard.onDown
+prop packages/tessera-ui/KanbanCard.tsx KanbanCard.onDrop
+prop packages/tessera-ui/KanbanCard.tsx KanbanCard.onLeft
+prop packages/tessera-ui/KanbanCard.tsx KanbanCard.onRight
+prop packages/tessera-ui/KanbanCard.tsx KanbanCard.onUp
+prop packages/tessera-ui/KanbanCard.tsx KanbanCard.right
+prop packages/tessera-ui/KanbanCard.tsx KanbanCard.title
+
+component packages/tessera-ui/KanbanColumn.tsx KanbanColumn
+prop packages/tessera-ui/KanbanColumn.tsx KanbanColumn.cards
+prop packages/tessera-ui/KanbanColumn.tsx KanbanColumn.column
+prop packages/tessera-ui/KanbanColumn.tsx KanbanColumn.disabled
+prop packages/tessera-ui/KanbanColumn.tsx KanbanColumn.focused
+prop packages/tessera-ui/KanbanColumn.tsx KanbanColumn.group
+prop packages/tessera-ui/KanbanColumn.tsx KanbanColumn.moveButtons
+prop packages/tessera-ui/KanbanColumn.tsx KanbanColumn.next
+prop packages/tessera-ui/KanbanColumn.tsx KanbanColumn.onMove
+prop packages/tessera-ui/KanbanColumn.tsx KanbanColumn.previous
+prop packages/tessera-ui/KanbanColumn.tsx KanbanColumn.title
+
 component packages/tessera-ui/Kbd.tsx Kbd
 prop packages/tessera-ui/Kbd.tsx Kbd.label
 
@@ -10419,6 +10456,27 @@ prop packages/tessera-ui/SidebarItem.tsx SidebarItem.selected
 
 component packages/tessera-ui/Skeleton.tsx Skeleton
 prop packages/tessera-ui/Skeleton.tsx Skeleton.shape
+
+component packages/tessera-ui/Sortable.tsx Sortable
+prop packages/tessera-ui/Sortable.tsx Sortable.disabled
+prop packages/tessera-ui/Sortable.tsx Sortable.emptyText
+prop packages/tessera-ui/Sortable.tsx Sortable.group
+prop packages/tessera-ui/Sortable.tsx Sortable.items
+prop packages/tessera-ui/Sortable.tsx Sortable.label
+prop packages/tessera-ui/Sortable.tsx Sortable.moveButtons
+prop packages/tessera-ui/Sortable.tsx Sortable.onMove
+
+component packages/tessera-ui/SortableItem.tsx SortableItem
+prop packages/tessera-ui/SortableItem.tsx SortableItem.disabled
+prop packages/tessera-ui/SortableItem.tsx SortableItem.first
+prop packages/tessera-ui/SortableItem.tsx SortableItem.group
+prop packages/tessera-ui/SortableItem.tsx SortableItem.id
+prop packages/tessera-ui/SortableItem.tsx SortableItem.label
+prop packages/tessera-ui/SortableItem.tsx SortableItem.last
+prop packages/tessera-ui/SortableItem.tsx SortableItem.moveButtons
+prop packages/tessera-ui/SortableItem.tsx SortableItem.onDown
+prop packages/tessera-ui/SortableItem.tsx SortableItem.onDrop
+prop packages/tessera-ui/SortableItem.tsx SortableItem.onUp
 
 component packages/tessera-ui/Spacer.tsx Spacer
 

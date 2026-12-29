@@ -307,6 +307,8 @@ capability, never by a suppressed diagnostic.
 | PropertyGrid | built | editors are slots ([spec](../specs/components/PropertyGrid.md)); gallery `--page data-views` |
 | Masonry | built | over `display: grid-lanes` ([spec](../specs/components/Masonry.md)); not virtualized (virtualization-v1 excludes masonry) |
 | Thumbnail | built | `src` takes an asset path or an `https://` URL, lazy, with `onLoad`/`onError` (#1300) |
+| Sortable | built | controlled list over `useDraggable`/`useDropTarget`; Space-arrow keyboard drag and move buttons; no FLIP motion or drag layer yet (drag-and-drop-v1 section 7) |
+| Kanban | built | controlled columns and cards, drag or buttons, focus follows a card across columns; no column reorder, card content beyond a title, or scrolling columns (a scroll container clips the lifted card) |
 
 ## 4. Contracts
 

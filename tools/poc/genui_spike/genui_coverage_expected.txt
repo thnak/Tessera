@@ -105,6 +105,9 @@ Indicator OK
 InfoTip OK
 InputGroup OK
 Item OK
+Kanban OK
+KanbanCard OK
+KanbanColumn OK
 Kbd OK
 Label OK
 Layout OK
@@ -183,6 +186,8 @@ Sidebar OK
 SidebarGroup OK
 SidebarItem OK
 Skeleton OK
+Sortable OK
+SortableItem OK
 Sparkline OK
 Spinner OK
 Stack OK

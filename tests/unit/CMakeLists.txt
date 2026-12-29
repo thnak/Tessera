@@ -3959,6 +3959,7 @@ add_subdirectory(dom_tsx)
 add_subdirectory(library_behaviour)
 # In-app drag and drop from TSX (ADR-091): the sample compiled and driven under TestApp.
 add_subdirectory(dnd_tsx)
+add_subdirectory(library_sortable)
 # The updater (issue #1862).
 if (NOT EMSCRIPTEN)
     add_subdirectory(update)
