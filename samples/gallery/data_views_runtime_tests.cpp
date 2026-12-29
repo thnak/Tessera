@@ -46,8 +46,7 @@ void check_tree(Fixture& f) {
     check(aria(row(f, "src"), "aria-expanded") == "true" &&
               aria(row(f, "src"), "aria-level") == "1",
           "src is an open level 1 row");
-    check(aria(row(f, "ui"), "aria-level") == "2" &&
-              aria(row(f, "ui"), "aria-expanded") == "false",
+    check(aria(row(f, "ui"), "aria-level") == "2" && aria(row(f, "ui"), "aria-expanded") == "false",
           "ui is a closed level 2 row");
     check(aria(row(f, "main.cpp"), "aria-expanded") == "<absent>", "a leaf has no aria-expanded");
 
@@ -68,8 +67,8 @@ void check_tree(Fixture& f) {
     check(aria(row(f, "ui"), "aria-selected") == "true", "Space selects the focused row");
     f.key(key::kEnter);
     check(f.find([](const ui::Node& n) {
-              return n.paint_data().has_value() && n.paint_data()->text == "Opened row 2";
-          }) != nullptr,
+        return n.paint_data().has_value() && n.paint_data()->text == "Opened row 2";
+    }) != nullptr,
           "Enter activates the row");
 
     // The twisty toggles without selecting; a click on the row selects without toggling.

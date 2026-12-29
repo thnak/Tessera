@@ -9777,6 +9777,12 @@ prop packages/tessera-ui/Map.tsx Map.onZoomOut
 prop packages/tessera-ui/Map.tsx Map.zoomInLabel
 prop packages/tessera-ui/Map.tsx Map.zoomOutLabel
 
+component packages/tessera-ui/Masonry.tsx Masonry
+prop packages/tessera-ui/Masonry.tsx Masonry.children
+prop packages/tessera-ui/Masonry.tsx Masonry.columns
+prop packages/tessera-ui/Masonry.tsx Masonry.gap
+prop packages/tessera-ui/Masonry.tsx Masonry.minColumnWidth
+
 component packages/tessera-ui/MediaTheme.tsx MediaTheme
 prop packages/tessera-ui/MediaTheme.tsx MediaTheme.children
 prop packages/tessera-ui/MediaTheme.tsx MediaTheme.scheme
@@ -10097,6 +10103,23 @@ component packages/tessera-ui/ProgressBar.tsx ProgressBar
 prop packages/tessera-ui/ProgressBar.tsx ProgressBar.label
 prop packages/tessera-ui/ProgressBar.tsx ProgressBar.max
 prop packages/tessera-ui/ProgressBar.tsx ProgressBar.value
+
+component packages/tessera-ui/PropertyGrid.tsx PropertyGrid
+prop packages/tessera-ui/PropertyGrid.tsx PropertyGrid.children
+prop packages/tessera-ui/PropertyGrid.tsx PropertyGrid.label
+
+component packages/tessera-ui/PropertyGroup.tsx PropertyGroup
+prop packages/tessera-ui/PropertyGroup.tsx PropertyGroup.children
+prop packages/tessera-ui/PropertyGroup.tsx PropertyGroup.defaultExpanded
+prop packages/tessera-ui/PropertyGroup.tsx PropertyGroup.label
+
+component packages/tessera-ui/PropertyRow.tsx PropertyRow
+prop packages/tessera-ui/PropertyRow.tsx PropertyRow.children
+prop packages/tessera-ui/PropertyRow.tsx PropertyRow.description
+prop packages/tessera-ui/PropertyRow.tsx PropertyRow.modified
+prop packages/tessera-ui/PropertyRow.tsx PropertyRow.name
+prop packages/tessera-ui/PropertyRow.tsx PropertyRow.onReset
+prop packages/tessera-ui/PropertyRow.tsx PropertyRow.resetLabel
 
 component packages/tessera-ui/Radio.tsx Radio
 prop packages/tessera-ui/Radio.tsx Radio.children
@@ -10838,6 +10861,44 @@ prop packages/tessera-ui/TreeLeaf.tsx TreeLeaf.disabled
 prop packages/tessera-ui/TreeLeaf.tsx TreeLeaf.label
 prop packages/tessera-ui/TreeLeaf.tsx TreeLeaf.onSelect
 prop packages/tessera-ui/TreeLeaf.tsx TreeLeaf.selected
+
+component packages/tessera-ui/TreeTable.tsx TreeTable
+prop packages/tessera-ui/TreeTable.tsx TreeTable.children
+prop packages/tessera-ui/TreeTable.tsx TreeTable.columnCount
+prop packages/tessera-ui/TreeTable.tsx TreeTable.density
+prop packages/tessera-ui/TreeTable.tsx TreeTable.emptyLabel
+prop packages/tessera-ui/TreeTable.tsx TreeTable.label
+prop packages/tessera-ui/TreeTable.tsx TreeTable.loading
+prop packages/tessera-ui/TreeTable.tsx TreeTable.loadingLabel
+prop packages/tessera-ui/TreeTable.tsx TreeTable.scroll
+prop packages/tessera-ui/TreeTable.tsx TreeTable.selectable
+prop packages/tessera-ui/TreeTable.tsx TreeTable.total
+
+component packages/tessera-ui/TreeTableLeaf.tsx TreeTableLeaf
+prop packages/tessera-ui/TreeTableLeaf.tsx TreeTableLeaf.children
+prop packages/tessera-ui/TreeTableLeaf.tsx TreeTableLeaf.index
+prop packages/tessera-ui/TreeTableLeaf.tsx TreeTableLeaf.level
+prop packages/tessera-ui/TreeTableLeaf.tsx TreeTableLeaf.name
+prop packages/tessera-ui/TreeTableLeaf.tsx TreeTableLeaf.nameWidth
+prop packages/tessera-ui/TreeTableLeaf.tsx TreeTableLeaf.onActivate
+prop packages/tessera-ui/TreeTableLeaf.tsx TreeTableLeaf.onSelect
+prop packages/tessera-ui/TreeTableLeaf.tsx TreeTableLeaf.rowId
+prop packages/tessera-ui/TreeTableLeaf.tsx TreeTableLeaf.selected
+
+component packages/tessera-ui/TreeTableRow.tsx TreeTableRow
+prop packages/tessera-ui/TreeTableRow.tsx TreeTableRow.children
+prop packages/tessera-ui/TreeTableRow.tsx TreeTableRow.collapseLabel
+prop packages/tessera-ui/TreeTableRow.tsx TreeTableRow.expandLabel
+prop packages/tessera-ui/TreeTableRow.tsx TreeTableRow.expanded
+prop packages/tessera-ui/TreeTableRow.tsx TreeTableRow.index
+prop packages/tessera-ui/TreeTableRow.tsx TreeTableRow.level
+prop packages/tessera-ui/TreeTableRow.tsx TreeTableRow.name
+prop packages/tessera-ui/TreeTableRow.tsx TreeTableRow.nameWidth
+prop packages/tessera-ui/TreeTableRow.tsx TreeTableRow.onActivate
+prop packages/tessera-ui/TreeTableRow.tsx TreeTableRow.onSelect
+prop packages/tessera-ui/TreeTableRow.tsx TreeTableRow.onToggle
+prop packages/tessera-ui/TreeTableRow.tsx TreeTableRow.rowId
+prop packages/tessera-ui/TreeTableRow.tsx TreeTableRow.selected
 
 component packages/tessera-ui/TwoPane.tsx TwoPane
 prop packages/tessera-ui/TwoPane.tsx TwoPane.first
