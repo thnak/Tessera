@@ -265,7 +265,8 @@ in the same box space, so it needs no ADR.
 ## 4. Focusable `View` and `Text` (issue #226, closes Q13)
 
 `tabIndex` makes a `View` or `Text` focusable. It is a literal: `{0}` joins the Tab order in tree
-order and `{-1}` is reached only by pointer or `ref.focus()` (the runtime contract is
+order and `{-1}` is reached only by pointer or `ref.focus()` (Tab from such a node goes to the next
+stop after it in tree order; the runtime contract is
 [`focus.hpp`](../../../include/tessera/ui/scene/focus.hpp); a positive value has no V1 spelling and
 is `TESSERA_IR_UNSUPPORTED`). `autoFocus` (a flag or `{true}`) asks to hold focus when the tree is
 first shown and needs `tabIndex` on the same node; the first such node in tree order wins and it
@@ -290,7 +291,8 @@ the ref holds it. The window host applies `autoFocus` once after the first frame
 `focusTrap` (a flag) makes a `View` a focus scope: while it is visible Tab stays inside it, focus
 moves in when it opens, and the focus held before is restored when it hides. `focusGroup`
 (`"horizontal"`, `"vertical"`, `"both"` or `"grid"`) makes a `View` a roving-focus group: its focusable
-descendants are one Tab stop (re-entered on the last active item), the arrows of the axis move among
+descendants are one Tab stop (re-entered on the `aria-selected` item or checked radio, else the last
+active item), the arrows of the axis move among
 them and wrap, and Home/End jump to the ends. A literal string is checked at lowering; an expression
 is applied at run time (dynamic metadata, like `role`) and an unknown value acts as `"both"`. `"grid"`
 roves in two dimensions (ADR-109): the items are grouped into rows by the nearest ancestor with role

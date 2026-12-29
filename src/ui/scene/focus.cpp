@@ -50,10 +50,20 @@ bool inside(const Node& ancestor, const Node& node) {
     return false;
 }
 
-// The one item of `group` that stays in the Tab order: the remembered active item while it is
-// still a candidate, otherwise the first candidate in tree order.
-const Node* roving_stop(const Node& group, NodeId active, const std::vector<Node*>& tree_order) {
+// The item a user chose: a selected tab or option, or the checked radio.
+bool chosen(const Node& node) {
+    return node.aria_selected() || (node.role_kind() == AriaRole::Radio && node.aria_checked());
+}
+
+// The one item of `group` that stays in the Tab order. While the focus is in the group that is
+// the focused item (`active`); from outside it is the chosen item, as in a browser's radio group
+// and the WAI-ARIA tabs and listbox patterns, then the remembered active item, then the first.
+const Node* roving_stop(const Node& group, NodeId active, const Node* focused,
+                        const std::vector<Node*>& tree_order) {
+    const bool holds_focus = focused != nullptr && inside(group, *focused);
     const Node* first = nullptr;
+    const Node* remembered = nullptr;
+    const Node* selected = nullptr;
     for (const Node* node : tree_order) {
         if (!inside(group, *node) || node == &group) {
             continue;
@@ -62,20 +72,27 @@ const Node* roving_stop(const Node& group, NodeId active, const std::vector<Node
             continue;
         }
         if (node->id() == active) {
-            return node;
+            remembered = node;
+        }
+        if (chosen(*node) && (selected == nullptr || node->id() == active)) {
+            selected = node; // of several chosen (a multi-select), the remembered one
         }
         if (first == nullptr) {
             first = node;
         }
     }
-    return first;
+    if (holds_focus && remembered != nullptr) {
+        return remembered;
+    }
+    return selected != nullptr ? selected : remembered != nullptr ? remembered : first;
 }
 
 // Positive tab_index values come first, ascending; equal values keep tree order because the
 // candidate list was collected in pre-order and the sort is stable. tab_index == 0 follows in
 // tree order. Negative values are intentionally absent: they skip sequential traversal but remain
 // valid request_focus targets.
-std::vector<Node*> tab_order(Node& root, const std::unordered_map<NodeId, NodeId>& roving) {
+std::vector<Node*> tab_order(Node& root, const std::unordered_map<NodeId, NodeId>& roving,
+                             const Node* focused) {
     std::vector<Node*> tree_order;
     collect_focusable(root, tree_order);
 
@@ -96,8 +113,8 @@ std::vector<Node*> tab_order(Node& root, const std::unordered_map<NodeId, NodeId
         // A roving-focus group is one Tab stop (issue #236); its other items take arrows.
         if (const Node* group = roving_group_of(*node)) {
             const auto active = roving.find(group->id());
-            if (roving_stop(*group, active != roving.end() ? active->second : 0, tree_order) !=
-                node) {
+            const NodeId remembered = active != roving.end() ? active->second : 0;
+            if (roving_stop(*group, remembered, focused, tree_order) != node) {
                 continue;
             }
         }
@@ -274,7 +291,7 @@ bool FocusManager::focus_first_in_modal() {
     if (modal_root_ == nullptr) {
         return false;
     }
-    const std::vector<Node*> order = tab_order(*modal_root_, roving_active_);
+    const std::vector<Node*> order = tab_order(*modal_root_, roving_active_, focused_);
     if (order.empty()) {
         clear_focus();
         return false;
@@ -411,7 +428,7 @@ bool FocusManager::move_focus(Node& root, bool forward) {
 
     Node* trap = modal_root();
     Node& base = trap != nullptr ? *trap : root;
-    const std::vector<Node*> order = tab_order(base, roving_active_);
+    const std::vector<Node*> order = tab_order(base, roving_active_, focused_);
     if (order.empty()) {
         return false;
     }
