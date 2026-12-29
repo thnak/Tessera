@@ -84,8 +84,11 @@ directory.
   timestamp, no absolute path, no random id, POSIX separators and LF endings on every platform. Two
   runs with the same inputs are byte-identical, which `new_project` asserts.
 - **Downloads nothing and runs nothing.** No network, no `git init`, no package manager. The project
-  builds against an installed Tessera SDK (route A, not released) or a Tessera checkout (route B,
-  which works today).
+  builds against a Tessera SDK written by `cmake --install` (route A,
+  `-DCMAKE_PREFIX_PATH=<sdk>`; no release archive is published yet) or a Tessera checkout (route B,
+  `-DTESSERA_SOURCE_DIR=<checkout>`). Add-ons listed in `tessera.json` are built and wired on both
+  routes with no edit of the generated files
+  ([add-on-manifest-v1](../specs/add-on-manifest-v1.md)).
 - **A default identity.** `tessera.json` gets `app.displayName` (the project name in title case, so
   `hello-world` is `Hello World`, or `--title TEXT` verbatim, which also becomes the window title),
   `app.icon` naming `assets/icon.svg` (a small original placeholder mark, under 2 KB), a

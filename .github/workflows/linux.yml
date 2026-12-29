@@ -436,6 +436,16 @@ jobs:
             --tessera "$(find build/ci -type f -name tessera_harness_cli -perm -u+x | head -n1)" \
             --work build/new-project-lane --jobs "$(nproc)"
 
+      # The other route and the add-on wiring (ADR-082, #1137): an installed SDK, an add-on with a
+      # stylesheet, asset, shader and native source, and no hand edit of the generated project.
+      - name: Install the SDK and build an add-on app against it
+        run: |
+          cmake --build --preset ci --target tessera_sdk_package
+          cmake --install build/ci --prefix build/sdk
+          python3 -B scripts/ci/new_project_capture.py \
+            --tessera "$(find build/ci -type f -name tessera_harness_cli -perm -u+x | head -n1)" \
+            --work build/new-project-sdk-lane --jobs "$(nproc)" --sdk-prefix build/sdk --add-on
+
       - name: Upload capture
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

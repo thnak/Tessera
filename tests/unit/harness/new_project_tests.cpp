@@ -387,6 +387,11 @@ void check_identity() {
           "linker's own manifest");
     check(contains(cmake, "install(DIRECTORY ${IDENTITY_DIR}/linux/icons/"),
           "CMakeLists.txt installs the Linux icon theme entries");
+    // Route A (an installed SDK) has no build-tree tool targets (issue #1137).
+    check(contains(cmake, "set(TESSERA_CODEGEN Tessera::codegen_cli)") &&
+              contains(cmake, "set(TESSERA_IDENTITY Tessera::identity_cli)") &&
+              !contains(cmake, "$<TARGET_FILE:tessera_"),
+          "CMakeLists.txt runs the host tools of the installed SDK on the find_package route");
 
     // A free-text title with an accent and a quote survives into valid JSON.
     const fs::path titled = scratch("identity-title/demo");
