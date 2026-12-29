@@ -140,6 +140,13 @@ public:
         deadlines_.clear();
     }
 
+    // The app's own step after each input batch, run once the behaviors have handled it. The host
+    // has one input hook and this binding holds it, so an app composes with it here (#1238).
+    void set_after_input(void (*hook)(void*), void* user) {
+        after_input_ = hook;
+        after_input_user_ = user;
+    }
+
     HostBehaviorBinding(const HostBehaviorBinding&) = delete;
     HostBehaviorBinding& operator=(const HostBehaviorBinding&) = delete;
     HostBehaviorBinding(HostBehaviorBinding&&) = delete;
@@ -155,6 +162,9 @@ private:
             (void)ui::dispatch_behavior_accelerator_of(*self.component_, id);
         }
         ui::refresh_behaviors_of(*self.component_);
+        if (self.after_input_ != nullptr) {
+            self.after_input_(self.after_input_user_);
+        }
     }
 
     // Called by the host once per frame with its runtime clock (issue #1376): a behavior whose
@@ -198,6 +208,8 @@ private:
     ui::behavior::DeadlineTable deadlines_;
     ui::behavior::MenuAimArbiter arbiter_;
     double last_now_s_ = 0.0;
+    void (*after_input_)(void*) = nullptr;
+    void* after_input_user_ = nullptr;
 };
 
 } // namespace tessera::app

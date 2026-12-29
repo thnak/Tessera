@@ -27,6 +27,8 @@
 #include "record_script.hpp"
 #include "seed.hpp"
 
+#include "tessera/app/app_runtime.hpp"
+#include "tessera/app/behavior_host.hpp"
 #include "tessera/app/caret_seam.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/appfw/shell.hpp"
@@ -37,8 +39,6 @@
 #include "tessera/harness/image_compare.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/clock.hpp"
-#include "tessera/runtime/worker_io_executor.hpp"
-#include "tessera/ui/scene/behavior_forward.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 #include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
@@ -50,6 +50,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -346,19 +347,21 @@ int main(int argc, char** argv) {
 
     // Persistence: Storage runs its file work on a worker; the completion queue hands each result
     // back to the UI thread, where the window loop drains it every tick.
-    tessera::runtime::CompletionQueue completions;
-    tessera::runtime::WorkerIoExecutor executor(completions);
+    // The runtime owns the device group, the queue and the I/O worker. The group takes the font
+    // path (a group built without one crashes the first window that draws text), and is built
+    // before the shell so the Win32 shell back end can borrow the platform's clipboard (ADR-142
+    // landing 5).
+    tessera::app::WindowDeviceOptions device_options;
+    device_options.font_path = font;
+    tessera::app::AppRuntime runtime(device_options);
+    tessera::app::WindowDevice& group = runtime.device();
+    tessera::runtime::CompletionQueue& completions = runtime.completions();
+    tessera::runtime::IoTaskExecutor& executor = runtime.io();
     const auto files = tessera::hal::create_native_file_system();
     (void)files->create_directory(data_dir);
     tessera::appfw::StorageConfig storage_config;
     storage_config.root = data_dir;
     tessera::appfw::Storage storage(storage_config, executor, *files);
-    // The group owns the physical device, the process platform and the font, so it takes the font
-    // path (a group built without one crashes the first window that draws text). Built before the
-    // shell so the Win32 shell back end can borrow the platform's clipboard (ADR-142 landing 5).
-    tessera::app::WindowDeviceOptions device_options;
-    device_options.font_path = font;
-    tessera::app::WindowDevice group(device_options);
     std::unique_ptr<tessera::appfw::ShellBackend> shell_backend;
     if (tessera::hal::Platform* const platform = group.platform(); platform != nullptr) {
         shell_backend = notes::create_shell_backend(*platform, executor, completions);
@@ -373,13 +376,12 @@ int main(int argc, char** argv) {
         std::cout << "notes: skipped (Vulkan device unavailable)\n";
         return 0;
     }
-    group.loop().set_completion_queue(&completions);
-    group.set_completion_wake(&completions);
     tessera::app::WindowHost host(root, sheet, options, group, &scheduler);
     if (!host.available()) {
         std::cout << "notes: skipped (no window backend or presentation surface)\n";
         return 0;
     }
+    runtime.attach(host);
     if (!notes::configure_theme(host.host(), "instrument-light")) {
         return 1;
     }
@@ -413,21 +415,9 @@ int main(int argc, char** argv) {
             },
             &applied);
     }
-    // What bind_behaviors does: attach the hotkeys of the tree and run their handlers on each input
-    // batch. The host realizes the VirtualList rows itself after layout.
-    struct Binding {
-        notes::App* app;
-        static void on_input(void* user, tessera::ui::InputRouter&,
-                             std::span<const tessera::ui::BindingId> fired) {
-            auto& self = *static_cast<Binding*>(user);
-            for (const tessera::ui::BindingId id : fired) {
-                (void)tessera::ui::dispatch_behavior_accelerator_of(*self.app, id);
-            }
-            tessera::ui::refresh_behaviors_of(*self.app);
-        }
-    } binding{&app};
-    tessera::ui::attach_behaviors_of(app, host.input_router());
-    host.set_input_hook(&Binding::on_input, &binding);
+    // Hotkeys and the other behaviors of the tree. The host realizes the VirtualList rows itself.
+    std::optional<tessera::app::BehaviorBinding<notes::App>> behaviors;
+    behaviors.emplace(host, app);
     if (!script.empty()) {
         notes::BenchScriptOptions bench;
         bench.scene = script;
@@ -435,10 +425,9 @@ int main(int argc, char** argv) {
         bench.mode_label = frame_target;
         bench.shot_path = shot_path;
         const int code = notes::run_bench_script(host, root, app_root, scheduler, bench);
-        host.set_input_hook(nullptr);
-        tessera::ui::detach_behaviors_of(app);
+        behaviors.reset();
         app.unmount();
-        executor.shutdown();
+        runtime.shutdown();
         (void)write_trace();
         return code;
     }
@@ -454,10 +443,9 @@ int main(int argc, char** argv) {
         std::cout << tessera::diagnostics::format_memory_report(stats.process_memory,
                                                                 stats.gpu_memory);
     }
-    host.set_input_hook(nullptr);
-    tessera::ui::detach_behaviors_of(app);
+    behaviors.reset();
     app.unmount();
-    executor.shutdown();
+    runtime.shutdown();
     (void)write_trace();
     return 0;
 }

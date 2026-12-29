@@ -406,6 +406,11 @@ tessera_add_test_executable(scene_style_metadata_tests TEST scene_style_metadata
     SOURCES scene_style_metadata_tests.cpp
     LIBS tessera_style_stylesheet)
 
+# The app runtime's frame-hook list and mount helper (issue #1238); header-only, no window.
+tessera_add_test_executable(app_frame_hooks_tests TEST app_frame_hooks
+    SOURCES app_frame_hooks_tests.cpp
+    LIBS tessera_app tessera_testing)
+
 tessera_add_test_executable(app_host_tests TEST app_host
     SOURCES app_host_tests.cpp
     LIBS tessera_app tessera_runtime)

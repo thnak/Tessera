@@ -52,6 +52,27 @@ cmake --build --preset dev
    record fields (#1245, #1250).
 7. Test with `TestApp` and capture goldens from lavapipe only, never by hand.
 
+## The app runtime
+
+`app::AppRuntime` (`tessera/app/app_runtime.hpp`) owns the window device group, the completion
+queue with its cross-thread wake, and the I/O worker whose results that queue delivers:
+
+```cpp
+tessera::app::AppRuntime runtime(device_options);      // declare first: it outlives the windows
+tessera::app::MountedApp mounted(app, root, scheduler); // build, mount; unmounts on scope exit
+tessera::app::WindowHost host(root, sheet, options, runtime.device(), &scheduler);
+runtime.attach(host);                                  // takes the host's frame hook
+runtime.commit_each_frame(navigation);                 // NavController::commit at the frame boundary
+runtime.add_frame_hook(&on_frame, &state);             // any number of per-iteration callbacks
+auto behaviors = tessera::app::bind_behaviors(host, app);
+behaviors.set_after_input(&after_input, &state);       // the app's own step after input
+host.run();
+runtime.shutdown();                                    // before anything an I/O job uses dies
+```
+
+`tessera new` writes this shape. Services that need file or network work take `runtime.io()` and
+`runtime.completions()`.
+
 ## Workarounds the app carries
 
 | Need | Workaround | Gap |
@@ -73,7 +94,6 @@ Each gap has an issue with a minimal repro; the sample carries a workaround and 
 | Handler argument papercuts | [#1222](https://github.com/thnak/Tessera/issues/1222) |
 | Diagnostics of imported components name the entry file | [#1223](https://github.com/thnak/Tessera/issues/1223) |
 | Multi-component layout: developer classes live in `--out`; a custom command lists outputs by hand | [#1224](https://github.com/thnak/Tessera/issues/1224), [#1237](https://github.com/thnak/Tessera/issues/1237) (host `display: contents` default and `Routes` `className` fixed; the hand-kept output list remains but is now guarded, see below) |
-| No frame-boundary hook or app runtime helper | [#1225](https://github.com/thnak/Tessera/issues/1225), [#1238](https://github.com/thnak/Tessera/issues/1238) |
 | No runtime loader for `locales/*.json` | [#1226](https://github.com/thnak/Tessera/issues/1226) |
 | No zustand `persist` adapter | [#1227](https://github.com/thnak/Tessera/issues/1227) |
 | Automation ids repeat across list rows that hold components | [#1241](https://github.com/thnak/Tessera/issues/1241) |
@@ -84,6 +104,8 @@ Each gap has an issue with a minimal repro; the sample carries a workaround and 
 
 Fixed directly while building the sample:
 
+- `app::AppRuntime` (#1238) owns what surrounds the windows; see "The app runtime" above. The
+  sample keeps its `CommittingRouter`, because its tests and captures navigate with no window loop.
 - The destructive confirmations use the library modal `AlertDialog` (#1248) instead of an inline
   strip: `ListPane` binds `open` to the pending confirmation and its actions to
   `confirm()`/`cancel()`, so the host supplies the scrim, focus trap, Escape-to-cancel and focus

@@ -2398,6 +2398,16 @@ if (TARGET tessera_app_window)
         endif()
     endif()
 
+    # The app runtime: frame hooks and the completion queue on the window loop (#1238).
+    add_executable(app_window_runtime_tests
+        app_window_runtime_tests.cpp)
+    target_compile_definitions(app_window_runtime_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_runtime_tests PRIVATE tessera_app_window)
+    add_test(NAME app_window_runtime COMMAND app_window_runtime_tests)
+    set_tests_properties(app_window_runtime PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped")
+
     # The frame-boundary hook of the window driver (#1225).
     add_executable(app_window_frame_hook_tests
         app_window_frame_hook_tests.cpp)

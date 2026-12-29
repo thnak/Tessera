@@ -23,6 +23,9 @@ struct include/tessera/app/activity_guard.hpp tessera::app::ActivityReasonCount
 struct include/tessera/app/activity_guard.hpp tessera::app::ActivitySnapshot
 struct include/tessera/app/activity_guard.hpp tessera::app::detail::ActivityCore
 
+header include/tessera/app/app_runtime.hpp
+class include/tessera/app/app_runtime.hpp tessera::app::AppRuntime
+
 header include/tessera/app/back_dispatch.hpp
 enum include/tessera/app/back_dispatch.hpp tessera::app::BackDispatch
 alias include/tessera/app/back_dispatch.hpp tessera::app::BackHandler
@@ -53,6 +56,9 @@ class include/tessera/app/context_menu.hpp tessera::ui::Node
 header include/tessera/app/frame_guard.hpp
 class include/tessera/app/frame_guard.hpp tessera::app::BusyRetryBudget
 class include/tessera/app/frame_guard.hpp tessera::app::FrameFailureGuard
+
+header include/tessera/app/frame_hooks.hpp
+class include/tessera/app/frame_hooks.hpp tessera::app::FrameHooks
 
 header include/tessera/app/frame_layer_hook.hpp
 class include/tessera/app/frame_layer_hook.hpp tessera::rendering::rhi::CommandList
@@ -108,6 +114,9 @@ function include/tessera/app/lifecycle_events.hpp tessera::app::snapshot_lifecyc
 
 header include/tessera/app/lifecycle_sink.hpp
 class include/tessera/app/lifecycle_sink.hpp tessera::app::LifecycleSink
+
+header include/tessera/app/mounted_app.hpp
+class include/tessera/app/mounted_app.hpp tessera::app::MountedApp
 
 header include/tessera/app/navigation_transition.hpp
 class include/tessera/app/navigation_transition.hpp tessera::app::AppHost

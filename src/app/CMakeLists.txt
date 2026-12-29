@@ -203,6 +203,8 @@ target_compile_features(tessera_frame_layers PUBLIC cxx_std_23)
 # Wasm) still has no window backend and is excluded.
 if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
     add_library(tessera_app_window STATIC
+        # What an app needs around its windows: queue, I/O worker, frame hooks (issue #1238).
+        app_runtime.cpp
         frame_capture.cpp
         window.cpp
         # The window's display-aware AA policy resolution and application (display-aware-rendering

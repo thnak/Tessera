@@ -50,7 +50,9 @@ std::string main_source(const Options& options, bool library) {
     text += "#define TESSERA_APP_ADD_ON_ASSETS 1\n";
     text += "#endif\n";
     text += "\n";
+    text += "#include \"tessera/app/app_runtime.hpp\"\n";
     text += "#include \"tessera/app/behavior_host.hpp\"\n";
+    text += "#include \"tessera/app/mounted_app.hpp\"\n";
     text += "#include \"tessera/app/window.hpp\"\n";
     text += "#include \"tessera/diagnostics/memory.hpp\"\n";
     text += "#include \"tessera/element/manifest.hpp\"\n";
@@ -265,9 +267,8 @@ std::string main_source(const Options& options, bool library) {
     text += "    tessera::ui::Node root{kRootId};\n";
     text += "    tessera::ui::UpdateScheduler scheduler;\n";
     text += "    " + options.ns + "::App app;\n";
-    text += "    app.build(root);\n";
-    text += "    app.mount();\n";
-    text += "    app.attach_scheduler(scheduler);\n";
+    text += "    // Builds and mounts the component; unmounts it when main returns.\n";
+    text += "    tessera::app::MountedApp mounted(app, root, scheduler);\n";
     text += "\n";
     text += "    tessera::app::WindowOptions options;\n";
     // The window title is the generated identity header's, so editing `app.displayName` (or
@@ -331,8 +332,13 @@ std::string main_source(const Options& options, bool library) {
     text += "        return 0;\n";
     text += "    }\n";
     text += "\n";
-    text += "    tessera::app::WindowHost host(root, make_stylesheet(css),\n";
-    text += "                                  options, &scheduler);\n";
+    // The queue, the I/O worker and the frame hooks beside the window (issue #1238).
+    text += "    tessera::app::WindowDeviceOptions device_options;\n";
+    text += "    device_options.font_path = font;\n";
+    text += "    device_options.app_name = options.title;\n";
+    text += "    tessera::app::AppRuntime runtime(device_options);\n";
+    text += "    tessera::app::WindowHost host(root, make_stylesheet(css), options,\n";
+    text += "                                  runtime.device(), &scheduler);\n";
     text += "    if (!host.available()) {\n";
     text += "        std::cout << \"" + options.app_name +
             ": skipped (no window backend or presentation surface)\\n\";\n";
@@ -346,6 +352,7 @@ std::string main_source(const Options& options, bool library) {
     // Issue #1432: mount the generated CustomElement nodes through ElementSceneHost, wire the
     // input router, paint hook and per-frame render tick. Templates without a CustomElement compile
     // through the `requires` probe and leave the host empty.
+    text += "    runtime.attach(host);\n";
     text += "    tessera::element::ElementRegistry element_registry;\n";
     text += "    tessera::element::ElementSceneHost elements;\n";
     text += "    std::vector<tessera::element::ElementManifest> element_manifests =\n";
@@ -369,9 +376,9 @@ std::string main_source(const Options& options, bool library) {
     text += "                elements.set_render_device(device);\n";
     text += "            }\n";
     text += "            (void)host.host().add_node_paint_hook(elements);\n";
+    text += "            (void)runtime.add_frame_hook(\n";
     text +=
-        "            host.set_frame_hook(&ElementFrameState<" + options.ns + "::App>::on_frame,\n";
-    text += "                                &frame_state);\n";
+        "                &ElementFrameState<" + options.ns + "::App>::on_frame, &frame_state);\n";
     text += "        }\n";
     text += "    };\n";
     text += "    mount_elements_for(app);\n";
@@ -394,6 +401,7 @@ std::string main_source(const Options& options, bool library) {
     text += "        }\n";
     text += "    };\n";
     text += "    unmount_elements_for(app);\n";
+    text += "    runtime.shutdown();\n";
     text += "    host.set_frame_hook(nullptr, nullptr);\n";
     text += "    (void)host.host().remove_node_paint_hook(elements);\n";
     text += "    elements.set_input_router(nullptr);\n";
