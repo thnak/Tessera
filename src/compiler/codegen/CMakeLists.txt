@@ -1814,6 +1814,9 @@ if (TESSERA_BUILD_TESTS)
                            ${_tessera_context_handler_dir}/Mark.g.hpp
                            ${_tessera_context_handler_dir}/Box.g.hpp
                            ${_tessera_context_handler_dir}/BoxPage.g.hpp
+                           ${_tessera_context_handler_dir}/MappedPage.g.hpp
+                           ${_tessera_context_handler_dir}/MappedDirect.g.hpp
+                           ${_tessera_context_handler_dir}/MappedLinks.g.hpp
                            ${_tessera_context_handler_dir}/NavHost.g.hpp
                            ${_tessera_context_handler_dir}/RecordLink.g.hpp
                            ${_tessera_context_handler_dir}/RecordHost.g.hpp
@@ -1830,6 +1833,9 @@ if (TESSERA_BUILD_TESTS)
                             ${_tessera_context_handler_dir}/Mark.g.hpp
                             ${_tessera_context_handler_dir}/Box.g.hpp
                             ${_tessera_context_handler_dir}/BoxPage.g.hpp
+                            ${_tessera_context_handler_dir}/MappedPage.g.hpp
+                            ${_tessera_context_handler_dir}/MappedDirect.g.hpp
+                            ${_tessera_context_handler_dir}/MappedLinks.g.hpp
                             ${_tessera_context_handler_dir}/NavLink.g.hpp
                             ${_tessera_context_handler_dir}/NavHost.g.hpp
                             ${_tessera_context_handler_dir}/RecordLink.g.hpp
@@ -1837,7 +1843,7 @@ if (TESSERA_BUILD_TESTS)
                             ${_tessera_context_handler_dir}/NavLayout.g.hpp
                             ${_tessera_context_handler_dir}/SlotHost.g.hpp
                             ${_tessera_context_handler_dir}/context_handler_types.hpp
-                    LIBS tessera_scene
+                    LIBS tessera_scene tessera_virtual
                     INCLUDES ${_tessera_context_handler_dir} ${_tessera_codegen_base_dev_dir}/context_handler
                     FEATURES cxx_std_23)
 

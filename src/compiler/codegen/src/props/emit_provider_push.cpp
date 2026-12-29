@@ -23,11 +23,13 @@
 
 #include "core/emit_common.hpp"
 #include "emit_collect_instances.hpp"
+#include "emit_item_context.hpp"
 #include "emit_props.hpp"
 #include "expr/emit_expr.hpp"
 #include "hooks/context_handlers.hpp"
 #include "hooks/emit_environment.hpp"
 
+#include <algorithm>
 #include <map>
 #include <optional>
 #include <span>
@@ -57,6 +59,18 @@ void collect_providers(const ir::Node& node, std::map<std::string, const ir::Nod
     }
 }
 
+// True when `target` sits inside a list template under `node`: its value may read the loop's
+// locals.
+bool inside_loop(const ir::Node& node, const ir::Node* target, bool looped) {
+    looped = looped || static_cast<bool>(node.loop);
+    if (&node == target) {
+        return looped;
+    }
+    const auto below = [&](const ir::Node& child) { return inside_loop(child, target, looped); };
+    return std::ranges::any_of(node.children, below) || (node.fallback && below(*node.fallback)) ||
+           (node.item_template && inside_loop(*node.item_template, target, true));
+}
+
 bool subtree_has_slot(const ir::Node& node) {
     if (node.kind == ir::NodeKind::Slot) {
         return true;
@@ -71,56 +85,6 @@ bool subtree_has_slot(const ir::Node& node) {
 
 std::string sinks_member(const std::string& context) {
     return "slot_context_" + context + "_sinks_";
-}
-
-// Advances `ordinal` over `node`'s subtree exactly as collect_instances numbers it.
-void count_subtree(const ir::Node& node, unsigned& ordinal) {
-    ++ordinal;
-    for (const ir::Node& child : node.children) {
-        count_subtree(child, ordinal);
-    }
-    if (node.fallback) {
-        count_subtree(*node.fallback, ordinal);
-    }
-    if (node.item_template) {
-        count_subtree(*node.item_template, ordinal);
-    }
-}
-
-// The slot-content half of a collected node walk: the caller-owned instances under `node`, in
-// pre-order, each with the ordinal collect_instances gave it. A nested instance whose component
-// also provides `context` over its own slot shadows this provider for everything inside it, so its
-// children are not entered (the nearest provider wins).
-void collect_slot_consumers(const ir::IrModule& module, const ir::Node& node,
-                            const std::string& context, bool in_loop, unsigned& ordinal,
-                            std::vector<std::pair<unsigned, const ir::Component*>>& out) {
-    const unsigned self = ++ordinal;
-    in_loop = in_loop || static_cast<bool>(node.loop);
-    bool shadows = false;
-    if (node.kind == ir::NodeKind::Component) {
-        const ir::Component* target = find_module_component(module, node.component);
-        if (target != nullptr) {
-            if (!in_loop) {
-                out.emplace_back(self, target);
-            }
-            for (const SlotContext& nested : slot_contexts(*target, module)) {
-                shadows = shadows || nested.context == context;
-            }
-        }
-    }
-    for (const ir::Node& child : node.children) {
-        if (shadows) {
-            count_subtree(child, ordinal);
-        } else {
-            collect_slot_consumers(module, child, context, in_loop, ordinal, out);
-        }
-    }
-    if (node.fallback) {
-        collect_slot_consumers(module, *node.fallback, context, in_loop, ordinal, out);
-    }
-    if (node.item_template) {
-        collect_slot_consumers(module, *node.item_template, context, true, ordinal, out);
-    }
 }
 
 // True when `component`'s own tree holds a consumer of `context` that no nearer slot provider
@@ -241,8 +205,7 @@ std::vector<ForwardedContext> forwarded_contexts(const ir::Component& owner,
             }
             bool transits = false;
             for (const ComponentInstance& instance : instances) {
-                if (!instance.in_template() &&
-                    instance_transits(module, instance.component_id, context)) {
+                if (instance_transits(module, instance.component_id, context)) {
                     transits = true;
                     break;
                 }
@@ -374,52 +337,6 @@ void emit_slot_context_pushes(CppWriter& writer, const ir::Component& owner,
     }
 }
 
-bool emit_slot_context_hookup(CppWriter& writer, const ir::IrModule& module,
-                              const ir::Node& instance_node, unsigned ordinal,
-                              const ir::Component& target) {
-    bool any = false;
-    for (const SlotContext& context : slot_contexts(target, module)) {
-        std::vector<std::pair<unsigned, const ir::Component*>> consumers;
-        unsigned counter = ordinal;
-        for (const ir::Node& child : instance_node.children) {
-            collect_slot_consumers(module, child, context.context, false, counter, consumers);
-        }
-        std::vector<std::string> sets;
-        for (const auto& [consumer_ordinal, component] : consumers) {
-            for (const ir::Environment& env : component->environment) {
-                if (env.provider == "context:" + context.context) {
-                    sets.push_back("this->" + instance_member(consumer_ordinal) +
-                                   ".set_environment_" + env.name + "(value);");
-                }
-            }
-        }
-        // Issue #1187 item 2: a consumer below an intermediate component's own children is not
-        // an instance this caller owns, but the intermediate forwards the value it receives
-        // through its `set_forwarded_<Ctx>` setter, one hop per level.
-        for (const auto& [transit_ordinal, component] : consumers) {
-            if (component_forwards(module, *component, context.context)) {
-                sets.push_back("this->" + instance_member(transit_ordinal) + ".set_forwarded_" +
-                               context.context + "(value);");
-            }
-        }
-        if (sets.empty()) {
-            continue;
-        }
-        any = true;
-        writer.line("// slot content of " + target.name + " reads context `" + context.context +
-                    "`.");
-        writer.line("this->" + instance_member(ordinal) + ".on_slot_context_" + context.context +
-                    "([this](const " + context.cpp_type + "& value) {");
-        ++writer.indent;
-        for (const std::string& set : sets) {
-            writer.line(set);
-        }
-        --writer.indent;
-        writer.line("});");
-    }
-    return any;
-}
-
 bool collect_providers(const ir::Component& owner, std::map<std::string, const ir::Node*>& out) {
     collect_providers(owner.root, out);
     return !out.empty();
@@ -427,18 +344,14 @@ bool collect_providers(const ir::Component& owner, std::map<std::string, const i
 
 bool emit_provider_pushes(CppWriter& writer, const ir::Component& owner, const ir::IrModule& module,
                           const std::map<std::string, const ir::Node*>& provided,
-                          const std::vector<ComponentInstance>& instances, std::string& error) {
+                          const std::vector<ComponentInstance>& instances, const DynamicPlan& plan,
+                          std::string& error) {
     if (provided.empty()) {
         return true;
     }
     // The provider pushes first: a consumer's first frame reads the provided value, not the
     // default, before its own props move it.
     for (const ComponentInstance& instance : instances) {
-        if (instance.in_template()) {
-            // A per-item instance's context values follow its item's lifecycle; the item builder
-            // would need the provider's locals, which this slice defers.
-            continue;
-        }
         const ir::Component* target = find_module_component(module, instance.component_id);
         if (target == nullptr) {
             continue;
@@ -455,6 +368,19 @@ bool emit_provider_pushes(CppWriter& writer, const ir::Component& owner, const i
                 // *different* module is the walk's TESSERA_REACT_CONTEXT_DYNAMIC case.
                 continue;
             }
+            // A provider inside a list template reads loop locals the owner does not have here.
+            if (instance.in_template() && inside_loop(owner.root, provided_node->second, false)) {
+                continue;
+            }
+            const auto deliver = [&](const std::string& value) {
+                const std::string setter = "set_environment_" + env.name;
+                if (instance.in_template()) {
+                    emit_item_context_push(writer, plan, instance, setter, value);
+                } else {
+                    writer.line("this->" + instance_member(instance.ordinal) + "." + setter + "(" +
+                                value + ");");
+                }
+            };
             writer.line("// context `" + context + "` -> " + instance.component_id +
                         " instance (pre-order index " + std::to_string(instance.ordinal) + ").");
             const std::optional<ContextHandlerInfo> handler_info =
@@ -466,8 +392,7 @@ bool emit_provider_pushes(CppWriter& writer, const ir::Component& owner, const i
                                                 *provided_node->second, variable, error)) {
                     return false;
                 }
-                writer.line("this->" + instance_member(instance.ordinal) + ".set_environment_" +
-                            env.name + "(" + variable + ");");
+                deliver(variable);
                 continue;
             }
             const ExprEmission value =
@@ -476,8 +401,7 @@ bool emit_provider_pushes(CppWriter& writer, const ir::Component& owner, const i
                 error = "the value of provider `" + context + "`: " + value.error;
                 return false;
             }
-            writer.line("this->" + instance_member(instance.ordinal) + ".set_environment_" +
-                        env.name + "(" + value.text + ");");
+            deliver(value.text);
         }
     }
     return true;

@@ -12,6 +12,7 @@
 #include "emit_slot_list.hpp"
 #include "emit_stage.hpp"
 #include "forms/emit_forms.hpp" // also brings in form_binding.hpp
+#include "hooks/emit_item_instances.hpp"
 #include "plan/emit_multi_root.hpp"
 #include "plan/emit_static_names.hpp"
 #include "props/emit_composition_graph.hpp"
@@ -344,6 +345,7 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
         // Distinct ids per item and per instance, as for a static instance (issue #295); the host
         // id includes the item index.
         writer.line(field + "->node_id_base_ = " + id + " * tessera::ui::kNodeIdBaseStride;");
+        emit_item_context_seed(writer, collected->item_contexts, field);
         // The caller's slot content for this item (#1176): nodes built in item mode, so text that
         // reads the loop variables lands in the item record's text sites, handed to the callee's
         // build() exactly like a static instance's slot.
@@ -432,7 +434,10 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
         writer.line("this->" + member + ".build(*" + into + build_args(ordinal) + ");");
         // The callee's provider over its slot reaches this slot content through one sink per
         // context (issue #1170); the first delivery happens at registration.
-        emit_slot_context_hookup(writer, *state.module, node, ordinal, *target);
+        static const std::vector<ComponentInstance> kNoInstances;
+        emit_slot_context_hookup(writer, *state.module, node, ordinal, *target,
+                                 state.instances != nullptr ? *state.instances : kNoInstances,
+                                 state.plan);
     } else {
         writer.line("this->" + member + ".build(*" + into + ");");
     }

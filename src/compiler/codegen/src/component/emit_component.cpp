@@ -22,6 +22,7 @@
 #include "plan/emit_dynamic_collect.hpp"
 #include "props/emit_collect_instances.hpp"
 #include "props/emit_constant_props.hpp"
+#include "props/emit_item_context.hpp"
 
 #include <algorithm>
 #include <string>
@@ -85,6 +86,7 @@ bool emit_component(const ir::Component& component, const ir::IrModule& module,
     if (!collect_component_instances(module, component, instances, error)) {
         return false;
     }
+    fill_item_contexts(module, instances);
     // The dynamic plan next: it is the authoritative validation of conditional/list forms, so its
     // diagnostics win over the per-collector checks below.
     DynamicPlan plan;

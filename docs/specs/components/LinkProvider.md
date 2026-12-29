@@ -79,17 +79,13 @@ Apps with a router want one place to decide how a link navigates. React does thi
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
 | FR1, FR2, ORD1 | `gallery_choices_runtime` (`test_link_provider`: pointer and Enter, a Link inside another component, own `onFollow`, outside a provider) | the wrong target, or a call that should not happen |
-| FR1 for a list-made Link | Evidence gap: fails today (section 9) | a silent no-op |
+| FR1 for a list-made Link | `codegen_context_handler_runtime` (a `.map` consumer under a slot provider) | a silent no-op |
 | FR3, FR4, AR1 | Evidence gap: no probe beyond lowering | n/a |
 
 ## 9. Current state
 
 Built. `Link` takes `href` and an optional `onFollow`; `LinkProvider` provides `onNavigate` to every Link
-under it, also through other components. Three gaps:
-
-- **A `Link` made by a `.map` under the provider does nothing.** The generated code hands the handler to
-  the component instances written in the markup only, never to the instances of a list template (an
-  engine bug, not a library choice). Until it is fixed, give such a Link its own `onFollow`.
+under it, also through other components and for the Links a `.map` makes. Two gaps:
 
 - **`external` (`system` or `inapp`) is not a prop.** TSX has no action that opens a URL in the
   system browser, so the component cannot act on the choice; `onNavigate` receives every href and

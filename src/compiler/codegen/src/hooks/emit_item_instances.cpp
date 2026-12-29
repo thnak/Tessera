@@ -63,18 +63,32 @@ void emit_item_teardown(CppWriter& writer, const ListTemplate& list,
     writer.close("");
 }
 
+void emit_item_context_seed(CppWriter& writer, const std::vector<ItemContext>& contexts,
+                            const std::string& field) {
+    for (const ItemContext& context : contexts) {
+        writer.line("if (this->" + context.member + ") { " + field + "->" + context.setter +
+                    "(*this->" + context.member + "); }");
+    }
+}
+
 void emit_item_revive(CppWriter& writer, const ListTemplate& list,
                       const std::vector<ComponentInstance>& instances, const std::string& item) {
     // A parked row was unmounted and left the scheduler; it rejoins as a newly built item does.
     for (const unsigned instance_ordinal : list.instance_ordinals) {
         const std::string field = item + ".child_" + std::to_string(instance_ordinal);
         bool services = false;
+        const std::vector<ItemContext>* contexts = nullptr;
         for (const ComponentInstance& instance : instances) {
             if (instance.ordinal == instance_ordinal) {
                 services = instance.services;
+                contexts = &instance.item_contexts;
             }
         }
         writer.open("if (" + field + " != nullptr)");
+        if (contexts != nullptr) {
+            // A parked row missed the pushes made while it was out of the table.
+            emit_item_context_seed(writer, *contexts, field);
+        }
         if (services) {
             writer.line("if (this->mounted_) { tessera::appfw::mount_child(*" + field +
                         ", this->mount_context_); }");

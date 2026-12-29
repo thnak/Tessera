@@ -46,6 +46,10 @@ void emit_item_instance_dispatch(CppWriter& writer, const DynamicPlan& plan,
 void emit_item_teardown(CppWriter& writer, const ListTemplate& list,
                         const std::vector<ComponentInstance>& instances);
 
+// Hands a new or revived item instance (`field`) the context values the owner holds for it.
+void emit_item_context_seed(CppWriter& writer, const std::vector<ItemContext>& contexts,
+                            const std::string& field);
+
 // Emits the code that re-attaches a revived row's component instances to the owner, mirroring a
 // freshly built item (mount, scheduler, behavior router). `item` names the revived item record.
 void emit_item_revive(CppWriter& writer, const ListTemplate& list,

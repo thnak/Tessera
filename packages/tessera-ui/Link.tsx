@@ -6,8 +6,7 @@
 // router call, a deep link), the component only fires it. A Link with its own `onFollow` calls it.
 // Otherwise a Link with an `href` calls the `onNavigate` of the nearest `LinkProvider`, and does
 // nothing outside one. The two share a static context, which must be declared in the module that
-// consumes it, so the provider lives in this file. Limit: a Link made by a `.map` does not receive the
-// provider's handler (spec section 9); give it an `onFollow`.
+// consumes it, so the provider lives in this file.
 //
 // Accessibility: a focusable `link` named by `label` that reports `aria-disabled`. A click and
 // Enter follow it; Space does not, as in a browser (the runtime's keyboard click synthesis for the

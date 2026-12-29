@@ -11,6 +11,7 @@
 
 #include "core/emit_common.hpp"
 #include "emit_collect_instances.hpp"
+#include "emit_item_context.hpp"
 #include "emit_props.hpp"
 
 #include <string>
@@ -95,6 +96,7 @@ bool emit_forwarded_context_definitions(CppWriter& writer, const ir::Component& 
 void emit_forwarded_context_pushes(CppWriter& writer, const ir::Component& owner,
                                    const ir::IrModule& module,
                                    const std::vector<ComponentInstance>& instances,
+                                   const DynamicPlan& plan,
                                    const std::vector<ForwardedContext>& forwarded) {
     (void)owner; // the instances already name the owner's consumers
     for (const ForwardedContext& context : forwarded) {
@@ -107,6 +109,13 @@ void emit_forwarded_context_pushes(CppWriter& writer, const ir::Component& owner
         // A direct consumer below needs no sink: set it here, in the same pass.
         for (const ComponentInstance& instance : instances) {
             if (instance.in_template()) {
+                // Per-item instances: a consumer and a further intermediate alike.
+                for (const ItemContext& item : instance.item_contexts) {
+                    if (item.context == context.context) {
+                        emit_item_context_push(writer, plan, instance, item.setter,
+                                               forwarded_value_member(context.context));
+                    }
+                }
                 continue;
             }
             const ir::Component* below_target =

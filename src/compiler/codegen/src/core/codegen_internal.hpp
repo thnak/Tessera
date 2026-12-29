@@ -122,6 +122,15 @@ struct PropBinding {
     }
 };
 
+// One context value a per-item instance takes: the owner keeps the last value in `member` and
+// hands it to every live item through `setter`, and to each item built or revived later.
+struct ItemContext {
+    std::string context;
+    std::string setter; // `set_environment_<name>` or `set_forwarded_<Ctx>`
+    std::string member;
+    std::string cpp_type;
+};
+
 struct ComponentInstance {
     unsigned ordinal = 0;
     std::string component_id; // IR id, `comp::<Name>`
@@ -147,6 +156,8 @@ struct ComponentInstance {
     bool lazy = false;
     // A multi-root instance (ADR-133): it has no node, so the owner applies it in its own pass.
     bool hostless = false;
+    // The contexts a per-item instance consumes or forwards; see fill_item_contexts.
+    std::vector<ItemContext> item_contexts{};
 
     [[nodiscard]] bool in_template() const {
         return template_ordinal != 0;

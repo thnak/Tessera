@@ -19,6 +19,8 @@
 // events. No library component gets a special path; `Field` is an ordinary declared component.
 namespace tessera::compiler::codegen::internal {
 
+struct DynamicPlan; // plan/emit_dynamic.hpp
+
 // True for an IR type with a plain generated C++ value form (a primitive, `list<T>`, `optional<T>`,
 // or a declared record of `records`). False for a record name that is not declared: a record-typed
 // prop is then a callback prop, which is not a value and must be bound through `node.events`
@@ -87,7 +89,7 @@ void emit_record_instance_prop(CppWriter& writer, std::span<const ir::RecordType
                                                  std::span<const ir::RecordType> records,
                                                  const DirtyPlan& dirty,
                                                  const std::vector<ComponentInstance>& instances,
-                                                 std::string& error);
+                                                 const DynamicPlan& plan, std::string& error);
 
 // ADR-066 item 5 (issue #802): the provider nodes of one component's tree, by context name
 // (`emit_provider_push.cpp`). False when the component provides no context.
@@ -145,6 +147,7 @@ emit_forwarded_context_definitions(CppWriter& writer, const ir::Component& owner
 void emit_forwarded_context_pushes(CppWriter& writer, const ir::Component& owner,
                                    const ir::IrModule& module,
                                    const std::vector<ComponentInstance>& instances,
+                                   const DynamicPlan& plan,
                                    const std::vector<ForwardedContext>& forwarded);
 // True when an instance of the component named by `component_id` carries an unshadowed consumer
 // of `context` — itself or below it — so a value pushed into the instance must be re-delivered
@@ -169,7 +172,9 @@ bool emit_forward_hookup(CppWriter& writer, const ir::IrModule& module, unsigned
                          const std::vector<ComponentInstance>& owner_instances);
 bool emit_slot_context_hookup(CppWriter& writer, const ir::IrModule& module,
                               const ir::Node& instance_node, unsigned ordinal,
-                              const ir::Component& target);
+                              const ir::Component& target,
+                              const std::vector<ComponentInstance>& instances,
+                              const DynamicPlan* plan);
 
 // The provider half of `apply_props()`: one push per instance under a provider of a context it
 // consumes, into the instance's consumer setter. Emits nothing when the component provides no
@@ -178,7 +183,7 @@ bool emit_slot_context_hookup(CppWriter& writer, const ir::IrModule& module,
                                         const ir::IrModule& module,
                                         const std::map<std::string, const ir::Node*>& provided,
                                         const std::vector<ComponentInstance>& instances,
-                                        std::string& error);
+                                        const DynamicPlan& plan, std::string& error);
 
 // One per-item instance's props (docs/design/compiler-node-state.md section 3). `record` names the
 // item record (`tessera_out`) and `field` the instance field in it (`tessera_out.child_7`).

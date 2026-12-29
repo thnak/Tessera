@@ -33,6 +33,7 @@
 #include "plan/emit_static_names.hpp"
 #include "props/emit_collect_instances.hpp"
 #include "props/emit_constant_props.hpp"
+#include "props/emit_item_context.hpp"
 #include "props/emit_props.hpp"
 #include "props/emit_slots.hpp"
 
@@ -428,6 +429,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         writer.line("void apply_props();");
     }
     emit_slot_context_declarations(writer, slot_ctx, forwarded_ctx);
+    emit_item_context_members(writer, instances);
     writer.line(
         "// A hand call: marks every cell dirty, then runs flush_update() (headless tests).");
     writer.line("void update();");

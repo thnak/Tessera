@@ -5,6 +5,9 @@
 // and the record-valued context form are compiled from the TSX fixture and exercised.
 
 #include "BoxPage.hpp"
+#include "MappedDirect.hpp"
+#include "MappedLinks.hpp"
+#include "MappedPage.hpp"
 #include "NavHost.hpp"
 #include "NavLayout.hpp"
 #include "RecordHost.hpp"
@@ -130,6 +133,64 @@ int main() {
         page.mount();
         (void)scheduler.flush();
         check(has_text(root, "slot:dark"), "a slot consumer shows the provided value");
+        page.detach_scheduler(scheduler);
+    }
+    {
+        // Consumers made by .map, at first render, on a later item and on a value change.
+        ui::Node root(5);
+        ui::UpdateScheduler scheduler;
+        context_handler::MappedPage page;
+        page.prop_tone_ = "dark";
+        page.build(root);
+        page.attach_scheduler(scheduler);
+        page.mount();
+        (void)scheduler.flush();
+        check(has_text(root, "a:dark") && has_text(root, "b:dark"),
+              "mapped slot consumers show the provided value");
+        page.set_rows({"a", "c"});
+        (void)scheduler.flush();
+        check(has_text(root, "c:dark"), "a later mapped consumer shows the provided value");
+        page.prop_tone_ = "light";
+        page.update();
+        (void)scheduler.flush();
+        check(has_text(root, "a:light") && has_text(root, "c:light"),
+              "a value change reaches the mapped consumers");
+        page.set_rows({"a", "b"});
+        (void)scheduler.flush();
+        check(has_text(root, "b:light"), "a revived mapped consumer shows the current value");
+        page.detach_scheduler(scheduler);
+    }
+    {
+        ui::Node root(6);
+        ui::UpdateScheduler scheduler;
+        context_handler::MappedDirect page;
+        page.prop_tone_ = "dark";
+        page.build(root);
+        page.attach_scheduler(scheduler);
+        page.mount();
+        (void)scheduler.flush();
+        check(has_text(root, "d:dark"), "a mapped consumer under its own provider sees the value");
+        page.set_rows({"d", "e"});
+        (void)scheduler.flush();
+        check(has_text(root, "e:dark"), "a later one does too");
+        page.detach_scheduler(scheduler);
+    }
+    {
+        ui::Node root(7);
+        ui::UpdateScheduler scheduler;
+        context_handler::MappedLinks page;
+        page.build(root);
+        page.attach_scheduler(scheduler);
+        page.mount();
+        (void)scheduler.flush();
+        ui::Node* button = find_kind(root, "Button");
+        check(button != nullptr, "the mapped handler consumer's Button exists");
+        if (button != nullptr) {
+            ui::Event click = click_event();
+            ui::dispatch_event_to(*button, click);
+            (void)scheduler.flush();
+            check(has_text(root, "/mapped"), "a mapped link reaches the provider's handler");
+        }
         page.detach_scheduler(scheduler);
     }
     if (failures == 0) {

@@ -285,7 +285,7 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         writer.line("");
     }
     if (!emit_apply_props_with_context(writer, component, module, module.types, plan.dirty,
-                                       instances, error)) {
+                                       instances, plan, error)) {
         return false;
     }
     if (!emit_form_source(writer, component, forms, error)) {

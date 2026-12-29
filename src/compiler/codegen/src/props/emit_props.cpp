@@ -430,7 +430,7 @@ bool emit_apply_props_with_context(CppWriter& writer, const ir::Component& owner
                                    const ir::IrModule& module,
                                    std::span<const ir::RecordType> records, const DirtyPlan& dirty,
                                    const std::vector<ComponentInstance>& instances,
-                                   std::string& error) {
+                                   const DynamicPlan& plan, std::string& error) {
     // ADR-066 item 5 (issue #802): the provider push (emit_provider_push.cpp) runs first, then the
     // prop assignments. A provider push alone is enough to need the pass: a component whose
     // instance takes no props still provides its context value to that instance.
@@ -444,11 +444,11 @@ bool emit_apply_props_with_context(CppWriter& writer, const ir::Component& owner
         return true;
     }
     writer.open("void " + owner.name + "::apply_props()");
-    if (!emit_provider_pushes(writer, owner, module, provided, instances, error)) {
+    if (!emit_provider_pushes(writer, owner, module, provided, instances, plan, error)) {
         return false;
     }
     emit_slot_context_pushes(writer, owner, module, slot_contexts(owner, module), error);
-    emit_forwarded_context_pushes(writer, owner, module, instances,
+    emit_forwarded_context_pushes(writer, owner, module, instances, plan,
                                   forwarded_contexts(owner, module, instances));
     if (!error.empty()) {
         return false;
@@ -486,8 +486,9 @@ bool emit_apply_props(CppWriter& writer, const ir::Component& owner,
     // No provider push: the caller has no module here. Every component pass in this slice calls
     // `emit_apply_props_with_context`; this form stays for callers outside the component pass.
     static const ir::IrModule empty_module;
+    static const DynamicPlan empty_plan;
     return emit_apply_props_with_context(writer, owner, empty_module, records, dirty, instances,
-                                         error);
+                                         empty_plan, error);
 }
 
 } // namespace tessera::compiler::codegen::internal
