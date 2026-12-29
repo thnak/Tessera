@@ -312,17 +312,39 @@ ExprPtr make_element(std::shared_ptr<Node> element) {
     return expr;
 }
 
+namespace {
+
+// Whether every leaf of `expr` is a literal, so a row of it never changes.
+bool is_constant_value(const Expr& expr) {
+    if (expr.kind == ExprKind::Literal) {
+        return true;
+    }
+    if (expr.kind == ExprKind::Record) {
+        return std::ranges::all_of(expr.fields, [](const RecordField& field) {
+            return field.value != nullptr && is_constant_value(*field.value);
+        });
+    }
+    return expr.kind == ExprKind::Array &&
+           std::ranges::all_of(expr.operands, [](const ExprPtr& operand) {
+               return operand != nullptr && is_constant_value(*operand);
+           });
+}
+
+} // namespace
+
 std::string_view constant_list_element(const Expr& expr) {
     std::string_view element;
     if (expr.kind != ExprKind::Array) {
         return element;
     }
     for (const ExprPtr& operand : expr.operands) {
-        if (!operand || operand->kind != ExprKind::Literal) {
+        if (!operand || !is_constant_value(*operand) || operand->kind == ExprKind::Array) {
             return {};
         }
         std::string_view type;
-        if (std::holds_alternative<std::string>(operand->literal)) {
+        if (operand->kind == ExprKind::Record) {
+            type = operand->type;
+        } else if (std::holds_alternative<std::string>(operand->literal)) {
             type = "string";
         } else if (std::holds_alternative<bool>(operand->literal)) {
             type = "bool";

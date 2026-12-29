@@ -28,7 +28,8 @@ void validate_list_expr(ValidationContext& context, const ComponentScope& scope,
             context.report("TESSERA_IR_MALFORMED", "a list filter needs 2 operand(s)", where);
         }
         if (!expr->operands.empty() && expr->operands[0]) {
-            require_expr(context, scope, locals, expr->operands[0].get(), where, "an operand");
+            require_expr(context, scope, locals, expr->operands[0].get(), where, "an operand",
+                         record_value_allowed);
         }
         if (expr->operands.size() == 2 && !expr->id.empty() && expr->operands[1]) {
             LocalNames inner = locals;
@@ -45,7 +46,8 @@ void validate_list_expr(ValidationContext& context, const ComponentScope& scope,
                            "a list slice needs a list and one or two bounds", where);
         }
         for (const auto& operand : expr->operands) {
-            require_expr(context, scope, locals, operand.get(), where, "a slice operand");
+            require_expr(context, scope, locals, operand.get(), where, "a slice operand",
+                         record_value_allowed);
         }
         break;
     case ExprKind::ListConcat:

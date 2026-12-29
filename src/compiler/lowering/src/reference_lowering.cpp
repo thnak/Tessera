@@ -5,6 +5,7 @@
 // local is inlined instead (decision 8).
 
 #include "expression_lowering_internal.hpp"
+#include "record_internal.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -96,6 +97,57 @@ ir::ExprPtr append_field(LoweringState& state, ir::ExprPtr base, std::string_vie
     return base;
 }
 
+// An array of object literals has an IR form only as rows of a declared record, so the constant
+// names its type (`const TABS: Tab[] = [...]`). Nullopt for any other initializer.
+std::optional<ir::ExprPtr> inline_record_rows(LoweringState& state, const NameResolver& resolver,
+                                              std::string_view name, const jsx::Expr& initializer) {
+    if (initializer.kind != jsx::ExprKind::Array ||
+        !std::ranges::any_of(initializer.operands, [](const jsx::ExprPtr& element) {
+            return element && element->kind == jsx::ExprKind::Object;
+        })) {
+        return std::nullopt;
+    }
+    const std::optional<std::string> type = resolver.declared_type(name);
+    const std::string_view element = type && type->starts_with("list<") && type->ends_with(">")
+                                         ? std::string_view(*type).substr(5, type->size() - 6)
+                                         : std::string_view();
+    const ir::RecordType* record = nullptr;
+    if (state.context.records != nullptr) {
+        for (const ir::RecordType& candidate : *state.context.records) {
+            record = candidate.name == element ? &candidate : record;
+        }
+    }
+    if (record == nullptr) {
+        fail(state, kUnsupported,
+             "the rows of `" + std::string(name) + "` need a declared record type",
+             initializer.span,
+             "annotate it: `const " + std::string(name) +
+                 ": Row[] = [...]` with `type Row = { ... }`");
+        return ir::ExprPtr{};
+    }
+    std::vector<ir::ExprPtr> rows;
+    rows.reserve(initializer.operands.size());
+    for (const jsx::ExprPtr& row : initializer.operands) {
+        RecordLoweringState record_state{state.context.source_map, state.context.file, std::nullopt,
+                                         nullptr, &resolver};
+        ir::ExprPtr value =
+            row && row->kind == jsx::ExprKind::Object
+                ? lower_record_value(record_state, *row, *record, *state.context.records)
+                : nullptr;
+        if (!value) {
+            if (record_state.error) {
+                state.error = std::move(record_state.error);
+            } else {
+                fail(state, kUnsupported, "every row of `" + std::string(name) + "` is an object",
+                     initializer.span);
+            }
+            return ir::ExprPtr{};
+        }
+        rows.push_back(std::move(value));
+    }
+    return ir::make_array(std::move(rows));
+}
+
 // Decision 8: a `const` local is inlined at each use, so the initializer is lowered in place. The
 // visiting stack catches `const a = a;` and a longer cycle (`const a = b; const b = a;`) before the
 // recursion runs out of stack, and reports a named code instead of crashing.
@@ -118,7 +170,9 @@ ir::ExprPtr inline_local(LoweringState& state, std::string_view name, jsx::Span 
         }
     }
     state.inlining.push_back(binding->initializer);
-    ir::ExprPtr lowered = lower_expr(state, *binding->initializer);
+    std::optional<ir::ExprPtr> rows =
+        inline_record_rows(state, *resolver, name, *binding->initializer);
+    ir::ExprPtr lowered = rows ? std::move(*rows) : lower_expr(state, *binding->initializer);
     state.inlining.pop_back();
     if (!lowered) {
         return nullptr;

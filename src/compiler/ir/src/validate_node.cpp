@@ -385,7 +385,15 @@ void NodeWalker::check_loop(const Node& node, const LocalNames& outer, int loop_
                        "chain, a spread, a Set or `Object.keys`/`Object.values` of one",
                        node.source);
     } else {
-        validate_expr(context, scope, outer, loop.source.get(), node.source);
+        // A constant table of rows, or a filter or slice of one, is the one other place a record
+        // value appears.
+        const Expr* base = loop.source.get();
+        while ((base->kind == ExprKind::ListFilter || base->kind == ExprKind::ListSlice) &&
+               !base->operands.empty() && base->operands.front()) {
+            base = base->operands.front().get();
+        }
+        validate_expr(context, scope, outer, loop.source.get(), node.source,
+                      !constant_list_element(*base).empty());
     }
     if (!node.key) {
         context.report("TESSERA_IR_LIST_KEY", "a node that carries a loop needs a key",

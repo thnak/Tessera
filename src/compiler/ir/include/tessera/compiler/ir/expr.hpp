@@ -244,7 +244,8 @@ TemplatePart text_part(std::string text);
 TemplatePart expr_part(ExprPtr expr);
 
 // The element type of a list written out with literals of one type (`["a", "b"]`): `string`,
-// `bool`, `int` or `double`. Empty for anything else.
+// `bool`, `int` or `double`, or the record name of rows of one record whose fields are literals.
+// Empty for anything else.
 [[nodiscard]] std::string_view constant_list_element(const Expr& expr);
 
 // docs/specs/ir-v1-expr.md section 5: the source a `loop` may repeat over. It is a list `Ref`, or a

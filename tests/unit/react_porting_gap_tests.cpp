@@ -125,6 +125,18 @@ void test_zod_inferred_types_and_coercion() {
     check_eq(generate_errors(source, true), "", "a z.infer form type and z.coerce generate");
 }
 
+void test_constant_record_rows() {
+    const std::string types = "type Tab = { id: string; n: int };\n";
+    const std::string page =
+        "function Bar({ tabs }: { tabs: Tab[] }) {\n"
+        "  return <div>{tabs.map((t) => <span key={t.id}>{t.id}</span>)}</div>;\n}\n"
+        "function Page() {\n  return <div>{TABS.map((t) => <span key={t.id}>{t.n}</span>)}"
+        "{TABS.filter((t) => t.n > 0).map((t) => <span key={t.id}>{t.id}</span>)}"
+        "<Bar tabs={TABS} /></div>;\n}\n";
+    check_eq(generate_errors(types + "const TABS: Tab[] = [{ id: \"a\", n: -1 }];\n" + page), "",
+             "a typed constant table is a list source and a list prop");
+}
+
 } // namespace
 
 int main() {
@@ -133,5 +145,6 @@ int main() {
     test_function_type_aliases();
     test_context_imported_from_another_file();
     test_zod_inferred_types_and_coercion();
+    test_constant_record_rows();
     return failures == 0 ? 0 : 1;
 }

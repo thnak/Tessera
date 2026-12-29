@@ -201,7 +201,9 @@ Rules:
   parameter's annotation. Anonymous components are rejected ([`component-model-v1.md`](component-model-v1.md)
   section 8); a lowercase `const` arrow is an ordinary constant (with a full signature, a [pure helper](pure-helpers-v1.md), as is a lowercase `function`).
 - **Top-level constants** (`ConstDecl`) made of literals and earlier constants of the same file are
-  inlined where read; a component's own name wins. So are lists of them; not yet objects or imports.
+  inlined where read; a component's own name wins. So are lists and object literals of them; not yet imports.
+  A list of objects is a constant table of a declared record (`const TABS: Tab[] = [...]`): a list
+  source (also under `filter`/`slice`) or a list prop.
 - **Cycles**: an import cycle between files is an error (`TESSERA_JSX_SUBSET_IMPORT_CYCLE`).
 - No top-level statements other than the items above.
 

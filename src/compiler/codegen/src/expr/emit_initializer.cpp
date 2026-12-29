@@ -50,8 +50,12 @@ ExprEmission emit_array(const ir::Expr& expr, const ir::Component& component,
                         const LocalBindings& locals, std::span<const ir::RecordType> records) {
     const std::string_view constant = ir::constant_list_element(expr);
     if (!constant.empty()) {
-        const std::optional<std::string> type =
-            cpp_type("list<" + std::string(constant) + ">", records);
+        std::optional<std::string> type = cpp_type("list<" + std::string(constant) + ">", records);
+        // Rows of one record: the struct is named as the record is, and some loop-source callers
+        // hold no record table.
+        if (!type && expr.operands.front()->kind == ir::ExprKind::Record) {
+            type = "std::vector<" + std::string(constant) + ">";
+        }
         const ExprEmission values = emit_initializer_expr(expr, component, records);
         if (!type) {
             return fail("an array literal has no C++ list type");

@@ -233,6 +233,12 @@ bool fold_constant(ExprPtr& slot, const std::map<std::string, ExprPtr>& known) {
         slot = internal::clone_expr(*found->second);
         return true;
     }
+    case ExprKind::Object:
+        // A plain literal object (`{ id: "a" }`), so a table of rows is a constant too.
+        return !slot->spread_base && slot->spread_parts.empty() && slot->computed_keys.empty() &&
+               std::all_of(
+                   slot->properties.begin(), slot->properties.end(),
+                   [&](ObjectProperty& property) { return fold_constant(property.value, known); });
     case ExprKind::Array:
     case ExprKind::Template:
     case ExprKind::Unary:

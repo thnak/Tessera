@@ -68,6 +68,10 @@ std::optional<TextValueType> local_text_type(const LocalBindings& locals, std::s
 std::string list_element_ir_type(const ir::Expr& list, const ir::Component& component,
                                  std::span<const ir::RecordType> records,
                                  const LocalBindings& locals) {
+    // A constant table names its element itself.
+    if (const std::string_view constant = ir::constant_list_element(list); !constant.empty()) {
+        return std::string(constant);
+    }
     // Issue #1533: a mapped list's element type is built, so it comes from the owning walk; a
     // plain list's is a substring of its declared type, which the view walk already names.
     const std::string type = expr_ir_type_owned(list, component, records, locals);
