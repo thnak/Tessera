@@ -23,6 +23,6 @@ tessera_add_test_executable(codegen_late_mount_runtime_tests
     TEST codegen_late_mount_runtime
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_late_mount_runtime_tests.cpp
             ${_tessera_late_mount_headers}
-    LIBS tessera_scene tessera_appfw_core tessera_appfw_navigation
+    LIBS tessera_scene tessera_virtual tessera_appfw_core tessera_appfw_navigation
     INCLUDES ${_tessera_late_mount_dir} ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/late_mount
     FEATURES cxx_std_23)
