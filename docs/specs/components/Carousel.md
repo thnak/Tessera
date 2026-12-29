@@ -20,7 +20,7 @@ verified_by: [library_action_container, ref_scroll, library_carousel_lowering, l
 | Props | `label`, `pageCount?`, `children` (the items) | section 3 |
 | Behavior | A horizontal `Scroll` rail; the engine owns drag, wheel and keys; previous/next page by one viewport through the ref's `scrollBy`; fade edges mark where more content waits; optional page dots (`pageCount`) are a `PageControl` driven by the live offset | FR1, FR2, FR3, FR4, FR5 |
 | Accessibility | `group` named by `label`; nav buttons named "Previous"/"Next", disabled at the edges; dots are a named `PageControl` group | AR1, AR2, AR3 |
-| Theming | Targets `tcar`, `tcar-scroll`, `items`, `tcar-nav-prev`, `tcar-nav-next`, `tcar-fade-start`, `tcar-fade-end`, `tcar-dots` | section 6 |
+| Theming | Targets `tcar`, `tcar-rail`, `tcar-scroll`, `items`, `tcar-nav-prev`, `tcar-nav-next`, `tcar-fade-start`, `tcar-fade-end`, `tcar-dots` | section 6 |
 | Compatibility | Part names are API | AV1 |
 
 ## 2. Intent and ownership
@@ -69,7 +69,8 @@ No precedence rules.
 
 | Part | Mapping | Notes |
 |---|---|---|
-| `tcar` | target | The group; the positioned ancestor the nav buttons and fades sit over. |
+| `tcar` | target | The group. |
+| `tcar-rail` | target | The positioned box around the scroll box, the nav buttons and the fades; the dots are outside it, so the buttons centre on the slides. |
 | `tcar-scroll` | target | The scroll box. |
 | `items` | target | The item row (`::part(items)`). |
 | `tcar-nav-prev` | target | The "Previous" button (`tcar-nav-disabled` at the start edge). |

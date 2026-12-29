@@ -13,7 +13,7 @@
 // when the page index changes, so scrolling within a page causes no re-render, and a dot scrolls
 // straight to that page's offset through the ref's `scrollTo`. The component never mirrors the
 // scroll offset into a second source of truth. Parts: `tcar`, `tcar-nav-prev`, `tcar-nav-next`,
-// `tcar-fade-start`, `tcar-fade-end`, `tcar-scroll`, `tcar-dots`, `items`, from `carousel.css`.
+// `tcar-fade-start`, `tcar-fade-end`, `tcar-rail`, `tcar-scroll`, `tcar-dots`, `items`, from `carousel.css`.
 //
 // Accessibility: `group` named by the required `label`; the scroll box is focusable so a keyboard
 // can scroll it; the nav buttons are `button`s named "Previous"/"Next", disabled at the edges; the
@@ -36,56 +36,66 @@ export function Carousel({ label, pageCount = 0, children }: CarouselProps) {
   const step: double = pageWidth > 0 ? pageWidth : viewport.width;
   return (
     <View role="group" aria-label={label} className="tcar">
-      <View
-        role="button"
-        tabIndex={0}
-        aria-label="Previous"
-        aria-disabled={atStart}
-        className={`tcar-nav tcar-nav-prev ${atStart ? "tcar-nav-disabled" : ""}`}
-        onClick={() => !atStart && scrollerRef.scrollBy(-step, 0)}
-      >
-        <Text aria-hidden={true}>{"<"}</Text>
-      </View>
-      <Scroll
-        ref={scrollerRef}
-        axis="x"
-        className="tcar-scroll"
-        onScroll={(e: ScrollEvent) => {
-          // Guard every setter against the current value: the handler runs on every applied
-          // scroll step, and a scroll inside one page or away from an edge must not dirty the
-          // component (no re-render per frame). A setter marks the component even when the value is
-          // equal, so the guards live here.
-          if (e.viewportWidth !== pageWidth) {
-            setPageWidth(e.viewportWidth);
-          }
-          const start: bool = e.offsetX <= 0;
-          if (start !== atStart) {
-            setAtStart(start);
-          }
-          const end: bool = e.offsetX + e.viewportWidth >= e.contentWidth - 1;
-          if (end !== atEnd) {
-            setAtEnd(end);
-          }
-          if (pages > 0) {
-            const width: double = e.viewportWidth > 0 ? e.viewportWidth : step;
-            const page: int = width > 0 ? clamp(toInt(floor(e.offsetX / width)) + 1, 1, pages) : 1;
-            if (page !== activePage) {
-              setActivePage(page);
+      <View className="tcar-rail">
+        <View
+          role="button"
+          tabIndex={0}
+          aria-label="Previous"
+          aria-disabled={atStart}
+          className={`tcar-nav tcar-nav-prev ${atStart ? "tcar-nav-disabled" : ""}`}
+          onClick={() => !atStart && scrollerRef.scrollBy(-step, 0)}
+        >
+          <Text aria-hidden={true}>{"<"}</Text>
+        </View>
+        <Scroll
+          ref={scrollerRef}
+          axis="x"
+          className="tcar-scroll"
+          onScroll={(e: ScrollEvent) => {
+            // Guard every setter against the current value: the handler runs on every applied
+            // scroll step, and a scroll inside one page or away from an edge must not dirty the
+            // component (no re-render per frame). A setter marks the component even when the value is
+            // equal, so the guards live here.
+            if (e.viewportWidth !== pageWidth) {
+              setPageWidth(e.viewportWidth);
             }
-          }
-        }}
-      >
-        <View part="items" className="tcar-items">{children}</View>
-      </Scroll>
-      <View
-        role="button"
-        tabIndex={0}
-        aria-label="Next"
-        aria-disabled={atEnd}
-        className={`tcar-nav tcar-nav-next ${atEnd ? "tcar-nav-disabled" : ""}`}
-        onClick={() => !atEnd && scrollerRef.scrollBy(step, 0)}
-      >
-        <Text aria-hidden={true}>{">"}</Text>
+            const start: bool = e.offsetX <= 0;
+            if (start !== atStart) {
+              setAtStart(start);
+            }
+            const end: bool = e.offsetX + e.viewportWidth >= e.contentWidth - 1;
+            if (end !== atEnd) {
+              setAtEnd(end);
+            }
+            if (pages > 0) {
+              const width: double = e.viewportWidth > 0 ? e.viewportWidth : step;
+              const page: int = width > 0 ? clamp(toInt(floor(e.offsetX / width)) + 1, 1, pages) : 1;
+              if (page !== activePage) {
+                setActivePage(page);
+              }
+            }
+          }}
+        >
+          <View part="items" className="tcar-items">{children}</View>
+        </Scroll>
+        <View
+          role="button"
+          tabIndex={0}
+          aria-label="Next"
+          aria-disabled={atEnd}
+          className={`tcar-nav tcar-nav-next ${atEnd ? "tcar-nav-disabled" : ""}`}
+          onClick={() => !atEnd && scrollerRef.scrollBy(step, 0)}
+        >
+          <Text aria-hidden={true}>{">"}</Text>
+        </View>
+        <View
+          aria-hidden={true}
+          className={`tcar-fade tcar-fade-start ${atStart ? "tcar-fade-off" : ""}`}
+        />
+        <View
+          aria-hidden={true}
+          className={`tcar-fade tcar-fade-end ${atEnd ? "tcar-fade-off" : ""}`}
+        />
       </View>
       {pages > 0 && (
         <View className="tcar-dots">
@@ -100,14 +110,6 @@ export function Carousel({ label, pageCount = 0, children }: CarouselProps) {
           />
         </View>
       )}
-      <View
-        aria-hidden={true}
-        className={`tcar-fade tcar-fade-start ${atStart ? "tcar-fade-off" : ""}`}
-      />
-      <View
-        aria-hidden={true}
-        className={`tcar-fade tcar-fade-end ${atEnd ? "tcar-fade-off" : ""}`}
-      />
     </View>
   );
 }

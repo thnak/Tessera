@@ -2,17 +2,24 @@
 
 /* The Carousel look (docs/specs/components/Carousel.md): a horizontal row of items that scrolls,
    previous/next buttons paging by one viewport, and fade edges where more content waits. Items
-   keep their size (no shrink) so the row overflows into the scroll box; the root is the positioned
-   ancestor, so the nav buttons and fades sit over the rail itself. Theme tokens only. */
+   keep their size (no shrink) so the row overflows into the scroll box; the nav buttons and fades
+   sit over the rail itself. Theme tokens only. */
 
 .tcar {
   display: flex;
   flex-direction: column;
-  position: relative;
   font-family: var(--font-sans);
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
   color: var(--on-surface);
+}
+
+/* The positioned ancestor of the buttons and fades: the rail alone, so they centre on the slides
+   and not on the slides plus the dots. */
+.tcar-rail {
+  display: flex;
+  flex-direction: column;
+  position: relative;
 }
 
 .tcar-scroll {
