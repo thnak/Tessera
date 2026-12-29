@@ -22,11 +22,11 @@ constexpr std::string_view kHatch =
 // The calls ir-v1-expr.md section 4.2 names, the numeric conversions and the two builders.
 bool is_pure_builtin(std::string_view name) {
     constexpr std::string_view kNames[] = {
-        "min",        "max",          "clamp",   "abs",     "floor",        "ceil",
-        "round",      "toInt",        "toFloat", "length",  "formatNumber", "compare",
-        "parseIntOr", "parseFloatOr", "int",     "float",   "double",       "int8_t",
-        "int16_t",    "int32_t",      "int64_t", "uint8_t", "uint16_t",     "uint32_t",
-        "uint64_t",   "Set",          "Map",     "Number",  "String",       "Boolean"};
+        "min",     "max",      "clamp",    "abs",          "floor",   "ceil",       "round",
+        "toInt",   "toFloat",  "length",   "formatNumber", "compare", "parseIntOr", "parseFloatOr",
+        "int",     "float",    "double",   "int8_t",       "int16_t", "int32_t",    "int64_t",
+        "uint8_t", "uint16_t", "uint32_t", "uint64_t",     "Set",     "Map",        "Number",
+        "String",  "Boolean",  "hexToHsv", "hsvToHex"};
     return std::ranges::find(kNames, name) != std::end(kNames);
 }
 

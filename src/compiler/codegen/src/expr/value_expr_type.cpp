@@ -101,6 +101,12 @@ std::string_view expr_ir_type(const ir::Expr& expr, const ir::Component& compone
     if (expr.kind == ir::ExprKind::Call && expr.id == "regexTest") {
         return "bool";
     }
+    if (expr.kind == ir::ExprKind::Call && expr.id == "hsvToHex") {
+        return "string";
+    }
+    if (expr.kind == ir::ExprKind::Call && expr.id == "hexToHsv") {
+        return "double";
+    }
     // Issue #1533: a map's keys are strings, and `new Set(list)` has its list's type.
     if (expr.kind == ir::ExprKind::Call && expr.id == "mapKeys") {
         return "list<string>";
@@ -336,8 +342,11 @@ std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Componen
             // then printed through the string overload, and made `length(x) === 0` reject.
             return TextValueType::Int;
         }
-        if (expr.id == "formatNumber") {
+        if (expr.id == "formatNumber" || expr.id == "hsvToHex") {
             return TextValueType::String;
+        }
+        if (expr.id == "hexToHsv") {
+            return TextValueType::Float;
         }
         if (expr.id == "regexTest") {
             return TextValueType::Bool;

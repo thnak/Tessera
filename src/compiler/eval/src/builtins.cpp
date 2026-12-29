@@ -5,6 +5,7 @@
 
 #include "operators.hpp"
 #include "tessera/compiler/eval/number_text.hpp"
+#include "tessera/ui/scene/color_ops.hpp"
 #include "tessera/ui/scene/regex_ops.hpp"
 
 #include <algorithm>
@@ -310,6 +311,21 @@ std::expected<Value, EvalError> call_function(std::string_view name, std::span<c
             return needs(name, "two strings");
         }
         return Value::of_bool(tessera::ui::regex_test(*pattern, *text));
+    }
+    if (name == "hexToHsv") {
+        if (args.size() != 2 || args[0].as_string() == nullptr || !args[1].is_number()) {
+            return needs(name, "a string and a channel");
+        }
+        const auto channel = static_cast<std::int32_t>(std::clamp(args[1].number(), -1.0, 4.0));
+        return Value::of_float(tessera::ui::hex_to_hsv(*args[0].as_string(), channel));
+    }
+    if (name == "hsvToHex") {
+        if (args.size() != 4 ||
+            !std::ranges::all_of(args, [](const Value& arg) { return arg.is_number(); })) {
+            return needs(name, "four numbers");
+        }
+        return Value::of_string(tessera::ui::hsv_to_hex(args[0].number(), args[1].number(),
+                                                        args[2].number(), args[3].number()));
     }
     if (name == "length") {
         if (args.size() != 1) {

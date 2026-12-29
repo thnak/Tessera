@@ -25,7 +25,9 @@ constexpr std::string_view kFunctions[] = {"min", "max", "clamp", "abs", "floor"
                                            // Issue #803: the strict whole-string parses. Each
                                            // takes a fallback, so they are functions, not
                                            // methods.
-                                           "parseIntOr", "parseFloatOr"};
+                                           "parseIntOr", "parseFloatOr",
+                                           // The colour conversions (ir-v1-expr.md 4.2).
+                                           "hexToHsv", "hsvToHex"};
 
 // ADR-066 item 3: the total string methods. Each is total (never throws) and locale-independent, so
 // it is a pure function of its receiver and arguments like the numeric ones. `slice` is shared with

@@ -20,6 +20,9 @@ namespace {
 constexpr std::string_view kBinaryOps[] = {
     "+", "-", "*", "/", "%", "==", "!=", "<", "<=", ">", ">=", "&&", "||"};
 constexpr std::string_view kUnaryOps[] = {"!", "-", "+", "typeof"};
+// The calls whose operand count the validator fixes.
+constexpr std::pair<std::string_view, std::size_t> kFixedArity[] = {
+    {"maxOf", 1}, {"minOf", 1}, {"isArray", 1}, {"regexTest", 2}, {"hexToHsv", 2}, {"hsvToHex", 4}};
 // ir-v1.md section 4.2. The string methods (ADR-066 item 3, plus `endsWith`/`includes` of ADR-100)
 // each take their receiver as the first argument, so a method call and a function call are one
 // shape.
@@ -32,6 +35,8 @@ constexpr std::string_view kFunctions[] = {
     // Issue #1884: list extrema from `Math.max(...list)` / `Math.min(...list)`, and
     // `/pattern/.test(text)`.
     "maxOf", "minOf", "regexTest",
+    // The colour conversions of the colour picker.
+    "hexToHsv", "hsvToHex",
     // ADR-140 section 2 (#1796): the array narrowing predicate (`Array.isArray`).
     "isArray",
     // ADR-140 section 3.3 (#1798): the interpreter standard-library calls. They are interpreted
@@ -284,15 +289,13 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
                 }
             }
         }
-        if ((expr->id == "maxOf" || expr->id == "minOf") && expr->operands.size() != 1) {
-            context.report("TESSERA_IR_MALFORMED", "`" + expr->id + "` needs exactly 1 operand(s)",
-                           where);
-        }
-        if (expr->id == "regexTest" && expr->operands.size() != 2) {
-            context.report("TESSERA_IR_MALFORMED", "`regexTest` needs exactly 2 operand(s)", where);
-        }
-        if (expr->id == "isArray" && expr->operands.size() != 1) {
-            context.report("TESSERA_IR_MALFORMED", "`isArray` needs exactly 1 operand(s)", where);
+        for (const auto& [name, arity] : kFixedArity) {
+            if (expr->id == name && expr->operands.size() != arity) {
+                context.report("TESSERA_IR_MALFORMED",
+                               "`" + expr->id + "` needs exactly " + std::to_string(arity) +
+                                   " operand(s)",
+                               where);
+            }
         }
         for (const auto& arg : expr->operands) {
             require_expr(context, scope, locals, arg.get(), where, "an argument");

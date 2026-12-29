@@ -121,6 +121,25 @@ ExprEmission emit_call_expr(const ir::Expr& expr, const ir::Component& component
                                 args + ")",
                             {}};
     }
+    if (expr.id == "hexToHsv" || expr.id == "hsvToHex") {
+        const bool to_hex = expr.id == "hsvToHex";
+        if (expr.operands.size() != (to_hex ? 4U : 2U)) {
+            return fail("`" + expr.id + "` has the wrong argument count");
+        }
+        std::string args;
+        for (std::size_t i = 0; i < expr.operands.size(); ++i) {
+            if (!expr.operands[i]) {
+                return fail("`" + expr.id + "` has a missing argument");
+            }
+            ExprEmission arg = emit_expr(*expr.operands[i], component, locals, records);
+            if (!arg.error.empty()) {
+                return arg;
+            }
+            args += (i == 0 ? "" : ", ") + arg.text;
+        }
+        return ExprEmission{
+            (to_hex ? "tessera::ui::hsv_to_hex(" : "tessera::ui::hex_to_hsv(") + args + ")", {}};
+    }
     if (expr.id == "parseIntOr" || expr.id == "parseFloatOr") {
         // Issue #803: the strict whole-string parse. The fallback's C++ type decides which
         // instantiation is called, which is also why the IR validator requires the fallback

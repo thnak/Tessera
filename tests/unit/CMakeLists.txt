@@ -4025,6 +4025,11 @@ tessera_add_test_executable(ir_eval_message_tests TEST ir_eval_message
     SOURCES ir_eval_message_tests.cpp
     LIBS tessera_ir_eval)
 
+# The colour conversions behind the colour picker (`hexToHsv`, `hsvToHex`), helpers and evaluator.
+tessera_add_test_executable(color_ops_tests TEST color_ops
+    SOURCES color_ops_tests.cpp
+    LIBS tessera_ir_eval tessera_scene)
+
 # ADR-100: the string predicates of the evaluator. Split out of ir_eval_tests.cpp (source-size limit).
 tessera_add_test_executable(ir_eval_string_tests TEST ir_eval_string
     SOURCES ir_eval_string_tests.cpp

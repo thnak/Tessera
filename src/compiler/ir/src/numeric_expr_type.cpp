@@ -180,7 +180,7 @@ private:
             name == "length" || name == "parseIntOr") {
             return make("int");
         }
-        if (name == "toFloat" || name == "parseFloatOr") {
+        if (name == "toFloat" || name == "parseFloatOr" || name == "hexToHsv") {
             return make("double");
         }
         if ((name == "min" || name == "max" || name == "clamp" || name == "abs") &&
