@@ -55,10 +55,11 @@ std::optional<FieldGeometry> resolve(const Node& node, const style::ComputedStyl
     if (data->text_style().font_weight > 0) {
         geometry.style.font_weight = data->text_style().font_weight;
     }
-    const float left = detail::length_value(style, "padding-left").value_or(0.0f);
-    const float right = detail::length_value(style, "padding-right").value_or(0.0f);
-    const float top = detail::length_value(style, "padding-top").value_or(0.0f);
-    const float bottom = detail::length_value(style, "padding-bottom").value_or(0.0f);
+    const detail::ParsedPaintStyle& parsed = detail::parsed_paint_style(style);
+    const float left = parsed.padding_left;
+    const float right = parsed.padding_right;
+    const float top = parsed.padding_top;
+    const float bottom = parsed.padding_bottom;
     float width = std::max(0.0f, rect.width - left - right);
     float height = std::max(0.0f, rect.height - top - bottom);
     float y = rect.y + top;

@@ -261,6 +261,19 @@ static void resolve_corner_radii(const style::ComputedStyle& style, ParsedPaintS
     }
 }
 
+// A declared logical inline longhand replaces the side it maps to for the direction, the rule
+// layout applies (`collapse_edges`), so glyphs start where the box made room for them.
+static void resolve_inline_padding(const style::ComputedStyle& style, ParsedPaintStyle& parsed) {
+    const bool rtl = is_rtl(style);
+    const auto side = [&style](style::PropertyRef logical, style::PropertyRef physical) {
+        return length_value(style, style.contains(logical.id) ? logical : physical).value_or(0.0f);
+    };
+    constexpr style::PropertyRef kStart{"padding-inline-start"};
+    constexpr style::PropertyRef kEnd{"padding-inline-end"};
+    parsed.padding_left = side(rtl ? kEnd : kStart, "padding-left");
+    parsed.padding_right = side(rtl ? kStart : kEnd, "padding-right");
+}
+
 static bool declares_shadow(const style::ComputedStyle& style, style::PropertyId id) {
     if (const auto* overlay = style.paint_overlay()) {
         if (id == style::PropertyId::BoxShadow && overlay->box_shadow) {
@@ -337,8 +350,7 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
             parsed.border_left = widths.left;
             parsed.border_colors = resolve_border_colors(source, parsed.current);
             parsed.border_styles = resolve_border_line_styles(source);
-            parsed.padding_left = length_value(source, "padding-left").value_or(0.0f);
-            parsed.padding_right = length_value(source, "padding-right").value_or(0.0f);
+            resolve_inline_padding(source, parsed);
             parsed.padding_top = length_value(source, "padding-top").value_or(0.0f);
             parsed.padding_bottom = length_value(source, "padding-bottom").value_or(0.0f);
             parsed.clips_children = resolve_clips_children(source);

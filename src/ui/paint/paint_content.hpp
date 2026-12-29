@@ -18,10 +18,11 @@ namespace tessera::ui::paint::detail {
     if (border_box.width <= 0.0f || border_box.height <= 0.0f) {
         return std::nullopt;
     }
-    const float padding_left = length_value(style, "padding-left").value_or(0.0f);
-    const float padding_right = length_value(style, "padding-right").value_or(0.0f);
-    const float padding_top = length_value(style, "padding-top").value_or(0.0f);
-    const float padding_bottom = length_value(style, "padding-bottom").value_or(0.0f);
+    const ParsedPaintStyle& parsed = parsed_paint_style(style);
+    const float padding_left = parsed.padding_left;
+    const float padding_right = parsed.padding_right;
+    const float padding_top = parsed.padding_top;
+    const float padding_bottom = parsed.padding_bottom;
     const float width = std::max(0.0f, border_box.width - padding_left - padding_right);
     const float height = std::max(0.0f, border_box.height - padding_top - padding_bottom);
     if (width <= 0.0f || height <= 0.0f) {

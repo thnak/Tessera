@@ -5399,6 +5399,10 @@ tessera_add_test_executable(app_host_view_transition_tests TEST app_host_view_tr
     SOURCES app_host_view_transition_tests.cpp
     LIBS tessera_app tessera_runtime tessera_appfw_navigation tessera_automation tessera_automation_scene)
 
+tessera_add_test_executable(paint_logical_padding_tests TEST paint_logical_padding
+    SOURCES paint_logical_padding_tests.cpp
+    LIBS tessera_scene_style tessera_paint tessera_style_stylesheet tessera_scene)
+
 tessera_add_test_executable(outline_paint_tests TEST outline_paint
     SOURCES outline_paint_tests.cpp
     LIBS tessera_scene_style tessera_paint tessera_style_stylesheet tessera_scene)
