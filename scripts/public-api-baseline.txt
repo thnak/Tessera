@@ -6424,6 +6424,8 @@ struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutVi
 enum include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::TextFit
 alias include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::rhi
 function include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::TESSERA_CACHE_LINE_GROUP
+function include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::input_text
+constant include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::kEmptyFieldLine
 
 header include/tessera/ui/layout/layout_observer.hpp
 class include/tessera/ui/layout/layout_observer.hpp tessera::ui::layout::LayoutObservation
@@ -6868,6 +6870,7 @@ class include/tessera/ui/paint/paint_pass.hpp tessera::ui::style::FontFeatureVal
 struct include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::PaintContext
 struct include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::PaintStats
 function include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::canvas_background
+function include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::canvas_image_key
 function include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::paint_scene
 
 header include/tessera/ui/paint/paint_sink.hpp
@@ -7160,6 +7163,7 @@ class include/tessera/ui/scene/drag_session.hpp tessera::ui::DragSession
 
 header include/tessera/ui/scene/element_kind.hpp
 class include/tessera/ui/scene/element_kind.hpp tessera::ui::ElementKind
+function include/tessera/ui/scene/element_kind.hpp tessera::ui::is_text_field
 constant include/tessera/ui/scene/element_kind.hpp tessera::ui::kBuiltinElementKinds
 
 header include/tessera/ui/scene/event.hpp
@@ -8059,6 +8063,7 @@ struct include/tessera/ui/style/syntax/parser.hpp tessera::ui::style::AtRule
 struct include/tessera/ui/style/syntax/parser.hpp tessera::ui::style::Declaration
 struct include/tessera/ui/style/syntax/parser.hpp tessera::ui::style::Rule
 struct include/tessera/ui/style/syntax/parser.hpp tessera::ui::style::StyleSheet
+function include/tessera/ui/style/syntax/parser.hpp tessera::ui::style::parse_at_rule_block
 function include/tessera/ui/style/syntax/parser.hpp tessera::ui::style::parse_stylesheet
 
 header include/tessera/ui/style/syntax/token.hpp
