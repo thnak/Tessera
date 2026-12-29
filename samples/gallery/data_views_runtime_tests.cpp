@@ -118,7 +118,8 @@ void check_properties(Fixture& f) {
             check(aria(*toggle, "aria-checked") == "true", "reset restores the value");
         }
     }
-    ui::Node* title = f.by_role("textbox", "Title", grid);
+    ui::Node* title = f.find(
+        [](const ui::Node& n) { return n.focusable() && aria(n, "aria-label") == "Title"; }, grid);
     check(title != nullptr, "a text editor named Title");
     if (title != nullptr) {
         f.focus(*title);

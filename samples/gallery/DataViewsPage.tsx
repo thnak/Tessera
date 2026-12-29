@@ -113,7 +113,7 @@ export function DataViewsPage() {
         <PropertyGroup label="General">
           <PropertyRow name="Title" description="Shown in the window" modified={title !== "Toolbar"}
             onReset={() => setTitle("Toolbar")}>
-            <TextInput className="tpg-input" aria-label="Title" value={title}
+            <TextInput className="tpgr-input" aria-label="Title" value={title}
               onChange={(e: TextChangeEvent) => setTitle(e.value)} />
           </PropertyRow>
           <PropertyRow name="Visible" modified={!visible} onReset={() => setVisible(true)}>

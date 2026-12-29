@@ -2,7 +2,7 @@
 
 /* The PropertyGrid look (docs/specs/components/PropertyGrid.md): a bordered column of category
    headers over name and editor rows divided by hairlines; the name column has one width so the
-   editors line up. `tpg-input` is the class for a `TextInput` editor. Theme tokens only.
+   editors line up. `tpgr-input` is the class for a `TextInput` editor. Theme tokens only.
    `-open`/`-closed`/`-default` are state names with no rule. */
 
 PropertyGrid,
@@ -11,7 +11,7 @@ PropertyRow {
   display: contents;
 }
 
-.tpg {
+.tpgr {
   box-sizing: border-box;
   display: flex;
   width: 100%;
@@ -27,12 +27,12 @@ PropertyRow {
   color: var(--on-surface);
 }
 
-.tpg-group {
+.tpgr-group {
   display: flex;
   flex-direction: column;
 }
 
-.tpg-head {
+.tpgr-head {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -44,29 +44,29 @@ PropertyRow {
   cursor: pointer;
 }
 
-.tpg-head:focus-visible {
+.tpgr-head:focus-visible {
   outline-width: var(--focus-ring-width);
   outline-style: solid;
   outline-color: var(--focus-ring);
   outline-offset: -2px;
 }
 
-.tpg-twisty {
+.tpgr-twisty {
   display: flex;
   justify-content: center;
   width: 20px;
   color: var(--on-surface-muted);
 }
 
-.tpg-title {
+.tpgr-title {
   color: var(--on-surface);
 }
 
-.tpg-body {
+.tpgr-body {
   flex-direction: column;
 }
 
-.tpg-row {
+.tpgr-row {
   box-sizing: border-box;
   display: flex;
   flex-direction: row;
@@ -82,28 +82,28 @@ PropertyRow {
   border-inline-start-color: var(--surface);
 }
 
-.tpg-modified {
+.tpgr-modified {
   border-inline-start-color: var(--accent);
 }
 
-.tpg-name {
+.tpgr-name {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
   width: 35%;
 }
 
-.tpg-label {
+.tpgr-label {
   color: var(--on-surface);
 }
 
-.tpg-desc {
+.tpgr-desc {
   color: var(--on-surface-muted);
   font-size: var(--font-size-label);
   line-height: var(--line-height-label);
 }
 
-.tpg-editor {
+.tpgr-editor {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -113,7 +113,7 @@ PropertyRow {
   min-width: 0px;
 }
 
-.tpg-input {
+.tpgr-input {
   box-sizing: border-box;
   width: 100%;
   min-height: var(--control-height-compact);
@@ -127,14 +127,14 @@ PropertyRow {
   font-size: var(--font-size-body);
 }
 
-.tpg-input:focus-visible {
+.tpgr-input:focus-visible {
   outline-width: var(--focus-ring-width);
   outline-style: solid;
   outline-color: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
 
-.tpg-tail {
+.tpgr-tail {
   display: flex;
   flex-direction: row;
   justify-content: flex-end;
@@ -142,7 +142,7 @@ PropertyRow {
   width: 56px;
 }
 
-.tpg-reset {
+.tpgr-reset {
   padding: 0px var(--space-1);
   border-radius: var(--radius-sm);
   color: var(--on-surface-muted);
@@ -150,12 +150,12 @@ PropertyRow {
   cursor: pointer;
 }
 
-.tpg-reset:hover {
+.tpgr-reset:hover {
   background-color: var(--surface-hover);
   color: var(--on-surface);
 }
 
-.tpg-reset:focus-visible {
+.tpgr-reset:focus-visible {
   outline-width: var(--focus-ring-width);
   outline-style: solid;
   outline-color: var(--focus-ring);
