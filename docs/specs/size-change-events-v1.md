@@ -118,7 +118,8 @@ that owns it.
 
 22. **Attach at mount, detach at unmount.** A generated component attaches its observations in
     `attach_layout_observers()` and detaches them in `detach_layout_observers()`, mirroring
-    `attach_scheduler`. Developer C++ uses a move-only `LayoutObservation` that detaches in its
+    `attach_scheduler`; `app::HostBehaviorBinding` and `testing::TestApp` call it with the host's
+    observer set. Developer C++ uses a move-only `LayoutObservation` that detaches in its
     destructor.
 23. **Detaching is required before the node dies.** A debug build asserts that the stored node id
     still matches the node pointer's id when the set collects.

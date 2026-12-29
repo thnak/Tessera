@@ -111,6 +111,13 @@ public:
             component.set_focus_manager(&host.input_router().focus_manager());
         }
         ui::attach_behaviors_of(component, host.input_router());
+        // `onSizeChange` is delivered by the window's observer set, which a component joins here;
+        // without this a library component that measures itself would never hear its size.
+        if constexpr (requires {
+                          component.attach_layout_observers(host.host().layout_observers());
+                      }) {
+            component.attach_layout_observers(host.host().layout_observers());
+        }
         host.set_input_hook(&HostBehaviorBinding::on_input, this);
         host.set_frame_tick_hook(&HostBehaviorBinding::on_frame_tick, this);
         // A host that can park on a deadline (#1890) asks for the earliest behavior deadline; a
@@ -148,6 +155,11 @@ public:
             host_->set_post_layout_hook(nullptr, nullptr);
         }
         ui::detach_behaviors_of(*component_);
+        if constexpr (requires {
+                          component_->detach_layout_observers(host_->host().layout_observers());
+                      }) {
+            component_->detach_layout_observers(host_->host().layout_observers());
+        }
         // The root lend ends here too (the attach pass already cleared descendants).
         if constexpr (requires { component_->set_focus_manager(nullptr); }) {
             component_->set_focus_manager(nullptr);
