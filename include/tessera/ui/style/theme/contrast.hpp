@@ -83,8 +83,8 @@ struct ContrastFinding {
 // be chrome-only by design, so requiring the whole Instrument role table of it would report a false
 // failure. A theme that does define `--surface` is a full token set and must define every role.
 //
-// `high_contrast_theme` is the id that gets the stricter floors (the caller knows its own naming;
-// the generator and the CLI use a `-high-contrast` suffix).
+// Every theme whose id is `high-contrast` or ends in `-high-contrast` gets the stricter floors.
+// `high_contrast_theme` names one more theme, for a project with other naming; it may be empty.
 [[nodiscard]] std::vector<ContrastFinding>
 check_theme_contrast(const ThemeAsset& asset, std::string_view high_contrast_theme);
 

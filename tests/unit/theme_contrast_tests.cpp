@@ -254,6 +254,12 @@ int main() {
     passing.themes.front().id = "instrument-high-contrast";
     check(!style::check_theme_contrast(passing, "instrument-high-contrast").empty(),
           "the high-contrast floors are stricter");
+    // The dark high-contrast variant is high contrast too, although the caller names the light one.
+    passing.themes.front().id = "instrument-dark-high-contrast";
+    check(!style::check_theme_contrast(passing, "instrument-high-contrast").empty(),
+          "every `-high-contrast` theme takes the high-contrast floors");
+    check(!style::check_theme_contrast(passing, "").empty(),
+          "the suffix is enough with no theme named");
     // And a token set with no high-contrast theme id never gets them, even when one is named.
     auto normal = asset_with("instrument-light", passing_tokens());
     check(style::check_theme_contrast(normal, "instrument-high-contrast").empty(),

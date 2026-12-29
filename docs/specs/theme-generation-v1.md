@@ -105,6 +105,9 @@ high-contrast variant is deliberately one step up the WCAG ladder, so it is **7:
 (AAA 1.4.6), **4.5:1 for large text** and **4.5:1 for non-text**. So yes: high contrast needs 7:1,
 and this is where it applies.
 
+The checker applies these floors to every theme whose id is `high-contrast` or ends in
+`-high-contrast`, so `instrument-high-contrast` and `instrument-dark-high-contrast` both take them.
+
 The role table is `instrument_contrast_pairs()` in `contrast.hpp` — one table, used by the
 generator to solve and by the checker to lint, so a role cannot be solved against one floor and
 reported against another.

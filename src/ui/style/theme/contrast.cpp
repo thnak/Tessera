@@ -195,7 +195,9 @@ std::vector<ContrastFinding> check_theme_contrast(const ThemeAsset& asset,
                                                   std::string_view high_contrast_theme) {
     std::vector<ContrastFinding> findings;
     for (const Theme& theme : asset.themes) {
-        const bool high_contrast = theme.id == high_contrast_theme;
+        // By suffix as well as by name: an asset may carry a light and a dark variant.
+        const bool high_contrast = theme.id == high_contrast_theme || theme.id == "high-contrast" ||
+                                   theme.id.ends_with("-high-contrast");
         // A theme that does not define `--surface` is not an Instrument token set: the built-in
         // `default` carries only the reserved chrome pair (stylesheet-v1.md 9.1/9.2), and a
         // project is free to ship such a theme. For those only the chrome pair is meaningful;

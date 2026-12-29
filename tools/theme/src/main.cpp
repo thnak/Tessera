@@ -106,18 +106,9 @@ int run_check(const Arguments& arguments) {
     for (const std::string& warning : parsed->warnings) {
         std::fprintf(stderr, "tessera theme: %s\n", warning.c_str());
     }
-    // The strictest floors apply to the theme whose id says it is high contrast; a name a project
-    // chooses differently still gets the normal floors, and the asset it names is checked either
-    // way. This is the one piece of naming the checker cannot infer, so it is documented in
-    // docs/specs/theme-generation-v1.md rather than guessed.
-    std::string high_contrast;
-    for (const style::Theme& theme : parsed->themes) {
-        if (theme.id.ends_with("-high-contrast") || theme.id == "high-contrast") {
-            high_contrast = theme.id;
-        }
-    }
-    const std::vector<style::ContrastFinding> findings =
-        style::check_theme_contrast(*parsed, high_contrast);
+    // The checker reads high contrast from the `-high-contrast` id suffix
+    // (docs/specs/theme-generation-v1.md); a differently named theme takes the normal floors.
+    const std::vector<style::ContrastFinding> findings = style::check_theme_contrast(*parsed, {});
     for (const style::ContrastFinding& finding : findings) {
         std::fprintf(stderr, "%s\n", style::describe_contrast_finding(finding).c_str());
     }
