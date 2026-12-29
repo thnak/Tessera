@@ -220,9 +220,14 @@ std::string callback_prop_type(std::string_view ir_type) {
     if (ir_type == "callback") {
         return "std::function<void()>";
     }
-    if (const std::string_view scalar = ir::scalar_callback_payload(ir_type); !scalar.empty()) {
-        const std::string_view type = scalar == "string" ? "std::string_view" : scalar;
-        return "std::function<void(" + std::string(type) + ")>";
+    if (const std::vector<std::string_view> values = ir::callback_param_types(ir_type);
+        !values.empty()) {
+        std::string types;
+        for (const std::string_view value : values) {
+            types += (types.empty() ? "" : ", ") +
+                     std::string(value == "string" ? "std::string_view" : value);
+        }
+        return "std::function<void(" + types + ")>";
     }
     const PayloadRecord* payload = find_payload(ir_type);
     if (payload == nullptr) {

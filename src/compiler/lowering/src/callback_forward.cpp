@@ -64,6 +64,33 @@ ForwardedCallback forward_callback_prop(NodeState& state, std::string_view name,
             to_source_span(state.context.source_map, span, state.context.file));
         return result;
     }
+    if (const std::vector<std::string_view> several = ir::callback_param_types(prop->type);
+        several.size() > 1) {
+        // ADR-162: several values are handed on to a child's prop of the same type.
+        if (!component_target) {
+            fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                      "callback prop `" + std::string(name) + "` takes " +
+                          std::to_string(several.size()) + " values but `" +
+                          std::string(event_name) + "` delivers a payload record",
+                      span);
+            return result;
+        }
+        std::vector<ir::Param> forwarded_params;
+        ir::Action call;
+        call.kind = ir::ActionKind::CallProp;
+        call.target = "prop::" + prop->name;
+        for (std::size_t i = 0; i < several.size(); ++i) {
+            const std::string param = "v" + std::to_string(i);
+            forwarded_params.push_back(ir::Param{param, std::string(several[i])});
+            call.args.push_back(ir::make_ref(param));
+        }
+        std::vector<ir::Action> call_actions;
+        call_actions.push_back(std::move(call));
+        result.handler_id = state.hooks.add_handler(
+            std::move(forwarded_params), std::move(call_actions),
+            to_source_span(state.context.source_map, span, state.context.file));
+        return result;
+    }
     if (!payload_free && (prop->type == "children" || prop->type.rfind("optional<", 0) == 0 ||
                           schema::find_type_record(prop->type) == nullptr)) {
         fail_node(state, "TESSERA_IR_UNSUPPORTED",

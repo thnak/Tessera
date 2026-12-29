@@ -91,10 +91,10 @@ RangeSlider lowers with its page in `library_forms_inputs` (forms_code_entries: 
 
 ## 9. Current state
 
-Verified through the pipeline (lowers, validates, generates C++) and its stylesheet compiles clean; behavior (two-thumb clamping, pointer mapping, callbacks) is not yet exercised headless. Gaps: no vertical orientation (no `orientation` prop; the TSX maps the pointer on x only); the pointer maps over the whole track width including the thumb widths (as Range); one scalar per callback.
+Verified through the pipeline (lowers, validates, generates C++) and its stylesheet compiles clean; behavior (two-thumb clamping, pointer mapping, callbacks) is not yet exercised headless. Gaps: no vertical orientation (no `orientation` prop; the TSX maps the pointer on x only); the pointer maps over the whole track width including the thumb widths (as Range); one callback per thumb.
 
 ## 10. Decisions and open questions
 
 - DEC1: not composed from two Sliders: a Slider owns its whole width and cannot pass the other value.
-- DEC2: two callbacks because a callback carries one scalar.
+- DEC2: one callback per thumb, carrying that thumb's value.
 - Open: a `minGap` prop?

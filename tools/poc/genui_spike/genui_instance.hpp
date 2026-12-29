@@ -256,7 +256,7 @@ private:
                                    eval::Scope* scope = nullptr);
     static void on_prop_call(void* context, const std::string& target, bool has_payload);
     static void on_prop_payload(void* context, const std::string& target,
-                                const eval::Value& payload);
+                                std::span<const eval::Value> payload);
     static void on_service_call(void* context, const std::string& target, const std::string& method,
                                 const std::vector<eval::Value>& args);
 
@@ -285,7 +285,7 @@ private:
     StageTimes times_;
     CallContext* active_call_ = nullptr;
     // The payload of the `callProp` in flight (the evaluator reports it just before the call).
-    std::optional<eval::Value> payload_;
+    std::vector<eval::Value> payload_;
     std::vector<std::string> ran_;
     std::vector<std::string> unrun_;
     std::vector<std::optional<std::vector<eval::Value>>> effect_deps_;

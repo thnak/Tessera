@@ -90,7 +90,7 @@ Rules:
   keeps its state. A component may forward its own slot into another component
   (`<Menu>{children}</Menu>`, `<Card header={header}>`). Slot content is always the caller's, as
   for `children`. IR rules: [`ir-v1-slots.md`](ir-v1-slots.md).
-- **A callback prop may carry one scalar or one event payload** (#1069, #1728). Besides `() => void`, a
+- **A callback prop may carry scalars or one event payload** (#1069, #1728, ADR-162). Besides `() => void`, a
   prop may be `(value: int) => void`, `(value: float) => void`, `(value: bool) => void`, or
   `(e: PointerEvent) => void` (or another payload record,
   [`common-and-events.md`](jsx-intrinsics-v1/common-and-events.md) section 2: `ClickEvent`, `KeyEvent`,
@@ -110,15 +110,27 @@ Rules:
   parameter is annotated with the same type (`onChange={(v: int) => setValue(v)}`); that parameter is
   a readable scalar expression in every action of the caller's handler (setter, service call,
   condition), not only a setter (#1235). The handler may also take no parameter, dropping the value, as TypeScript lets a callback take fewer arguments than it is given. An unset callback is skipped. No allocation per call, exactly like a payload-record callback. This is what makes a
-  controlled value work: the caller owns the value and the callee reports the next one. The type is
-  never inferred: an unannotated parameter on a component reference, a parameter type that differs from
-  the prop's, or an argument whose type is not the prop's (an `int` widens into a `float`, nothing
-  narrows) is `TESSERA_IR_UNSUPPORTED`/`TESSERA_IR_EVAL_TYPE`. Records other than the payload
+  controlled value work: the caller owns the value and the callee reports the next one. An
+  un-annotated parameter takes its type from the callee's declared prop (`onPick={(id) => ...}`). A
+  parameter type that differs from the prop's, more parameters than the prop has, or an argument whose
+  type is not the prop's (an `int` widens into a `float`, nothing narrows) is
+  `TESSERA_IR_UNSUPPORTED`/`TESSERA_IR_EVAL_TYPE`. Records other than the payload
   records are not scalar payloads in V1 (the value would need a lifetime rule). A string payload (#1091, owner
   decision 2026-12-28) is a view valid only for the call, as `TextChangeEvent.value` is: the caller's handler
   receives its own copy, and native C++ assigned to the member must copy what it keeps.
+- **Several values** (ADR-162). A prop may take two to four parameters of `int`, `float`, `double`,
+  `bool` or `string` (`onPick?: (id: string, index: int) => void`): IR type
+  `callback<string,int>`, member `std::function<void(std::string_view, int)>`. The callee passes one
+  expression per parameter. The caller's handler takes a prefix of them. Forwarding the prop to
+  another component needs the same type.
+- **An omittable record prop is nullable.** `user?: User` with no default has the IR type
+  `optional<User>`, as `User | null` does: the generated member is `std::optional<User>`, and an
+  omitted prop is null, not a default record. Read it with `user?.name` (and `??`), or test
+  `user !== null`; a plain `user.name`, or passing it to a required `User` prop, is an error. A
+  destructuring default (`user = { name: "" }`) keeps the type `User`. Narrowing
+  (`user && user.name`) is not supported.
 - **A record-typed prop takes an object literal** (ADR-103). `<Chart options={{ ticks: 5, axis: { title: "Q" } }}
-  series={[{ name: "A", data: [1, 2] }]} />`: the callee declares `options?: ChartOptions` and `series: Series[]` with
+  series={[{ name: "A", data: [1, 2] }]} />`: the callee declares `options: ChartOptions` (or `options?:`, nullable without a default) and `series: Series[]` with
   type aliases, the caller writes the values, and no type is repeated at the call site. Fields are closed (an
   unknown key is an error), required unless declared `?`, and may read the caller's props and state. The generated
   child holds the aggregate (`options()`); the owner writes it once when constant, or compares and writes it only

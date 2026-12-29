@@ -212,7 +212,7 @@ answers it in the source spec or design note.
 | [ADR-152](ADR-152-navigator-route-transitions.md) | `<Navigator>` sets the route-transition policy of a window | Accepted | compiler |
 | [ADR-153](ADR-153-render-time-state-reads.md) | a handler reads the render-time value of state | Accepted | compiler |
 | [ADR-154](ADR-154-lottie-through-thorvg.md) | `<Lottie>` plays through ThorVG's Lottie loader, linked only where it is used | Proposed | components |
-| [ADR-162](ADR-162-callback-props-with-several-scalar-parameters.md) | Callback props with several scalar parameters | Proposed | compiler |
+| [ADR-162](ADR-162-callback-props-with-several-scalar-parameters.md) | Callback props with several scalar parameters | Accepted | compiler |
 <!-- generated:adr-index:end -->
 
 ## Dependency graph

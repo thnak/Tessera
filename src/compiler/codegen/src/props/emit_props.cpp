@@ -7,6 +7,7 @@
 
 #include "core/emit_common.hpp"
 #include "core/emit_prop_values.hpp"
+#include "emit_callback_binding.hpp"
 #include "emit_constant_props.hpp"
 #include "emit_props.hpp"
 #include "events/emit_events.hpp"
@@ -34,10 +35,6 @@ bool fail(std::string& error, std::string message) {
     return false;
 }
 
-bool starts_with(std::string_view text, std::string_view prefix) {
-    return text.substr(0, prefix.size()) == prefix;
-}
-
 const ir::Prop* find_declared_prop(const ir::Component& target, std::string_view name) {
     for (const ir::Prop& prop : target.props) {
         if (prop.name == name) {
@@ -45,73 +42,6 @@ const ir::Prop* find_declared_prop(const ir::Component& target, std::string_view
         }
     }
     return nullptr;
-}
-
-const ir::Handler* find_handler(const ir::Component& owner, std::string_view id) {
-    for (const ir::Handler& handler : owner.handlers) {
-        if (handler.id == id) {
-            return &handler;
-        }
-    }
-    return nullptr;
-}
-
-const ir::Binding* find_binding(const ir::IrModule& module, std::string_view id,
-                                std::string_view component) {
-    for (const ir::Binding& binding : module.bindings) {
-        if (binding.id == id && binding.component == component) {
-            return &binding;
-        }
-    }
-    return nullptr;
-}
-
-// Resolves the handler a callback prop names to the generated callable (`handler_1` or `on_pick`)
-// and checks that it takes exactly the prop's payload record (or no parameter for a payload-free
-// `callback` prop). A scalar callback's handler may also take none, as TypeScript lets a callback
-// take fewer arguments than it is given; `ignores_payload` says so.
-bool resolve_callback(const ir::IrModule& module, const ir::Component& owner, const ir::Prop& prop,
-                      std::string_view target_id, std::string& callable, bool& ignores_payload,
-                      std::string& error) {
-    std::vector<ir::Param> params;
-    if (starts_with(target_id, "handler::")) {
-        const ir::Handler* handler = find_handler(owner, target_id);
-        if (handler == nullptr) {
-            return fail(error, "callback prop `" + prop.name + "` names unknown handler `" +
-                                   std::string(target_id) + "`");
-        }
-        callable = method_name(handler->id);
-        params = handler->params;
-    } else if (starts_with(target_id, "bind::")) {
-        const ir::Binding* binding = find_binding(module, target_id, owner.id);
-        if (binding == nullptr) {
-            return fail(error, "callback prop `" + prop.name + "` names unknown binding `" +
-                                   std::string(target_id) + "` of this component");
-        }
-        callable = binding->region;
-        params = binding->params;
-    } else {
-        return fail(error, "callback prop `" + prop.name + "` must name a handler");
-    }
-    if (prop.type == "callback") {
-        if (!params.empty()) {
-            return fail(error, "callback prop `" + prop.name +
-                                   "` needs a handler taking no "
-                                   "parameter");
-        }
-        return true;
-    }
-    const std::string_view scalar = ir::scalar_callback_payload(prop.type);
-    const std::string expected = scalar.empty() ? prop.type : std::string(scalar);
-    ignores_payload = !scalar.empty() && params.empty();
-    if (ignores_payload) {
-        return true;
-    }
-    if (params.size() != 1 || params.front().type != expected) {
-        return fail(error, "callback prop `" + prop.name + "` needs a handler taking one `" +
-                               expected + "` parameter");
-    }
-    return true;
 }
 
 bool collect_value(const ir::Component& owner, const ir::Component& target, std::string_view name,
@@ -149,38 +79,6 @@ bool collect_value(const ir::Component& owner, const ir::Component& target, std:
                                std::string(name) + "?: " + prop->type + "`");
     }
     instance.props.push_back(PropBinding{prop->name, prop->type, &value, {}});
-    return true;
-}
-
-bool collect_callback(const ir::IrModule& module, const ir::Component& owner,
-                      const ir::Component& target, std::string_view name,
-                      std::string_view target_id, ComponentInstance& instance, std::string& error) {
-    const ir::Prop* prop = find_declared_prop(target, name);
-    if (prop == nullptr) {
-        return fail(error,
-                    "component `" + target.name + "` has no prop `" + std::string(name) + "`");
-    }
-    if (is_value_prop_type(prop->type) || prop->type == "children" ||
-        prop->type == "list<element>") {
-        return fail(error, "prop `" + std::string(name) + "` of component `" + target.name +
-                               "` is not a callback prop");
-    }
-    if (callback_prop_type(prop->type).empty()) {
-        return fail(error, "callback prop `" + std::string(name) + "` of component `" +
-                               target.name + "` has type `" + prop->type +
-                               "` with no scene record mapping");
-    }
-    std::string callable;
-    bool ignores_payload = false;
-    if (!resolve_callback(module, owner, *prop, target_id, callable, ignores_payload, error)) {
-        return false;
-    }
-    PropBinding binding{prop->name, prop->type, nullptr, std::move(callable)};
-    binding.ignores_payload = ignores_payload;
-    if (const ir::Handler* handler = find_handler(owner, target_id)) {
-        binding.captures = handler->captures;
-    }
-    instance.props.push_back(std::move(binding));
     return true;
 }
 

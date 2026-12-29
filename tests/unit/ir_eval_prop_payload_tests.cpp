@@ -10,6 +10,7 @@
 #include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -23,12 +24,15 @@ struct Seen {
     int calls = 0;
     std::string target;
     std::int32_t number = 0;
+    std::size_t count = 0;
 };
 
-void on_payload(void* context, const std::string& target, const eval::Value& payload) {
+void on_payload(void* context, const std::string& target, std::span<const eval::Value> values) {
+    const eval::Value& payload = values.front();
     auto* seen = static_cast<Seen*>(context);
     ++seen->calls;
     seen->target = target;
+    seen->count = values.size();
     if (const std::int32_t* number = payload.as_int()) {
         seen->number = *number;
     }
@@ -71,6 +75,17 @@ int main() {
     guarded.push_back(call_prop(ir::make_literal(std::int64_t{1}), ir::make_literal(false)));
     ok = expect(evaluator.run(guarded, scope).has_value() && seen.calls == 1,
                 "a guard that does not hold skips the call") &&
+         ok;
+
+    // ADR-162: several arguments are in `args` and reach the sink together, in order.
+    ir::Action several = call_prop(nullptr);
+    several.args.push_back(ir::make_ref("state::n"));
+    several.args.push_back(ir::make_literal(std::int64_t{9}));
+    std::vector<ir::Action> pair;
+    pair.push_back(std::move(several));
+    ok = expect(evaluator.run(pair, scope).has_value() && seen.calls == 2 && seen.number == 5 &&
+                    seen.count == 2,
+                "both arguments reach the sink") &&
          ok;
 
     std::vector<ir::Action> broken;

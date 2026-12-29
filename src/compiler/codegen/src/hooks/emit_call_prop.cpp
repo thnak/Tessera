@@ -9,6 +9,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace tessera::compiler::codegen::internal {
 
@@ -33,18 +34,28 @@ bool emit_callback_lambda(CppWriter& writer, const std::string& member, const Pr
         // The declared prop has no payload; the generated handler still takes the generic scene
         // Event (the region body ignores it).
         writer.line("this->" + binding.callback + "(" + leading + "tessera::ui::Event{});");
-    } else if (const std::string_view scalar = ir::scalar_callback_payload(binding.type);
-               !scalar.empty()) {
-        // A string is viewed only for the call (#1091); the handler gets its own copy.
-        const bool text = scalar == "string";
-        const std::string type(text ? "std::string_view" : scalar);
-        const std::string argument = binding.ignores_payload ? "tessera::ui::Event{}"
-                                     : text                  ? "std::string(value)"
-                                                             : "value";
-        writer.line(member + " = [" + introducer + "](" + type +
-                    (binding.ignores_payload ? "" : " value") + ") {");
+    } else if (const std::vector<std::string_view> values = ir::callback_param_types(binding.type);
+               !values.empty()) {
+        // The handler takes a prefix of the values (ADR-162); the others stay unnamed. A string is
+        // viewed only for the call (#1091); the handler gets its own copy.
+        std::string declared;
+        std::string arguments;
+        for (std::size_t i = 0; i < values.size(); ++i) {
+            const bool text = values[i] == "string";
+            const std::string name = values.size() == 1 ? "value" : "value" + std::to_string(i);
+            declared += (i == 0 ? "" : ", ") + std::string(text ? "std::string_view" : values[i]);
+            if (i < binding.passed_values) {
+                declared += " " + name;
+                arguments += (i == 0 ? "" : ", ") + (text ? "std::string(" + name + ")" : name);
+            }
+        }
+        // A handler with no parameter still takes the generic scene Event.
+        if (binding.passed_values == 0) {
+            arguments = "tessera::ui::Event{}";
+        }
+        writer.line(member + " = [" + introducer + "](" + declared + ") {");
         ++writer.indent;
-        writer.line("this->" + binding.callback + "(" + leading + argument + ");");
+        writer.line("this->" + binding.callback + "(" + leading + arguments + ");");
     } else {
         const PayloadRecord* payload = find_payload(binding.type);
         if (payload == nullptr) {
@@ -60,6 +71,31 @@ bool emit_callback_lambda(CppWriter& writer, const std::string& member, const Pr
     writer.line("};");
     return true;
 }
+
+namespace {
+
+// One argument of a scalar callback. Brace initialization refuses a narrowing conversion (a float
+// into an int) at C++ compile time; an int widens into a floating parameter with an explicit cast,
+// as the evaluator widens it.
+bool emit_callback_argument(const ir::Expr& expr, std::string_view type,
+                            const ir::Component& component, std::span<const ir::Param> params,
+                            std::string& out, std::string& error) {
+    const ExprEmission value = emit_expr(expr, component, payload_field_locals(params));
+    if (!value.error.empty()) {
+        error = value.error;
+        return false;
+    }
+    if (type == "string") {
+        out = "std::string_view(" + value.text + ")";
+    } else if (ir::is_floating_type(type)) {
+        out = "static_cast<" + std::string(type) + ">(" + value.text + ")";
+    } else {
+        out = std::string(type) + "{" + value.text + "}";
+    }
+    return true;
+}
+
+} // namespace
 
 bool emit_call_prop(const ir::Action& action, const ir::Component& component,
                     std::span<const ir::Param> params, std::string& body, std::string& error) {
@@ -79,25 +115,28 @@ bool emit_call_prop(const ir::Action& action, const ir::Component& component,
     }
     const std::string member = member_name(action.target);
     std::string argument;
-    if (const std::string_view scalar = ir::scalar_callback_payload(prop->type); !scalar.empty()) {
-        // A scalar callback (#1069) takes any pure expression of the payload type. Brace
-        // initialization refuses a narrowing conversion (a float into an int) at C++ compile time;
-        // an int widens into a float with an explicit cast, as the evaluator widens it.
-        if (!action.value) {
-            error = "callback prop `" + name + "` takes a `" + std::string(scalar) + "` argument";
+    if (const std::vector<std::string_view> values = ir::callback_param_types(prop->type);
+        !values.empty()) {
+        // A scalar callback (#1069) takes any pure expression of each parameter's type; one is in
+        // `value`, two or more are in `args` (ADR-162).
+        std::vector<const ir::Expr*> passed;
+        if (action.value) {
+            passed.push_back(action.value.get());
+        }
+        for (const ir::ExprPtr& arg : action.args) {
+            passed.push_back(arg.get());
+        }
+        if (passed.size() != values.size()) {
+            error = "callback prop `" + name + "` takes " + std::to_string(values.size()) +
+                    " argument(s), not " + std::to_string(passed.size());
             return false;
         }
-        const ExprEmission value =
-            emit_expr(*action.value, component, payload_field_locals(params));
-        if (!value.error.empty()) {
-            error = value.error;
-            return false;
-        }
-        if (scalar == "string") {
-            argument = "std::string_view(" + value.text + ")";
-        } else {
-            argument = ir::is_floating_type(scalar) ? "static_cast<float>(" + value.text + ")"
-                                                    : std::string(scalar) + "{" + value.text + "}";
+        for (std::size_t i = 0; i < values.size(); ++i) {
+            std::string text;
+            if (!emit_callback_argument(*passed[i], values[i], component, params, text, error)) {
+                return false;
+            }
+            argument += (i == 0 ? "" : ", ") + text;
         }
     } else if (prop->type != "callback") {
         const ir::Expr* value = action.value.get();

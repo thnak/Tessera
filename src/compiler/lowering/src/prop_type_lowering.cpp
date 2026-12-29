@@ -6,6 +6,7 @@
 #include "hook_lowering_internal.hpp"
 #include "prop_type_internal.hpp"
 #include "tessera/compiler/ir/numeric_types.hpp"
+#include "tessera/compiler/ir/types.hpp"
 
 #include <optional>
 #include <string>
@@ -37,6 +38,30 @@ std::optional<std::string> lower_list_element(const jsx::TypeNode& type,
         return std::nullopt;
     }
     return element;
+}
+
+// `(a: T1, b: T2) => void` with two to four scalar parameters (ADR-162); nullopt for any other
+// function type.
+std::optional<std::string> lower_multi_callback(const jsx::TypeNode& type,
+                                                const AnonymousRecords* anonymous, jsx::Tier tier) {
+    const std::size_t count = type.param_names.size();
+    if (count < 2 || count > ir::kMaxCallbackParams || type.children.size() != count + 1 ||
+        !type.children.back() || !is_void_name(*type.children.back())) {
+        return std::nullopt;
+    }
+    std::string out = "callback<";
+    for (std::size_t i = 0; i < count; ++i) {
+        if (!type.children[i]) {
+            return std::nullopt;
+        }
+        const std::optional<std::string> param =
+            prop_type_lowering(*type.children[i], anonymous, tier);
+        if (!param || !ir::is_callback_scalar(*param)) {
+            return std::nullopt;
+        }
+        out += (i == 0 ? "" : ",") + *param;
+    }
+    return out + ">";
 }
 
 // The written type -> IR v1 type mapping for one prop. `nullopt` means the V1 type list cannot
@@ -144,6 +169,11 @@ std::optional<std::string> prop_type_lowering(const jsx::TypeNode& type,
                 return std::nullopt;
             }
             return payload;
+        }
+        // ADR-162: two to four scalar parameters are `callback<T1,...,Tn>`.
+        if (const std::optional<std::string> several =
+                lower_multi_callback(type, anonymous, tier)) {
+            return several;
         }
         // ADR-140 section 3.1 (#1797): a render prop or arbitrary callback function value. The
         // interpreted tier carries it as the dynamic `function` type; the compiled tier keeps the

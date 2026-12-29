@@ -9,6 +9,7 @@
 // the target declares `children`, and the payload record of a callback prop belong to the type
 // table (slice 4); until then the forms that would need them are rejected.
 
+#include "callback_params_internal.hpp"
 #include "form_prevent_default_internal.hpp"
 #include "hook_lowering_internal.hpp"
 #include "library_attribute_lowering.hpp"
@@ -36,6 +37,49 @@ bool is_callback_param_type(std::string_view type) {
            schema::find_type_record(type) != nullptr;
 }
 
+// Two to four annotated scalar parameters (ADR-162); nullopt for any other shape.
+std::optional<std::vector<ir::Param>> lower_scalar_params(const jsx::Expr& arrow) {
+    if (arrow.params.size() > ir::kMaxCallbackParams ||
+        arrow.param_types.size() != arrow.params.size()) {
+        return std::nullopt;
+    }
+    std::vector<ir::Param> params;
+    for (std::size_t i = 0; i < arrow.params.size(); ++i) {
+        if (arrow.params[i].empty() || !arrow.param_types[i]) {
+            return std::nullopt;
+        }
+        const std::optional<std::string> type = lower_written_type(*arrow.param_types[i]);
+        if (!type || !ir::is_callback_scalar(*type)) {
+            return std::nullopt;
+        }
+        params.push_back(ir::Param{arrow.params[i], *type});
+    }
+    return params;
+}
+
+// ADR-162 item 4: a callback of several values is handed on only to a prop of the same type.
+bool check_forwarded_values(NodeState& state, const ir::Node& node, std::string_view target,
+                            std::string_view source, jsx::Span span) {
+    if (state.context.declared_props == nullptr) {
+        return true;
+    }
+    for (const ir::Prop& prop : *state.context.declared_props) {
+        if (prop.name != source || ir::callback_param_types(prop.type).size() < 2) {
+            continue;
+        }
+        const std::string_view wanted = callee_prop_type(state, node, target);
+        if (!wanted.empty() && wanted != prop.type) {
+            fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                      "callback prop `" + prop.name + "` has type `" + prop.type + "` but `" +
+                          std::string(target) + "` takes `" + std::string(wanted) +
+                          "`; forwarding needs the same type",
+                      span);
+            return false;
+        }
+    }
+    return true;
+}
+
 bool lower_component_event(NodeState& state, std::string_view name, const jsx::Expr& value,
                            jsx::Span span, ir::Node& node, std::string_view implied_param = {},
                            bool form_submit = false) {
@@ -53,9 +97,25 @@ bool lower_component_event(NodeState& state, std::string_view name, const jsx::E
         // #1140 item 3: a `<form onSubmit>` arrow that takes one unannotated parameter is
         // judged on its lowered actions below instead of the parameter shape alone.
         const bool judge_actions = form_submit && unannotated && !implied;
-        if (value.params.size() > 1 ||
-            (value.params.size() == 1 && !implied && !judge_actions &&
-             (form_submit || value.param_types.size() != 1 || !value.param_types[0]))) {
+        const std::optional<std::vector<ir::Param>> inferred =
+            implied ? std::nullopt : infer_callback_params(state, node, name, value);
+        if (inferred) {
+            params = *inferred;
+        } else if (value.params.size() > 1) {
+            // ADR-162: a prefix of several scalar parameters, each annotated; the generated binding
+            // checks them against the prop.
+            const std::optional<std::vector<ir::Param>> several = lower_scalar_params(value);
+            if (!several) {
+                fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                          "a callback prop of a component reference takes at most four parameters, "
+                          "and with two or more each is annotated `int`, `float`, `double`, "
+                          "`bool` or `string` (component-model-v1 section 3)",
+                          span, "write `(id: string, index: int) => ...`");
+                return false;
+            }
+            params = *several;
+        } else if (value.params.size() == 1 && !implied && !judge_actions &&
+                   (form_submit || value.param_types.size() != 1 || !value.param_types[0])) {
             fail_node(
                 state, "TESSERA_IR_UNSUPPORTED",
                 "a callback prop of a component reference takes no parameter, or one "
@@ -64,9 +124,9 @@ bool lower_component_event(NodeState& state, std::string_view name, const jsx::E
                 span, "write `(v: int) => ...` or `(e: PointerEvent) => ...`");
             return false;
         }
-        if (implied) {
+        if (implied && value.params.size() == 1) {
             params.push_back(ir::Param{value.params[0], std::string(implied_param)});
-        } else if (value.params.size() == 1 && !judge_actions) {
+        } else if (!inferred && value.params.size() == 1 && !judge_actions) {
             const std::optional<std::string> type = lower_written_type(*value.param_types[0]);
             if (!type || !is_callback_param_type(*type)) {
                 fail_node(
@@ -126,7 +186,8 @@ bool lower_component_event(NodeState& state, std::string_view name, const jsx::E
         const ForwardedCallback forwarded =
             forward_callback_prop(state, value.text, name, {}, span, true);
         if (forwarded.matched) {
-            if (forwarded.handler_id.empty()) {
+            if (forwarded.handler_id.empty() ||
+                !check_forwarded_values(state, node, name, value.text, span)) {
                 return false;
             }
             node.events[std::string(name)] = forwarded.handler_id;

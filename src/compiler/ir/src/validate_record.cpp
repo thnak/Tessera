@@ -32,7 +32,7 @@ void check_member_type(ValidationContext& context, const RecordMember& member,
     }
     const std::string_view inner = innermost_type(member.type);
     if (inner == "callback" || inner == "children" || inner == "element" ||
-        !scalar_callback_payload(inner).empty()) {
+        !callback_param_types(inner).empty()) {
         context.report("TESSERA_IR_UNSUPPORTED",
                        "record member `" + member.name + "` is a value: `" + std::string(inner) +
                            "` has no record form",
@@ -117,7 +117,7 @@ void validate_type_names(ValidationContext& context, std::string_view type, cons
         return;
     }
     const std::string_view name = innermost_type(type);
-    if (!scalar_callback_payload(name).empty()) {
+    if (!callback_param_types(name).empty()) {
         return;
     }
     if (!record_detail::is_identifier_type(name) || record_detail::is_primitive_type(name) ||

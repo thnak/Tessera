@@ -75,14 +75,33 @@ std::expected<Value, EvalError> Evaluator::unresolved_ref(const ir::Expr& expr,
 std::expected<void, EvalError> Evaluator::run_host_action(const ir::Action& action,
                                                           const Scope& scope) {
     if (action.kind == ir::ActionKind::CallProp) {
+        // One argument is in `value`, two or more in `args` (ADR-162); all are evaluated in call
+        // order before the caller sees any of them.
+        std::vector<Value> payload;
+        const auto collect = [&](const ir::Expr& expr) -> std::expected<void, EvalError> {
+            auto value = eval(expr, scope, 0);
+            if (!value) {
+                return std::unexpected(std::move(value.error()));
+            }
+            payload.push_back(std::move(*value));
+            return {};
+        };
         if (action.value) {
-            auto payload = eval(*action.value, scope, 0);
-            if (!payload) {
-                return std::unexpected(std::move(payload.error()));
+            if (auto done = collect(*action.value); !done) {
+                return done;
             }
-            if (prop_payload_sink_ != nullptr) {
-                prop_payload_sink_(prop_payload_sink_context_, action.target, *payload);
+        }
+        for (const ir::ExprPtr& arg : action.args) {
+            if (!arg) {
+                return std::unexpected(
+                    EvalError{"TESSERA_IR_EVAL_MALFORMED", "a callback argument is missing"});
             }
+            if (auto done = collect(*arg); !done) {
+                return done;
+            }
+        }
+        if (!payload.empty() && prop_payload_sink_ != nullptr) {
+            prop_payload_sink_(prop_payload_sink_context_, action.target, payload);
         }
         notify_prop_call(action); // the caller's callback, if a host models the caller
         return {};

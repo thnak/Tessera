@@ -11,6 +11,7 @@
 #include "tessera/testing/err_stream.hpp"
 
 #include <cstdint>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -28,7 +29,8 @@ struct Seen {
     std::int32_t pointer_id = 0;
 };
 
-void on_payload(void* context, const std::string& target, const eval::Value& payload) {
+void on_payload(void* context, const std::string& target, std::span<const eval::Value> values) {
+    const eval::Value& payload = values.front();
     auto* seen = static_cast<Seen*>(context);
     ++seen->calls;
     seen->target = target;

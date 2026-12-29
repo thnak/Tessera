@@ -338,6 +338,14 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
         if (action.value) {
             json.set("value", expr_to_json(action.value.get()));
         }
+        // ADR-162: a callback prop of two or more parameters carries `args`, as `callContext` does.
+        if (action.kind == ActionKind::CallProp && !action.args.empty()) {
+            JsonValue args = JsonValue::array();
+            for (const ExprPtr& arg : action.args) {
+                args.push(expr_to_json(arg.get()));
+            }
+            json.set("args", std::move(args));
+        }
         if (action.kind == ActionKind::AnimSet && !action.animate) {
             json.set("animate", JsonValue::boolean(false));
         }

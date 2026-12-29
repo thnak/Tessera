@@ -117,8 +117,18 @@ void test_rejections() {
     const std::string pad = "type P = { onPaint: (e: PointerEvent) => void };\n"
                             "export function Pad({ onPaint }: P) { return <Button "
                             "onPointerMove={(e) => onPaint(e)}>x</Button>; }\n";
-    expect_rejected(pad + "export function H() { return <Pad onPaint={(e) => {}} />; }\n",
-                    "an unannotated parameter on a component reference");
+    expect_rejected(pad + "export function H() { return <Pad onPaint={(a, b) => {}} />; }\n",
+                    "more unannotated parameters than the callee's prop has");
+    {
+        std::unique_ptr<FileFixture> inferred_keep;
+        const auto inferred = lower_source(
+            pad + "export function H() { return <Pad onPaint={(e) => {}} />; }\n", inferred_keep);
+        const ir::Component* host = inferred ? find_component(*inferred, "H") : nullptr;
+        check(host != nullptr && host->handlers.size() == 1 &&
+                  host->handlers[0].params.size() == 1 &&
+                  host->handlers[0].params[0].type == "PointerEvent",
+              "an un-annotated parameter takes the callee's payload record");
+    }
     expect_rejected(pad + "export function H() { return <Pad onPaint={(e: Item) => {}} />; }\n",
                     "a parameter that is neither a scalar nor a payload record");
     {

@@ -4,6 +4,7 @@
 
 #include "tessera/compiler/ir/source_span.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string>
@@ -75,18 +76,50 @@ struct MediaSourceDecl {
     [[nodiscard]] friend bool operator==(const MediaSourceDecl&, const MediaSourceDecl&) = default;
 };
 
+// The most parameters a callback prop takes (ADR-162).
+inline constexpr std::size_t kMaxCallbackParams = 4;
+
+// True for a value a callback prop can carry.
+inline bool is_callback_scalar(std::string_view type) {
+    return type == "int" || type == "float" || type == "double" || type == "bool" ||
+           type == "string";
+}
+
 // A callback prop that carries one scalar (#1069, component-model-v1.md section 3) has the IR type
-// `callback<int>`, `callback<float>`, `callback<bool>` or `callback<string>` (#1091; the string is
-// valid only for the call). Returns the payload type, or an empty view for any other type.
+// `callback<int>`, `callback<float>`, `callback<double>`, `callback<bool>` or `callback<string>`
+// (#1091; the string is valid only for the call). Returns the payload type, or an empty view for
+// any other type, including a callback of several parameters.
 inline std::string_view scalar_callback_payload(std::string_view type) {
-    for (const std::string_view payload : {std::string_view("int"), std::string_view("float"),
-                                           std::string_view("bool"), std::string_view("string")}) {
-        if (type.size() == payload.size() + 10 && type.substr(0, 9) == "callback<" &&
-            type.substr(9, payload.size()) == payload && type.back() == '>') {
-            return payload;
-        }
+    constexpr std::string_view kPrefix = "callback<";
+    if (type.size() <= kPrefix.size() || !type.starts_with(kPrefix) || type.back() != '>') {
+        return {};
     }
-    return {};
+    const std::string_view inner = type.substr(kPrefix.size(), type.size() - kPrefix.size() - 1);
+    return is_callback_scalar(inner) ? inner : std::string_view{};
+}
+
+// The parameter types of a scalar callback prop type in order: one for `callback<T>`, two to
+// `kMaxCallbackParams` for `callback<T1,...,Tn>` (ADR-162). Empty for every other type, the
+// payload-free `callback` included. The views point into `type`.
+inline std::vector<std::string_view> callback_param_types(std::string_view type) {
+    constexpr std::string_view kPrefix = "callback<";
+    if (type.size() <= kPrefix.size() || !type.starts_with(kPrefix) || type.back() != '>') {
+        return {};
+    }
+    std::string_view rest = type.substr(kPrefix.size(), type.size() - kPrefix.size() - 1);
+    std::vector<std::string_view> params;
+    while (true) {
+        const std::size_t comma = rest.find(',');
+        const std::string_view piece = rest.substr(0, comma);
+        if (!is_callback_scalar(piece) || params.size() == kMaxCallbackParams) {
+            return {};
+        }
+        params.push_back(piece);
+        if (comma == std::string_view::npos) {
+            return params;
+        }
+        rest.remove_prefix(comma + 1);
+    }
 }
 
 } // namespace tessera::compiler::ir

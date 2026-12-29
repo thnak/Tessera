@@ -36,6 +36,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-151](../ADR-151-start-view-transition-in-handlers.md) — `startViewTransition` in a handler: an implicit `ViewTransitionHost` service — **Accepted**.
 - [ADR-152](../ADR-152-navigator-route-transitions.md) — `<Navigator>` sets the route-transition policy of a window — **Accepted**.
 - [ADR-153](../ADR-153-render-time-state-reads.md) — a handler reads the render-time value of state — **Accepted**.
+- [ADR-162](../ADR-162-callback-props-with-several-scalar-parameters.md) — Callback props with several scalar parameters — **Accepted**.
 
 ### Proposed
 
@@ -43,7 +44,6 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-066](../ADR-066-react-core-additions-for-v1.md) — React core additions for V1 — **Proposed**.
 - [ADR-080](../ADR-080-conditional-instance-keeps-state.md) — A conditional component instance keeps its state (keep-alive branch slots) — **Proposed** (amended by ADR-087).
 - [ADR-149](../ADR-149-data-driven-generated-components.md) — Data-driven generated components — **Proposed**.
-- [ADR-162](../ADR-162-callback-props-with-several-scalar-parameters.md) — Callback props with several scalar parameters — **Proposed**.
 
 ### Superseded or withdrawn
 

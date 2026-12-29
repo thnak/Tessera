@@ -8,6 +8,8 @@
 
 #include <string>
 #include <string_view>
+#include <variant>
+#include <vector>
 
 namespace tessera::compiler::ir {
 namespace {
@@ -20,7 +22,60 @@ bool starts_with(std::string_view text, std::string_view prefix) {
     return text.substr(0, prefix.size()) == prefix;
 }
 
+// A literal argument that can never have the parameter's type. References and computed values are
+// typed by the C++ compiler, which refuses a narrowing brace initialization.
+bool literal_refused(const Expr& value, std::string_view type) {
+    if (value.kind != ExprKind::Literal) {
+        return false;
+    }
+    if (type == "string") {
+        return !std::holds_alternative<std::string>(value.literal);
+    }
+    if (type == "bool") {
+        return !std::holds_alternative<bool>(value.literal);
+    }
+    const bool integer = std::holds_alternative<std::int64_t>(value.literal);
+    return type == "int" ? !integer : !integer && !std::holds_alternative<double>(value.literal);
+}
+
 } // namespace
+
+void validate_call_prop(ValidationContext& context, const ComponentScope& scope,
+                        const LocalNames& visible, const Action& action, const SourceSpan& where) {
+    const bool is_prop =
+        starts_with(action.target, "prop::") && scope.props.count(action.target.substr(6)) != 0;
+    if (!is_prop) {
+        context.report("TESSERA_IR_UNRESOLVED",
+                       "action target `" + action.target + "` is not a callback prop", where);
+        return;
+    }
+    const auto declared = scope.declared_types.find(action.target);
+    const std::vector<std::string_view> params = declared != scope.declared_types.end()
+                                                     ? callback_param_types(declared->second)
+                                                     : std::vector<std::string_view>{};
+    // ADR-162 item 2: one parameter is passed in `value`, two or more in `args`.
+    const std::size_t wanted = params.size() > 1 ? params.size() : 0;
+    if (action.args.size() != wanted || (wanted != 0 && action.value)) {
+        context.report("TESSERA_IR_MALFORMED",
+                       "`" + action.target + "` takes " +
+                           (wanted != 0 ? std::to_string(wanted) + " arguments in `args`"
+                                        : std::string("no `args`")),
+                       where);
+    }
+    if (action.value) {
+        require_expr(context, scope, visible, action.value.get(), where, "a callback argument");
+    }
+    for (std::size_t i = 0; i < action.args.size(); ++i) {
+        require_expr(context, scope, visible, action.args[i].get(), where, "a callback argument");
+        if (wanted == action.args.size() && action.args[i] &&
+            literal_refused(*action.args[i], params[i])) {
+            context.report("TESSERA_IR_MALFORMED",
+                           "argument " + std::to_string(i + 1) + " of `" + action.target +
+                               "` is not a `" + std::string(params[i]) + "`",
+                           where);
+        }
+    }
+}
 
 void validate_call_context(ValidationContext& context, const ComponentScope& scope,
                            const LocalNames& visible, const Action& action,

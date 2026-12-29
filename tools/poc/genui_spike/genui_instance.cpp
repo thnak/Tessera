@@ -184,8 +184,9 @@ Instance::Instance(std::shared_ptr<const CompiledUnit> unit, std::shared_ptr<con
     }
 }
 
-void Instance::on_prop_payload(void* context, const std::string&, const eval::Value& payload) {
-    static_cast<Instance*>(context)->payload_ = payload;
+void Instance::on_prop_payload(void* context, const std::string&,
+                               std::span<const eval::Value> payload) {
+    static_cast<Instance*>(context)->payload_.assign(payload.begin(), payload.end());
 }
 
 Instance::~Instance() {
@@ -429,24 +430,26 @@ void Instance::on_prop_call(void* context, const std::string& target, bool has_p
         self.unrun_.push_back(bound->second);
         return;
     }
-    // A scalar payload (`(checked: bool) => ...`, #1069) binds to the handler's one parameter. A
-    // record payload (`TextChangeEvent`) would need the event the evaluator has no value for: the
-    // evaluator reports no payload for it, so the handler is unrun, as in the preview session.
-    const std::optional<eval::Value> payload = std::exchange(self.payload_, std::nullopt);
+    // Scalar values (`(checked: bool) => ...`, #1069, ADR-162) bind to the handler's parameters in
+    // order; the handler may take a prefix of them. A record payload (`TextChangeEvent`) would
+    // need the event the evaluator has no value for: the evaluator reports no payload for it, so
+    // the handler is unrun, as in the preview session.
+    const std::vector<eval::Value> payload = std::exchange(self.payload_, {});
     const std::size_t wanted = params != nullptr ? params->size() : 0;
-    if ((has_payload && (wanted != 1 || !payload)) || (!has_payload && wanted != 0)) {
+    if ((has_payload && (payload.empty() || wanted > payload.size())) ||
+        (!has_payload && wanted != 0)) {
         self.unrun_.push_back(bound->second);
         return;
     }
     eval::Scope& caller_scope = *caller.scope;
     std::vector<std::pair<std::string, std::optional<eval::Value>>> shadowed;
-    if (has_payload) {
-        const std::string& name = params->front().name;
+    for (std::size_t i = 0; i < wanted; ++i) {
+        const std::string& name = (*params)[i].name;
         const auto previous = caller_scope.find(name);
         shadowed.emplace_back(name, previous != caller_scope.end()
                                         ? std::optional<eval::Value>(previous->second)
                                         : std::nullopt);
-        caller_scope[name] = *payload;
+        caller_scope[name] = payload[i];
     }
     if (const auto captured = frame.callback_captures.find(prop);
         captured != frame.callback_captures.end()) {

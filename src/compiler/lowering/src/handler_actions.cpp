@@ -112,33 +112,40 @@ std::optional<ir::Action> lower_callback_call(HookState& state, const jsx::Expr&
     if (prop == nullptr || prop->kind != rules::SymbolKind::Prop) {
         return std::nullopt;
     }
-    if (call.operands.size() > 2) {
+    if (call.operands.size() > ir::kMaxCallbackParams + 1) {
         fail_hook(state, "TESSERA_IR_UNSUPPORTED",
-                  "callback prop `" + callee.text + "` takes at most one argument", call.span,
+                  "callback prop `" + callee.text + "` takes at most four arguments", call.span,
                   kBodyRule);
         return std::nullopt;
     }
     ir::Action action;
     action.kind = ir::ActionKind::CallProp;
     action.target = "prop::" + prop->name;
-    if (call.operands.size() == 2) {
-        const jsx::Expr* argument = call.operands[1].get();
+    for (std::size_t i = 1; i < call.operands.size(); ++i) {
+        const jsx::Expr* argument = call.operands[i].get();
         bool is_param = false;
         if (argument != nullptr && argument->kind == jsx::ExprKind::Identifier) {
             for (const std::string& param : arrow.params) {
                 is_param = is_param || param == argument->text;
             }
         }
+        ir::ExprPtr lowered;
         if (is_param) {
-            action.value = ir::make_ref(argument->text);
+            lowered = ir::make_ref(argument->text);
         } else {
             // A scalar callback (#1069) takes any pure expression; a payload-record callback only
             // takes the handler's parameter, which `check_callback_calls` enforces by prop type.
-            action.value =
+            lowered =
                 argument != nullptr ? lower_component_expression(state, *argument, names) : nullptr;
-            if (!action.value) {
+            if (!lowered) {
                 return std::nullopt;
             }
+        }
+        // ADR-162 item 2: one argument is `value`, two or more are `args`.
+        if (call.operands.size() == 2) {
+            action.value = std::move(lowered);
+        } else {
+            action.args.push_back(std::move(lowered));
         }
     }
     return action;
@@ -405,12 +412,22 @@ std::optional<jsx::Diagnostic> check_callback_calls(const HookLoweringContext& c
                                  "type as `() => void` or `(e: Record) => void`");
             }
             if (prop->type == "callback") {
-                if (action.value) {
+                if (action.value || !action.args.empty()) {
                     return violation("callback prop `" + name + "` takes no argument");
                 }
                 continue;
             }
-            if (!ir::scalar_callback_payload(prop->type).empty()) {
+            const std::size_t wanted = ir::callback_param_types(prop->type).size();
+            const std::size_t given = action.value ? 1 : action.args.size();
+            if (wanted > 1 || (wanted == 1 && given > 1)) {
+                if (given != wanted) {
+                    return violation("callback prop `" + name + "` takes " +
+                                     std::to_string(wanted) + " argument(s), not " +
+                                     std::to_string(given));
+                }
+                continue;
+            }
+            if (wanted == 1) {
                 if (!action.value) {
                     return violation("callback prop `" + name + "` takes a `" +
                                      std::string(ir::scalar_callback_payload(prop->type)) +
@@ -421,6 +438,10 @@ std::optional<jsx::Diagnostic> check_callback_calls(const HookLoweringContext& c
             if (prop->type == "children" || prop->type.rfind("optional<", 0) == 0 ||
                 schema::find_type_record(prop->type) == nullptr) {
                 return violation("prop `" + name + "` is not a callback");
+            }
+            if (!action.args.empty()) {
+                return violation("callback prop `" + name + "` takes one `" + prop->type +
+                                 "` payload");
             }
             bool matches = action.value != nullptr && action.value->kind == ir::ExprKind::Ref;
             if (matches) {

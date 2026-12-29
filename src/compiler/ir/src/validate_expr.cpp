@@ -111,7 +111,7 @@ bool valid_type(std::string_view type) {
         return false;
     }
     if (contains(kPrimitiveTypes, type) || is_numeric_type(type) ||
-        !scalar_callback_payload(type).empty()) {
+        !callback_param_types(type).empty()) {
         return true;
     }
     // ADR-140 section 2 (#1796): `unknown` is the dynamic JSON value.

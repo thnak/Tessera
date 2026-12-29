@@ -7,6 +7,7 @@
 # (AREAS); see docs/architecture/codegen-areas.md.
 
 add_library(tessera_codegen_props STATIC
+    emit_callback_binding.cpp
     emit_collect_instances.cpp
     emit_composition_graph.cpp
     emit_constant_props.cpp

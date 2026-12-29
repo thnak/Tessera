@@ -89,6 +89,41 @@ void test_string_payload() {
     }
 }
 
+// ADR-162: several scalar parameters, and un-annotated arrows typed from the callee's prop.
+void test_several_parameters() {
+    std::unique_ptr<FileFixture> keep;
+    const auto result =
+        lower_source("import { useState } from \"tessera\";\n"
+                     "type S = { onPick?: (id: string, index: int) => void };\n"
+                     "export function Pick({ onPick }: S) { return <Button onClick={() => "
+                     "onPick(\"a\", 1 + 1)}>x</Button>; }\n"
+                     "export function Wrap({ onPick }: S) { return <Pick onPick={onPick} />; }\n"
+                     "export function Host() {\n"
+                     "  const [n, setN] = useState<int>(0);\n"
+                     "  return <Pick onPick={(id, index) => setN(index)} />;\n"
+                     "}\n",
+                     keep);
+    check(result.has_value(), "several parameters lower: " + first_message(result));
+    if (!result) {
+        return;
+    }
+    const ir::Component* pick = find_component(*result, "Pick");
+    check(pick != nullptr && !pick->props.empty() && pick->props[0].type == "callback<string,int>",
+          "the prop type is callback<string,int>");
+    check(pick != nullptr && pick->handlers.size() == 1 &&
+              pick->handlers[0].actions[0].value == nullptr &&
+              pick->handlers[0].actions[0].args.size() == 2,
+          "two arguments are carried in args");
+    const ir::Component* wrap = find_component(*result, "Wrap");
+    check(wrap != nullptr && wrap->handlers.size() == 1 && wrap->handlers[0].params.size() == 2,
+          "the forwarded callback hands both values on");
+    const ir::Component* host = find_component(*result, "Host");
+    check(host != nullptr && host->handlers.size() == 1 && host->handlers[0].params.size() == 2 &&
+              host->handlers[0].params[0].type == "string" &&
+              host->handlers[0].params[1].type == "int",
+          "un-annotated parameters take the callee's prop types");
+}
+
 void expect_rejected(std::string_view source, std::string_view what) {
     std::unique_ptr<FileFixture> keep;
     const auto result = lower_source(source, keep);
@@ -103,8 +138,22 @@ void test_rejections() {
     const std::string step = "type S = { onChange?: (value: int) => void };\n"
                              "export function Step({ onChange }: S) { return <Button onClick={() "
                              "=> onChange(1)}>x</Button>; }\n";
-    expect_rejected(step + "export function H() { return <Step onChange={(v) => {}} />; }\n",
-                    "an unannotated parameter on a component reference");
+    expect_rejected(step + "export function H() { return <Step onChange={(a, b) => {}} />; }\n",
+                    "more unannotated parameters than the callee's prop has");
+    expect_rejected(step + "export function H() { return <Step onOther={(v) => {}} />; }\n",
+                    "an unannotated parameter of a prop the callee does not declare");
+    expect_rejected("type S = { onPick?: (a: int, b: int) => void };\n"
+                    "type T = { onPick?: (a: int, b: int, c: int) => void };\n"
+                    "export function P({ onPick }: T) { return <Button>x</Button>; }\n"
+                    "export function W({ onPick }: S) { return <P onPick={onPick} />; }\n",
+                    "a two-value callback forwarded to a three-value prop");
+    expect_rejected("type S = { onPick?: (a: int, b: int, c: int, d: int, e: int) => void };\n"
+                    "export function P({ onPick }: S) { return <Button>x</Button>; }\n",
+                    "a callback of five parameters");
+    expect_rejected("type S = { onPick?: (a: int, b: int) => void };\n"
+                    "export function P({ onPick }: S) { return <Button onClick={() => "
+                    "onPick(1)}>x</Button>; }\n",
+                    "a two-parameter callback called with one argument");
     expect_rejected(step + "export function H() { return <Step onChange={(v: Item) => {}} />; }\n",
                     "a parameter that is neither a scalar nor a payload record");
     expect_rejected("type S = { onChange?: (value: int) => void };\n"
@@ -129,6 +178,7 @@ void test_rejections() {
 int main() {
     test_accepts();
     test_string_payload();
+    test_several_parameters();
     test_rejections();
     return finish("lowering_scalar_callback");
 }

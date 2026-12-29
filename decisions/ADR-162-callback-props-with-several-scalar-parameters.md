@@ -1,6 +1,6 @@
 # ADR-162: Callback props with several scalar parameters
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-29
 - Area: compiler
 - Issues: #1533
@@ -16,14 +16,13 @@ reshape each such component. A prop typed `(id: string, index: int) => void` is
 
 ## Decision
 
-Proposed, not accepted:
-
 1. **IR type.** A callback prop may be `callback<T1,...,Tn>`, spelled like the existing
    `handler<...>` context type, with 2 to 4 parameters of `int`, `float`, `double`, `bool` or
    `string`. Payload records stay single-parameter. `irVersion` stays 1: the form is additive.
 2. **Call.** `callProp` keeps `value` for one parameter, so existing IR and goldens do not change,
    and carries `args` (as `callContext` does) for two or more. The validator requires one pure
-   expression of the declared type per parameter.
+   expression per parameter and refuses a literal of another type; any other mismatch fails when
+   the generated C++ is compiled.
 3. **Generated code.** The member is `std::function<void(int, std::string_view)>` and the like. No
    allocation per call, as today.
 4. **Caller.** The handler declares a prefix of the parameters, each annotated with its type, as

@@ -130,8 +130,8 @@ end-content slot, inline overlay editor and sheet variant, the `PowerSearchToken
 list with `PowerSearchTokens` rendering and `PowerSearchEditor` sharing one editor, the controlled
 `value`/`controlled` mode with `onAdd`/`onReplace`/`onRemove`/`onClear` position callbacks. Gaps:
 
-- **One text per callback.** A callback has one parameter, so a controlled caller assembles a typed
-  record from `onOpenEditor`, the three draft callbacks and `onSaveText`.
+- **One text per callback.** The draft callbacks carry one text each, so a controlled caller assembles
+  a typed record from `onOpenEditor`, the three draft callbacks and `onSaveText`.
 - **No automatic sheet selection and no end content in the sheet.** `sheet` is chosen by the
   caller; `endContent` renders only in the inline field because a named slot is placed once
   (ADR-131).

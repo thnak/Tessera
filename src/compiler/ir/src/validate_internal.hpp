@@ -140,6 +140,9 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
 void validate_call_context(ValidationContext& context, const ComponentScope& scope,
                            const LocalNames& visible, const Action& action,
                            const SourceSpan& where);
+// Issue #286, ADR-162: one `callProp` action (validate_call_context.cpp).
+void validate_call_prop(ValidationContext& context, const ComponentScope& scope,
+                        const LocalNames& visible, const Action& action, const SourceSpan& where);
 void validate_type(ValidationContext& context, const std::string& type, const SourceSpan& where);
 // Issue #1196: a node event that binds a handler with `captures` must sit in list templates that
 // declare each captured loop name (`locals`), else `TESSERA_IR_UNRESOLVED`.
