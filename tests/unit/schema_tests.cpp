@@ -74,7 +74,7 @@ void test_schema_version_and_counts() {
     // 232 with the SVG animation longhands (#1322: `d`, `stroke-dasharray`, `stroke-dashoffset`);
     // 233 with `interpolate-size` (#1313).
     check(schema::style_properties().size() == 233, "233 style longhands");
-    check(schema::role_tokens().size() == 40, "40 role tokens (common-and-events.md 1.1)");
+    check(schema::role_tokens().size() == 41, "41 role tokens (common-and-events.md 1.1)");
     // 26 since ADR-066 item 1 added `aria-labelledby`, `aria-describedby` and `aria-controls`, the
     // id-reference attributes `useId` exists to fill.
     // 29 with `aria-start`, `aria-reversed` and `aria-value`, the targets of `ol start`,

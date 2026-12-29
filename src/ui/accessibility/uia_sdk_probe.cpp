@@ -92,6 +92,7 @@ static_assert(static_cast<std::int32_t>(UiaControlType::Image) == UIA_ImageContr
 static_assert(static_cast<std::int32_t>(UiaControlType::ListItem) == UIA_ListItemControlTypeId);
 static_assert(static_cast<std::int32_t>(UiaControlType::List) == UIA_ListControlTypeId);
 static_assert(static_cast<std::int32_t>(UiaControlType::Menu) == UIA_MenuControlTypeId);
+static_assert(static_cast<std::int32_t>(UiaControlType::MenuBar) == UIA_MenuBarControlTypeId);
 static_assert(static_cast<std::int32_t>(UiaControlType::MenuItem) == UIA_MenuItemControlTypeId);
 static_assert(static_cast<std::int32_t>(UiaControlType::ProgressBar) ==
               UIA_ProgressBarControlTypeId);

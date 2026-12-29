@@ -36,7 +36,7 @@ bool control_types() {
         Role role;
         UiaControlType type;
     };
-    constexpr std::array<Case, 32> kCases{{
+    constexpr std::array<Case, 33> kCases{{
         {Role::Generic, UiaControlType::Pane},
         {Role::Presentation, UiaControlType::Pane},
         {Role::Button, UiaControlType::Button},
@@ -68,6 +68,7 @@ bool control_types() {
         {Role::RowHeader, UiaControlType::HeaderItem},
         {Role::RowGroup, UiaControlType::Group},
         {Role::TreeGrid, UiaControlType::DataGrid},
+        {Role::MenuBar, UiaControlType::MenuBar},
         {Role::Presentation, UiaControlType::Pane},
     }};
     for (const Case& item : kCases) {

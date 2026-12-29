@@ -81,6 +81,9 @@ bool roles() {
                   "table role ids follow atspi-constants.h") &&
            expect(atspi_role(Role::RowHeader) == AtspiRole::TableRowHeader, "rowheader role") &&
            expect(role_from_string("rowgroup") == Role::RowGroup, "rowgroup parses") &&
+           expect(role_from_string("menubar") == Role::MenuBar &&
+                      static_cast<std::uint32_t>(atspi_role(Role::MenuBar)) == 34,
+                  "menubar follows atspi-constants.h") &&
            expect_equal(atspi_role_name(Role::Button), "push button", "role name") &&
            expect_equal(atspi_role_name(Role::Progress), "progress bar", "progress role name");
 }

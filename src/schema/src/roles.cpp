@@ -25,10 +25,10 @@ constexpr std::string_view kRoleTokens[] = {
     "dialog",      "menu",         "menuitem",   "tooltip",  "alert",        "alertdialog",
     "paragraph",   "table",        "row",        "cell",     "columnheader", "rowheader",
     "rowgroup",    "group",        "radiogroup", "status",   "tablist",      "listbox",
-    "option",      "grid",         "gridcell",   "treegrid",
+    "option",      "grid",         "gridcell",   "treegrid",      "menubar",
 };
 
-static_assert(std::size(kRoleTokens) == 40, "the role token list of common-and-events.md 1.1");
+static_assert(std::size(kRoleTokens) == 41, "the role token list of common-and-events.md 1.1");
 
 } // namespace
 

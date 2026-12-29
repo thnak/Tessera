@@ -25,6 +25,8 @@ std::string_view to_string(UiaControlType type) {
         return "list";
     case UiaControlType::Menu:
         return "menu";
+    case UiaControlType::MenuBar:
+        return "menu bar";
     case UiaControlType::MenuItem:
         return "menu item";
     case UiaControlType::ProgressBar:

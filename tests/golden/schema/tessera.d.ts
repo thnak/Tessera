@@ -30,7 +30,7 @@ export interface ElementRef<T> {
   readonly current: T | null;
 }
 
-export type RoleToken = "generic" | "presentation" | "none" | "button" | "link" | "heading" | "img" | "textbox" | "checkbox" | "radio" | "switch" | "slider" | "progressbar" | "meter" | "list" | "listitem" | "tab" | "tabpanel" | "dialog" | "menu" | "menuitem" | "tooltip" | "alert" | "alertdialog" | "paragraph" | "table" | "row" | "cell" | "columnheader" | "rowheader" | "rowgroup" | "group" | "radiogroup" | "status" | "tablist" | "listbox" | "option" | "grid" | "gridcell" | "treegrid";
+export type RoleToken = "generic" | "presentation" | "none" | "button" | "link" | "heading" | "img" | "textbox" | "checkbox" | "radio" | "switch" | "slider" | "progressbar" | "meter" | "list" | "listitem" | "tab" | "tabpanel" | "dialog" | "menu" | "menuitem" | "tooltip" | "alert" | "alertdialog" | "paragraph" | "table" | "row" | "cell" | "columnheader" | "rowheader" | "rowgroup" | "group" | "radiogroup" | "status" | "tablist" | "listbox" | "option" | "grid" | "gridcell" | "treegrid" | "menubar";
 
 export interface ViewElement {
   readonly kind: "View";

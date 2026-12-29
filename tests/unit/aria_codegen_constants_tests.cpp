@@ -38,13 +38,13 @@ void check_eq(std::string_view actual, std::string_view expected, std::string_vi
 
 // The canonical role enumerators in `AriaRole` order (aria_key.hpp); a mismatch catches a renamed
 // or reordered table entry before generated code fails to compile.
-constexpr std::array<std::string_view, 38> kRoleEnumerators = {
-    "Generic",   "Presentation", "Button",   "Link",     "Text",       "Heading",  "Image",
-    "TextField", "Checkbox",     "Radio",    "Switch",   "Slider",     "Progress", "Meter",
-    "List",      "ListItem",     "ListBox",  "Option",   "Tab",        "TabList",  "TabPanel",
-    "Dialog",    "AlertDialog",  "Menu",     "MenuItem", "ScrollView", "Tooltip",  "Alert",
-    "Paragraph", "Group",        "Status",   "Table",    "Row",        "Cell",     "ColumnHeader",
-    "RowHeader", "RowGroup",     "TreeGrid",
+constexpr std::array<std::string_view, 39> kRoleEnumerators = {
+    "Generic",   "Presentation", "Button",  "Link",     "Text",       "Heading",  "Image",
+    "TextField", "Checkbox",     "Radio",   "Switch",   "Slider",     "Progress", "Meter",
+    "List",      "ListItem",     "ListBox", "Option",   "Tab",        "TabList",  "TabPanel",
+    "Dialog",    "AlertDialog",  "Menu",    "MenuItem", "ScrollView", "Tooltip",  "Alert",
+    "Paragraph", "Group",        "Status",  "Table",    "Row",        "Cell",     "ColumnHeader",
+    "RowHeader", "RowGroup",     "TreeGrid", "MenuBar",
 };
 
 void test_keys_match_engine() {

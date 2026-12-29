@@ -6574,7 +6574,8 @@
     "option",
     "grid",
     "gridcell",
-    "treegrid"
+    "treegrid",
+    "menubar"
   ],
   "schemaVersion": 1,
   "style": [

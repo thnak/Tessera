@@ -56,6 +56,7 @@ enum class UiaControlType : std::int32_t {
     ListItem = 50007,
     List = 50008,
     Menu = 50009,
+    MenuBar = 50010,
     MenuItem = 50011,
     ProgressBar = 50012,
     RadioButton = 50013,

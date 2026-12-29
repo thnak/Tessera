@@ -33,6 +33,7 @@ enum class AtspiRole : std::uint32_t {
     List = 31,
     ListItem = 32,
     Menu = 33,
+    MenuBar = 34,
     MenuItem = 35,
     PageTab = 37,
     PageTabList = 38,

@@ -77,6 +77,7 @@ enum class Role : std::uint8_t {
     RowHeader,    // `th scope="row"` (ARIA `rowheader`)
     RowGroup,     // `thead`, `tbody`, `tfoot` (ARIA `rowgroup`)
     TreeGrid,     // ARIA `treegrid`: a table whose rows form a hierarchy (`aria-level`)
+    MenuBar,      // `menubar`: a row of menu titles (the library MenuBar)
     // Not a role: the count of real values, so the role trait table can be sized and checked at
     // compile time (src/ui/accessibility/a11y_role_traits.hpp).
     kCount,

@@ -321,6 +321,13 @@ inline constexpr std::array<RoleTraits, static_cast<std::size_t>(Role::kCount)> 
      .atspi_name = "tree table",
      .uia = UiaControlType::DataGrid,
      .layer = AtspiLayer::Background},
+    // MenuBar
+    {.name = "menubar",
+     .atspi = AtspiRole::MenuBar,
+     .atspi_name = "menu bar",
+     .uia = UiaControlType::MenuBar,
+     .layer = AtspiLayer::Widget,
+     .selection_container = true},
 }};
 
 static_assert(kRoleTable.size() == static_cast<std::size_t>(Role::kCount),

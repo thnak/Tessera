@@ -119,6 +119,7 @@ enum class AriaRole : std::uint8_t {
     RowHeader,
     RowGroup,
     TreeGrid,
+    MenuBar,
     kCount,
 };
 

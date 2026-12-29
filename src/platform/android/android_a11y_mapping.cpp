@@ -181,6 +181,8 @@ const char* class_name_for(Role role) noexcept {
         return "android.app.AlertDialog";
     case Role::Menu:
         return "android.widget.PopupMenu";
+    case Role::MenuBar:
+        return "android.widget.Toolbar";
     case Role::MenuItem:
         return "android.view.MenuItem";
     case Role::ScrollView:
