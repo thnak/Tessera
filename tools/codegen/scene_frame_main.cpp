@@ -45,6 +45,7 @@
 #include <iterator>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -172,7 +173,7 @@ int main(int argc, char** argv) {
     std::string salt = "preview";
     bool salt_given = false;
     std::string backend = "vulkan";
-    std::string font_path;
+    std::vector<std::string> font_paths; // repeatable, primary first
     float width = 320.0f;
     float height = 240.0f;
     float dpi = 1.0f;
@@ -212,7 +213,7 @@ int main(int argc, char** argv) {
             } else if (arg == "--backend") {
                 backend = value;
             } else if (arg == "--font") {
-                font_path = value;
+                font_paths.emplace_back(value);
             } else if (!parse_size(value, width, height, dpi)) {
                 return usage_error("`--size` takes WxH or WxH@DPI, for example 320x240@2");
             }
@@ -274,21 +275,29 @@ int main(int argc, char** argv) {
     // buffer, no path retained, nothing fetched. `--font` is optional so the font-free frame (boxes
     // only, `text_skipped` counted) stays reproducible for the older gate.
     std::unique_ptr<tessera::compiler::codegen::cli::PreviewTextStack> text;
-    if (!font_path.empty()) {
-        std::vector<std::uint8_t> font_bytes;
-        if (!read_font(font_path, font_bytes)) {
-            std::cerr << "tessera_scene_frame: cannot read `" << font_path << "`\n";
-            return 2;
+    if (!font_paths.empty()) {
+        std::vector<std::vector<std::uint8_t>> font_files;
+        std::vector<std::span<const std::uint8_t>> font_bytes;
+        for (const std::string& path : font_paths) {
+            std::vector<std::uint8_t> bytes;
+            if (!read_font(path, bytes)) {
+                std::cerr << "tessera_scene_frame: cannot read `" << path << "`\n";
+                return 2;
+            }
+            font_files.push_back(std::move(bytes));
         }
-        auto stack = tessera::compiler::codegen::cli::PreviewTextStack::create(font_bytes, *device);
+        for (const auto& bytes : font_files) {
+            font_bytes.emplace_back(reinterpret_cast<const std::uint8_t*>(bytes.data()),
+                                    bytes.size());
+        }
+        auto stack = tessera::compiler::codegen::cli::PreviewTextStack::create_stack(font_bytes, *device);
         if (!stack) {
-            std::cerr << "tessera_scene_frame: the font is unusable: " << stack.error().message
-                      << "\n";
+            std::cerr << "tessera_scene_frame: the font is unusable: " << stack.error().message << "\n";
             return 2;
         }
         text = std::move(*stack);
         std::cout << "tessera_scene_frame: font=" << text->face_name()
-                  << " bytes=" << font_bytes.size() << "\n";
+                  << " bytes=" << font_files.front().size() << "\n";
     }
 
     tessera::compiler::codegen::cli::ScenePreviewOptions options;

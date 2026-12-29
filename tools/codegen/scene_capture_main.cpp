@@ -37,6 +37,7 @@
 #include <iostream>
 #include <iterator>
 #include <memory>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -229,7 +230,7 @@ int main(int argc, char** argv) {
     std::string project_file;
     std::string salt = "preview";
     std::string backend = "vulkan";
-    std::string font_path;
+    std::vector<std::string> font_paths; // repeatable, primary first
     std::string stylesheet_path;
     std::string project_dir;
     bool salt_given = false;
@@ -282,7 +283,7 @@ int main(int argc, char** argv) {
             } else if (arg == "--backend") {
                 backend = value;
             } else if (arg == "--font") {
-                font_path = value;
+                font_paths.emplace_back(value);
             } else if (arg == "--stylesheet") {
                 stylesheet_path = value;
             } else if (!parse_size(value, width, height, dpi)) {
@@ -359,14 +360,22 @@ int main(int argc, char** argv) {
     }
 
     std::unique_ptr<cli::PreviewTextStack> text;
-    if (!font_path.empty()) {
-        std::string font_bytes;
-        if (!read_file(font_path, font_bytes)) {
-            std::cerr << "tessera_preview: cannot read `" << font_path << "`\n";
-            return 2;
+    if (!font_paths.empty()) {
+        std::vector<std::string> font_files;
+        std::vector<std::span<const std::uint8_t>> font_bytes;
+        for (const std::string& path : font_paths) {
+            std::string bytes;
+            if (!read_file(path, bytes)) {
+                std::cerr << "tessera_preview: cannot read `" << path << "`\n";
+                return 2;
+            }
+            font_files.push_back(std::move(bytes));
         }
-        auto stack = cli::PreviewTextStack::create(
-            std::vector<std::uint8_t>(font_bytes.begin(), font_bytes.end()), *device);
+        for (const auto& bytes : font_files) {
+            font_bytes.emplace_back(reinterpret_cast<const std::uint8_t*>(bytes.data()),
+                                    bytes.size());
+        }
+        auto stack = cli::PreviewTextStack::create_stack(font_bytes, *device);
         if (!stack) {
             std::cerr << "tessera_preview: the font is unusable: " << stack.error().message << "\n";
             return 2;

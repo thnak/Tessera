@@ -23,8 +23,7 @@ namespace tessera::ui::layout {
 //
 // Deliberately excluded (changing one must not move a box): paint-only and interaction longhands
 // such as background/color/opacity/visibility/transform/border-*-color/border-radius/box-shadow/
-// text-overflow/font-family/z-index. `font-family` is excluded because the measure seam receives a
-// `text::TextStyle`, which carries no family; adding one later means adding it here too.
+// text-overflow/z-index.
 //
 // Guarantee: for two `LayoutInput` trees and viewports with the same signature, `LayoutEngine`
 // produces the same boxes. A `LayoutScheduler` hit is therefore equivalent to a reflow of the same

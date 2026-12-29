@@ -123,6 +123,7 @@ void draw_marker_run(std::string_view marker, const text::TextStyle& text_style,
     draw.text = marker;
     draw.font_size = text_style.font_size;
     draw.font_weight = text_style.font_weight;
+    draw.font_family = text_style.font_family;
     draw.italic = text_style.italic;
     draw.features = text_style.features;
     draw.color = color;

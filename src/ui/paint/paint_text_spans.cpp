@@ -237,6 +237,9 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
                 draw.font_weight =
                     index < span_count ? span_style.font_weight : base_style.font_weight;
                 draw.italic = index < span_count ? span_style.italic : base_style.italic;
+                // The family is a metric field: a span paints with the paragraph's, which is
+                // what layout measured.
+                draw.font_family = base_style.font_family;
                 draw.features = index < span_count ? span_style.features : base_style.features;
                 draw.color = index < span_count ? span_style.color : parent_color;
                 draw.baseline = std::round(line_top + line.baseline - shift);

@@ -233,6 +233,33 @@ bool read_asset_path(const tessera::harness::JsonValue& config, std::string_view
     return true;
 }
 
+bool read_font_packs(const tessera::harness::JsonValue& config, std::vector<std::string>& out,
+                     std::string& why) {
+    const tessera::harness::JsonValue* assets = assets_object(config);
+    const tessera::harness::JsonValue* entry =
+        assets != nullptr ? assets->find("fontPack") : nullptr;
+    if (entry == nullptr || entry->is_null()) {
+        return true;
+    }
+    const tessera::harness::JsonValue::Array* list = entry->as_array();
+    const std::size_t count = list != nullptr ? list->size() : 1;
+    for (std::size_t i = 0; i < count; ++i) {
+        const tessera::harness::JsonValue& item = list != nullptr ? (*list)[i] : *entry;
+        const std::optional<std::string_view> value = item.as_string();
+        std::string path;
+        if (!value || value->empty()) {
+            why = "`assets.fontPack` must be a project-relative path or an array of them";
+            return false;
+        }
+        if (!normalize_project_path(*value, path, why)) {
+            why = "`assets.fontPack` " + why;
+            return false;
+        }
+        out.push_back(std::move(path));
+    }
+    return true;
+}
+
 bool read_image_roots(const tessera::harness::JsonValue& config, std::vector<std::string>& out,
                       std::string& why) {
     const tessera::harness::JsonValue* assets = assets_object(config);

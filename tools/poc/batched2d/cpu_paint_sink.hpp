@@ -172,6 +172,7 @@ public:
         ui::text::TextStyle style;
         style.font_size = run.font_size;
         style.font_weight = run.font_weight;
+        style.font_family = run.font_family;
         const ui::text::ShapedRun shaped = shaper_->shape(run.text, style);
         if (shaped.glyphs.empty()) {
             return;

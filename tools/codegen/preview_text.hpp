@@ -8,15 +8,16 @@
 #include "tessera/ui/text/font_text_measurer.hpp"
 #include "tessera/ui/text/glyph_atlas.hpp"
 #include "tessera/ui/text/glyph_raster.hpp"
-#include "tessera/ui/text/harfbuzz_shaper.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 #include "tessera/ui/text/text_renderer.hpp"
+#include "tessera/ui/text/weighted_shaper.hpp"
 
 #include <cstdint>
 #include <expected>
 #include <memory>
 #include <span>
 #include <string>
+#include <vector>
 
 // The preview's text stack (issue #387): the real `src/ui/text/` engine, loaded from **font bytes
 // the caller supplies** rather than from a file or a system font.
@@ -30,7 +31,7 @@
 //
 // **Why this is not a second text path.** It owns no measurement, shaper, atlas or renderer of its
 // own: `FontFace` is the production loader, `FontTextMeasurer` and `FontPaintTextMetrics` are the
-// production seams `src/app/window_internal.hpp`'s `TextStack` installs, `HarfBuzzShaper` is the
+// production seams `src/app/window_internal.hpp`'s `TextStack` installs, `WeightedShaper` is the
 // production shaper and `TextRenderer` is the production atlas-quad batcher. This class is only the
 // *lifetime* that ties them to one set of bytes, exactly as `TextStack` does for the app window.
 //
@@ -84,10 +85,11 @@ struct PreviewTextCounters {
     std::uint64_t atlas_evictions = 0;
 };
 
-// One loaded face plus the rasterizer/shaper/renderer trio.
+// The loaded faces (primary first; CSS `font-family` and `font-weight` pick one, as in the app
+// window) plus the rasterizer/shaper/renderer trio.
 //
-// Member order is load-bearing and matches `app::detail::TextStack`: `face` is constructed first,
-// `rasterizer` borrows it, `renderer` borrows the rasterizer, and the measurers hold their own
+// Member order is load-bearing and matches `app::detail::TextStack`: `faces_` is constructed first,
+// the rasterizers borrow them, `renderer` borrows the rasterizers, and the measurers hold their own
 // `FontFace` copy (which shares the FreeType face through `FontFaceState`'s `shared_ptr`), so a
 // layout engine's `shared_ptr` to the measurer can outlive this object.
 //
@@ -101,6 +103,11 @@ public:
     [[nodiscard]] static std::expected<std::unique_ptr<PreviewTextStack>, PreviewFontError>
     create(std::span<const std::uint8_t> font_data, rhi::Device& device,
            text::GlyphAtlasConfig atlas = {1024, 1024, 2, 1});
+    // The same over several faces, primary first: the preview of an app with more than one face.
+    // Any face that does not load fails the whole call.
+    [[nodiscard]] static std::expected<std::unique_ptr<PreviewTextStack>, PreviewFontError>
+    create_stack(std::span<const std::span<const std::uint8_t>> fonts, rhi::Device& device,
+                 text::GlyphAtlasConfig atlas = {1024, 1024, 2, 1});
 
     ~PreviewTextStack();
 
@@ -131,15 +138,15 @@ public:
     void begin_frame();
     // The counters above, sampled after the frame's draws.
     [[nodiscard]] PreviewTextCounters counters() const;
-    // The face's own family name, for the page's font status. Empty on an unusable face.
+    // The primary face's own family name, for the page's font status. Empty on an unusable face.
     [[nodiscard]] std::string face_name() const;
 
 private:
-    explicit PreviewTextStack(text::FontFace face);
+    explicit PreviewTextStack(std::vector<text::FontFace> faces);
 
-    text::FontFace face_;
-    std::unique_ptr<text::GlyphRasterizer> rasterizer_;
-    std::unique_ptr<text::HarfBuzzShaper> shaper_;
+    std::vector<text::FontFace> faces_;
+    std::vector<std::unique_ptr<text::GlyphRasterizer>> rasterizers_;
+    std::unique_ptr<text::WeightedShaper> shaper_;
     std::unique_ptr<text::TextRenderer> renderer_;
     std::shared_ptr<const text::TextMeasurer> measurer_;
     std::unique_ptr<paint::FontPaintTextMetrics> paint_metrics_;

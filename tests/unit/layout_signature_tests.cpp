@@ -159,7 +159,6 @@ int main() {
     scene.children[0].style.set("color", "#ffffff");
     scene.children[0].style.set("opacity", "0.5");
     scene.children[0].style.set("text-overflow", "ellipsis");
-    scene.children[0].style.set("font-family", "serif");
     scene.children[1].style.set("border-top-color", "#ffffff");
     check(tessera::ui::layout::layout_signature(scene, viewport) == signature,
           "paint-only change keeps the signature");
@@ -246,8 +245,7 @@ int main() {
         bool included;
     };
     // Every entry is classified: a layout longhand must move the signature, a paint-only one must
-    // not. `font-family` is paint-only because the measure seam takes a `text::TextStyle` (no
-    // family); that exclusion is the one to revisit if the text seam grows a family field.
+    // not. `font-family` picks the measured face, so it is a layout longhand.
     constexpr LonghandProbe kLonghands[] = {
         {"background-color", "#abcdef", false},
         {"color", "#123456", false},
@@ -257,7 +255,7 @@ int main() {
         {"border-radius", "4px", false},
         {"box-shadow", "0 1px 2px #000", false},
         {"text-overflow", "ellipsis", false},
-        {"font-family", "serif", false},
+        {"font-family", "serif", true},
         {"z-index", "2", false},
         {"width", "200px", true},
         {"display", "none", true},

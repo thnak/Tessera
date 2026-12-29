@@ -59,14 +59,21 @@ struct ThemeFontPin {
 };
 
 // Reads the optional top-level `fontPacks` object of a theme asset (theme id to
-// `{ "id": ..., "version": ... }`). The theme asset parser ignores the key, so a pack-less app
-// pays nothing for it.
+// `{ "id": ..., "version": ... }`, or an array of them for a theme that takes faces from several
+// packs; one `ThemeFontPin` each). The theme asset parser ignores the key, so a pack-less app pays
+// nothing for it.
 [[nodiscard]] std::expected<std::vector<ThemeFontPin>, FontPackError>
 read_theme_font_pins(std::string_view theme_asset_json);
 
 // A pinned theme never changes look, so the pin is an exact version, not a range: every pin must
-// name an existing, versioned theme of `asset`, the pack's id, and exactly the pack's version.
-// Returns the first violation in `pins` order.
+// name an existing, versioned theme of `asset`, the id of one of `packs`, and exactly that pack's
+// version. Two packs with one id are a manifest error. Returns the first violation in `pins`
+// order.
+[[nodiscard]] std::optional<FontPackError> check_theme_font_pins(const ThemeAsset& asset,
+                                                                 std::span<const ThemeFontPin> pins,
+                                                                 std::span<const FontPack> packs);
+
+// The one-pack form of the above.
 [[nodiscard]] std::optional<FontPackError> check_theme_font_pins(const ThemeAsset& asset,
                                                                  std::span<const ThemeFontPin> pins,
                                                                  const FontPack& pack);

@@ -263,6 +263,7 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         run.text = painted;
         run.font_size = text_style.font_size;
         run.font_weight = text_style.font_weight;
+        run.font_family = text_style.font_family;
         run.features = text_style.features;
         run.color = color;
         sink.draw_text(run);

@@ -85,7 +85,7 @@ struct WindowOptions {
     // of the adaptive present cap (performance.md 6 step 3); with 0 the pacer keeps its pacing.
     double refresh_hz = 0.0;
     std::string font_path;
-    std::vector<std::string> extra_font_paths; // more weights, picked per run by `font-weight`
+    std::vector<std::string> extra_font_paths; // more faces: CSS `font-family`, then `font-weight`
     // Faces in memory (an embedded bundle), primary first; non-empty replaces both paths. Borrowed,
     // like `glyph_page` (`tessera_prebake_glyphs`, ADR-145): they must outlive the window group.
     std::vector<std::span<const std::uint8_t>> font_data;

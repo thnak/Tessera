@@ -75,6 +75,8 @@ public:
     [[nodiscard]] std::uint32_t face_count() const noexcept;
     [[nodiscard]] bool has_glyph(char32_t codepoint) const noexcept;
     [[nodiscard]] std::string family_name() const;
+    // True when every glyph advances by the same width; generic `monospace` picks such a face.
+    [[nodiscard]] bool fixed_pitch() const noexcept;
     // The CSS weight (1..1000) this face is: the OS/2 `usWeightClass` when the font has one, else
     // 700 for a face flagged bold and 400 otherwise. Used to pick a face for a `font-weight`.
     [[nodiscard]] int weight() const noexcept;

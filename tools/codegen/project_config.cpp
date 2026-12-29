@@ -355,7 +355,7 @@ std::optional<ProjectIdentity> resolve_identity(const Options& options, Outcome&
     if (!read_asset_path(*parsed, "theme", identity.theme, theme_error)) {
         return fail(theme_error);
     }
-    if (!read_asset_path(*parsed, "fontPack", identity.font_pack, theme_error)) {
+    if (!read_font_packs(*parsed, identity.font_packs, theme_error)) {
         return fail(theme_error);
     }
     if (!read_theme_pins(*parsed, identity, theme_error)) {

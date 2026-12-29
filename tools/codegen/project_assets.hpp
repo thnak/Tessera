@@ -21,9 +21,14 @@ namespace tessera::compiler::codegen::cli::internal {
 // backslashes. Sets `why` and returns false on a malformed value.
 [[nodiscard]] bool normalize_project_path(std::string_view raw, std::string& out, std::string& why);
 
-// Reads the optional `assets.<key>` path (`theme`, `fontPack`).
+// Reads the optional `assets.<key>` path (`theme`).
 [[nodiscard]] bool read_asset_path(const tessera::harness::JsonValue& config, std::string_view key,
                                    std::string& out, std::string& why);
+
+// Reads the optional `assets.fontPack`: one path, or an array of paths when the app takes faces
+// from several packs.
+[[nodiscard]] bool read_font_packs(const tessera::harness::JsonValue& config,
+                                   std::vector<std::string>& out, std::string& why);
 
 // Reads the optional `assets.images` array (project-relative directories or files, in order).
 [[nodiscard]] bool read_image_roots(const tessera::harness::JsonValue& config,

@@ -36,7 +36,7 @@ struct FontTextMeasurer::Impl {
 
     // Member order matters: the providers hold another copy of the shared face state, and the
     // shaper borrows the font file bytes, so both outlive it. One provider per valid face, in the
-    // shaper's face order, so `shaper.index_for(weight)` indexes both.
+    // shaper's face order, so `shaper.index_for(style)` indexes both.
     WeightedShaper shaper;
     std::vector<FreeTypeFontMetricsProvider> metrics_providers;
 };
@@ -60,7 +60,7 @@ TextMetrics FontTextMeasurer::measure(std::string_view text, const TextStyle& st
         return {};
     }
     const FontMetrics metrics =
-        impl_->metrics_providers[impl_->shaper.index_for(style.font_weight)].metrics(style);
+        impl_->metrics_providers[impl_->shaper.index_for(style)].metrics(style);
     const TextLayout layout =
         layout_text_measured(text, style, metrics, constraints, &shaped_advance, &impl_->shaper);
     return TextMetrics{layout.width, layout.height, layout.baseline,

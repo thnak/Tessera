@@ -97,7 +97,7 @@ public:
 class FontPaintTextMetrics final : public PaintTextMetricsSource {
 public:
     FontPaintTextMetrics(text::FontFace face, std::uint32_t id);
-    // The faces of one family, picked per run by `font-weight` (see `text::WeightedShaper`).
+    // The loaded faces, picked per run by `font-family` and `font-weight` (`text::WeightedShaper`).
     FontPaintTextMetrics(std::vector<text::FontFace> faces, std::uint32_t id);
     ~FontPaintTextMetrics() override;
 

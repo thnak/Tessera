@@ -30,8 +30,9 @@ namespace rhi = tessera::rendering::rhi;
 
 // The loaded font faces plus the rasterizer/shaper/TextRenderer trio. Non-empty `font_data` (faces
 // already in memory, primary first) replaces the paths and reads no file. Else `font_path` is the
-// primary face and each `extra_font_paths` entry is another face of the family (a bold file, say),
-// picked per run by CSS `font-weight` from the weight each file declares (`WeightedShaper`). Member
+// primary face, whose family is the default one, and each `extra_font_paths` entry is another face:
+// more weights of a family, or another family. CSS `font-family` picks the family by the name each
+// file declares and `font-weight` the face in it (`WeightedShaper`). Member
 // order matters: the renderer borrows the rasterizers, so the faces are constructed first and never
 // moved afterwards.
 class TextStack final {

@@ -129,6 +129,7 @@ void Batched2DSink::draw_text(const TextDraw& run) {
     text::TextStyle style;
     style.font_size = run.font_size;
     style.font_weight = run.font_weight;
+    style.font_family = run.font_family;
     style.features = run.features;
     static const text::TextConstraints kNoConstraints{};
     const text::ShapedRun* cached = shapes_->runs.find(run.text, style, kNoConstraints);

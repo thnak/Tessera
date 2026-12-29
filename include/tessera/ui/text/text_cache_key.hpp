@@ -23,6 +23,7 @@ namespace tessera::ui::text {
            a.features == b.features && a.size_runs == b.size_runs &&
            a.feature_runs == b.feature_runs && a.first_line_indent == b.first_line_indent &&
            a.font_weight == b.font_weight && a.italic == b.italic &&
+           a.font_family == b.font_family &&
            a.white_space == b.white_space && a.text_transform == b.text_transform &&
            a.text_indent == b.text_indent && a.flow_key() == b.flow_key();
 }
@@ -58,6 +59,7 @@ inline std::size_t float_key_bits(float value) {
     mix_key(seed, style.feature_runs.value);
     mix_key(seed, float_key_bits(style.first_line_indent));
     mix_key(seed, static_cast<std::size_t>(style.font_weight));
+    mix_key(seed, static_cast<std::size_t>(style.font_family.value));
     mix_key(seed, static_cast<std::size_t>(style.italic));
     mix_key(seed, static_cast<std::size_t>(style.white_space));
     mix_key(seed, static_cast<std::size_t>(style.text_transform));

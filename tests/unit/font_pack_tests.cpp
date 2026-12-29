@@ -171,6 +171,27 @@ void test_theme_pins(const style::FontPack& pack) {
           "an unversioned theme cannot pin a pack");
     check(!style::check_theme_font_pins(*asset, {}, pack).has_value(), "no pins always passes");
 
+    // Several packs: a theme may pin one pack per family it takes faces from.
+    style::FontPack display = pack;
+    display.id = "display-face";
+    display.version = "2.0.0";
+    const std::vector<style::FontPack> both{pack, display};
+    const auto two = style::read_theme_font_pins(
+        R"({"fontPacks":{"instrument-light":[{"id":"ibm-plex","version":"1.0.0"},)"
+        R"({"id":"display-face","version":"2.0.0"}]}})");
+    check(two && two->size() == 2, "a theme pins several packs with an array");
+    if (two) {
+        const auto pair = style::check_theme_font_pins(*asset, *two, std::span(both));
+        check(!pair.has_value(), "both pins are satisfied");
+        const auto missing = style::check_theme_font_pins(*asset, *two, pack);
+        check(missing && missing->message.find("display-face") != std::string::npos,
+              "a pinned pack the project does not list is a violation");
+    }
+    const std::vector<style::FontPack> twice{pack, pack};
+    const auto repeated = style::check_theme_font_pins(*asset, {}, std::span(twice));
+    check(repeated && repeated->code == style::FontPackErrorCode::Manifest,
+          "two packs with one id are a manifest error");
+
     check(style::read_theme_font_pins(R"({"schemaVersion":1,"themes":{}})")->empty(),
           "a theme asset without fontPacks is unpinned");
     check(!style::read_theme_font_pins(R"({"fontPacks":{"a":{"id":"p"}}})").has_value(),

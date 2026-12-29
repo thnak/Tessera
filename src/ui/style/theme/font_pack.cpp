@@ -155,23 +155,39 @@ read_theme_font_pins(std::string_view theme_asset_json) {
         return fail(kBad, "`fontPacks` must be an object of theme id to { id, version }");
     }
     for (const json::JsonValue::Member& member : *members) {
-        const auto pack_id =
-            member.second.is_object() ? string_member(member.second, "id") : std::nullopt;
-        const auto version =
-            member.second.is_object() ? string_member(member.second, "version") : std::nullopt;
-        if (!pack_id || !version || !is_pack_id(*pack_id) || !is_theme_version(*version)) {
-            return fail(kBad, "font pack pin of theme `" + member.first +
-                                  "` must be { \"id\": pack id, \"version\": MAJOR.MINOR.PATCH }");
+        // One pin, or an array when the theme takes faces from several packs.
+        const json::JsonValue::Array* list = member.second.as_array();
+        const std::size_t count = list != nullptr ? list->size() : 1;
+        for (std::size_t i = 0; i < count; ++i) {
+            const json::JsonValue& entry = list != nullptr ? (*list)[i] : member.second;
+            const auto pack_id = entry.is_object() ? string_member(entry, "id") : std::nullopt;
+            const auto version =
+                entry.is_object() ? string_member(entry, "version") : std::nullopt;
+            if (!pack_id || !version || !is_pack_id(*pack_id) || !is_theme_version(*version)) {
+                return fail(kBad,
+                            "font pack pin of theme `" + member.first +
+                                "` must be { \"id\": pack id, \"version\": MAJOR.MINOR.PATCH }");
+            }
+            pins.push_back(ThemeFontPin{member.first, *pack_id, *version});
         }
-        pins.push_back(ThemeFontPin{member.first, *pack_id, *version});
     }
     return pins;
 }
 
 std::optional<FontPackError> check_theme_font_pins(const ThemeAsset& asset,
                                                    std::span<const ThemeFontPin> pins,
-                                                   const FontPack& pack) {
+                                                   std::span<const FontPack> packs) {
     constexpr auto kBad = FontPackErrorCode::Pin;
+    std::string names;
+    for (std::size_t i = 0; i < packs.size(); ++i) {
+        for (std::size_t j = 0; j < i; ++j) {
+            if (packs[j].id == packs[i].id) {
+                return FontPackError{FontPackErrorCode::Manifest,
+                                     "font pack `" + packs[i].id + "` is listed twice"};
+            }
+        }
+        names += (i == 0 ? "`" : ", `") + packs[i].id + "`";
+    }
     for (const ThemeFontPin& pin : pins) {
         const Theme* theme = asset.find(pin.theme);
         if (theme == nullptr) {
@@ -182,17 +198,26 @@ std::optional<FontPackError> check_theme_font_pins(const ThemeAsset& asset,
             return FontPackError{kBad,
                                  "theme `" + pin.theme + "` pins a font pack but is unversioned"};
         }
-        if (pin.pack_id != pack.id) {
+        const auto pack = std::find_if(packs.begin(), packs.end(), [&pin](const FontPack& item) {
+            return item.id == pin.pack_id;
+        });
+        if (pack == packs.end()) {
             return FontPackError{kBad, "theme `" + pin.theme + "` pins font pack `" + pin.pack_id +
-                                           "`, not `" + pack.id + "`"};
+                                           "`, not " + names};
         }
-        if (pin.pack_version != pack.version) {
+        if (pin.pack_version != pack->version) {
             return FontPackError{kBad, "theme `" + pin.theme + "` (" + theme->version +
-                                           ") pins font pack " + pack.id + " " + pin.pack_version +
-                                           ", but the pack is " + pack.version};
+                                           ") pins font pack " + pack->id + " " + pin.pack_version +
+                                           ", but the pack is " + pack->version};
         }
     }
     return std::nullopt;
+}
+
+std::optional<FontPackError> check_theme_font_pins(const ThemeAsset& asset,
+                                                   std::span<const ThemeFontPin> pins,
+                                                   const FontPack& pack) {
+    return check_theme_font_pins(asset, pins, std::span<const FontPack>(&pack, 1));
 }
 
 } // namespace tessera::ui::style

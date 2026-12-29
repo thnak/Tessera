@@ -1823,6 +1823,28 @@ if (TARGET tessera_app_window)
         SKIP_REGULAR_EXPRESSION "skipped"
         FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
 
+    # Lavapipe golden of CSS `font-family` selection (V-01): lavapipe lane only.
+    add_executable(font_family_golden_tests
+        font_family_golden_tests.cpp)
+    target_compile_definitions(font_family_golden_tests PRIVATE
+        TESSERA_PLEX_REGULAR="${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-Regular.ttf"
+        TESSERA_PLEX_BOLD="${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-Bold.ttf"
+        TESSERA_PLEX_MONO="${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex/fonts/IBMPlexMono-Bold.ttf"
+        TESSERA_PHUDU="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/Phudu-ExtraBold.ttf"
+        TESSERA_FONT_FAMILY_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/gpu/font_family")
+    target_link_libraries(font_family_golden_tests PRIVATE tessera_app_window tessera_golden tessera_stb)
+    if (UNIX)
+        find_file(TESSERA_FONT_FAMILY_LAVAPIPE_ICD
+            NAMES lvp_icd.x86_64.json lvp_icd.json
+            PATHS /usr/share/vulkan/icd.d /etc/vulkan/icd.d)
+        if (TESSERA_FONT_FAMILY_LAVAPIPE_ICD)
+            add_test(NAME font_family_golden COMMAND font_family_golden_tests)
+            set_tests_properties(font_family_golden PROPERTIES
+                ENVIRONMENT "VK_ICD_FILENAMES=${TESSERA_FONT_FAMILY_LAVAPIPE_ICD}"
+                SKIP_REGULAR_EXPRESSION "skipped")
+        endif()
+    endif()
+
     # Lavapipe golden of the overlay scrollbar and the overscroll stretch (#1405). The ctest entry is
     # registered on the lavapipe lane only; the test skips without a Vulkan device and writes only
     # with --update-goldens on the reference host.

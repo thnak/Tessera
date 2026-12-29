@@ -42,39 +42,57 @@ PreviewFontError font_error(text::FontErrorCode code, std::string message) {
 std::expected<std::unique_ptr<PreviewTextStack>, PreviewFontError>
 PreviewTextStack::create(std::span<const std::uint8_t> font_data, rendering::rhi::Device& device,
                          text::GlyphAtlasConfig atlas) {
-    if (font_data.empty()) {
+    return create_stack({&font_data, 1}, device, atlas);
+}
+
+std::expected<std::unique_ptr<PreviewTextStack>, PreviewFontError>
+PreviewTextStack::create_stack(std::span<const std::span<const std::uint8_t>> fonts,
+                               rendering::rhi::Device& device, text::GlyphAtlasConfig atlas) {
+    std::vector<text::FontFace> faces;
+    for (const std::span<const std::uint8_t> font_data : fonts) {
+        if (font_data.empty()) {
+            break;
+        }
+        // The production loader: `load_from_memory` copies the bytes into `FontFaceState`, so the
+        // caller's buffer may be released as soon as this returns.
+        std::expected<text::FontFace, text::FontError> loaded =
+            text::FontFace::load_from_memory(font_data);
+        if (!loaded) {
+            return std::unexpected(font_error(loaded.error().code, loaded.error().message));
+        }
+        faces.push_back(std::move(*loaded));
+    }
+    if (faces.empty() || faces.size() != fonts.size()) {
         return std::unexpected(
             PreviewFontError{PreviewFontErrorCode::empty_data, "no font bytes were supplied"});
     }
-    // The production loader: `load_from_memory` copies the bytes into `FontFaceState`, so the
-    // caller's buffer may be released as soon as this returns.
-    std::expected<text::FontFace, text::FontError> loaded =
-        text::FontFace::load_from_memory(font_data);
-    if (!loaded) {
-        return std::unexpected(font_error(loaded.error().code, loaded.error().message));
-    }
 
-    std::unique_ptr<PreviewTextStack> stack(new PreviewTextStack(std::move(*loaded)));
-    stack->rasterizer_ = std::make_unique<text::GlyphRasterizer>(stack->face_);
-    stack->shaper_ = std::make_unique<text::HarfBuzzShaper>(stack->face_);
+    std::unique_ptr<PreviewTextStack> stack(new PreviewTextStack(std::move(faces)));
+    std::vector<text::GlyphRasterizer*> raster_stack;
+    for (const text::FontFace& face : stack->faces_) {
+        stack->rasterizers_.push_back(std::make_unique<text::GlyphRasterizer>(face));
+        raster_stack.push_back(stack->rasterizers_.back().get());
+    }
+    stack->shaper_ = std::make_unique<text::WeightedShaper>(stack->faces_);
     if (!shapes_ink(*stack->shaper_)) {
         return std::unexpected(PreviewFontError{
             PreviewFontErrorCode::unusable_face,
             "the font loaded but shapes no visible glyph for 'A', so the preview would paint no "
             "text at all"});
     }
-    stack->renderer_ = std::make_unique<text::TextRenderer>(device, *stack->rasterizer_, atlas);
+    stack->renderer_ =
+        std::make_unique<text::TextRenderer>(device, std::move(raster_stack), atlas);
     // Layout and paint measure with the face that is drawn. The stub advance is a fixed 0.5 em per
     // code point, so a stub-sized box would disagree with its painted ink by a string-dependent
     // amount - the exact mismatch the preview exists to show.
-    stack->measurer_ = std::make_shared<text::FontTextMeasurer>(stack->face_);
+    stack->measurer_ = std::make_shared<text::FontTextMeasurer>(stack->faces_);
     stack->paint_metrics_ =
-        std::make_unique<paint::FontPaintTextMetrics>(stack->face_, kPaintMetricsId);
+        std::make_unique<paint::FontPaintTextMetrics>(stack->faces_, kPaintMetricsId);
     return stack;
 }
 
-PreviewTextStack::PreviewTextStack(text::FontFace face)
-    : face_(std::move(face)) {}
+PreviewTextStack::PreviewTextStack(std::vector<text::FontFace> faces)
+    : faces_(std::move(faces)) {}
 
 PreviewTextStack::~PreviewTextStack() = default;
 
@@ -92,7 +110,7 @@ PreviewTextCounters PreviewTextStack::counters() const {
 }
 
 std::string PreviewTextStack::face_name() const {
-    return face_.family_name();
+    return faces_.front().family_name();
 }
 
 } // namespace tessera::compiler::codegen::cli

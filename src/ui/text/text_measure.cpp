@@ -274,6 +274,10 @@ TextStyle parse_text_style(const style::ComputedStyle& computed,
         } // keyword values keep the 400 default
     }
     result.italic = keyword_is(computed, style::PropertyId::FontStyle, "italic");
+    if (const style::StyleValue family = computed.keyword_or_raw(style::PropertyId::FontFamily);
+        family != nullptr) {
+        result.font_family = intern_font_families(std::string_view(*family));
+    }
     result.features = parse_features(computed, font_feature_values, result.letter_spacing != 0.0f);
     if (computed.keyword_or_raw(style::PropertyId::WhiteSpace) != nullptr) {
         const std::string_view typed =

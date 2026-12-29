@@ -2525,6 +2525,19 @@ add_test(NAME weighted_shaper COMMAND weighted_shaper_tests
     "${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-Bold.ttf"
     "${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-SemiBold.ttf")
 
+# CSS `font-family` face selection (V-01): two families at one weight, fallback, caches.
+add_executable(font_family_tests
+    font_family_tests.cpp)
+
+target_link_libraries(font_family_tests PRIVATE tessera_text tessera_paint)
+
+add_test(NAME font_family COMMAND font_family_tests
+    "${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-Regular.ttf"
+    "${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-Bold.ttf"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/fonts/Phudu-ExtraBold.ttf"
+    "${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex/fonts/IBMPlexMono-Regular.ttf"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/fonts/NotoSansHebrew-Regular.ttf")
+
 add_executable(glyph_atlas_faces_tests
     glyph_atlas_faces_tests.cpp)
 

@@ -89,6 +89,7 @@ struct DrawTextOp {
     text::FontFeaturesId features{};
     std::optional<float> baseline;
     bool lcd = false;
+    text::FontFamilyId font_family{};
     std::string text; // the run's UTF-8 bytes
 };
 

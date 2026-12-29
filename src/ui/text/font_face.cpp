@@ -189,6 +189,10 @@ bool FontFace::has_glyph(char32_t codepoint) const noexcept {
     return FT_Get_Char_Index(state_->face, static_cast<FT_ULong>(codepoint)) != 0;
 }
 
+bool FontFace::fixed_pitch() const noexcept {
+    return valid() && FT_IS_FIXED_WIDTH(state_->face) != 0;
+}
+
 std::string FontFace::family_name() const {
     if (!valid() || state_->face->family_name == nullptr) {
         return {};

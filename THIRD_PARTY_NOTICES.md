@@ -173,6 +173,14 @@ modules, roles, and status is [`docs/specs/dependencies.md`](docs/specs/dependen
 - Copyright: The Noto Project Authors
 - Upstream: https://github.com/notofonts/noto-fonts
 
+### Phudu (test font)
+
+- Files: `tests/fixtures/fonts/Phudu-ExtraBold.ttf`, `tests/fixtures/fonts/OFL-Phudu.txt`
+- Used by: `font_family` and `font_family_golden` tests
+- License: SIL Open Font License 1.1 (OFL-1.1)
+- Copyright: Copyright 2022 The Phudu Project Authors
+- Upstream: https://github.com/duongtrtype/DTPhudu
+
 ### Twemoji Mozilla (emoji font)
 
 - Files: `tests/fixtures/fonts/Twemoji.Mozilla.ttf` (v0.7.0, COLRv0), `tests/fixtures/fonts/TWEMOJI-LICENSE.txt`

@@ -64,10 +64,11 @@ struct ProjectIdentity {
     // `assets.themePins`: theme id -> version pin, in document order (ADR-047 item 4). Checked
     // against the theme asset's `themeVersions` when the asset is embedded.
     std::vector<ThemePinSpec> theme_pins;
-    // `assets.fontPack` as a project-relative POSIX path to a `font-pack.json`, empty when the app
-    // does not opt into the bundled pack. When set, the theme asset's `fontPacks` pins are checked
-    // against the manifest's version when the asset is embedded (theme-versions-v1.md section 5).
-    std::string font_pack;
+    // `assets.fontPack` as project-relative POSIX paths to `font-pack.json` manifests (a string or
+    // an array), empty when the app does not opt into a pack. When set, the theme asset's
+    // `fontPacks` pins are checked against the manifests when the asset is embedded
+    // (theme-versions-v1.md section 5).
+    std::vector<std::string> font_packs;
     // `assets.images`: directories or files whose PNG/JPEG/WebP files are embedded in the generated
     // image bundle (`<module>_images.hpp`), in document order (project-config-v1.md `assets`).
     // Empty when the app references no project image; the `Image` codegen still emits the asset

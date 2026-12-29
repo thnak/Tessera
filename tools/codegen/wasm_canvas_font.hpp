@@ -5,7 +5,7 @@
 #include "preview_text.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 
-// The canvas module's one font (issue #387), and the two C exports the page uses to supply it.
+// The canvas module's fonts (issue #387), and the C exports the page uses to supply them.
 //
 // **Why this is a translation unit of its own.** The entry point (`wasm_canvas_entry.cpp`) is a
 // list of C exports over one global session; the font is a second, independent piece of module
@@ -38,6 +38,13 @@ namespace tessera::compiler::codegen::cli {
 // and records the reason for `tessera_canvas_font_status`. A refusal keeps whatever face was loaded
 // before (or none) and never throws: a failed font must degrade the preview, not break the page.
 int canvas_set_font(const unsigned char* bytes, int size, rhi::Device* device);
+
+// Adds another face to the ones loaded (more weights or another family, which CSS `font-family`
+// selects). Same results as `canvas_set_font`; with no face loaded it behaves like it. At most
+// `kMaxCanvasFonts` faces.
+int canvas_add_font(const unsigned char* bytes, int size, rhi::Device* device);
+
+inline constexpr std::size_t kMaxCanvasFonts = 16;
 
 // The current font's status as one JSON object (see `tessera_canvas_font_status`).
 [[nodiscard]] std::string canvas_font_status_json();

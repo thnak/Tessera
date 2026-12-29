@@ -144,6 +144,19 @@ void test_satisfied_pin(const fs::path& cli) {
     check(fs::exists(project.out / "demo_theme.hpp"), "the theme still embeds");
 }
 
+void test_pack_list(const fs::path& cli) {
+    TempProject project(R"(,"fontPack":["assets/pack.json","assets/missing.json"])", false);
+    write_file(project.project / "assets" / "pack.json", manifest("2.0.0"));
+    check(run_cli(cli, project.arguments(), project.log_dir) == 1,
+          "every listed font pack must be readable");
+    check(read_file(project.log_dir / "cli.log").find("assets/missing.json") != std::string::npos,
+          "the failure names the unreadable pack");
+    TempProject satisfied(R"(,"fontPack":["assets/pack.json"])", true);
+    write_file(satisfied.project / "assets" / "pack.json", manifest("2.0.0"));
+    check(run_cli(cli, satisfied.arguments(), satisfied.log_dir) == 0,
+          "the array form of assets.fontPack is accepted");
+}
+
 void test_unreadable_manifest(const fs::path& cli) {
     TempProject project(R"(,"fontPack":"assets/missing.json")", false);
     check(run_cli(cli, project.arguments(), project.log_dir) == 1,
@@ -168,6 +181,7 @@ int main(int argc, char** argv) {
     test_unsatisfied_pin(cli);
     test_satisfied_pin(cli);
     test_unreadable_manifest(cli);
+    test_pack_list(cli);
 #else
     (void)argc;
     (void)argv;

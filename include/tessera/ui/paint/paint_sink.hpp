@@ -13,6 +13,7 @@
 #include "tessera/ui/paint/texture_draw.hpp"
 #include "tessera/ui/paint/vector_draw.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/text/font_family.hpp"
 #include "tessera/ui/text/font_features.hpp"
 
 #include <algorithm>
@@ -34,6 +35,8 @@ struct TextDraw {
     std::string_view text; // UTF-8; borrowed for the duration of the draw_text call
     float font_size = 16.0f;
     int font_weight = 400;
+    // Interned CSS `font-family` list; picks the face the sink shapes and rasterizes with.
+    text::FontFamilyId font_family{};
     // Inline-span italic (issue #229): sinks without an italic face paint upright and carry the
     // flag.
     bool italic = false;

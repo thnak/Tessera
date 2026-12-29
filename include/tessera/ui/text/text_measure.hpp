@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/ui/style/computed/computed_style.hpp"
+#include "tessera/ui/text/font_family.hpp"
 #include "tessera/ui/text/font_features.hpp"
 #include "tessera/ui/text/size_runs.hpp"
 #include "tessera/ui/text/text_feature_runs.hpp"
@@ -182,6 +183,9 @@ struct TextStyle {
     //   * decoration_underline_offset: px below the baseline from `text-underline-offset`, or
     //     `style::kUnderlineOffsetAuto` for `auto`, which derives it from the font's descent.
     std::uint8_t decoration_lines = 0;
+    // Interned CSS `font-family` list. It picks the face, so it changes advances, line boxes and
+    // glyphs and is part of every cache key. One byte: it fills the padding before `max_lines`.
+    FontFamilyId font_family{};
     // CSS `line-clamp`: keep the first N lines (0 = none); the last kept line is marked clamped.
     std::uint16_t max_lines = 0;
     float decoration_thickness = 0.0f;

@@ -157,50 +157,62 @@ style::ComponentPartRegistry library_part_registry() {
     return registry;
 }
 
-// `assets.fontPack` (ADR-047 item 4, theme-versions-v1.md section 5): the manifest is parsed and
-// every `fontPacks` pin of the theme asset must name exactly its id and version. Without
-// `assets.fontPack` the app has not opted in, so the pins are not checked. Returns false after
-// reporting.
+// One `assets.fontPack` manifest of the project. Returns nullopt after reporting.
+std::optional<style::FontPack> read_font_pack(const ProjectIdentity& identity,
+                                              const std::string& path, Outcome& outcome) {
+    const auto fail = [&](std::string message) {
+        report(outcome, true, path + ": " + std::move(message));
+        outcome.exit_code = 1;
+        return std::nullopt;
+    };
+    // A font-pack path is untrusted project input: a symlink along it must not take the build
+    // outside the project root (#1475).
+    const std::optional<fs::path> file = resolve_inside_root(identity, fs::path(path));
+    if (!file) {
+        return fail("TESSERA_SEC_PATH_ESCAPE: the font pack resolves outside the project root");
+    }
+    const std::optional<std::string> manifest = read_file(*file);
+    if (!manifest) {
+        return fail("TESSERA_FONT_PACK_MANIFEST: cannot read the font pack");
+    }
+    auto pack = style::parse_font_pack(*manifest);
+    if (!pack) {
+        return fail(std::string(style::font_pack_error_code_name(pack.error().code)) + ": " +
+                    pack.error().message);
+    }
+    return std::move(*pack);
+}
+
+// `assets.fontPack` (ADR-047 item 4, theme-versions-v1.md section 5): every manifest is parsed and
+// every `fontPacks` pin of the theme asset must name exactly the id and version of one of them.
+// Without `assets.fontPack` the app has not opted in, so the pins are not checked. Returns false
+// after reporting.
 bool check_font_pack(const ProjectIdentity& identity, const style::ThemeAsset& asset,
                      std::string_view theme_text, Outcome& outcome) {
-    if (identity.font_pack.empty()) {
+    if (identity.font_packs.empty()) {
         return true;
     }
-    const auto fail = [&](std::string_view path, const style::FontPackError& error) {
+    std::vector<style::FontPack> packs;
+    for (const std::string& path : identity.font_packs) {
+        std::optional<style::FontPack> pack = read_font_pack(identity, path, outcome);
+        if (!pack) {
+            return false;
+        }
+        packs.push_back(std::move(*pack));
+    }
+    const auto fail = [&](const style::FontPackError& error) {
         report(outcome, true,
-               std::string(path) + ": " + style::font_pack_error_code_name(error.code) + ": " +
+               identity.theme + ": " + style::font_pack_error_code_name(error.code) + ": " +
                    error.message);
         outcome.exit_code = 1;
         return false;
     };
-    // A font-pack path is untrusted project input: a symlink along it must not take the build
-    // outside the project root (#1475).
-    const std::optional<fs::path> font_pack_file =
-        resolve_inside_root(identity, fs::path(identity.font_pack));
-    if (!font_pack_file) {
-        report(outcome, true,
-               identity.font_pack +
-                   ": TESSERA_SEC_PATH_ESCAPE: the font pack resolves outside the project root");
-        outcome.exit_code = 1;
-        return false;
-    }
-    const std::optional<std::string> manifest = read_file(*font_pack_file);
-    if (!manifest) {
-        report(outcome, true,
-               identity.font_pack + ": TESSERA_FONT_PACK_MANIFEST: cannot read the font pack");
-        outcome.exit_code = 1;
-        return false;
-    }
-    const auto pack = style::parse_font_pack(*manifest);
-    if (!pack) {
-        return fail(identity.font_pack, pack.error());
-    }
     const auto pins = style::read_theme_font_pins(theme_text);
     if (!pins) {
-        return fail(identity.theme, pins.error());
+        return fail(pins.error());
     }
-    if (const auto violation = style::check_theme_font_pins(asset, *pins, *pack)) {
-        return fail(identity.theme, *violation);
+    if (const auto violation = style::check_theme_font_pins(asset, *pins, packs)) {
+        return fail(*violation);
     }
     return true;
 }

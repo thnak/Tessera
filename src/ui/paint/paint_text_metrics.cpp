@@ -31,7 +31,7 @@ struct FontPaintTextMetrics::Impl {
     text::WeightedShaper shaper;
     mutable detail::TextRequestCache<text::TextLayout> layouts{kLayoutEntries};
     mutable detail::TextRequestCache<float> advances{kAdvanceEntries};
-    // One per valid face in the shaper's order, so `shaper.index_for(weight)` indexes both.
+    // One per valid face in the shaper's order, so `shaper.index_for(style)` indexes both.
     std::vector<text::FreeTypeFontMetricsProvider> metrics_providers;
     // The raw advance the wrap asks for: one shape per word and one per interior separator. A
     // paragraph repeats the space and most labels repeat their words, so a lookup (a hash of a few
@@ -67,7 +67,7 @@ text::FontMetrics FontPaintTextMetrics::metrics(const text::TextStyle& style) co
     if (impl_->metrics_providers.empty()) {
         return {};
     }
-    return impl_->metrics_providers[impl_->shaper.index_for(style.font_weight)].metrics(style);
+    return impl_->metrics_providers[impl_->shaper.index_for(style)].metrics(style);
 }
 
 float FontPaintTextMetrics::advance(std::string_view text, const text::TextStyle& style) const {

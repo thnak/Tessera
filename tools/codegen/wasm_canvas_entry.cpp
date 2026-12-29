@@ -441,6 +441,12 @@ EMSCRIPTEN_KEEPALIVE int tessera_canvas_set_font(const unsigned char* bytes, int
     return cli::canvas_set_font(bytes, size, g_device.get());
 }
 
+// Adds another face (more weights or another family, which CSS `font-family` selects) to the
+// preview's loaded faces. Same results as `tessera_canvas_set_font`.
+EMSCRIPTEN_KEEPALIVE int tessera_canvas_add_font(const unsigned char* bytes, int size) {
+    return cli::canvas_add_font(bytes, size, g_device.get());
+}
+
 // Whether a font is loaded and which face it is, as one JSON object:
 //
 //   {"fontVersion":1,"loaded":true,"family":"IBM Plex Sans","glyphsDropped":0,"atlasPages":1}
