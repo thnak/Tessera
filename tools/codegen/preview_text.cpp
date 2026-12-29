@@ -80,8 +80,7 @@ PreviewTextStack::create_stack(std::span<const std::span<const std::uint8_t>> fo
             "the font loaded but shapes no visible glyph for 'A', so the preview would paint no "
             "text at all"});
     }
-    stack->renderer_ =
-        std::make_unique<text::TextRenderer>(device, std::move(raster_stack), atlas);
+    stack->renderer_ = std::make_unique<text::TextRenderer>(device, std::move(raster_stack), atlas);
     // Layout and paint measure with the face that is drawn. The stub advance is a fixed 0.5 em per
     // code point, so a stub-sized box would disagree with its painted ink by a string-dependent
     // amount - the exact mismatch the preview exists to show.

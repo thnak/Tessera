@@ -23,9 +23,9 @@ namespace tessera::ui::text {
            a.features == b.features && a.size_runs == b.size_runs &&
            a.feature_runs == b.feature_runs && a.first_line_indent == b.first_line_indent &&
            a.font_weight == b.font_weight && a.italic == b.italic &&
-           a.font_family == b.font_family &&
-           a.white_space == b.white_space && a.text_transform == b.text_transform &&
-           a.text_indent == b.text_indent && a.flow_key() == b.flow_key();
+           a.font_family == b.font_family && a.white_space == b.white_space &&
+           a.text_transform == b.text_transform && a.text_indent == b.text_indent &&
+           a.flow_key() == b.flow_key();
 }
 
 [[nodiscard]] inline bool same_text_constraints(const TextConstraints& a,

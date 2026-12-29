@@ -290,9 +290,11 @@ int main(int argc, char** argv) {
             font_bytes.emplace_back(reinterpret_cast<const std::uint8_t*>(bytes.data()),
                                     bytes.size());
         }
-        auto stack = tessera::compiler::codegen::cli::PreviewTextStack::create_stack(font_bytes, *device);
+        auto stack =
+            tessera::compiler::codegen::cli::PreviewTextStack::create_stack(font_bytes, *device);
         if (!stack) {
-            std::cerr << "tessera_scene_frame: the font is unusable: " << stack.error().message << "\n";
+            std::cerr << "tessera_scene_frame: the font is unusable: " << stack.error().message
+                      << "\n";
             return 2;
         }
         text = std::move(*stack);

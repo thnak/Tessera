@@ -8394,6 +8394,15 @@ enum include/tessera/ui/text/font_face.hpp tessera::ui::text::FontErrorCode
 function include/tessera/ui/text/font_face.hpp tessera::ui::text::freetype_version
 constant include/tessera/ui/text/font_face.hpp tessera::ui::text::kMaxFontBytes
 
+header include/tessera/ui/text/font_family.hpp
+struct include/tessera/ui/text/font_family.hpp tessera::ui::text::FontFamilyId
+function include/tessera/ui/text/font_family.hpp tessera::ui::text::font_families_intern_dropped
+function include/tessera/ui/text/font_family.hpp tessera::ui::text::intern_font_families
+function include/tessera/ui/text/font_family.hpp tessera::ui::text::normalize_font_family_name
+function include/tessera/ui/text/font_family.hpp tessera::ui::text::resolve_font_families
+constant include/tessera/ui/text/font_family.hpp tessera::ui::text::kMaxFontFamilyNames
+constant include/tessera/ui/text/font_family.hpp tessera::ui::text::kMaxInternedFontFamilies
+
 header include/tessera/ui/text/font_features.hpp
 class include/tessera/ui/text/font_features.hpp tessera::ui::style::FontFeatureValuesTable
 struct include/tessera/ui/text/font_features.hpp tessera::ui::text::FontFeature
