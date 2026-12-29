@@ -19,3 +19,8 @@ tabler:menu-2
 tabler:x
 tabler:upload
 tabler:photo
+# Rating stars and the Stat/DataGrid direction marks (the theme fonts have no such glyphs).
+tabler:star-filled
+tabler:caret-up-filled
+tabler:caret-down-filled
+tabler:minus

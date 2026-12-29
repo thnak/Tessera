@@ -31,13 +31,12 @@
 }
 
 .trt-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
   width: 24px;
   height: 24px;
-  text-align: center;
-  font-family: var(--font-sans);
-  font-size: 20px;
-  line-height: 24px;
 }
 
 .trt-glyph-r {

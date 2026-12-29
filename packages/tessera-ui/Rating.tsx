@@ -17,6 +17,7 @@
 // `rating.css`; the state classes are `trt-on`/`trt-off` on a glyph, `trt-readonly` and `trt-disabled`.
 
 import { KeyEvent, useState } from "tessera";
+import { Icon } from "./Icon";
 
 export type RatingProps = {
   label: string;
@@ -83,9 +84,9 @@ export function Rating({
               !locked && setOwn(1.0 - cut);
             }}
           >
-            <Text className={`trt-glyph trt-glyph-l ${current >= 1.0 - cut ? "trt-on" : "trt-off"}`}>
-              ★
-            </Text>
+            <View className={`trt-glyph trt-glyph-l ${current >= 1.0 - cut ? "trt-on" : "trt-off"}`}>
+              <Icon name="tabler:star-filled" />
+            </View>
           </View>
           <View
             className="trt-half trt-half-r"
@@ -94,9 +95,9 @@ export function Rating({
               !locked && setOwn(1.0);
             }}
           >
-            <Text className={`trt-glyph trt-glyph-r ${current >= 1.0 ? "trt-on" : "trt-off"}`}>
-              ★
-            </Text>
+            <View className={`trt-glyph trt-glyph-r ${current >= 1.0 ? "trt-on" : "trt-off"}`}>
+              <Icon name="tabler:star-filled" />
+            </View>
           </View>
         </View>
       )}
@@ -109,9 +110,9 @@ export function Rating({
               !locked && setOwn(2.0 - cut);
             }}
           >
-            <Text className={`trt-glyph trt-glyph-l ${current >= 2.0 - cut ? "trt-on" : "trt-off"}`}>
-              ★
-            </Text>
+            <View className={`trt-glyph trt-glyph-l ${current >= 2.0 - cut ? "trt-on" : "trt-off"}`}>
+              <Icon name="tabler:star-filled" />
+            </View>
           </View>
           <View
             className="trt-half trt-half-r"
@@ -120,9 +121,9 @@ export function Rating({
               !locked && setOwn(2.0);
             }}
           >
-            <Text className={`trt-glyph trt-glyph-r ${current >= 2.0 ? "trt-on" : "trt-off"}`}>
-              ★
-            </Text>
+            <View className={`trt-glyph trt-glyph-r ${current >= 2.0 ? "trt-on" : "trt-off"}`}>
+              <Icon name="tabler:star-filled" />
+            </View>
           </View>
         </View>
       )}
@@ -135,9 +136,9 @@ export function Rating({
               !locked && setOwn(3.0 - cut);
             }}
           >
-            <Text className={`trt-glyph trt-glyph-l ${current >= 3.0 - cut ? "trt-on" : "trt-off"}`}>
-              ★
-            </Text>
+            <View className={`trt-glyph trt-glyph-l ${current >= 3.0 - cut ? "trt-on" : "trt-off"}`}>
+              <Icon name="tabler:star-filled" />
+            </View>
           </View>
           <View
             className="trt-half trt-half-r"
@@ -146,9 +147,9 @@ export function Rating({
               !locked && setOwn(3.0);
             }}
           >
-            <Text className={`trt-glyph trt-glyph-r ${current >= 3.0 ? "trt-on" : "trt-off"}`}>
-              ★
-            </Text>
+            <View className={`trt-glyph trt-glyph-r ${current >= 3.0 ? "trt-on" : "trt-off"}`}>
+              <Icon name="tabler:star-filled" />
+            </View>
           </View>
         </View>
       )}
@@ -161,9 +162,9 @@ export function Rating({
               !locked && setOwn(4.0 - cut);
             }}
           >
-            <Text className={`trt-glyph trt-glyph-l ${current >= 4.0 - cut ? "trt-on" : "trt-off"}`}>
-              ★
-            </Text>
+            <View className={`trt-glyph trt-glyph-l ${current >= 4.0 - cut ? "trt-on" : "trt-off"}`}>
+              <Icon name="tabler:star-filled" />
+            </View>
           </View>
           <View
             className="trt-half trt-half-r"
@@ -172,9 +173,9 @@ export function Rating({
               !locked && setOwn(4.0);
             }}
           >
-            <Text className={`trt-glyph trt-glyph-r ${current >= 4.0 ? "trt-on" : "trt-off"}`}>
-              ★
-            </Text>
+            <View className={`trt-glyph trt-glyph-r ${current >= 4.0 ? "trt-on" : "trt-off"}`}>
+              <Icon name="tabler:star-filled" />
+            </View>
           </View>
         </View>
       )}
@@ -187,9 +188,9 @@ export function Rating({
               !locked && setOwn(5.0 - cut);
             }}
           >
-            <Text className={`trt-glyph trt-glyph-l ${current >= 5.0 - cut ? "trt-on" : "trt-off"}`}>
-              ★
-            </Text>
+            <View className={`trt-glyph trt-glyph-l ${current >= 5.0 - cut ? "trt-on" : "trt-off"}`}>
+              <Icon name="tabler:star-filled" />
+            </View>
           </View>
           <View
             className="trt-half trt-half-r"
@@ -198,9 +199,9 @@ export function Rating({
               !locked && setOwn(5.0);
             }}
           >
-            <Text className={`trt-glyph trt-glyph-r ${current >= 5.0 ? "trt-on" : "trt-off"}`}>
-              ★
-            </Text>
+            <View className={`trt-glyph trt-glyph-r ${current >= 5.0 ? "trt-on" : "trt-off"}`}>
+              <Icon name="tabler:star-filled" />
+            </View>
           </View>
         </View>
       )}

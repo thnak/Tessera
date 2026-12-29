@@ -53,6 +53,8 @@
 
 .tstat-glyph,
 .tstat-delta-text {
+  display: flex;
+  align-items: center;
   color: inherit;
 }
 

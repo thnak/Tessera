@@ -14,6 +14,7 @@
 // focusable. The trend slot takes a decorative or already-named child such as `Sparkline`.
 
 import { Children } from "tessera";
+import { Icon } from "./Icon";
 
 export type StatProps = {
   label: string;
@@ -42,7 +43,11 @@ export function Stat({
           aria-label={`${trend === "up" ? "Up" : trend === "down" ? "Down" : "Unchanged"} ${delta}`}
           className={`tstat-delta tstat-delta-${tone}`}
         >
-          <Text className="tstat-glyph">{trend === "up" ? "▲" : trend === "down" ? "▼" : "–"}</Text>
+          <View className="tstat-glyph">
+            {trend === "up" && <Icon name="tabler:caret-up-filled" size="sm" />}
+            {trend === "down" && <Icon name="tabler:caret-down-filled" size="sm" />}
+            {trend !== "up" && trend !== "down" && <Icon name="tabler:minus" size="sm" />}
+          </View>
           <Text className="tstat-delta-text">{delta}</Text>
         </View>
       )}

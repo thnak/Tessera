@@ -28,6 +28,7 @@
 }
 
 .tdesc-item {
+  box-sizing: border-box;
   display: flex;
   width: 100%;
   padding: var(--space-2) 0px;

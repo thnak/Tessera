@@ -171,6 +171,7 @@ YearGrid {
 }
 
 .tcal-day {
+  box-sizing: border-box;
   display: flex;
   position: relative;
   align-items: center;

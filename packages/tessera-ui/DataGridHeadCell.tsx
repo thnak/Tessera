@@ -21,6 +21,7 @@
 // `tdg-pin-start`, `tdg-pin-end`, from `datagrid.css`.
 
 import { useState, KeyEvent, PointerEvent } from "tessera";
+import { Icon } from "./Icon";
 
 export type DataGridHeadCellProps = {
   label: string;
@@ -99,9 +100,16 @@ export function DataGridHeadCell({
           onClick={() => onSort()}
         >
           <Text>{label}</Text>
-          <Text aria-hidden={true} className="tdg-sorticon">
-            {sort === "ascending" ? "▲" : sort === "descending" ? "▼" : ""}
-          </Text>
+          {sort === "ascending" && (
+            <View aria-hidden={true} className="tdg-sorticon">
+              <Icon name="tabler:caret-up-filled" size="sm" />
+            </View>
+          )}
+          {sort === "descending" && (
+            <View aria-hidden={true} className="tdg-sorticon">
+              <Icon name="tabler:caret-down-filled" size="sm" />
+            </View>
+          )}
         </View>
       )}
       {!sortable && <Text>{label}</Text>}

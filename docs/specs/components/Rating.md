@@ -74,7 +74,7 @@ verified_by: [library_forms_inputs, library_controls_style]
 | trt | target | root slider |
 | trt-star | target | one star (two halves) |
 | trt-half | target | clipping hit box, left or right |
-| trt-glyph | target | the star glyph, `trt-on` or `trt-off` |
+| trt-glyph | target | the star icon (`tabler:star-filled`), `trt-on` or `trt-off` |
 
 - **Attributes:** `role="slider"`, `aria-valuenow`, `aria-valuemin`, `aria-valuemax`, `aria-disabled`.
 - **Variables:** none.
