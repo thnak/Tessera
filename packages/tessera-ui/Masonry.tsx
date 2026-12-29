@@ -23,10 +23,7 @@ export function Masonry({ columns = 3, minColumnWidth = 0, gap = "md", children 
     <View
       className={`tmas tmas-gap-${gap}`}
       style={{
-        gridTemplateColumns:
-          minColumnWidth > 0
-            ? `repeat(auto-fill, minmax(${minColumnWidth}px, 1fr))`
-            : `repeat(${columns}, 1fr)`,
+        gridTemplateColumns: minColumnWidth > 0 ? `repeat(auto-fill, minmax(${minColumnWidth}px, 1fr))` : `repeat(${columns}, 1fr)`,
       }}
     >
       {children}

@@ -27,7 +27,11 @@ export function PropertyRow({
   children,
 }: PropertyRowProps) {
   return (
-    <View role="group" aria-label={name} className={`tpgr-row ${modified ? "tpgr-modified" : "tpgr-default"}`}>
+    <View
+      role="group"
+      aria-label={name}
+      className={`tpgr-row ${modified ? "tpgr-modified" : "tpgr-default"}`}
+    >
       <View className="tpgr-name">
         <Text className="tpgr-label">{name}</Text>
         {description !== "" && <Text className="tpgr-desc">{description}</Text>}

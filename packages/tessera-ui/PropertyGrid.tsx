@@ -13,9 +13,5 @@ import { Children } from "tessera";
 export type PropertyGridProps = { label: string; children: Children };
 
 export function PropertyGrid({ label, children }: PropertyGridProps) {
-  return (
-    <View role="group" aria-label={label} className="tpgr">
-      {children}
-    </View>
-  );
+  return <View role="group" aria-label={label} className="tpgr">{children}</View>;
 }

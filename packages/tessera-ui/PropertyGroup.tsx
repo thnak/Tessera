@@ -9,11 +9,7 @@
 
 import { Children, useState } from "tessera";
 
-export type PropertyGroupProps = {
-  label: string;
-  defaultExpanded?: boolean;
-  children: Children;
-};
+export type PropertyGroupProps = { label: string; defaultExpanded?: boolean; children: Children };
 
 export function PropertyGroup({ label, defaultExpanded = true, children }: PropertyGroupProps) {
   const [open, setOpen] = useState<boolean>(defaultExpanded);
@@ -30,7 +26,12 @@ export function PropertyGroup({ label, defaultExpanded = true, children }: Prope
         <View aria-hidden={true} className="tpgr-twisty"><Text>{open ? "-" : "+"}</Text></View>
         <Text className="tpgr-title">{label}</Text>
       </View>
-      <View role="group" aria-label={label} className="tpgr-body" style={{ display: open ? "flex" : "none" }}>
+      <View
+        role="group"
+        aria-label={label}
+        className="tpgr-body"
+        style={{ display: open ? "flex" : "none" }}
+      >
         {children}
       </View>
     </View>

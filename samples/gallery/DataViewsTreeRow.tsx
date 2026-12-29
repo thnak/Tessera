@@ -6,11 +6,7 @@
 import { TreeTableLeaf } from "./TreeTableLeaf";
 import { DataGridCell } from "./DataGridCell";
 
-export type DataViewsTreeRowProps = {
-  id: int;
-  selected: boolean;
-  onSelect: (id: int) => void;
-};
+export type DataViewsTreeRowProps = { id: int; selected: boolean; onSelect: (id: int) => void };
 
 export function DataViewsTreeRow({ id, selected, onSelect }: DataViewsTreeRowProps) {
   return (
