@@ -20,6 +20,7 @@
 
 #pragma once
 
+#include "window_wayland_file_drop.hpp"
 #include "window_wayland_seat.hpp"
 #include "window_wayland_text_input.hpp"
 
@@ -104,6 +105,14 @@ public:
         return seat_;
     }
 
+    // Files dragged onto the surface (wl_data_device); inert without the manager global.
+    [[nodiscard]] WaylandFileDrop& file_drop() noexcept {
+        return file_drop_;
+    }
+    [[nodiscard]] const WaylandFileDrop& file_drop() const noexcept {
+        return file_drop_;
+    }
+
     // The IME (zwp_text_input_v3); inert when the compositor does not advertise it.
     [[nodiscard]] WaylandTextInput& text_input() noexcept {
         return text_input_;
@@ -113,6 +122,7 @@ public:
     void set_input_queue(ui::InputQueue* queue) noexcept {
         seat_.set_queue(queue);
         text_input_.set_queue(queue);
+        file_drop_.set_queue(queue);
     }
 
     // Destroys the role stack and the globals in the documented teardown order (toplevel,
@@ -139,6 +149,7 @@ private:
     xdg_toplevel* toplevel_ = nullptr;
     WaylandSeat seat_;
     WaylandTextInput text_input_;
+    WaylandFileDrop file_drop_;
     // The configure sequence being collected: xdg_toplevel.configure fills it, the following
     // xdg_surface.configure acks and publishes it into `state_`.
     WaylandConfigureState pending_;

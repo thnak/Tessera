@@ -2,16 +2,11 @@
 //
 // Wayland window backend: xdg-shell toplevel behind hal::Window (issue #155).
 //
-// Scope of this slice: create a toplevel, follow the configure/ack handshake, report the compositor
-// owned size through WindowMetrics, normalize lifecycle and resize events, expose the
-// wl_display*/wl_surface* pair Vulkan presents through, and close.
-//
-// Deliberately NOT in this slice (each is its own follow-up item):
-//  - input lives in window_wayland_seat.cpp, IME in window_wayland_text_input.cpp (no pointer
-//    constraints yet).
-//  - fractional scale (dpi_scale stays 1.0), xdg-decoration and xdg_popup: a plain xdg_toplevel.
-//  - full-screen requests (supports_fullscreen() is false); a compositor-initiated fullscreen is
-//    still reported through WindowMetrics::fullscreen.
+// A toplevel with the configure/ack handshake, the compositor owned size in WindowMetrics,
+// lifecycle and resize events, the wl_display*/wl_surface* pair Vulkan presents through, and close.
+// Input is in window_wayland_seat.cpp, IME in window_wayland_text_input.cpp, file drop in
+// window_wayland_file_drop.cpp. Not yet: pointer constraints, fractional scale, xdg-decoration,
+// xdg_popup, and full-screen requests (a compositor-initiated one is still reported).
 //
 // window_wayland_shell.cpp owns the xdg-shell role stack, window_wayland_dispatch.cpp the bounded
 // libwayland read loop; this file owns the hal::Window shape (metrics, events, visibility, close).
@@ -99,6 +94,12 @@ public:
     }
     void set_cursor(CursorShape shape) override {
         shell_.seat().set_cursor(shape);
+    }
+    void set_file_drop_enabled(bool enabled) override {
+        shell_.file_drop().set_enabled(enabled);
+    }
+    [[nodiscard]] bool supports_file_drop() const noexcept override {
+        return true;
     }
     [[nodiscard]] bool supports_cursor() const noexcept override {
         return shell_.seat().supports_cursor();
@@ -378,6 +379,7 @@ void WaylandWindow::wayland_after_dispatch(bool connection_ok) {
     sync_output_change();
     // Key repeat is client-side: due repeats are queued before pending input is checked.
     shell_.seat().tick();
+    shell_.file_drop().tick();
 }
 
 bool WaylandWindow::wayland_has_pending_events() const {
@@ -391,9 +393,10 @@ bool WaylandWindow::wayland_has_pending_events() const {
 }
 
 double WaylandWindow::wayland_next_deadline_seconds() const {
-    const double repeat = shell_.seat().repeat_deadline();
+    const double next =
+        std::min(shell_.seat().repeat_deadline(), shell_.file_drop().next_deadline());
     const double now = steady_now_seconds();
-    return repeat > now ? repeat - now : (std::isfinite(repeat) ? 0.0 : repeat);
+    return next > now ? next - now : (std::isfinite(next) ? 0.0 : next);
 }
 
 std::size_t WaylandWindow::poll_events(std::span<WindowEvent> events) {

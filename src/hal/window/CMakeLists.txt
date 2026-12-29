@@ -230,6 +230,8 @@ elseif (TESSERA_X11_FOUND OR TESSERA_WAYLAND_FOUND)
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_shell.cpp
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_output.cpp
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_seat.cpp
+            # Files dragged onto the surface: wl_data_device, target side.
+            ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_file_drop.cpp
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_text_input.cpp
             # The pre-edit state machine is shared with the X11 IME (same normalized contract).
             ${PROJECT_SOURCE_DIR}/src/platform/linux/x11_ime_composition.cpp

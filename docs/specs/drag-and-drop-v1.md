@@ -98,6 +98,7 @@ of a long press claimed by `tick`, and the owner dispatches them like any other 
 | 1: `dragging` and `over` re-render during a drag | `library_sortable` |
 | 9: URI list, bounds, targeting, callbacks | `file_drop` |
 | 9: XDND | `window_x11_file_drop` (a second connection is the drag source; needs an X server) |
+| 9: `wl_data_device` | `window_wayland_file_drop` (an in-process fake compositor) |
 
 ## 9. Files from the operating system
 
@@ -134,3 +135,4 @@ whole window, not only over the target: a drop elsewhere does nothing.
 | Backend | Mechanism |
 |---|---|
 | X11 | XDND version 5; only `text/uri-list` is read, and a payload sent in increments is refused |
+| Wayland | `wl_data_device` (version 3 for actions); the data is read from the offer's pipe without blocking and given up on after 5 s. A compositor without `wl_data_device_manager` delivers nothing |

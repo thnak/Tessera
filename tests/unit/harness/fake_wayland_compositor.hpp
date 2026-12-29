@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "fake_wayland_data_device.hpp"
 #include "fake_wayland_seat.hpp"
 #include "fake_wayland_subsurface.hpp"
 #include "fake_wayland_text_input.hpp"
@@ -84,6 +85,7 @@ public:
         display_ = wl_display_create();
         seat_ = std::make_unique<FakeSeat>(display_);
         text_input_ = std::make_unique<FakeTextInput>(display_);
+        data_device_ = std::make_unique<FakeDataDevice>(display_);
         loop_ = wl_display_get_event_loop(display_);
         socket_ok_ = wl_display_add_socket(display_, socket) == 0;
         output_resources_.assign(outputs.size(), nullptr);
@@ -116,6 +118,7 @@ public:
                 wl_event_loop_dispatch(loop_, 5);
                 seat_->run_commands();
                 text_input_->run_commands();
+                data_device_->run_commands();
                 apply_pending_move();
                 apply_pending_reconfigure();
                 apply_pending_removal();
@@ -145,6 +148,11 @@ public:
     // The zwp_text_input_v3 the window's IME talks to (see fake_wayland_text_input.hpp).
     FakeTextInput& text_input() {
         return *text_input_;
+    }
+
+    // A drag over the window's surface (see fake_wayland_data_device.hpp).
+    FakeDataDevice& data_device() {
+        return *data_device_;
     }
 
     // The wl_subcompositor recorder: layer creation, position, sync mode, stack placement, input
@@ -347,6 +355,7 @@ private:
         self.surface_ = state->surface;
         self.seat_->set_surface(state->surface);
         self.text_input_->set_surface(state->surface);
+        self.data_device_->set_surface(state->surface);
         if (self.entered_ >= 0) {
             self.current_ = self.entered_;
             wl_resource_post_event(state->surface, WL_SURFACE_ENTER,
@@ -465,6 +474,7 @@ private:
     bool socket_ok_ = false;
     std::unique_ptr<FakeSeat> seat_;
     std::unique_ptr<FakeTextInput> text_input_;
+    std::unique_ptr<FakeDataDevice> data_device_;
     FakeLayerRecorder layers_;
 };
 

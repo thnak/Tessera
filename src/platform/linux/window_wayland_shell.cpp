@@ -117,6 +117,11 @@ void WaylandShell::on_global(wl_registry* registry, std::uint32_t name, const ch
     if (std::string_view(interface) == wl_seat_interface.name) {
         seat_.bind(registry, name, version);
         text_input_.attach_seat(seat_.handle());
+        file_drop_.attach_seat(seat_.handle());
+        return;
+    }
+    if (std::string_view(interface) == wl_data_device_manager_interface.name) {
+        file_drop_.bind_manager(registry, name, version);
         return;
     }
     if (std::string_view(interface) == kTextInputManagerName) {
@@ -169,6 +174,7 @@ bool WaylandShell::create_roles(const char* title) {
     if (surface_ == nullptr) {
         return false;
     }
+    file_drop_.set_surface(surface_);
     xdg_surface_ = xdg_wm_base_get_xdg_surface(wm_base_, surface_);
     if (xdg_surface_ == nullptr) {
         return false;
@@ -278,6 +284,7 @@ void WaylandShell::destroy() noexcept {
         surface_ = nullptr;
     }
     text_input_.destroy();
+    file_drop_.destroy(); // before the seat its device hangs off
     seat_.destroy();
     if (compositor_ != nullptr) {
         wl_compositor_destroy(compositor_);

@@ -1223,7 +1223,8 @@ if (TESSERA_WAYLAND_FOUND)
         # window_wayland_input covers wl_seat pointer/keyboard normalization (issue #155 follow-up).
         # window_wayland_touch_cursor covers wl_touch and wp_cursor_shape_v1 (issue #1081).
         foreach (wl_test IN ITEMS window_wayland_subpixel window_wayland_displays
-                 window_wayland_input window_wayland_touch_cursor window_wayland_text_input)
+                 window_wayland_input window_wayland_touch_cursor window_wayland_text_input
+                 window_wayland_file_drop)
             add_executable(${wl_test}_tests ${wl_test}_tests.cpp)
 
             target_include_directories(${wl_test}_tests PRIVATE
