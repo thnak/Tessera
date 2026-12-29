@@ -46,8 +46,9 @@ namespace carousel_demo::gen::static_names_Carousel {
   inline constexpr std::array<tessera::ui::style::Symbol, 3> kTokens9 = {tessera::ui::style::kSymbol<"tcar-nav">, tessera::ui::style::kSymbol<"tcar-nav-next">, tessera::ui::style::kSymbol<"tcar-nav-disabled">};
   inline constexpr std::array<tessera::ui::style::Symbol, 2> kTokens10 = {tessera::ui::style::kSymbol<"tcar-nav">, tessera::ui::style::kSymbol<"tcar-nav-prev">};
   inline constexpr std::array<tessera::ui::style::Symbol, 3> kTokens11 = {tessera::ui::style::kSymbol<"tcar-nav">, tessera::ui::style::kSymbol<"tcar-nav-prev">, tessera::ui::style::kSymbol<"tcar-nav-disabled">};
-  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens12 = {tessera::ui::style::kSymbol<"tcar-scroll">};
-  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 14> kSymbols = {{
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens12 = {tessera::ui::style::kSymbol<"tcar-rail">};
+  inline constexpr std::array<tessera::ui::style::Symbol, 1> kTokens13 = {tessera::ui::style::kSymbol<"tcar-scroll">};
+  inline constexpr std::array<tessera::ui::style::StaticSymbolEntry, 15> kSymbols = {{
     {"PageControl", tessera::ui::style::kSymbol<"PageControl">},
     {"items", tessera::ui::style::kSymbol<"items">},
     {"tcar", tessera::ui::style::kSymbol<"tcar">},
@@ -61,9 +62,10 @@ namespace carousel_demo::gen::static_names_Carousel {
     {"tcar-nav-disabled", tessera::ui::style::kSymbol<"tcar-nav-disabled">},
     {"tcar-nav-next", tessera::ui::style::kSymbol<"tcar-nav-next">},
     {"tcar-nav-prev", tessera::ui::style::kSymbol<"tcar-nav-prev">},
+    {"tcar-rail", tessera::ui::style::kSymbol<"tcar-rail">},
     {"tcar-scroll", tessera::ui::style::kSymbol<"tcar-scroll">},
   }};
-  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 13> kClassLists = {{
+  inline constexpr std::array<tessera::ui::style::StaticClassListEntry, 14> kClassLists = {{
     {"items", tessera::ui::style::kClassList<"items">, kTokens0},
     {"tcar", tessera::ui::style::kClassList<"tcar">, kTokens1},
     {"tcar-dots", tessera::ui::style::kClassList<"tcar-dots">, kTokens2},
@@ -76,7 +78,8 @@ namespace carousel_demo::gen::static_names_Carousel {
     {"tcar-nav tcar-nav-next tcar-nav-disabled", tessera::ui::style::kClassList<"tcar-nav tcar-nav-next tcar-nav-disabled">, kTokens9},
     {"tcar-nav tcar-nav-prev ", tessera::ui::style::kClassList<"tcar-nav tcar-nav-prev ">, kTokens10},
     {"tcar-nav tcar-nav-prev tcar-nav-disabled", tessera::ui::style::kClassList<"tcar-nav tcar-nav-prev tcar-nav-disabled">, kTokens11},
-    {"tcar-scroll", tessera::ui::style::kClassList<"tcar-scroll">, kTokens12},
+    {"tcar-rail", tessera::ui::style::kClassList<"tcar-rail">, kTokens12},
+    {"tcar-scroll", tessera::ui::style::kClassList<"tcar-scroll">, kTokens13},
   }};
   inline const bool kInstalled =
       tessera::ui::style::install_static_names_or_terminate(kSymbols, kClassLists);
@@ -114,57 +117,67 @@ namespace carousel_demo {
       int state_activePage_ = 1;
       // useRef `scrollerRef` (assigned in build() to its target node).
       tessera::ui::Node* ref_scrollerRef_ = nullptr;
-      // Component instance `comp::PageControl` for the node with pre-order index 10 (the instance owns its own state).
-      PageControl child_10_;
-      std::uint64_t child_10_prop_label_hash_ = 0;
-      std::uint64_t child_10_prop_count_hash_ = 0;
-      std::uint64_t child_10_prop_current_hash_ = 0;
-      bool child_10_prop_onSelect_bound_ = false;
-      // Interpolated text for the node with pre-order index 3 (PaintData only; never a layout input).
-      tessera::ui::Node* text_node_3_ = nullptr;
-      std::string text_node_3_value_;
-      std::uint64_t text_node_3_hash_ = 0;
-      bool text_node_3_set_ = false;
-      // Interpolated text for the node with pre-order index 8 (PaintData only; never a layout input).
-      tessera::ui::Node* text_node_8_ = nullptr;
-      std::string text_node_8_value_;
-      std::uint64_t text_node_8_hash_ = 0;
-      bool text_node_8_set_ = false;
+      // Component instance `comp::PageControl` for the node with pre-order index 13 (the instance owns its own state).
+      PageControl child_13_;
+      std::uint64_t child_13_prop_label_hash_ = 0;
+      std::uint64_t child_13_prop_count_hash_ = 0;
+      std::uint64_t child_13_prop_current_hash_ = 0;
+      bool child_13_prop_onSelect_bound_ = false;
+      // Interpolated text for the node with pre-order index 4 (PaintData only; never a layout input).
+      tessera::ui::Node* text_node_4_ = nullptr;
+      std::string text_node_4_value_;
+      std::uint64_t text_node_4_hash_ = 0;
+      bool text_node_4_set_ = false;
+      // Interpolated text for the node with pre-order index 9 (PaintData only; never a layout input).
+      tessera::ui::Node* text_node_9_ = nullptr;
+      std::string text_node_9_value_;
+      std::uint64_t text_node_9_hash_ = 0;
+      bool text_node_9_set_ = false;
       // Interpolated `aria-label` metadata; the component owns the string, the node borrows it.
       tessera::ui::Node* meta_1_aria_aria_label_node_ = nullptr;
       std::string meta_1_aria_aria_label_value_;
       std::uint64_t meta_1_aria_aria_label_hash_ = 0;
       bool meta_1_aria_aria_label_set_ = false;
       // Interpolated `className` metadata; the component owns the string, the node borrows it.
-      tessera::ui::Node* meta_2_class_node_ = nullptr;
-      std::string meta_2_class_value_;
-      std::uint64_t meta_2_class_hash_ = 0;
-      bool meta_2_class_set_ = false;
+      tessera::ui::Node* meta_3_class_node_ = nullptr;
+      std::string meta_3_class_value_;
+      std::uint64_t meta_3_class_hash_ = 0;
+      bool meta_3_class_set_ = false;
       // Interpolated `aria-disabled` metadata; the component owns the string, the node borrows it.
-      tessera::ui::Node* meta_2_aria_aria_disabled_node_ = nullptr;
-      std::string meta_2_aria_aria_disabled_value_;
-      std::uint64_t meta_2_aria_aria_disabled_hash_ = 0;
-      bool meta_2_aria_aria_disabled_set_ = false;
+      tessera::ui::Node* meta_3_aria_aria_disabled_node_ = nullptr;
+      std::string meta_3_aria_aria_disabled_value_;
+      std::uint64_t meta_3_aria_aria_disabled_hash_ = 0;
+      bool meta_3_aria_aria_disabled_set_ = false;
       // Interpolated `aria-hidden` metadata; the component owns the string, the node borrows it.
-      tessera::ui::Node* meta_3_aria_aria_hidden_node_ = nullptr;
-      std::string meta_3_aria_aria_hidden_value_;
-      std::uint64_t meta_3_aria_aria_hidden_hash_ = 0;
-      bool meta_3_aria_aria_hidden_set_ = false;
+      tessera::ui::Node* meta_4_aria_aria_hidden_node_ = nullptr;
+      std::string meta_4_aria_aria_hidden_value_;
+      std::uint64_t meta_4_aria_aria_hidden_hash_ = 0;
+      bool meta_4_aria_aria_hidden_set_ = false;
       // Interpolated `className` metadata; the component owns the string, the node borrows it.
-      tessera::ui::Node* meta_7_class_node_ = nullptr;
-      std::string meta_7_class_value_;
-      std::uint64_t meta_7_class_hash_ = 0;
-      bool meta_7_class_set_ = false;
+      tessera::ui::Node* meta_8_class_node_ = nullptr;
+      std::string meta_8_class_value_;
+      std::uint64_t meta_8_class_hash_ = 0;
+      bool meta_8_class_set_ = false;
       // Interpolated `aria-disabled` metadata; the component owns the string, the node borrows it.
-      tessera::ui::Node* meta_7_aria_aria_disabled_node_ = nullptr;
-      std::string meta_7_aria_aria_disabled_value_;
-      std::uint64_t meta_7_aria_aria_disabled_hash_ = 0;
-      bool meta_7_aria_aria_disabled_set_ = false;
+      tessera::ui::Node* meta_8_aria_aria_disabled_node_ = nullptr;
+      std::string meta_8_aria_aria_disabled_value_;
+      std::uint64_t meta_8_aria_aria_disabled_hash_ = 0;
+      bool meta_8_aria_aria_disabled_set_ = false;
       // Interpolated `aria-hidden` metadata; the component owns the string, the node borrows it.
-      tessera::ui::Node* meta_8_aria_aria_hidden_node_ = nullptr;
-      std::string meta_8_aria_aria_hidden_value_;
-      std::uint64_t meta_8_aria_aria_hidden_hash_ = 0;
-      bool meta_8_aria_aria_hidden_set_ = false;
+      tessera::ui::Node* meta_9_aria_aria_hidden_node_ = nullptr;
+      std::string meta_9_aria_aria_hidden_value_;
+      std::uint64_t meta_9_aria_aria_hidden_hash_ = 0;
+      bool meta_9_aria_aria_hidden_set_ = false;
+      // Interpolated `className` metadata; the component owns the string, the node borrows it.
+      tessera::ui::Node* meta_10_class_node_ = nullptr;
+      std::string meta_10_class_value_;
+      std::uint64_t meta_10_class_hash_ = 0;
+      bool meta_10_class_set_ = false;
+      // Interpolated `aria-hidden` metadata; the component owns the string, the node borrows it.
+      tessera::ui::Node* meta_10_aria_aria_hidden_node_ = nullptr;
+      std::string meta_10_aria_aria_hidden_value_;
+      std::uint64_t meta_10_aria_aria_hidden_hash_ = 0;
+      bool meta_10_aria_aria_hidden_set_ = false;
       // Interpolated `className` metadata; the component owns the string, the node borrows it.
       tessera::ui::Node* meta_11_class_node_ = nullptr;
       std::string meta_11_class_value_;
@@ -175,27 +188,17 @@ namespace carousel_demo {
       std::string meta_11_aria_aria_hidden_value_;
       std::uint64_t meta_11_aria_aria_hidden_hash_ = 0;
       bool meta_11_aria_aria_hidden_set_ = false;
-      // Interpolated `className` metadata; the component owns the string, the node borrows it.
-      tessera::ui::Node* meta_12_class_node_ = nullptr;
-      std::string meta_12_class_value_;
-      std::uint64_t meta_12_class_hash_ = 0;
-      bool meta_12_class_set_ = false;
-      // Interpolated `aria-hidden` metadata; the component owns the string, the node borrows it.
-      tessera::ui::Node* meta_12_aria_aria_hidden_node_ = nullptr;
-      std::string meta_12_aria_aria_hidden_value_;
-      std::uint64_t meta_12_aria_aria_hidden_hash_ = 0;
-      bool meta_12_aria_aria_hidden_set_ = false;
       // ADR-064 item 7: the behavior instances. Each is attached after its target node
       // exists, updated when its hashed value options change, and detached in reverse
       // order at unmount. The rules live in the engine, not here.
       tessera::ui::behavior::Instance beh_viewport_;
       std::vector<tessera::ui::behavior::ArgValue> args_beh_viewport_;
-      // `node::9` conditional branch (attached at its source position while the condition holds).
-      std::unique_ptr<tessera::ui::Node> branch_9_owned_;
-      tessera::ui::Node* branch_9_node_ = nullptr;
-      std::uint64_t branch_9_hash_ = 0;
-      bool branch_9_set_ = false;
-      bool branch_9_present_ = false;
+      // `node::12` conditional branch (attached at its source position while the condition holds).
+      std::unique_ptr<tessera::ui::Node> branch_12_owned_;
+      tessera::ui::Node* branch_12_node_ = nullptr;
+      std::uint64_t branch_12_hash_ = 0;
+      bool branch_12_set_ = false;
+      bool branch_12_present_ = false;
       // Dynamic child set of `node::1`.
       tessera::ui::Node* children_parent_1_ = nullptr;
     public:
@@ -273,8 +276,8 @@ namespace carousel_demo {
       [[nodiscard]] const int& activePage() const { return state_activePage_; }
       [[nodiscard]] tessera::ui::Node* ref_scrollerRef() const { return ref_scrollerRef_; }
       // Component instance `comp::PageControl`: the caller's developer code writes the child's props through it.
-      [[nodiscard]] PageControl& child_10() { return child_10_; }
-      [[nodiscard]] const PageControl& child_10() const { return child_10_; }
+      [[nodiscard]] PageControl& child_13() { return child_13_; }
+      [[nodiscard]] const PageControl& child_13() const { return child_13_; }
       // The behavior outputs, read by the expressions that reference them. Before the
       // first attach and after detach each holds its manifest default.
       [[nodiscard]] double beh_viewport_width() const {
@@ -348,69 +351,71 @@ namespace carousel_demo {
         slot = parent.remove_child(*live);
         live = nullptr;
       }
-      // text binding of node::3 reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_text_3 = tessera::ui::DirtyMask<8>::of({7});
-      // text binding of node::8 reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_text_8 = tessera::ui::DirtyMask<8>::of({7});
+      // text binding of node::4 reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_text_4 = tessera::ui::DirtyMask<8>::of({7});
+      // text binding of node::9 reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_text_9 = tessera::ui::DirtyMask<8>::of({7});
       // meta binding of node::1 `aria-label` reads: prop::label.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_1_aria_label = tessera::ui::DirtyMask<8>::of({1, 7});
       // meta binding of node::1 `className` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_1_className = tessera::ui::DirtyMask<8>::of({7});
       // meta binding of node::1 `role` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_1_role = tessera::ui::DirtyMask<8>::of({7});
-      // meta binding of node::2 `aria-disabled` reads: state::atStart.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_2_aria_disabled = tessera::ui::DirtyMask<8>::of({5, 7});
-      // meta binding of node::2 `aria-label` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_2_aria_label = tessera::ui::DirtyMask<8>::of({7});
-      // meta binding of node::2 `className` reads: state::atStart.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_2_className = tessera::ui::DirtyMask<8>::of({5, 7});
-      // meta binding of node::2 `role` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_2_role = tessera::ui::DirtyMask<8>::of({7});
-      // meta binding of node::3 `aria-hidden` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_3_aria_hidden = tessera::ui::DirtyMask<8>::of({7});
-      // meta binding of node::4 `className` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_4_className = tessera::ui::DirtyMask<8>::of({7});
+      // meta binding of node::2 `className` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_2_className = tessera::ui::DirtyMask<8>::of({7});
+      // meta binding of node::3 `aria-disabled` reads: state::atStart.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_3_aria_disabled = tessera::ui::DirtyMask<8>::of({5, 7});
+      // meta binding of node::3 `aria-label` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_3_aria_label = tessera::ui::DirtyMask<8>::of({7});
+      // meta binding of node::3 `className` reads: state::atStart.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_3_className = tessera::ui::DirtyMask<8>::of({5, 7});
+      // meta binding of node::3 `role` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_3_role = tessera::ui::DirtyMask<8>::of({7});
+      // meta binding of node::4 `aria-hidden` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_4_aria_hidden = tessera::ui::DirtyMask<8>::of({7});
       // meta binding of node::5 `className` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_5_className = tessera::ui::DirtyMask<8>::of({7});
-      // meta binding of node::7 `aria-disabled` reads: state::atEnd.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_7_aria_disabled = tessera::ui::DirtyMask<8>::of({4, 7});
-      // meta binding of node::7 `aria-label` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_7_aria_label = tessera::ui::DirtyMask<8>::of({7});
-      // meta binding of node::7 `className` reads: state::atEnd.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_7_className = tessera::ui::DirtyMask<8>::of({4, 7});
-      // meta binding of node::7 `role` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_7_role = tessera::ui::DirtyMask<8>::of({7});
-      // meta binding of node::8 `aria-hidden` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_8_aria_hidden = tessera::ui::DirtyMask<8>::of({7});
-      // meta binding of node::9 `className` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_9_className = tessera::ui::DirtyMask<8>::of({7});
+      // meta binding of node::6 `className` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_6_className = tessera::ui::DirtyMask<8>::of({7});
+      // meta binding of node::8 `aria-disabled` reads: state::atEnd.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_8_aria_disabled = tessera::ui::DirtyMask<8>::of({4, 7});
+      // meta binding of node::8 `aria-label` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_8_aria_label = tessera::ui::DirtyMask<8>::of({7});
+      // meta binding of node::8 `className` reads: state::atEnd.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_8_className = tessera::ui::DirtyMask<8>::of({4, 7});
+      // meta binding of node::8 `role` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_8_role = tessera::ui::DirtyMask<8>::of({7});
+      // meta binding of node::9 `aria-hidden` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_9_aria_hidden = tessera::ui::DirtyMask<8>::of({7});
+      // meta binding of node::10 `aria-hidden` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_10_aria_hidden = tessera::ui::DirtyMask<8>::of({7});
+      // meta binding of node::10 `className` reads: state::atStart.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_10_className = tessera::ui::DirtyMask<8>::of({5, 7});
       // meta binding of node::11 `aria-hidden` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_11_aria_hidden = tessera::ui::DirtyMask<8>::of({7});
-      // meta binding of node::11 `className` reads: state::atStart.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_11_className = tessera::ui::DirtyMask<8>::of({5, 7});
-      // meta binding of node::12 `aria-hidden` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_12_aria_hidden = tessera::ui::DirtyMask<8>::of({7});
-      // meta binding of node::12 `className` reads: state::atEnd.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_12_className = tessera::ui::DirtyMask<8>::of({4, 7});
-      // cond binding of node::9 reads: prop::pageCount.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_cond_9 = tessera::ui::DirtyMask<8>::of({2, 7});
-      // prop binding of node::10 `count` reads: prop::pageCount.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_prop_10_count = tessera::ui::DirtyMask<8>::of({2, 7});
-      // prop binding of node::10 `current` reads: prop::pageCount state::activePage.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_prop_10_current = tessera::ui::DirtyMask<8>::of({2, 3, 7});
-      // prop binding of node::10 `label` reads: prop::label.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_prop_10_label = tessera::ui::DirtyMask<8>::of({1, 7});
+      // meta binding of node::11 `className` reads: state::atEnd.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_11_className = tessera::ui::DirtyMask<8>::of({4, 7});
+      // meta binding of node::12 `className` reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_12_className = tessera::ui::DirtyMask<8>::of({7});
+      // cond binding of node::12 reads: prop::pageCount.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_cond_12 = tessera::ui::DirtyMask<8>::of({2, 7});
+      // prop binding of node::13 `count` reads: prop::pageCount.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_prop_13_count = tessera::ui::DirtyMask<8>::of({2, 7});
+      // prop binding of node::13 `current` reads: prop::pageCount state::activePage.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_prop_13_current = tessera::ui::DirtyMask<8>::of({2, 3, 7});
+      // prop binding of node::13 `label` reads: prop::label.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_prop_13_label = tessera::ui::DirtyMask<8>::of({1, 7});
       template <class Self>
       struct Thunks {
-        static void event_adapter_2_onClick(void* context, const tessera::ui::Event& event) {
+        static void event_adapter_3_onClick(void* context, const tessera::ui::Event& event) {
           auto* component = static_cast<CarouselBase<Self>*>(context);
           component->handler_1(event);
         }
-        static void event_adapter_4_onScroll(void* context, const tessera::ui::Event& event) {
+        static void event_adapter_5_onScroll(void* context, const tessera::ui::Event& event) {
           auto* component = static_cast<CarouselBase<Self>*>(context);
           component->handler_2(tessera::ui::scroll_event_info(event));
         }
-        static void event_adapter_7_onClick(void* context, const tessera::ui::Event& event) {
+        static void event_adapter_8_onClick(void* context, const tessera::ui::Event& event) {
           auto* component = static_cast<CarouselBase<Self>*>(context);
           component->handler_3(event);
         }
@@ -433,143 +438,149 @@ namespace carousel_demo {
       node_1->set_automation_id(16487062179577138033ull);
       node_1->set_role(tessera::ui::AriaRole::Group);
       this->children_parent_1_ = node_1.get();
-      // node::2 events={onClick:handler::1}
+      // node::2
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1244756762498947658ull + node_id_base_));
       node_2->set_element_kind("View");
-      meta_2_class_node_ = node_2.get();
-      meta_2_aria_aria_disabled_node_ = node_2.get();
+      node_2->set_class_name(tessera::ui::style::kClassList<"tcar-rail">);
       node_2->set_automation_id(1244756762498947658ull);
-      node_2->set_role(tessera::ui::AriaRole::Button);
-      node_2->set_aria(tessera::ui::AriaKey::Label, "Previous");
-      node_2->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_2_onClick, this);
-      node_2->set_focusable(true);
-      node_2->set_tab_index(0);
-      // node::3
-      auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(15338807556967046177ull + node_id_base_));
-      node_3->set_element_kind("Text");
-      meta_3_aria_aria_hidden_node_ = node_3.get();
-      node_3->set_automation_id(15338807556967046177ull);
-      this->text_node_3_ = node_3.get();
+      // node::3 events={onClick:handler::1}
+      auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(4026907501004250579ull + node_id_base_));
+      node_3->set_element_kind("View");
+      meta_3_class_node_ = node_3.get();
+      meta_3_aria_aria_disabled_node_ = node_3.get();
+      node_3->set_automation_id(4026907501004250579ull);
+      node_3->set_role(tessera::ui::AriaRole::Button);
+      node_3->set_aria(tessera::ui::AriaKey::Label, "Previous");
+      node_3->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_3_onClick, this);
+      node_3->set_focusable(true);
+      node_3->set_tab_index(0);
+      // node::4
+      auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(8424554481320290990ull + node_id_base_));
+      node_4->set_element_kind("Text");
+      meta_4_aria_aria_hidden_node_ = node_4.get();
+      node_4->set_automation_id(8424554481320290990ull);
+      this->text_node_4_ = node_4.get();
+      node_3->add_child(std::move(node_4));
       node_2->add_child(std::move(node_3));
-      node_1->add_child(std::move(node_2));
-      // node::4 events={onScroll:handler::2}
-      auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(4597513356701341085ull + node_id_base_));
-      node_4->set_element_kind("Scroll");
-      node_4->set_class_name(tessera::ui::style::kClassList<"tcar-scroll">);
-      node_4->set_automation_id(4597513356701341085ull);
-      node_4->bind_event(tessera::ui::EventType::Scroll, &Thunks<Self>::event_adapter_4_onScroll, this);
-      this->ref_scrollerRef_ = node_4.get();
-      node_4->set_scrollable_x(true);
-      node_4->set_scrollable_y(false);
-      // node::5
-      auto node_5 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(8814383257874559536ull + node_id_base_));
-      node_5->set_element_kind("View");
-      node_5->set_class_name(tessera::ui::style::kClassList<"tcar-items">);
-      node_5->set_automation_id(8814383257874559536ull);
-      node_5->set_part(tessera::ui::style::kClassList<"items">);
-      // node::6 (the caller's slot content attaches here)
+      // node::5 events={onScroll:handler::2}
+      auto node_5 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1831654919203835238ull + node_id_base_));
+      node_5->set_element_kind("Scroll");
+      node_5->set_class_name(tessera::ui::style::kClassList<"tcar-scroll">);
+      node_5->set_automation_id(1831654919203835238ull);
+      node_5->bind_event(tessera::ui::EventType::Scroll, &Thunks<Self>::event_adapter_5_onScroll, this);
+      this->ref_scrollerRef_ = node_5.get();
+      node_5->set_scrollable_x(true);
+      node_5->set_scrollable_y(false);
+      // node::6
+      auto node_6 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(5541477182784431173ull + node_id_base_));
+      node_6->set_element_kind("View");
+      node_6->set_class_name(tessera::ui::style::kClassList<"tcar-items">);
+      node_6->set_automation_id(5541477182784431173ull);
+      node_6->set_part(tessera::ui::style::kClassList<"items">);
+      // node::7 (the caller's slot content attaches here)
       for (auto& slot_node : slot) {
-        node_5->add_child(std::move(slot_node));
+        node_6->add_child(std::move(slot_node));
       }
-      node_4->add_child(std::move(node_5));
-      node_1->add_child(std::move(node_4));
-      // node::7 events={onClick:handler::3}
-      auto node_7 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(6471006056137276913ull + node_id_base_));
-      node_7->set_element_kind("View");
-      meta_7_class_node_ = node_7.get();
-      meta_7_aria_aria_disabled_node_ = node_7.get();
-      node_7->set_automation_id(6471006056137276913ull);
-      node_7->set_role(tessera::ui::AriaRole::Button);
-      node_7->set_aria(tessera::ui::AriaKey::Label, "Next");
-      node_7->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_7_onClick, this);
-      node_7->set_focusable(true);
-      node_7->set_tab_index(0);
-      // node::8
-      auto node_8 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(13330403864129060058ull + node_id_base_));
-      node_8->set_element_kind("Text");
-      meta_8_aria_aria_hidden_node_ = node_8.get();
-      node_8->set_automation_id(13330403864129060058ull);
-      this->text_node_8_ = node_8.get();
-      node_7->add_child(std::move(node_8));
-      node_1->add_child(std::move(node_7));
+      node_5->add_child(std::move(node_6));
+      node_2->add_child(std::move(node_5));
+      // node::8 events={onClick:handler::3}
+      auto node_8 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(3033752193230422411ull + node_id_base_));
+      node_8->set_element_kind("View");
+      meta_8_class_node_ = node_8.get();
+      meta_8_aria_aria_disabled_node_ = node_8.get();
+      node_8->set_automation_id(3033752193230422411ull);
+      node_8->set_role(tessera::ui::AriaRole::Button);
+      node_8->set_aria(tessera::ui::AriaKey::Label, "Next");
+      node_8->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_8_onClick, this);
+      node_8->set_focusable(true);
+      node_8->set_tab_index(0);
       // node::9
-      auto node_9 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(13005369449310584669ull + node_id_base_));
-      node_9->set_element_kind("View");
-      node_9->set_class_name(tessera::ui::style::kClassList<"tcar-dots">);
-      node_9->set_automation_id(13005369449310584669ull);
-      // node::10 ("comp::PageControl" instance, slot children: 0)
-      auto node_10 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(12907275796464373031ull + node_id_base_));
-      node_10->set_element_kind("Component");
-      node_10->set_component_name(tessera::ui::style::kSymbol<"PageControl">);
-      node_10->set_automation_id(12907275796464373031ull);
-      std::vector<std::unique_ptr<tessera::ui::Node>> slot_10;
-      this->child_10_.node_id_base_ = static_cast<tessera::ui::NodeId>(12907275796464373031ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
-      this->child_10_.build(*node_10);
-      node_9->add_child(std::move(node_10));
-      this->branch_9_owned_ = std::move(node_9);
+      auto node_9 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(15540274043591149060ull + node_id_base_));
+      node_9->set_element_kind("Text");
+      meta_9_aria_aria_hidden_node_ = node_9.get();
+      node_9->set_automation_id(15540274043591149060ull);
+      this->text_node_9_ = node_9.get();
+      node_8->add_child(std::move(node_9));
+      node_2->add_child(std::move(node_8));
+      // node::10
+      auto node_10 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(14355096724000862499ull + node_id_base_));
+      node_10->set_element_kind("View");
+      meta_10_class_node_ = node_10.get();
+      meta_10_aria_aria_hidden_node_ = node_10.get();
+      node_10->set_automation_id(14355096724000862499ull);
+      node_2->add_child(std::move(node_10));
       // node::11
-      auto node_11 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(8721028935632313120ull + node_id_base_));
+      auto node_11 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(17518761681281464327ull + node_id_base_));
       node_11->set_element_kind("View");
       meta_11_class_node_ = node_11.get();
       meta_11_aria_aria_hidden_node_ = node_11.get();
-      node_11->set_automation_id(8721028935632313120ull);
-      node_1->add_child(std::move(node_11));
+      node_11->set_automation_id(17518761681281464327ull);
+      node_2->add_child(std::move(node_11));
+      node_1->add_child(std::move(node_2));
       // node::12
-      auto node_12 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(12768284992628643937ull + node_id_base_));
+      auto node_12 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(9724511868292700164ull + node_id_base_));
       node_12->set_element_kind("View");
-      meta_12_class_node_ = node_12.get();
-      meta_12_aria_aria_hidden_node_ = node_12.get();
-      node_12->set_automation_id(12768284992628643937ull);
-      node_1->add_child(std::move(node_12));
+      node_12->set_class_name(tessera::ui::style::kClassList<"tcar-dots">);
+      node_12->set_automation_id(9724511868292700164ull);
+      // node::13 ("comp::PageControl" instance, slot children: 0)
+      auto node_13 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(7289026472932060654ull + node_id_base_));
+      node_13->set_element_kind("Component");
+      node_13->set_component_name(tessera::ui::style::kSymbol<"PageControl">);
+      node_13->set_automation_id(7289026472932060654ull);
+      std::vector<std::unique_ptr<tessera::ui::Node>> slot_13;
+      this->child_13_.node_id_base_ = static_cast<tessera::ui::NodeId>(7289026472932060654ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
+      this->child_13_.build(*node_13);
+      node_12->add_child(std::move(node_13));
+      this->branch_12_owned_ = std::move(node_12);
       parent.add_child(std::move(node_1));
       apply_state();
     }
     template <class Self>
     void CarouselBase<Self>::apply_props() {
       using namespace Carousel_detail;
-      // comp::PageControl instance (pre-order index 10) props.
-      if (dirty_.intersects(kDirty_prop_10_label)) {
-        TESSERA_BINDING_RAN(this, "prop:10:label");
-        std::uint64_t prop_10_label_hash = tessera::ui::kEffectHashSeed;
-        prop_10_label_hash = tessera::ui::effect_hash(prop_10_label_hash, std::string_view(""));
-        prop_10_label_hash = tessera::ui::effect_hash(prop_10_label_hash, std::string_view(prop_label_));
-        prop_10_label_hash = tessera::ui::effect_hash(prop_10_label_hash, std::string_view(" pages"));
-        if (prop_10_label_hash != child_10_prop_label_hash_) {
-          child_10_prop_label_hash_ = prop_10_label_hash;
-          this->child_10_.prop_label_ = ([&] { std::string tessera_text; tessera_text += ""; tessera_text += format_value(prop_label_); tessera_text += " pages"; return tessera_text; }());
-          this->child_10_.note_dirty(PageControl::kBit_prop_label_);
-          this->child_10_.schedule_update();
+      // comp::PageControl instance (pre-order index 13) props.
+      if (dirty_.intersects(kDirty_prop_13_label)) {
+        TESSERA_BINDING_RAN(this, "prop:13:label");
+        std::uint64_t prop_13_label_hash = tessera::ui::kEffectHashSeed;
+        prop_13_label_hash = tessera::ui::effect_hash(prop_13_label_hash, std::string_view(""));
+        prop_13_label_hash = tessera::ui::effect_hash(prop_13_label_hash, std::string_view(prop_label_));
+        prop_13_label_hash = tessera::ui::effect_hash(prop_13_label_hash, std::string_view(" pages"));
+        if (prop_13_label_hash != child_13_prop_label_hash_) {
+          child_13_prop_label_hash_ = prop_13_label_hash;
+          this->child_13_.prop_label_ = ([&] { std::string tessera_text; tessera_text += ""; tessera_text += format_value(prop_label_); tessera_text += " pages"; return tessera_text; }());
+          this->child_13_.note_dirty(PageControl::kBit_prop_label_);
+          this->child_13_.schedule_update();
         }
       }
-      if (dirty_.intersects(kDirty_prop_10_count)) {
-        TESSERA_BINDING_RAN(this, "prop:10:count");
-        std::uint64_t prop_10_count_hash = tessera::ui::kEffectHashSeed;
-        prop_10_count_hash = tessera::ui::effect_hash(prop_10_count_hash, std::clamp(prop_pageCount_, 0, 9));
-        if (prop_10_count_hash != child_10_prop_count_hash_) {
-          child_10_prop_count_hash_ = prop_10_count_hash;
-          this->child_10_.prop_count_ = std::clamp(prop_pageCount_, 0, 9);
-          this->child_10_.note_dirty(PageControl::kBit_prop_count_);
-          this->child_10_.schedule_update();
+      if (dirty_.intersects(kDirty_prop_13_count)) {
+        TESSERA_BINDING_RAN(this, "prop:13:count");
+        std::uint64_t prop_13_count_hash = tessera::ui::kEffectHashSeed;
+        prop_13_count_hash = tessera::ui::effect_hash(prop_13_count_hash, std::clamp(prop_pageCount_, 0, 9));
+        if (prop_13_count_hash != child_13_prop_count_hash_) {
+          child_13_prop_count_hash_ = prop_13_count_hash;
+          this->child_13_.prop_count_ = std::clamp(prop_pageCount_, 0, 9);
+          this->child_13_.note_dirty(PageControl::kBit_prop_count_);
+          this->child_13_.schedule_update();
         }
       }
-      if (dirty_.intersects(kDirty_prop_10_current)) {
-        TESSERA_BINDING_RAN(this, "prop:10:current");
-        std::uint64_t prop_10_current_hash = tessera::ui::kEffectHashSeed;
+      if (dirty_.intersects(kDirty_prop_13_current)) {
+        TESSERA_BINDING_RAN(this, "prop:13:current");
+        std::uint64_t prop_13_current_hash = tessera::ui::kEffectHashSeed;
         if (std::clamp(prop_pageCount_, 0, 9) > 0) {
-          prop_10_current_hash = tessera::ui::effect_hash(prop_10_current_hash, std::clamp(state_activePage_, 1, std::clamp(prop_pageCount_, 0, 9)));
+          prop_13_current_hash = tessera::ui::effect_hash(prop_13_current_hash, std::clamp(state_activePage_, 1, std::clamp(prop_pageCount_, 0, 9)));
         } else {
-          prop_10_current_hash = tessera::ui::effect_hash(prop_10_current_hash, 1);
+          prop_13_current_hash = tessera::ui::effect_hash(prop_13_current_hash, 1);
         }
-        if (prop_10_current_hash != child_10_prop_current_hash_) {
-          child_10_prop_current_hash_ = prop_10_current_hash;
-          this->child_10_.prop_current_ = ((std::clamp(prop_pageCount_, 0, 9) > 0) ? std::clamp(state_activePage_, 1, std::clamp(prop_pageCount_, 0, 9)) : 1);
-          this->child_10_.note_dirty(PageControl::kBit_prop_current_);
-          this->child_10_.schedule_update();
+        if (prop_13_current_hash != child_13_prop_current_hash_) {
+          child_13_prop_current_hash_ = prop_13_current_hash;
+          this->child_13_.prop_current_ = ((std::clamp(prop_pageCount_, 0, 9) > 0) ? std::clamp(state_activePage_, 1, std::clamp(prop_pageCount_, 0, 9)) : 1);
+          this->child_13_.note_dirty(PageControl::kBit_prop_current_);
+          this->child_13_.schedule_update();
         }
       }
-      if (!child_10_prop_onSelect_bound_) {
-        child_10_prop_onSelect_bound_ = true;
-        this->child_10_.prop_onSelect_ = [this](int value) {
+      if (!child_13_prop_onSelect_bound_) {
+        child_13_prop_onSelect_bound_ = true;
+        this->child_13_.prop_onSelect_ = [this](int value) {
           this->handler_4(value);
         };
       }
@@ -580,34 +591,34 @@ namespace carousel_demo {
       const auto consumed_dirty = dirty_;
       apply_props();
       apply_children_1();
-      if (dirty_.intersects(kDirty_text_3)) {
-        TESSERA_BINDING_RAN(this, "text:3");
-        std::uint64_t hash_3 = tessera::ui::kEffectHashSeed;
-        hash_3 = tessera::ui::effect_hash(hash_3, std::string_view("<"));
-        if (!text_node_3_set_ || hash_3 != text_node_3_hash_) {
-            text_node_3_hash_ = hash_3;
-            text_node_3_set_ = true;
-            std::string next_3;
-            next_3 += format_value("<");
-            text_node_3_value_ = std::move(next_3);
-            tessera::ui::PaintData paint_3;
-            paint_3.text = text_node_3_value_;
-            text_node_3_->set_paint_data(std::move(paint_3));
+      if (dirty_.intersects(kDirty_text_4)) {
+        TESSERA_BINDING_RAN(this, "text:4");
+        std::uint64_t hash_4 = tessera::ui::kEffectHashSeed;
+        hash_4 = tessera::ui::effect_hash(hash_4, std::string_view("<"));
+        if (!text_node_4_set_ || hash_4 != text_node_4_hash_) {
+            text_node_4_hash_ = hash_4;
+            text_node_4_set_ = true;
+            std::string next_4;
+            next_4 += format_value("<");
+            text_node_4_value_ = std::move(next_4);
+            tessera::ui::PaintData paint_4;
+            paint_4.text = text_node_4_value_;
+            text_node_4_->set_paint_data(std::move(paint_4));
         }
       }
-      if (dirty_.intersects(kDirty_text_8)) {
-        TESSERA_BINDING_RAN(this, "text:8");
-        std::uint64_t hash_8 = tessera::ui::kEffectHashSeed;
-        hash_8 = tessera::ui::effect_hash(hash_8, std::string_view(">"));
-        if (!text_node_8_set_ || hash_8 != text_node_8_hash_) {
-            text_node_8_hash_ = hash_8;
-            text_node_8_set_ = true;
-            std::string next_8;
-            next_8 += format_value(">");
-            text_node_8_value_ = std::move(next_8);
-            tessera::ui::PaintData paint_8;
-            paint_8.text = text_node_8_value_;
-            text_node_8_->set_paint_data(std::move(paint_8));
+      if (dirty_.intersects(kDirty_text_9)) {
+        TESSERA_BINDING_RAN(this, "text:9");
+        std::uint64_t hash_9 = tessera::ui::kEffectHashSeed;
+        hash_9 = tessera::ui::effect_hash(hash_9, std::string_view(">"));
+        if (!text_node_9_set_ || hash_9 != text_node_9_hash_) {
+            text_node_9_hash_ = hash_9;
+            text_node_9_set_ = true;
+            std::string next_9;
+            next_9 += format_value(">");
+            text_node_9_value_ = std::move(next_9);
+            tessera::ui::PaintData paint_9;
+            paint_9.text = text_node_9_value_;
+            text_node_9_->set_paint_data(std::move(paint_9));
         }
       }
       if (dirty_.intersects(kDirty_meta_1_aria_label)) {
@@ -630,114 +641,150 @@ namespace carousel_demo {
           }
         }
       }
-      if (dirty_.intersects(kDirty_meta_2_className)) {
-        TESSERA_BINDING_RAN(this, "meta:2:className");
-        std::uint64_t meta_2_class_hash = tessera::ui::kEffectHashSeed;
-        meta_2_class_hash = tessera::ui::effect_hash(meta_2_class_hash, std::string_view("tcar-nav tcar-nav-prev "));
+      if (dirty_.intersects(kDirty_meta_3_className)) {
+        TESSERA_BINDING_RAN(this, "meta:3:className");
+        std::uint64_t meta_3_class_hash = tessera::ui::kEffectHashSeed;
+        meta_3_class_hash = tessera::ui::effect_hash(meta_3_class_hash, std::string_view("tcar-nav tcar-nav-prev "));
         if (state_atStart_) {
-          meta_2_class_hash = tessera::ui::effect_hash(meta_2_class_hash, std::string_view("tcar-nav-disabled"));
+          meta_3_class_hash = tessera::ui::effect_hash(meta_3_class_hash, std::string_view("tcar-nav-disabled"));
         } else {
-          meta_2_class_hash = tessera::ui::effect_hash(meta_2_class_hash, std::string_view(""));
+          meta_3_class_hash = tessera::ui::effect_hash(meta_3_class_hash, std::string_view(""));
         }
-        meta_2_class_hash = tessera::ui::effect_hash(meta_2_class_hash, std::string_view(""));
-        if (!meta_2_class_set_ || meta_2_class_hash != meta_2_class_hash_) {
-            meta_2_class_hash_ = meta_2_class_hash;
-            meta_2_class_set_ = true;
-            meta_2_class_node_->set_class_name((state_atStart_) ? tessera::ui::style::kClassList<"tcar-nav tcar-nav-prev tcar-nav-disabled"> : tessera::ui::style::kClassList<"tcar-nav tcar-nav-prev ">);
+        meta_3_class_hash = tessera::ui::effect_hash(meta_3_class_hash, std::string_view(""));
+        if (!meta_3_class_set_ || meta_3_class_hash != meta_3_class_hash_) {
+            meta_3_class_hash_ = meta_3_class_hash;
+            meta_3_class_set_ = true;
+            meta_3_class_node_->set_class_name((state_atStart_) ? tessera::ui::style::kClassList<"tcar-nav tcar-nav-prev tcar-nav-disabled"> : tessera::ui::style::kClassList<"tcar-nav tcar-nav-prev ">);
         }
       }
-      if (dirty_.intersects(kDirty_meta_2_aria_disabled)) {
-        TESSERA_BINDING_RAN(this, "meta:2:aria-disabled");
-        std::uint64_t meta_2_aria_aria_disabled_hash = tessera::ui::kEffectHashSeed;
-        meta_2_aria_aria_disabled_hash = tessera::ui::effect_hash(meta_2_aria_aria_disabled_hash, state_atStart_);
-        if (!meta_2_aria_aria_disabled_set_ || meta_2_aria_aria_disabled_hash != meta_2_aria_aria_disabled_hash_) {
-            meta_2_aria_aria_disabled_hash_ = meta_2_aria_aria_disabled_hash;
-            meta_2_aria_aria_disabled_set_ = true;
-            std::string next_meta_2_aria_aria_disabled;
-            next_meta_2_aria_aria_disabled += format_value(state_atStart_);
-            if (meta_2_aria_aria_disabled_value_ != next_meta_2_aria_aria_disabled) {
-              std::string previous_meta_2_aria_aria_disabled = std::move(meta_2_aria_aria_disabled_value_);
-              meta_2_aria_aria_disabled_value_ = std::move(next_meta_2_aria_aria_disabled);
-              if (meta_2_aria_aria_disabled_value_.empty()) {
-                meta_2_aria_aria_disabled_node_->remove_aria(tessera::ui::AriaKey::Disabled);
+      if (dirty_.intersects(kDirty_meta_3_aria_disabled)) {
+        TESSERA_BINDING_RAN(this, "meta:3:aria-disabled");
+        std::uint64_t meta_3_aria_aria_disabled_hash = tessera::ui::kEffectHashSeed;
+        meta_3_aria_aria_disabled_hash = tessera::ui::effect_hash(meta_3_aria_aria_disabled_hash, state_atStart_);
+        if (!meta_3_aria_aria_disabled_set_ || meta_3_aria_aria_disabled_hash != meta_3_aria_aria_disabled_hash_) {
+            meta_3_aria_aria_disabled_hash_ = meta_3_aria_aria_disabled_hash;
+            meta_3_aria_aria_disabled_set_ = true;
+            std::string next_meta_3_aria_aria_disabled;
+            next_meta_3_aria_aria_disabled += format_value(state_atStart_);
+            if (meta_3_aria_aria_disabled_value_ != next_meta_3_aria_aria_disabled) {
+              std::string previous_meta_3_aria_aria_disabled = std::move(meta_3_aria_aria_disabled_value_);
+              meta_3_aria_aria_disabled_value_ = std::move(next_meta_3_aria_aria_disabled);
+              if (meta_3_aria_aria_disabled_value_.empty()) {
+                meta_3_aria_aria_disabled_node_->remove_aria(tessera::ui::AriaKey::Disabled);
               } else {
-                meta_2_aria_aria_disabled_node_->set_aria(tessera::ui::AriaKey::Disabled, meta_2_aria_aria_disabled_value_);
+                meta_3_aria_aria_disabled_node_->set_aria(tessera::ui::AriaKey::Disabled, meta_3_aria_aria_disabled_value_);
               }
           }
         }
       }
-      if (dirty_.intersects(kDirty_meta_3_aria_hidden)) {
-        TESSERA_BINDING_RAN(this, "meta:3:aria-hidden");
-        std::uint64_t meta_3_aria_aria_hidden_hash = tessera::ui::kEffectHashSeed;
-        meta_3_aria_aria_hidden_hash = tessera::ui::effect_hash(meta_3_aria_aria_hidden_hash, true);
-        if (!meta_3_aria_aria_hidden_set_ || meta_3_aria_aria_hidden_hash != meta_3_aria_aria_hidden_hash_) {
-            meta_3_aria_aria_hidden_hash_ = meta_3_aria_aria_hidden_hash;
-            meta_3_aria_aria_hidden_set_ = true;
-            std::string next_meta_3_aria_aria_hidden;
-            next_meta_3_aria_aria_hidden += format_value(true);
-            if (meta_3_aria_aria_hidden_value_ != next_meta_3_aria_aria_hidden) {
-              std::string previous_meta_3_aria_aria_hidden = std::move(meta_3_aria_aria_hidden_value_);
-              meta_3_aria_aria_hidden_value_ = std::move(next_meta_3_aria_aria_hidden);
-              if (meta_3_aria_aria_hidden_value_.empty()) {
-                meta_3_aria_aria_hidden_node_->remove_aria(tessera::ui::AriaKey::Hidden);
+      if (dirty_.intersects(kDirty_meta_4_aria_hidden)) {
+        TESSERA_BINDING_RAN(this, "meta:4:aria-hidden");
+        std::uint64_t meta_4_aria_aria_hidden_hash = tessera::ui::kEffectHashSeed;
+        meta_4_aria_aria_hidden_hash = tessera::ui::effect_hash(meta_4_aria_aria_hidden_hash, true);
+        if (!meta_4_aria_aria_hidden_set_ || meta_4_aria_aria_hidden_hash != meta_4_aria_aria_hidden_hash_) {
+            meta_4_aria_aria_hidden_hash_ = meta_4_aria_aria_hidden_hash;
+            meta_4_aria_aria_hidden_set_ = true;
+            std::string next_meta_4_aria_aria_hidden;
+            next_meta_4_aria_aria_hidden += format_value(true);
+            if (meta_4_aria_aria_hidden_value_ != next_meta_4_aria_aria_hidden) {
+              std::string previous_meta_4_aria_aria_hidden = std::move(meta_4_aria_aria_hidden_value_);
+              meta_4_aria_aria_hidden_value_ = std::move(next_meta_4_aria_aria_hidden);
+              if (meta_4_aria_aria_hidden_value_.empty()) {
+                meta_4_aria_aria_hidden_node_->remove_aria(tessera::ui::AriaKey::Hidden);
               } else {
-                meta_3_aria_aria_hidden_node_->set_aria(tessera::ui::AriaKey::Hidden, meta_3_aria_aria_hidden_value_);
+                meta_4_aria_aria_hidden_node_->set_aria(tessera::ui::AriaKey::Hidden, meta_4_aria_aria_hidden_value_);
               }
           }
         }
       }
-      if (dirty_.intersects(kDirty_meta_7_className)) {
-        TESSERA_BINDING_RAN(this, "meta:7:className");
-        std::uint64_t meta_7_class_hash = tessera::ui::kEffectHashSeed;
-        meta_7_class_hash = tessera::ui::effect_hash(meta_7_class_hash, std::string_view("tcar-nav tcar-nav-next "));
+      if (dirty_.intersects(kDirty_meta_8_className)) {
+        TESSERA_BINDING_RAN(this, "meta:8:className");
+        std::uint64_t meta_8_class_hash = tessera::ui::kEffectHashSeed;
+        meta_8_class_hash = tessera::ui::effect_hash(meta_8_class_hash, std::string_view("tcar-nav tcar-nav-next "));
         if (state_atEnd_) {
-          meta_7_class_hash = tessera::ui::effect_hash(meta_7_class_hash, std::string_view("tcar-nav-disabled"));
+          meta_8_class_hash = tessera::ui::effect_hash(meta_8_class_hash, std::string_view("tcar-nav-disabled"));
         } else {
-          meta_7_class_hash = tessera::ui::effect_hash(meta_7_class_hash, std::string_view(""));
+          meta_8_class_hash = tessera::ui::effect_hash(meta_8_class_hash, std::string_view(""));
         }
-        meta_7_class_hash = tessera::ui::effect_hash(meta_7_class_hash, std::string_view(""));
-        if (!meta_7_class_set_ || meta_7_class_hash != meta_7_class_hash_) {
-            meta_7_class_hash_ = meta_7_class_hash;
-            meta_7_class_set_ = true;
-            meta_7_class_node_->set_class_name((state_atEnd_) ? tessera::ui::style::kClassList<"tcar-nav tcar-nav-next tcar-nav-disabled"> : tessera::ui::style::kClassList<"tcar-nav tcar-nav-next ">);
+        meta_8_class_hash = tessera::ui::effect_hash(meta_8_class_hash, std::string_view(""));
+        if (!meta_8_class_set_ || meta_8_class_hash != meta_8_class_hash_) {
+            meta_8_class_hash_ = meta_8_class_hash;
+            meta_8_class_set_ = true;
+            meta_8_class_node_->set_class_name((state_atEnd_) ? tessera::ui::style::kClassList<"tcar-nav tcar-nav-next tcar-nav-disabled"> : tessera::ui::style::kClassList<"tcar-nav tcar-nav-next ">);
         }
       }
-      if (dirty_.intersects(kDirty_meta_7_aria_disabled)) {
-        TESSERA_BINDING_RAN(this, "meta:7:aria-disabled");
-        std::uint64_t meta_7_aria_aria_disabled_hash = tessera::ui::kEffectHashSeed;
-        meta_7_aria_aria_disabled_hash = tessera::ui::effect_hash(meta_7_aria_aria_disabled_hash, state_atEnd_);
-        if (!meta_7_aria_aria_disabled_set_ || meta_7_aria_aria_disabled_hash != meta_7_aria_aria_disabled_hash_) {
-            meta_7_aria_aria_disabled_hash_ = meta_7_aria_aria_disabled_hash;
-            meta_7_aria_aria_disabled_set_ = true;
-            std::string next_meta_7_aria_aria_disabled;
-            next_meta_7_aria_aria_disabled += format_value(state_atEnd_);
-            if (meta_7_aria_aria_disabled_value_ != next_meta_7_aria_aria_disabled) {
-              std::string previous_meta_7_aria_aria_disabled = std::move(meta_7_aria_aria_disabled_value_);
-              meta_7_aria_aria_disabled_value_ = std::move(next_meta_7_aria_aria_disabled);
-              if (meta_7_aria_aria_disabled_value_.empty()) {
-                meta_7_aria_aria_disabled_node_->remove_aria(tessera::ui::AriaKey::Disabled);
+      if (dirty_.intersects(kDirty_meta_8_aria_disabled)) {
+        TESSERA_BINDING_RAN(this, "meta:8:aria-disabled");
+        std::uint64_t meta_8_aria_aria_disabled_hash = tessera::ui::kEffectHashSeed;
+        meta_8_aria_aria_disabled_hash = tessera::ui::effect_hash(meta_8_aria_aria_disabled_hash, state_atEnd_);
+        if (!meta_8_aria_aria_disabled_set_ || meta_8_aria_aria_disabled_hash != meta_8_aria_aria_disabled_hash_) {
+            meta_8_aria_aria_disabled_hash_ = meta_8_aria_aria_disabled_hash;
+            meta_8_aria_aria_disabled_set_ = true;
+            std::string next_meta_8_aria_aria_disabled;
+            next_meta_8_aria_aria_disabled += format_value(state_atEnd_);
+            if (meta_8_aria_aria_disabled_value_ != next_meta_8_aria_aria_disabled) {
+              std::string previous_meta_8_aria_aria_disabled = std::move(meta_8_aria_aria_disabled_value_);
+              meta_8_aria_aria_disabled_value_ = std::move(next_meta_8_aria_aria_disabled);
+              if (meta_8_aria_aria_disabled_value_.empty()) {
+                meta_8_aria_aria_disabled_node_->remove_aria(tessera::ui::AriaKey::Disabled);
               } else {
-                meta_7_aria_aria_disabled_node_->set_aria(tessera::ui::AriaKey::Disabled, meta_7_aria_aria_disabled_value_);
+                meta_8_aria_aria_disabled_node_->set_aria(tessera::ui::AriaKey::Disabled, meta_8_aria_aria_disabled_value_);
               }
           }
         }
       }
-      if (dirty_.intersects(kDirty_meta_8_aria_hidden)) {
-        TESSERA_BINDING_RAN(this, "meta:8:aria-hidden");
-        std::uint64_t meta_8_aria_aria_hidden_hash = tessera::ui::kEffectHashSeed;
-        meta_8_aria_aria_hidden_hash = tessera::ui::effect_hash(meta_8_aria_aria_hidden_hash, true);
-        if (!meta_8_aria_aria_hidden_set_ || meta_8_aria_aria_hidden_hash != meta_8_aria_aria_hidden_hash_) {
-            meta_8_aria_aria_hidden_hash_ = meta_8_aria_aria_hidden_hash;
-            meta_8_aria_aria_hidden_set_ = true;
-            std::string next_meta_8_aria_aria_hidden;
-            next_meta_8_aria_aria_hidden += format_value(true);
-            if (meta_8_aria_aria_hidden_value_ != next_meta_8_aria_aria_hidden) {
-              std::string previous_meta_8_aria_aria_hidden = std::move(meta_8_aria_aria_hidden_value_);
-              meta_8_aria_aria_hidden_value_ = std::move(next_meta_8_aria_aria_hidden);
-              if (meta_8_aria_aria_hidden_value_.empty()) {
-                meta_8_aria_aria_hidden_node_->remove_aria(tessera::ui::AriaKey::Hidden);
+      if (dirty_.intersects(kDirty_meta_9_aria_hidden)) {
+        TESSERA_BINDING_RAN(this, "meta:9:aria-hidden");
+        std::uint64_t meta_9_aria_aria_hidden_hash = tessera::ui::kEffectHashSeed;
+        meta_9_aria_aria_hidden_hash = tessera::ui::effect_hash(meta_9_aria_aria_hidden_hash, true);
+        if (!meta_9_aria_aria_hidden_set_ || meta_9_aria_aria_hidden_hash != meta_9_aria_aria_hidden_hash_) {
+            meta_9_aria_aria_hidden_hash_ = meta_9_aria_aria_hidden_hash;
+            meta_9_aria_aria_hidden_set_ = true;
+            std::string next_meta_9_aria_aria_hidden;
+            next_meta_9_aria_aria_hidden += format_value(true);
+            if (meta_9_aria_aria_hidden_value_ != next_meta_9_aria_aria_hidden) {
+              std::string previous_meta_9_aria_aria_hidden = std::move(meta_9_aria_aria_hidden_value_);
+              meta_9_aria_aria_hidden_value_ = std::move(next_meta_9_aria_aria_hidden);
+              if (meta_9_aria_aria_hidden_value_.empty()) {
+                meta_9_aria_aria_hidden_node_->remove_aria(tessera::ui::AriaKey::Hidden);
               } else {
-                meta_8_aria_aria_hidden_node_->set_aria(tessera::ui::AriaKey::Hidden, meta_8_aria_aria_hidden_value_);
+                meta_9_aria_aria_hidden_node_->set_aria(tessera::ui::AriaKey::Hidden, meta_9_aria_aria_hidden_value_);
+              }
+          }
+        }
+      }
+      if (dirty_.intersects(kDirty_meta_10_className)) {
+        TESSERA_BINDING_RAN(this, "meta:10:className");
+        std::uint64_t meta_10_class_hash = tessera::ui::kEffectHashSeed;
+        meta_10_class_hash = tessera::ui::effect_hash(meta_10_class_hash, std::string_view("tcar-fade tcar-fade-start "));
+        if (state_atStart_) {
+          meta_10_class_hash = tessera::ui::effect_hash(meta_10_class_hash, std::string_view("tcar-fade-off"));
+        } else {
+          meta_10_class_hash = tessera::ui::effect_hash(meta_10_class_hash, std::string_view(""));
+        }
+        meta_10_class_hash = tessera::ui::effect_hash(meta_10_class_hash, std::string_view(""));
+        if (!meta_10_class_set_ || meta_10_class_hash != meta_10_class_hash_) {
+            meta_10_class_hash_ = meta_10_class_hash;
+            meta_10_class_set_ = true;
+            meta_10_class_node_->set_class_name((state_atStart_) ? tessera::ui::style::kClassList<"tcar-fade tcar-fade-start tcar-fade-off"> : tessera::ui::style::kClassList<"tcar-fade tcar-fade-start ">);
+        }
+      }
+      if (dirty_.intersects(kDirty_meta_10_aria_hidden)) {
+        TESSERA_BINDING_RAN(this, "meta:10:aria-hidden");
+        std::uint64_t meta_10_aria_aria_hidden_hash = tessera::ui::kEffectHashSeed;
+        meta_10_aria_aria_hidden_hash = tessera::ui::effect_hash(meta_10_aria_aria_hidden_hash, true);
+        if (!meta_10_aria_aria_hidden_set_ || meta_10_aria_aria_hidden_hash != meta_10_aria_aria_hidden_hash_) {
+            meta_10_aria_aria_hidden_hash_ = meta_10_aria_aria_hidden_hash;
+            meta_10_aria_aria_hidden_set_ = true;
+            std::string next_meta_10_aria_aria_hidden;
+            next_meta_10_aria_aria_hidden += format_value(true);
+            if (meta_10_aria_aria_hidden_value_ != next_meta_10_aria_aria_hidden) {
+              std::string previous_meta_10_aria_aria_hidden = std::move(meta_10_aria_aria_hidden_value_);
+              meta_10_aria_aria_hidden_value_ = std::move(next_meta_10_aria_aria_hidden);
+              if (meta_10_aria_aria_hidden_value_.empty()) {
+                meta_10_aria_aria_hidden_node_->remove_aria(tessera::ui::AriaKey::Hidden);
+              } else {
+                meta_10_aria_aria_hidden_node_->set_aria(tessera::ui::AriaKey::Hidden, meta_10_aria_aria_hidden_value_);
               }
           }
         }
@@ -745,8 +792,8 @@ namespace carousel_demo {
       if (dirty_.intersects(kDirty_meta_11_className)) {
         TESSERA_BINDING_RAN(this, "meta:11:className");
         std::uint64_t meta_11_class_hash = tessera::ui::kEffectHashSeed;
-        meta_11_class_hash = tessera::ui::effect_hash(meta_11_class_hash, std::string_view("tcar-fade tcar-fade-start "));
-        if (state_atStart_) {
+        meta_11_class_hash = tessera::ui::effect_hash(meta_11_class_hash, std::string_view("tcar-fade tcar-fade-end "));
+        if (state_atEnd_) {
           meta_11_class_hash = tessera::ui::effect_hash(meta_11_class_hash, std::string_view("tcar-fade-off"));
         } else {
           meta_11_class_hash = tessera::ui::effect_hash(meta_11_class_hash, std::string_view(""));
@@ -755,7 +802,7 @@ namespace carousel_demo {
         if (!meta_11_class_set_ || meta_11_class_hash != meta_11_class_hash_) {
             meta_11_class_hash_ = meta_11_class_hash;
             meta_11_class_set_ = true;
-            meta_11_class_node_->set_class_name((state_atStart_) ? tessera::ui::style::kClassList<"tcar-fade tcar-fade-start tcar-fade-off"> : tessera::ui::style::kClassList<"tcar-fade tcar-fade-start ">);
+            meta_11_class_node_->set_class_name((state_atEnd_) ? tessera::ui::style::kClassList<"tcar-fade tcar-fade-end tcar-fade-off"> : tessera::ui::style::kClassList<"tcar-fade tcar-fade-end ">);
         }
       }
       if (dirty_.intersects(kDirty_meta_11_aria_hidden)) {
@@ -778,42 +825,6 @@ namespace carousel_demo {
           }
         }
       }
-      if (dirty_.intersects(kDirty_meta_12_className)) {
-        TESSERA_BINDING_RAN(this, "meta:12:className");
-        std::uint64_t meta_12_class_hash = tessera::ui::kEffectHashSeed;
-        meta_12_class_hash = tessera::ui::effect_hash(meta_12_class_hash, std::string_view("tcar-fade tcar-fade-end "));
-        if (state_atEnd_) {
-          meta_12_class_hash = tessera::ui::effect_hash(meta_12_class_hash, std::string_view("tcar-fade-off"));
-        } else {
-          meta_12_class_hash = tessera::ui::effect_hash(meta_12_class_hash, std::string_view(""));
-        }
-        meta_12_class_hash = tessera::ui::effect_hash(meta_12_class_hash, std::string_view(""));
-        if (!meta_12_class_set_ || meta_12_class_hash != meta_12_class_hash_) {
-            meta_12_class_hash_ = meta_12_class_hash;
-            meta_12_class_set_ = true;
-            meta_12_class_node_->set_class_name((state_atEnd_) ? tessera::ui::style::kClassList<"tcar-fade tcar-fade-end tcar-fade-off"> : tessera::ui::style::kClassList<"tcar-fade tcar-fade-end ">);
-        }
-      }
-      if (dirty_.intersects(kDirty_meta_12_aria_hidden)) {
-        TESSERA_BINDING_RAN(this, "meta:12:aria-hidden");
-        std::uint64_t meta_12_aria_aria_hidden_hash = tessera::ui::kEffectHashSeed;
-        meta_12_aria_aria_hidden_hash = tessera::ui::effect_hash(meta_12_aria_aria_hidden_hash, true);
-        if (!meta_12_aria_aria_hidden_set_ || meta_12_aria_aria_hidden_hash != meta_12_aria_aria_hidden_hash_) {
-            meta_12_aria_aria_hidden_hash_ = meta_12_aria_aria_hidden_hash;
-            meta_12_aria_aria_hidden_set_ = true;
-            std::string next_meta_12_aria_aria_hidden;
-            next_meta_12_aria_aria_hidden += format_value(true);
-            if (meta_12_aria_aria_hidden_value_ != next_meta_12_aria_aria_hidden) {
-              std::string previous_meta_12_aria_aria_hidden = std::move(meta_12_aria_aria_hidden_value_);
-              meta_12_aria_aria_hidden_value_ = std::move(next_meta_12_aria_aria_hidden);
-              if (meta_12_aria_aria_hidden_value_.empty()) {
-                meta_12_aria_aria_hidden_node_->remove_aria(tessera::ui::AriaKey::Hidden);
-              } else {
-                meta_12_aria_aria_hidden_node_->set_aria(tessera::ui::AriaKey::Hidden, meta_12_aria_aria_hidden_value_);
-              }
-          }
-        }
-      }
       dirty_.clear(consumed_dirty);
     }
     template <class Self>
@@ -823,37 +834,33 @@ namespace carousel_demo {
       tessera::ui::Node& parent = *children_parent_1_;
       std::size_t position = 0;
       ++position; // a static child is attached by build()
-      ++position; // a static child is attached by build()
-      ++position; // a static child is attached by build()
       {
-        if (dirty_.intersects(kDirty_cond_9)) {
-          TESSERA_BINDING_RAN(this, "cond:9");
-          std::uint64_t branch_9_hash = tessera::ui::kEffectHashSeed;
-          branch_9_hash = tessera::ui::effect_hash(branch_9_hash, (std::clamp(prop_pageCount_, 0, 9) > 0));
-          const bool branch_9_show = (std::clamp(prop_pageCount_, 0, 9) > 0);
-          if (!branch_9_set_ || branch_9_hash != branch_9_hash_ || branch_9_show != branch_9_present_) {
-            branch_9_hash_ = branch_9_hash;
-            branch_9_set_ = true;
-            branch_9_present_ = branch_9_show;
-            if (branch_9_show) {
-              attach_child_at(parent, position, branch_9_owned_, branch_9_node_);
+        if (dirty_.intersects(kDirty_cond_12)) {
+          TESSERA_BINDING_RAN(this, "cond:12");
+          std::uint64_t branch_12_hash = tessera::ui::kEffectHashSeed;
+          branch_12_hash = tessera::ui::effect_hash(branch_12_hash, (std::clamp(prop_pageCount_, 0, 9) > 0));
+          const bool branch_12_show = (std::clamp(prop_pageCount_, 0, 9) > 0);
+          if (!branch_12_set_ || branch_12_hash != branch_12_hash_ || branch_12_show != branch_12_present_) {
+            branch_12_hash_ = branch_12_hash;
+            branch_12_set_ = true;
+            branch_12_present_ = branch_12_show;
+            if (branch_12_show) {
+              attach_child_at(parent, position, branch_12_owned_, branch_12_node_);
             }
             else {
-              detach_child(parent, branch_9_owned_, branch_9_node_);
+              detach_child(parent, branch_12_owned_, branch_12_node_);
             }
           }
         }
-        if (branch_9_present_) {
+        if (branch_12_present_) {
           ++position;
         }
       }
-      ++position; // a static child is attached by build()
-      ++position; // a static child is attached by build()
     }
     template <class Self>
     void CarouselBase<Self>::mount() {
       using namespace Carousel_detail;
-      child_10_.mount();
+      child_13_.mount();
     }
     template <class Self>
     void CarouselBase<Self>::update_effects() {
@@ -862,7 +869,7 @@ namespace carousel_demo {
     template <class Self>
     void CarouselBase<Self>::unmount() {
       using namespace Carousel_detail;
-      child_10_.unmount();
+      child_13_.unmount();
     }
     template <class Self>
     void CarouselBase<Self>::update() {
@@ -894,12 +901,12 @@ namespace carousel_demo {
         static_cast<CarouselBase<Self>*>(context)->flush_update();
       };
       scheduler.attach(update_ticket_);
-      child_10_.attach_scheduler(scheduler);
+      child_13_.attach_scheduler(scheduler);
     }
     template <class Self>
     void CarouselBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Carousel_detail;
-      child_10_.detach_scheduler(scheduler);
+      child_13_.detach_scheduler(scheduler);
       scheduler.detach(update_ticket_);
       tessera::ui::forget_state(this, sizeof(*this));
     }
@@ -1048,15 +1055,16 @@ namespace carousel_demo {
   }
   namespace Carousel_ids {
     inline constexpr std::uint64_t view_1 = 16487062179577138033ull;
-    inline constexpr std::uint64_t previous_view = 1244756762498947658ull;
-    inline constexpr std::uint64_t text_1 = 15338807556967046177ull;
-    inline constexpr std::uint64_t scroll_1 = 4597513356701341085ull;
-    inline constexpr std::uint64_t view_2 = 8814383257874559536ull;
-    inline constexpr std::uint64_t next_view = 6471006056137276913ull;
-    inline constexpr std::uint64_t text_2 = 13330403864129060058ull;
-    inline constexpr std::uint64_t view_3 = 13005369449310584669ull;
-    inline constexpr std::uint64_t component_1 = 12907275796464373031ull;
-    inline constexpr std::uint64_t view_4 = 8721028935632313120ull;
-    inline constexpr std::uint64_t view_5 = 12768284992628643937ull;
+    inline constexpr std::uint64_t view_2 = 1244756762498947658ull;
+    inline constexpr std::uint64_t previous_view = 4026907501004250579ull;
+    inline constexpr std::uint64_t text_1 = 8424554481320290990ull;
+    inline constexpr std::uint64_t scroll_1 = 1831654919203835238ull;
+    inline constexpr std::uint64_t view_3 = 5541477182784431173ull;
+    inline constexpr std::uint64_t next_view = 3033752193230422411ull;
+    inline constexpr std::uint64_t text_2 = 15540274043591149060ull;
+    inline constexpr std::uint64_t view_4 = 14355096724000862499ull;
+    inline constexpr std::uint64_t view_5 = 17518761681281464327ull;
+    inline constexpr std::uint64_t view_6 = 9724511868292700164ull;
+    inline constexpr std::uint64_t component_1 = 7289026472932060654ull;
   }
 }

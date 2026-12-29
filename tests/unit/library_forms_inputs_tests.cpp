@@ -264,7 +264,8 @@ export function ListPage() {
     }
     {
         Project project;
-        for (const char* file : {"PinInput.tsx", "RangeSlider.tsx", "Rating.tsx"}) {
+        for (const char* file :
+             {"PinInput.tsx", "RangeSlider.tsx", "Rating.tsx", "Icon.tsx", "icons/IconGlyph.tsx"}) {
             add_file(project, file);
         }
         project.add(parse_file("packages/tessera-ui/CodeEntriesPage.tsx", R"(

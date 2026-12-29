@@ -9,15 +9,9 @@ export function MaterialPage() {
     <View className="sw-page">
       <Text className="sw-title">Instrument tactile</Text>
       <View className="sw-grid">
-        <View className="sw-tile m-raised">
-          <Text className="sw-name">raised</Text>
-        </View>
-        <View className="sw-tile m-plate">
-          <Text className="sw-name">plate</Text>
-        </View>
-        <View className="sw-tile m-recess">
-          <Text className="sw-name">recess</Text>
-        </View>
+        <View className="sw-tile m-raised"><Text className="sw-name">raised</Text></View>
+        <View className="sw-tile m-plate"><Text className="sw-name">plate</Text></View>
+        <View className="sw-tile m-recess"><Text className="sw-name">recess</Text></View>
         <View className="sw-tile m-well">
           <Text className="sw-name m-glow">48.2 kHz</Text>
           <Text className="sw-name m-glow-warn">clip +1.5 dB</Text>
@@ -27,12 +21,8 @@ export function MaterialPage() {
           <Text className="sw-name">inverse</Text>
           <Text className="sw-name m-micro">micro label</Text>
         </View>
-        <View className="sw-tile m-hatch sw-on-dark">
-          <Text className="sw-name">hatch</Text>
-        </View>
-        <View className="sw-tile m-raised m-chamfer">
-          <Text className="sw-name">chamfer</Text>
-        </View>
+        <View className="sw-tile m-hatch sw-on-dark"><Text className="sw-name">hatch</Text></View>
+        <View className="sw-tile m-raised m-chamfer"><Text className="sw-name">chamfer</Text></View>
         <View className="sw-tile">
           <View className="sw-strip m-grille"></View>
           <Text className="sw-name">grille</Text>
@@ -60,9 +50,7 @@ export function MaterialPage() {
       </View>
       <View className="sw-row">
         <Text className="sw-name">left of the seam</Text>
-        <View className="sw-seam m-seam">
-          <Text className="sw-name">right of the seam</Text>
-        </View>
+        <View className="sw-seam m-seam"><Text className="sw-name">right of the seam</Text></View>
       </View>
     </View>
   );

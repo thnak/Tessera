@@ -142,7 +142,7 @@ void test_theme_pins(const style::FontPack& pack) {
         check(false, "the Instrument theme asset and its pins parse");
         return;
     }
-    check(pins->size() == 3, "all three Instrument themes pin the pack");
+    check(pins->size() == 4, "all four Instrument themes pin the pack");
     check(!style::check_theme_font_pins(*asset, *pins, pack).has_value(),
           "the shipped pins match the shipped pack");
     for (const style::ThemeFontPin& pin : *pins) {
