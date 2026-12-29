@@ -140,6 +140,7 @@ std::expected<UiaElementInfo, UiaError> UiaProvider::element(A11yIndex index) co
     info.focused = has_state(source->states, State::Focused);
     info.selected = has_state(source->states, State::Selected);
     info.table = source->table();
+    info.level = source->level();
     return info;
 }
 

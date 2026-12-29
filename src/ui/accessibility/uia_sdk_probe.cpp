@@ -35,6 +35,8 @@ static_assert(kUiaFrameworkIdPropertyId == UIA_FrameworkIdPropertyId);
 static_assert(kUiaValueValuePropertyId == UIA_ValueValuePropertyId);
 static_assert(kUiaValueIsReadOnlyPropertyId == UIA_ValueIsReadOnlyPropertyId);
 static_assert(kUiaSelectionItemIsSelectedPropertyId == UIA_SelectionItemIsSelectedPropertyId);
+static_assert(kUiaAriaPropertiesPropertyId == UIA_AriaPropertiesPropertyId);
+static_assert(kUiaLevelPropertyId == UIA_LevelPropertyId);
 
 // Pattern ids.
 static_assert(kUiaInvokePatternId == UIA_InvokePatternId);
@@ -104,6 +106,7 @@ static_assert(static_cast<std::int32_t>(UiaControlType::Document) == UIA_Documen
 static_assert(static_cast<std::int32_t>(UiaControlType::Window) == UIA_WindowControlTypeId);
 static_assert(static_cast<std::int32_t>(UiaControlType::Pane) == UIA_PaneControlTypeId);
 static_assert(static_cast<std::int32_t>(UiaControlType::DataItem) == UIA_DataItemControlTypeId);
+static_assert(static_cast<std::int32_t>(UiaControlType::DataGrid) == UIA_DataGridControlTypeId);
 static_assert(static_cast<std::int32_t>(UiaControlType::HeaderItem) == UIA_HeaderItemControlTypeId);
 static_assert(static_cast<std::int32_t>(UiaControlType::Table) == UIA_TableControlTypeId);
 

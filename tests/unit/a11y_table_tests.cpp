@@ -81,10 +81,69 @@ bool table_snapshot() {
                   "rowheader has a stable name");
 }
 
+// A treegrid is a table to the tree (rows, cells, counts) and keeps `aria-level` on its rows; a
+// heading keeps its level too, and a value that is no number states none.
+bool treegrid_snapshot() {
+    Node root(1);
+    root.set_bounds({0, 0, 300, 200});
+    Node& grid = child(root, 2);
+    grid.set_element_kind("View");
+    grid.set_role("treegrid");
+    grid.set_bounds({0, 0, 200, 60});
+    Node& body = child(grid, 3);
+    body.set_element_kind("View");
+    body.set_role("rowgroup");
+    body.set_bounds({0, 0, 200, 60});
+    const auto row = [&body](NodeId id, const char* level, float y) {
+        Node& node = child(body, id);
+        node.set_element_kind("View");
+        node.set_role("row");
+        node.set_aria("aria-level", level);
+        node.set_bounds({0, y, 200, 30});
+        cell_of(node, id + 1, "gridcell", "name", {0, 0, 100, 30});
+    };
+    row(10, "1", 0);
+    row(20, "2", 30);
+    Node& heading = child(root, 30);
+    heading.set_element_kind("Text");
+    heading.set_role("heading");
+    heading.set_aria("aria-level", "3");
+    heading.set_bounds({0, 70, 100, 20});
+    heading.set_paint_data(text_payload("Title"));
+    Node& odd = child(root, 40);
+    odd.set_element_kind("View");
+    odd.set_role("group");
+    odd.set_aria("aria-level", "deep");
+    odd.set_bounds({0, 100, 100, 20});
+
+    StubStyles styles;
+    A11ySnapshot snapshot;
+    (void)build(root, styles, snapshot);
+    const auto find = [&snapshot](NodeId id) {
+        for (const A11yNode& node : snapshot.nodes) {
+            if (node.id == id) {
+                return node;
+            }
+        }
+        return A11yNode{};
+    };
+    return expect(find(2).role == Role::TreeGrid, "treegrid role") &&
+           expect(find(2).table().row_count == 2 && find(2).table().column_count == 1,
+                  "a treegrid carries the table counts") &&
+           expect(find(21).table().is_cell && find(21).table().row == 1, "its cells are placed") &&
+           expect(find(10).level() == 1 && find(20).level() == 2, "rows keep aria-level") &&
+           expect(find(11).level() == 0, "a cell states no level") &&
+           expect(find(30).level() == 3, "a heading keeps its level") &&
+           expect(find(40).level() == 0, "a level that is no number is none") &&
+           expect(role_from_string("treegrid") == Role::TreeGrid, "treegrid is an ARIA spelling") &&
+           expect(tessera::ui::a11y::to_string(Role::TreeGrid) == "treegrid",
+                  "treegrid has a stable name");
+}
+
 } // namespace
 
 bool table_tests() {
-    return table_snapshot();
+    return table_snapshot() && treegrid_snapshot();
 }
 
 } // namespace a11y_test

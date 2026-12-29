@@ -118,7 +118,7 @@ constexpr std::array<std::string_view, static_cast<std::size_t>(AriaRole::kCount
     "list",      "listitem",     "listbox", "option",   "tab",         "tablist",  "tabpanel",
     "dialog",    "alertdialog",  "menu",    "menuitem", "scroll view", "tooltip",  "alert",
     "paragraph", "group",        "status",  "table",    "row",         "cell",     "columnheader",
-    "rowheader", "rowgroup",
+    "rowheader", "rowgroup",     "treegrid",
 };
 static_assert(kRoleNames.size() == static_cast<std::size_t>(AriaRole::kCount),
               "every AriaRole enumerator needs one canonical spelling");

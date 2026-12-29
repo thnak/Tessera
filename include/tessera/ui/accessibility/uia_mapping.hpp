@@ -26,6 +26,8 @@ inline constexpr std::int32_t kUiaFrameworkIdPropertyId = 30024;
 inline constexpr std::int32_t kUiaValueValuePropertyId = 30045;
 inline constexpr std::int32_t kUiaValueIsReadOnlyPropertyId = 30046;
 inline constexpr std::int32_t kUiaSelectionItemIsSelectedPropertyId = 30079;
+inline constexpr std::int32_t kUiaAriaPropertiesPropertyId = 30102;
+inline constexpr std::int32_t kUiaLevelPropertyId = 30154;
 
 // Pattern ids passed to `IRawElementProviderSimple::GetPatternProvider`. Only the patterns the
 // semantics snapshot can answer are advertised: Scroll needs data the snapshot does not carry yet
@@ -62,6 +64,7 @@ enum class UiaControlType : std::int32_t {
     Text = 50020,
     ToolTip = 50022,
     Group = 50026,
+    DataGrid = 50028,
     DataItem = 50029,
     Document = 50030,
     Window = 50032,

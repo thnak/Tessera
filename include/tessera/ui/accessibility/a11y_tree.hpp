@@ -76,10 +76,16 @@ enum class Role : std::uint8_t {
     ColumnHeader, // `th`
     RowHeader,    // `th scope="row"` (ARIA `rowheader`)
     RowGroup,     // `thead`, `tbody`, `tfoot` (ARIA `rowgroup`)
+    TreeGrid,     // ARIA `treegrid`: a table whose rows form a hierarchy (`aria-level`)
     // Not a role: the count of real values, so the role trait table can be sized and checked at
     // compile time (src/ui/accessibility/a11y_role_traits.hpp).
     kCount,
 };
+
+// Whether a node of this role is a table: it has rows, cells and the table counts.
+[[nodiscard]] constexpr bool is_table_role(Role role) {
+    return role == Role::Table || role == Role::TreeGrid;
+}
 
 // Stable lowercase names (used by tests, diagnostics, and bridge mapping tables).
 [[nodiscard]] std::string_view to_string(Role role);
@@ -198,6 +204,13 @@ struct A11yNode {
     [[nodiscard]] CollectionPosition& collection_mut() {
         return payload_.ensure().collection;
     }
+    // The depth in a hierarchy, `aria-level` (a treegrid row, a heading); 0 when not stated.
+    [[nodiscard]] std::uint16_t level() const {
+        return payload_ ? payload_.get()->level : empty().level;
+    }
+    [[nodiscard]] std::uint16_t& level_mut() {
+        return payload_.ensure().level;
+    }
     // The table counts or the cell position; see `TablePosition`.
     [[nodiscard]] const TablePosition& table() const {
         return payload_ ? payload_.get()->table : empty().table;
@@ -234,6 +247,7 @@ private:
     struct Payload {
         CollectionPosition collection{};
         TablePosition table{};
+        std::uint16_t level = 0;
         std::array<char, kMaxTextBytes> name{};
         std::array<char, kMaxTextBytes> value{};
         std::array<char, kMaxTextBytes> description{};

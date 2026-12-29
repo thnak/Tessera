@@ -40,6 +40,7 @@ void build_grid(a11y_test::Node& root) {
     make(first, 10, "cell");
     make(first, 11, "cell");
     a11y_test::Node& second = make(body, 12, "row");
+    second.set_aria("aria-level", "2");
     make(second, 13, "cell");
     make(second, 14, "cell");
     make(root, 20, "cell");
@@ -140,6 +141,33 @@ bool run(AtspiBridge& bridge, const A11ySnapshot& snapshot) {
             exchange(bridge, Call{path_of(0), std::string(kTableInterface), "GetNRows", "", {}});
         if (!expect(r.reply && r.reply->header.type == MessageType::Error,
                     "a non-table refuses Table calls")) {
+            return false;
+        }
+    }
+    // `aria-level` is the AT-SPI object attribute "level"; a node without one has no attributes.
+    const auto attributes = [&bridge, &snapshot](a11y_test::NodeId id) {
+        const auto index = static_cast<std::uint16_t>(find_by_node_id(snapshot, id));
+        return exchange(bridge, Call{path_of(index),
+                                     std::string(tessera::ui::a11y::kAccessibleInterface),
+                                     "GetAttributes", "", {}});
+    };
+    {
+        const Exchange r = attributes(12);
+        if (!is_return(r, "a{ss}")) {
+            return false;
+        }
+        MessageReader reader(r.reply->body);
+        if (!expect(reader.read_array_header('{').has_value(), "attributes array") ||
+            !expect(reader.align(8).has_value(), "dict entry") ||
+            !expect(reader.read_string() == "level", "the level key") ||
+            !expect(reader.read_string() == "2", "the level value")) {
+            return false;
+        }
+    }
+    {
+        const Exchange r = attributes(8);
+        if (!is_return(r, "a{ss}") ||
+            !expect(MessageReader(r.reply->body).read_uint32() == 0, "no level, no attributes")) {
             return false;
         }
     }

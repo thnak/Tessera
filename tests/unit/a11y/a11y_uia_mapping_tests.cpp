@@ -36,7 +36,7 @@ bool control_types() {
         Role role;
         UiaControlType type;
     };
-    constexpr std::array<Case, 31> kCases{{
+    constexpr std::array<Case, 32> kCases{{
         {Role::Generic, UiaControlType::Pane},
         {Role::Presentation, UiaControlType::Pane},
         {Role::Button, UiaControlType::Button},
@@ -67,6 +67,7 @@ bool control_types() {
         {Role::ColumnHeader, UiaControlType::HeaderItem},
         {Role::RowHeader, UiaControlType::HeaderItem},
         {Role::RowGroup, UiaControlType::Group},
+        {Role::TreeGrid, UiaControlType::DataGrid},
         {Role::Presentation, UiaControlType::Pane},
     }};
     for (const Case& item : kCases) {
@@ -77,6 +78,11 @@ bool control_types() {
         }
     }
     return expect(!to_string(UiaControlType::Button).empty(), "control type names") &&
+           expect(has_pattern(patterns_for(make_node(Role::TreeGrid, "Files")),
+                              UiaPatterns::Grid) &&
+                      has_pattern(patterns_for(make_node(Role::TreeGrid, "Files")),
+                                  UiaPatterns::Table),
+                  "a treegrid has the table patterns") &&
            expect_equal(to_string(UiaControlType::Edit), "edit", "edit name") &&
            expect_equal(to_string(UiaControlType::ToolTip), "tool tip", "tooltip name");
 }

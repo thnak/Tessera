@@ -302,7 +302,7 @@ private:
                 ++parent.child_count;
             }
         }
-        if (role == Role::Table) {
+        if (is_table_role(role)) {
             detail::place_table(out_.nodes, index);
         }
     }
@@ -336,6 +336,10 @@ private:
                 const std::size_t pos = aria_count(node, "aria-posinset");
                 entry.collection_mut().pos_in_set = pos != 0 ? pos : 1;
             }
+        }
+        if (const std::size_t level = aria_count(node, "aria-level"); level != 0) {
+            entry.level_mut() =
+                static_cast<std::uint16_t>(std::min<std::size_t>(level, UINT16_MAX));
         }
         if (detail::is_cell_role(role)) {
             detail::init_cell_spans(entry, aria_value(node, "aria-colspan"),

@@ -41,6 +41,8 @@ std::string_view to_string(UiaControlType type) {
         return "tool tip";
     case UiaControlType::Group:
         return "group";
+    case UiaControlType::DataGrid:
+        return "data grid";
     case UiaControlType::DataItem:
         return "data item";
     case UiaControlType::Document:
@@ -89,7 +91,7 @@ UiaPatterns patterns_for(const A11yNode& node) {
     if (detail::role_traits(node.role).selection_container) {
         patterns = patterns | UiaPatterns::Selection;
     }
-    if (node.role == Role::Table) {
+    if (is_table_role(node.role)) {
         patterns = patterns | UiaPatterns::Grid | UiaPatterns::Table;
     }
     if (node.table().is_cell) {

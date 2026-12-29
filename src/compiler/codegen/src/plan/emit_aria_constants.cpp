@@ -74,7 +74,7 @@ struct RoleEntry {
 // The canonical ARIA spellings of `AriaRole`, in the engine's enum order. An alias (`progressbar`,
 // `none`, `grid`, ...) is deliberately absent: it keeps its authored text and takes the symbol
 // path.
-constexpr std::array<RoleEntry, 37> kAriaRoles = {{
+constexpr std::array<RoleEntry, 38> kAriaRoles = {{
     {"generic", "Generic"},
     {"presentation", "Presentation"},
     {"button", "Button"},
@@ -112,6 +112,7 @@ constexpr std::array<RoleEntry, 37> kAriaRoles = {{
     {"columnheader", "ColumnHeader"},
     {"rowheader", "RowHeader"},
     {"rowgroup", "RowGroup"},
+    {"treegrid", "TreeGrid"},
 }};
 
 std::string quoted(std::string_view text) {

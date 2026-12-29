@@ -51,6 +51,7 @@ enum class AtspiRole : std::uint32_t {
     Text = 61,
     ToggleButton = 62,
     ToolTip = 64,
+    TreeTable = 66,
     Unknown = 67,
     Window = 69,
     Application = 75,

@@ -197,6 +197,7 @@ const char* class_name_for(Role role) noexcept {
     case Role::RowHeader:
         return "android.widget.TextView";
     case Role::Table:
+    case Role::TreeGrid:
         return "android.widget.TableLayout";
     case Role::Row:
     case Role::RowGroup:

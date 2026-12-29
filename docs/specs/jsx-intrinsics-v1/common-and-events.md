@@ -26,7 +26,7 @@ that of subset spec 10.2 and [`component-model-v1.md`](../component-model-v1.md)
 | `aria-href` | string | E | `""` | `props["aria-href"]` | same | Where a link goes; `a href` is rewritten to it (a static string of at most 2048 bytes, [`html-aliases.md`](html-aliases.md) section 3.5) |
 | `aria-for` | string | E | `""` | `props["aria-for"]` | same | The `id` of the control a label belongs to; `label htmlFor` is rewritten to it (a string or an expression) |
 | `aria-current` | string | E | `""` | `props["aria-current"]` | same | The current item of a set (`"page"`, `"step"`, `"location"`, `"date"`, `"time"`, `"true"`); `"false"` and empty are not current. The accessibility tree sets `State::Current` ([`accessibility-v1.md`](../accessibility-v1.md) section 2); a `NavLink` emits `"page"` or `"false"` unless the author wrote one |
-| `aria-level` | string | E | `""` | `props["aria-level"]` | same | Heading level `"1"`-`"6"`; `h1`-`h6` inject it and the user-agent sheet sizes by it ([`ua-audit.md`](../../reference/ua-audit.md)) |
+| `aria-level` | string | E | `""` | `props["aria-level"]` | same | Heading level `"1"`-`"6"` (`h1`-`h6` inject it and the user-agent sheet sizes by it), or the depth of a `treegrid` row; assistive technology gets it as the level ([`ua-audit.md`](../../reference/ua-audit.md)) |
 | `aria-disabled`, `aria-selected`, `aria-expanded`, `aria-busy`, `aria-invalid`, `aria-readonly`, `aria-required` | bool | E | `false` | `props["aria-..."]` | same | The state of the same name in [`accessibility-v1.md`](../accessibility-v1.md) section 2 |
 | `aria-haspopup` | `"false"`, `"true"`, `"menu"`, `"listbox"`, `"tree"`, `"grid"`, `"dialog"` | E | `"false"` | `props["aria-haspopup"]` | same | The control opens a popup of that kind; the accessibility tree sets `State::HasPopup` for anything but `"false"`/empty ([`accessibility-v1.md`](../accessibility-v1.md) section 2). ADR-100 |
 | `aria-checked` | `"true"`, `"false"`, `"mixed"` | E | - | `props["aria-checked"]` | same | `checked/mixed` state |
@@ -65,7 +65,7 @@ Roles are written as WAI-ARIA tokens, because React code already uses them. They
 | `table`, `row`, `cell`, `columnheader`, `rowheader`, `rowgroup` | same name | `tablist` | tab list |
 | `group`, `radiogroup` | group | `listbox`, `option` | list box, option |
 | `status` | status | `grid`, `gridcell` | table, cell (the ARIA grid is a table whose cells take focus, [ADR-109](../../../decisions/ADR-109-data-grid.md)) |
-| `meter` | meter | | |
+| `meter` | meter | `treegrid` | tree grid: a table of rows with `aria-level` (UIA DataGrid, AT-SPI tree table) |
 
 `text` and `scroll view` have no token: they are the implied roles of `Text` and `Scroll`. Each
 intrinsic has an implied role (`Button` is `button`, `TextInput`/`TextArea` are `textbox`, `Image`

@@ -185,7 +185,7 @@ void clear_unplaced_cells(std::vector<A11yNode>& nodes) {
 } // namespace detail
 
 bool is_table(const A11ySnapshot& snapshot, A11yIndex index) {
-    return index < snapshot.nodes.size() && snapshot.nodes[index].role == Role::Table;
+    return index < snapshot.nodes.size() && is_table_role(snapshot.nodes[index].role);
 }
 
 bool is_table_cell(const A11ySnapshot& snapshot, A11yIndex index) {
@@ -200,7 +200,7 @@ A11yIndex containing_table(const A11ySnapshot& snapshot, A11yIndex index) {
         if (current >= snapshot.nodes.size()) {
             break;
         }
-        if (snapshot.nodes[current].role == Role::Table) {
+        if (is_table_role(snapshot.nodes[current].role)) {
             return current;
         }
     }

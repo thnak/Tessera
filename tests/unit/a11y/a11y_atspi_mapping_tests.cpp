@@ -63,6 +63,9 @@ bool roles() {
            expect(atspi_role(Role::Alert) == AtspiRole::Alert, "alert role") &&
            expect(atspi_role(Role::Status) == AtspiRole::StatusBar, "status is status bar") &&
            expect(role_from_string("status") == Role::Status, "status parses") &&
+           expect(atspi_role(Role::TreeGrid) == AtspiRole::TreeTable &&
+                      static_cast<std::uint32_t>(AtspiRole::TreeTable) == 66,
+                  "treegrid is a tree table") &&
            expect(atspi_role(Role::Table) == AtspiRole::Table, "table is table") &&
            expect(atspi_role(Role::Cell) == AtspiRole::TableCell, "cell is table cell") &&
            expect(atspi_role(Role::ColumnHeader) == AtspiRole::TableColumnHeader,

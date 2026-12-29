@@ -272,6 +272,19 @@ HRESULT STDMETHODCALLTYPE UiaComProvider::GetPropertyValue(PROPERTYID property, 
             return set_bool(out, !has_pattern(element->patterns, UiaPatterns::Value));
         case kUiaSelectionItemIsSelectedPropertyId:
             return set_bool(out, element->selected);
+        case kUiaLevelPropertyId:
+            if (element->level != 0) {
+                out->vt = VT_I4;
+                out->lVal = static_cast<LONG>(element->level);
+            }
+            return S_OK;
+        // Core-AAM's mapping of `aria-level`; some clients read only this string.
+        case kUiaAriaPropertiesPropertyId:
+            if (element->level != 0) {
+                const std::string properties = "level=" + std::to_string(element->level);
+                return set_bstr(out, properties);
+            }
+            return S_OK;
         default:
             return S_OK; // VT_EMPTY: the provider does not expose this property.
         }

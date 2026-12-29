@@ -97,7 +97,14 @@ bool AtspiBridge::handle_accessible(const ParsedMessage& call, A11yIndex index,
     } else if (member == "GetApplication") {
         write_reference(start_reply(call.header, "(so)"), 0);
     } else if (member == "GetAttributes") {
-        start_reply(call.header, "a{ss}").write_array('{', [](MessageWriter&) {});
+        start_reply(call.header, "a{ss}").write_array('{', [&node](MessageWriter& array) {
+            if (node.level() != 0) {
+                array.begin_struct();
+                array.write_string("level");
+                array.write_string(std::to_string(node.level()));
+                array.end_struct();
+            }
+        });
     } else if (member == "GetRelationSet") {
         start_reply(call.header, "a(ua(so))").write_array('(', [](MessageWriter&) {});
     } else if (member == "GetAccessibleId") {

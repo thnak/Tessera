@@ -61,6 +61,8 @@ struct UiaElementInfo {
     bool offscreen = false;
     // Grid/GridItem answers, copied from `A11yNode::table` (zero for nodes that are no table).
     TablePosition table{};
+    // `aria-level`; 0 when not stated.
+    std::uint16_t level = 0;
 };
 
 [[nodiscard]] std::string_view name_of(const UiaElementInfo& element);

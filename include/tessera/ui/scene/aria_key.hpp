@@ -118,6 +118,7 @@ enum class AriaRole : std::uint8_t {
     ColumnHeader,
     RowHeader,
     RowGroup,
+    TreeGrid,
     kCount,
 };
 

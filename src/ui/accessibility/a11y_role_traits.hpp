@@ -315,6 +315,12 @@ inline constexpr std::array<RoleTraits, static_cast<std::size_t>(Role::kCount)> 
      .atspi_name = "row group",
      .uia = UiaControlType::Group,
      .layer = AtspiLayer::Background},
+    // TreeGrid (ARIA `treegrid`): Core-AAM maps it to a UIA DataGrid and an AT-SPI tree table.
+    {.name = "treegrid",
+     .atspi = AtspiRole::TreeTable,
+     .atspi_name = "tree table",
+     .uia = UiaControlType::DataGrid,
+     .layer = AtspiLayer::Background},
 }};
 
 static_assert(kRoleTable.size() == static_cast<std::size_t>(Role::kCount),
