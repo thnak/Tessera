@@ -264,6 +264,39 @@ bool drained_action_maps_to_node_id() {
                      "the controller counted the action");
 }
 
+// `useAnnounce` messages drain into the platform: a UIA notification on the bridge thread, and
+// nothing is kept while accessibility is off.
+bool announcements_reach_the_bridge() {
+    namespace a11y = tessera::ui::a11y;
+    namespace accessibility = tessera::ui::accessibility;
+    accessibility::AnnouncementQueue queue;
+    AccessibilityHost off;
+    (void)queue.announce(accessibility::LiveChannel::Polite, "nobody listens");
+    bool ok = expect_eq(static_cast<std::int64_t>(off.post_announcements(queue)), 0,
+                        "a stopped controller posts nothing") &&
+              expect(queue.empty(), "and drops the message");
+
+    auto harness = make_host();
+    Log log;
+    FakeWindow window;
+    AccessibilityHost controller;
+    if (!expect(controller.start(
+                    test_platform(), window, [](A11ySnapshot& out) { build_button_tree(out); }, {},
+                    uia_config(harness.get(), log)),
+                "the controller starts")) {
+        return false;
+    }
+    (void)queue.announce(accessibility::LiveChannel::Polite, "Saved");
+    (void)queue.announce(accessibility::LiveChannel::Assertive, "Failed");
+    ok = expect_eq(static_cast<std::int64_t>(controller.post_announcements(queue)), 2,
+                   "both reach the UIA host") &&
+         ok;
+    ok = expect_eq(static_cast<std::int64_t>(controller.uia_host_for_testing()->pending_events()),
+                   2, "they are separate events, never coalesced") &&
+         ok;
+    return ok;
+}
+
 } // namespace
 
 // The AT-SPI cases are compiled into this executable from the sibling translation unit.
@@ -271,6 +304,9 @@ bool drained_action_maps_to_node_id() {
 
 int main() {
     using namespace app_a11y_host_test;
+    if (!announcements_reach_the_bridge()) {
+        return 11;
+    }
     if (!root_install_and_uninstall()) {
         return 1;
     }

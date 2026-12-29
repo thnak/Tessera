@@ -81,7 +81,8 @@ A11yIndex focused_index(const A11ySnapshot& snapshot) {
 }
 
 bool same_event_key(const UiaEvent& lhs, const UiaEvent& rhs) {
-    if (lhs.kind != rhs.kind) {
+    // Every announcement is its own message.
+    if (lhs.kind != rhs.kind || lhs.kind == UiaEventKind::Notification) {
         return false;
     }
     if (lhs.kind == UiaEventKind::FocusChanged) {
@@ -117,6 +118,15 @@ UiaEvent make_uia_focus_event(A11yIndex node) {
     UiaEvent event;
     event.kind = UiaEventKind::FocusChanged;
     event.node = node;
+    return event;
+}
+
+UiaEvent make_uia_notification_event(std::string_view text, bool assertive) {
+    UiaEvent event;
+    event.kind = UiaEventKind::Notification;
+    event.node = 0;
+    event.property = assertive ? 1 : 0;
+    set_event_text(event.value, text);
     return event;
 }
 

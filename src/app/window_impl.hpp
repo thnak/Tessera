@@ -348,10 +348,8 @@ struct WindowHost::Impl {
     detail::TextInputSurroundingState text_input_surrounding_state;
 
     // --- accessibility host wiring (issue #185/#186, accessibility-v1.md section 12.3) -------
-    // Owns the one accessibility controller: the UIA root provider on Windows, the AT-SPI
-    // session on Linux, the dirty-driven snapshot publication and the tick-boundary action drain.
-    // The implementation lives in window_accessibility.cpp so this driver's translation unit only
-    // constructs, ticks and tears it down.
+    // The controller (UIA on Windows, AT-SPI on Linux) lives in window_accessibility.cpp, so this
+    // driver's translation unit only constructs, ticks and tears it down.
     void start_accessibility();
     // Called at the frame seam (`frame` is the host frame's tick) and on the settled-window path
     // (`frame` null). Style/layout work is a semantics change, so it marks the controller dirty
@@ -419,6 +417,8 @@ struct WindowHost::Impl {
     // destroyed first: it uninstalls the UIA root while the platform window is still valid and
     // before the AppHost its snapshot source borrows. `~Impl` also stops it explicitly.
     std::unique_ptr<AccessibilityHost> accessibility;
+    // Filled by the behaviors (`useAnnounce`, drag and drop), drained by `tick_accessibility`.
+    ui::accessibility::AnnouncementQueue announcements;
 
     detail::FontHold font_hold; // the first frame waits for the faces (window_fonts.cpp)
     void settle_fonts();        // ends the hold once the group's load has succeeded or failed

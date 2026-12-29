@@ -219,6 +219,18 @@ bool AccessibilityHost::Impl::tick() {
     return false;
 }
 
+std::size_t
+AccessibilityHost::Impl::post_announcements(ui::accessibility::AnnouncementQueue& announcements) {
+    if (status.enabled && uia != nullptr) {
+        return uia->post_announcements(announcements);
+    }
+    if (status.enabled && bridge != nullptr) {
+        return bridge->post_announcements(announcements);
+    }
+    announcements.clear(); // nobody is listening: do not speak it later
+    return 0;
+}
+
 bool AccessibilityHost::Impl::tick_uia() {
     if (uia == nullptr) {
         return false;

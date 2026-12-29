@@ -30,6 +30,7 @@ struct AccessibilityHost::Impl {
     [[nodiscard]] bool is_dirty() const;
     void note_selection_revision(std::uint64_t revision);
     bool tick();
+    std::size_t post_announcements(ui::accessibility::AnnouncementQueue& announcements);
 
     // Starts one backend. Each returns false after reporting its own single diagnostic. The two
     // AT-SPI functions live in accessibility_host_atspi.cpp and the provider half in

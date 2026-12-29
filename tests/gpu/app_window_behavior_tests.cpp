@@ -11,6 +11,8 @@
 #include "tessera/app/behavior_host.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/accessibility/announcement_queue.hpp"
+#include "tessera/ui/behavior/host_services.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
@@ -59,6 +61,16 @@ ui::InputEvent pointer(ui::InputEventType type, const tessera::rendering::rhi::R
     event.is_primary = true;
     return event;
 }
+
+// Records what a bound component's behaviors are handed.
+struct ServicesProbe {
+    void attach_behaviors(ui::InputRouter& router) {
+        services = ui::behavior::make_services(router);
+    }
+    void detach_behaviors() {}
+    void tick_behaviors(double) {}
+    ui::behavior::Services services;
+};
 
 } // namespace
 
@@ -121,6 +133,22 @@ int main() {
             }
             host.post_input(pointer(ui::InputEventType::PointerUp, buttons[1]->world_bounds()));
             (void)host.run(2);
+        }
+    }
+    if (result == 0) {
+        // `useAnnounce` speaks through the window's queue, which the driver drains.
+        ServicesProbe probe;
+        auto binding = tessera::app::bind_behaviors(host, probe);
+        namespace accessibility = tessera::ui::accessibility;
+        if (!expect(probe.services.announcements == &host.announcements(),
+                    "a real window hands its announcement queue to the behaviors")) {
+            result = 5;
+        } else {
+            (void)probe.services.announcements->announce(accessibility::LiveChannel::Polite, "Hi");
+            (void)host.run(1);
+            if (!expect(host.announcements().empty(), "the window drained the queue")) {
+                result = 6;
+            }
         }
     }
     shell.unmount();

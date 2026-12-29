@@ -95,6 +95,20 @@ bool UiaHost::dirty() const {
     return ui_state_.dirty.load(std::memory_order_acquire);
 }
 
+std::size_t UiaHost::post_announcements(accessibility::AnnouncementQueue& announcements) {
+    std::size_t posted = 0;
+    accessibility::Announcement announcement;
+    while (announcements.take_next(announcement)) {
+        if (announcement.text.empty() || announcement.channel == accessibility::LiveChannel::Off) {
+            continue;
+        }
+        const bool assertive = announcement.channel == accessibility::LiveChannel::Assertive;
+        (void)events_.push(make_uia_notification_event(announcement.text, assertive));
+        ++posted;
+    }
+    return posted;
+}
+
 UiaHostTickStats UiaHost::tick(const SnapshotSource& source, const ActionHandler& handler) {
     UiaHostTickStats stats;
     if (ui_state_.dirty.load(std::memory_order_acquire)) {

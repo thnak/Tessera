@@ -13,6 +13,7 @@
 #endif
 
 #include "uia_com.hpp"
+#include "uia_com_provider.hpp"
 
 #if !defined(_WIN32)
 #error "uia_platform_win.cpp is Windows-only and must stay behind a WIN32 CMake guard"
@@ -97,6 +98,22 @@ public:
                 continue;
             }
             switch (event.kind) {
+            case UiaEventKind::Notification: {
+                BSTR text = nullptr;
+                BSTR activity = SysAllocString(L"tessera.announce");
+                if (FAILED(win::set_bstr_owned(&text, uia_event_value(event))) ||
+                    activity == nullptr ||
+                    FAILED(UiaRaiseNotificationEvent(
+                        provider, NotificationKind_Other,
+                        event.property != 0 ? NotificationProcessing_ImportantMostRecent
+                                            : NotificationProcessing_All,
+                        text, activity))) {
+                    result = UiaError::ComFailure;
+                }
+                SysFreeString(text);
+                SysFreeString(activity);
+                break;
+            }
             case UiaEventKind::StructureChanged:
                 if (FAILED(UiaRaiseStructureChangedEvent(
                         provider, static_cast<StructureChangeType>(event.property), nullptr, 0))) {

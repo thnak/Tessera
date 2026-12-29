@@ -8,6 +8,10 @@
 
 namespace tessera::app {
 
+ui::accessibility::AnnouncementQueue& WindowHost::announcements() {
+    return impl_->announcements;
+}
+
 const appfw::ServiceContext& WindowHost::services() const {
     return impl_->services;
 }

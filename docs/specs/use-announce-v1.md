@@ -105,7 +105,9 @@ Each rule is normative and has a test in `tests/unit/announce_tests.cpp` (the be
 ## 8. What this hook does not do
 
 - It does not deliver the announcement to the platform. The accessibility bridge drains the queue and
-  maps it to UIA/AT-SPI/NSAccessibility; that mapping is the bridge's contract, not this hook's.
+  maps it to UIA/AT-SPI/NSAccessibility; that mapping is the bridge's contract, not this hook's. A
+  `WindowHost` owns the queue (`announcements()`) and drains it each iteration into a UIA
+  notification or an AT-SPI `Announcement`; with no bridge the messages are dropped.
 - It does not set `aria-live` on a node (section 5).
 - It does not wait for the announcement to be read. A component that needs to know when the user
   heard it has no such signal, and inventing one would be a lie.

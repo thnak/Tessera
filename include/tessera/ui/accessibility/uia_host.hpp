@@ -4,6 +4,7 @@
 
 #include "tessera/detail/cache_line.hpp"
 #include "tessera/hal/window.hpp"
+#include "tessera/ui/accessibility/announcement_queue.hpp"
 #include "tessera/ui/accessibility/uia_bridge.hpp"
 #include "tessera/ui/accessibility/uia_events.hpp"
 
@@ -154,6 +155,10 @@ public:
     // change paths, not per frame; repeated calls before a tick are free.
     void mark_dirty();
     [[nodiscard]] bool dirty() const;
+
+    // UI thread: empties `announcements` into the event queue; the next `tick` raises them.
+    // Returns how many were queued.
+    std::size_t post_announcements(accessibility::AnnouncementQueue& announcements);
 
     // UI thread, tick boundary: publishes a snapshot only when dirty (deriving the coalesced UIA
     // events from the tree diff), asks the bridge thread to raise them, then drains and applies

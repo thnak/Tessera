@@ -20,6 +20,7 @@
 
 #include "tessera/hal/window.hpp"
 #include "tessera/ui/accessibility/a11y_tree.hpp"
+#include "tessera/ui/accessibility/announcement_queue.hpp"
 #include "tessera/ui/accessibility/snapshot_provider.hpp"
 
 #include <cstdint>
@@ -167,6 +168,11 @@ public:
     // selection change publishes the caret/range with the tree exactly once - a settled window
     // with no selection change still builds nothing.
     void note_selection_revision(std::uint64_t revision);
+
+    // UI thread: empties `announcements` into the running bridge (UIA notification or AT-SPI
+    // `Announcement`). With accessibility off, or on a pull-side provider, they are discarded.
+    // Returns how many reached a bridge.
+    std::size_t post_announcements(ui::accessibility::AnnouncementQueue& announcements);
 
     // UI thread, once per driver iteration: publishes a snapshot only when dirty (or when the
     // client area changed), then drains a bounded action batch. Returns true when it published.

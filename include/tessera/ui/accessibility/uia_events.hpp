@@ -22,6 +22,7 @@ enum class UiaEventKind : std::uint8_t {
     StructureChanged = 0, // UiaRaiseStructureChangedEvent
     PropertyChanged = 1,  // UiaRaiseAutomationPropertyChangedEvent
     FocusChanged = 2,     // UiaRaiseAutomationEvent(UIA_AutomationFocusChangedEventId)
+    Notification = 3,     // UiaRaiseNotificationEvent (an announcement; never coalesced)
 };
 
 // UIA `StructureChangeType` values the diff raises; `uia_sdk_probe.cpp` static_asserts the spelling
@@ -52,6 +53,8 @@ struct UiaEvent {
 [[nodiscard]] UiaEvent make_uia_property_event(A11yIndex node, std::int32_t property,
                                                std::string_view value = {});
 [[nodiscard]] UiaEvent make_uia_focus_event(A11yIndex node);
+// An announcement, raised on the root (node 0); `property` is 1 for an assertive one.
+[[nodiscard]] UiaEvent make_uia_notification_event(std::string_view text, bool assertive);
 [[nodiscard]] std::string_view uia_event_value(const UiaEvent& event);
 
 // Bounded, coalescing event queue (UI thread produces, bridge thread raises).

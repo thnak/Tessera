@@ -4456,7 +4456,8 @@ add_test(NAME behavior_forward COMMAND behavior_forward_tests)
 # #1527: the host binding supplies the window's layout read model and title sink to the behaviors.
 add_executable(host_behavior_binding_tests
     host_behavior_binding_tests.cpp)
-target_link_libraries(host_behavior_binding_tests PRIVATE tessera_scene tessera_layout)
+target_link_libraries(host_behavior_binding_tests PRIVATE tessera_scene tessera_layout
+    tessera_accessibility)
 target_compile_features(host_behavior_binding_tests PRIVATE cxx_std_23)
 add_test(NAME host_behavior_binding COMMAND host_behavior_binding_tests)
 

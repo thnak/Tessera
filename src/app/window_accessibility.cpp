@@ -150,6 +150,8 @@ void WindowHost::Impl::tick_accessibility(const ui::frame::FrameTick* frame) {
     if (host != nullptr) {
         accessibility->note_selection_revision(host->selection_epoch());
     }
+    // Before the tick, which flushes the UIA events. Without a running bridge they are dropped.
+    accessibility->post_announcements(announcements);
     (void)accessibility->tick();
 }
 

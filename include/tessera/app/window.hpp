@@ -56,6 +56,9 @@ namespace tessera::ui {
 class FocusManager;
 class InputRouter;
 struct InputEvent;
+namespace accessibility {
+class AnnouncementQueue;
+}
 } // namespace tessera::ui
 
 namespace tessera::ui::text {
@@ -302,33 +305,31 @@ public:
     // Seconds until this host next needs a tick (pacer, timer, behavior, activity or caret flip);
     // never negative, `runtime::kNoDeadline` when settled. The host loop sleeps at most this long.
     [[nodiscard]] double next_wait_seconds();
-    // The fd/OS handle for the host loop's wait set; signalled on async completions, system events
-    // and registered sources. Timers are not signalled: bound the wait by `next_wait_seconds()`.
+    // The handle for the host loop's wait set: async completions, system events and registered
+    // sources signal it, timers do not (bound the wait by `next_wait_seconds()`).
     [[nodiscard]] hal::WakeHandle wake_handle() const;
 
     // One live-resize frame as the Windows modal drag loop and its timer drive it (test seam).
     void pump_live_frame();
-    // run() installs the live-resize callback itself; a pump_once() caller (a scripted run, a test
-    // harness) passes true around an OS resize loop, or the window shows the last frame stretched.
-    // Pass false before the host is destroyed or run() is called.
+    // run() installs the live-resize callback itself; a pump_once() caller passes true around an OS
+    // resize loop (or the last frame shows stretched) and false before run() or destruction.
     void set_live_resize_frames(bool enabled);
-    // Queues one normalized input event as if the platform had produced it; the next run() pumps
-    // it through the same InputPump/InputRouter path as real OS input (automation, tests).
+    // Queues one input event as if the platform produced it; the next run() pumps it through the
+    // same InputPump/InputRouter path as real OS input (automation, tests).
     bool post_input(const ui::InputEvent& event);
 
-    // Drains `completions` on this host's loop each tick and wakes its park on a post (the
-    // single-window `WindowDevice::set_completion_wake`, #1160). Null detaches; do so before the
-    // queue dies.
+    // Drains `completions` each tick and wakes the park on a post (the single-window
+    // `WindowDevice::set_completion_wake`, #1160). Null detaches; do so before the queue dies.
     void attach_completions(runtime::CompletionQueue* completions);
 
-    // The focus manager the window's input router drives. Generated components that use
-    // `ref.focus()`/`ref.blur()` take it through `set_focus_manager` (issue #226); lives as long as
-    // the window.
+    // The router's focus manager (`ref.focus()`, issue #226); lives as long as the window.
     [[nodiscard]] ui::FocusManager& focus_manager();
 
     // The pump's router, and the hook run after each consumed input batch (UI thread, must not
     // block) with the accelerators that fired; null clears it. Use `bind_behaviors` (#1183).
     [[nodiscard]] ui::InputRouter& input_router();
+    // Screen-reader announcements, drained once per driver iteration.
+    [[nodiscard]] ui::accessibility::AnnouncementQueue& announcements();
     using InputHook = void (*)(void* user, ui::InputRouter&, std::span<const ui::BindingId> fired);
     void set_input_hook(InputHook hook, void* user = nullptr);
 
@@ -337,9 +338,8 @@ public:
     using FrameHook = void (*)(void* user);
     void set_frame_hook(FrameHook hook, void* user = nullptr);
 
-    // The per-frame hook (issue #1376): called once at the top of every frame with the runtime
-    // clock, after the pause guard, so a behavior deadline advances exactly once per frame. It runs
-    // even without input. Null clears it; do so before `user` dies.
+    // The per-frame hook (#1376): at the top of every frame, after the pause guard, with the
+    // runtime clock, even without input. Null clears it; do so before `user` dies.
     using FrameTickHook = void (*)(void* user, double now_s);
     void set_frame_tick_hook(FrameTickHook hook, void* user = nullptr);
 

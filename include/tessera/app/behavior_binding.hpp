@@ -74,6 +74,10 @@ public:
         if constexpr (requires { host.clipboard(); }) {
             services_.clipboard = &host.clipboard();
         }
+        // The queue `useAnnounce` and drag and drop speak through; the window drains it.
+        if constexpr (requires { host.announcements(); }) {
+            services_.announcements = &host.announcements();
+        }
         if constexpr (requires(std::string_view text) {
                           host.set_title(text);
                           host.title();

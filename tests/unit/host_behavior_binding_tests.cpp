@@ -7,6 +7,7 @@
 
 #include "tessera/app/behavior_binding.hpp"
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/accessibility/announcement_queue.hpp"
 #include "tessera/ui/behavior/host_services.hpp"
 #include "tessera/ui/layout/layout_read_model.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
@@ -48,6 +49,9 @@ struct FullHost {
     const ui::layout::LayoutReadModel& layout_read_model() const {
         return model;
     }
+    ui::accessibility::AnnouncementQueue& announcements() {
+        return queue;
+    }
     std::string title() const {
         return title_;
     }
@@ -59,6 +63,7 @@ struct FullHost {
     }
 
     ui::InputRouter router;
+    ui::accessibility::AnnouncementQueue queue;
     ui::layout::LayoutReadModel model;
     std::string title_ = "App";
     std::pair<void (*)(void*, double), void*> tick{};
@@ -106,6 +111,8 @@ void test_full_host_services() {
         check(probe.attached && probe.router_seen, "the component attached through the router");
         check(probe.services.layout == &host.model, "the layout read model reached the behavior");
         check(probe.services.window_title != nullptr, "a title sink reached the behavior");
+        check(probe.services.announcements == &host.queue,
+              "the host's announcement queue reached the behavior");
         probe.services.window_title->set_title("Sent");
         check(host.title_ == "Sent" && probe.services.window_title->title() == "Sent",
               "the sink reads and writes the host title");
@@ -143,6 +150,7 @@ void test_bare_host_leaves_services_null() {
     check(probe.attached, "a host without the capabilities still binds");
     check(probe.services.layout == nullptr, "no layout model is supplied");
     check(probe.services.window_title == nullptr, "no title sink is supplied");
+    check(probe.services.announcements == nullptr, "no announcement queue is supplied");
 }
 
 } // namespace

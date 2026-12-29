@@ -40,6 +40,11 @@ void AccessibilityHost::note_selection_revision(std::uint64_t revision) {
     impl_->note_selection_revision(revision);
 }
 
+std::size_t
+AccessibilityHost::post_announcements(ui::accessibility::AnnouncementQueue& announcements) {
+    return impl_->post_announcements(announcements);
+}
+
 bool AccessibilityHost::tick() {
     return impl_->tick();
 }
