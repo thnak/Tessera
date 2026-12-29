@@ -292,6 +292,9 @@ struct PaintContext {
     // style is already resolved (the host, on a restyle) because the pass itself must not resolve
     // a style for a node it replays from the cache. Unset paints exactly what the scene says.
     std::optional<rendering::rhi::Color> canvas;
+    // Also repeat the first child's background image over the canvas, as a browser does with
+    // `body`'s. The caller sets it when `canvas_image_key` is non-zero.
+    bool canvas_image = false;
 };
 
 // Paints the box visuals of a scene subtree: background-color and the four border edges, in
@@ -330,5 +333,10 @@ PaintStats paint_scene(const Node& root, StyleProvider& styles, PaintSink& sink,
 // because the strip it covers is outside every dirty node's damage.
 [[nodiscard]] std::optional<rendering::rhi::Color> canvas_background(const Node& root,
                                                                      StyleProvider& styles);
+
+// Non-zero when the first child's `background-image` stands in for the canvas's (set
+// `PaintContext::canvas_image`); the value changes with the image or the boxes it repeats over, so
+// the host knows when the whole window is stale.
+[[nodiscard]] std::uint64_t canvas_image_key(const Node& root, StyleProvider& styles);
 
 } // namespace tessera::ui::paint

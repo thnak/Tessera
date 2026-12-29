@@ -32,7 +32,7 @@ namespace tessera::ui::paint::detail {
 // painting the gradient with square corners rather than blanking it.
 void paint_gradient(const Node& node, const style::ComputedStyle& style, const rhi::Rect& rect,
                     const Frame& frame, float opacity, PaintSink& sink, PaintStats& stats,
-                    BackgroundLayerCache* cache = nullptr);
+                    BackgroundLayerCache* cache = nullptr, bool square_corners = false);
 
 // One already-resolved layer drawn into `tile` (the background geometry tiler passes one tile at
 // a time). Exposed for `paint_background_geometry.cpp`; the gradient's own geometry resolves

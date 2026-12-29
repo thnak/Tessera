@@ -384,8 +384,10 @@ HostFrame AppHost::begin_frame(double dt, double alpha) {
                    (!lhs ||
                     (lhs->r == rhs->r && lhs->g == rhs->g && lhs->b == rhs->b && lhs->a == rhs->a));
         };
-        if (!same(canvas, state.canvas_color)) {
+        const std::uint64_t image = ui::paint::canvas_image_key(state.root, *state.provider);
+        if (!same(canvas, state.canvas_color) || image != state.canvas_image_key) {
             state.canvas_color = canvas;
+            state.canvas_image_key = image;
             state.damage->force_full_redraw();
         }
     }

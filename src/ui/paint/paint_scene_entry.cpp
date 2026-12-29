@@ -5,6 +5,7 @@
 // call every host makes per frame.
 
 #include "paint_cache_internal.hpp"
+#include "paint_canvas.hpp"
 #include "paint_frame.hpp"
 #include "paint_scene_depth.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -40,6 +41,9 @@ PaintStats paint_scene(const Node& root, StyleProvider& styles, PaintSink& sink,
             sink.fill_rect(rect, *context.canvas);
             ++stats.backgrounds;
         }
+    }
+    if (context.canvas_image) {
+        detail::paint_canvas_image(root, styles, sink, stats, context.background_layers);
     }
     detail::paint_node(root, styles, sink, stats, effective_context, Frame{}, PaintScope{},
                        detail::ClipScope{}, pass);

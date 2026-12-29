@@ -1955,6 +1955,10 @@ tessera_add_test_executable(app_host_empty_field_tests TEST app_host_empty_field
     SOURCES app_host_empty_field_tests.cpp
     LIBS tessera_app tessera_runtime)
 
+tessera_add_test_executable(app_host_canvas_gradient_tests TEST app_host_canvas_gradient
+    SOURCES app_host_canvas_gradient_tests.cpp
+    LIBS tessera_app tessera_runtime)
+
 tessera_add_test_executable(app_host_attached_sheet_tests TEST app_host_attached_sheet
     SOURCES app_host_attached_sheet_tests.cpp
     LIBS tessera_app tessera_runtime)

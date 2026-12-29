@@ -26,6 +26,7 @@ ui::paint::PaintStats AppHost::paint_scene(ui::paint::PaintSink& sink,
     if (!context.canvas.has_value()) {
         context.canvas = impl_->canvas_color;
     }
+    context.canvas_image = context.canvas_image || impl_->canvas_image_key != 0;
     if (context.background_layers == nullptr) {
         context.background_layers = impl_->pipeline->background_layer_cache();
     }

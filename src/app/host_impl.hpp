@@ -465,6 +465,7 @@ struct AppHost::Impl {
     // The canvas colour the last restyle left (ui::paint::canvas_background). The strip it covers
     // is outside every dirty node's damage, so a change latches a full redraw.
     std::optional<rendering::rhi::Color> canvas_color;
+    std::uint64_t canvas_image_key = 0; // the root view's background image, likewise
     // The framework title bar (host_chrome.cpp); last member, so it leaves the scene first.
     std::unique_ptr<WindowChrome> chrome;
     // Mirrors a metrics snapshot into the bar (maximize glyph, hot control, focus dimming).

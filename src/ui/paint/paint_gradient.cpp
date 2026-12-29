@@ -239,7 +239,7 @@ void emit_gradient_layer(const style::BackgroundLayer& layer, const rhi::Rect& t
 
 void paint_gradient(const Node& node, const style::ComputedStyle& style, const rhi::Rect& rect,
                     const Frame& frame, float opacity, PaintSink& sink, PaintStats& stats,
-                    BackgroundLayerCache* const cache) {
+                    BackgroundLayerCache* const cache, const bool square_corners) {
     if (opacity <= 0.0f || rect.width <= 0.0f || rect.height <= 0.0f) {
         return;
     }
@@ -249,7 +249,7 @@ void paint_gradient(const Node& node, const style::ComputedStyle& style, const r
     if (list == nullptr || list->empty()) {
         return;
     }
-    RoundedClip clip = corner_clip(style, rect);
+    RoundedClip clip = square_corners ? RoundedClip{rect} : corner_clip(style, rect);
     if (frame.active) {
         // The quad is emitted in the node's local frame and transformed by the sink; the shader
         // tests a clip at gl_FragCoord, so the clip has to be mapped into device space too.
