@@ -63,6 +63,9 @@ Rules:
   changed, marks that prop's bit on the child and schedules the child's own ticket; the scheduler runs
   the child later in the same flush pass (parent before child, attach order). `update()` stays public
   as a hand call that evaluates every binding of that one component.
+- **A schedule is never lost to mount order.** A component schedules a child that has not joined the
+  scheduler yet (a tree mounted late renders after its mount and before it attaches); the ticket holds
+  the mark and `attach` queues it, so the first flush applies the prop.
 - **A `useState` initializer that reads a prop starts at the caller's value** (#1055): the owner
   writes a callee's props after constructing it, so the generated `build()` seeds such a state once
   from the props (a per-state `seeded` flag; a rebuild never resets it). A state whose initial reads
