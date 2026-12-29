@@ -9742,7 +9742,6 @@ prop packages/tessera-ui/ListInput.tsx ListInput.label
 prop packages/tessera-ui/ListInput.tsx ListInput.max
 prop packages/tessera-ui/ListInput.tsx ListInput.onAdd
 prop packages/tessera-ui/ListInput.tsx ListInput.onEdit
-prop packages/tessera-ui/ListInput.tsx ListInput.onItemFocus
 prop packages/tessera-ui/ListInput.tsx ListInput.onItemText
 prop packages/tessera-ui/ListInput.tsx ListInput.onMoveDown
 prop packages/tessera-ui/ListInput.tsx ListInput.onMoveUp

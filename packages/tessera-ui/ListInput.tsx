@@ -6,9 +6,8 @@
 // validation message. It is controlled, because the records are the caller's data: `items` is the
 // list of current field texts and every action is a callback the caller applies to its own list.
 // `onEdit(index)`, `onRemove(index)`, `onMoveUp(index)` and `onMoveDown(index)` take the 1-based
-// position of the row, `onAdd` takes none. A callback has one parameter, so the edited text comes
-// separately: `onItemFocus(index)` names the row the user entered and `onItemText(text)` carries
-// the new text of that row. Focus is its own event, so the index is committed before any typing.
+// position of the row, `onAdd` takes none, and `onItemText(index, text)` carries the new text of
+// the row at that position (ADR-162).
 //
 // V1 records have one text field each; multi-field records (and the first-record field labels) need
 // a record-typed list, and pointer drag-to-reorder needs drag events, both in the spec's section 9.
@@ -35,8 +34,7 @@ export type ListInputProps = {
   disabled?: boolean;
   onAdd?: () => void;
   onEdit?: (index: int) => void;
-  onItemFocus?: (index: int) => void;
-  onItemText?: (text: string) => void;
+  onItemText?: (index: int, text: string) => void;
   onRemove?: (index: int) => void;
   onMoveUp?: (index: int) => void;
   onMoveDown?: (index: int) => void;
@@ -54,7 +52,6 @@ export function ListInput({
   disabled = false,
   onAdd,
   onEdit,
-  onItemFocus,
   onItemText,
   onRemove,
   onMoveUp,
@@ -79,10 +76,9 @@ export function ListInput({
             first={i === 0}
             last={i + 1 === length(items)}
             disabled={disabled}
-            onFocus={() => onItemFocus(i + 1)}
             onEdit={(text: string) => {
               onEdit(i + 1);
-              onItemText(text);
+              onItemText(i + 1, text);
             }}
             onRemove={() => onRemove(i + 1)}
             onMoveUp={() => onMoveUp(i + 1)}

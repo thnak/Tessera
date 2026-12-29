@@ -24,7 +24,6 @@ export function ChoicesPage() {
   const [labels, setLabels] = useState<string[]>(["Bug"]);
   const [draftLabel, setDraftLabel] = useState<string>("");
   const [hosts, setHosts] = useState<string[]>(["a.example", "b.example"]);
-  const [host, setHost] = useState<int>(0);
   const [filters, setFilters] = useState<PowerSearchTokenRec[]>([
     { label: "status is open", field: "status", op: "is", value: "open" },
   ]);
@@ -97,9 +96,8 @@ export function ChoicesPage() {
         items={hosts}
         itemLabel="Host"
         addLabel="Add host"
-        onItemFocus={(i: int) => setHost(i)}
-        onItemText={(text: string) =>
-          setHosts(hosts.map((name, i) => i + 1 === host ? text : name))}
+        onItemText={(index: int, text: string) =>
+          setHosts(hosts.map((name, i) => i + 1 === index ? text : name))}
       />
       <Text className="g-note">{`Hosts ${hosts.reduce((all, name) => `${all} ${name}`, "")}`}</Text>
 
