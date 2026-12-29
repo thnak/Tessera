@@ -575,6 +575,16 @@ if (TESSERA_BUILD_TESTS)
 
     # Headless interaction of Switch, Checkbox and Radio through the generated controls page (issue
     # #240): keyboard and pointer through the real InputRouter, no GPU.
+    # The window fixture of the runtime tests that need real layout and the overlay host, compiled once.
+    get_target_property(_gallery_defs gallery COMPILE_DEFINITIONS)
+    add_library(gallery_window_fixture OBJECT wavec_fixture.cpp)
+    target_link_libraries(gallery_window_fixture PUBLIC gallery_pages gallery_resources tessera_scene
+        tessera_behavior tessera_text_edit tessera_animation tessera_layout tessera_virtual
+        tessera_appfw_core tessera_app_window tessera_style_stylesheet tessera_css_module)
+    target_compile_definitions(gallery_window_fixture PRIVATE ${_gallery_defs})
+    target_include_directories(gallery_window_fixture PUBLIC ${_gallery_gen})
+    target_compile_features(gallery_window_fixture PUBLIC cxx_std_23)
+
     add_executable(gallery_controls_runtime_tests controls_runtime_tests.cpp)
     target_link_libraries(gallery_controls_runtime_tests PRIVATE gallery_pages)
     target_link_libraries(gallery_controls_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
@@ -631,9 +641,12 @@ if (TESSERA_BUILD_TESTS)
     # through the real InputRouter, no GPU. Building it is also the codegen compile test: the
     # page and every library component it uses go through the CLI and the C++ compiler.
     add_executable(gallery_settings_runtime_tests settings_runtime_tests.cpp)
-    target_link_libraries(gallery_settings_runtime_tests PRIVATE gallery_pages)
-    target_link_libraries(gallery_settings_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
-        tessera_animation tessera_layout)
+    target_link_libraries(gallery_settings_runtime_tests PRIVATE gallery_pages gallery_resources
+        gallery_window_fixture)
+    target_compile_definitions(gallery_settings_runtime_tests PRIVATE ${_gallery_defs})
+    target_link_libraries(gallery_settings_runtime_tests PRIVATE tessera_scene tessera_behavior
+        tessera_text_edit tessera_animation tessera_layout tessera_virtual tessera_appfw_core
+        tessera_app_window tessera_style_stylesheet tessera_css_module)
     target_include_directories(gallery_settings_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_settings_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME gallery_settings_runtime COMMAND gallery_settings_runtime_tests)
@@ -673,9 +686,9 @@ if (TESSERA_BUILD_TESTS)
     add_executable(gallery_wavec_runtime_tests wavec_runtime_tests.cpp wavec_overlay_tests.cpp
                    wavec_form_tests.cpp wavec_alert_tests.cpp wavec_selector_tests.cpp
                    wavec_sheet_tests.cpp wavec_partial_tests.cpp
-                   wavec_selector_extra_tests.cpp wavec_fixture.cpp)
-    target_link_libraries(gallery_wavec_runtime_tests PRIVATE gallery_pages gallery_resources)
-    get_target_property(_gallery_defs gallery COMPILE_DEFINITIONS)
+                   wavec_selector_extra_tests.cpp)
+    target_link_libraries(gallery_wavec_runtime_tests PRIVATE gallery_pages gallery_resources
+        gallery_window_fixture)
     target_compile_definitions(gallery_wavec_runtime_tests PRIVATE ${_gallery_defs})
     target_link_libraries(gallery_wavec_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
         tessera_animation tessera_layout tessera_virtual tessera_appfw_core tessera_app_window
@@ -686,9 +699,9 @@ if (TESSERA_BUILD_TESTS)
     # The catalogue pages in the same fixture: roles, state and overlays of the components no other page
     # shows.
     add_executable(gallery_catalogue_runtime_tests catalogue_runtime_tests.cpp
-                   catalogue_overlay_tests.cpp catalogue_picker_tests.cpp catalogue_form_tags_tests.cpp
-                   wavec_fixture.cpp)
-    target_link_libraries(gallery_catalogue_runtime_tests PRIVATE gallery_pages gallery_resources)
+                   catalogue_overlay_tests.cpp catalogue_picker_tests.cpp catalogue_form_tags_tests.cpp)
+    target_link_libraries(gallery_catalogue_runtime_tests PRIVATE gallery_pages gallery_resources
+        gallery_window_fixture)
     target_compile_definitions(gallery_catalogue_runtime_tests PRIVATE ${_gallery_defs})
     target_link_libraries(gallery_catalogue_runtime_tests PRIVATE tessera_scene tessera_behavior
         tessera_text_edit tessera_animation tessera_layout tessera_virtual tessera_appfw_core
@@ -809,12 +822,12 @@ if (TESSERA_BUILD_TESTS)
     foreach (_theme light dark high_contrast)
         string(REPLACE "_" "-" _theme_id "${_theme}")
         list(APPEND _gallery_cases
-            "settings_${_theme}|--page settings --theme instrument-${_theme_id} --width 480 --height 640")
+            "settings_${_theme}|--page settings --theme instrument-${_theme_id} --width 480 --height 920")
     endforeach ()
     list(APPEND _gallery_cases
-        "settings_compact|--page settings --density compact --width 480 --height 640"
-        "settings_scale_150|--page settings --text-scale 150 --width 560 --height 720"
-        "settings_rtl|--page settings --rtl --width 480 --height 640")
+        "settings_compact|--page settings --density compact --width 480 --height 920"
+        "settings_scale_150|--page settings --text-scale 150 --width 560 --height 1040"
+        "settings_rtl|--page settings --rtl --width 480 --height 920")
 
     # The input controls page (issue #240): Switch, Checkbox and RadioGroup in every state, per theme,
     # plus the right-to-left mirror on the light theme.

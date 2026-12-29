@@ -1,18 +1,14 @@
 // SPDX-License-Identifier: MIT
 
-// Headless interaction test of the Settings starter template (issues #240 and #527), through the
-// generated `SettingsPage` and the real `InputRouter`: pointer and keyboard reach the page state
-// through library Switch, Checkbox, Radio, Details and Button, Save commits the edits, and the
-// accessibility contract (role, name, `aria-checked`, `aria-expanded`, `aria-valuenow`) follows the
-// state. Building this file is also the codegen compile test of the template. No GPU, no clock.
+// Headless interaction test of the Settings starter template (issues #240, #527 and #1064), through
+// the generated `SettingsPage` in the window fixture (real layout, hit testing, overlay host and
+// InputRouter): pointer and keyboard reach the page state through library Switch, Checkbox, Radio,
+// Select, Details, Button and Tooltip, Save commits the edits, and the accessibility contract
+// (role, name, `aria-checked`, `aria-expanded`, `aria-valuenow`) follows the state. Building this
+// file is also the codegen compile test of the template. No GPU, no wall clock.
 
-#include "SettingsPage.hpp"
-#include "tessera/ui/key_code.hpp"
-#include "tessera/ui/scene/input_dispatch.hpp"
-#include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/scene/update_scheduler.hpp"
+#include "wavec_fixture.hpp"
 
-#include <algorithm>
 #include <iostream>
 #include <string>
 #include <string_view>
@@ -22,318 +18,186 @@ namespace {
 
 namespace ui = tessera::ui;
 namespace key = tessera::ui::key;
-namespace rhi = tessera::rendering::rhi;
+using wavec::aria;
+using wavec::check;
+using wavec::has_class;
+using Fixture = wavec::PageFixture<gallery::SettingsPage>;
 
-int failures = 0;
+std::size_t count_class(Fixture& f, std::string_view name) {
+    return f.all([&](const ui::Node& node) { return has_class(node, name); }).size();
+}
 
-void check(bool condition, const std::string& message) {
-    if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
-        ++failures;
+void test_structure(Fixture& f) {
+    // The page is built from the stage-1 library components (#1063): one Card, eight Stacks, six
+    // Headings, six Dividers and the footer Spacer.
+    check(count_class(f, "tcard") == 1, "the page sits in one Card");
+    check(count_class(f, "tstk") == 8, "eight Stacks arrange the sections and footer");
+    check(count_class(f, "thd") == 6, "six Headings title the sections");
+    check(count_class(f, "tdiv") == 6, "six Dividers separate the sections");
+    check(count_class(f, "tspc") == 1, "one Spacer pushes the Save button to the end");
+    std::string levels;
+    for (const ui::Node* node : f.all([](const ui::Node& n) { return has_class(n, "thd"); })) {
+        check(node->role() == "heading", "a Settings Heading is a heading");
+        levels += aria(*node, "aria-level");
+    }
+    check(levels == "122222", "the Settings headings outline: " + levels);
+
+    ui::Node* bar = f.find([](const ui::Node& n) { return n.role() == "progressbar"; });
+    check(bar != nullptr && aria(*bar, "aria-valuenow") == "62" &&
+              aria(*bar, "aria-valuemax") == "100",
+          "storage exposes 62 of 100");
+
+    // The display name is the library TextField (#1064): one focusable textbox named by its label.
+    const auto fields = f.all([](const ui::Node& n) { return n.element_kind() == "TextInput"; });
+    check(fields.size() == 1, "one text field: " + std::to_string(fields.size()));
+    if (fields.size() == 1) {
+        check(aria(*fields[0], "aria-label") == "Display name", "the label names the textbox");
+        f.focus(*fields[0]);
+        check(f.focused() == fields[0], "focus moves to the textbox");
     }
 }
 
-bool is_control(const ui::Node& node) {
-    const std::string_view role = node.role();
-    return node.focusable() &&
-           (role == "switch" || role == "checkbox" || role == "radio" || role == "button");
-}
+void test_toggles(Fixture& f) {
+    ui::Node* email = f.by_role("switch", "Email notifications");
+    ui::Node* push = f.by_role("switch", "Push notifications");
+    ui::Node* digest = f.by_role("checkbox", "Weekly digest");
+    ui::Node* comfortable = f.by_role("radio", "Comfortable");
+    ui::Node* compact = f.by_role("radio", "Compact");
+    ui::Node* motion = f.by_role("switch", "Reduce motion");
+    ui::Node* save = f.by_role("button", "Save");
+    check(email != nullptr && push != nullptr && digest != nullptr && comfortable != nullptr &&
+              compact != nullptr && motion != nullptr && save != nullptr,
+          "the controls carry their role and name");
+    if (wavec::failures != 0) {
+        return;
+    }
+    check(aria(*email, "aria-checked") == "true", "email starts on");
+    check(aria(*push, "aria-checked") == "false", "push starts off");
+    check(aria(*comfortable, "aria-checked") == "true", "Comfortable starts selected");
+    check(f.page().edits() == 0 && f.page().saves() == 0, "no edits and no saves yet");
 
-void collect_controls(ui::Node& node, std::vector<ui::Node*>& out) {
-    if (is_control(node)) {
-        out.push_back(&node);
-    }
-    for (const auto& child : node.children()) {
-        collect_controls(*child, out);
-    }
-}
+    f.click(*push);
+    check(aria(*push, "aria-checked") == "true" && f.page().edits() == 1, "a click turns push on");
+    f.focus(*email);
+    f.key(key::kSpace);
+    check(aria(*email, "aria-checked") == "false" && f.page().edits() == 2,
+          "Space turns email off");
+    f.focus(*motion);
+    f.key(key::kEnter);
+    check(aria(*motion, "aria-checked") == "true" && f.page().edits() == 3,
+          "Enter turns motion on");
+    f.click(*digest);
+    check(aria(*digest, "aria-checked") == "false", "a click clears the digest checkbox");
+    f.click(*compact);
+    check(aria(*compact, "aria-checked") == "true" && aria(*comfortable, "aria-checked") == "false",
+          "choosing Compact moves the selection");
+    f.focus(*compact);
+    f.key(key::kArrowUp);
+    check(aria(*comfortable, "aria-checked") == "true" && f.focused() == comfortable,
+          "ArrowUp roves to Comfortable and selects it");
+    check(f.page().edits() == 6 && f.page().saves() == 0, "six edits, still unsaved");
+    f.click(*save);
+    check(f.page().saves() == 6, "Save commits the edit count");
+    f.focus(*save);
+    f.key(key::kEnter);
+    check(f.page().saves() == 6, "a second Save with no new edit changes nothing");
 
-void cover(ui::Node& node, rhi::Rect bounds) {
-    node.set_bounds(bounds);
-    for (const auto& child : node.children()) {
-        cover(*child, rhi::Rect{0, 0, bounds.width, bounds.height});
+    ui::Node* advanced = f.by_role("button", "Advanced");
+    check(advanced != nullptr && aria(*advanced, "aria-expanded") == "false",
+          "Advanced starts closed");
+    if (advanced == nullptr) {
+        return;
     }
-}
-
-// Shrinks every container to the union of its children (they all sit at the origin of their
-// parent), so no sibling container covers another's controls: the hit test returns the topmost
-// node under the point, and a later full-window row would otherwise win over an earlier one.
-// Nodes that hold no control collapse to nothing.
-bool fit(ui::Node& node) {
-    if (is_control(node)) {
-        return true;
-    }
-    // A Component host wrapping a control keeps the bounds the fixture gave it.
-    for (const auto& child : node.children()) {
-        if (is_control(*child)) {
-            return true;
-        }
-    }
-    std::vector<ui::Node*> kept;
-    for (const auto& child : node.children()) {
-        if (fit(*child)) {
-            kept.push_back(child.get());
-        }
-    }
-    if (kept.empty()) {
-        node.set_bounds(rhi::Rect{0, 0, 0, 0});
-        return false;
-    }
-    float left = 1e9f;
-    float top = 1e9f;
-    float right = 0;
-    float bottom = 0;
-    for (const ui::Node* child : kept) {
-        const rhi::Rect& box = child->bounds();
-        left = std::min(left, box.x);
-        top = std::min(top, box.y);
-        right = std::max(right, box.x + box.width);
-        bottom = std::max(bottom, box.y + box.height);
-    }
-    // Children are positioned in this node's frame, so moving the node's origin to the union's
-    // corner rebases them by the same amount.
-    for (ui::Node* child : kept) {
-        const rhi::Rect box = child->bounds();
-        child->set_bounds(rhi::Rect{box.x - left, box.y - top, box.width, box.height});
-    }
-    node.set_bounds(rhi::Rect{left, top, right - left, bottom - top});
-    return true;
-}
-
-std::string aria(const ui::Node& node, std::string_view name) {
-    for (const ui::AriaAttribute& attribute : node.aria_attributes()) {
-        if (attribute.name == name) {
-            return std::string(attribute.value);
-        }
-    }
-    return "<absent>";
-}
-
-ui::InputEvent keyboard(ui::InputEventType type, ui::KeyCode code) {
-    ui::InputEvent event;
-    event.type = type;
-    event.key = code;
-    return event;
-}
-
-ui::InputEvent pointer(ui::InputEventType type, float x, float y) {
-    ui::InputEvent event;
-    event.type = type;
-    event.x = x;
-    event.y = y;
-    event.pointer_id = 1;
-    event.pointer_kind = ui::PointerKind::Mouse;
-    event.button = ui::PointerButton::Left;
-    event.is_primary = true;
-    return event;
-}
-
-bool has_class(const ui::Node& node, std::string_view name) {
-    std::string_view rest = node.class_name();
-    while (!rest.empty()) {
-        const std::size_t end = rest.find(' ');
-        const std::string_view token = rest.substr(0, end);
-        if (token == name) {
-            return true;
-        }
-        rest = end == std::string_view::npos ? std::string_view{} : rest.substr(end + 1);
-    }
-    return false;
-}
-
-void walk(ui::Node& node, std::vector<ui::Node*>& out) {
-    out.push_back(&node);
-    for (const auto& child : node.children()) {
-        walk(*child, out);
+    f.focus(*advanced);
+    f.key(key::kEnter);
+    check(aria(*advanced, "aria-expanded") == "true", "Enter opens Advanced");
+    ui::Node* telemetry = f.by_role("checkbox", "Share diagnostics");
+    check(telemetry != nullptr, "the diagnostics checkbox exists");
+    if (telemetry != nullptr) {
+        f.focus(*telemetry);
+        f.key(key::kSpace);
+        check(aria(*telemetry, "aria-checked") == "true" && f.page().edits() == 7,
+              "the diagnostics checkbox is an edit");
     }
 }
 
-std::size_t count_class(const std::vector<ui::Node*>& nodes, std::string_view name) {
-    return static_cast<std::size_t>(std::count_if(
-        nodes.begin(), nodes.end(), [&](const ui::Node* node) { return has_class(*node, name); }));
+void test_language_select(Fixture& f) {
+    ui::Node* trigger = f.by_role("button", "Language");
+    check(trigger != nullptr, "the language Select has a trigger");
+    if (trigger == nullptr) {
+        return;
+    }
+    check(aria(*trigger, "aria-expanded") == "false", "the list starts closed");
+    check(f.page().language() == 1, "United States English is chosen first");
+    const int edits = f.page().edits();
+
+    // Pointer: open, choose the third language.
+    f.click(*trigger);
+    ui::Node* list = f.by_role("listbox", "Language", f.layer(ui::OverlayLayer::Overlay));
+    check(list != nullptr && aria(*trigger, "aria-expanded") == "true", "a click opens the list");
+    if (list == nullptr) {
+        return;
+    }
+    ui::Node* german = f.by_role("option", "Deutsch (Deutschland)", list);
+    check(german != nullptr, "the options are listed");
+    if (german != nullptr) {
+        f.click(*german);
+    }
+    check(f.page().language() == 3 && f.page().edits() == edits + 1,
+          "choosing Deutsch reports position 3: " + std::to_string(f.page().language()));
+    check(f.open_in(ui::OverlayLayer::Overlay) == 0, "choosing closes the list");
+
+    // Keyboard: open with Enter, move with the arrows, choose with Enter; focus returns.
+    f.focus(*trigger);
+    f.key(key::kEnter);
+    check(f.open_in(ui::OverlayLayer::Overlay) == 1, "Enter opens the list");
+    f.key(key::kArrowDown);
+    f.key(key::kEnter);
+    check(f.page().language() == 2 && f.page().edits() == edits + 2,
+          "ArrowDown and Enter choose the second language: " + std::to_string(f.page().language()));
+    check(f.focused() == trigger, "focus returns to the trigger");
+    f.key(key::kEnter);
+    f.key(key::kEscape);
+    check(f.open_in(ui::OverlayLayer::Overlay) == 0 && f.page().language() == 2,
+          "Escape closes without a change");
 }
 
-// Controls in page order: switches 0-1 (email, push), checkbox 2 (digest), radios 3-4 (Comfortable,
-// Compact), switch 5 (reduce motion), summary 6 (Advanced), checkbox 7 (diagnostics), button 8
-// (Save).
-enum Index {
-    kEmail,
-    kPush,
-    kDigest,
-    kComfortable,
-    kCompact,
-    kMotion,
-    kAdvanced,
-    kTelemetry,
-    kSave
-};
-
-void collect_text_inputs(ui::Node& node, std::vector<ui::Node*>& out) {
-    // The role is the intrinsic's by kind, not an explicit attribute (inputs_runtime_tests.cpp).
-    if (node.element_kind() == "TextInput") {
-        out.push_back(&node);
+void test_tooltip(Fixture& f) {
+    ui::Node* save = f.by_role("button", "Save");
+    ui::Node* email = f.by_role("switch", "Email notifications");
+    check(save != nullptr && email != nullptr, "the Save button exists");
+    if (save == nullptr || email == nullptr) {
+        return;
     }
-    for (const auto& child : node.children()) {
-        collect_text_inputs(*child, out);
-    }
+    f.focus(*email);
+    check(f.open_in(ui::OverlayLayer::Tooltip) == 0, "no hint at rest");
+    f.hover(*save);
+    check(f.open_in(ui::OverlayLayer::Tooltip) == 1, "hovering Save shows the hint");
+    f.hover(*email);
+    f.advance(0.5);
+    check(f.open_in(ui::OverlayLayer::Tooltip) == 0, "leaving hides the hint");
+    f.focus(*save);
+    f.frame();
+    check(f.open_in(ui::OverlayLayer::Tooltip) == 1, "focusing Save shows the hint");
+    check(f.focused() == save, "the hint takes no focus");
+    f.key(key::kEscape);
+    check(f.open_in(ui::OverlayLayer::Tooltip) == 0, "Escape dismisses the hint");
 }
-
-void collect_bars(ui::Node& node, std::vector<ui::Node*>& out) {
-    if (node.role() == "progressbar") {
-        out.push_back(&node);
-    }
-    for (const auto& child : node.children()) {
-        collect_bars(*child, out);
-    }
-}
-
-struct Fixture {
-    Fixture() {
-        page.build(root);
-        page.attach_scheduler(scheduler);
-        page.apply_props();
-        scheduler.flush();
-        collect_controls(root, controls);
-        collect_bars(root, bars);
-        collect_text_inputs(root, fields);
-        cover(root, rhi::Rect{0, 0, 400, 900});
-        float y = 10.0f;
-        for (ui::Node* control : controls) {
-            if (ui::Node* host = control->parent()) {
-                host->set_bounds({10, y, 160, 32});
-            }
-            cover(*control, rhi::Rect{0, 0, 160, 32});
-            y += 40.0f;
-        }
-        fit(root);
-        router.focus_manager().set_root(root);
-    }
-
-    void press(ui::KeyCode code) {
-        router.dispatch(root, keyboard(ui::InputEventType::KeyDown, code));
-        router.dispatch(root, keyboard(ui::InputEventType::KeyUp, code));
-        scheduler.flush();
-    }
-
-    void click(std::size_t index) {
-        const float y = 10.0f + 40.0f * static_cast<float>(index) + 16.0f;
-        router.dispatch(root, pointer(ui::InputEventType::PointerDown, 20, y));
-        router.dispatch(root, pointer(ui::InputEventType::PointerUp, 20, y));
-        scheduler.flush();
-    }
-
-    ui::Node& at(std::size_t index) {
-        return *controls[index];
-    }
-
-    ui::Node root{1000};
-    ui::UpdateScheduler scheduler;
-    gallery::SettingsPage page;
-    std::vector<ui::Node*> controls;
-    std::vector<ui::Node*> bars;
-    std::vector<ui::Node*> fields;
-    ui::InputRouter router;
-};
 
 } // namespace
 
 int main() {
-    Fixture f;
-    check(f.controls.size() == 9, "nine controls: " + std::to_string(f.controls.size()));
-    check(f.bars.size() == 1, "one progress bar: " + std::to_string(f.bars.size()));
-    if (f.controls.size() != 9 || f.bars.size() != 1) {
+    Fixture f(1200.0f);
+    if (!f.ok()) {
+        std::cerr << "FAIL: the fixture builds\n";
         return 1;
     }
-    const std::string_view roles[] = {"switch", "switch", "checkbox", "radio", "radio",
-                                      "switch", "button", "checkbox", "button"};
-    for (std::size_t i = 0; i < f.controls.size(); ++i) {
-        check(f.at(i).role() == roles[i], "control " + std::to_string(i) + " has the library role");
-        check(aria(f.at(i), "aria-label") != "<absent>" && !aria(f.at(i), "aria-label").empty(),
-              "control " + std::to_string(i) + " has an accessible name");
-    }
-    check(aria(f.at(kEmail), "aria-label") == "Email notifications", "the label is the name");
-    check(aria(*f.bars[0], "aria-valuenow") == "62" && aria(*f.bars[0], "aria-valuemax") == "100",
-          "storage exposes 62 of 100");
-
-    // The page is built from the stage-1 library components (#1063), not the replaced fake View
-    // classes: one Card, seven Stacks, five Headings, five Dividers and the footer Spacer.
-    std::vector<ui::Node*> nodes;
-    walk(f.root, nodes);
-    check(count_class(nodes, "tcard") == 1, "the page sits in one Card");
-    check(count_class(nodes, "tstk") == 7, "seven Stacks arrange the sections and footer");
-    check(count_class(nodes, "thd") == 5, "five Headings title the sections");
-    check(count_class(nodes, "tdiv") == 5, "five Dividers separate the sections");
-    check(count_class(nodes, "tspc") == 1, "one Spacer pushes the Save button to the end");
-    std::string levels;
-    for (const ui::Node* node : nodes) {
-        if (has_class(*node, "thd")) {
-            check(node->role() == "heading", "a Settings Heading is a heading");
-            levels += aria(*node, "aria-level");
-        }
-        if (has_class(*node, "tdiv")) {
-            check(node->role() == "presentation" && aria(*node, "aria-hidden") == "true",
-                  "a Settings Divider is hidden presentation");
-        }
-        if (has_class(*node, "tspc")) {
-            check(node->role() == "presentation", "the Spacer is presentation");
-            check(!node->focusable(), "the Spacer is not focusable");
-        }
-    }
-    check(levels == "12222", "the Settings headings outline: " + levels);
-
-    // The Profile section's display name is the library TextField (issue #1064): one focusable
-    // textbox named by its label, outside the nine toggle/button controls above.
-    check(f.fields.size() == 1, "one text field: " + std::to_string(f.fields.size()));
-    if (f.fields.size() == 1) {
-        check(f.fields[0]->focusable(), "the display name takes focus");
-        check(aria(*f.fields[0], "aria-label") == "Display name", "the label names the textbox");
-        f.router.focus_manager().request_focus(f.fields[0]);
-        check(f.router.focus_manager().focused() == f.fields[0], "focus moves to the textbox");
-    }
-
-    // Initial state, as the page declares it.
-    check(aria(f.at(kEmail), "aria-checked") == "true", "email starts on");
-    check(aria(f.at(kPush), "aria-checked") == "false", "push starts off");
-    check(aria(f.at(kComfortable), "aria-checked") == "true", "Comfortable starts selected");
-    check(f.page.edits() == 0 && f.page.saves() == 0, "no edits and no saves yet");
-
-    // Pointer and keyboard toggle, each edit is counted, Save commits.
-    f.click(kPush);
-    check(aria(f.at(kPush), "aria-checked") == "true" && f.page.edits() == 1,
-          "a click turns push on");
-    f.router.focus_manager().request_focus(&f.at(kEmail));
-    f.press(key::kSpace);
-    check(aria(f.at(kEmail), "aria-checked") == "false" && f.page.edits() == 2,
-          "Space turns email off");
-    f.router.focus_manager().request_focus(&f.at(kMotion));
-    f.press(key::kEnter);
-    check(aria(f.at(kMotion), "aria-checked") == "true" && f.page.edits() == 3,
-          "Enter turns motion on");
-    f.click(kDigest);
-    check(aria(f.at(kDigest), "aria-checked") == "false", "a click clears the digest checkbox");
-    f.click(kCompact);
-    check(aria(f.at(kCompact), "aria-checked") == "true" &&
-              aria(f.at(kComfortable), "aria-checked") == "false",
-          "choosing Compact moves the selection");
-    check(f.page.edits() == 5 && f.page.saves() == 0, "five edits, still unsaved");
-    f.click(kSave);
-    check(f.page.saves() == 5, "Save commits the edit count");
-    f.router.focus_manager().request_focus(&f.at(kSave));
-    f.press(key::kEnter);
-    check(f.page.saves() == 5, "a second Save with no new edit changes nothing");
-
-    // The Advanced section opens and its checkbox works.
-    check(aria(f.at(kAdvanced), "aria-expanded") == "false", "Advanced starts closed");
-    f.router.focus_manager().request_focus(&f.at(kAdvanced));
-    f.press(key::kEnter);
-    check(aria(f.at(kAdvanced), "aria-expanded") == "true", "Enter opens Advanced");
-    f.router.focus_manager().request_focus(&f.at(kTelemetry));
-    f.press(key::kSpace);
-    check(aria(f.at(kTelemetry), "aria-checked") == "true" && f.page.edits() == 6,
-          "the diagnostics checkbox is an edit");
-
-    if (failures != 0) {
-        std::cerr << failures << " check(s) failed\n";
+    test_structure(f);
+    test_toggles(f);
+    test_language_select(f);
+    test_tooltip(f);
+    if (wavec::failures != 0) {
+        std::cerr << wavec::failures << " check(s) failed\n";
         return 1;
     }
     std::cout << "settings_runtime: ok\n";

@@ -142,7 +142,7 @@ public:
 protected:
     // The window half of main.cpp's drivers: sheets, theme, scheduler, input and overlay filter
     // over `root`. False when a resource is missing.
-    bool start(ui::Node& root, ui::UpdateScheduler& scheduler);
+    bool start(ui::Node& root, ui::UpdateScheduler& scheduler, float height = 640.0f);
     [[nodiscard]] BehaviorHost& behavior_host() {
         return behavior_host_;
     }
@@ -170,8 +170,9 @@ template<typename Page> struct SceneHolder {
 // One generated page, mounted over the window's overlay host with its behaviors bound.
 template<typename Page> class PageFixture : private SceneHolder<Page>, public FixtureBase {
 public:
-    PageFixture() {
-        if (!start(this->scene.root, this->scene.scheduler)) {
+    // `height` is the window's: a page taller than the default has controls a pointer cannot reach.
+    explicit PageFixture(float height = 640.0f) {
+        if (!start(this->scene.root, this->scene.scheduler, height)) {
             return;
         }
         // What main.cpp's drivers do: the page mounts over the window's overlay host.

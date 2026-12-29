@@ -77,7 +77,8 @@ inline constexpr bool kNeedsOverlays =
     std::is_same_v<Page, WaveCPage> || std::is_same_v<Page, WaveDPage> ||
     std::is_same_v<Page, DialogPage> || std::is_same_v<Page, ContentPage> ||
     std::is_same_v<Page, FieldsPage> || std::is_same_v<Page, NavigationPage> ||
-    std::is_same_v<Page, OverlaysPage> || std::is_same_v<Page, FormTagsPage>;
+    std::is_same_v<Page, OverlaysPage> || std::is_same_v<Page, FormTagsPage> ||
+    std::is_same_v<Page, SettingsPage>;
 
 // One generated page in a scene root. `Page` is `gallery::Gallery`, `gallery::SafeAreaPage`, and so
 // on. It exists so `run_capture` and `run_window` stay templates over "a page in a root" rather

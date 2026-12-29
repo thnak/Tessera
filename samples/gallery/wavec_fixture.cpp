@@ -62,7 +62,7 @@ bool is_within(const ui::Node* node, const ui::Node* ancestor) {
     return false;
 }
 
-bool FixtureBase::start(ui::Node& root, ui::UpdateScheduler& scheduler) {
+bool FixtureBase::start(ui::Node& root, ui::UpdateScheduler& scheduler, float height) {
     root_ = &root;
     resources_ = gallery::load_resources();
     if (!resources_) {
@@ -73,7 +73,7 @@ bool FixtureBase::start(ui::Node& root, ui::UpdateScheduler& scheduler) {
     root.set_class_name(classes_);
     tessera::app::HostConfig config;
     config.width = 800.0f;
-    config.height = 640.0f;
+    config.height = height;
     host_ = std::make_unique<tessera::app::AppHost>(root, gallery::make_sheet(*resources_), loop_,
                                                     config);
     host_->register_embedded_theme(resources_->theme_blob);

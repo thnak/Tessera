@@ -2,7 +2,8 @@
 
 // The Settings starter template (issues #240, #527 and #1063, docs/design/component-library.md
 // section 8, stage 1). It is built only from public library components (Card, Stack, Heading,
-// Divider, Spacer, Switch, Checkbox, RadioGroup, Radio, ProgressBar, Details, TextField, Button)
+// Divider, Spacer, Switch, Checkbox, RadioGroup, Radio, Select, Tooltip,
+// ProgressBar, Details, TextField, Button)
 // and the intrinsic Text, which stays intrinsic: a text run needs no wrapper (#1063). The page
 // keeps the state; every control is the controlled contract the library documents. The
 // host picks theme, density, text scale and direction, so the page holds no appearance logic.
@@ -13,6 +14,8 @@ import { Switch } from "./Switch";
 import { Checkbox } from "./Checkbox";
 import { RadioGroup } from "./RadioGroup";
 import { Radio } from "./Radio";
+import { Select } from "./Select";
+import { Tooltip } from "./Tooltip";
 import { ProgressBar } from "./ProgressBar";
 import { Details } from "./Details";
 import { TextField } from "./TextField";
@@ -29,6 +32,7 @@ export function SettingsPage() {
   const [motion, setMotion] = useState<boolean>(false);
   const [density, setDensity] = useState<int>(0);
   const [telemetry, setTelemetry] = useState<boolean>(false);
+  const [language, setLanguage] = useState<int>(1);
   const [edits, setEdits] = useState<int>(0);
   const [saves, setSaves] = useState<int>(0);
   return (
@@ -49,6 +53,26 @@ export function SettingsPage() {
               defaultValue="Ada Lovelace"
               helper="Shown to other people."
               onChange={() => setEdits(edits + 1)}
+            />
+          </Stack>
+
+          <Divider />
+
+          <Stack>
+            <Heading>Language and region</Heading>
+            <Select
+              label="Language"
+              options={[
+                "English (United States)",
+                "English (United Kingdom)",
+                "Deutsch (Deutschland)",
+              ]}
+              controlled={true}
+              value={language}
+              onChange={(value: int) => {
+                setLanguage(value);
+                setEdits(edits + 1);
+              }}
             />
           </Stack>
 
@@ -159,9 +183,11 @@ export function SettingsPage() {
               {edits === saves ? "All changes saved" : "Unsaved changes"}
             </Text>
             <Spacer />
-            <Button label="Save" variant="primary" onPress={() => setSaves(edits)}>
-              <Text>Save</Text>
-            </Button>
+            <Tooltip text="Saves every change on this screen">
+              <Button label="Save" variant="primary" onPress={() => setSaves(edits)}>
+                <Text>Save</Text>
+              </Button>
+            </Tooltip>
           </Stack>
         </Stack>
       </Card>
