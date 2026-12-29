@@ -402,6 +402,9 @@ std::string build_icon_glyphs_tsx(const ImportResult& result) {
     std::string body;
     std::string skipped;
     for (const ImportedIcon& icon : result.icons) {
+        if (icon.animated) {
+            continue; // AnimatedIconGlyph draws it
+        }
         const EmittedFile* document = nullptr;
         for (const EmittedFile& file : result.files) {
             if (file.path == icon.asset) {

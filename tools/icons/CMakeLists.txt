@@ -5,6 +5,9 @@
 # vector asset form and tree-shakes the unreferenced ones. The core is a library so the CLI, the
 # tests and the golden comparison all exercise the same bytes.
 add_library(tessera_icons_core STATIC
+    src/icon_animate.cpp
+    src/icon_animate_parse.cpp
+    src/icon_animate_xml.cpp
     src/icon_emit.cpp
     src/icon_glyphs.cpp
     src/icon_import.cpp
@@ -45,6 +48,11 @@ if (TESSERA_BUILD_TESTS)
         TESSERA_ICONS_FIXTURE_DIR="${TESSERA_ICONS_FIXTURE_DIR}"
         TESSERA_ICONS_GOLDEN_DIR="${TESSERA_ICONS_GOLDEN_DIR}")
     add_test(NAME icons_import COMMAND icons_import_tests)
+
+    add_executable(icons_animate_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/icons_animate_tests.cpp)
+    target_link_libraries(icons_animate_tests PRIVATE tessera_icons_core)
+    add_test(NAME icons_animate COMMAND icons_animate_tests)
 
     add_executable(icons_gate_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/icons_gate_tests.cpp)

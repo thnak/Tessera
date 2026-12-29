@@ -27,11 +27,15 @@ struct ImportedIcon {
     std::uint32_t width = 0;
     std::uint32_t height = 0;
     bool monochrome = false;
+    // Holds SMIL animation: drawn by AnimatedIconGlyph, not IconGlyph.
+    bool animated = false;
 };
 
 struct ImportResult {
     std::vector<ImportedIcon> icons; // sorted by prefix then name
     std::vector<EmittedFile> files;  // sorted by path
+    // Animations that could not be converted; the import still succeeds.
+    std::vector<std::string> diagnostics;
 };
 
 // One set's contribution to the generated attribution.

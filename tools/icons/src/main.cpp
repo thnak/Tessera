@@ -151,6 +151,9 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "tessera icons: %s\n", result.error().c_str());
         return 1;
     }
+    for (const std::string& diagnostic : result->diagnostics) {
+        std::fprintf(stderr, "tessera icons: warning %s\n", diagnostic.c_str());
+    }
 
     if (arguments.check) {
         const auto checked = icons::check_files(arguments.output_root, result->files);

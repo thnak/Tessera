@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "icon_animate.hpp"
 #include "icon_emit.hpp"
 #include "icon_glyphs.hpp"
 #include "icon_import.hpp"
@@ -72,6 +73,7 @@ std::expected<ImportResult, std::string> import_icons(const ImportRequest& reque
 
     ImportResult result;
     std::vector<AttributionSet> attribution;
+    std::vector<AnimatedSource> animated;
     for (const auto& [prefix, names] : wanted) {
         const auto set = load_icon_set(request.iconify_root, prefix);
         if (!set) {
@@ -95,7 +97,13 @@ std::expected<ImportResult, std::string> import_icons(const ImportRequest& reque
             if (icon == nullptr) {
                 return std::unexpected("icon set \"" + prefix + "\" has no icon \"" + name + "\"");
             }
-            const auto svg = canonical_icon_svg(*icon, SvgOptions{request.monochrome});
+            // The embedded asset of an animated icon is its static first frame.
+            IconSource still = *icon;
+            const bool moves = has_animation(icon->body);
+            if (moves) {
+                still.body = strip_animation(icon->body);
+            }
+            const auto svg = canonical_icon_svg(still, SvgOptions{request.monochrome});
             if (!svg) {
                 return std::unexpected(prefix + ":" + name + ": " + svg.error());
             }
@@ -106,6 +114,11 @@ std::expected<ImportResult, std::string> import_icons(const ImportRequest& reque
             imported.width = icon->width == 0 ? set->width : icon->width;
             imported.height = icon->height == 0 ? set->height : icon->height;
             imported.monochrome = request.monochrome;
+            imported.animated = moves;
+            if (moves) {
+                animated.push_back(
+                    {prefix + ":" + name, icon->body, imported.width, imported.height});
+            }
             result.icons.push_back(imported);
             entry.icons.push_back(name);
             result.files.push_back(EmittedFile{imported.asset, *svg});
@@ -121,6 +134,15 @@ std::expected<ImportResult, std::string> import_icons(const ImportRequest& reque
     result.files.push_back(EmittedFile{"icons.g.hpp", build_icons_header(result)});
     result.files.push_back(EmittedFile{"IconGlyph.tsx", build_icon_glyphs_tsx(result)});
     result.files.push_back(EmittedFile{"ICON_LICENSES.txt", build_attribution(attribution)});
+    if (!animated.empty()) {
+        auto converted = build_animated_icons(animated);
+        if (!converted) {
+            return std::unexpected(converted.error());
+        }
+        result.files.push_back(EmittedFile{"AnimatedIconGlyph.tsx", std::move(converted->tsx)});
+        result.files.push_back(EmittedFile{"animated-icons.css", std::move(converted->css)});
+        result.diagnostics = std::move(converted->diagnostics);
+    }
     std::sort(result.files.begin(), result.files.end(),
               [](const EmittedFile& lhs, const EmittedFile& rhs) { return lhs.path < rhs.path; });
     return result;

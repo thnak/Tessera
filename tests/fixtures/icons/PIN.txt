@@ -25,5 +25,15 @@ and the extracted files are:
   43acf5b83fd78bd093109f8340fc8f193a98891ed04d4b7a3788d493a36a4e56  streamline-cyber-color/info.json
   b7c74bce159f899464bf99de0a96fc7157326cfddb40b5461acc5120b0cf7e69  streamline-cyber-color/icons.json
 
+  line-md                  @iconify-json/line-md                        1.2.16   MIT
+
+line-md is the exception to "verbatim": icons.json is the subset the animated-icon converter is
+tested and shipped with (10 icons, re-serialised with sorted keys); info.json is verbatim. Tarball
+and file SHA-256 values:
+
+  fb5da2c222f7d77305c2aae0d9a26444b33a4f7601cdfb109b731c1b2e6243af  @iconify-json/line-md-1.2.16.tgz
+  8f28626e5b84d4508359493021679822842e2b454653bd73f04322c4237f7c5d  line-md/icons.json
+  f4c5f88bc2e71fe381d785942e5d861a4afeec83ee0f1134e880114a8fe3d1a3  line-md/info.json
+
 The bsd3, gpl3, mpl, nc, sharealike and unknown sets are synthetic metadata-only
 fixtures for the license-gate rejection tests; they are not imported into the library.
