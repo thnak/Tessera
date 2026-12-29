@@ -24,9 +24,9 @@ export function Indicator({ shape = "check", on = false }: IndicatorProps) {
       aria-hidden={true}
       className={`tind tind-${shape} ${on ? "tind-on" : "tind-off"}`}
     >
-      {on && shape === "check" && <View className="tind-check"></View>}
-      {on && shape === "dot" && <View className="tind-dot"></View>}
-      {on && shape === "dash" && <View className="tind-dash"></View>}
+      {on && shape === "check" && <View className="tind-mark-check"></View>}
+      {on && shape === "dot" && <View className="tind-mark-dot"></View>}
+      {on && shape === "dash" && <View className="tind-mark-dash"></View>}
     </View>
   );
 }

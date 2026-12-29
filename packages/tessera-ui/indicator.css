@@ -16,9 +16,11 @@
   color: var(--on-accent);
 }
 
-/* The tick is two borders of a square rotated 45 degrees, which keeps it crisp at small sizes and
+/* The mark classes (tind-mark-*) differ from the box's shape classes (tind-check, ...): a rule that
+   matched both would size, rotate and fill the box as well as the mark.
+   The tick is two borders of a square rotated 45 degrees, which keeps it crisp at small sizes and
    needs no icon asset. */
-.tind-check {
+.tind-mark-check {
   width: 4px;
   height: 7px;
   margin-top: -2px;
@@ -31,14 +33,14 @@
   transform: rotate(45deg);
 }
 
-.tind-dot {
+.tind-mark-dot {
   width: 6px;
   height: 6px;
   border-radius: 3px;
   background-color: currentColor;
 }
 
-.tind-dash {
+.tind-mark-dash {
   width: 8px;
   height: 2px;
   background-color: currentColor;

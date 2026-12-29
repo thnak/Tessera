@@ -79,7 +79,7 @@ not a StatusDot (which marks a region's state outside a control's box).
 | Part | Mapping | Notes |
 |---|---|---|
 | `box` | target | The 14 px mark box; `tind-<shape>` picks the mark. |
-| `mark` | target | The drawn mark: `tind-check`, `tind-dot` or `tind-dash`. |
+| `mark` | target | The drawn mark: `tind-mark-check`, `tind-mark-dot` or `tind-mark-dash` (never the box's shape class). |
 
 - **Attributes:** `role="presentation"`, `aria-hidden="true"`.
 - **Variables:** `--indicator-size` (default `14px`).

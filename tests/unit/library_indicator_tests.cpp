@@ -65,8 +65,14 @@ int main() {
     check(codegen::generate(module, {}, std::nullopt).has_value(), "it generates C++");
 
     const std::string css = read(TESSERA_INDICATOR_CSS);
-    for (const char* rule : {".tind", ".tind-check", ".tind-dot", ".tind-dash", ".tind-off"}) {
+    for (const char* rule :
+         {".tind", ".tind-mark-check", ".tind-mark-dot", ".tind-mark-dash", ".tind-off"}) {
         check(css.find(rule) != std::string::npos, std::string("indicator.css styles ") + rule);
+    }
+    // The box carries `tind-<shape>`; a mark rule under the same name would also style the box.
+    for (const char* rule : {".tind-check", ".tind-dot", ".tind-dash"}) {
+        check(css.find(rule) == std::string::npos,
+              std::string("indicator.css does not style the box's shape class ") + rule);
     }
     return jsx_test::finish("library indicator");
 }
