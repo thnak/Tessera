@@ -4,6 +4,7 @@
 #include "tessera/app/idle_policy.hpp"
 #include "tessera/app/recovery_policy.hpp"
 #include "tessera/app/system_motion.hpp"
+#include "tessera/appfw/shell_path.hpp"
 #include "tessera/hal/platform.hpp"
 #include "tessera/hal/refresh_rate.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
@@ -289,6 +290,10 @@ WindowHost::Impl::Impl(
     if (scheduler != nullptr) {
         host->set_update_scheduler(scheduler);
     }
+    // Dropped paths obey the shell module's one rule (platform-shell-v1.md section 8).
+    pump.set_file_filter([](std::string_view path) {
+        return appfw::shell_path_check(path) == appfw::PathRejection::None;
+    });
     window->set_input_queue(&pump.queue());
     // A platform can create the window already occluded or minimized; start paused in that case so
     // the first iteration does not acquire and present a frame the user cannot see. The policy can

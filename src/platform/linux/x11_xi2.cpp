@@ -3,6 +3,8 @@
 #include "tessera/hal/timer/steady_time.hpp"
 #include "x11_input_translation.hpp"
 #include "x11_xi2.hpp"
+// After the input headers: its Xlib macros would rewrite their enumerators.
+#include "x11_error_trap.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -12,44 +14,9 @@ namespace tessera::hal {
 namespace {
 
 #if defined(TESSERA_X11_XI2)
-// Xlib's default error handler terminates the process. XI2 setup requests can legitimately be
-// refused (an old server rejecting a touch mask, a device that vanished between queries), so the
-// requests are issued under a scoped trap that records the protocol error instead.
 float sanitize_scale(float scale) {
     return scale > 0.0F ? scale : 1.0F;
 }
-
-int g_trapped_error = 0;
-
-int trap_error(Display* /*display*/, XErrorEvent* event) {
-    g_trapped_error = event != nullptr ? event->error_code : 0;
-    return 0;
-}
-
-class ScopedErrorTrap {
-public:
-    explicit ScopedErrorTrap(Display* display)
-        : display_(display),
-          previous_(XSetErrorHandler(trap_error)) {
-        g_trapped_error = 0;
-    }
-    ~ScopedErrorTrap() {
-        XSetErrorHandler(previous_);
-    }
-
-    ScopedErrorTrap(const ScopedErrorTrap&) = delete;
-    ScopedErrorTrap& operator=(const ScopedErrorTrap&) = delete;
-
-    // Protocol errors arrive asynchronously, so the round trip is forced before the answer is read.
-    [[nodiscard]] bool failed() {
-        XSync(display_, False);
-        return g_trapped_error != 0;
-    }
-
-private:
-    Display* display_ = nullptr;
-    int (*previous_)(Display*, XErrorEvent*) = nullptr;
-};
 
 bool label_is(Atom label, Atom first, Atom second) {
     return label != 0 && (label == first || label == second);
@@ -259,7 +226,7 @@ bool X11Xi2Pump::select_events() {
     hierarchy_selection.mask_len = static_cast<int>(sizeof(hierarchy_mask));
     hierarchy_selection.mask = hierarchy_mask;
 
-    ScopedErrorTrap trap(display_);
+    detail::X11ErrorTrap trap(display_);
     XISelectEvents(display_, window_, &pointer_selection, 1);
     XISelectEvents(display_, window_, &hierarchy_selection, 1);
     if (has_touch_) {

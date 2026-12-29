@@ -60,6 +60,8 @@ void WindowHost::Impl::pump_input() {
     // request and the `:hover` style can never disagree; a static hover makes no platform call.
     sync_cursor();
     sync_text_input_rect();
+    // A drop target in the scene is what makes the window one for the OS (cheap when unchanged).
+    window->set_file_drop_enabled(pump.router().drag().has_file_targets());
 }
 
 // The group's join covers the pacer deadline, the runtime timer, behavior deadlines and held

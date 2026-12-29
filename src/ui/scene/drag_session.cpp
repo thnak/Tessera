@@ -91,6 +91,12 @@ void DragSession::remove(DropTarget& target) {
     target.over = false;
 }
 
+bool DragSession::has_file_targets() const {
+    return std::any_of(targets_.begin(), targets_.end(), [](const DropTarget* target) {
+        return target->accepts_files && !target->disabled;
+    });
+}
+
 bool DragSession::claims_scroll(std::uint32_t pointer_id) const {
     if (phase_ == Phase::Idle || keyboard_ || press_.pointer_id != pointer_id) {
         return false;

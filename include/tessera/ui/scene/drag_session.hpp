@@ -113,6 +113,8 @@ public:
     [[nodiscard]] bool files_over() const {
         return files_;
     }
+    // True while an enabled target takes files: a window then advertises itself to the OS.
+    [[nodiscard]] bool has_file_targets() const;
 
     // Finds the target again and re-places the visual, after the scene moved under the pointer.
     void refresh(Node& root);

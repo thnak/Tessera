@@ -441,6 +441,17 @@ public:
         return false;
     }
 
+    // Advertises the window as a target for files dragged from other applications
+    // (drag-and-drop-v1.md section 9): they arrive as `FileDragMove`/`Leave`/`FileDrop` in the
+    // input queue. Off by default; the window driver turns it on while the scene has a file drop
+    // target. Creating thread only; the default does nothing.
+    virtual void set_file_drop_enabled(bool enabled) {
+        (void)enabled;
+    }
+    [[nodiscard]] virtual bool supports_file_drop() const noexcept {
+        return false;
+    }
+
     // Asks the runtime for a frame; coalesced, so repeated calls before a frame are harmless.
     virtual void request_redraw() = 0;
 

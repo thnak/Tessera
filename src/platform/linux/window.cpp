@@ -10,6 +10,7 @@
 // After the input headers: x11_connection.hpp pulls <X11/Xlib.h>, whose `None`/`Bool` macros would
 // rewrite the enumerators in tessera/ui/input.hpp. The tessera headers must be parsed before Xlib
 // here, the same order x11_input.hpp uses.
+#include "x11_file_drop.hpp"
 #include "x11_input.hpp"
 #include "x11_xi2.hpp"
 #include "x11_connection.hpp"
@@ -111,6 +112,7 @@ public:
     void set_input_queue(ui::InputQueue* queue) override {
         input_.set_queue(queue);
         xi2_.set_queue(queue);
+        file_drop_.set_queue(queue);
         // The XI2 pre-edit machine and the key path share one owner per commit: the gate drops the
         // key event carrying text the composition already committed as an EditText event.
         input_.set_ime_commit_gate({&X11Xi2Pump::consume_commit_thunk, static_cast<void*>(&xi2_)});
@@ -131,6 +133,15 @@ public:
     // cursor and installs it with XDefineCursor; nothing re-applies it on entry.
     void set_cursor(CursorShape shape) override;
     [[nodiscard]] bool supports_cursor() const noexcept override {
+        return true;
+    }
+    // XDND (drag-and-drop-v1.md section 9): the property that advertises it, per window.
+    void set_file_drop_enabled(bool enabled) override {
+        if (std::this_thread::get_id() == owner_thread_) {
+            file_drop_.set_enabled(enabled);
+        }
+    }
+    [[nodiscard]] bool supports_file_drop() const noexcept override {
         return true;
     }
     void set_text_input_rect(const TextInputRect& rect) override {
@@ -168,6 +179,7 @@ private:
     std::uint64_t appearance_generation_ = 0;
     X11InputTranslator input_;
     X11Xi2Pump xi2_;
+    detail::X11FileDrop file_drop_;
     XIM input_method_ = nullptr;
     XIC input_context_ = nullptr;
     x11::SpotAnchor spot_;
@@ -261,6 +273,7 @@ bool X11Window::create(detail::X11Connection& connection, detail::AppearanceStat
     // XI2 is initialized before the input method opens: an active XI2 pump is what lets the window
     // ask for client-side pre-edit, and a missing XInput2 leaves the core path unchanged.
     (void)xi2_.initialize(display_, window_);
+    file_drop_.attach(display_, window_, root_);
     open_input_method();
     last_width_ = static_cast<int>(width);
     last_height_ = static_cast<int>(height);
@@ -384,7 +397,8 @@ void X11Window::handle_display_change(const XEvent& event) {
 void X11Window::handle_event(XEvent& event, bool auto_repeat, bool filtered) {
     // XI2 device events (smooth scroll, touch, pen) are consumed here. Selecting them as XI2
     // events is what stops the server from also delivering the core event for the same device.
-    if (xi2_.handle(event, detail::x11_dpi_scale(dpi_))) {
+    if (xi2_.handle(event, detail::x11_dpi_scale(dpi_)) ||
+        file_drop_.handle(event, detail::x11_dpi_scale(dpi_))) {
         return;
     }
     // Input events (and the input half of focus changes) go to the queue; focus still falls

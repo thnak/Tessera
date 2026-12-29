@@ -179,6 +179,8 @@ elseif (TESSERA_X11_FOUND OR TESSERA_WAYLAND_FOUND)
             # DPI and the RandR event normalization, outside window.cpp's size budget.
             ${PROJECT_SOURCE_DIR}/src/platform/linux/x11_display.cpp
             ${PROJECT_SOURCE_DIR}/src/platform/linux/x11_backdrop.cpp
+            # Files dragged onto the window: XDND, target side (drag-and-drop-v1.md section 9).
+            ${PROJECT_SOURCE_DIR}/src/platform/linux/x11_file_drop.cpp
             ${PROJECT_SOURCE_DIR}/src/platform/linux/x11_input.cpp
             ${PROJECT_SOURCE_DIR}/src/platform/linux/x11_input_translation.cpp
             ${PROJECT_SOURCE_DIR}/src/platform/linux/x11_xi2_translation.cpp
