@@ -1,0 +1,163 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The PropertyGrid look (docs/specs/components/PropertyGrid.md): a bordered column of category
+   headers over name and editor rows divided by hairlines; the name column has one width so the
+   editors line up. `tpg-input` is the class for a `TextInput` editor. Theme tokens only.
+   `-open`/`-closed`/`-default` are state names with no rule. */
+
+PropertyGrid,
+PropertyGroup,
+PropertyRow {
+  display: contents;
+}
+
+.tpg {
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.tpg-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.tpg-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-height-compact);
+  padding: 0px var(--space-2);
+  background-color: var(--surface-sunken);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tpg-head:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.tpg-twisty {
+  display: flex;
+  justify-content: center;
+  width: 20px;
+  color: var(--on-surface-muted);
+}
+
+.tpg-title {
+  color: var(--on-surface);
+}
+
+.tpg-body {
+  flex-direction: column;
+}
+
+.tpg-row {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: var(--space-1) var(--space-2);
+  border-bottom-width: var(--border-width);
+  border-bottom-style: solid;
+  border-bottom-color: var(--border);
+  border-inline-start-width: 3px;
+  border-inline-start-style: solid;
+  border-inline-start-color: var(--surface);
+}
+
+.tpg-modified {
+  border-inline-start-color: var(--accent);
+}
+
+.tpg-name {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 35%;
+}
+
+.tpg-label {
+  color: var(--on-surface);
+}
+
+.tpg-desc {
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.tpg-editor {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0px;
+  min-width: 0px;
+}
+
+.tpg-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--control-height-compact);
+  padding: 0px var(--space-1);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  color: var(--on-surface);
+  font-size: var(--font-size-body);
+}
+
+.tpg-input:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tpg-tail {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  width: 56px;
+}
+
+.tpg-reset {
+  padding: 0px var(--space-1);
+  border-radius: var(--radius-sm);
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+  cursor: pointer;
+}
+
+.tpg-reset:hover {
+  background-color: var(--surface-hover);
+  color: var(--on-surface);
+}
+
+.tpg-reset:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}

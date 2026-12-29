@@ -299,3 +299,13 @@ DataGridEditRow {
   flex-direction: row;
   height: 144px;
 }
+
+/* The data views page (DataViewsPage.tsx): the windowed tree needs a height of its own. */
+.dvp-virtual {
+  height: 112px;
+  overflow-y: auto;
+}
+
+.dvp-opened {
+  color: var(--on-surface-muted);
+}

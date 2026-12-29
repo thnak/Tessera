@@ -1,0 +1,26 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Masonry look (docs/specs/components/Masonry.md): a grid-lanes box whose gap is one of four
+   space tokens. The lane list is an inline `grid-template-columns` the component computes. */
+
+.tmas {
+  display: grid-lanes;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.tmas-gap-none {
+  gap: 0;
+}
+
+.tmas-gap-sm {
+  gap: var(--space-1);
+}
+
+.tmas-gap-md {
+  gap: var(--space-2);
+}
+
+.tmas-gap-lg {
+  gap: var(--space-4);
+}

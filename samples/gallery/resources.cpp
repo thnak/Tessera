@@ -148,7 +148,10 @@ std::optional<Resources> load_resources() {
                              "chart-marks.css",
                              "live-capsule.css",
                              "map.css",
-                             "markdown.css"}) {
+                             "markdown.css",
+                             "tree-table.css",
+                             "property-grid.css",
+                             "masonry.css"}) {
         const auto sheet =
             read_file((std::string(TESSERA_GALLERY_WIDGETS_DIR) + "/" + name).c_str());
         if (!sheet) {
