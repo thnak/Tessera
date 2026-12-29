@@ -246,6 +246,11 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         # The group's async effect services (ADR-104 follow-up 3, issue #1524).
         window_async_effects.cpp
         window_async_effects.hpp
+        # `useFileDialog` (issue #1905): the shell module's dialogs behind the behavior seam.
+        shell_file_dialogs.cpp
+        shell_file_dialogs.hpp
+        window_file_dialogs.cpp
+        window_file_dialogs.hpp
         # The frame path: acquire, paint, present, and the swapchain pacing sample. Split out of
         # window.cpp when the multi-window refactor pushed it past its size budget.
         window_frame.cpp
@@ -342,6 +347,13 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
     target_link_libraries(tessera_app_window PRIVATE tessera_appfw_storage)
     # The launcher-side updater module only (no network code): the health report writes its state.
     target_link_libraries(tessera_app_window PRIVATE tessera_appfw_update_launch)
+    # `useFileDialog` (issue #1905): the shell module and this platform's dialog back end.
+    target_link_libraries(tessera_app_window PRIVATE tessera_appfw_shell)
+    if (WIN32)
+        target_link_libraries(tessera_app_window PRIVATE tessera_appfw_shell_win32)
+    elseif (UNIX AND NOT APPLE AND NOT ANDROID)
+        target_link_libraries(tessera_app_window PRIVATE tessera_appfw_shell_linux)
+    endif()
 
     # The Direct3D 11 old-device backend (Windows, TESSERA_BUILD_D3D11, ADR-150): selected per group
     # with WindowDeviceOptions::backend = rhi::Backend::D3D11.

@@ -12,6 +12,7 @@
 #include "tessera/diagnostics/metrics.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/worker_executor.hpp"
+#include "window_file_dialogs.hpp"
 
 #include <cstddef>
 #include <memory>
@@ -64,6 +65,10 @@ struct WindowAsyncEffects {
     // Runs queued task continuations (the loop calls this when an attached queue replaced the
     // group's own; see `WindowDevice::pump_async_completions`). Returns how many ran.
     std::size_t drain(std::size_t budget);
+
+    // `useFileDialog`'s dialogs (window_file_dialogs.cpp), made on first use. Declared last: it
+    // posts to `completions`.
+    std::unique_ptr<WindowFileDialogs> file_dialogs;
 
 private:
     static void failure_sink(void* context, std::string_view effect,

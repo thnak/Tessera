@@ -8,6 +8,7 @@ add_library(tessera_behavior STATIC
     document_title.cpp
     draggable.cpp
     drop_target.cpp
+    file_dialog.cpp
     element_size.cpp
     focus_trap.cpp
     hotkeys.cpp

@@ -19,12 +19,13 @@ State of the code (updated 2026-12-15, #1794; the spec was first written before 
 - The built-in hook manifest is `src/compiler/analyzer/hooks-manifest.json`, read by
   `src/compiler/analyzer/src/hook_manifest.cpp` and embedded in the rules library at build time
   (`src/compiler/rules/CMakeLists.txt`). It declares 6 `environment` hooks (`useTheme`,
-  `useThemeState`, `useBreakpoint`, `useReducedMotion`, `useMediaQuery`, `useResource`) and 17
+  `useThemeState`, `useBreakpoint`, `useReducedMotion`, `useMediaQuery`, `useResource`) and 18
   `behavior` hooks (`useFocusTrap`, `useListFocus`, `useScrollLock`, `useHotkeys`, `useClipboard`,
   `useClipboardRead`, `useOverflow`, `useElementSize`, `useIntersection`, `useDocumentTitle`,
   `useWindowEvent`, `useInteractiveRole`, `useAnnounce`, `useTransition`, `useDeferredValue`,
-  `usePressFeedback`, `useMenuAim`, `useDraggable`, `useDropTarget`; the last two are specified in
-  [drag-and-drop-v1.md](drag-and-drop-v1.md)).
+  `usePressFeedback`, `useMenuAim`, `useDraggable`, `useDropTarget`, `useFileDialog`;
+  `useDraggable` and `useDropTarget` are specified in [drag-and-drop-v1.md](drag-and-drop-v1.md),
+  `useFileDialog` in section 12.1).
 - The front end (`src/compiler/rules/src/hooks.cpp`) recognizes the core hooks of `jsx-subset-v1.md`
   section 7 and every manifest hook; an unknown `use*` is `TESSERA_REACT_UNKNOWN_HOOK`.
 - Lowering (`src/compiler/lowering/src/binding_lowering.cpp`) and code generation
@@ -365,6 +366,28 @@ the component spec template, sections 4, 5 and 8, in [`components/_template.md`]
 | Codegen | The generated base for a component with behaviors (new golden), and byte identity for one without | `tests/golden/codegen/` |
 | Preview | The session drives the instance and outputs update | `tests/unit/scene_behavior_tests.cpp` |
 
+### 12.1 `useFileDialog`
+
+`useFileDialog({ open, mode, title, accept, multiple, suggestedName, onFile, onClose })` shows the
+operating system's file dialog (issue #1905). It takes no ref.
+
+- The dialog opens on the rising edge of `open`. A component sets `open` from the handler that asks
+  and clears it in `onClose`.
+- `mode` is `open` (default), `save` or `folder`. `accept` is a comma-separated list of extensions
+  (`"png,.jpg"`); a MIME type is ignored, and an empty list shows every file. `multiple` applies to
+  `open`, `suggestedName` to `save`.
+- When the dialog closes, `onFile(path, name, index, count)` runs once per chosen file, at most 16,
+  then `onClose(count)`. A cancel is `onClose(0)`.
+- Outputs: `pending` while the dialog is up, and `failed` when the last one could not be shown or
+  could not report (no dialog on this platform, one already open, a path the shell module refuses,
+  [platform-shell-v1.md](platform-shell-v1.md) section 8).
+- A dialog never blocks the UI thread. An answer that arrives after the component unmounted is
+  dropped.
+
+The window driver serves it with the shell module's Win32 and Linux (XDG portal) back ends, made on
+the first dialog. Web and Android report `failed`. In a test, `TestApp::file_dialogs()` records the
+request and `choose` answers it.
+
 ## 13. Verification map
 
 Every normative rule in this spec has a test. The per-hook specs carry their own maps; this table is
@@ -399,6 +422,7 @@ the machinery's.
 | 9 | the library Button (`usePressFeedback`) reports `pressed` through a parent | `library_button_runtime` |
 | 10 | the preview session drives a behavior the same way the base does | `codegen_behaviors_runtime` |
 | 4, 8 | `useDraggable` / `useDropTarget` lower, attach and fire through the pump | `drag_drop`, `dnd_tsx` |
+| 12.1 | `useFileDialog`: rising edge, callbacks, cancel, failure, late answers; the shell mapping | `file_dialog`, `app_file_dialogs` |
 | 12 | every hook has a spec with a verification map | the `docs` gate (link and index check) |
 
 ## 14. Open items

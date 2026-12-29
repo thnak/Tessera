@@ -80,7 +80,7 @@ void test_inventory_matches_manifest_and_core() {
         }
     }
     check(core == 13, "the inventory has the 13 core hooks");
-    check(manifest == 25, "the inventory has the 25 manifest hooks");
+    check(manifest == 26, "the inventory has the 26 manifest hooks");
     check(shim == 18, "the inventory has the 18 shim hooks");
 
     const std::optional<jsx::HookManifest> parsed = jsx::parse_hook_manifest(read_manifest());

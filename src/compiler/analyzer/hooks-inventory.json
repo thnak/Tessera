@@ -16,6 +16,7 @@
     { "name": "useDropTarget", "origin": "manifest" },
     { "name": "useEffect", "origin": "core" },
     { "name": "useElementSize", "origin": "manifest" },
+    { "name": "useFileDialog", "origin": "manifest" },
     { "name": "useFocusTrap", "origin": "manifest" },
     { "name": "useForm", "origin": "shim" },
     { "name": "useHotkeys", "origin": "manifest" },

@@ -163,6 +163,49 @@
       "lowering": { "kind": "behavior", "behavior": "clipboard_read" }
     },
     {
+      "name": "useFileDialog",
+      "params": [
+        {
+          "name": "options",
+          "kind": "options",
+          "ts": "FileDialogOptions",
+          "ir": "record",
+          "fields": [
+            { "name": "open", "ts": "boolean", "ir": "bool", "default": false },
+            { "name": "mode", "ts": "'open' | 'save' | 'folder'", "ir": "string", "default": "open" },
+            { "name": "title", "ts": "string", "ir": "string", "default": "" },
+            { "name": "accept", "ts": "string", "ir": "string", "default": "" },
+            { "name": "multiple", "ts": "boolean", "ir": "bool", "default": false },
+            { "name": "suggestedName", "ts": "string", "ir": "string", "default": "" },
+            {
+              "name": "onFile",
+              "kind": "handler",
+              "ts": "(path: string, name: string, index: number, count: number) => void",
+              "payload": [
+                { "name": "path", "type": "string" },
+                { "name": "name", "type": "string" },
+                { "name": "index", "type": "int" },
+                { "name": "count", "type": "int" }
+              ]
+            },
+            {
+              "name": "onClose",
+              "kind": "handler",
+              "ts": "(count: number) => void",
+              "payload": [{ "name": "count", "type": "int" }]
+            }
+          ]
+        }
+      ],
+      "returns": {
+        "fields": [
+          { "name": "pending", "ts": "boolean", "ir": "bool", "default": false },
+          { "name": "failed", "ts": "boolean", "ir": "bool", "default": false }
+        ]
+      },
+      "lowering": { "kind": "behavior", "behavior": "file_dialog" }
+    },
+    {
       "name": "useOverflow",
       "params": [
         { "name": "target", "kind": "ref", "element": "any" },

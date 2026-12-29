@@ -39,6 +39,7 @@
 #include "tessera/runtime/timer_queue.hpp"
 #include "tessera/testing/behavior_hook.hpp"
 #include "tessera/testing/expect.hpp"
+#include "tessera/testing/fake_file_dialogs.hpp"
 #include "tessera/testing/fake_window_title.hpp"
 #include "tessera/testing/test_app_config.hpp"
 #include "tessera/ui/automation/scene_snapshot.hpp"
@@ -354,6 +355,8 @@ public:
     void drag_files(float x, float y);
     void leave_files();
     void drop_files(float x, float y, std::span<const std::string> paths);
+    // The dialogs `useFileDialog` shows: answer one with `file_dialogs().choose({...})`.
+    [[nodiscard]] FakeFileDialogs& file_dialogs() noexcept;
     // Delivers one system button press (the `hal::SyntheticEventInjector` mapping): its OS events
     // through `dispatch_os_events`, then its input events through the pump.
     void press(hal::SystemButton button);
@@ -448,6 +451,7 @@ private:
     std::vector<BehaviorHook> behavior_hooks_; // the components `mount` attached behaviors for
     FakeWindowTitle window_title_;
     hal::MemoryClipboard clipboard_;
+    testing::FakeFileDialogs file_dialogs_;
     ui::behavior::Services host_services_;
     ui::behavior::DeadlineTable deadlines_;
     ui::behavior::MenuAimArbiter menu_aim_arbiter_;

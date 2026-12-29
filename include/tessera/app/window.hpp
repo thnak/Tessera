@@ -59,6 +59,9 @@ struct InputEvent;
 namespace accessibility {
 class AnnouncementQueue;
 }
+namespace behavior {
+class FileDialogHost;
+}
 } // namespace tessera::ui
 
 namespace tessera::ui::text {
@@ -102,8 +105,7 @@ struct WindowOptions {
     // order).
     const ui::assets::AssetBundle* vector_assets = nullptr;
     const ui::assets::ComposedAssetBundle* vector_bundles = nullptr;
-    // Build the path texture cache for foreign PaintSink::draw_path calls (issue #1723, a
-    // CanvasSurface painting paths) even with no vector bundle; without either, they are no-ops.
+    // Build the path cache for PaintSink::draw_path even with no vector bundle (issue #1723).
     bool path_resources = false;
     // The embedded raster images an `Image` node's `src` names (the generated `images::bundle()`,
     // #1299). Borrowed, like `vector_assets`; unset makes an image draw a no-op. A device-wide
@@ -111,9 +113,8 @@ struct WindowOptions {
     const ui::assets::AssetBundle* image_assets = nullptr;
     // The Khronos validation layer (and synchronization validation). Off in production.
     bool validation = false;
-    // Borrowed time source for the host-owned caret blink (docs/specs/text-editing-v1.md section
-    // 12). Null keeps the HAL monotonic clock; tests inject a ManualClock so blink phases are
-    // deterministic. It is the caret tick clock only: frame dt and pacing stay on the system clock.
+    // Borrowed clock of the caret blink (text-editing-v1.md section 12); null keeps the HAL
+    // monotonic clock. Frame dt and pacing stay on the system clock.
     runtime::Clock* clock = nullptr;
     // Borrowed deterministic simulation clock for view-transition progress (docs/specs/
     // view-transitions-v1.md sections 4 and 12). Null integrates each frame's dt on the host's own
@@ -129,10 +130,10 @@ struct WindowOptions {
     // Section 6.2 lists the keys still unwired. The defaults match RuntimeConfig{} exactly, so a
     // caller that does not set it keeps today's behaviour.
     tessera::RuntimeConfig runtime;
-    // The OS backdrop of a translucent window (glass-v1.md section 6): the resolved root
-    // `window-backdrop` request. `Disabled` keeps the window opaque, `Auto` picks the best material
-    // the platform has, and a named material falls back to opaque with one
-    // TESSERA_GLASS_WINDOW_UNSUPPORTED. Non-`Disabled` implies a translucent client area.
+    // The resolved root `window-backdrop` request (glass-v1.md section 6). `Disabled` keeps the
+    // window opaque, `Auto` picks the platform's best material, and a material it lacks falls back
+    // to opaque with TESSERA_GLASS_WINDOW_UNSUPPORTED. Any other value makes the client
+    // translucent.
     hal::WindowBackdrop backdrop = hal::WindowBackdrop::Disabled;
     // Window chrome (docs/specs/window-chrome-v1.md): `window.titleBar` and the resolved
     // `{background, foreground, scheme}` of the startup manifest. `Custom` mounts the framework
@@ -325,6 +326,7 @@ public:
     // The pump's router, and the hook run after each consumed input batch (UI thread, must not
     // block) with the accelerators that fired; null clears it. Use `bind_behaviors` (#1183).
     [[nodiscard]] ui::InputRouter& input_router();
+    [[nodiscard]] ui::behavior::FileDialogHost& file_dialogs(); // `useFileDialog`, lazy
     // Screen-reader announcements, drained once per driver iteration.
     [[nodiscard]] ui::accessibility::AnnouncementQueue& announcements();
     using InputHook = void (*)(void* user, ui::InputRouter&, std::span<const ui::BindingId> fired);

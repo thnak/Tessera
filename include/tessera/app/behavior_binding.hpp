@@ -100,6 +100,11 @@ public:
             content_ = content_host_of(host);
             services_.content = &content_;
         }
+        // The window's file dialogs (`useFileDialog`), and the way their answers come back.
+        if constexpr (requires { host.file_dialogs(); }) {
+            services_.file_dialogs = &host.file_dialogs();
+        }
+        services_.dispatch = {&HostBehaviorBinding::on_dispatch, this};
         // Services go to the router before the attach: the generated attach reads them from it.
         host.input_router().set_host_services(&services_);
         // The root focus lend: a component whose only focus need is its own (no behavior seam
@@ -212,6 +217,10 @@ private:
 
     static void on_input(void* user, ui::InputRouter& /*router*/,
                          std::span<const ui::BindingId> fired) {
+        on_dispatch(user, fired);
+    }
+
+    static void on_dispatch(void* user, std::span<const ui::BindingId> fired) {
         auto& self = *static_cast<HostBehaviorBinding*>(user);
         // Callbacks first, in dispatch order, then one refresh: a handler may change state that an
         // option reads, and the refresh recomputes the outputs from the scene's final state.

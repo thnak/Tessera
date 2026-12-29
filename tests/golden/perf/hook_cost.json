@@ -74,6 +74,10 @@
       "status": "unmeasured",
       "reason": "behavior hook: one behavior::Instance plus its argument vector per use and one drag session entry; needs a manifest-driven fixture with a target ref. Next slice."
     },
+    "useFileDialog": {
+      "status": "unmeasured",
+      "reason": "behavior hook: one behavior::Instance plus its argument vector per use, and no thread until a dialog opens; needs a manifest-driven fixture. Next slice."
+    },
     "useDropTarget": {
       "status": "unmeasured",
       "reason": "behavior hook: one behavior::Instance plus its argument vector per use and one drag session entry; needs a manifest-driven fixture with a target ref. Next slice."

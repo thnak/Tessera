@@ -49,6 +49,17 @@ void TestApp::install_host_services() {
     host_services_.clipboard = &clipboard_;
     host_services_.deadline = {&ui::behavior::DeadlineTable::request_from_sink, &deadlines_};
     host_services_.menu_aim = &menu_aim_arbiter_;
+    host_services_.file_dialogs = &file_dialogs_;
+    host_services_.dispatch = {[](void* user, std::span<const std::uint32_t> fired) {
+                                   for (const BehaviorHook& hook :
+                                        static_cast<TestApp*>(user)->behavior_hooks_) {
+                                       for (const std::uint32_t id : fired) {
+                                           (void)hook.dispatch(hook.component, id);
+                                       }
+                                       hook.refresh(hook.component);
+                                   }
+                               },
+                               this};
     pump_.router().set_host_services(&host_services_);
     host_.set_post_layout_hook(
         [](void* user) {
@@ -98,6 +109,10 @@ void TestApp::drop_files(float x, float y, std::span<const std::string> paths) {
     event.y = y;
     event.device_id = pump_.queue().stage_files(std::move(files));
     send(event);
+}
+
+FakeFileDialogs& TestApp::file_dialogs() noexcept {
+    return file_dialogs_;
 }
 
 hal::MemoryClipboard& TestApp::clipboard() noexcept {

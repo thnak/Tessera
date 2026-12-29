@@ -3733,6 +3733,17 @@ tessera_add_test_executable(file_drop_tests TEST file_drop
     SOURCES file_drop_tests.cpp
     LIBS tessera_input_pump tessera_behavior)
 
+tessera_add_test_executable(file_dialog_tests TEST file_dialog
+    SOURCES file_dialog_tests.cpp
+    LIBS tessera_behavior tessera_testing)
+
+if (TARGET tessera_app_window)
+    tessera_add_test_executable(app_file_dialogs_tests TEST app_file_dialogs
+        SOURCES app_file_dialogs_tests.cpp
+        LIBS tessera_app_window tessera_appfw_shell tessera_testing
+        INCLUDES ${PROJECT_SOURCE_DIR}/src/app)
+endif()
+
 tessera_add_test_executable(input_hover_tests TEST input_hover
     SOURCES input_hover_tests.cpp
     LIBS tessera_scene)

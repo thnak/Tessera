@@ -33,6 +33,9 @@ class LayoutReadModel;
 namespace accessibility {
 class AnnouncementQueue;
 }
+namespace behavior {
+class FileDialogHost;
+}
 } // namespace tessera::ui
 
 // The behavior seam (ADR-064 item 7; docs/design/behavior-hooks.md section 5,
@@ -111,6 +114,18 @@ struct Services {
         }
     };
     DeadlineSink deadline{};
+    // What the window lends to `useFileDialog` (file_dialog_host.hpp). Null where no dialog can be
+    // shown: the behavior then reports `failed`.
+    FileDialogHost* file_dialogs = nullptr;
+    // For a behavior whose callbacks come from outside an input dispatch (a dialog closing): the
+    // owner runs the callbacks `handler_for_binding` names for `fired`, in order, then refreshes
+    // the behaviors. The callbacks may destroy the behavior that called.
+    struct DispatchSink {
+        using RunFn = void (*)(void* context, std::span<const std::uint32_t> fired);
+        RunFn run = nullptr;
+        void* context = nullptr;
+    };
+    DispatchSink dispatch{};
     // The per-window sibling-aim table (`MenuAimArbiter`) the host supplies for `useMenuAim`; null
     // in a scene with no menu-aim coordination, in which case each behavior still runs standalone.
     MenuAimArbiter* menu_aim = nullptr;
