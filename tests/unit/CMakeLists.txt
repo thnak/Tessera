@@ -1951,6 +1951,10 @@ tessera_add_test_executable(scene_style_attach_tests TEST scene_style_attach
     SOURCES scene_style_attach_tests.cpp
     LIBS tessera_style_stylesheet)
 
+tessera_add_test_executable(app_host_empty_field_tests TEST app_host_empty_field
+    SOURCES app_host_empty_field_tests.cpp
+    LIBS tessera_app tessera_runtime)
+
 tessera_add_test_executable(app_host_attached_sheet_tests TEST app_host_attached_sheet
     SOURCES app_host_attached_sheet_tests.cpp
     LIBS tessera_app tessera_runtime)

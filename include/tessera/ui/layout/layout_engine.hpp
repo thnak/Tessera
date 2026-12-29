@@ -92,6 +92,15 @@ struct LayoutInputExtras {
     ContainerUnits container_units;
 };
 
+// What an empty text field's input carries: nothing to draw, but one line to be as tall as, which a
+// browser's field is (a zero-width space).
+inline constexpr std::string_view kEmptyFieldLine = "\xE2\x80\x8B";
+
+// The text a node's input carries: its own, or the empty field's line.
+[[nodiscard]] inline std::string_view input_text(std::string_view text, bool text_field) noexcept {
+    return text_field && text.empty() ? kEmptyFieldLine : text;
+}
+
 struct LayoutInput {
     LayoutInput() = default;
     LayoutInput(std::uint64_t id_value, style::ComputedStyle style_value,

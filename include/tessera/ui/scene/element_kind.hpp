@@ -98,6 +98,11 @@ inline constexpr ElementKind ElementKind::VirtualItem{17};
 // original seventeen so every existing builtin id is unchanged.
 inline constexpr ElementKind ElementKind::Canvas{18};
 
+// The kinds whose box holds an editable line.
+[[nodiscard]] constexpr bool is_text_field(ElementKind kind) noexcept {
+    return kind == ElementKind::TextInput || kind == ElementKind::TextArea;
+}
+
 // The count of engine-named kinds; ids from here up are interned custom names.
 inline constexpr ElementKind::Id kBuiltinElementKinds = 18;
 

@@ -53,8 +53,9 @@ ui::layout::LayoutInput build_layout_input(const ui::Node& node, ui::style::Scen
     (void)ui::style::apply_safe_area_style(input.style, node, &metrics);
     const auto& paint = node.paint_data();
     const bool text_payload = paint.has_value() && paint->kind == ui::PaintKind::Text;
+    const std::string_view text = text_payload ? std::string_view(paint->text) : std::string_view{};
+    input.set_text(ui::layout::input_text(text, ui::is_text_field(node.element_kind())));
     if (text_payload) {
-        input.set_text(paint->text);
         // Layout's text-fit fact must use paint's own wrap decision (issue #490).
         input.set_text_wrap(ui::paint_wraps(node.element_kind(), *paint));
     }
