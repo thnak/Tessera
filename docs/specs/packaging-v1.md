@@ -118,10 +118,10 @@ cache `$XDG_CACHE_HOME`, settings `$XDG_CONFIG_HOME`, documents `$XDG_DATA_HOME`
 | 5.5 `msix` | `.msix` | the ThorVG rasterizer in the tool (logos) |
 | 5.6 `msi` | `-wix.zip` (WiX v3 source); `.msi` when compiled; `-machine` variants | `wixl`, or WiX 3 `candle` and `light` |
 
-**AppImage.** The runtime file is prepended to a zstd SquashFS. It is not part of Tessera: pass it
-with `--appimage-runtime`. The upstream type 2 runtime is MIT but statically links libfuse
-(LGPL-2.1), so an AppImage distributes LGPL code next to the app; whether that is acceptable is the
-app publisher's decision.
+**AppImage.** The runtime file is prepended to a zstd SquashFS. Owner decision (2026-12-29):
+AppImage stays supported; the publisher supplies the runtime (`--appimage-runtime`) and takes on
+its LGPL libfuse obligations; Tessera does not bundle it. The upstream type 2 runtime is MIT but
+statically links libfuse (LGPL-2.1), so an AppImage distributes LGPL code next to the app.
 
 **Flatpak.** Runtime `org.freedesktop.Platform`, with `--device=dri`, Wayland with X11 fallback,
 and `--share=network` only on request.
