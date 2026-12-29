@@ -222,7 +222,9 @@ std::expected<void, EvalError> Evaluator::run_flow(std::span<const ir::Action> a
         if (target->second.as_float() != nullptr && value->as_int() != nullptr) {
             *value = Value::of_float(value->number());
         }
-        if (target->second.data.index() != value->data.index()) {
+        // A nullable cell goes between `null` and its value (#1533); the validator checks types.
+        if (target->second.data.index() != value->data.index() && !target->second.is_null() &&
+            !value->is_null()) {
             return fail("TESSERA_IR_EVAL_TYPE", "`" + action.target + "` holds a " +
                                                     std::string(type_name(target->second)) +
                                                     ", cannot assign a " +

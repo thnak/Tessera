@@ -87,6 +87,8 @@ std::expected<Value, EvalError> equality(std::string_view op, const Value& left,
     } else if ((left.as_tuple() != nullptr && right.as_tuple() != nullptr) ||
                (left.as_cast_failure() != nullptr && right.as_cast_failure() != nullptr)) {
         equal = identical(left, right);
+    } else if (left.is_null() || right.is_null()) {
+        equal = false; // `x != null` over a present record, list or map (#1533)
     } else {
         return fail("TESSERA_IR_EVAL_TYPE", "`" + std::string(op) + "` cannot compare " +
                                                 std::string(type_name(left)) + " with " +
