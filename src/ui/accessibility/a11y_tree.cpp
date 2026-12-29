@@ -48,15 +48,6 @@ bool is_ancestor(const Node& ancestor, const Node& node) {
 
 // display:none removes the node and its subtree; visibility:hidden/collapse does the same for this
 // slice (the semantics model has no hidden-but-laid-out entry yet).
-bool style_contents(const style::ComputedStyle& style) {
-    const std::string_view display = style.typed_keyword(style::PropertyId::Display);
-    if (!display.empty()) {
-        return display == "contents";
-    }
-    const auto text = style.keyword_or_raw(style::PropertyId::Display);
-    return text != nullptr && detail::equal_ci(detail::trim(*text), "contents");
-}
-
 bool style_hidden(const style::ComputedStyle& style) {
     const std::string_view display = style.typed_keyword(style::PropertyId::Display);
     if (!display.empty()) {
@@ -254,7 +245,8 @@ private:
         // A `display: contents` box (every component host, ADR-136) has no area of its own, but
         // its children are laid out: they are read as children of its parent. One that carries a
         // role is still emitted, so the role is not lost.
-        const bool contents = empty && style_contents(style);
+        const bool contents =
+            empty && style.keyword(style::PropertyId::Display) == Keyword::Contents;
         if (contents && parent != kInvalidIndex && derive_role(node) == Role::Generic) {
             visit_children(node, clip, depth, parent);
             return;
