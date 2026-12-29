@@ -11,7 +11,7 @@
 // Accessibility: a `listitem` wrapping a focusable `button` row named by `label` with
 // `aria-expanded`, `aria-selected` and `aria-disabled`. The "+"/"-" twisty is decorative.
 
-import { Children, useState } from "tessera";
+import { Children, ClickEvent, useState } from "tessera";
 
 export type TreeItemProps = {
   label: string;
@@ -41,7 +41,8 @@ export function TreeItem({
         aria-selected={selected}
         aria-disabled={disabled}
         className={`ttree-row ${selected ? "ttree-row-on" : "ttree-row-off"} ${disabled ? "ttree-disabled" : "ttree-enabled"}`}
-        onClick={() => {
+        onClick={(e: ClickEvent) => {
+          disabled && e.stopPropagation();
           !disabled && setOpen(!open);
           !disabled && onSelect();
         }}

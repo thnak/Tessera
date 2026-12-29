@@ -15,7 +15,7 @@
 // a `button` has no level, so a label that needs its parent to make sense should say so. A click,
 // Space and Enter select it. A disabled SidebarItem never calls `onSelect`.
 
-import { useId } from "tessera";
+import { ClickEvent, useId } from "tessera";
 import { Icon } from "./Icon";
 
 export type SidebarItemProps = {
@@ -48,7 +48,10 @@ export function SidebarItem({
       aria-current={selected ? "page" : "false"}
       aria-disabled={disabled}
       className={`tsbi tsbi-level-${depth} ${icon === "" ? "tsbi-bare" : "tsbi-with-icon"} ${selected ? "tsbi-on" : "tsbi-off"} ${disabled ? "tsbi-disabled" : "tsbi-enabled"}`}
-      onClick={() => !disabled && onSelect()}
+      onClick={(e: ClickEvent) => {
+        disabled && e.stopPropagation();
+        !disabled && onSelect();
+      }}
     >
       {icon !== "" && <Icon name={icon} />}
       <Text className="tsbi-label">{label}</Text>

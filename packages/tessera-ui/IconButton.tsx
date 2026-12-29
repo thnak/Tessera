@@ -10,6 +10,7 @@
 // a click, Space and Enter press it (the runtime synthesizes the keyboard click) and a disabled
 // IconButton never calls `onPress`. A pointer press styles it through `:active`.
 
+import { ClickEvent } from "tessera";
 import { Icon } from "./Icon";
 
 export type IconButtonProps = {
@@ -36,7 +37,10 @@ export function IconButton({
       aria-label={label}
       aria-disabled={disabled}
       className={`tibtn tibtn-${variant} tibtn-${size} ${disabled ? "tibtn-disabled" : "tibtn-enabled"}`}
-      onClick={() => !disabled && onPress()}
+      onClick={(e: ClickEvent) => {
+        disabled && e.stopPropagation();
+        !disabled && onPress();
+      }}
     >
       <Icon name={icon} size={size === "sm" ? "sm" : "md"} />
     </View>

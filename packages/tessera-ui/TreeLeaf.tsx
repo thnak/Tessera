@@ -23,7 +23,10 @@ export function TreeLeaf({ label, selected = false, disabled = false, onSelect }
         aria-selected={selected}
         aria-disabled={disabled}
         className={`ttree-row ${selected ? "ttree-row-on" : "ttree-row-off"} ${disabled ? "ttree-disabled" : "ttree-enabled"}`}
-        onClick={() => !disabled && onSelect()}
+        onClick={(e: ClickEvent) => {
+          disabled && e.stopPropagation();
+          !disabled && onSelect();
+        }}
       >
         <View className="ttree-twisty" aria-hidden={true} />
         <Text className="ttree-label">{label}</Text>

@@ -9,7 +9,7 @@
 // Enter follow it; Space does not, as in a browser (the runtime's keyboard click synthesis for the
 // `link` role). A disabled Link never calls `onFollow`.
 
-import { Children } from "tessera";
+import { Children, ClickEvent } from "tessera";
 
 export type LinkProps = {
   label: string;
@@ -26,7 +26,10 @@ export function Link({ label, onFollow, disabled = false, children }: LinkProps)
       aria-label={label}
       aria-disabled={disabled}
       className={`tlnk ${disabled ? "tlnk-disabled" : "tlnk-enabled"}`}
-      onClick={() => !disabled && onFollow()}
+      onClick={(e: ClickEvent) => {
+        disabled && e.stopPropagation();
+        !disabled && onFollow();
+      }}
     >
       <View className="tlnk-label">{children}</View>
     </View>

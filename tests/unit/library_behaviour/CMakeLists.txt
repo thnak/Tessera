@@ -10,11 +10,13 @@ endif ()
 
 set(_lib ${PROJECT_SOURCE_DIR}/packages/tessera-ui)
 set(_gen ${CMAKE_CURRENT_BINARY_DIR}/generated)
-set(_pages NavPage ContentPage)
+set(_pages NavPage ContentPage OverlayNavPage)
 set(_components
     Accordion AccordionItem AppBar BottomNavigation BottomNavigationItem Breadcrumb BreadcrumbItem
-    ChartAxisX ChartLegend DescriptionItem Descriptions FieldSet Icon IconButton NavIcon Sidebar
-    SidebarGroup SidebarItem TabBarMoreItem TabBarMoreList Table TableCell TableHeadCell TableRow
+    Button ChartAxisX ChartLegend DescriptionItem Descriptions FieldSet Icon IconButton InfoTip Item Link
+    MobileNav
+    NavHeadingMenu NavHeadingMenuItem NavIcon Sidebar
+    SidebarGroup SidebarItem Spinner TabBarMoreItem TabBarMoreList Table TableCell TableHeadCell TableRow
     Timeline TimelineItem Toolbar ToolbarGroup ToolbarSeparator Tree TreeItem TreeLeaf
     ValidationSummary)
 # Files below the library root, and components a file declares besides its own.
@@ -55,7 +57,7 @@ target_include_directories(library_behaviour_pages PUBLIC ${_gen})
 target_link_libraries(library_behaviour_pages PUBLIC tessera_testing tessera_behavior)
 target_compile_features(library_behaviour_pages PUBLIC cxx_std_23)
 
-foreach (_suite navigation content)
+foreach (_suite navigation content overlay_nav)
     add_executable(library_behaviour_${_suite}_tests ${_suite}_tests.cpp harness.hpp)
     target_link_libraries(library_behaviour_${_suite}_tests PRIVATE library_behaviour_pages)
     target_compile_definitions(library_behaviour_${_suite}_tests PRIVATE

@@ -11,6 +11,7 @@
 // selected, otherwise "false") and `aria-disabled`. A click, Space and Enter select it. A disabled
 // NavIcon never calls `onSelect`.
 
+import { ClickEvent } from "tessera";
 import { Icon } from "./Icon";
 
 export type NavIconProps = {
@@ -36,7 +37,10 @@ export function NavIcon({
       aria-current={selected ? "page" : "false"}
       aria-disabled={disabled}
       className={`tnic ${selected ? "tnic-on" : "tnic-off"} ${disabled ? "tnic-disabled" : "tnic-enabled"}`}
-      onClick={() => !disabled && onSelect()}
+      onClick={(e: ClickEvent) => {
+        disabled && e.stopPropagation();
+        !disabled && onSelect();
+      }}
     >
       <View className="tnic-icon"><Icon name={icon} /></View>
     </View>

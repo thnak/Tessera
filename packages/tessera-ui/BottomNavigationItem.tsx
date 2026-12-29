@@ -9,6 +9,7 @@
 // selected, otherwise "false") and `aria-disabled`. A click, Space and Enter select it. A disabled
 // item never calls `onSelect`.
 
+import { ClickEvent } from "tessera";
 import { Icon } from "./Icon";
 
 export type BottomNavigationItemProps = {
@@ -34,7 +35,10 @@ export function BottomNavigationItem({
       aria-current={selected ? "page" : "false"}
       aria-disabled={disabled}
       className={`tbni ${selected ? "tbni-on" : "tbni-off"} ${disabled ? "tbni-disabled" : "tbni-enabled"}`}
-      onClick={() => !disabled && onSelect()}
+      onClick={(e: ClickEvent) => {
+        disabled && e.stopPropagation();
+        !disabled && onSelect();
+      }}
     >
       <Icon name={icon} />
       <Text className="tbni-label">{label}</Text>

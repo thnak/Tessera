@@ -9,6 +9,7 @@
 // selected, otherwise "false") and `aria-disabled`. A click, Space and Enter select it. A disabled
 // row never calls `onSelect`. The chevron is `aria-hidden`.
 
+import { ClickEvent } from "tessera";
 import { Icon } from "./Icon";
 
 export type TabBarMoreItemProps = {
@@ -34,7 +35,10 @@ export function TabBarMoreItem({
       aria-current={selected ? "page" : "false"}
       aria-disabled={disabled}
       className={`ttbmi ${selected ? "ttbmi-on" : "ttbmi-off"} ${disabled ? "ttbmi-disabled" : "ttbmi-enabled"}`}
-      onClick={() => !disabled && onSelect()}
+      onClick={(e: ClickEvent) => {
+        disabled && e.stopPropagation();
+        !disabled && onSelect();
+      }}
     >
       <View className="ttbmi-icon"><Icon name={icon} /></View>
       <Text className="ttbmi-label">{label}</Text>

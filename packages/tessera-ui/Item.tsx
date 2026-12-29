@@ -28,7 +28,7 @@
 //   `Tab`/`Radio`; the bundled `--emit-library-cpp` registry holds only the hook-free `Field`
 //   and `Form`.
 
-import { Children, KeyEvent } from "tessera";
+import { Children, ClickEvent, KeyEvent } from "tessera";
 
 export type ItemProps = {
   label: string;
@@ -58,7 +58,10 @@ export function Item({
       aria-disabled={disabled}
       aria-selected={selectable ? (selected ? "true" : "false") : ""}
       className={`titem ${selected ? "ti-selected" : "ti-unselected"} ${disabled ? "ti-disabled" : "ti-enabled"}`}
-      onClick={() => !disabled && onSelect()}
+      onClick={(e: ClickEvent) => {
+        disabled && e.stopPropagation();
+        !disabled && onSelect();
+      }}
       onKeyDown={(e: KeyEvent) => {
         if (
           (e.key === "Enter" || e.key === " ") &&
