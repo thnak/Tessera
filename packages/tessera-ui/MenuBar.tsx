@@ -41,9 +41,9 @@ export function MenuBar({ label, menus, onSelect }: MenuBarProps) {
           onOpen={(position: int) => setOpenMenu(position)}
           onStep={(delta: int) =>
             setOpenMenu(
-              delta > 0
-                ? (openMenu >= menus.length ? 1 : openMenu + 1)
-                : (openMenu <= 1 ? menus.length : openMenu - 1),
+              delta > 0 ? (openMenu >= menus.length ? 1 : openMenu + 1) : (
+                openMenu <= 1 ? menus.length : openMenu - 1
+              )
             )}
           onSelect={(menuPosition: int, item: int) => onSelect && onSelect(menuPosition, item)}
         />

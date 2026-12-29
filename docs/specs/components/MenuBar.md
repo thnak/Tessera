@@ -82,7 +82,7 @@ Composes `MenuBarMenu` (presentational, one per title), `MenuItem` and `<Overlay
 
 ## 9. Current state
 
-Implemented. Limits: one menu level (no submenus, groups, separators or checkable rows: the data has no nested level and `menuitemcheckbox` is not a role token); no F10/Alt activation or mnemonics; ArrowLeft and ArrowRight in a popup are not mirrored in RTL (no component mirrors arrow keys in TSX); no native platform menu. The role `menubar` was added to the accessibility vocabulary (AT-SPI 34, UIA MenuBar).
+Implemented. Limits: one menu level (no submenus, groups, separators or checkable rows: the data has no nested level and `menuitemcheckbox` is not a role token); no F10/Alt activation or mnemonics; ArrowLeft and ArrowRight in a popup are not mirrored in RTL (no component mirrors arrow keys in TSX); no native platform menu. The interpreted-tier coverage test pins `MenuBar` and `MenuBarMenu` as `GENUI_BUILD`: its generated minimal usage passes no list for the required record arrays. The role `menubar` was added to the accessibility vocabulary (AT-SPI 34, UIA MenuBar).
 
 ## 10. Decisions and open questions
 

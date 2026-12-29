@@ -87,6 +87,7 @@ FieldLabel OK
 FieldSet OK
 FieldStatus OK
 FileInput OK
+FloatingActionButton OK
 Form OK
 Gauge OK
 Grid OK
@@ -123,6 +124,8 @@ Map OK
 Masonry OK
 MediaTheme OK
 Menu OK
+MenuBar FAIL GENUI_BUILD
+MenuBarMenu FAIL GENUI_BUILD
 MenuGroup OK
 MenuItem OK
 MetadataItem OK
@@ -190,8 +193,11 @@ Sortable OK
 SortableItem OK
 Sparkline OK
 Spinner OK
+SplitButton OK
 Stack OK
 Stat OK
+StatusBar OK
+StatusBarItem OK
 StatusDot OK
 Step OK
 Stepper OK

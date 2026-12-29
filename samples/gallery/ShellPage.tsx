@@ -94,7 +94,12 @@ export function ShellPage() {
         <StatusBar label="Editor status" message={command === 0 ? "Ready" : `Ran ${command}`}>
           <StatusBarItem text="Ln 3, Col 7" label="Line 3, column 7" />
           <StatusBarItem text="2 problems" tone="warning" icon="tabler:info-circle" />
-          <StatusBarItem text="main" label="Branch main" pressable onPress={() => setPicks(picks + 1)} />
+          <StatusBarItem
+            text="main"
+            label="Branch main"
+            pressable
+            onPress={() => setPicks(picks + 1)}
+          />
           <StatusBarItem text="UTF-8" pressable disabled onPress={() => setPicks(picks + 100)} />
         </StatusBar>
       </View>

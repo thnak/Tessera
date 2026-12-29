@@ -9533,6 +9533,16 @@ prop packages/tessera-ui/FileInput.tsx FileInput.placeholder
 part packages/tessera-ui/FileInput.tsx FileInput::field-label
 part packages/tessera-ui/FileInput.tsx FileInput::field-status
 
+component packages/tessera-ui/FloatingActionButton.tsx FloatingActionButton
+prop packages/tessera-ui/FloatingActionButton.tsx FloatingActionButton.disabled
+prop packages/tessera-ui/FloatingActionButton.tsx FloatingActionButton.extended
+prop packages/tessera-ui/FloatingActionButton.tsx FloatingActionButton.icon
+prop packages/tessera-ui/FloatingActionButton.tsx FloatingActionButton.label
+prop packages/tessera-ui/FloatingActionButton.tsx FloatingActionButton.onPress
+prop packages/tessera-ui/FloatingActionButton.tsx FloatingActionButton.placement
+prop packages/tessera-ui/FloatingActionButton.tsx FloatingActionButton.size
+prop packages/tessera-ui/FloatingActionButton.tsx FloatingActionButton.variant
+
 component packages/tessera-ui/Form.tsx Form
 prop packages/tessera-ui/Form.tsx Form.children
 prop packages/tessera-ui/Form.tsx Form.initial
@@ -9853,6 +9863,21 @@ prop packages/tessera-ui/Menu.tsx Menu.children
 prop packages/tessera-ui/Menu.tsx Menu.disabled
 prop packages/tessera-ui/Menu.tsx Menu.label
 prop packages/tessera-ui/Menu.tsx Menu.triggerLabel
+
+component packages/tessera-ui/MenuBar.tsx MenuBar
+prop packages/tessera-ui/MenuBar.tsx MenuBar.label
+prop packages/tessera-ui/MenuBar.tsx MenuBar.menus
+prop packages/tessera-ui/MenuBar.tsx MenuBar.onSelect
+
+component packages/tessera-ui/MenuBarMenu.tsx MenuBarMenu
+prop packages/tessera-ui/MenuBarMenu.tsx MenuBarMenu.anyOpen
+prop packages/tessera-ui/MenuBarMenu.tsx MenuBarMenu.items
+prop packages/tessera-ui/MenuBarMenu.tsx MenuBarMenu.label
+prop packages/tessera-ui/MenuBarMenu.tsx MenuBarMenu.onOpen
+prop packages/tessera-ui/MenuBarMenu.tsx MenuBarMenu.onSelect
+prop packages/tessera-ui/MenuBarMenu.tsx MenuBarMenu.onStep
+prop packages/tessera-ui/MenuBarMenu.tsx MenuBarMenu.open
+prop packages/tessera-ui/MenuBarMenu.tsx MenuBarMenu.position
 
 component packages/tessera-ui/MenuGroup.tsx MenuGroup
 prop packages/tessera-ui/MenuGroup.tsx MenuGroup.children
@@ -10495,6 +10520,15 @@ component packages/tessera-ui/Spinner.tsx Spinner
 prop packages/tessera-ui/Spinner.tsx Spinner.label
 prop packages/tessera-ui/Spinner.tsx Spinner.size
 
+component packages/tessera-ui/SplitButton.tsx SplitButton
+prop packages/tessera-ui/SplitButton.tsx SplitButton.children
+prop packages/tessera-ui/SplitButton.tsx SplitButton.disabled
+prop packages/tessera-ui/SplitButton.tsx SplitButton.label
+prop packages/tessera-ui/SplitButton.tsx SplitButton.menuLabel
+prop packages/tessera-ui/SplitButton.tsx SplitButton.onPress
+prop packages/tessera-ui/SplitButton.tsx SplitButton.size
+prop packages/tessera-ui/SplitButton.tsx SplitButton.variant
+
 component packages/tessera-ui/Stack.tsx Stack
 prop packages/tessera-ui/Stack.tsx Stack.align
 prop packages/tessera-ui/Stack.tsx Stack.children
@@ -10508,6 +10542,20 @@ prop packages/tessera-ui/Stat.tsx Stat.label
 prop packages/tessera-ui/Stat.tsx Stat.tone
 prop packages/tessera-ui/Stat.tsx Stat.trend
 prop packages/tessera-ui/Stat.tsx Stat.value
+
+component packages/tessera-ui/StatusBar.tsx StatusBar
+prop packages/tessera-ui/StatusBar.tsx StatusBar.children
+prop packages/tessera-ui/StatusBar.tsx StatusBar.label
+prop packages/tessera-ui/StatusBar.tsx StatusBar.message
+
+component packages/tessera-ui/StatusBarItem.tsx StatusBarItem
+prop packages/tessera-ui/StatusBarItem.tsx StatusBarItem.disabled
+prop packages/tessera-ui/StatusBarItem.tsx StatusBarItem.icon
+prop packages/tessera-ui/StatusBarItem.tsx StatusBarItem.label
+prop packages/tessera-ui/StatusBarItem.tsx StatusBarItem.onPress
+prop packages/tessera-ui/StatusBarItem.tsx StatusBarItem.pressable
+prop packages/tessera-ui/StatusBarItem.tsx StatusBarItem.text
+prop packages/tessera-ui/StatusBarItem.tsx StatusBarItem.tone
 
 component packages/tessera-ui/StatusDot.tsx StatusDot
 prop packages/tessera-ui/StatusDot.tsx StatusDot.pulse

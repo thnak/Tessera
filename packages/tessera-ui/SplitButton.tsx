@@ -35,7 +35,13 @@ export function SplitButton({
 }: SplitButtonProps) {
   return (
     <View role="group" aria-label={label} className={`tsplit tsplit-${variant} tsplit-${size}`}>
-      <Button label={label} variant={variant} size={size} disabled={disabled} onPress={() => onPress()}>
+      <Button
+        label={label}
+        variant={variant}
+        size={size}
+        disabled={disabled}
+        onPress={() => onPress()}
+      >
         <Text>{label}</Text>
       </Button>
       <Menu label={menuLabel} align="end" disabled={disabled}>{children}</Menu>

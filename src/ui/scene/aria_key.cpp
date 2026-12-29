@@ -113,11 +113,11 @@ constexpr bool equal_ci(std::string_view lhs, std::string_view rhs) noexcept {
 
 // The canonical ARIA spellings, in `AriaRole` order (matching `a11y::Role`).
 constexpr std::array<std::string_view, static_cast<std::size_t>(AriaRole::kCount)> kRoleNames = {
-    "generic",   "presentation", "button",  "link",     "text",        "heading",  "img",
-    "textbox",   "checkbox",     "radio",   "switch",   "slider",      "progress", "meter",
-    "list",      "listitem",     "listbox", "option",   "tab",         "tablist",  "tabpanel",
-    "dialog",    "alertdialog",  "menu",    "menuitem", "scroll view", "tooltip",  "alert",
-    "paragraph", "group",        "status",  "table",    "row",         "cell",     "columnheader",
+    "generic",   "presentation", "button",   "link",     "text",        "heading",  "img",
+    "textbox",   "checkbox",     "radio",    "switch",   "slider",      "progress", "meter",
+    "list",      "listitem",     "listbox",  "option",   "tab",         "tablist",  "tabpanel",
+    "dialog",    "alertdialog",  "menu",     "menuitem", "scroll view", "tooltip",  "alert",
+    "paragraph", "group",        "status",   "table",    "row",         "cell",     "columnheader",
     "rowheader", "rowgroup",     "treegrid", "menubar",
 };
 static_assert(kRoleNames.size() == static_cast<std::size_t>(AriaRole::kCount),
