@@ -488,6 +488,9 @@ void ComponentNames::set_declared_props(std::span<const ir::Prop> props) {
     declared_props_.reserve(props.size());
     for (const ir::Prop& prop : props) {
         declared_props_.push_back({prop.name, prop.type});
+        if (prop.optional && !prop.default_value && !prop.type.starts_with("optional<")) {
+            marker_props_.push_back(prop.name);
+        }
     }
 }
 

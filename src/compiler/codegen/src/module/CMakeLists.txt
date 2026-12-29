@@ -7,6 +7,7 @@
 # (AREAS); see docs/architecture/codegen-areas.md.
 
 add_library(tessera_codegen_module STATIC
+    check_identifiers.cpp
     codegen.cpp
     emit_stylesheet_embed.cpp
     emit_theme_embed.cpp

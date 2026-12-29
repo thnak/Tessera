@@ -186,6 +186,28 @@ ir::ExprPtr lower_binary(LoweringState& state, const jsx::Expr& expr) {
     return ir::make_binary(op, std::move(left), std::move(right));
 }
 
+// `a?.b` over a base that is declared non-optional is the plain field. An omittable prop of a
+// non-optional type is refused: it would read the default value where JavaScript reads undefined.
+ir::ExprPtr lower_optional_field(LoweringState& state, const jsx::Expr& expr, ir::ExprPtr base) {
+    const NameResolver* names = resolver_of(state);
+    if (names != nullptr && base->kind == ir::ExprKind::Ref) {
+        const std::string chain = reference_chain(*expr.operands[0]);
+        const std::optional<std::string> type = names->declared_type(chain);
+        if (type && !type->starts_with("optional<")) {
+            const std::string_view id = base->id;
+            if (id.starts_with("prop::") && names->absent_marker(id.substr(6))) {
+                fail(state, kUnsupported,
+                     "`" + chain + "?." + expr.text + "` reads an omittable prop of type `" +
+                         *type + "`, which cannot tell an omitted value from a default one",
+                     expr.span, "declare the prop `" + chain + "?: " + *type + " | null`");
+                return nullptr;
+            }
+            return ir::make_ref(base->id + "." + expr.text);
+        }
+    }
+    return ir::make_optional_field(std::move(base), expr.text);
+}
+
 } // namespace
 
 ir::ExprPtr lower_expr_inner(LoweringState& state, const jsx::Expr& expr) {
@@ -232,7 +254,7 @@ ir::ExprPtr lower_expr_inner(LoweringState& state, const jsx::Expr& expr) {
         if (!base) {
             return nullptr;
         }
-        return ir::make_optional_field(std::move(base), expr.text);
+        return lower_optional_field(state, expr, std::move(base));
     }
     case jsx::ExprKind::Unary:
         return lower_unary(state, expr);

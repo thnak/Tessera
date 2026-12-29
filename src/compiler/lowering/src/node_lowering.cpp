@@ -316,6 +316,9 @@ LoweredComponentResult lower_component(const HookLoweringContext& base_context) 
     }
     context.states = &hooks->state; // issue #1610: handlers lowered with the nodes see them
     internal::NodeState state{context, *hooks};
+    if (context.declared_props != nullptr) {
+        state.names.set_declared_props(declared_props); // prop types, as the hooks see them
+    }
     for (jsx::Diagnostic& warning : hooks->warnings) {
         state.warnings.push_back(std::move(warning));
     }

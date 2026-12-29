@@ -2,6 +2,7 @@
 
 // Entry point and deterministic writer of the first C++ codegen slice.
 
+#include "check_identifiers.hpp"
 #include "component/emit_component.hpp"
 #include "core/custom_element_scope.hpp"
 #include "core/data_driven_scope.hpp"
@@ -121,6 +122,9 @@ CodegenResult generate(const ir::IrModule& module, std::span<const StylesheetEmb
             return std::unexpected(single("TESSERA_CODEGEN_UNSUPPORTED: duplicate component `" +
                                           components[i]->name + "`"));
         }
+    }
+    if (std::string keyword = internal::keyword_identifier(module); !keyword.empty()) {
+        return std::unexpected(single(std::move(keyword)));
     }
     if (std::string collision = internal::static_name_collision(module); !collision.empty()) {
         return std::unexpected(single(std::move(collision)));

@@ -47,6 +47,9 @@ public:
         return outer_ != nullptr ? outer_->local_binding(name) : std::nullopt;
     }
 
+    [[nodiscard]] bool absent_marker(std::string_view name) const override {
+        return outer_ != nullptr && outer_->absent_marker(name);
+    }
     [[nodiscard]] std::optional<std::string> declared_type(std::string_view name) const override {
         return outer_ != nullptr ? outer_->declared_type(name) : std::nullopt;
     }

@@ -6,6 +6,7 @@
 #include "tessera/compiler/lowering/name_resolver.hpp"
 #include "tessera/compiler/rules/component_analysis.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <span>
@@ -114,6 +115,10 @@ public:
     [[nodiscard]] std::optional<std::string>
     declared_type(std::string_view source_name) const override;
 
+    [[nodiscard]] bool absent_marker(std::string_view name) const override {
+        return std::ranges::find(marker_props_, name) != marker_props_.end();
+    }
+
     // The component's declared props (name and IR type), lowered before the hooks and nodes so a
     // callback prop can be forwarded with its type (issue #286). `declared_type` reads them;
     // without this call a prop chain has no declared type and keeps the caller's fallback.
@@ -179,6 +184,7 @@ private:
     std::vector<TypedName> typed_names_;
     // The declared props the caller supplied with `set_declared_props`: name and IR type.
     std::vector<TypedName> declared_props_;
+    std::vector<std::string> marker_props_; // `?` props whose type is not `optional<T>`
 };
 
 } // namespace tessera::compiler::lowering

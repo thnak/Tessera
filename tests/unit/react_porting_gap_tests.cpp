@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: MIT
+
+// React porting gaps (#1533): TypeScript a real app writes, run through the front end, lowering
+// and code generation from source text.
+
+#include "lowering_module_test_util.hpp"
+#include "tessera/compiler/codegen/codegen.hpp"
+
+#include <string>
+
+namespace {
+
+using namespace lowering_module_test;
+namespace codegen = tessera::compiler::codegen;
+
+// The codegen errors of a one-file project, joined; empty when it generates.
+std::string generate_errors(const std::string& source) {
+    Project project;
+    project.add(parse_file("ui/Page.tsx", source));
+    auto lowered = project.lower("demo");
+    check(lowered.has_value(), "the module lowers: " + source);
+    if (!lowered) {
+        return "not lowered";
+    }
+    ir::IrModule module;
+    module.name = lowered->name;
+    module.components = std::move(lowered->components);
+    module.bindings = std::move(lowered->bindings);
+    module.types = std::move(lowered->types);
+    module.stylesheets = std::move(lowered->stylesheets);
+    module.stores = std::move(lowered->stores);
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    std::string text;
+    if (!result) {
+        for (const std::string& error : result.error()) {
+            text += error + "\n";
+        }
+    }
+    return text;
+}
+
+bool contains(const std::string& text, const std::string& part) {
+    return text.find(part) != std::string::npos;
+}
+
+void test_cpp_keyword_names_are_refused() {
+    const std::string state =
+        generate_errors("function Page() {\n  const [long, setLong] = useState<int>(0);\n"
+                        "  return <div onClick={() => setLong(long + 1)}>{long}</div>;\n}\n");
+    check(contains(state, "state `long` of `Page`"), "a keyword state is named: " + state);
+    const std::string field = generate_errors(
+        "type Row = { short: string };\n"
+        "function Page({ row }: { row: Row }) {\n  return <div>{row.short}</div>;\n}\n");
+    check(contains(field, "record field `short` of `Row`"), "a keyword field: " + field);
+    check_eq(generate_errors("function Page({ register }: { register: () => void }) {\n"
+                             "  return <div onClick={register}>x</div>;\n}\n"),
+             "", "a callback prop is stored under a prefixed name");
+}
+
+void test_optional_chain_over_non_optional_bases() {
+    const std::string required = "type U = { name: string };\n"
+                                 "function Page({ u }: { u: U }) {\n"
+                                 "  return <div>{u?.name}</div>;\n}\n";
+    check_eq(generate_errors(required), "", "`?.` over a required record generates");
+    const auto fixture = parse_file("ui/Page.tsx", "type U = { name: string };\n"
+                                                   "function Page({ u }: { u?: U }) {\n"
+                                                   "  return <div>{u?.name}</div>;\n}\n");
+    const auto omittable = lowering::lower_module(fixture->module_source(), "demo");
+    check(!omittable.has_value() && contains(first_message(omittable), "omittable prop"),
+          "`?.` over an omittable prop of a plain type is refused");
+}
+
+} // namespace
+
+int main() {
+    test_cpp_keyword_names_are_refused();
+    test_optional_chain_over_non_optional_bases();
+    return failures == 0 ? 0 : 1;
+}

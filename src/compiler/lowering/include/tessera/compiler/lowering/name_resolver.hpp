@@ -80,6 +80,12 @@ public:
         return std::nullopt;
     }
 
+    // Whether the prop `name` carries the `?` marker over a type that cannot hold "absent": an
+    // omitted prop reads as the default value, so `name?.field` cannot tell the two apart.
+    [[nodiscard]] virtual bool absent_marker(std::string_view) const {
+        return false;
+    }
+
     // ADR-140 section 3.3 (#1798): a handler parameter bound with an array pattern. Its locals
     // have no dotted IR id, so lowering reads them as an `indexGet` chain over the hidden
     // action-local. Nullopt for every other name, including an object-only pattern (which keeps

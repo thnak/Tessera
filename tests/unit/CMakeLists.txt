@@ -3160,6 +3160,11 @@ tessera_add_test_executable(lowering_context_tests TEST lowering_context
     SOURCES lowering_context_tests.cpp
     LIBS tessera_lowering)
 
+# React porting gaps (#1533), from source text through code generation.
+tessera_add_test_executable(react_porting_gap_tests TEST react_porting_gap
+    SOURCES react_porting_gap_tests.cpp
+    LIBS tessera_lowering tessera_codegen)
+
 tessera_add_test_executable(lowering_control_reject_tests TEST lowering_control_reject
     SOURCES lowering_control_reject_tests.cpp
     LIBS tessera_lowering)

@@ -69,7 +69,9 @@ Non-goals:
 - Whitespace: space, tab, LF, CR.
 - Comments: `// ...` to end of line and `/* ... */` (not nested). Comments are kept with their spans
   because binding annotations are comments (section 9.3).
-- `IDENT = [A-Za-z_$][A-Za-z0-9_$]*`. Only ASCII is allowed in identifiers. Text inside strings,
+- `IDENT = [A-Za-z_$][A-Za-z0-9_$]*`. A state, prop, record field or list item named like a C++
+  keyword (`long`, `short`, `template`) is refused by codegen with `TESSERA_CODEGEN_UNSUPPORTED`,
+  because the generated base spells these names as written. Only ASCII is allowed in identifiers. Text inside strings,
   templates and JSX text may contain any Unicode.
 - Reserved: `import`, `export`, `from`, `function`, `const`, `return`, `true`, `false`, `null`, `as`.
   Words that are keywords in TypeScript or JavaScript but unused here (`class`, `let`, `var`, `if`,
