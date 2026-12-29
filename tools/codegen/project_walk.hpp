@@ -409,6 +409,7 @@ private:
             if (declaring->parsed.root != nullptr && declaring->map != nullptr) {
                 jsx::import_stores(*unit.parsed.root, *declaring->parsed.root, item.source);
                 jsx::import_outlet_types(*unit.parsed.root, *declaring->parsed.root, item.source);
+                jsx::import_contexts(*unit.parsed.root, *declaring->parsed.root, item.source);
             }
         }
     }

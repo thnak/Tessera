@@ -5,6 +5,7 @@
 
 #include "lowering_module_test_util.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/compiler/jsx/shim_expansion.hpp"
 
 #include <string>
 
@@ -87,11 +88,32 @@ void test_function_type_aliases() {
     check_eq(generate_errors(source), "", "a handler type alias names a context and a member");
 }
 
+void test_context_imported_from_another_file() {
+    Project project;
+    project.add(parse_file(
+        "ui/theme.tsx", "export type Theme = { accent: string };\n"
+                        "export const ThemeContext = createContext<Theme>({ accent: \"b\" });\n"));
+    auto page = parse_file_raw(
+        "ui/Page.tsx",
+        "import { ThemeContext } from \"./theme\";\n"
+        "function Child() { const t = useContext(ThemeContext); return <span>{t.accent}</span>; }\n"
+        "function Page() {\n"
+        "  return <ThemeContext.Provider value={{ accent: \"r\" }}><Child />"
+        "</ThemeContext.Provider>;\n}\n");
+    jsx::import_contexts(*page->parsed.root, *project.fixtures.front()->parsed.root, "./theme");
+    page->analyzed = rules::analyze_module(*page->parsed.root, page->map);
+    check(!page->analyzed.has_errors(), "the importer resolves the context");
+    project.add(std::move(page));
+    check(project.lower("demo").has_value(),
+          "a provider and consumer of an imported context lower");
+}
+
 } // namespace
 
 int main() {
     test_cpp_keyword_names_are_refused();
     test_optional_chain_over_non_optional_bases();
     test_function_type_aliases();
+    test_context_imported_from_another_file();
     return failures == 0 ? 0 : 1;
 }

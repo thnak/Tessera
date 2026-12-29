@@ -130,6 +130,7 @@ bool finish_one(std::span<const std::unique_ptr<SourceFile>> sources, std::size_
                 jsx::import_stores(*file.parsed.root, *sources[at]->parsed.root, source);
                 jsx::import_helpers(*file.parsed.root, *sources[at]->parsed.root, source);
                 jsx::import_outlet_types(*file.parsed.root, *sources[at]->parsed.root, source);
+                jsx::import_contexts(*file.parsed.root, *sources[at]->parsed.root, source);
             }
         }
     }

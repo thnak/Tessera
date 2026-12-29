@@ -48,6 +48,11 @@ void import_stores(Module& importer, const Module& declaring, std::string_view i
 // `declaring` need only outlive this call.
 void import_outlet_types(Module& importer, const Module& declaring, std::string_view import_source);
 
+// Binds the contexts `declaring` exports that `importer` imports from `import_source` (issue
+// #1533), with the object types their values name. An `as` alias is not bound: a provider and a
+// consumer meet by the context's name. The clones own their shape.
+void import_contexts(Module& importer, const Module& declaring, std::string_view import_source);
+
 // ADR-128: binds the pure helpers `declaring` exports that `importer` imports from
 // `import_source`, under the local names. `declaring` must already be expanded. Runs before
 // `expand_custom_hooks` of the importer, which inlines the calls.

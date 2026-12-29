@@ -154,8 +154,10 @@ std::string literal_default_type(const Expr& expr) {
 
 void check_module_contexts(const jsx::Module& module, AnalyzedModule& out,
                            jsx::DiagnosticSink& sink) {
-    for (std::size_t index = 0; index < module.items.size(); ++index) {
-        const jsx::ModuleItem& item = module.items[index];
+    const std::size_t local = module.items.size();
+    for (std::size_t index = 0; index < local + module.imported_contexts.size(); ++index) {
+        const jsx::ModuleItem& item =
+            index < local ? module.items[index] : module.imported_contexts[index - local];
         if (item.kind != jsx::ItemKind::Const || !item.valid) {
             continue;
         }

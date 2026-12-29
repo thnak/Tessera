@@ -275,6 +275,10 @@ struct Module {
     // item 1), bound by `import_outlet_types` before `expand_shims`, in import order. The shim
     // synthesizes the reader's context from the cloned body under the canonical name.
     std::vector<ImportedOutletType> imported_outlet_types;
+    // `createContext` constants imported from other project files (issue #1533), bound by
+    // `import_contexts`: a clone of the declaring `const`, under the same name, with the spans of
+    // the import that introduced it.
+    std::vector<ModuleItem> imported_contexts;
     // The string enums and `as const` objects this file declares (#1034), for the files that import
     // them.
     std::vector<ValueNamespace> namespaces;
