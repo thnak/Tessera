@@ -8,7 +8,7 @@ family: Feedback and Status
 tier: 4
 status: implemented-pending-verification
 implementation: complete (packages/tessera-ui/ValidationSummary.tsx, validationsummary.css)
-verified_by: [pending: library_validationsummary]
+verified_by: [library_behaviour_content]
 ```
 
 ## 1. Contract at a glance
@@ -60,7 +60,7 @@ AV1: a theme may restyle every part; it may not remove the accessible name or th
 |---|---|---|
 | AR1 | The block MUST be a `role="alert"` named by `label`, with `aria-live` `assertive` (or `polite` with `polite`). | 4.1.3 |
 | AR2 | Each message MUST be a focusable `link` named by the message, inside a `list`. | 2.1.1, 4.1.2 |
-| AR3 | Enter and click MUST activate a link (the runtime's keyboard click for `link`). | 2.1.1 |
+| AR3 | Enter and click MUST activate a link (the runtime's keyboard click for `link`; Space does not, as in a browser). | 2.1.1 |
 | AR4 | The focus ring MUST be visible. | 2.4.7 |
 
 ## 6. Anatomy, parts and theming
@@ -85,11 +85,11 @@ Composes only intrinsics. Used with `Form`; the caller maps the index to a field
 
 ## 8. Verification map
 
-Evidence gap: the integrator registers the headless test (see `packages/tessera-ui/_registration/ValidationSummary.txt`); every FR and AR id above is covered by that test's role, name and state expectations until a numbered test exists.
+`library_behaviour_content` (`tests/unit/library_behaviour/content_tests.cpp`) drives the shipped TSX through the real input router: role, name, state, pointer, keyboard, focus order and disabled state.
 
 ## 9. Current state
 
-Implemented in the package, not yet built or registered. No focus by id: `onSelect(index)` plus the caller's ref is the only route. `length(errors) > 0` is the empty test; confirm the compiler accepts `length()` on a list prop.
+Implemented. No focus by id: `onSelect(index)` plus the caller's ref is the only route. `length(errors) > 0` is the empty test.
 
 ## 10. Decisions and open questions
 

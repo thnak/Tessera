@@ -4,7 +4,7 @@ family: Navigation
 tier: 3
 status: current
 implementation: complete, implemented-pending-verification (packages/tessera-ui/TabBarMoreList.tsx, TabBarMoreItem.tsx, tab-bar-more-list.css)
-verified_by: []
+verified_by: [library_behaviour_navigation]
 ---
 
 # TabBarMoreList
@@ -40,7 +40,7 @@ When a BottomNavigation or Tabs bar has more destinations than fit, the last bar
 
 | Id | Rule | Reason |
 |---|---|---|
-| FR1 | A row activation MUST call `onSelect` once; a disabled row MUST NOT. | Disabled contract |
+| FR1 | A row activation MUST call `onSelect` once; a disabled row MUST NOT, and its click MUST NOT reach an ancestor. | Disabled contract |
 | FR2 | The selected row MUST report `aria-current="page"`. | State |
 
 | State | Carried by | Painted by |
@@ -81,7 +81,7 @@ Uses Icon; companion of BottomNavigation and Tabs. No hooks.
 
 ## 8. Verification map
 
-Evidence gap: no test yet; the integrator registers the headless expectations in `packages/tessera-ui/_registration/TabBarMoreList.txt`, which cover: FR1, FR2, AR1, AR2.
+`library_behaviour_navigation` (`tests/unit/library_behaviour/navigation_tests.cpp`) drives the shipped TSX through the real input router: role, name, state, pointer, keyboard, focus order and disabled state.
 
 ## 9. Current state
 

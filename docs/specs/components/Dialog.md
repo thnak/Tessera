@@ -8,7 +8,7 @@ family: Overlay
 tier: 6
 status: current
 implementation: complete, packages/tessera-ui/Dialog.tsx, dialog.css, plus the `<dialog>` tag lowering
-verified_by: [gallery_wavec_runtime, lowering_tag_controls, gallery_dialog_runtime, gallery_golden_dialog_light, gallery_golden_dialog_dark, gallery_golden_dialog_high_contrast]
+verified_by: [gallery_wavec_runtime, lowering_tag_controls, gallery_dialog_runtime, gallery_golden_dialog_light, gallery_golden_dialog_dark, gallery_golden_dialog_high_contrast, library_behaviour_heavy]
 ```
 
 ## 1. Contract at a glance
@@ -106,6 +106,8 @@ Escape/Back/close callback, and the children are the body. A missing `aria-label
 `TESSERA_IR_UNSUPPORTED`; a missing `open` lowers to `false` (closed).
 
 ## 8. Verification map
+
+`library_behaviour_heavy` (`tests/unit/library_behaviour/heavy_tests.cpp`) drives the shipped TSX through the real input router: role, name, state, pointer, keyboard, focus order and disabled state.
 
 | Rule | Test | Failure signal |
 |---|---|---|

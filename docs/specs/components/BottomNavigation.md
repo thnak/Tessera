@@ -4,7 +4,7 @@ family: Navigation
 tier: 3
 status: current
 implementation: complete, implemented-pending-verification (packages/tessera-ui/BottomNavigation.tsx, BottomNavigationItem.tsx, bottom-navigation.css)
-verified_by: []
+verified_by: [library_behaviour_navigation]
 ---
 
 # BottomNavigation
@@ -43,7 +43,7 @@ A bottom primary navigation bar of 3 to 5 destinations (icon over label), kept o
 |---|---|---|
 | FR1 | Items MUST share the bar width equally | Layout |
 | FR2 | The bar MUST carry `tsafe safe-edges-bottom+left+right` so the host adds insets as padding | Safe area |
-| FR3 | A disabled item MUST NOT call `onSelect` | Disabled contract |
+| FR3 | A disabled item MUST NOT call `onSelect`, and its click MUST NOT reach an ancestor | Disabled contract; a drawer closes on a bubbled click |
 
 | State | Carried by | Painted by |
 |---|---|---|
@@ -78,12 +78,11 @@ Uses Icon; follows the SafeArea pattern (SafeArea.tsx) by class tokens, not by c
 
 ## 8. Verification map
 
-Evidence gap: no test yet; the integrator registers the headless expectations in
-`packages/tessera-ui/_registration/BottomNavigation.txt`.
+`library_behaviour_navigation` (`tests/unit/library_behaviour/navigation_tests.cpp`) drives the shipped TSX through the real input router: role, name, state, pointer, keyboard, focus order and disabled state.
 
 ## 9. Current state
 
-Implemented, pending verification (not yet built or run). No badge, no label-hiding variant, no item-count check.
+Implemented. No badge, no label-hiding variant, no item-count check.
 
 ## 10. Decisions and open questions
 

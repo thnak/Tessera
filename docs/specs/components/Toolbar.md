@@ -4,7 +4,7 @@ family: Navigation
 tier: 2
 status: current
 implementation: complete, implemented-pending-verification (packages/tessera-ui/Toolbar.tsx, ToolbarGroup.tsx, ToolbarSeparator.tsx, toolbar.css)
-verified_by: []
+verified_by: [library_behaviour_navigation]
 ---
 
 # Toolbar
@@ -72,12 +72,11 @@ Contains Button, IconButton, ToggleButton, Chip or any focusable control. Patter
 
 ## 8. Verification map
 
-Evidence gap: no test yet; the integrator registers the headless expectations in
-`packages/tessera-ui/_registration/Toolbar.txt`.
+`library_behaviour_navigation` (`tests/unit/library_behaviour/navigation_tests.cpp`) drives the shipped TSX through the real input router: role, name, state, pointer, keyboard, focus order and disabled state.
 
 ## 9. Current state
 
-Implemented, pending verification (not yet built or run). Vertical orientation and overflow menu are not provided (the component keeps its horizontal focus group; `focusGroup` accepts an expression since #1077).
+Implemented. Vertical orientation and overflow menu are not provided (the component keeps its horizontal focus group; `focusGroup` accepts an expression since #1077).
 
 ## 10. Decisions and open questions
 

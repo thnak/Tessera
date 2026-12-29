@@ -4,7 +4,7 @@ family: Feedback and Status
 tier: 6
 status: current
 implementation: complete, implemented-pending-verification (packages/tessera-ui/InfoTip.tsx, info-tip.css)
-verified_by: []
+verified_by: [library_behaviour_overlay_nav]
 ---
 
 # InfoTip
@@ -88,11 +88,11 @@ Uses Icon and `<Overlay>`; compare Popover and Tooltip. Hooks: `useRef`, `useSta
 
 ## 8. Verification map
 
-Evidence gap: no test yet; the integrator registers the headless expectations in `packages/tessera-ui/_registration/InfoTip.txt`, which cover: FR1 to FR5 and AR1 to AR3.
+`library_behaviour_overlay_nav` (`tests/unit/library_behaviour/overlay_nav_tests.cpp`) drives the shipped TSX through the real input router: role, name, state, pointer, keyboard, focus order and disabled state.
 
 ## 9. Current state
 
-Implemented, pending verification. Gap: no hover open (only press); `focus="none"` on the overlay layer is assumed valid, verify on the box. No arrow.
+Implemented. Gaps: no hover open (only press), no arrow.
 
 ## 10. Decisions and open questions
 

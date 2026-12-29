@@ -7,7 +7,7 @@ family: Navigation
 tier: 5
 status: implemented-pending-verification
 implementation: complete, packages/tessera-ui/Menu.tsx, MenuItem.tsx, MenuGroup.tsx, MenuSeparator.tsx, menu.css
-verified_by: [library_menu_select (lowering, validation, codegen, class coverage); menu_headless (pending registration)]
+verified_by: [library_menu_select, library_behaviour_heavy]
 ---
 ```
 
@@ -110,12 +110,13 @@ Composes `View`/`Text` and the `Overlay` element; hooks: `useState`, `useRef`. R
 
 ## 8. Verification map
 
+`library_behaviour_heavy` (`tests/unit/library_behaviour/heavy_tests.cpp`) drives the shipped TSX through the real input router: role, name, state, pointer, keyboard, focus order and disabled state.
+
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
 | FR2, FR5, FR7, FR8, AR1, AR2 | `library_menu_select` (Overlay node, anchor, roles, service) | static | wrong IR |
 | FR9, section 6 | `library_menu_select` class coverage of `menu.css` | static | unstyled class |
 | FR10, FR11, FR12 | `library_menu_select` (the item's handler holds `stopPropagation`, the submenu Overlay is `end`/`start` with a `menu` child, `align` is an expression), `lowering_stop_propagation`, `event_stop_propagation` (the request survives the binding copy and stops the bubble), `overlay_binding` (reactive options); `use_menu_aim` geometry, state machine and 150 ms idle on a manual clock; `lowering_behaviors` (`useMenuAim` hook in MenuItem) | the menu closes on a disabled click; submenu flickers across sibling items |
-| FR1, FR3, FR4, FR6, AR3 | Evidence gap: headless test pending registration (`_registration/Menu.txt`) | open, closed, disabled | wrong state |
 
 ## 9. Current state
 

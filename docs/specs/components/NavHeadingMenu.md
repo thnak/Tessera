@@ -4,7 +4,7 @@ family: Navigation
 tier: 6
 status: current
 implementation: complete, implemented-pending-verification (packages/tessera-ui/NavHeadingMenu.tsx, NavHeadingMenuItem.tsx, nav-heading-menu.css)
-verified_by: []
+verified_by: [library_behaviour_overlay_nav]
 ---
 
 # NavHeadingMenu
@@ -94,11 +94,11 @@ Follows Menu ([Menu.md](Menu.md)); uses Icon and `<Overlay>`; hooks `useRef`, `u
 
 ## 8. Verification map
 
-Evidence gap: no test yet; the integrator registers the headless expectations in `packages/tessera-ui/_registration/NavHeadingMenu.txt`, which cover: FR1 to FR5 and AR1 to AR3.
+`library_behaviour_overlay_nav` (`tests/unit/library_behaviour/overlay_nav_tests.cpp`) drives the shipped TSX through the real input router: role, name, state, pointer, keyboard, focus order and disabled state.
 
 ## 9. Current state
 
-Implemented, pending verification. Gap: the Children slot inside an item is conditional (one copy); if the compiler rejects a slot in a conditional branch, `customLabel` must become a second item component. No submenu, so issue #1890's menu-aim scope does not apply to this single click/focus-owned panel level; a future mega-menu variant with submenu levels calls `useMenuAim` once per list/panel pair (`docs/specs/use-menu-aim-v1.md` section 6).
+Implemented. No submenu, so issue #1890's menu-aim scope does not apply to this single click/focus-owned panel level; a future mega-menu variant with submenu levels calls `useMenuAim` once per list/panel pair (`docs/specs/use-menu-aim-v1.md` section 6).
 
 ## 10. Decisions and open questions
 

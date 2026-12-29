@@ -8,7 +8,7 @@ family: Table and List
 tier: 2
 status: implemented-pending-verification
 implementation: complete (packages/tessera-ui/Descriptions.tsx, DescriptionItem.tsx, descriptions.css)
-verified_by: []
+verified_by: [library_behaviour_content]
 ```
 
 ## 1. Contract at a glance
@@ -79,13 +79,11 @@ Slot children of `Descriptions` are `DescriptionItem`s. Cousin of `List`/`ListIt
 
 ## 8. Verification map
 
-| Rule | Test | States | Failure signal |
-|---|---|---|---|
-| FR1 to FR4, AR1 to AR3 | Evidence gap: headless test and gallery page pending (see `packages/tessera-ui/_registration/Descriptions.txt`) | all | Wrong role, name, state or class without a rule |
+`library_behaviour_content` (`tests/unit/library_behaviour/content_tests.cpp`) drives the shipped TSX through the real input router: role, name, state, pointer, keyboard, focus order and disabled state.
 
 ## 9. Current state
 
-`packages/tessera-ui/Descriptions.tsx, DescriptionItem.tsx, descriptions.css` implement the component; nothing is built or registered yet (status: implemented-pending-verification).
+`packages/tessera-ui/Descriptions.tsx, DescriptionItem.tsx, descriptions.css` implement the component.
 
 - No `term`/`definition` roles in the engine, so AT hears a list, not a description list (engine gap).
 - No multi-column (grid) layout of items yet.

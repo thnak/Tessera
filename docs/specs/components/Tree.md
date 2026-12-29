@@ -9,7 +9,7 @@ family: Table and List
 tier: 3
 status: implemented-pending-verification
 implementation: complete (packages/tessera-ui/Tree.tsx, TreeItem.tsx, TreeLeaf.tsx, tree.css)
-verified_by: []
+verified_by: [library_behaviour_content]
 ```
 
 ## 1. Contract at a glance
@@ -48,7 +48,7 @@ Children: `Tree` and `TreeItem` take `TreeItem`/`TreeLeaf` nodes. `TreeLeaf` tak
 |---|---|---|
 | FR1 | Activating a branch row MUST flip its expansion, then call `onSelect`. | One gesture, two effects. |
 | FR2 | A collapsed branch's children MUST be `display: none` (no layout, events, focus, a11y). | Same as Details. |
-| FR3 | A disabled row MUST NOT toggle or call `onSelect`. | Inert. |
+| FR3 | A disabled row MUST NOT toggle or call `onSelect`, and its click MUST NOT reach an ancestor. | Inert. |
 | FR4 | A leaf MUST carry no `aria-expanded`. | It has nothing to open. |
 | FR5 | Nesting MUST indent each level by `--space-4`. | Depth is visible. |
 | FR6 | The tree MUST be a single Tab stop. | Roving focus. |
@@ -88,13 +88,11 @@ Composes View and Text. Hook: `useState` in `TreeItem`. Same pattern as Details 
 
 ## 8. Verification map
 
-| Rule | Test | States | Failure signal |
-|---|---|---|---|
-| FR1 to FR6, AR1 to AR4 | Evidence gap: headless test pending integration (registration note) | all | wrong role, state, focus order |
+`library_behaviour_content` (`tests/unit/library_behaviour/content_tests.cpp`) drives the shipped TSX through the real input router: role, name, state, pointer, keyboard, focus order and disabled state.
 
 ## 9. Current state
 
-Implemented, not built. Gaps: no `tree`/`treeitem` roles and no `aria-level`/`aria-posinset` in the engine, no Left/Right expand/collapse keys, no controlled expansion, no multi-select.
+Implemented. Gaps: no `tree`/`treeitem` roles and no `aria-level`/`aria-posinset` in the engine, no Left/Right expand/collapse keys, no controlled expansion, no multi-select.
 
 ## 10. Decisions and open questions
 

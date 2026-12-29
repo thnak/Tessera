@@ -8,7 +8,7 @@ family: Navigation
 tier: 2
 status: implemented-pending-verification
 implementation: complete (packages/tessera-ui/Breadcrumb.tsx, BreadcrumbItem.tsx, breadcrumb.css)
-verified_by: []
+verified_by: [library_behaviour_navigation]
 ```
 
 ## 1. Contract at a glance
@@ -89,13 +89,11 @@ switches nothing in place) and not the router (the caller owns navigation).
 
 ## 8. Verification map
 
-| Rule | Test | States | Failure signal |
-|---|---|---|---|
-| FR1 to FR3, AR1 to AR3 | Evidence gap: headless gallery test to be registered by the integrator | rest, current | wrong role, name or `aria-current` |
+`library_behaviour_navigation` (`tests/unit/library_behaviour/navigation_tests.cpp`) drives the shipped TSX through the real input router: role, name, state, pointer, keyboard, focus order and disabled state.
 
 ## 9. Current state
 
-Implemented and pending verification: not yet built or registered.
+Implemented.
 
 ## 10. Decisions and open questions
 

@@ -8,7 +8,7 @@ family: Form Controls
 tier: 4
 status: implemented-pending-verification
 implementation: complete (packages/tessera-ui/FieldSet.tsx, fieldset.css)
-verified_by: [pending: library_fieldset]
+verified_by: [library_behaviour_content]
 ```
 
 ## 1. Contract at a glance
@@ -81,11 +81,11 @@ Composes only intrinsics. Used inside a `Form` around `Field`s, `RadioOptions` o
 
 ## 8. Verification map
 
-Evidence gap: the integrator registers the headless test (see `packages/tessera-ui/_registration/FieldSet.txt`); every FR and AR id above is covered by that test's role, name and state expectations until a numbered test exists.
+`library_behaviour_content` (`tests/unit/library_behaviour/content_tests.cpp`) drives the shipped TSX through the real input router: role, name, state, pointer, keyboard, focus order and disabled state.
 
 ## 9. Current state
 
-Implemented in the package, not yet built or registered. `disabled` does not propagate to child controls (engine gap: no context).
+Implemented. `disabled` does not propagate to child controls (engine gap: no context).
 
 ## 10. Decisions and open questions
 

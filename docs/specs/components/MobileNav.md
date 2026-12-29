@@ -4,7 +4,7 @@ family: Navigation
 tier: 6
 status: current
 implementation: complete, implemented-pending-verification (packages/tessera-ui/MobileNav.tsx, mobile-nav.css)
-verified_by: []
+verified_by: [library_behaviour_overlay_nav]
 ---
 
 # MobileNav
@@ -48,7 +48,7 @@ The phone-width form of a Sidebar or TopNav: the destinations sit behind one but
 | FR1 | A MobileNav MUST be one `<Overlay layer="modal" side="start">` with no anchor (a window anchor) over its own subtree. | ADR-081; the library owns the toggle |
 | FR2 | Uncontrolled it MUST start closed and flip on toggle click, Enter and Space. | Disclosure pattern |
 | FR3 | Escape, a press on the scrim and the close button MUST close it and call `onToggle` once. | Overlay dismissal |
-| FR4 | An activation inside the content MUST close it (the content's own `onClick`, reached by bubbling). | A slot child cannot read its parent |
+| FR4 | An activation inside the content MUST close it (the content's own `onClick`, reached by bubbling); a disabled destination MUST NOT, because it stops its click. | A slot child cannot read its parent |
 | FR5 | Controlled it MUST show `open` and only call `onToggle`. | Caller owns state |
 | FR6 | A closed MobileNav MUST cost no layer node. | Detached owned subtree |
 
@@ -95,11 +95,11 @@ Uses Icon and `<Overlay>` (ADR-081, [overlay-lowering.md](../../design/overlay-l
 
 ## 8. Verification map
 
-Evidence gap: no test yet; the integrator registers the headless expectations in `packages/tessera-ui/_registration/MobileNav.txt`, which cover: FR1 to FR6 and AR1 to AR3.
+`library_behaviour_overlay_nav` (`tests/unit/library_behaviour/overlay_nav_tests.cpp`) drives the shipped TSX through the real input router: role, name, state, pointer, keyboard, focus order and disabled state.
 
 ## 9. Current state
 
-Implemented and shown on the gallery Navigation page (goldens `navigation_light` and `navigation_dark`), with a runtime check in `gallery_catalogue_runtime` (`navigation_drawer` shows it open). The drawer is a window-anchored modal overlay, so `OverlayHost::place()` keeps it inside the safe viewport (issue #301). Gap: no swipe-to-close gesture (needs a drag gesture seam).
+Implemented and shown on the gallery Navigation page (goldens `navigation_light` and `navigation_dark`), with a runtime check in `gallery_catalogue_runtime` (`navigation_drawer` shows it open). The drawer is a window-anchored modal overlay, so `OverlayHost::place()` keeps it inside the safe viewport (issue #301). Gaps: no swipe-to-close gesture (needs a drag gesture seam). A click on anything in the content closes the drawer, a group caption or padding included, because the handler cannot tell what was clicked; a disabled `Button` inside the drawer closes it too (`Button` is in the compiled-component registry, and its click still bubbles).
 
 ## 10. Decisions and open questions
 

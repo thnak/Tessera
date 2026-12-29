@@ -7,7 +7,7 @@ family: Form Controls
 tier: 5
 status: implemented-pending-verification
 implementation: complete, packages/tessera-ui/Select.tsx, SelectOption.tsx, select.css
-verified_by: [library_menu_select (lowering, validation, codegen, class coverage); select_headless (pending registration)]
+verified_by: [library_menu_select, library_behaviour_heavy]
 ---
 ```
 
@@ -97,11 +97,12 @@ Composes `SelectOption` (public: the row component), `View`/`Text` and `Overlay`
 
 ## 8. Verification map
 
+`library_behaviour_heavy` (`tests/unit/library_behaviour/heavy_tests.cpp`) drives the shipped TSX through the real input router: role, name, state, pointer, keyboard, focus order and disabled state.
+
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
 | FR2, FR6, FR7, AR1, AR2 | `library_menu_select` (Overlay, listbox, option roles, `disabledOptions` lowering) | static | wrong IR |
 | Section 6 | `library_menu_select` class coverage of `select.css` | static | unstyled class |
-| FR1, FR3, FR4, FR5, FR8, AR3 | Evidence gap: headless test pending registration (`_registration/Select.txt`) | closed, open, disabled | wrong state |
 
 ## 9. Current state
 

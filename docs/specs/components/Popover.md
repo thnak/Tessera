@@ -8,7 +8,7 @@ family: Overlay
 tier: 6
 status: current
 implementation: complete, packages/tessera-ui/Popover.tsx, popover.css
-verified_by: [Evidence gap: lowers and generates C++ (tessera_codegen); headless test pending registration, see packages/tessera-ui/_registration/Popover.txt]
+verified_by: [library_behaviour_heavy]
 ```
 
 ## 1. Contract at a glance
@@ -90,10 +90,11 @@ Composes `View`, `Text`; hooks `useRef`, `useState`. Layer: overlay layer of `Ov
 
 ## 8. Verification map
 
+`library_behaviour_heavy` (`tests/unit/library_behaviour/heavy_tests.cpp`) drives the shipped TSX through the real input router: role, name, state, pointer, keyboard, focus order and disabled state.
+
 | Rule | Test | Failure signal |
 |---|---|---|
 | Placement props (ADR-100) | `library_menu_select` (Popover `side`/`align`/`gap` are expressions, `popover.css` styles every arrow class), `overlay_binding` (side applies on reopen) | panel stuck below |
-| FR1 to FR6, AR1 to AR3 | Evidence gap: headless test pending registration; host half in `overlay_host`, `overlay_dismiss`, `codegen_overlay_runtime` | Panel not anchored, trigger press reopens |
 
 ## 9. Current state and JSX-subset limits
 
@@ -107,6 +108,8 @@ Implemented, and run headless (see the runtime run at the end of this section).
 - The trigger reports `aria-haspopup="dialog"` and `aria-expanded` (ADR-100 added `aria-haspopup`).
 - `dismissOnEscape` and `dismissOnOutside` are expressible now but not Popover props: layer defaults apply.
 - Issue #1890 scope: a Popover is click-owned and has no hover-leave dismissal, so no anchor-to-content grace region is needed; the menu-aim geometry and a future hover-owned variant are recorded in [`use-menu-aim-v1.md`](../use-menu-aim-v1.md) section 6.
+
+- Sequential focus: the panel holds focus with `tabIndex={-1}`, and Tab from it starts again at the first control of the window, because the engine does not continue from a node outside the Tab order. The content is also last in Tab order (the overlay layer). Engine gap.
 
 **Runtime run (`wavec_runtime_tests`).** Verified: trigger `aria-expanded` false to true, one overlay-layer entry holding a `dialog` named by the label with `tpop-arrow` first, a second trigger click closes, Escape and an outside press close, focus returns to a keyboard-focused trigger. Component fix: the panel is now `tabIndex={-1}`; a panel of plain text had nothing focusable, so the host took no focus in and had nothing to restore. Controlled mode is not on the gallery page and is not covered.
 

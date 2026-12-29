@@ -319,7 +319,9 @@ capability, never by a suppressed diagnostic.
 
 ## 6. Testing
 
-- Unit: state/interaction/keyboard/focus/validation.
+- Unit: state/interaction/keyboard/focus/validation. The `library_behaviour_*` suites
+  (`tests/unit/library_behaviour/`) compile fixture pages with the shipped TSX and drive them through
+  `TestApp` and the real input router.
 - Semantics snapshots (dump of the accessibility tree, see [`accessibility.md`](accessibility.md)) + accessibility checks (names/roles/actions).
 - Golden (reference-image, see [glossary](../reference/glossary.md)) tests: default/dark/high-contrast, compact/expanded, RTL, text scale.
 - Headless (no window; see [`headless-automation-v1`](../specs/headless-automation-v1.md)): keyboard/pointer/IME (input method editor)/overlay/data-grid scripts.

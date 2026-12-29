@@ -4,7 +4,7 @@ family: Navigation
 tier: 3
 status: current
 implementation: complete (packages/tessera-ui/Sidebar.tsx, SidebarItem.tsx, SidebarGroup.tsx, sidebar.css)
-verified_by: [gallery_wavea_runtime, library_sidebar_layout, library_controls_style]
+verified_by: [gallery_wavea_runtime, library_sidebar_layout, library_controls_style, library_behaviour_navigation]
 ---
 
 # Sidebar
@@ -46,7 +46,7 @@ A vertical navigation landmark of destinations, with an icon-only collapsed rail
 | Id | Rule | Reason |
 |---|---|---|
 | FR1 | SidebarItem MUST call `onSelect` on click and keyboard activation unless disabled | Controlled |
-| FR2 | A disabled SidebarItem MUST NOT call `onSelect` | Disabled contract |
+| FR2 | A disabled SidebarItem MUST NOT call `onSelect`, and its click MUST NOT reach an ancestor | Disabled contract; a drawer closes on a bubbled click |
 | FR3 | collapsed MUST hide the labels and counts of items with an icon, drop the indent and keep the accessible name | Rail variant |
 | FR4 | An item without an `icon` MUST draw no icon box, and MUST keep its label in the rail, cut to the item's width | No blank rail item |
 | FR5 | A non-empty `count` MUST be drawn at the trailing edge, "0" included; an empty one MUST draw nothing | A zero is information |
@@ -96,6 +96,8 @@ Uses Icon and `useId` (the count's id). Collapsing relies on the descendant sele
 
 ## 8. Verification map
 
+`library_behaviour_navigation` (`tests/unit/library_behaviour/navigation_tests.cpp`) drives the shipped TSX through the real input router: role, name, state, pointer, keyboard, focus order and disabled state.
+
 | Rule | Evidence |
 |---|---|
 | FR4 to FR6, AR2, AR5 | `gallery_wavea_runtime`: icon, count, level class, name and description of the page's items |
@@ -104,7 +106,7 @@ Uses Icon and `useId` (the count's id). Collapsing relies on the descendant sele
 | Look | Golden `gallery/wavea_light` (expanded) |
 | FR1, AR1, AR3 | The `samples/notes` tests (`notes_app_tests`, `notes_screens_tests`) through the real input router |
 
-Evidence gap: no pixel golden of the rail, and no test of a disabled item's click (FR2) or of keyboard selection.
+Evidence gap: no pixel golden of the rail.
 
 ## 9. Current state
 

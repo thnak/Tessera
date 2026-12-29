@@ -9,7 +9,7 @@ family: Table and List
 tier: 3
 status: implemented-pending-verification
 implementation: complete (packages/tessera-ui/Table.tsx, TableRow.tsx, TableCell.tsx, TableHeadCell.tsx, table.css)
-verified_by: []
+verified_by: [library_behaviour_content]
 ```
 
 ## 1. Contract at a glance
@@ -89,13 +89,11 @@ Composes View and Text only. No hooks. Sibling of List/ListItem.
 
 ## 8. Verification map
 
-| Rule | Test | States | Failure signal |
-|---|---|---|---|
-| FR1 to FR5, AR1 to AR3 | Evidence gap: headless test and gallery page pending integration (registration note) | all | wrong role or name |
+`library_behaviour_content` (`tests/unit/library_behaviour/content_tests.cpp`) drives the shipped TSX through the real input router: role, name, state, pointer, keyboard, focus order and disabled state.
 
 ## 9. Current state
 
-Implemented, not yet built or registered. Gaps: no `display: table` layout (host nodes sit between table and rows),
+Implemented. Gaps: no `display: table` layout (host nodes sit between table and rows),
 no `aria-sort`, no row header cells, no zebra by index.
 
 ## 10. Decisions and open questions

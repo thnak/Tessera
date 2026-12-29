@@ -8,7 +8,7 @@ family: Table and List
 tier: 3
 status: implemented-pending-verification
 implementation: complete (packages/tessera-ui/Timeline.tsx, TimelineItem.tsx, timeline.css)
-verified_by: []
+verified_by: [library_behaviour_content]
 ```
 
 ## 1. Contract at a glance
@@ -85,13 +85,11 @@ Composes `TimelineItem` (TimelineItem.tsx) in the Children slot; uses `Text` and
 
 ## 8. Verification map
 
-| Rule | Test | States | Failure signal |
-|---|---|---|---|
-| FR1 to FR4, AR1 to AR3 | Evidence gap: the headless test and gallery page are registered by the integrator (see `_registration/Timeline.txt`) | all | Wrong role, name or state |
+`library_behaviour_content` (`tests/unit/library_behaviour/content_tests.cpp`) drives the shipped TSX through the real input router: role, name, state, pointer, keyboard, focus order and disabled state.
 
 ## 9. Current state
 
-Implemented in packages/tessera-ui/Timeline.tsx, TimelineItem.tsx, timeline.css; not yet built or verified.
+Implemented in packages/tessera-ui/Timeline.tsx, TimelineItem.tsx, timeline.css.
 
 Gaps: body is a plain string (no rich content); no gallery page or golden yet.
 

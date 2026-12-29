@@ -4,7 +4,7 @@ family: Navigation
 tier: 3
 status: current
 implementation: complete, implemented-pending-verification (packages/tessera-ui/NavIcon.tsx, nav-icon.css)
-verified_by: []
+verified_by: [library_behaviour_navigation]
 ---
 
 # NavIcon
@@ -43,7 +43,7 @@ A destination in a rail or top bar where text does not fit. The label is require
 | Id | Rule | Reason |
 |---|---|---|
 | FR1 | A click, Enter or Space MUST call `onSelect` once. | Activation |
-| FR2 | A disabled NavIcon MUST NOT call `onSelect`. | Disabled contract |
+| FR2 | A disabled NavIcon MUST NOT call `onSelect`, and its click MUST NOT reach an ancestor. | Disabled contract; a drawer closes on a bubbled click |
 | FR3 | The box MUST be at least the control height square. | Target size |
 
 | State | Carried by | Painted by |
@@ -83,11 +83,11 @@ Uses Icon; a sibling of SidebarItem and TopNavItem. No hooks.
 
 ## 8. Verification map
 
-Evidence gap: no test yet; the integrator registers the headless expectations in `packages/tessera-ui/_registration/NavIcon.txt`, which cover: FR1 to FR3 and AR1 to AR3.
+`library_behaviour_navigation` (`tests/unit/library_behaviour/navigation_tests.cpp`) drives the shipped TSX through the real input router: role, name, state, pointer, keyboard, focus order and disabled state.
 
 ## 9. Current state
 
-Implemented, pending verification. No badge slot.
+Implemented. No badge slot.
 
 ## 10. Decisions and open questions
 

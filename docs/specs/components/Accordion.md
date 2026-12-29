@@ -7,7 +7,7 @@ family: Container
 tier: 3
 status: implemented-pending-verification
 implementation: complete, packages/tessera-ui/Accordion.tsx, AccordionItem.tsx, accordion.css
-verified_by: [accordion_headless (pending registration)]
+verified_by: [library_behaviour_content]
 ---
 ```
 
@@ -94,13 +94,11 @@ Composes `View`/`Text` only; hooks: `useState`. Sibling of `Details`.
 
 ## 8. Verification map
 
-| Rule | Test | States | Failure signal |
-|---|---|---|---|
-| FR1-FR6, AR1-AR4 | Evidence gap: headless test pending registration | open, closed, disabled | role or state mismatch |
+`library_behaviour_content` (`tests/unit/library_behaviour/content_tests.cpp`) drives the shipped TSX through the real input router: role, name, state, pointer, keyboard, focus order and disabled state.
 
 ## 9. Current state
 
-Implemented, pending verification. Gap: no data-driven form (V1 has no array indexing for per-item bodies).
+Implemented. Gap: no data-driven form (V1 has no array indexing for per-item bodies).
 
 ## 10. Decisions and open questions
 
