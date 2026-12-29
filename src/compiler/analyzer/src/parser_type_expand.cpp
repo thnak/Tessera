@@ -258,6 +258,19 @@ private:
                             "<T> = ...`");
                 return true;
             }
+            // #1533: `type Nav = (href: string) => void` reads as the function type wherever it
+            // is written (a prop, a record member, a context).
+            const TypeNode* target = alias.type.get();
+            for (std::size_t depth = 0; depth < kMaxGenericExpandDepth && target != nullptr &&
+                                        target->kind == TypeKind::Name && target->children.empty();
+                 ++depth) {
+                const auto next = aliases_.find(target->text);
+                target = next == aliases_.end() ? nullptr : next->second->type.get();
+            }
+            if (target != nullptr && target->kind == TypeKind::Function) {
+                type = clone_type(*target);
+                return true;
+            }
             return false;
         }
         if (!type->children.empty() &&

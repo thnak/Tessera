@@ -70,10 +70,28 @@ void test_optional_chain_over_non_optional_bases() {
           "`?.` over an omittable prop of a plain type is refused");
 }
 
+void test_function_type_aliases() {
+    const std::string source =
+        "type Nav = (href: string) => void;\n"
+        "type Actions = { go: Nav };\n"
+        "const C = createContext<Nav>(null);\n"
+        "const R = createContext<Actions>({ go: null });\n"
+        "function Child() {\n"
+        "  const nav = useContext(C);\n  const a = useContext(R);\n"
+        "  return <div onClick={() => { nav(\"x\"); a.go(\"y\"); }}>go</div>;\n}\n"
+        "function Page() {\n"
+        "  const [v, setV] = useState<string>(\"\");\n"
+        "  const pick = (href: string) => setV(href);\n"
+        "  return <C.Provider value={pick}><R.Provider value={{ go: pick }}>"
+        "<Child /><span>{v}</span></R.Provider></C.Provider>;\n}\n";
+    check_eq(generate_errors(source), "", "a handler type alias names a context and a member");
+}
+
 } // namespace
 
 int main() {
     test_cpp_keyword_names_are_refused();
     test_optional_chain_over_non_optional_bases();
+    test_function_type_aliases();
     return failures == 0 ? 0 : 1;
 }
