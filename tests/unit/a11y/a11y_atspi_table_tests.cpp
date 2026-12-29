@@ -149,7 +149,9 @@ bool run(AtspiBridge& bridge, const A11ySnapshot& snapshot) {
         const auto index = static_cast<std::uint16_t>(find_by_node_id(snapshot, id));
         return exchange(bridge, Call{path_of(index),
                                      std::string(tessera::ui::a11y::kAccessibleInterface),
-                                     "GetAttributes", "", {}});
+                                     "GetAttributes",
+                                     "",
+                                     {}});
     };
     {
         const Exchange r = attributes(12);

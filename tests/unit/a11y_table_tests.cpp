@@ -94,20 +94,20 @@ bool treegrid_snapshot() {
     body.set_element_kind("View");
     body.set_role("rowgroup");
     body.set_bounds({0, 0, 200, 60});
-    // A component host around a row: `display: contents`, no area (ADR-136).
-    Node& host = child(body, 50);
-    host.set_element_kind("View");
-    host.set_bounds({0, 0, 0, 0});
-    const auto row = [&body, &host](NodeId id, const char* level, float y) {
-        Node& node = child(id == 20 ? host : body, id);
+    const auto row = [](Node& parent, NodeId id, const char* level, float y) {
+        Node& node = child(parent, id);
         node.set_element_kind("View");
         node.set_role("row");
         node.set_aria("aria-level", level);
         node.set_bounds({0, y, 200, 30});
         cell_of(node, id + 1, "gridcell", "name", {0, 0, 100, 30});
     };
-    row(10, "1", 0);
-    row(20, "2", 30);
+    row(body, 10, "1", 0);
+    // A component host around the second row: `display: contents`, no area (ADR-136).
+    Node& host = child(body, 50);
+    host.set_element_kind("View");
+    host.set_bounds({0, 0, 0, 0});
+    row(host, 20, "2", 30);
     Node& heading = child(root, 30);
     heading.set_element_kind("Text");
     heading.set_role("heading");

@@ -78,11 +78,11 @@ bool control_types() {
         }
     }
     return expect(!to_string(UiaControlType::Button).empty(), "control type names") &&
-           expect(has_pattern(patterns_for(make_node(Role::TreeGrid, "Files")),
-                              UiaPatterns::Grid) &&
-                      has_pattern(patterns_for(make_node(Role::TreeGrid, "Files")),
-                                  UiaPatterns::Table),
-                  "a treegrid has the table patterns") &&
+           expect(
+               has_pattern(patterns_for(make_node(Role::TreeGrid, "Files")), UiaPatterns::Grid) &&
+                   has_pattern(patterns_for(make_node(Role::TreeGrid, "Files")),
+                               UiaPatterns::Table),
+               "a treegrid has the table patterns") &&
            expect_equal(to_string(UiaControlType::Edit), "edit", "edit name") &&
            expect_equal(to_string(UiaControlType::ToolTip), "tool tip", "tooltip name");
 }

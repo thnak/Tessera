@@ -4179,6 +4179,7 @@ function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::find_
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::find_by_node_id
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::has_action
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::has_state
+function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::is_table_role
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::name_of
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::operator_amp
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::operator_pipe
@@ -4386,6 +4387,7 @@ function include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::pat
 function include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::patterns_for
 function include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::to_string
 function include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::uia_text
+constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaAriaPropertiesPropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaAutomationIdPropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaBoundingRectanglePropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaControlTypePropertyId
@@ -4398,6 +4400,7 @@ constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUi
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaInvokePatternId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaIsEnabledPropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaIsOffscreenPropertyId
+constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaLevelPropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaNamePropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaSelectionItemIsSelectedPropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaSelectionItemPatternId
@@ -9270,6 +9273,7 @@ prop packages/tessera-ui/DataGrid.tsx DataGrid.pagesLabel
 prop packages/tessera-ui/DataGrid.tsx DataGrid.scroll
 prop packages/tessera-ui/DataGrid.tsx DataGrid.selectable
 prop packages/tessera-ui/DataGrid.tsx DataGrid.total
+prop packages/tessera-ui/DataGrid.tsx DataGrid.tree
 
 component packages/tessera-ui/DataGridCell.tsx DataGridCell
 prop packages/tessera-ui/DataGridCell.tsx DataGridCell.align

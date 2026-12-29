@@ -136,7 +136,8 @@ constexpr PropRow kCommonProps[] = {
      "props.aria-level",
      {},
      tags(kHiddenExcept),
-     "heading level 1-6 (`h1`-`h6` inject it and the user-agent sheet sizes by it), or the depth of a "
+     "heading level 1-6 (`h1`-`h6` inject it and the user-agent sheet sizes by it), or the depth "
+     "of a "
      "treegrid row"},
     {"aria-start",
      "string",
