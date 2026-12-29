@@ -100,6 +100,20 @@ ExprEmission emit_call_expr(const ir::Expr& expr, const ir::Component& component
         return ExprEmission{"tessera::ui::compare_values(" + left.text + ", " + right.text + ")",
                             {}};
     }
+    if (expr.id == "qrPath") {
+        if (expr.operands.size() != 2 || !expr.operands[0] || !expr.operands[1]) {
+            return fail("`qrPath` takes a value and a correction level");
+        }
+        ExprEmission value = emit_expr(*expr.operands[0], component, locals, records);
+        if (!value.error.empty()) {
+            return value;
+        }
+        ExprEmission level = emit_expr(*expr.operands[1], component, locals, records);
+        if (!level.error.empty()) {
+            return level;
+        }
+        return ExprEmission{"tessera::ui::qr_path(" + value.text + ", " + level.text + ")", {}};
+    }
     // ADR-066 item 3: the total string methods, emitted as the same helpers the evaluator uses
     // so the two agree byte for byte. Each takes its receiver as the first argument.
     if (expr.id == "trim" || expr.id == "toUpperCase" || expr.id == "toLowerCase" ||

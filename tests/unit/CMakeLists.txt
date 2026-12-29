@@ -5887,3 +5887,8 @@ target_compile_definitions(lottie_tests PRIVATE
 if (TESSERA_ENABLE_THORVG)
     target_compile_definitions(lottie_tests PRIVATE TESSERA_HAVE_THORVG=1)
 endif()
+
+# The QR encoder behind the TSX builtin `qrPath` (docs/specs/components/QRCode.md).
+tessera_add_test_executable(qr_code_tests TEST qr_code
+    SOURCES qr_code_tests.cpp
+    LIBS tessera_qr)

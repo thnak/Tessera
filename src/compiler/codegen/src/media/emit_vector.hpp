@@ -31,6 +31,8 @@ struct VectorPayload {
     // Every paint was `currentColor` (or none): the document is white and the paint pass tints it
     // with the node's `color`.
     bool tint_current_color = false;
+    // `d` is an expression: apply_state() supplies the geometry (`apply_path_data`).
+    bool dynamic_path = false;
 };
 
 // Resolves one `Path` node's payload. `ordinal` is the node's pre-order index, used only when the

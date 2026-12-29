@@ -191,6 +191,8 @@ ListMetadataSite metadata_site(unsigned ordinal, unsigned site, std::string_view
         entry.field = MetadataField::Aria;
     } else if (name == "src") {
         entry.field = MetadataField::ImageSrc; // collected for Image nodes only (#1300)
+    } else if (name == "d") {
+        entry.field = MetadataField::PathData; // collected for Path nodes only
     } else {
         entry.field = MetadataField::Style;
     }

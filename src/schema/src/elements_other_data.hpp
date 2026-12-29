@@ -140,13 +140,14 @@ inline constexpr PropRow kImageProps[] = {
 inline constexpr PropRow kPathProps[] = {
     {"d",
      "string",
-     ValueKind::Literal,
+     ValueKind::Expression,
      true,
      "",
      "props.d",
      {},
      {},
-     "SVG path data; parsed by the analysis pass"},
+     "SVG path data; a literal is parsed by the compiler, any other string expression when it is "
+     "applied"},
     {"viewBox",
      "string",
      ValueKind::Literal,

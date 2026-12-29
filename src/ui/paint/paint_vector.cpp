@@ -235,7 +235,18 @@ void paint_vector_content(const Node& node, const style::ComputedStyle& style,
     // CSS `d` and dashing (issue #1322). Both borrow stack/local storage that lives until the
     // synchronous draw_vector below; a recording sink copies before the span dies.
     std::vector<rendering::path::PathSegment> segments;
-    const bool segment_override = read_path_segments(style, segments);
+    bool segment_override = read_path_segments(style, segments);
+    // A dynamic `Path d` carries its geometry in the payload; a CSS `d` still wins.
+    const auto& image_extras = data->image().extras;
+    const style::PathDataValue* run_time_path =
+        image_extras ? image_extras->vector_path.get() : nullptr;
+    if (!segment_override && run_time_path != nullptr) {
+        if (run_time_path->commands.empty()) {
+            return;
+        }
+        append_segments(*run_time_path, segments);
+        segment_override = true;
+    }
     std::array<float, style::kMaxSvgDashEntries> dash_lengths{};
     std::size_t dash_count = 0;
     if (const auto dash = read_dash_array(style); dash && dash->count > 0) {

@@ -29,7 +29,7 @@ constexpr std::pair<std::string_view, std::size_t> kFixedArity[] = {
 constexpr std::string_view kFunctions[] = {
     "min", "max", "clamp", "abs", "floor", "ceil", "round", "toInt", "toFloat", "length",
     "formatNumber", "compare", "trim", "toUpperCase", "toLowerCase", "startsWith", "slice",
-    "toFixed", "parseIntOr", "parseFloatOr", "endsWith", "includes", "unique",
+    "toFixed", "parseIntOr", "parseFloatOr", "endsWith", "includes", "unique", "qrPath",
     // ADR-111 item 4: the `map<string,V>` operations (ir-v1-expr.md section 4.2).
     "mapOf", "mapGet", "mapHas", "mapSet", "mapDelete", "mapKeys", "mapValues",
     // Issue #1884: list extrema from `Math.max(...list)` / `Math.min(...list)`, and

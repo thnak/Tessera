@@ -139,6 +139,11 @@ bool collect_metadata(const ir::Node& node, const ir::Component& component,
             !dynamic_value(MetadataField::ImageSrc, "src", prop("src"))) {
             return false;
         }
+        // A dynamic `Path d`: parsed and applied at run time.
+        if (node.kind == ir::NodeKind::Path &&
+            !dynamic_value(MetadataField::PathData, "d", prop("d"))) {
+            return false;
+        }
         // Issue #1615: a dynamic Markdown source is reparsed by apply_state() only when it changes.
         if (node.kind == ir::NodeKind::Markdown &&
             !dynamic_value(MetadataField::MarkdownSource, "source", prop("source"))) {
@@ -221,7 +226,8 @@ bool collect_node_metadata_sites(const ir::Node& node, const ir::Component& comp
         for (const auto& [name, value] : node.props) {
             const bool metadata = name == "id" || name == "className" || name == "role" ||
                                   name == "focusGroup" || name.rfind("aria-", 0) == 0 ||
-                                  (name == "src" && node.kind == ir::NodeKind::Image);
+                                  (name == "src" && node.kind == ir::NodeKind::Image) ||
+                                  (name == "d" && node.kind == ir::NodeKind::Path);
             if (metadata && !collect(name, value.get())) {
                 return false;
             }

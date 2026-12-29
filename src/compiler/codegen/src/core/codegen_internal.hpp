@@ -183,6 +183,7 @@ enum class MetadataField : std::uint8_t {
     Aria,
     Style,
     ImageSrc,
+    PathData,
     MarkdownSource,
 };
 

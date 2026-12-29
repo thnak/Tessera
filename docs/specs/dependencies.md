@@ -39,6 +39,7 @@ Acronyms and project terms used below (RHI, SPIR-V, lavapipe, VRR, damage, golde
 | SPIRV-Reflect | V1 optional | Apache-2.0 | `rendering/backend/vulkan` | Shader reflection for pipeline layouts |
 | stb_image_write | Build-time (host tool and proof-of-concept demos) | Public domain / MIT | `tools/package`, `tools/poc` | Deflate for the gzip and ZIP archives of `tessera package` (issue #1863, a build-host tool that ships in no app); PNG output in the Phase 0 (proof-of-concept stage, executables under `tools/poc/`) and batched2d demos |
 | stb_image | V1 hard (vendored, `third_party/stb`) | Public domain / MIT | `rendering/image` | PNG/JPEG decode for embedded image assets (RGBA8, production-linked); `third_party/stb/stb_image.h` |
+| qrcodegen (Project Nayuki QR-Code-generator) | V1 hard (FetchContent v1.8.0, SHA-256 `2ec0a4d33d6f521c942eeaf473d42d5fe139abcfa57d2beffe10c5cf7d34ae60`; static, C++ part only) | MIT | `ui/qr` | QR symbol encoding behind `tessera::ui::qr_path` (the `QRCode` component) |
 | cgltf | V1 optional (vendored, `TESSERA_ENABLE_VIEWER3D`, [ADR-099](../../decisions/ADR-099-gltf-3d-viewer-and-rhi-3d-extension.md)) | MIT | `ui/viewer3d` | glTF 2.0 parsing for the 3D viewer (v1.15, commit `360db1a95480fe102ae9c69b27c5d101167ff5ba`, SHA-256 `e378a21c084bf1f288bb799de827bb26906efb024255f1ecf1705ea13f11c6ec`); images decode via the existing stb_image path |
 | ThorVG | V1 hard (FetchContent v1.1.3, `TESSERA_ENABLE_THORVG` default ON since [ADR-057](../../decisions/ADR-057-vector-paths-thorvg-default-and-exit.md); spike Go) | MIT | `rendering/path` | Vector paths behind `rendering::PathRasterizer`: CPU raster into RGBA8, uploaded through the RHI; SVG assets later. Its Lottie loader is optional: its own static library, linked only by an app that uses `<Lottie>`, Expressions (JerryScript) off ([ADR-154](../../decisions/ADR-154-lottie-through-thorvg.md)) |
 | RapidJSON | V1 optional (vendored inside the ThorVG archive; linked only with the Lottie loader, [ADR-154](../../decisions/ADR-154-lottie-through-thorvg.md)) | MIT | `rendering/path` | JSON parsing for Lottie documents |
@@ -61,8 +62,7 @@ Acronyms and project terms used below (RHI, SPIR-V, lavapipe, VRR, damage, golde
 | zlib | V1 transitive | zlib | `rendering/resources` | PNG/texture compression |
 
 VMA and volk are vendored from Vulkan SDK 1.4.357.0 (`Include/vma`, `Include/Volk`) into
-`third_party/vma` and `third_party/volk`, so Linux CI does not depend on optional SDK
-components. Their MIT headers are preserved.
+`third_party/vma` and `third_party/volk`, so Linux CI does not depend on optional SDK components. Their MIT headers are preserved.
 
 ### Backend build tools
 

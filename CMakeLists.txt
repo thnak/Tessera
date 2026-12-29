@@ -376,6 +376,7 @@ add_subdirectory(src/hal/platform)
 add_subdirectory(src/ui/input)
 # The browser HAL (ADR-046, issue #290): pure translation/scheduling everywhere, exports Emscripten only.
 add_subdirectory(src/platform/web)
+add_subdirectory(src/ui/qr)
 add_subdirectory(src/ui/scene)
 add_subdirectory(src/ui/behavior)
 add_subdirectory(src/ui/style)

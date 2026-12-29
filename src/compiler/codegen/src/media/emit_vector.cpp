@@ -223,10 +223,15 @@ bool build_svg(std::string_view view_box, std::string_view d, std::string_view f
 
 bool build_vector_payload(std::string_view component_name, const ir::Node& node, unsigned ordinal,
                           VectorPayload& payload, std::string& error) {
-    const std::optional<std::string_view> d = literal_text_of(prop_of(node, "d"));
+    std::optional<std::string_view> d = literal_text_of(prop_of(node, "d"));
     if (!d) {
-        return fail(error, "`Path` node `" + node.id +
-                               "` has no literal `d`; only a string literal is supported");
+        if (prop_of(node, "d") == nullptr) {
+            return fail(error, "`Path` node `" + node.id + "` has no `d`");
+        }
+        // A dynamic `d` (applied at run time): the document only supplies the paint, so it draws a
+        // unit square the run-time geometry replaces.
+        d = "M0 0H1V1H0Z";
+        payload.dynamic_path = true;
     }
     if (d->empty()) {
         return fail(error, "`Path` node `" + node.id + "` has an empty `d`");

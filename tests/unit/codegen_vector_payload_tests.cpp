@@ -349,6 +349,15 @@ void test_goldens(bool update) {
     }
 }
 
+// A computed `d` supplies the geometry at run time, so the document only carries the paint.
+void test_dynamic_path_data() {
+    ir::IrModule module = make_vector_module();
+    module.components.front().props.push_back(ir::Prop{"d", "string", nullptr, false});
+    explicit_node(module).props["d"] = ir::make_ref("prop::d");
+    const auto result = generate(module);
+    check(result.has_value(), "a non-literal `d` is accepted: " + first_error(result));
+}
+
 void test_rejections() {
     const auto expect_error = [](const ir::IrModule& module, std::string_view what,
                                  std::string_view needle) {
@@ -368,7 +377,6 @@ void test_rejections() {
         const char* what;
     };
     const Rejection rejections[] = {
-        {"d", [] { return ir::make_ref("prop::d"); }, "a non-literal `d` is rejected"},
         {"viewBox", [] { return ir::make_ref("prop::box"); },
          "a non-literal `viewBox` is rejected"},
         {"fill", [] { return ir::make_ref("state::accent"); }, "a non-literal `fill` is rejected"},
@@ -413,6 +421,7 @@ int main(int argc, char** argv) {
     test_regeneration_is_byte_identical();
     test_goldens(false);
     test_rejections();
+    test_dynamic_path_data();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;

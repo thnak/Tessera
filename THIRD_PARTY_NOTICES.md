@@ -43,6 +43,13 @@ modules, roles, and status is [`docs/specs/dependencies.md`](docs/specs/dependen
 - Copyright: Copyright (c) 2018-2021 Johannes Kuhlmann
 - Upstream: https://github.com/jkuhlmann/cgltf (v1.15, commit `360db1a95480fe102ae9c69b27c5d101167ff5ba`, SHA-256 `e378a21c084bf1f288bb799de827bb26906efb024255f1ecf1705ea13f11c6ec`)
 
+### QR Code generator library
+
+- Version 1.8.0, fetched at configure time (SHA-256 2ec0a4d33d6f521c942eeaf473d42d5fe139abcfa57d2beffe10c5cf7d34ae60), statically linked
+- License: MIT
+- Copyright: Project Nayuki
+- Upstream: https://github.com/nayuki/QR-Code-generator
+
 ### libjpeg-turbo
 
 - Used by: `src/rendering/image/` (scaled JPEG decode, issue #14)

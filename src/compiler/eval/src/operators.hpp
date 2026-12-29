@@ -72,6 +72,10 @@ json_stringify_value(const Value& value, int indent, std::string_view gap, std::
 [[nodiscard]] std::optional<std::expected<Value, EvalError>>
 call_map_function(std::string_view name, std::span<const Value> args);
 
+// The `tessera::ui` backed functions (builtins_ui.cpp); empty for any other name.
+[[nodiscard]] std::optional<std::expected<Value, EvalError>>
+call_ui_function(std::string_view name, std::span<const Value> args);
+
 // Issue #1887 slice 5a: `int8_t(x)`, `double(x)` ... the explicit numeric conversions, named after
 // the target type (builtins_numeric.cpp). `call_function` forwards a numeric type name to it.
 [[nodiscard]] bool is_numeric_conversion(std::string_view name);

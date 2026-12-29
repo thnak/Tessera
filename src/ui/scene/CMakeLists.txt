@@ -63,12 +63,13 @@ add_library(tessera_scene STATIC
     wheel_dispatch.cpp
     key_scroll.cpp
     scroll_motion.cpp
-    windowing_probe.cpp)
+    windowing_probe.cpp
+    path_data_apply.cpp)
 
 target_include_directories(tessera_scene PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
 
-target_link_libraries(tessera_scene PUBLIC tessera_value tessera_rhi tessera_input)
+target_link_libraries(tessera_scene PUBLIC tessera_value tessera_rhi tessera_input tessera_qr)
 
 target_compile_features(tessera_scene PUBLIC cxx_std_23)
 

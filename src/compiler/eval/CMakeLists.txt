@@ -7,6 +7,7 @@ add_library(tessera_ir_eval STATIC
     src/builtins.cpp
     src/builtins_map.cpp
     src/builtins_numeric.cpp
+    src/builtins_ui.cpp
     src/evaluator.cpp
     src/evaluator_budget.cpp
     src/evaluator_flow.cpp
@@ -49,4 +50,4 @@ target_include_directories(tessera_ir_eval
 
 target_compile_features(tessera_ir_eval PUBLIC cxx_std_23)
 
-target_link_libraries(tessera_ir_eval PUBLIC tessera_ir)
+target_link_libraries(tessera_ir_eval PUBLIC tessera_ir PRIVATE tessera_qr)

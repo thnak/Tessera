@@ -26,7 +26,7 @@ bool is_pure_builtin(std::string_view name) {
         "toInt",   "toFloat",  "length",   "formatNumber", "compare", "parseIntOr", "parseFloatOr",
         "int",     "float",    "double",   "int8_t",       "int16_t", "int32_t",    "int64_t",
         "uint8_t", "uint16_t", "uint32_t", "uint64_t",     "Set",     "Map",        "Number",
-        "String",  "Boolean",  "hexToHsv", "hsvToHex"};
+        "String",  "Boolean",  "hexToHsv", "hsvToHex",     "qrPath"};
     return std::ranges::find(kNames, name) != std::end(kNames);
 }
 

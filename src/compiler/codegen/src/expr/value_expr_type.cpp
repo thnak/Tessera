@@ -353,7 +353,7 @@ std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Componen
             // then printed through the string overload, and made `length(x) === 0` reject.
             return TextValueType::Int;
         }
-        if (expr.id == "formatNumber" || expr.id == "hsvToHex") {
+        if (expr.id == "formatNumber" || expr.id == "hsvToHex" || expr.id == "qrPath") {
             return TextValueType::String;
         }
         if (expr.id == "hexToHsv") {

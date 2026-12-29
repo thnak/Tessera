@@ -3,6 +3,8 @@
 #pragma once
 
 #include "tessera/ui/scene/color_ops.hpp"
+// `qr_path` is the pure call `qrPath`, which generated code reaches through this header.
+#include "tessera/ui/qr/qr_code.hpp"
 #include "tessera/ui/scene/list_search_ops.hpp"
 #include "tessera/ui/scene/regex_ops.hpp"
 #include "tessera/ui/scene/string_map.hpp"

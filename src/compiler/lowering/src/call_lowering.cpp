@@ -27,7 +27,9 @@ constexpr std::string_view kFunctions[] = {"min", "max", "clamp", "abs", "floor"
                                            // methods.
                                            "parseIntOr", "parseFloatOr",
                                            // The colour conversions (ir-v1-expr.md 4.2).
-                                           "hexToHsv", "hsvToHex"};
+                                           "hexToHsv", "hsvToHex",
+                                           // The path of a QR symbol (ir-v1-expr.md 4.2).
+                                           "qrPath"};
 
 // ADR-066 item 3: the total string methods. Each is total (never throws) and locale-independent, so
 // it is a pure function of its receiver and arguments like the numeric ones. `slice` is shared with

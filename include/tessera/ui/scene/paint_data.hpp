@@ -4,6 +4,7 @@
 
 #include "tessera/detail/cache_line.hpp"
 #include "tessera/detail/copy_ptr.hpp"
+#include "tessera/foundation/value/path_data_value.hpp"
 #include "tessera/rendering/rhi/geometry.hpp"
 #include "tessera/ui/paint/image_draw.hpp"
 #include "tessera/ui/paint/image_load.hpp"
@@ -61,6 +62,13 @@ struct PaintTextStyle {
 
 enum class PaintKind : std::uint8_t { Text, Vector, Image };
 
+class Node;
+
+// The run-time half of a dynamic `Path d` (jsx-subset-v1 section 11.1): parses `data` (absolute
+// SVG path data) into the node's vector payload and marks it for paint. Data that does not parse,
+// and the empty string, draw nothing.
+void apply_path_data(Node& node, std::string_view data);
+
 // PaintData image options (embedded PNG/JPEG asset). Mirrors PaintVectorStyle: the payload carries
 // the borrowed asset name, optional device-pixel raster size, scale hint, tint and opacity, and the
 // active PaintKind selects it (text/vector/image are mutually exclusive per node).
@@ -78,8 +86,16 @@ struct PaintImageExtras {
     // `loading="lazy"`: the fetch starts when the paint pass first reaches the node (near the
     // viewport) instead of when the node is built.
     bool lazy = false;
+    // Not an image option: the path data of a `Vector` node whose `Path d` is an expression
+    // (`apply_path_data`). It sits in this box because the two kinds are exclusive per node, so the
+    // rare block keeps its size (node_ledger). No commands draws nothing; null for a literal `d`.
+    std::shared_ptr<const style::PathDataValue> vector_path;
 
     bool operator==(const PaintImageExtras& other) const {
+        if ((vector_path == nullptr) != (other.vector_path == nullptr) ||
+            (vector_path != nullptr && !(*vector_path == *other.vector_path))) {
+            return false;
+        }
         if (load_observer != other.load_observer || remote != other.remote ||
             placeholder_asset != other.placeholder_asset || lazy != other.lazy ||
             placeholder_color.has_value() != other.placeholder_color.has_value()) {

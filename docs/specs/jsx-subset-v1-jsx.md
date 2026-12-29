@@ -186,7 +186,7 @@ element (section 10.5). These props were decided by the project owner.
 
 | Prop | Type | Required | Rule |
 |---|---|---|---|
-| `d` | string literal | yes | SVG path data (SVG 1.1 section 8.3). The compiler parses it (`TESSERA_JSX_PATH_DATA` on error); the data is stored in IR as written |
+| `d` | string, pure expression | yes | SVG path data (SVG 1.1 section 8.3). The compiler parses a literal (`TESSERA_JSX_PATH_DATA` on error) and stores it in IR as written. A computed string is parsed when it is applied, with no length limit; text that is not path data, or the empty string, draws nothing |
 | `viewBox` | string literal `"minX minY width height"` | yes | Four numbers separated by spaces, with width and height greater than 0. The path is scaled uniformly to fit the element box and centered (SVG `preserveAspectRatio="xMidYMid meet"`) |
 | `fill` | CSS color literal, `var(--name)` literal, or `"none"` | no | Default `"none"`. `"currentColor"` tints the path with the node's `color`; it cannot be mixed with a literal color on one `Path` |
 | `fillGradient` | canonical gradient descriptor string literal | no | Written by the `<svg>` rewrite for `fill="url(#id)"` (#1159); exclusive with `fill`. Codegen writes the `<defs>` gradient into the synthesized document |

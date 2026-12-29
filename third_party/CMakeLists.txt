@@ -64,6 +64,25 @@ else()
     target_compile_options(tessera_monocypher PRIVATE -w)
 endif()
 
+# Project Nayuki's QR Code generator (MIT), one C++ file, encodes the library's QRCode symbols.
+include(FetchContent)
+FetchContent_Declare(
+    qrcodegen
+    URL https://github.com/nayuki/QR-Code-generator/archive/refs/tags/v1.8.0.tar.gz
+    URL_HASH SHA256=2ec0a4d33d6f521c942eeaf473d42d5fe139abcfa57d2beffe10c5cf7d34ae60
+    SOURCE_SUBDIR tessera_not_a_subdirectory
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+FetchContent_MakeAvailable(qrcodegen)
+add_library(tessera_qrcodegen STATIC ${qrcodegen_SOURCE_DIR}/cpp/qrcodegen.cpp)
+target_include_directories(tessera_qrcodegen SYSTEM PUBLIC
+    $<BUILD_INTERFACE:${qrcodegen_SOURCE_DIR}/cpp>)
+set_target_properties(tessera_qrcodegen PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if (MSVC)
+    tessera_vendored_quiet(tessera_qrcodegen)
+else()
+    target_compile_options(tessera_qrcodegen PRIVATE -w)
+endif()
+
 # FreeType backs font loading and glyph metrics in the text stack (ADR-006). The source tree is
 # large, so it is pinned by archive hash and fetched at configure time instead of vendored; the
 # image codecs are not needed inside a UI framework and stay disabled.

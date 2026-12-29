@@ -4649,10 +4649,10 @@
         {
           "lowersTo": "props.d",
           "name": "d",
-          "note": "SVG path data; parsed by the analysis pass",
+          "note": "SVG path data; a literal is parsed by the compiler, any other string expression when it is applied",
           "required": true,
           "type": "string",
-          "value": "literal"
+          "value": "expr"
         },
         {
           "lowersTo": "props.viewBox",
