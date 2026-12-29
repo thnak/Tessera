@@ -1,0 +1,181 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The ColorPicker look (docs/specs/components/ColorPicker.md). The chrome reads theme tokens. The
+   white, black and hue stops are the colours being chosen, not theme colours, so they are written
+   here; the current hue and colour arrive through --tcp-hue and --tcp-color. */
+
+.tcp {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 240px;
+  font-family: var(--font-sans);
+  color: var(--on-surface);
+}
+
+.tcp-area {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  height: 160px;
+  border-radius: var(--radius-md);
+  background-color: var(--tcp-hue);
+  background-image: linear-gradient(to top, black, transparent),
+    linear-gradient(to right, white, transparent);
+  cursor: pointer;
+}
+
+/* A colour space has no reading direction: the gradients and the pointer mapping run left to right,
+   so the thumbs do too. */
+.tcp-area,
+.tcp-hue,
+.tcp-alpha {
+  direction: ltr;
+}
+
+.tcp-area-row,
+.tcp-hue,
+.tcp-alpha {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+/* A pointer event reaches only the node it hits, so the drawing inside a track lets it through. */
+.tcp-area-rest,
+.tcp-area-row,
+.tcp-area-top,
+.tcp-area-bottom,
+.tcp-thumb {
+  pointer-events: none;
+}
+
+.tcp-area-rest,
+.tcp-area-top,
+.tcp-area-bottom {
+  flex-shrink: 1;
+  flex-basis: 0px;
+}
+
+.tcp-thumb {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: var(--space-4);
+  height: var(--space-4);
+  border-width: 2px;
+  border-style: solid;
+  border-color: white;
+  border-radius: 8px;
+  box-shadow: 0px 0px 2px black;
+}
+
+.tcp-hue,
+.tcp-alpha {
+  height: var(--space-4);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.tcp-hue {
+  background-image: linear-gradient(to right, red 0%, yellow 17%, lime 33%, aqua 50%, blue 67%, fuchsia 83%, red 100%);
+}
+
+.tcp-alpha-row {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.tcp-alpha {
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  background-image: linear-gradient(to right, transparent, var(--tcp-color));
+}
+
+.tcp-area:focus-visible,
+.tcp-hue:focus-visible,
+.tcp-alpha:focus-visible,
+.tcp-swatch:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tcp-value {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tcp-preview {
+  flex-shrink: 0;
+  width: var(--control-height);
+  height: var(--control-height);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.tcp-hex {
+  flex-grow: 1;
+  flex-shrink: 1;
+  box-sizing: border-box;
+  min-width: 0px;
+  height: var(--control-height);
+  padding: 0px var(--control-padding-x);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--on-surface);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.tcp-hex:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tcp-hex[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.tcp-swatches {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  gap: var(--space-2);
+}
+
+.tcp-swatch {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: var(--control-height-compact);
+  height: var(--control-height-compact);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.tcp-swatch[aria-checked="true"] {
+  border-width: 3px;
+  border-color: var(--accent);
+}
+
+.tcp-disabled {
+  opacity: var(--opacity-disabled);
+}

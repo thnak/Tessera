@@ -33,6 +33,9 @@ void test_toasts();
 void test_form_tag_select();
 void test_form_tag_inputs();
 
+// catalogue_color_picker_tests.cpp
+void test_color_picker();
+
 // catalogue_picker_tests.cpp
 void test_range_calendar();
 void test_picker_keys();

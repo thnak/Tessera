@@ -59,7 +59,7 @@ set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptySta
 # page_table.hpp. scripts/check_sample_outputs.py reads the same lists.
 set(_gallery_catalogue_page_names ContentPage LayoutPage FieldsPage NavigationPage OverlaysPage MarksPage
     MarkdownPage FormTagsPage ChoicesPage DataViewsPage
-    DataViewsTreeRow)
+    DataViewsTreeRow PickersPage)
 set(_gallery_catalogue_components
     AspectRatio AvatarGroup Blockquote Citation Code CodeBlock HoverCard Kbd Label LineClamp
     MediaTheme MetadataItem MetadataList SyntaxTheme Thumbnail Timer Timestamp AppBar ButtonGroup
@@ -71,7 +71,7 @@ set(_gallery_catalogue_components
     TopNav TopNavFlex TopNavItem BottomSheet BottomSheetSwitcher ContextMenu Drawer DropdownMenu
     InfoTip Lightbox MoreMenu Tour CapsuleStatus ChartCandlestick ChartErrorBar ChartSwatch Map
     SankeyChart HtmlSelect HtmlDateInput HtmlTimeInput HtmlFileInput
-    TreeTable TreeTableRow TreeTableLeaf PropertyGrid PropertyGroup PropertyRow Masonry)
+    TreeTable TreeTableRow TreeTableLeaf PropertyGrid PropertyGroup PropertyRow Masonry ColorPicker)
 set(_gallery_catalogue_css
     aspect-ratio.css avatar-group.css blockquote.css citation.css code.css codeblock.css
     hovercard.css kbd.css label.css line-clamp.css media-theme.css metadata-list.css
@@ -82,7 +82,8 @@ set(_gallery_catalogue_css
     typeahead.css carousel.css mobile-nav.css nav-heading-menu.css nav-icon.css outline.css
     page-control.css scroll-spy.css tab-bar-more-list.css top-nav.css bottomsheet.css
     bottomsheet-switcher.css drawer.css info-tip.css lightbox.css tour.css chart-marks.css
-    live-capsule.css map.css markdown.css tree-table.css property-grid.css masonry.css)
+    live-capsule.css map.css markdown.css tree-table.css property-grid.css masonry.css
+    color-picker.css)
 list(APPEND _gallery_widget_names ${_gallery_catalogue_components})
 set(_gallery_catalogue_pages)
 set(_gallery_catalogue_srcs)
@@ -714,7 +715,8 @@ if (TESSERA_BUILD_TESTS)
     # The catalogue pages in the same fixture: roles, state and overlays of the components no other page
     # shows.
     add_executable(gallery_catalogue_runtime_tests catalogue_runtime_tests.cpp
-                   catalogue_overlay_tests.cpp catalogue_picker_tests.cpp catalogue_form_tags_tests.cpp)
+                   catalogue_overlay_tests.cpp catalogue_picker_tests.cpp catalogue_form_tags_tests.cpp
+                   catalogue_color_picker_tests.cpp)
     target_link_libraries(gallery_catalogue_runtime_tests PRIVATE gallery_pages gallery_resources
         gallery_window_fixture)
     target_compile_definitions(gallery_catalogue_runtime_tests PRIVATE ${_gallery_defs})
@@ -996,7 +998,11 @@ if (TESSERA_BUILD_TESTS)
         "choices_light|--page choices --theme instrument-light --width 640 --height 1000"
         "choices_dark|--page choices --theme instrument-dark --width 640 --height 1000"
         "choices_high_contrast|--page choices --theme instrument-high-contrast --width 640 --height 1000"
-        "choices_rtl|--page choices --rtl --width 640 --height 1000")
+        "choices_rtl|--page choices --rtl --width 640 --height 1000"
+        "pickers_light|--page pickers --theme instrument-light --width 640 --height 900"
+        "pickers_dark|--page pickers --theme instrument-dark --width 640 --height 900"
+        "pickers_high_contrast|--page pickers --theme instrument-high-contrast --width 640 --height 900"
+        "pickers_rtl|--page pickers --rtl --width 640 --height 900")
     # The data views page: TreeTable, PropertyGrid and Masonry.
     foreach (_theme light dark high-contrast)
         string(REPLACE "-" "_" _golden "${_theme}")

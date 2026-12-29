@@ -95,6 +95,9 @@ public:
     [[nodiscard]] ui::Node& root() {
         return *root_;
     }
+    [[nodiscard]] tessera::app::AppHost& app_host() {
+        return *host_;
+    }
     [[nodiscard]] ui::OverlayHost& overlays() {
         return host_->overlays();
     }
@@ -124,6 +127,8 @@ public:
     // A press of the secondary button: what opens a context menu.
     void secondary_press_at(float x, float y);
     void click_at(float x, float y);
+    // A primary-button drag: press, move and release at the two points.
+    void drag(float from_x, float from_y, float to_x, float to_y);
     void hover(ui::Node& node);
     void hover_at(float x, float y);
 

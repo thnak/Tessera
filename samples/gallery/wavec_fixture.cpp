@@ -203,6 +203,15 @@ void FixtureBase::secondary_press_at(float x, float y) {
     pump();
 }
 
+void FixtureBase::drag(float from_x, float from_y, float to_x, float to_y) {
+    (void)pump_.queue().push(pointer(ui::InputEventType::PointerMove, from_x, from_y));
+    (void)pump_.queue().push(pointer(ui::InputEventType::PointerDown, from_x, from_y));
+    pump();
+    (void)pump_.queue().push(pointer(ui::InputEventType::PointerMove, to_x, to_y));
+    (void)pump_.queue().push(pointer(ui::InputEventType::PointerUp, to_x, to_y));
+    pump();
+}
+
 void FixtureBase::click_at(float x, float y) {
     press_at(x, y);
 }

@@ -114,7 +114,7 @@ ORD1: disabled and loading both stop the press; disabled additionally dims.
 
 The shell is implemented.
 
-**Blocked capabilities.** (1) Wiring the component to the OS file picker (`ShellService` open/save dialogs exist, #1247, but no hook/browse action reads them here yet). (2) Drag-and-drop of files onto the zone: no file-drop event in the input layer.
+**Blocked capabilities.** (1) Opening the OS file picker: `ShellService` open and save dialogs exist (#1247), but no window host owns a service and TSX has no hook over it, so the app's `onBrowse` opens the dialog. (2) Drag and drop of files onto the zone: no external file drag event in the input layer and no window backend delivers one ([component library](../../design/component-library.md) section 3.6, Dropzone).
 
 ## 10. Decisions and open questions
 

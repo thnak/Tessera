@@ -7127,6 +7127,13 @@ class include/tessera/ui/scene/child_list.hpp tessera::ui::ChildList
 header include/tessera/ui/scene/click_synthesis.hpp
 class include/tessera/ui/scene/click_synthesis.hpp tessera::ui::ClickSynthesizer
 
+header include/tessera/ui/scene/color_ops.hpp
+function include/tessera/ui/scene/color_ops.hpp tessera::ui::color_detail::bounded
+function include/tessera/ui/scene/color_ops.hpp tessera::ui::color_detail::hex_digit
+function include/tessera/ui/scene/color_ops.hpp tessera::ui::color_detail::parse_hex_color
+function include/tessera/ui/scene/color_ops.hpp tessera::ui::hex_to_hsv
+function include/tessera/ui/scene/color_ops.hpp tessera::ui::hsv_to_hex
+
 header include/tessera/ui/scene/component_lifecycle.hpp
 struct include/tessera/ui/scene/component_lifecycle.hpp tessera::ui::EffectState
 function include/tessera/ui/scene/component_lifecycle.hpp tessera::ui::effect_hash
@@ -9154,6 +9161,15 @@ prop packages/tessera-ui/CodeBlock.tsx CodeBlock.lines
 prop packages/tessera-ui/CodeBlock.tsx CodeBlock.onCopy
 prop packages/tessera-ui/CodeBlock.tsx CodeBlock.showLineNumbers
 prop packages/tessera-ui/CodeBlock.tsx CodeBlock.title
+
+component packages/tessera-ui/ColorPicker.tsx ColorPicker
+prop packages/tessera-ui/ColorPicker.tsx ColorPicker.alpha
+prop packages/tessera-ui/ColorPicker.tsx ColorPicker.defaultValue
+prop packages/tessera-ui/ColorPicker.tsx ColorPicker.disabled
+prop packages/tessera-ui/ColorPicker.tsx ColorPicker.label
+prop packages/tessera-ui/ColorPicker.tsx ColorPicker.onChange
+prop packages/tessera-ui/ColorPicker.tsx ColorPicker.swatches
+prop packages/tessera-ui/ColorPicker.tsx ColorPicker.value
 
 component packages/tessera-ui/ComboBox.tsx ComboBox
 prop packages/tessera-ui/ComboBox.tsx ComboBox.defaultText

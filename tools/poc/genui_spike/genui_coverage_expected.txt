@@ -53,6 +53,7 @@ Citation OK
 ClickableCard OK
 Code OK
 CodeBlock OK
+ColorPicker OK
 ComboBox OK
 CommandItem OK
 CommandPalette OK

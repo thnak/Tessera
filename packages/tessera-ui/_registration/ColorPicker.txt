@@ -1,0 +1,5 @@
+ColorPicker
+(a) CSS: packages/tessera-ui/color-picker.css. Files: ColorPicker.tsx, primitives/Slider.tsx.
+(b) Gallery page "pickers" (samples/gallery/PickersPage.tsx).
+(c) Contract: docs/specs/components/ColorPicker.md.
+(d) Runtime contract: ctest gallery_catalogue_runtime (catalogue_color_picker_tests.cpp) and color_ops; goldens gallery_golden_pickers_*.
