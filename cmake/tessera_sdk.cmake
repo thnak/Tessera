@@ -10,6 +10,8 @@
 #   lib/tessera_deps/...               static third-party archives referenced by the framework
 #   bin/tessera_codegen[.exe]          TSX -> C++ compiler (build-host tool)
 #   bin/tessera_identity[.exe]         app identity generator (build-host tool)
+#   bin/tessera_package[.exe]          packager (`tessera package`, build-host tool)
+#   bin/tessera_launcher[.exe]         launcher the packager puts in every package
 #   bin/tessera_glyph_bake[.exe]       build-time glyph page (build-host tool)
 #   lib/cmake/Tessera/TesseraConfig.cmake, TesseraTargets.cmake, TesseraDeps.cmake, TesseraApp.cmake
 #   share/tessera/packages/...         bundled tessera-ui and tessera-fonts packages
@@ -73,7 +75,7 @@ function(_tessera_sdk_collect dir collected_var)
     if (_src MATCHES "^${PROJECT_SOURCE_DIR}/(tests|samples)(/|$)" OR
         _src MATCHES "^${PROJECT_SOURCE_DIR}/tools/(poc|bench|corpus|mcp|port-check|schema_dump|fmt|icons|shaders)(/|$)")
         set(_skip TRUE)
-    elseif (_src MATCHES "^${PROJECT_SOURCE_DIR}/tools/" AND NOT _src MATCHES "^${PROJECT_SOURCE_DIR}/tools/(identity|glyphs)(/|$)")
+    elseif (_src MATCHES "^${PROJECT_SOURCE_DIR}/tools/" AND NOT _src MATCHES "^${PROJECT_SOURCE_DIR}/tools/(identity|glyphs|package)(/|$)")
         set(_skip TRUE)
     endif ()
     if (NOT _skip)
@@ -84,7 +86,8 @@ function(_tessera_sdk_collect dir collected_var)
             endif ()
             if (_type STREQUAL "EXECUTABLE")
                 if (_target STREQUAL "tessera_codegen_cli" OR _target STREQUAL "tessera_identity_cli" OR
-                    _target STREQUAL "tessera_glyph_bake")
+                    _target STREQUAL "tessera_glyph_bake" OR _target STREQUAL "tessera_package_cli" OR
+                    _target STREQUAL "tessera_launcher")
                     list(APPEND _collected "${_target}|${_src}")
                 endif ()
                 continue()

@@ -2,6 +2,11 @@
 
 #include "tessera/harness/cli.hpp"
 #include "tessera/harness/text_sink.hpp"
+#if defined(TESSERA_HAS_PACKAGER)
+#include "driver.hpp"
+
+#include <span>
+#endif
 
 #include <cstddef>
 #include <iostream>
@@ -16,6 +21,13 @@ int main(int argc, char** argv) {
             args.emplace_back(argv[index]);
         }
     }
+#if defined(TESSERA_HAS_PACKAGER)
+    // `tessera package` (tools/package) links the identity renderer, so it is dispatched here
+    // and the automation library stays free of it.
+    if (!args.empty() && args.front() == "package") {
+        return tessera::packaging::run_package(std::span(args).subspan(1));
+    }
+#endif
     // The one place the process streams meet the CLI: adapt std::cout/std::cerr to text sinks so
     // the implementation never touches <iostream> state. The bytes are unchanged (text_sink.hpp).
     tessera::harness::StreamSink out_sink(std::cout.rdbuf());

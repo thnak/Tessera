@@ -471,6 +471,11 @@ if (TESSERA_BUILD_TOOLS)
     add_subdirectory(tools/fmt)
 endif ()
 add_subdirectory(tools/identity)
+# `tessera package` (issue #1863) and the launcher its packages carry. A cross-compile has no host
+# tool to run.
+if (NOT CMAKE_CROSSCOMPILING)
+    add_subdirectory(tools/package)
+endif ()
 # The host half of `tessera_prebake_glyphs` (ADR-145 decision 1, issue #1860). A cross-compile
 # links an empty page, so it needs no tool.
 include(cmake/TesseraGlyphs.cmake)
