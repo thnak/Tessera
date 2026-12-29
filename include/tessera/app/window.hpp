@@ -171,21 +171,16 @@ struct WindowOptions {
     // default path. Any value other than 4 is treated as 1.
     std::uint32_t msaa_samples = 1;
     // The native surface the caller already owns, for a platform that cannot create a window on its
-    // own (Android). Null on every platform that creates its own window, which is the default and
-    // what every existing caller keeps. The token is opaque: only the platform backend interprets
-    // it, so this header stays OS-free (ADR-020 rule 1). On Android it is the `ANativeWindow*` from
-    // the `SurfaceView`/`TextureView` holder or `NativeActivity`, and `dpi_scale` is the density
-    // the platform reported.
+    // own (Android); null elsewhere. Opaque, so this header stays OS-free (ADR-020 rule 1). On
+    // Android it is the `ANativeWindow*` of the `SurfaceView`/`TextureView` holder or
+    // `NativeActivity`, and `dpi_scale` is the density the platform reported.
     hal::NativeSurfaceToken surface;
     float dpi_scale = 1.0f;
     // The app's caret-blink policy, pushed every iteration (text-editing-v1.md s12). The host owns
     // the blink state machine, but only the app knows whether a text field is focused and editable,
     // so the app answers through this callback and the host feeds the answer to `set_caret_active`.
-    // Null keeps the pre-existing behaviour exactly: the caret stays inactive until the app calls
-    // `set_caret_active` itself, which is what every desktop caller does today.
-    //
-    // It is a plain function pointer plus a context rather than a `std::function` because it runs
-    // once per driver iteration, and the host must not allocate on that path.
+    // Null: the caret stays inactive until the app calls `set_caret_active` itself. A function
+    // pointer, not a `std::function`: it runs once per driver iteration and must not allocate.
     bool (*caret_active)(void* user) = nullptr;
     void* caret_active_user = nullptr;
     // The text runtime whose paint decoration carries the caret, when the app has one. The driver
@@ -203,6 +198,8 @@ struct WindowOptions {
     // UI-thread watchdog stall threshold in seconds; non-finite/non-positive uses the 0.5 s
     // default. Device-wide for a private group; a caller-provided group keeps its own value.
     double ui_stall_threshold_seconds = 0.5;
+    // As `WindowDeviceOptions::health_report`, for a private group only.
+    HealthReport health_report = HealthReport::AfterFirstFrame;
     // Borrowed sinks for the offscreen pool's warning and counters; null: stderr, none.
     diagnostics::Logger* logger = nullptr;
     diagnostics::MetricsRegistry* metrics = nullptr;
@@ -434,6 +431,9 @@ public:
 
     // What a painter reads: the caret's visibility (false while inactive).
     [[nodiscard]] bool caret_visible() const;
+
+    // As `WindowDevice::report_healthy()`, for this window's group.
+    void report_healthy() noexcept;
 
     [[nodiscard]] const WindowFrameStats& stats() const;
     // This window's services (#1611, ADR-104 follow-up 4): the group's built-ins with this

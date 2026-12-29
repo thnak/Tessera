@@ -60,8 +60,9 @@ relative to it), sets `TESSERA_LAUNCH_CWD` to the directory it was started from,
 
 With `updates.enabled` in `tessera.json` the payload carries `updater.json`, and the launcher runs the
 updater's `launch_boot` first: it applies a consented update and rolls a twice-failed one back
-([updates](updates-and-distribution-v1.md) section 6.5). The app reports health after its first
-frame with `report_healthy`. AppImage, Flatpak and MSIX installs run with the updater off.
+([updates](updates-and-distribution-v1.md) section 6.5). The app host reports the new version
+healthy after its first presented frame. AppImage, Flatpak and MSIX installs run with the updater
+off.
 
 Licenses: `slots/a/licenses/` holds `LICENSE`, `THIRD_PARTY_NOTICES.md`,
 `THIRD_PARTY_LICENSES.txt` and `sbom.spdx.json` of the framework
@@ -145,7 +146,8 @@ command fails the run. Without it nothing is signed; release manifest signing is
 ## 7. Verification
 
 `scripts/ci/package_e2e.py` scaffolds an app, builds and packages it, installs, renders
-(`--capture`, against the scaffold golden), switches slots, applies, rolls back and confirms signed updates through the installed launcher,
+(`--capture`, against the scaffold golden), switches slots, applies signed updates through the installed launcher (rolling back one that fails
+before its first frame and keeping one the launched app confirms, so it needs a display),
 uninstalls the Linux formats, and
 checks the Windows formats from stand-in PE files. CI runs it in the `new-project-capture` job.
 `tests/unit/package_tests.cpp` covers the archive writers and the `package` table.

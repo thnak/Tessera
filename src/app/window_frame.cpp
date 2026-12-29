@@ -11,6 +11,7 @@
 // cannot leave a stale pointer here. The swapchain, the scaled targets and the in-flight command
 // lists are this window's own.
 
+#include "health_report.hpp"
 #include "layer_frame_policy.hpp"
 #include "tessera/app/frame_guard.hpp"
 #include "tessera/app/idle_policy.hpp"
@@ -328,6 +329,7 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
         (void)detail::present_layers_for_frame(layers.registry, frame_graph.diagnostics_mutable(),
                                                stats, detail::LayerFrameShape::UiThenLayers);
         ++stats.presented;
+        group->health_->frame_presented();
         if (full_repaint) {
             ++stats.full_repaints;
         }

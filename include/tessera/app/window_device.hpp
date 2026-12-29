@@ -13,6 +13,7 @@
 #pragma once
 
 #include "tessera/app/activity_guard.hpp"
+#include "tessera/app/health_report.hpp"
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/appfw/timer_host.hpp"
 #include "tessera/hal/event_source.hpp"
@@ -60,6 +61,7 @@ class ImageStack;
 struct WindowAsyncEffects;
 class PipelineCacheService;
 class GroupFonts;
+class HealthReporter;
 } // namespace detail
 } // namespace tessera::app
 
@@ -111,6 +113,8 @@ struct WindowDeviceOptions {
     // UI-thread watchdog stall threshold in seconds; non-finite/non-positive uses the 0.5 s
     // default.
     double ui_stall_threshold_seconds = 0.5;
+    // Who reports this process healthy to the updater (health_report.hpp).
+    HealthReport health_report = HealthReport::AfterFirstFrame;
     // The app's directory under `platform_cache_root`; a lone `WindowHost` passes its title.
     std::string app_name;
     // Overrides the cache directory. Empty means `platform_cache_root(app_name)`, and memory only
@@ -316,13 +320,10 @@ public:
     // The windows this device drives, in attach order. A host registers itself in its constructor
     // and unregisters in its destructor, so the list is exactly the live set.
     //
-    // The list is what makes one loop drive N windows: `pump_once()` walks it and gives each window
-    // one bounded iteration, so a caller that owns several windows does not have to interleave them
-    // by hand (and cannot forget one). It is a fixed array, so registration never allocates.
-    //
-    // A window that is not `available()` (no platform window, no presentation) is skipped by the
-    // walk rather than reported as a failure: a group may hold a window that failed to build while
-    // its siblings present.
+    // `pump_once()` walks the list and gives each window one bounded iteration. It is a fixed
+    // array, so registration never allocates. A window that is not `available()` is skipped, not
+    // reported as a failure: a group may hold a window that failed to build while its siblings
+    // present.
     bool register_window(WindowHost& window) noexcept;
     bool unregister_window(WindowHost& window) noexcept;
     [[nodiscard]] std::span<WindowHost* const> windows() const noexcept {
@@ -335,14 +336,10 @@ public:
     // One bounded iteration of every registered window: each one pumps its events and input,
     // honours its own pause, and paints at most one frame. Returns how many windows presented.
     //
-    // This is the multi-window form of `WindowHost::pump_once()`: the caller decides when the next
+    // The multi-window form of `WindowHost::pump_once()`: the caller decides when the next
     // iteration happens, and the loop never parks, retries or services a lost device (that stays
-    // `WindowHost::run()`'s job). A window whose iteration presented nothing does not stop its
-    // siblings - which is the whole point of driving them from one place.
-    //
-    // With **no** window registered it still ticks the shared loop and returns 0. That is the tray
-    // app's steady state (issue #181): the app is running, its services and timers are alive, and
-    // nothing is painted because there is nothing to paint.
+    // `WindowHost::run()`'s job). With **no** window registered it still ticks the shared loop and
+    // returns 0: the tray app's steady state (issue #181), with services and timers alive.
     std::size_t pump_windows_once();
 
     // --- the group loop (issue #181) -----------------------------------------------------------
@@ -351,10 +348,8 @@ public:
     // (`kNoDeadline`) if the platform supports an infinite wait, else `kMaxIdleWaitSeconds`.
     // Never negative, so a caller cannot sleep past a deadline.
     //
-    // This is what makes a window-less app possible. Before it, the only loop was
-    // `WindowHost::run()`, which parks on *its own* window's event wait - so an app with no window
-    // had no loop at all and a tray app could only spin. The query is the whole fix: with no window
-    // to wait on, the group still knows when it next has work.
+    // This is what makes a window-less app possible: with no window to wait on, the group still
+    // knows when it next has work, so a tray app need not spin.
     //
     // Not `const`: `FramePacer::ready()` is the query that resolves the deadline, and it is the
     // same call `run()` makes. It neither presents nor advances the pacer.
@@ -373,6 +368,10 @@ public:
     // `LoopClient` seam (ADR-142): the platform drives this device as the one app client.
     bool tick() override;
     [[nodiscard]] double next_deadline_seconds() override;
+
+    // Reports the process healthy to the updater now; what a `HealthReport::Manual` app calls,
+    // and an app that never presents a frame. UI thread; the file I/O runs on a worker.
+    void report_healthy() noexcept;
 
     // One iteration of the group loop: pump every window, then park for `next_wait_seconds()`.
     //
@@ -467,6 +466,7 @@ private:
     std::unique_ptr<rhi::Texture> white_;
     std::unique_ptr<rendering::gpu::Batched2DRenderer> renderer_;
     std::unique_ptr<detail::GroupFonts> fonts_; // the faces outlive device generations
+    std::unique_ptr<detail::HealthReporter> health_;
     std::span<const std::uint8_t> glyph_page_;
     std::unique_ptr<detail::TextStack> text_;
     // Borrowed by the sink, so declared before it: destroyed after it.

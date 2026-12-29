@@ -73,6 +73,9 @@ class include/tessera/app/frame_times.hpp tessera::app::PresentRecorder
 struct include/tessera/app/frame_times.hpp tessera::app::FrameTimeSummary
 constant include/tessera/app/frame_times.hpp tessera::app::kBenchWarmupFrames
 
+header include/tessera/app/health_report.hpp
+enum include/tessera/app/health_report.hpp tessera::app::HealthReport
+
 header include/tessera/app/host.hpp
 class include/tessera/app/host.hpp tessera::app::AppHost
 class include/tessera/app/host.hpp tessera::app::WindowChrome
@@ -215,6 +218,7 @@ header include/tessera/app/window_device.hpp
 class include/tessera/app/window_device.hpp tessera::app::WindowDevice
 class include/tessera/app/window_device.hpp tessera::app::WindowHost
 class include/tessera/app/window_device.hpp tessera::app::detail::GroupFonts
+class include/tessera/app/window_device.hpp tessera::app::detail::HealthReporter
 class include/tessera/app/window_device.hpp tessera::app::detail::ImageStack
 class include/tessera/app/window_device.hpp tessera::app::detail::PipelineCacheService
 class include/tessera/app/window_device.hpp tessera::app::detail::TextStack

@@ -56,6 +56,10 @@ tar xzf dist/hello-app-0.1.0-linux-x86_64.tar.gz
 The Vulkan loader and a driver come from the system (or the Flatpak runtime). A binary built on a
 newer distribution does not run on an older glibc: build on the oldest one you support.
 
+With `updates.enabled`, a newly applied version is kept once it presents its first frame; nothing to
+write in the app. To decide later yourself, see "Health report" in
+[the update spec](../specs/updates-and-distribution-v1.md#65-install-layout-apply-and-rollback).
+
 ## 4. Windows
 
 Build on Windows, then `tessera package --project . --build build\Release`. For a signed release:

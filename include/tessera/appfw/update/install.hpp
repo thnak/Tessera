@@ -55,7 +55,7 @@ struct LaunchInfo {
 [[nodiscard]] std::expected<LaunchInfo, UpdateError>
 launch_boot(const InstallConfig& config, hal::FileSystem& files, UpdateHost& host);
 
-// The app calls this after its first frame, with its own version.
+// The running app's health report, with its own version (the window driver makes it).
 [[nodiscard]] std::expected<void, UpdateError> confirm_healthy(const InstallConfig& config,
                                                                hal::FileSystem& files,
                                                                UpdateHost& host,

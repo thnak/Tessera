@@ -206,6 +206,9 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         # What an app needs around its windows: queue, I/O worker, frame hooks (issue #1238).
         app_runtime.cpp
         frame_capture.cpp
+        # The updater health report after the first presented frame (#1862).
+        health_report.cpp
+        health_report.hpp
         window.cpp
         # The window's display-aware AA policy resolution and application (display-aware-rendering
         # section 6), shared by creation and the metrics-change path.
@@ -337,6 +340,8 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
     # ADR-145 (issue #1860): the data-side pipeline cache store and the pre-warm scheduler. The
     # dependency stays private: no public window header names either type.
     target_link_libraries(tessera_app_window PRIVATE tessera_appfw_storage)
+    # The launcher-side updater module only (no network code): the health report writes its state.
+    target_link_libraries(tessera_app_window PRIVATE tessera_appfw_update_launch)
 
     # The Direct3D 11 old-device backend (Windows, TESSERA_BUILD_D3D11, ADR-150): selected per group
     # with WindowDeviceOptions::backend = rhi::Backend::D3D11.

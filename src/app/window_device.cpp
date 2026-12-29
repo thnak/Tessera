@@ -3,6 +3,7 @@
 // `WindowDevice` (issue #228): the shared device, per-device caches and runtime loop. See
 // docs/design/multi-window.md for the ownership table and the reasoning behind each row.
 
+#include "health_report.hpp"
 #include "pipeline_cache_service.hpp"
 #include "tessera/app/idle_policy.hpp"
 #include "tessera/app/window.hpp"
@@ -50,6 +51,7 @@ WindowDevice::WindowDevice(const WindowDeviceOptions& options)
     if (auto frozen = services_.freeze(); !frozen) {
         std::fputs("tessera: the window service scope could not be frozen\n", stderr);
     }
+    health_ = std::make_unique<detail::HealthReporter>(options.health_report);
     device_ = detail::create_device(options.validation, options.surface, options.backend);
     if (device_ == nullptr) {
         return;
@@ -93,6 +95,7 @@ WindowDevice::~WindowDevice() {
         loop_->set_device_recovery(nullptr);
     }
     release_presentation();
+    health_.reset();              // a report in flight finishes first
     fonts_.reset();               // abandons a load still in a read after the executor's deadline
     async_->report_abandonment(); // every pool this group owned is gone by now
 }

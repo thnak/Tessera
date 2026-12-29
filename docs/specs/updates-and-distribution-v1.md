@@ -309,12 +309,29 @@ The launcher passes the enterprise policy to `launch_boot` through `InstallConfi
   slot verified.
 - `launch_boot` is the only step that applies. It verifies the staged slot again (signature, every
   digest, no extra file), then switches with one atomic replace of `state.json`; `current` mirrors it.
-- The app calls `report_healthy(files, host, <its working directory>)` (or `confirm_healthy(version)`) after its first
-  frame. Nothing calls it for the app: without it every update is rolled back. After two launches without it, the
+- The new version has to be reported healthy (below). After two launches without a report, the
   next one returns to the previous slot and that version is not offered again. Nothing is downloaded
   while a confirmation is pending, so the previous slot stays whole.
 - Every state change is one atomic file replace under `state.lock`; a process that dies at any point
   leaves a complete version to launch (the `update_crash` test kills it at every mutating call).
+
+**Health report.** The window driver reports for the app: after the first frame a window presents,
+once per process, on an I/O worker (`HealthReport::AfterFirstFrame`, the default). No app code is
+needed.
+
+- A process that fails or exits before a frame is presented reports nothing, so it counts as a
+  failed launch. `--capture` and other windowless renders present nothing.
+- The install is found from the working directory the launcher set (`<root>/slots/a|b`), read when
+  the window device is created. Anywhere else, and in a payload without `updater.json`, the report
+  does nothing. A read-only package never has a pending version, so nothing is written there.
+- **Opting out.** Set `health_report = HealthReport::Manual` in `WindowDeviceOptions` (or in
+  `WindowOptions` for a window that has its own device) and call `report_healthy()` on the
+  `WindowDevice` or `WindowHost` once the app has proved itself, for example after its data loaded.
+  An app that never does is rolled back.
+- An app that may run a whole session without presenting a frame (a tray app that starts with no
+  window) has to call `report_healthy()` itself.
+- A program that does not use the window driver calls
+  `appfw::update::report_healthy(files, host, <its slot directory>)`.
 
 ## 6.6 Consent, stores and enterprise policy
 

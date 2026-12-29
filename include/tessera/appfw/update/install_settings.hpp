@@ -33,9 +33,9 @@ parse_install_settings(std::string_view json);
 [[nodiscard]] std::optional<InstallSettings>
 find_install_settings(hal::FileSystem& files, UpdateHost& host, const std::string& root);
 
-// The app's health report, after its first frame: `slot_dir` is the absolute path of the folder
-// the app runs from (the launcher makes it the working directory). Does nothing when the install
-// does not update.
+// The app's health report (the window driver makes it after the first presented frame): `slot_dir`
+// is the absolute path of the folder the app runs from (the launcher makes it the working
+// directory). Does nothing when the install does not update.
 [[nodiscard]] std::expected<void, UpdateError>
 report_healthy(hal::FileSystem& files, UpdateHost& host, const std::string& slot_dir);
 
