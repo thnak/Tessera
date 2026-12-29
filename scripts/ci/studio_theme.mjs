@@ -49,10 +49,10 @@ check('high contrast raises the text floor to 7', () => {
 
 // ---- the shipped Instrument theme ---------------------------------------------------------------------------
 const asset = await readFile('packages/tessera-ui/themes/instrument.theme.json', 'utf8');
-check('the shipped Instrument theme passes its own table in all three variants', () => {
+check('the shipped Instrument theme passes its own table in every variant', () => {
   const read = readTokens(asset, 'json');
   assert.ok(read.ok);
-  assert.deepEqual(read.variants.map((variant) => variant.id), ['instrument-light', 'instrument-dark', 'instrument-high-contrast']);
+  assert.deepEqual(read.variants.map((variant) => variant.id), ['instrument-light', 'instrument-dark', 'instrument-high-contrast', 'instrument-dark-high-contrast']);
   for (const variant of read.variants) {
     const tokens = Object.fromEntries(variant.tokens.map((token) => [token.name, token.value]));
     const rows = checkVariant(tokens, variant.id);

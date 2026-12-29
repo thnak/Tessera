@@ -136,10 +136,10 @@ std::optional<Device> device_for(const std::string& name) {
 }
 
 void configure(tessera::app::AppHost& host, const Resources& resources, const Args& args) {
-    // The Instrument page reads the material layer (#1885): a separate theme asset with the same
-    // ids and core tokens plus the proposed `--mat-*` recipes, so Instrument core stays flat.
-    host.register_embedded_theme(args.page == "instrument" ? resources.material_theme_blob
-                                                           : resources.theme_blob);
+    // The Instrument and material pages read the material layer (#1885): a separate theme asset
+    // with the same ids and core tokens plus the `--mat-*` recipes, so Instrument core stays flat.
+    const bool tactile = args.page == "instrument" || args.page == "material";
+    host.register_embedded_theme(tactile ? resources.material_theme_blob : resources.theme_blob);
     if (const std::optional<Device> device = device_for(args.device);
         device && args.device != "none") {
         tessera::hal::WindowMetrics metrics = device->metrics;
@@ -315,7 +315,7 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
            "display|"
            "wavea|wavec|waved|wavee|datagrid|"
            "charts|foundations|widgets|inputs|hotkeys|chart-options|chart-maps|"
-           "content|layout|fields|navigation|overlays|marks|markdown|form-tags] "
+           "content|layout|fields|navigation|overlays|marks|markdown|form-tags|material] "
            "[--device "
            "none|notch|gesture|keyboard|fold]\n"
            "               [--click CLASS[:N]] [--advance-ms N]\n"

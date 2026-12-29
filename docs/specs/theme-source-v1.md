@@ -119,7 +119,8 @@ read a token the engine's own defaults supply. They are the vocabulary-cost meas
   spike writes every token explicitly, which is what the generator would emit anyway; the generator
   is authoring convenience, not a different output.
 - **`prefers-contrast`.** The engine has no `prefers-contrast` media feature, so a high-contrast
-  variant is a second theme id today (the shipped `instrument-high-contrast`), not a media query.
+  variant is a second theme id today (the shipped `instrument-high-contrast` and
+  `instrument-dark-high-contrast`), not a media query.
   The spike measures high contrast by resolving the same token set with the stricter floors.
 - **A CLI.** The build is a library call. A `tessera theme build` subcommand is the natural next
   step and is not part of the spike.

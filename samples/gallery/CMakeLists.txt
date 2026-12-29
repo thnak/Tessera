@@ -134,6 +134,7 @@ set(_gallery_outputs
     ${_gallery_gen}/FormPage.g.hpp ${_gallery_gen}/FormPage.hpp ${_gallery_gen}/FormPage.cpp
     ${_gallery_gen}/DashPage.g.hpp ${_gallery_gen}/DashPage.hpp ${_gallery_gen}/DashPage.cpp
     ${_gallery_gen}/SwatchPage.g.hpp ${_gallery_gen}/SwatchPage.hpp ${_gallery_gen}/SwatchPage.cpp
+    ${_gallery_gen}/MaterialPage.g.hpp ${_gallery_gen}/MaterialPage.hpp ${_gallery_gen}/MaterialPage.cpp
     ${_gallery_gen}/HotkeysPage.g.hpp ${_gallery_gen}/HotkeysPage.hpp ${_gallery_gen}/HotkeysPage.cpp
     ${_gallery_gen}/Icon.g.hpp ${_gallery_gen}/Icon.hpp ${_gallery_gen}/Icon.cpp
     ${_gallery_gen}/IconGlyph.g.hpp ${_gallery_gen}/IconGlyph.hpp ${_gallery_gen}/IconGlyph.cpp
@@ -230,6 +231,7 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/form.module.css ${_gallery_gen}/src/form.module.css
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/DashPage.tsx ${_gallery_gen}/src/DashPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/SwatchPage.tsx ${_gallery_gen}/src/SwatchPage.tsx
+    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/MaterialPage.tsx ${_gallery_gen}/src/MaterialPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/HotkeysPage.tsx ${_gallery_gen}/src/HotkeysPage.tsx
     COMMAND ${CMAKE_COMMAND} -E make_directory ${_gallery_gen}/src/icons
     COMMAND ${CMAKE_COMMAND} -E copy ${_gallery_icon} ${_gallery_gen}/src/Icon.tsx
@@ -275,6 +277,7 @@ add_custom_command(
             ${_gallery_gen}/src/Button.tsx ${_gallery_gen}/src/Gallery.tsx
             ${_gallery_gen}/src/SafeArea.tsx ${_gallery_gen}/src/SafeAreaPage.tsx
             ${_gallery_gen}/src/FormPage.tsx ${_gallery_gen}/src/DashPage.tsx
+            ${_gallery_gen}/src/MaterialPage.tsx
             ${_gallery_gen}/src/SwatchPage.tsx ${_gallery_gen}/src/HotkeysPage.tsx
             ${_gallery_gen}/src/Icon.tsx
             ${_gallery_gen}/src/icons/IconGlyph.tsx ${_gallery_gen}/src/IconsPage.tsx
@@ -309,6 +312,7 @@ add_custom_command(
     DEPENDS tessera_codegen_cli ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/ChartMapsPage.tsx ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DataGridPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DataGridDemoRow.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InstrumentPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InstrumentInputPanels.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InstrumentPartsPanel.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InstrumentTokenPanel.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DialogPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
             ${CMAKE_CURRENT_SOURCE_DIR}/Gallery.tsx ${CMAKE_CURRENT_SOURCE_DIR}/SafeAreaPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/FormPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DashPage.tsx
+            ${CMAKE_CURRENT_SOURCE_DIR}/MaterialPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/SwatchPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/HotkeysPage.tsx
             ${_gallery_icon} ${_gallery_icon_glyph}
             ${CMAKE_CURRENT_SOURCE_DIR}/IconsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/ListsPage.tsx
@@ -763,10 +767,17 @@ if (TESSERA_BUILD_TESTS)
     # SafeArea (issue #223): one screen per scripted device, in the light and dark themes. The
     # window size is the device's: a notched phone, a gesture-navigation phone, a tablet-width
     # window with a keyboard, and a book-mode foldable.
+    # The tactile material page (#1152): every recipe of material.css with the material theme, per
+    # theme.
+    foreach (_theme light dark high_contrast dark_high_contrast)
+        string(REPLACE "_" "-" _theme_id "${_theme}")
+        list(APPEND _gallery_cases
+            "material_${_theme}|--page material --theme instrument-${_theme_id} --width 640 --height 560 --font ${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-Regular.ttf --font ${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-SemiBold.ttf --font ${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-Bold.ttf")
+    endforeach ()
     # The token swatch page (issue #280, #618): every colour token of each theme, including the
     # derived state, subtle and data roles (43 chips, 11 rows of four). Every case paints with the
     # font pack's Plex Sans Regular, the gallery's default face (#973).
-    foreach (_theme light dark high_contrast)
+    foreach (_theme light dark high_contrast dark_high_contrast)
         string(REPLACE "_" "-" _theme_id "${_theme}")
         list(APPEND _gallery_cases
             "swatch_${_theme}|--page swatch --theme instrument-${_theme_id} --width 560 --height 880")
@@ -818,7 +829,7 @@ if (TESSERA_BUILD_TESTS)
     # weight 600 selects the SemiBold face, as the Chrome twin declares it. Two frames are needed:
     # the Select and Range components settle their first layout on mount, and a one-frame capture
     # paints before the panel's height includes them.
-    foreach (_theme light dark high_contrast)
+    foreach (_theme light dark high_contrast dark_high_contrast)
         string(REPLACE "_" "-" _theme_id "${_theme}")
         list(APPEND _gallery_cases
             "instrument_${_theme}|--page instrument --theme instrument-${_theme_id} --width 1280 --height 2800 --frames 2 --font ${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-Regular.ttf --font ${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-SemiBold.ttf --font ${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex/fonts/IBMPlexSans-Bold.ttf")

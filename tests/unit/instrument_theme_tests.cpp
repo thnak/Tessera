@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MIT
 
 // The Instrument theme asset (ADR-047 items 4 and 5, issue #237): `packages/tessera-ui/themes/
-// instrument.theme.json` parses cleanly, defines the same tokens in light, dark and high-contrast,
+// instrument.theme.json` parses cleanly, defines the same tokens in light, dark and both
+// high-contrast themes,
 // carries its theme version, and meets WCAG 2.2 AA contrast for every text/background and
 // indicator/background token pair of each theme (high-contrast text meets 7:1).
 //
 // It also checks the separate material asset (#1885): the same ids and every core token value
-// unchanged, plus the mock's `--mat-*` recipes appended in one order to all three themes.
+// unchanged, plus the mock's `--mat-*` recipes appended in one order to all four themes.
 
 #include "tessera/foundation/value/color_value.hpp"
 #include "tessera/testing/err_stream.hpp"
@@ -63,7 +64,7 @@ bool color_of(const style::Theme& theme, std::string_view token, style::ColorRgb
 
 using Pairs = std::vector<std::pair<std::string_view, std::string_view>>;
 
-// Text on its background: normal text needs 4.5:1 (WCAG 1.4.3), 7:1 in the high-contrast theme.
+// Text on its background: normal text needs 4.5:1 (WCAG 1.4.3), 7:1 in the high-contrast themes.
 const Pairs kTextPairs{
     {"--on-surface", "--surface"},
     {"--on-surface", "--surface-raised"},
@@ -118,8 +119,8 @@ int pixels_of(const style::Theme* theme, std::string_view name) {
 }
 
 // The #1885 material layer is a separate asset so Instrument core stays flat (#1152): the same
-// three ids and every core token byte-identical, with the mock's proposed `--mat-*` recipes
-// appended in the same order to all three themes.
+// four ids and every core token byte-identical, with the mock's proposed `--mat-*` recipes
+// appended in the same order to all four themes.
 void check_material_asset(const style::ThemeAsset& core) {
     const auto material = style::parse_theme_asset(read_file(TESSERA_INSTRUMENT_MATERIAL_THEME));
     check(material.has_value(), "the material theme asset parses");
@@ -129,15 +130,15 @@ void check_material_asset(const style::ThemeAsset& core) {
     check(material->warnings.empty(), "the material themes define the same token set");
     check(material->start == "instrument-light", "the material start theme is instrument-light");
     const style::Theme* first = nullptr;
-    for (const std::string id :
-         {"instrument-light", "instrument-dark", "instrument-high-contrast"}) {
+    for (const std::string id : {"instrument-light", "instrument-dark", "instrument-high-contrast",
+                                 "instrument-dark-high-contrast"}) {
         const style::Theme* base = core.find(id);
         const style::Theme* theme = material->find(id);
         check(base != nullptr && theme != nullptr, id + " exists in both assets");
         if (base == nullptr || theme == nullptr) {
             continue;
         }
-        check(theme->version == "1.0.0", id + " material asset is version 1.0.0");
+        check(theme->version == "1.1.0", id + " material asset is version 1.1.0");
         bool core_intact = true;
         for (const style::ThemeToken& token : base->tokens) {
             const style::ThemeToken* found = theme->find(token.name);
@@ -150,7 +151,8 @@ void check_material_asset(const style::ThemeAsset& core) {
         for (const std::string_view name :
              {"--mat-raised-a", "--mat-raised-shadow", "--mat-pressed-shadow", "--mat-plate-shadow",
               "--mat-well-shadow", "--mat-inverse-shadow", "--mat-signal", "--mat-focus-ring",
-              "--mat-edge-width", "--mat-radius-key", "--mat-font-display"}) {
+              "--mat-edge-width", "--mat-radius-key", "--mat-font-display", "--mat-fill",
+              "--mat-fill-warn"}) {
             check(theme->find(name) != nullptr, id + " defines " + std::string(name));
         }
         check(pixels_of(theme, "--mat-radius-key") == 9, id + " key radius is 9px");
@@ -166,11 +168,13 @@ void check_material_asset(const style::ThemeAsset& core) {
             check(false, id + " has the same token count as instrument-light");
         }
     }
-    if (const style::Theme* high = material->find("instrument-high-contrast"); high != nullptr) {
-        const style::ThemeToken* shadow = high->find("--mat-raised-shadow");
-        check(shadow != nullptr && shadow->value == "none",
-              "high contrast turns the raised recipe off");
-        check(pixels_of(high, "--mat-edge-width") == 2, "high contrast carries a 2px edge");
+    for (const std::string id : {"instrument-high-contrast", "instrument-dark-high-contrast"}) {
+        if (const style::Theme* high = material->find(id); high != nullptr) {
+            const style::ThemeToken* shadow = high->find("--mat-raised-shadow");
+            check(shadow != nullptr && shadow->value == "none",
+                  id + " turns the raised recipe off");
+            check(pixels_of(high, "--mat-edge-width") == 2, id + " carries a 2px edge");
+        }
     }
 }
 
@@ -189,7 +193,7 @@ int main() {
     check(parsed->start == "instrument-light", "the start theme is instrument-light");
 
     const std::vector<std::string> ids{"instrument-light", "instrument-dark",
-                                       "instrument-high-contrast"};
+                                       "instrument-high-contrast", "instrument-dark-high-contrast"};
     const style::Theme* light = parsed->find("instrument-light");
     for (const std::string& id : ids) {
         const style::Theme* theme = parsed->find(id);
@@ -199,7 +203,7 @@ int main() {
         }
         check(theme->version == "1.1.0", id + " is version 1.1.0");
         check(style::theme_version_satisfies_pin(theme->version, "1"), id + " satisfies pin 1");
-        const bool high_contrast = id == "instrument-high-contrast";
+        const bool high_contrast = id.ends_with("-high-contrast");
         check_pairs(*theme, kTextPairs, high_contrast ? 7.0 : 4.5,
                     high_contrast ? "high-contrast text" : "AA text");
         check_pairs(*theme, kIndicatorPairs, 3.0, "AA indicators");

@@ -19,17 +19,19 @@ team rebuilding inputs, dialogs, menus, and data grids.
 - Themes: light/dark/high-contrast; token overrides per app/surface.
 - Token changes are style-only; a change that only edits a token value does not require recompiling components. Which other token changes (renames, new tokens) do require it is not specified.
 - Tokens are versioned; visual changes require golden updates.
-- The Instrument tokens ship as `packages/tessera-ui/themes/instrument.theme.json`: three themes
-  (`instrument-light`, `instrument-dark`, `instrument-high-contrast`) with an identical token set,
-  each carrying `themeVersions` `1.0.0`. Apps pin a theme with `assets.themePins`
+- The Instrument tokens ship as `packages/tessera-ui/themes/instrument.theme.json`: four themes
+  (`instrument-light`, `instrument-dark`, `instrument-high-contrast`,
+  `instrument-dark-high-contrast`) with an identical token set, each carrying a `themeVersions`
+  entry. Apps pin a theme with `assets.themePins`
   ([`stylesheet-v1.md`](../specs/stylesheet-v1.md) section 9.1). Contrast is a test, not a review
   step: every text pair meets 4.5:1 (7:1 in high-contrast) and every indicator pair 3:1
   (`tests/unit/instrument_theme_tests.cpp`).
 - The Instrument mock's proposed tactile material layer is ported as a **separate**
   `packages/tessera-ui/themes/instrument-material.theme.json` (#1885): the same theme ids and core
   token values plus the `--mat-*` gradient, shadow, glow and radius recipes. It is loaded only by the
-  gallery's `instrument` page, so Instrument core stays flat until the direction call in #618 item 1
-  and token work in #1152 settle.
+  gallery's `instrument` and `material` pages, so Instrument core stays flat until the direction
+  call in #618 item 1 settles. The `material` page draws one tile per recipe, with a golden per
+  theme (`material_*`).
 
 ## 3. Catalog
 

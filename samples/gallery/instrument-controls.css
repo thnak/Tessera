@@ -94,7 +94,7 @@
 .ip-page .ttf-disabled .ttf-input {
   background: var(--mat-level-3);
   box-shadow: none;
-  border-bottom-color: var(--mat-level-4);
+  border-bottom-color: var(--mat-edge);
   color: var(--on-surface-muted);
 }
 
@@ -282,7 +282,7 @@
 .ip-page .trng-fill {
   height: 6px;
   border-radius: 3px;
-  background-color: var(--mat-signal);
+  background-color: var(--mat-fill);
   box-shadow: 0px 0px 6px var(--mat-signal-glow);
 }
 
@@ -361,7 +361,7 @@
 .ip-page .tmtr-fill {
   height: 10px;
   border-radius: 5px;
-  background: linear-gradient(90deg, var(--mat-signal), var(--mat-signal-warn));
+  background: linear-gradient(90deg, var(--mat-fill), var(--mat-fill-warn));
   box-shadow: 0px 0px 6px var(--mat-signal-glow);
 }
 

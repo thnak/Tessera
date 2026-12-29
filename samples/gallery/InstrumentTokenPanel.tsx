@@ -2,7 +2,7 @@
 
 // Panel 06 (colour tokens) of the Instrument Controls page (#1885), ported from
 // tools/reference/instrument-mock/src/screens/Controls.tsx. The name lists are the mock's own: the
-// 48 theme tokens and the 31 material tokens, in the mock's order. Each chip reads its live value
+// 48 theme tokens and the 33 material tokens, in the mock's order. Each chip reads its live value
 // through `var(--name)` (an inline style the engine resolves like a declaration), so the swatch grid
 // follows the active theme without duplicating a colour. tools/parity/instrument.html mirrors the
 // rendered DOM.
@@ -31,7 +31,7 @@ export function InstrumentTokenPanel() {
         <Text className="tpanel-index m-index">06</Text>
         <Text className="tpanel-title m-display">Colour tokens</Text>
         <View className="tpanel-rule m-engrave"></View>
-        <Text className="tpanel-meta m-micro">48 theme + 31 material</Text>
+        <Text className="tpanel-meta m-micro">48 theme + 33 material</Text>
       </View>
       <View className="tpanel-body">
         <TokenSwatches names={[
@@ -107,6 +107,8 @@ export function InstrumentTokenPanel() {
           "--mat-on-inverse-muted",
           "--mat-signal",
           "--mat-signal-warn",
+          "--mat-fill",
+          "--mat-fill-warn",
           "--mat-led-ok",
           "--mat-led-off",
           "--mat-accent-a",
