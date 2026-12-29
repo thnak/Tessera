@@ -15,6 +15,7 @@
 #include "tessera/ui/text/weighted_shaper.hpp"
 
 #include <algorithm>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -119,13 +120,14 @@ bool selection(const std::vector<FontFace>& faces) {
 }
 
 bool layout_and_paint_agree(const std::vector<FontFace>& faces) {
-    const FontTextMeasurer measurer(faces);
+    const auto shared = std::make_shared<FontTextMeasurer>(faces);
+    const FontTextMeasurer& measurer = *shared;
     const FontPaintTextMetrics paint(faces, 1);
     TextConstraints open;
     open.wrap = false;
     TextConstraints narrow;
     narrow.max_width = 90.0f;
-    tessera::ui::text::TextMeasureCache cache;
+    tessera::ui::text::TextMeasureCache cache(shared);
     bool ok = true;
     const std::string text = "Destinations of the far west";
     // Twice, alternating, so a cache keyed without the family would answer with the other one.
@@ -137,7 +139,7 @@ bool layout_and_paint_agree(const std::vector<FontFace>& faces) {
                 const auto expected = cold.measure(text, style, constraints);
                 const auto measured = measurer.measure(text, style, constraints);
                 const auto painted = paint.layout(text, style, constraints);
-                const auto cached = cache.measure(measurer, text, style, constraints);
+                const auto cached = cache.measure(text, style, constraints);
                 ok = expect(measured.width == expected.width && painted.width == expected.width &&
                                 painted.height == expected.height &&
                                 cached.width == expected.width,
