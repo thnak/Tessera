@@ -1585,6 +1585,8 @@ if (TESSERA_BUILD_TESTS)
                     INCLUDES ${_tessera_router_shim_dir} ${_tessera_codegen_base_dev_dir}/router_shim
                     FEATURES cxx_std_23)
 
+                include(${CMAKE_CURRENT_LIST_DIR}/late_mount_tests.cmake)
+
                 # #1046, `t()` from TSX: a component that reads three messages through the
                 # `react-i18next` shim is compiled through the real front end into `Greeter.g.hpp`,
                 # then driven against a real `LocaleService` whose language the test switches.
