@@ -89,6 +89,10 @@ public:
     FixtureBase(const FixtureBase&) = delete;
     FixtureBase& operator=(const FixtureBase&) = delete;
 
+    // The computed styles the window hands its bridges.
+    [[nodiscard]] ui::paint::StyleProvider& styles() {
+        return host_->styles();
+    }
     [[nodiscard]] bool ok() const {
         return host_ != nullptr;
     }

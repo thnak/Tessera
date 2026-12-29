@@ -48,6 +48,15 @@ bool is_ancestor(const Node& ancestor, const Node& node) {
 
 // display:none removes the node and its subtree; visibility:hidden/collapse does the same for this
 // slice (the semantics model has no hidden-but-laid-out entry yet).
+bool style_contents(const style::ComputedStyle& style) {
+    const std::string_view display = style.typed_keyword(style::PropertyId::Display);
+    if (!display.empty()) {
+        return display == "contents";
+    }
+    const auto text = style.keyword_or_raw(style::PropertyId::Display);
+    return text != nullptr && detail::equal_ci(detail::trim(*text), "contents");
+}
+
 bool style_hidden(const style::ComputedStyle& style) {
     const std::string_view display = style.typed_keyword(style::PropertyId::Display);
     if (!display.empty()) {
@@ -194,14 +203,15 @@ public:
         ui::perf::bump(ui::perf::Counter::A11yBuild);
         ui::perf::bump(ui::perf::Counter::A11yModalVisits, modal_visits);
         std::optional<Rect> clip;
-        visit(root_, clip, 0);
+        visit(root_, clip, 0, kInvalidIndex);
         detail::clear_unplaced_cells(out_.nodes);
         stats_.emitted = out_.nodes.size();
         return stats_;
     }
 
 private:
-    void visit(Node& node, const std::optional<Rect>& clip, std::size_t depth) {
+    // Visits `node` and links what it emits to `parent` (`kInvalidIndex` for the root).
+    void visit(Node& node, const std::optional<Rect>& clip, std::size_t depth, A11yIndex parent) {
         ++stats_.visited;
         if (!node.rendered() || node.presence_exiting()) {
             // Exiting presence nodes leave the accessibility tree at the commit
@@ -227,16 +237,30 @@ private:
             ++stats_.skipped_aria_hidden;
             return;
         }
-        // Outside the clip the node is dropped whatever its style says, so the geometry test comes
-        // first: it spares a scrolled-out row (a list holds thousands) the style lookup and copy.
+        // Outside the clip a boxed node is dropped whatever its style says, so the geometry test
+        // comes first: it spares a scrolled-out row (a list holds thousands) the style lookup and
+        // copy. A node with no area may be a `display: contents` box, which its style decides.
         const Rect bounds = node.world_bounds();
-        if (clip && !intersects(bounds, *clip)) {
+        const bool empty = bounds.width <= 0.0f || bounds.height <= 0.0f;
+        if (!empty && clip && !intersects(bounds, *clip)) {
             ++stats_.skipped_clipped;
             return;
         }
         const style::ComputedStyle style = styles_.compute(node);
         if (style_hidden(style)) {
             ++stats_.skipped_style_hidden;
+            return;
+        }
+        // A `display: contents` box (every component host, ADR-136) has no area of its own, but
+        // its children are laid out: they are read as children of its parent. One that carries a
+        // role is still emitted, so the role is not lost.
+        const bool contents = empty && style_contents(style);
+        if (contents && parent != kInvalidIndex && derive_role(node) == Role::Generic) {
+            visit_children(node, clip, depth, parent);
+            return;
+        }
+        if (!contents && empty && clip && !intersects(bounds, *clip)) {
+            ++stats_.skipped_clipped;
             return;
         }
         if (out_.nodes.size() >= limit_) {
@@ -264,7 +288,7 @@ private:
             ++stats_.skipped_decorative;
             return;
         }
-        if (bounds.width <= 0.0f || bounds.height <= 0.0f) {
+        if (empty && !contents) {
             ++stats_.skipped_zero_size;
             return;
         }
@@ -272,6 +296,11 @@ private:
         const std::size_t index = out_.nodes.size();
         out_.nodes.emplace_back();
         fill_node(out_.nodes.back(), node, role, bounds, element_semantics);
+        if (parent != kInvalidIndex) {
+            A11yNode& above = out_.nodes[parent];
+            above.children_mut()[above.child_count] = static_cast<A11yIndex>(index);
+            ++above.child_count;
+        }
 
         std::optional<Rect> child_clip = clip;
         if (is_scrollable(node)) {
@@ -284,26 +313,25 @@ private:
             }
         }
 
+        visit_children(node, child_clip, depth, static_cast<A11yIndex>(index));
+        if (is_table_role(role)) {
+            detail::place_table(out_.nodes, index);
+        }
+    }
+
+    void visit_children(Node& node, const std::optional<Rect>& clip, std::size_t depth,
+                        A11yIndex parent) {
         for (const auto& child : node.live_children()) {
             if (stats_.truncated) {
                 break;
             }
-            A11yNode& entry = out_.nodes[index];
+            A11yNode& entry = out_.nodes[parent];
             if (entry.child_count >= kMaxChildren) {
                 entry.children_truncated = true;
                 ++stats_.truncated_children;
                 break;
             }
-            const std::size_t before = out_.nodes.size();
-            visit(*child, child_clip, depth + 1);
-            if (out_.nodes.size() > before) {
-                A11yNode& parent = out_.nodes[index];
-                parent.children_mut()[parent.child_count] = static_cast<A11yIndex>(before);
-                ++parent.child_count;
-            }
-        }
-        if (is_table_role(role)) {
-            detail::place_table(out_.nodes, index);
+            visit(*child, clip, depth + 1, parent);
         }
     }
 

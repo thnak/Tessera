@@ -303,13 +303,13 @@ emitted and the BuildStats counter is incremented):
 | modal inert | a visible `aria-modal="true"` node (issue #302) | every earlier node that is not an ancestor, `skipped_inert`; later nodes stay |
 | style hidden | computed `display: none`, or `visibility: hidden`/`collapse` | subtree, `skipped_style_hidden` |
 | scroll-clipped | world rect does not intersect the intersection of every ancestor scroll container's scrollport (border box inset by `scrollport_insets`) | subtree, `skipped_clipped` |
-| zero size | world width or height `<= 0` | subtree, `skipped_zero_size` (no hoisting) |
+| zero size | world width or height `<= 0` | subtree, `skipped_zero_size`. A `display: contents` box (every component host, [ADR-136](../../decisions/ADR-136-component-host-display-contents.md)) is not skipped: without a role its children are read as its parent's, with one it is emitted |
 | depth | deeper than 128 | `dropped_nodes` + `truncated` |
 | decorative | presentation/none role | subtree, `skipped_decorative` |
 
 Partially visible nodes are emitted with their full world bounds (the bridge clips); a scroll
 container whose scrollport becomes empty stops its whole subtree with one `skipped_clipped` count.
-Ignored wrappers are not hoisted in this slice (children indices stay exact).
+Only `display: contents` wrappers are hoisted (children indices stay exact).
 
 States (the scene parses these `aria-*` rules once when `set_aria` sets the attribute into node
 bits, ADR-086 slice 86d; the builder reads the bits rather than scanning pairs):

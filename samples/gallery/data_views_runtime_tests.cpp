@@ -7,6 +7,7 @@
 // lane placement. Laid out over the gallery sheets; input through the real `InputRouter`. No GPU.
 
 #include "tessera/ui/accessibility/a11y_tree.hpp"
+#include "tessera/ui/paint/paint_pass.hpp"
 #include "wavec_fixture.hpp"
 
 #include <iostream>
@@ -95,11 +96,16 @@ void check_tree(Fixture& f) {
           "the long tree is windowed: " + std::to_string(long_rows.size()));
 }
 
-class NoStyles final : public tessera::ui::a11y::StyleProvider {
+class WindowStyles final : public tessera::ui::a11y::StyleProvider {
 public:
-    [[nodiscard]] tessera::ui::style::ComputedStyle compute(const ui::Node&) override {
-        return {};
+    explicit WindowStyles(Fixture& fixture)
+        : styles_(fixture.styles()) {}
+    [[nodiscard]] tessera::ui::style::ComputedStyle compute(const ui::Node& node) override {
+        return styles_.compute(node);
     }
+
+private:
+    tessera::ui::paint::StyleProvider& styles_;
 };
 
 // What a platform bridge is given for the generated TreeTable: the treegrid with its table counts
@@ -111,7 +117,7 @@ void check_snapshot(Fixture& f) {
     if (table == nullptr) {
         return;
     }
-    NoStyles styles;
+    WindowStyles styles(f);
     a11y::A11ySnapshot snapshot;
     (void)a11y::build_a11y_tree(*table, styles, snapshot);
     check(!snapshot.nodes.empty() && snapshot.nodes.front().role == a11y::Role::TreeGrid,

@@ -94,8 +94,12 @@ bool treegrid_snapshot() {
     body.set_element_kind("View");
     body.set_role("rowgroup");
     body.set_bounds({0, 0, 200, 60});
-    const auto row = [&body](NodeId id, const char* level, float y) {
-        Node& node = child(body, id);
+    // A component host around a row: `display: contents`, no area (ADR-136).
+    Node& host = child(body, 50);
+    host.set_element_kind("View");
+    host.set_bounds({0, 0, 0, 0});
+    const auto row = [&body, &host](NodeId id, const char* level, float y) {
+        Node& node = child(id == 20 ? host : body, id);
         node.set_element_kind("View");
         node.set_role("row");
         node.set_aria("aria-level", level);
@@ -117,6 +121,7 @@ bool treegrid_snapshot() {
     odd.set_bounds({0, 100, 100, 20});
 
     StubStyles styles;
+    styles.set(50, styled({{"display", "contents"}}));
     A11ySnapshot snapshot;
     (void)build(root, styles, snapshot);
     const auto find = [&snapshot](NodeId id) {
@@ -128,6 +133,8 @@ bool treegrid_snapshot() {
         return A11yNode{};
     };
     return expect(find(2).role == Role::TreeGrid, "treegrid role") &&
+           expect(find(3).child_count == 2 && find(50).id == 0,
+                  "a display: contents host is not a node; its row is the row group's child") &&
            expect(find(2).table().row_count == 2 && find(2).table().column_count == 1,
                   "a treegrid carries the table counts") &&
            expect(find(21).table().is_cell && find(21).table().row == 1, "its cells are placed") &&
