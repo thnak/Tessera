@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 #
-# The updater (issue #1862, docs/specs/updates-and-distribution-v1.md). Its own modules: an app that
-# does not update itself (a store build) links none of it.
+# The updater (issue #1862, docs/specs/updates-and-distribution-v1.md). Its own modules: the window
+# driver links the launcher-side one for the health report; checking and downloading stay opt-in.
 
 # The launcher's side: apply, health, rollback and policy. No network code, so the launcher every
 # package carries stays small. Signature verification only.
