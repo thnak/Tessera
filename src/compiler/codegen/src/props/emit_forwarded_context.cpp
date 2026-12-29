@@ -76,7 +76,7 @@ bool emit_forwarded_context_definitions(CppWriter& writer, const ir::Component& 
         // registered on this component may set this component again (the Shell hookup), which
         // would recurse (issue #1187).
         // Held while detached: the value usually arrives during build().
-        writer.line("update_ticket_.schedule_or_hold();");
+        writer.line("update_ticket_.schedule();");
         writer.close("");
         writer.line("");
         writer.open("void " + owner.name + "::on_slot_context_" + context.context + "(" + sink +

@@ -10,12 +10,6 @@ namespace tessera::ui {
 void UpdateTicket::schedule() {
     if (scheduler_ != nullptr) {
         scheduler_->mark(*this);
-    }
-}
-
-void UpdateTicket::schedule_or_hold() {
-    if (scheduler_ != nullptr) {
-        scheduler_->mark(*this);
     } else {
         queued_ = true;
     }
@@ -48,7 +42,7 @@ void UpdateScheduler::attach(UpdateTicket& ticket) {
     if (ticket.scheduler_ == this) {
         return;
     }
-    // A mark held while detached (`schedule_or_hold`).
+    // A mark held while detached (`schedule`).
     const bool held = ticket.scheduler_ == nullptr && ticket.queued_;
     if (ticket.scheduler_ != nullptr) {
         ticket.scheduler_->detach(ticket);

@@ -33,6 +33,17 @@ export function Late() {
   return <View><Deep title={phase} /></View>;
 }
 
+// A late component whose own conditional and list appear only after its mount effect.
+export function Nest() {
+  const [phase, setPhase] = useState<string>("built");
+  const [items, setItems] = useState<string[]>([]);
+  useEffect(() => { setPhase("mounted"); setItems(["x"]); }, []);
+  return <View>
+    {phase === "mounted" && <Mid title={phase} />}
+    {items.map((item) => <Mid key={item} title={item} />)}
+  </View>;
+}
+
 export type BoxProps = { children: Children };
 export function Box({ children }: BoxProps) {
   return <View>{children}</View>;
@@ -44,6 +55,7 @@ export function Routed() {
       <Route path="/" element={<Text>home</Text>} />
       <Route path="/page" element={<Page />} />
       <Route path="/late" element={<Late />} />
+      <Route path="/nest" element={<Nest />} />
     </Routes>
   </View>;
 }

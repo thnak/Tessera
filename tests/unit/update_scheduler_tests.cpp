@@ -64,20 +64,26 @@ void wake(void* context) {
     ++static_cast<WakeCounter*>(context)->wakes;
 }
 
-bool detached_is_noop() {
+// A component mounted late hands props to descendants that are not attached yet: the mark is held.
+bool detached_mark_is_held() {
     std::vector<std::string> log;
     Probe probe(log, "a");
     probe.ticket.schedule();
-    bool ok = expect(!probe.ticket.queued(), "a detached ticket is never queued") &&
-              expect(probe.updates == 0, "a detached ticket never updates");
-    probe.ticket.schedule_or_hold(); // held: runs once attached, and only once
+    probe.ticket.schedule();
+    bool ok = expect(probe.updates == 0, "a detached ticket never updates");
     UpdateScheduler scheduler;
+    WakeCounter counter;
+    scheduler.set_wake(&wake, &counter);
     scheduler.attach(probe.ticket);
+    ok = expect(counter.wakes == 1, "attaching a held mark wakes the loop") && ok;
     scheduler.flush();
+    // A detach drops the queued mark; an idle ticket attaches clean.
+    probe.ticket.schedule();
     scheduler.detach(probe.ticket);
     scheduler.attach(probe.ticket);
     scheduler.flush();
-    return expect(probe.updates == 1, "a held mark runs at the first flush after attach") && ok;
+    return expect(probe.updates == 1, "a held mark runs once at the first flush after attach") &&
+           ok;
 }
 
 bool batches_and_wakes_once() {
@@ -473,7 +479,7 @@ int main() {
     if (!tick_steps_animating_tickets()) {
         return 7;
     }
-    if (!detached_is_noop()) {
+    if (!detached_mark_is_held()) {
         return 1;
     }
     if (!batches_and_wakes_once()) {

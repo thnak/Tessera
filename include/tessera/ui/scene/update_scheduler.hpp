@@ -46,14 +46,12 @@ struct UpdateTicket {
     IdleFn idle = nullptr;
     PresenceFn presence = nullptr;
 
-    // Marks the owner dirty. A no-op while detached, so headless tests that call `update()`
-    // by hand keep working. UI-thread only (asserted in debug builds).
+    // Marks the owner dirty. While detached the mark is held and `attach` queues the ticket, so a
+    // value handed to a component before it joins the scheduler is applied at the first flush
+    // instead of dropped: a subtree mounted late receives its props while its grandchildren are
+    // still detached. Headless tests that call `update()` by hand ignore the mark. UI-thread only
+    // (asserted in debug builds).
     void schedule();
-
-    // `schedule()` for a value that arrives from outside, such as a context value handed down
-    // during `build()`: while detached the mark is held, and `attach` queues the ticket, so the
-    // first flush applies the value instead of dropping it.
-    void schedule_or_hold();
 
     // Runs `fn(context)` once, after the next flush has no dirty ticket left: for work that must
     // see where every update ended up, not one step of the way (a controlled text field comparing

@@ -10,7 +10,7 @@ target_link_libraries(codegen_late_mount_emit PRIVATE
 set(_tessera_late_mount_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_late_mount)
 set(_tessera_late_mount_tsx ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/late_mount/App.tsx)
 set(_tessera_late_mount_headers)
-foreach(_component Leaf Mid Deep Page Late Box Routed Fixed Branches Rows PageRows)
+foreach(_component Leaf Mid Deep Page Late Nest Box Routed Fixed Branches Rows PageRows)
     list(APPEND _tessera_late_mount_headers ${_tessera_late_mount_dir}/${_component}.g.hpp)
 endforeach()
 add_custom_command(

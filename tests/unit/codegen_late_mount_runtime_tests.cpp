@@ -56,7 +56,8 @@ void expect_texts(const tessera::ui::Node& root, std::string_view expected,
 RouteTable make_table() {
     RouteTableConfig config;
     for (const auto& [id, path] : {std::pair{"home", "/"}, std::pair{"page", "/page"},
-                                  std::pair{"late", "/late"}, std::pair{"not_found", "/nope"}}) {
+                                  std::pair{"late", "/late"}, std::pair{"nest", "/nest"},
+          std::pair{"not_found", "/nope"}}) {
         config.routes.push_back(
             RouteDef{id, path, {}, Presentation::Page, false, DuplicatePolicy::Ignore});
     }
@@ -146,6 +147,10 @@ void routes(bool attach_first) {
         app.go("/late");
         expect_texts(root, "leaf=mounted", "a routed page's mount effect reaches its grandchild");
         app.expect_idle("late route");
+        app.go("/nest");
+        expect_texts(root, "leaf=mounted|leaf=x",
+                     "a late component's own conditional and list reach their grandchildren");
+        app.expect_idle("nest route");
         app.go("/");
         expect_texts(root, "home", "leaving the page");
     }
