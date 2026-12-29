@@ -33,6 +33,8 @@ bool string_like(std::string_view type) {
     return type == "string" || type == "color";
 }
 
+} // namespace
+
 // Folds one value of `type` into the running `hash`. `access` is a C++ expression naming the value;
 // `depth` keeps a distinct loop variable per nested list level. False with `error` set for a type
 // that has no generated hash (`node_ref`, or an unknown name in a hand-built module).
@@ -93,8 +95,6 @@ bool emit_value_hash(CppWriter& writer, std::string_view type, const std::string
     error = "TESSERA_CODEGEN_UNSUPPORTED: type `" + std::string(type) + "` has no generated hash";
     return false;
 }
-
-} // namespace
 
 bool emit_record_hash_definition(CppWriter& writer, const ir::RecordType& record,
                                  const ir::IrModule& module, std::string& error) {

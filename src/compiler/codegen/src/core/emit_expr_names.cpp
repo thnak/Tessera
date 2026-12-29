@@ -116,7 +116,8 @@ std::string literal_text(const ir::LiteralValue& literal) {
     if (const auto* text = std::get_if<std::string>(&literal)) {
         return escape_string(*text);
     }
-    return "nullptr";
+    // `null` only reaches C++ as the empty value of an optional.
+    return "std::nullopt";
 }
 
 std::string animated_controller_name(std::string_view ir_id) {

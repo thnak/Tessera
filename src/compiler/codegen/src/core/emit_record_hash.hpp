@@ -19,4 +19,12 @@ namespace tessera::compiler::codegen::internal {
 [[nodiscard]] bool emit_record_hash_definition(CppWriter& writer, const ir::RecordType& record,
                                                const ir::IrModule& module, std::string& error);
 
+// Folds one value of IR type `type` into the running `hash` of the function being written.
+// `access` is a C++ expression naming the value; `depth` keeps a distinct loop variable per nested
+// list level. False with `error` set for a type that has no generated hash (`node_ref`, or an
+// unknown name in a hand-built module).
+[[nodiscard]] bool emit_value_hash(CppWriter& writer, std::string_view type,
+                                   const std::string& access, const ir::IrModule& module, int depth,
+                                   std::string& error);
+
 } // namespace tessera::compiler::codegen::internal

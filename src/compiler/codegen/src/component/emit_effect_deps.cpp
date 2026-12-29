@@ -5,6 +5,7 @@
 // out of emit_lifecycle.cpp, which keeps mount/update_effects/unmount.
 
 #include "core/emit_common.hpp"
+#include "core/emit_record_hash.hpp"
 #include "emit_effect_deps.hpp"
 #include "hooks/emit_behavior_options.hpp"
 #include "hooks/emit_observables.hpp"
@@ -17,6 +18,10 @@
 #include <utility>
 
 namespace tessera::compiler::codegen::internal {
+
+// Defined in `text_type_declared.cpp`.
+std::string_view declared_ir_type(const ir::Component& component, std::string_view id);
+
 namespace {
 
 bool fail(std::string& error, std::string message) {
@@ -199,6 +204,14 @@ bool emit_dep_hash(CppWriter& writer, const ir::Component& component, const ir::
         bool is_record = false;
         if (!dep_member(component, module, dep, member, type, is_record, error)) {
             return false;
+        }
+        // A nullable dep (`[who]` of `User | null`): presence, then the value.
+        if (type.starts_with("std::optional<")) {
+            if (!emit_value_hash(writer, declared_ir_type(component, dep), "component." + member,
+                                 module, 0, error)) {
+                return false;
+            }
+            continue;
         }
         // A record folds its generated field-wise hash in as a 64-bit value; every other type uses
         // the scalar/list overload directly.
