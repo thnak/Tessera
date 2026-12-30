@@ -9,6 +9,7 @@
 #include "tessera/harness/json_write.hpp"
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <cmath>
 
