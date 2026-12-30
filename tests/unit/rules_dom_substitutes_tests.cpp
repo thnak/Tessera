@@ -5,6 +5,7 @@
 // `useShortcut` lowers to the same IR as the `useHotkeys` call it stands for.
 
 #include "hook_expansion_test_util.hpp"
+#include "tessera/compiler/ir/validate.hpp"
 
 namespace {
 
@@ -212,6 +213,40 @@ void test_storage_lowers_to_a_persisted_state() {
           "a non-literal key is TESSERA_REACT_HOOK_ARG: " + first_diagnostic(bad));
 }
 
+// ADR-154: the types `useStorageJson` stores; anything else is an IR error that names the member.
+void test_persisted_types() {
+    const auto report = [](const std::string& types, const std::string& state) {
+        const Pipeline pipeline("import { useStorageJson } from \"tessera\";\n" + types +
+                                    "export function S() {\n  const [v, setV] = " + state +
+                                    ";\n  return <View/>;\n}\n",
+                                true);
+        auto lowered = pipeline.lower();
+        std::string out;
+        if (!lowered) {
+            return "not lowered: " + first_diagnostic(pipeline);
+        }
+        ir::IrModule module;
+        module.name = lowered->name;
+        module.components = std::move(lowered->components);
+        module.types = lowered->types;
+        for (const auto& diagnostic : ir::validate(module)) {
+            // The unit is lowered without the id pass, so only this rule's reports are kept.
+            if (diagnostic.message.starts_with("persisted state")) {
+                out += diagnostic.code + " " + diagnostic.message + "\n";
+            }
+        }
+        return out;
+    };
+    const std::string row = "type Row = { id: int; tags: string[]; due: string | null };\n";
+    check_eq(report(row, "useStorageJson<Row[]>(\"k\", [])"), "", "a list of records");
+    check_eq(report(row, "useStorageJson<Row | null>(\"k\", null)"), "", "a nullable record");
+    const std::string wide =
+        report("type Row = { big: uint64_t };\n", "useStorageJson<Row[]>(\"k\", [])");
+    check(wide.find("member `Row.big`") != std::string::npos, "uint64_t is refused: " + wide);
+    const std::string map = report("", "useStorageJson<Map<string, int>>(\"k\", new Map())");
+    check(!map.empty(), "a map is refused: " + map);
+}
+
 void test_shortcut_argument_count() {
     const Pipeline pipeline(component("  useShortcut(\"ctrl+s\");\n"), true);
     check(dom_report(pipeline).find("SUBSET_DOM") == std::string::npos, "no DOM report");
@@ -226,6 +261,7 @@ int main() {
     test_declared_names_are_not_globals();
     test_one_report_per_use();
     test_shortcut_lowers_like_hotkeys();
+    test_persisted_types();
     test_shortcut_argument_count();
     test_scroll_into_view_on_a_ref_is_the_substitute();
     test_ref_current_is_rejected_with_the_ref_ops_hint();

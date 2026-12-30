@@ -106,6 +106,7 @@ void test_stored_values_replace_defaults() {
     testing::expect_eq(app.text(2003), std::string("dark"), "bool loaded");
     testing::expect_eq(app.text(2004), std::string("0.5"), "a malformed entry keeps the default");
     testing::expect_eq(app.text(2005), std::string("say \"hi\""), "json string loaded");
+    testing::expect_eq(app.state().rejected(), std::size_t{1}, "the malformed entry is counted");
 }
 
 void test_a_write_is_saved_and_typed() {
