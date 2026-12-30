@@ -104,7 +104,8 @@ that owns it.
     `max_rounds * 8` update passes.
 19. **Deferral, not drop.** An observation still due when the budget ends stays due, the runtime loop
     is woken, and it is collected first on the next tick. Correctness wins over idling: a stale size
-    must not stay on screen.
+    must not stay on screen. That tick runs the loop although nothing marked the layout, and so does
+    a new attach (attaching wakes the runtime loop): a first delivery never waits for the next layout.
 20. **Oscillation is reported, not hidden.** A backlog that persists for 8 consecutive ticks logs
     `TESSERA_LAYOUT_OBSERVER_LOOP` once, and the settle counters
     (`layout_observation_deliveries`, `layout_observation_rounds`, `layout_observation_deferred`,

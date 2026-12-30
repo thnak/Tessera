@@ -93,6 +93,19 @@ public:
 
     void reserve(std::size_t observations);
 
+    // Called on every new attach: its first delivery is a reason for a frame even when nothing
+    // marked the layout. Typically forwards to `RuntimeLoop::request_frame()`.
+    using WakeFn = void (*)(void* context);
+    void set_wake(WakeFn wake, void* context) {
+        wake_ = wake;
+        wake_context_ = context;
+    }
+    // True while an observation waits for its first `collect`, or one was deferred by the depth
+    // rule. A host then runs the settle loop although no layout ran.
+    [[nodiscard]] bool owes_delivery() const {
+        return unserved_ || deferred_ > 0;
+    }
+
     // Registers `observation` (idempotent); attach order is delivery order. Detach is safe during
     // delivery: the entry is tombstoned and compacted afterwards.
     void attach(LayoutObservation& observation);
@@ -132,6 +145,9 @@ private:
     std::size_t deferred_ = 0;
     std::uint32_t max_rounds_ = 4;
     bool delivering_ = false;
+    bool unserved_ = false; // attached since the last collect that saw a published layout
+    WakeFn wake_ = nullptr;
+    void* wake_context_ = nullptr;
     std::thread::id owner_ = std::this_thread::get_id();
 };
 

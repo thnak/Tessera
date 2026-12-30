@@ -43,6 +43,7 @@ void LayoutSettle::set_relayout(RelayoutFn relayout, void* context) {
 void LayoutSettle::set_wake(WakeFn wake, void* context) {
     wake_ = wake;
     wake_context_ = context;
+    observers_.set_wake(wake, context);
 }
 
 void LayoutSettle::set_logger(diagnostics::Logger* logger) {

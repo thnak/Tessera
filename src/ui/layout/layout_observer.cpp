@@ -117,6 +117,10 @@ void LayoutObserverSet::attach(LayoutObservation& observation) {
     observation.depth_ = depth_of(*observation.node_);
     observation.delivered_ = false; // the first layout that includes the node delivers
     observations_.push_back(&observation);
+    unserved_ = true;
+    if (wake_ != nullptr) {
+        wake_(wake_context_);
+    }
 }
 
 void LayoutObserverSet::detach(LayoutObservation& observation) {
@@ -149,8 +153,10 @@ std::size_t LayoutObserverSet::collect(const LayoutReadModel& model, std::size_t
     due_.clear();
     deferred_ = 0;
     if (observations_.empty() || model.generation() == 0) {
+        unserved_ = unserved_ && !observations_.empty();
         return 0; // nothing observes, or no layout has been published yet
     }
+    unserved_ = false;
     for (LayoutObservation* observation : observations_) {
         if (observation == nullptr) {
             continue;

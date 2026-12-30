@@ -162,8 +162,12 @@ void AppHost::Impl::layout_frame(HostFrame& frame, bool geometry_work) {
         frame.layout = last_applied;
         settle_layout();
     };
+    // A late attach, or an observation the depth rule deferred, has no layout work to ride on.
+    observations_served = !geometry_work && settle.observers().owes_delivery();
     if (geometry_work) {
         restyle_and_layout_once();
+    } else if (observations_served) {
+        settle_layout();
     }
     // Virtual lists realize their rows from the committed layout (viewport, scroll offset, data): a
     // scroll that moved the window or a data change that added rows lands in THIS frame. A pass

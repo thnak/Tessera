@@ -2825,6 +2825,11 @@ tessera_add_test_executable(transition_wiring_tests TEST transition_wiring
     SOURCES transition_wiring_tests.cpp
     LIBS tessera_scene_style tessera_frame tessera_runtime)
 
+# The window host's still screen: owed size observations are served, unseen animations idle.
+tessera_add_test_executable(app_host_idle_tests TEST app_host_idle
+    SOURCES app_host_idle_tests.cpp
+    LIBS tessera_app tessera_runtime)
+
 # Removing or `display: none`-ing a subtree ends its CSS animations, so the loop idles.
 tessera_add_test_executable(animation_detach_tests TEST animation_detach
     SOURCES animation_detach_tests.cpp

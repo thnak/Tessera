@@ -381,6 +381,7 @@ struct AppHost::Impl {
     ui::layout::LayoutInput layout_input;
     LayoutInputReuse input_reuse;
     ui::layout::LayoutApplyResult last_applied;
+    bool observations_served = false; // this frame settled observations without layout work
     // `AppHost::set_post_layout_hook`: run once per frame that did geometry work, after layout.
     std::pair<AppHost::PostLayoutHook, void*> post_layout_hook{};
     // The layout run count and device scale the read model was last published for.

@@ -408,7 +408,8 @@ HostFrame AppHost::begin_frame(double dt, double alpha) {
     }
     state.reveal_focused_text_field();
 
-    if ((geometry_work || state.motion_round_ran) && state.post_layout_hook.first != nullptr) {
+    if ((geometry_work || state.motion_round_ran || state.observations_served) &&
+        state.post_layout_hook.first != nullptr) {
         state.post_layout_hook.first(state.post_layout_hook.second);
     }
     state.commit_view_transition_phase();

@@ -133,6 +133,36 @@ target_link_libraries(testing_host_wiring_tests PRIVATE
 
 add_test(NAME testing_host_wiring COMMAND testing_host_wiring_tests)
 
+# A component mounted after the first layout receives its first size observation (`onSizeChange`,
+# `useElementSize`, `useIntersection`).
+set(_late_panel_gen ${CMAKE_CURRENT_BINARY_DIR}/late_panel)
+add_custom_command(
+    OUTPUT ${_late_panel_gen}/LatePanel.g.hpp
+           ${_late_panel_gen}/LatePanel.hpp
+           ${_late_panel_gen}/LatePanel.cpp
+           ${_late_panel_gen}/Measured.g.hpp
+           ${_late_panel_gen}/Measured.hpp
+           ${_late_panel_gen}/Measured.cpp
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${_late_panel_gen}
+    COMMAND $<TARGET_FILE:tessera_codegen_cli> --write
+            --out ${_late_panel_gen} --namespace late --salt late
+            ${_testing_fixture_src}/LatePanel.tsx
+    DEPENDS tessera_codegen_cli ${_testing_fixture_src}/LatePanel.tsx
+    COMMENT "Generating the late observer fixture"
+    VERBATIM)
+
+add_executable(testing_late_observer_tests
+    late_observer_tests.cpp
+    ${_late_panel_gen}/LatePanel.cpp
+    ${_late_panel_gen}/Measured.cpp)
+target_include_directories(testing_late_observer_tests PRIVATE ${_late_panel_gen})
+target_link_libraries(testing_late_observer_tests PRIVATE
+    tessera_testing
+    tessera_scene
+    tessera_text_edit
+    tessera_animation)
+add_test(NAME testing_late_observer COMMAND testing_late_observer_tests)
+
 # The capability registry's TestApp seam (ADR-119): fake caps for the app's lifetime and a service
 # whose declared requirements the fake machine does not meet.
 add_executable(platform_caps_testapp_tests
