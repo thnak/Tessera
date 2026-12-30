@@ -154,20 +154,62 @@ void TaskRunner::bind(Task& task, const std::string& name, Value value) {
     }
 }
 
-std::expected<Value, std::string> TaskRunner::call(const ir::Action& action, const Scope& scope) {
+bool TaskRunner::poll() {
+    bool any = false;
+    for (std::size_t at = 0; at < tasks_.size();) {
+        Task& task = tasks_[at];
+        bool answered = false;
+        for (Call& call : task.waiting) {
+            if (call.ticket == 0) {
+                continue;
+            }
+            if (auto result = host_.poll_service(call.ticket)) {
+                call.result = std::move(*result);
+                call.ticket = 0;
+                answered = true;
+            }
+        }
+        if (!answered) {
+            ++at;
+            continue;
+        }
+        any = true;
+        if (resume(at)) {
+            ++at;
+        }
+    }
+    return any;
+}
+
+bool TaskRunner::ready(std::vector<Call>& calls, bool race) {
+    const auto settled_call = [](const Call& call) { return call.ticket == 0; };
+    if (!race) {
+        return std::ranges::all_of(calls, settled_call);
+    }
+    const auto first = std::ranges::find_if(calls, settled_call);
+    if (first == calls.end()) {
+        return calls.empty();
+    }
+    std::iter_swap(calls.begin(), first); // a race reads the first answer
+    return true;
+}
+
+TaskRunner::Call TaskRunner::call(const ir::Action& action, const Scope& scope) {
     std::vector<Value> args;
     args.reserve(action.args.size());
     for (const ir::ExprPtr& arg : action.args) {
         if (!arg) {
-            return std::unexpected(std::string("missing argument"));
+            return {std::unexpected(std::string("missing argument"))};
         }
         auto value = evaluator_.evaluate(*arg, scope);
         if (!value) {
-            return std::unexpected(value.error().code + ": " + value.error().message);
+            return {std::unexpected(value.error().code + ": " + value.error().message)};
         }
         args.push_back(std::move(*value));
     }
-    return host_.request_service(action.target, action.callee, args);
+    Call out{host_.request_service(action.target, action.callee, args)};
+    out.ticket = host_.take_pending();
+    return out;
 }
 
 TaskRunner::Step TaskRunner::run_block(const std::vector<ir::Action>& actions, std::size_t from,
@@ -203,19 +245,28 @@ TaskRunner::Step TaskRunner::run_block(const std::vector<ir::Action>& actions, s
             return Step::Failed;
         }
         if (action.kind == ir::ActionKind::CreateTask) {
-            // `const t = svc.m()`: a fake service answers at once; `await t` reads the answer.
+            // `const t = svc.m()`: the call starts now; `await t` reads the answer.
             task.started.emplace_back(action.result, call(action, scope));
         } else if (action.kind == ir::ActionKind::Await) {
-            std::expected<Value, std::string> result = std::unexpected(std::string("no such task"));
-            if (action.method == "task") {
-                for (const auto& [name, value] : task.started) {
-                    if (name == action.target) {
-                        result = value;
+            if (task.waiting.empty()) {
+                Call next{std::unexpected(std::string("no such task"))};
+                if (action.method == "task") {
+                    for (const auto& [name, started] : task.started) {
+                        if (name == action.target) {
+                            next = started;
+                        }
                     }
+                } else {
+                    next = call(action, scope);
                 }
-            } else {
-                result = call(action, scope);
+                task.waiting.push_back(std::move(next));
             }
+            if (!ready(task.waiting, false)) {
+                task.next = i;
+                return Step::Suspended;
+            }
+            std::expected<Value, std::string> result = std::move(task.waiting.front().result);
+            task.waiting.clear();
             if (!result) {
                 error = std::move(result.error());
                 return Step::Failed;
@@ -231,6 +282,10 @@ TaskRunner::Step TaskRunner::run_block(const std::vector<ir::Action>& actions, s
             error = "an action of an async body did not run (an evaluator error or the budget)";
             step = Step::Failed;
         }
+        if (step == Step::Suspended) {
+            task.next = i; // a call inside it: the action is entered again
+            return step;
+        }
         if (step == Step::Failed) {
             return step;
         }
@@ -241,11 +296,18 @@ TaskRunner::Step TaskRunner::run_block(const std::vector<ir::Action>& actions, s
 // The children start together, so all of them are called before any result is read. With fake
 // services they settle in order: `race` resolves to the first.
 TaskRunner::Step TaskRunner::run_join(const ir::Action& join, Task& task, std::string& error) {
-    std::vector<std::expected<Value, std::string>> results;
-    results.reserve(join.then_actions.size());
-    for (const ir::Action& child : join.then_actions) {
-        results.push_back(call(child, *task.at.scope));
+    if (task.waiting.empty()) {
+        task.waiting.reserve(join.then_actions.size());
+        for (const ir::Action& child : join.then_actions) {
+            task.waiting.push_back(call(child, *task.at.scope));
+        }
     }
+    const bool race = join.method == "race";
+    if (!ready(task.waiting, race)) {
+        return Step::Suspended;
+    }
+    const std::vector<Call> results = std::move(task.waiting);
+    task.waiting.clear();
     if (results.empty()) {
         return Step::Done;
     }
@@ -253,45 +315,80 @@ TaskRunner::Step TaskRunner::run_join(const ir::Action& join, Task& task, std::s
         for (std::size_t i = 0; i < results.size(); ++i) {
             const ir::Action& child = join.then_actions[i];
             if (!child.result.empty()) {
-                bind(task, child.result, settled(results[i], child.result_type));
+                bind(task, child.result, settled(results[i].result, child.result_type));
             }
         }
         return Step::Done;
     }
-    const bool race = join.method == "race";
     for (std::size_t i = 0; i < (race ? 1U : results.size()); ++i) {
-        if (!results[i]) {
-            error = std::move(results[i].error());
+        const std::expected<Value, std::string>& result = results[i].result;
+        if (!result) {
+            error = result.error();
             return Step::Failed;
         }
         const std::string& name = race ? join.result : join.then_actions[i].result;
         if (!name.empty()) {
-            bind(task, name, std::move(*results[i]));
+            bind(task, name, *result);
         }
     }
     return Step::Done;
 }
 
 // `try { ... } catch (e) { ... } finally { ... }`: the catch variable is the error text; the
-// finally body runs either way; an error nothing catches goes on to the host after it.
+// finally body runs either way; an error nothing catches goes on to the host after it. A call
+// that waits suspends inside any of the three, and `task.tries` remembers where.
 TaskRunner::Step TaskRunner::run_try(const ir::Action& action, Task& task, std::string& error) {
-    std::string caught;
-    bool failed = run_block(action.then_actions, 0, task, caught, false) == Step::Failed;
-    if (failed && action.has_catch) {
-        if (!action.result.empty()) {
-            // The variable is the error text, and `e.message` reads the same text.
-            bind(task, action.result, Value::of_string(caught));
-            bind(task, action.result + ".message", Value::of_string(caught));
+    TryFrame frame;
+    if (!task.tries.empty()) {
+        frame = std::move(task.tries.back());
+        task.tries.pop_back();
+    }
+    // False when the block suspended; `failed` and `text` are its outcome otherwise.
+    const auto run = [&](const std::vector<ir::Action>& block, bool& failed, std::string& text) {
+        const Step step = run_block(block, frame.index, task, text, false);
+        if (step == Step::Suspended) {
+            frame.index = task.next;
+            return false;
         }
+        failed = step == Step::Failed;
+        frame.index = 0;
+        return true;
+    };
+    const auto suspend = [&] {
+        task.tries.push_back(std::move(frame));
+        return Step::Suspended;
+    };
+    if (frame.phase == 0) {
+        std::string caught;
+        if (!run(action.then_actions, frame.failed, caught)) {
+            return suspend();
+        }
+        frame.error = std::move(caught);
+        frame.phase = 2;
+        if (frame.failed && action.has_catch) {
+            frame.phase = 1;
+            if (!action.result.empty()) {
+                // The variable is the error text, and `e.message` reads the same text.
+                bind(task, action.result, Value::of_string(frame.error));
+                bind(task, action.result + ".message", Value::of_string(frame.error));
+            }
+        }
+    }
+    if (frame.phase == 1) {
         std::string again;
-        failed = run_block(action.catch_actions, 0, task, again, false) == Step::Failed;
-        caught = std::move(again);
+        if (!run(action.catch_actions, frame.failed, again)) {
+            return suspend();
+        }
+        frame.error = std::move(again);
+        frame.phase = 2;
     }
     std::string last;
-    const bool finally_failed =
-        run_block(action.finally_actions, 0, task, last, false) == Step::Failed;
-    if (failed || finally_failed) {
-        error = failed ? std::move(caught) : std::move(last);
+    bool finally_failed = false;
+    if (!run(action.finally_actions, finally_failed, last)) {
+        return suspend();
+    }
+    if (frame.failed || finally_failed) {
+        error = frame.failed ? std::move(frame.error) : std::move(last);
         return Step::Failed;
     }
     return Step::Done;

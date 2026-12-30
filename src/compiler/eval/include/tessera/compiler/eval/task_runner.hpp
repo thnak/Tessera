@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <optional>
 #include <span>
 #include <string>
 #include <utility>
@@ -41,6 +42,16 @@ public:
     [[nodiscard]] virtual std::expected<Value, std::string>
     request_service(const std::string& target, const std::string& method,
                     const std::vector<Value>& args) = 0;
+    // A host that cannot answer at once (a real service on a completion queue) returns a
+    // placeholder above and a non-zero ticket here; the run suspends until `poll_service` has
+    // the answer for that ticket. Fake services never do.
+    [[nodiscard]] virtual std::uint64_t take_pending() {
+        return 0;
+    }
+    [[nodiscard]] virtual std::optional<std::expected<Value, std::string>>
+    poll_service(std::uint64_t /*ticket*/) {
+        return std::nullopt;
+    }
 
 protected:
     ~TaskHost() = default;
@@ -78,12 +89,14 @@ public:
     void cancel_all() {
         tasks_.clear();
     }
+    // Resumes the runs whose pending service calls have answered. True when one ran.
+    bool poll();
     // Moves the clock and resumes the runs whose delay elapsed. `charge` is asked before each
     // resume; false leaves the rest suspended (a host's per-call run budget).
     template<typename Charge> void advance(std::uint64_t ms, Charge&& charge) {
         now_ms_ += ms;
         for (std::size_t at = 0; at < tasks_.size();) {
-            if (tasks_[at].wake_at > now_ms_) {
+            if (!tasks_[at].waiting.empty() || tasks_[at].wake_at > now_ms_) {
                 ++at;
                 continue;
             }
@@ -113,13 +126,28 @@ public:
 
 private:
     enum class Step : std::uint8_t { Done, Suspended, Failed };
+    // One service call: its answer, or the ticket the host answers it under later.
+    struct Call {
+        std::expected<Value, std::string> result;
+        std::uint64_t ticket = 0;
+    };
+    // Where a run suspended inside a `try` resumes.
+    struct TryFrame {
+        std::size_t index = 0;
+        std::uint8_t phase = 0; // 0 body, 1 catch, 2 finally
+        bool failed = false;
+        std::string error;
+    };
     struct Task {
         TaskStart at;
         std::size_t next = 0;
         std::uint64_t wake_at = 0;
         // Awaited results and catch variables, then the `Task<T>` locals not yet awaited.
         std::vector<std::pair<std::string, Value>> locals;
-        std::vector<std::pair<std::string, std::expected<Value, std::string>>> started;
+        std::vector<std::pair<std::string, Call>> started;
+        // The calls of the action at `next`, while one of them is unanswered.
+        std::vector<Call> waiting{};
+        std::vector<TryFrame> tries{}; // innermost first
     };
 
     // Drives the run at `index` once. False when it ended and left the list.
@@ -128,8 +156,9 @@ private:
                                  Task& task, std::string& error, bool top);
     [[nodiscard]] Step run_try(const ir::Action& action, Task& task, std::string& error);
     [[nodiscard]] Step run_join(const ir::Action& join, Task& task, std::string& error);
-    [[nodiscard]] std::expected<Value, std::string> call(const ir::Action& action,
-                                                         const Scope& scope);
+    [[nodiscard]] Call call(const ir::Action& action, const Scope& scope);
+    // The answers of the calls of an `await` or a join, or nullopt while the run has to wait.
+    [[nodiscard]] static bool ready(std::vector<Call>& calls, bool race);
     void bind(Task& task, const std::string& name, Value value);
 
     Evaluator& evaluator_;
