@@ -87,7 +87,7 @@ struct GlyphAtlasStats {
 // pages are full the least-recently-used page is cleared, but never a page touched in the current
 // frame. Pages store RGBA8 (white RGB, coverage alpha) so the batched 2D shader needs no special
 // swizzle. An LCD atlas keeps the same page format but stores coverage in RGB instead: one texel
-// per subpixel sample, with the per-pixel maximum in alpha so the page still means something to the
+// per subpixel sample, with the per-pixel mean in alpha so the page still means something to the
 // grayscale pipeline. The texture upload is therefore unchanged; only the entry's `channels` and
 // the quad width differ.
 class GlyphAtlas {

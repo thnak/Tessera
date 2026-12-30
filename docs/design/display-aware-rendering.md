@@ -19,7 +19,7 @@ extent, section 3.4.1). **LCD compositing** landed as step 3 of section 3.4.1: t
 eligibility rule and the `TextDraw::lcd` mark at the paint seam, the renderer's pipeline axis
 (`Batched2DRenderer::set_lcd_pipeline`, `push_texture_lcd`), the per-channel `batched2d_lcd`
 fragment program, and the window's creation of that pipeline on a device with dual-source blending;
-`kAutoAllowsLcd` is true. The mip-chain downscale case landed too (issues #491 and #510, section 6). The **X11/Wayland `PixelGeometry` sources** landed too (issue #504,
+`kAutoAllowsLcd` is false (section 8, item 1). The mip-chain downscale case landed too (issues #491 and #510, section 6). The **X11/Wayland `PixelGeometry` sources** landed too (issue #504,
 section 2). Extends
 [`antialiasing.md`](antialiasing.md) and [`text.md`](text.md). Decisions D2/D6 in
 [`rendering-production-plan.md`](rendering-production-plan.md) stay in force unless a numbered
@@ -129,10 +129,11 @@ counted against the existing bounded atlas budget; eviction rules unchanged.
 ### 3.4 LCD subpixel text (T4, optional)
 
 Landed in three slices (section 3.4.1): the RHI primitive, the rasterizer and atlas half, and the
-compositing half. The Windows backend fills `PixelGeometry` (section 2) and `Auto` resolves to LCD
-(`kAutoAllowsLcd == true`) on an opaque landscape window with a known horizontal stripe, on a device
-that can blend per channel; every other window resolves `Grayscale`. The eligibility rules below are
-what the paint pass and the renderer implement.
+compositing half. The Windows backend fills `PixelGeometry` (section 2). `Auto` resolves
+`Grayscale`; `TextAaSetting::Subpixel` resolves to LCD on an opaque landscape window with a known
+horizontal stripe, and no window option requests it yet. The eligibility rules below are what the
+paint pass and the renderer implement. The rasterizer filters LCD coverage with FreeType's default
+5-tap weights, because the pinned build applies no filter of its own.
 
 Modes: `grayscale` (the default) and `lcd` (3 coverage channels). LCD is chosen only when **all**
 hold: `PixelGeometry` is a known horizontal stripe, the window is opaque, the run has a
@@ -198,7 +199,7 @@ byte-identical:
    hinting) pair; `ScaleGlyphAtlas::set_aa_mode()` mirrors `set_hinting()` and releases the whole
    set; the rasterizer takes a `GlyphAaMode` and asks FreeType for `FT_RENDER_MODE_LCD`
    (`src/ui/text/glyph_raster.cpp`); the page upload writes the three subpixel coverages into RGB
-   with the per-pixel maximum in alpha, so the page format and the texture upload are unchanged;
+   with the per-pixel mean in alpha, so the page format and the texture upload are unchanged;
    and `GlyphAtlasEntry::channels` (1 or 3) is what the renderer divides the quad width by. Before
    slice 2: `GlyphAtlasConfig` carried `hinting` only, the page upload wrote coverage into alpha,
    and the rasterizer hard-coded `FT_RENDER_MODE_NORMAL`. The atlas identity space therefore
@@ -242,7 +243,7 @@ things are deliberately *not* in step 2, and the code says so where it matters:
 - **The eligibility predicate and the pipeline axis are step 3.** `LcdWhenEligible` is the
   window-level permission, so the atlas rasterizes LCD for the whole window; nothing yet decides
   per run whether a run may *composite* LCD. Until step 3 an LCD atlas was drawn through the
-  grayscale pipeline, which the upload's per-pixel maximum in alpha was meant to make safe; step 3
+  grayscale pipeline, which the upload's per-pixel mean in alpha was meant to make safe; step 3
   found that wrong for any run that is not white ink (that pipeline multiplies the ink by the
   texel's RGB, and an LCD page keeps coverage there), so the fallback now goes through the LCD
   pipeline too (step 3 below).
@@ -477,7 +478,9 @@ explicit tolerance, never by real-GPU goldens.
 ## 8. Decisions needed
 
 1. Ship LCD text in V1, or grayscale only with T1-T3? **Decided: LCD ships in V1.**
-   `Auto` resolves to LCD where the facts and the device allow it (`kAutoAllowsLcd == true`).
+   It ships as `TextAaSetting::Subpixel`, but `Auto` resolves to grayscale
+   (`kAutoAllowsLcd == false`): on a 96 DPI panel LCD coverage fringed light-on-dark text and read
+   as uneven stem weight, filtered or not, while grayscale with quarter-pixel origins did not.
 2. Adopt the text contrast LUT (T5), and does it count as a D2 amendment? **Resolved: adopted as a
    D2 amendment and implemented** (section 3.5; the amendment is recorded with D2 in
    [`rendering-production-plan.md`](rendering-production-plan.md)). Only the per-run text coverage

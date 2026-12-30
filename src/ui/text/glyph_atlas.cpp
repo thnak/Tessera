@@ -370,9 +370,8 @@ void GlyphAtlas::upload(Page& page, const GlyphBitmap& bitmap, std::uint32_t x, 
         // its texel density, and three identical texels make the linear filter return the pixel's
         // coverage at every sample point, including at the boundary with the next pixel. The
         // redundancy is the documented three-fold page cost of LCD. Alpha carries the per-pixel
-        // maximum, the standard "how much ink" reduction, so the same page also renders through the
-        // grayscale pipeline (which reads alpha) instead of drawing nothing before slice 3's
-        // per-channel pipeline exists.
+        // mean, which matches the grayscale coverage of the same glyph, so a run that falls back to
+        // the grayscale pipeline keeps the weight of the text around it.
         for (std::uint32_t row = 0; row < bitmap.height; ++row) {
             std::uint8_t* destination =
                 page.pixels.data() +
@@ -388,7 +387,7 @@ void GlyphAtlas::upload(Page& page, const GlyphBitmap& bitmap, std::uint32_t x, 
                 texel[0] = red;
                 texel[1] = green;
                 texel[2] = blue;
-                texel[3] = std::max(red, std::max(green, blue));
+                texel[3] = static_cast<std::uint8_t>((red + green + blue + 1) / 3);
             }
         }
         return;

@@ -215,7 +215,7 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
         }
         line_x = std::max(content.x, line_x);
 
-        float x = line_x + line.indent;
+        float x = std::round(line_x + line.indent);
         // The layout already trims the line edges; the cursor is asked to trim only at the real
         // line edges so a collapsed run stays one space.
         text::PaintedSegmentCursor cursor(data->text, line.begin, line.end, base_style.white_space,
@@ -230,7 +230,7 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
                 TextDraw draw;
                 const float shift = index < span_count ? span_style.shift : 0.0f;
                 const TextRuleStyle& rules = index < span_count ? span_style.rules : parent_rules;
-                draw.rect = {std::round(x), std::round(line_top - shift), width, line.height};
+                draw.rect = {x, std::round(line_top - shift), width, line.height};
                 draw.text = painted;
                 draw.font_size =
                     index < span_count && !collapsed ? span_style.font_size : base_style.font_size;

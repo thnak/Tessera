@@ -63,11 +63,10 @@ struct AaPolicy {
     friend bool operator==(const AaPolicy&, const AaPolicy&) = default;
 };
 
-// `Auto` chooses LCD when the facts allow it: the owner decided LCD ships in V1 (display-aware-
-// rendering.md section 8, item 1). A window whose device cannot composite it per channel passes
-// `Grayscale` instead (`WindowAaOptions::lcd_supported`), so `Auto` never promises what the device
-// cannot do.
-inline constexpr bool kAutoAllowsLcd = true;
+// `Auto` is grayscale: on a 96 DPI panel LCD coverage fringes light-on-dark text and reads as
+// uneven stem weight (display-aware-rendering.md section 8, item 1). LCD stays reachable through
+// `TextAaSetting::Subpixel`.
+inline constexpr bool kAutoAllowsLcd = false;
 
 // Render scale from which glyph origins carry a quarter-pixel horizontal fraction: all of them,
 // because snapping to whole pixels against fractional advances makes letter spacing uneven.

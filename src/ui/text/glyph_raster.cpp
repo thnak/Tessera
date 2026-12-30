@@ -60,6 +60,60 @@ GlyphBitmap GlyphRasterizer::rasterize(char32_t codepoint, std::uint16_t pixel_s
     return rasterize_glyph(glyph_index(codepoint), pixel_size);
 }
 
+namespace {
+
+// The linear 5-tap filter across subpixels (FreeType's default weights, summing to 256). The
+// pinned FreeType is built without its own LCD filtering, and unfiltered thirds of a pixel fringe
+// in color and give equal stems different weights depending on where they land.
+void filter_lcd(GlyphBitmap& glyph) {
+    constexpr std::uint32_t kWeights[5] = {8, 77, 86, 77, 8};
+    constexpr std::uint32_t kPad =
+        3; // one whole pixel each side holds the filter's two-sample spill
+    const std::uint32_t width = glyph.width + 2 * kPad;
+    std::vector<std::uint8_t> filtered(static_cast<std::size_t>(width) * glyph.height, 0);
+    for (std::uint32_t row = 0; row < glyph.height; ++row) {
+        const std::uint8_t* source =
+            glyph.coverage.data() + static_cast<std::size_t>(row) * glyph.width;
+        std::uint8_t* target = filtered.data() + static_cast<std::size_t>(row) * width;
+        for (std::uint32_t column = 0; column < width; ++column) {
+            std::uint32_t sum = 0;
+            for (std::uint32_t tap = 0; tap < 5; ++tap) {
+                // Unsigned wrap puts a sample left of the bitmap out of range too.
+                const std::uint32_t sample = column + tap - 2 - kPad;
+                if (sample < glyph.width) {
+                    sum += kWeights[tap] * source[sample];
+                }
+            }
+            target[column] = static_cast<std::uint8_t>((sum + 128) / 256);
+        }
+    }
+    // Drop a padding pixel the filter left empty, so the quad stays as tight as before.
+    const auto empty_pixel = [&](std::uint32_t first) {
+        for (std::uint32_t row = 0; row < glyph.height; ++row) {
+            const std::uint8_t* pixel =
+                filtered.data() + static_cast<std::size_t>(row) * width + first;
+            if (pixel[0] != 0 || pixel[1] != 0 || pixel[2] != 0) {
+                return false;
+            }
+        }
+        return true;
+    };
+    const std::uint32_t left = empty_pixel(0) ? 3 : 0;
+    const std::uint32_t right = empty_pixel(width - 3) ? 3 : 0;
+    const std::uint32_t kept = width - left - right;
+    glyph.coverage.assign(static_cast<std::size_t>(kept) * glyph.height, 0);
+    for (std::uint32_t row = 0; row < glyph.height; ++row) {
+        std::memcpy(glyph.coverage.data() + static_cast<std::size_t>(row) * kept,
+                    filtered.data() + static_cast<std::size_t>(row) * width + left, kept);
+    }
+    glyph.width = kept;
+    if (left == 0) {
+        --glyph.bearing_x;
+    }
+}
+
+} // namespace
+
 GlyphBitmap GlyphRasterizer::rasterize_glyph(std::uint32_t glyph_index, std::uint16_t pixel_size,
                                              GlyphHinting hinting, std::uint8_t x_subpixel,
                                              GlyphAaMode aa_mode) const {
@@ -162,6 +216,9 @@ GlyphBitmap GlyphRasterizer::rasterize_glyph(std::uint32_t glyph_index, std::uin
     for (std::uint32_t row = 0; row < result.height; ++row) {
         std::memcpy(result.coverage.data() + static_cast<std::size_t>(row) * result.width,
                     bitmap.buffer + static_cast<std::ptrdiff_t>(row) * bitmap.pitch, result.width);
+    }
+    if (result.aa_mode == GlyphAaMode::Lcd) {
+        filter_lcd(result);
     }
     return result;
 }

@@ -72,7 +72,9 @@ void emit_range_segments(std::string_view text, const text::TextLine& line, std:
             painted = transformed;
         }
         TextDraw run;
-        run.rect = {std::round(x), std::round(line_top), width, line.height};
+        // The line's start is already snapped. Rounding each segment again would move the glyphs
+        // after a split (a selection edge) off the pen the unsplit run uses.
+        run.rect = {x, std::round(line_top), width, line.height};
         run.text = painted;
         run.font_size = text_style.font_size;
         run.font_weight = text_style.font_weight;
@@ -161,7 +163,7 @@ void emit_ellipsized_line(const text::TextLine& line, std::string_view text,
                           const PaintTextMetricsSource& source, float line_x, float line_top,
                           const rhi::Color& color, PaintSink& sink, PaintStats& stats) {
     const std::size_t cut = std::min(std::max(fit.source_end, line.begin), line.end);
-    float x = line_x;
+    float x = std::round(line_x);
     // The cut is not a line edge: the layout already trimmed the line's real edges, and the fit
     // counted the segment sequence up to `cut`, so the truncated range must not trim again (a cut
     // that lands after a collapsed run keeps the one space the fit reserved).
@@ -182,7 +184,7 @@ void emit_ellipsized_line(const text::TextLine& line, std::string_view text,
     }
     TextDraw ellipsis;
     const float width = source.advance(text::kEllipsisUtf8, text_style);
-    ellipsis.rect = {std::round(x), std::round(line_top), width, line.height};
+    ellipsis.rect = {x, std::round(line_top), width, line.height};
     ellipsis.text = text::kEllipsisUtf8;
     ellipsis.font_size = text_style.font_size;
     ellipsis.font_weight = text_style.font_weight;
@@ -250,13 +252,13 @@ void emit_line_runs(const text::TextLine& line, std::string_view text,
         return;
     }
     if (line.visual_runs.empty()) {
-        float x = glyph_x;
+        float x = std::round(glyph_x);
         emit_range_split(text, line, line.begin, line.end, true, line.width - line.indent,
                          text_style, source, x, line_top, base_color, sink, stats, color, begin,
                          end, false);
         return;
     }
-    float x = glyph_x;
+    float x = std::round(glyph_x);
     for (const text::BidiVisualRun& visual_run : line.visual_runs) {
         if (visual_run.end <= visual_run.begin) {
             continue;

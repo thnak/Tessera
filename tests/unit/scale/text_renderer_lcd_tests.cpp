@@ -192,7 +192,8 @@ int main(int argc, char** argv) {
     // device pixel, so the origin is allowed that much; the top is exact (the padding is
     // horizontal only).
     ok &= expect(lcd_quad.top == gray_quad.top, "LCD: the quad top matches the grayscale path");
-    ok &= expect(std::abs(lcd_quad.width - gray_quad.width) <= 1.0f,
+    // The LCD filter spills two subpixels past each edge, so the footprint may gain a pixel a side.
+    ok &= expect(std::abs(lcd_quad.width - gray_quad.width) <= 2.0f,
                  "LCD: the quad width matches the grayscale path within the subpixel padding");
     ok &= expect(std::abs(lcd_quad.left - gray_quad.left) <= 1.0f,
                  "LCD: the quad origin matches the grayscale path within the subpixel padding");

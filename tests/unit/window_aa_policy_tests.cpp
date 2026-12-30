@@ -99,8 +99,8 @@ int main() {
     WindowAaOptions with_lcd;
     with_lcd.lcd_supported = true;
     const AaPolicy lcd = window_aa_policy(striped, with_lcd);
-    ok = expect(lcd.text_mode == TextAaMode::LcdWhenEligible,
-                "a known stripe plus the LCD pipeline resolves LCD") &&
+    ok = expect(lcd.text_mode == TextAaMode::Grayscale,
+                "auto stays grayscale even with a known stripe and the LCD pipeline") &&
          ok;
     ok = expect(window_aa_policy(metrics_at(1.5f), with_lcd).text_mode == TextAaMode::Grayscale,
                 "an unknown panel geometry stays grayscale even with the pipeline") &&

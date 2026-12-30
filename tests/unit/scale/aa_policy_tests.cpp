@@ -79,13 +79,13 @@ bool off_ladder_and_invalid_scales_resolve_safely() {
     return ok;
 }
 
-bool auto_text_chooses_lcd_when_the_facts_allow_it() {
+bool auto_text_is_grayscale() {
     AaConfig config;
     config.text_aa = TextAaSetting::Auto;
     bool ok = expect(
         tessera::ui::scale::resolve_aa_policy(facts_at(1.0f, PixelGeometry::RgbHorizontal), config)
-                .text_mode == TextAaMode::LcdWhenEligible,
-        "auto chooses LCD on a known horizontal stripe (LCD ships in V1)");
+                .text_mode == TextAaMode::Grayscale,
+        "auto is grayscale even on a known horizontal stripe (LCD is an opt-in)");
     ok &=
         expect(tessera::ui::scale::resolve_aa_policy(facts_at(1.0f, PixelGeometry::Unknown), config)
                        .text_mode == TextAaMode::Grayscale,
@@ -215,7 +215,7 @@ int main() {
     bool ok = true;
     ok &= hinting_and_positioning_follow_scale();
     ok &= off_ladder_and_invalid_scales_resolve_safely();
-    ok &= auto_text_chooses_lcd_when_the_facts_allow_it();
+    ok &= auto_text_is_grayscale();
     ok &= explicit_subpixel_needs_every_lcd_fact();
     ok &= reduced_quality_and_aa_off_presets();
     ok &= golden_mode_ignores_every_input();

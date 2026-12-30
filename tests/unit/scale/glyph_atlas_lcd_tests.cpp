@@ -3,7 +3,7 @@
 // The AA mode is atlas identity (display-aware-rendering.md section 3.4, slice 2 of #471): one
 // atlas is one (mode, hinting) pair, so two modes are two atlases with their own pages and bitmaps;
 // an entry exposes the channels its page holds, including the per-glyph grayscale fallback inside
-// an LCD atlas; the LCD upload writes per-subpixel coverage into RGB (with the per-pixel maximum in
+// an LCD atlas; the LCD upload writes per-subpixel coverage into RGB (with the per-pixel mean in
 // alpha) instead of the grayscale alpha-only path; and ScaleGlyphAtlas::set_aa_mode releases the
 // whole set exactly like set_hinting. argv[1] is NotoSans, argv[2] is ColorTest.ttf.
 
@@ -112,7 +112,7 @@ int main(int argc, char** argv) {
                  "both modes use the same RGBA8 page format");
 
     // (b) The uploads differ in the way the modes differ: grayscale writes coverage into alpha and
-    // leaves RGB white; LCD writes per-subpixel coverage into RGB and the per-pixel maximum into
+    // leaves RGB white; LCD writes per-subpixel coverage into RGB and the per-pixel mean into
     // alpha, so the same page still renders through the grayscale pipeline.
     bool gray_alpha_ink = false;
     bool gray_rgb_white = true;
@@ -128,19 +128,20 @@ int main(int argc, char** argv) {
 
     bool lcd_channel_ink = false;
     bool lcd_channels_differ = false;
-    bool lcd_alpha_is_max = true;
+    bool lcd_alpha_is_mean = true;
     for (std::uint32_t row = 0; row < lcd_entry.height; ++row) {
         for (std::uint32_t column = 0; column < lcd_entry.width; ++column) {
             const Texel texel = texel_at(lcd_atlas, lcd_entry, column, row);
             lcd_channel_ink = lcd_channel_ink || texel.r != 0 || texel.g != 0 || texel.b != 0;
             lcd_channels_differ = lcd_channels_differ || texel.r != texel.g || texel.g != texel.b;
-            lcd_alpha_is_max = lcd_alpha_is_max && texel.a == std::max({texel.r, texel.g, texel.b});
+            lcd_alpha_is_mean =
+                lcd_alpha_is_mean && texel.a == (texel.r + texel.g + texel.b + 1) / 3;
         }
     }
     ok &= expect(lcd_channel_ink, "the LCD page carries coverage in RGB");
     ok &= expect(lcd_channels_differ, "the LCD page's R/G/B are distinct subpixel coverages");
-    ok &= expect(lcd_alpha_is_max,
-                 "the LCD page's alpha is the per-pixel maximum (the grayscale fallback)");
+    ok &= expect(lcd_alpha_is_mean,
+                 "the LCD page's alpha is the per-pixel mean (the grayscale fallback)");
 
     // The page holds exactly the rasterizer's coverage. FreeType's LCD row is one RGB triple per
     // pixel while the page rect is three texels per pixel, so each pixel's three texels must carry
@@ -158,7 +159,7 @@ int main(int argc, char** argv) {
                                      (column / 3) * 3];
             const Texel texel = texel_at(lcd_atlas, lcd_entry, column, row);
             if (texel.r != pixel[0] || texel.g != pixel[1] || texel.b != pixel[2] ||
-                texel.a != std::max({pixel[0], pixel[1], pixel[2]})) {
+                texel.a != (pixel[0] + pixel[1] + pixel[2] + 1) / 3) {
                 page_matches_bitmap = false;
                 break;
             }
