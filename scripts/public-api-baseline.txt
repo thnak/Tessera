@@ -160,6 +160,7 @@ class include/tessera/app/window.hpp tessera::ui::InputRouter
 class include/tessera/app/window.hpp tessera::ui::accessibility::AnnouncementQueue
 class include/tessera/app/window.hpp tessera::ui::assets::AssetBundle
 class include/tessera/app/window.hpp tessera::ui::assets::ComposedAssetBundle
+class include/tessera/app/window.hpp tessera::ui::behavior::FileDialogHost
 class include/tessera/app/window.hpp tessera::ui::text::TextInputRuntime
 class include/tessera/app/window.hpp tessera::ui::text::TextMeasurer
 struct include/tessera/app/window.hpp tessera::app::WindowOptions
@@ -4043,6 +4044,9 @@ function include/tessera/testing/expect.hpp tessera::testing::report_failure
 variable include/tessera/testing/expect.hpp tessera::testing::g_failures
 variable include/tessera/testing/expect.hpp tessera::testing::g_messages
 
+header include/tessera/testing/fake_file_dialogs.hpp
+class include/tessera/testing/fake_file_dialogs.hpp tessera::testing::FakeFileDialogs
+
 header include/tessera/testing/fake_platform_caps.hpp
 class include/tessera/testing/fake_platform_caps.hpp tessera::testing::ScopedPlatformCaps
 function include/tessera/testing/fake_platform_caps.hpp tessera::testing::fake_desktop_caps
@@ -4772,6 +4776,7 @@ class include/tessera/ui/behavior/behavior.hpp tessera::hal::Clipboard
 class include/tessera/ui/behavior/behavior.hpp tessera::ui::InputRouter
 class include/tessera/ui/behavior/behavior.hpp tessera::ui::accessibility::AnnouncementQueue
 class include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::Behavior
+class include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::FileDialogHost
 class include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::MenuAimArbiter
 class include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::WindowTitleSink
 class include/tessera/ui/behavior/behavior.hpp tessera::ui::layout::LayoutReadModel
@@ -4825,6 +4830,17 @@ header include/tessera/ui/behavior/element_size.hpp
 class include/tessera/ui/behavior/element_size.hpp tessera::ui::behavior::ElementSize
 class include/tessera/ui/behavior/element_size.hpp tessera::ui::layout::LayoutReadModel
 function include/tessera/ui/behavior/element_size.hpp tessera::ui::behavior::create_element_size
+
+header include/tessera/ui/behavior/file_dialog.hpp
+class include/tessera/ui/behavior/file_dialog.hpp tessera::ui::behavior::FileDialog
+function include/tessera/ui/behavior/file_dialog.hpp tessera::ui::behavior::create_file_dialog
+
+header include/tessera/ui/behavior/file_dialog_host.hpp
+class include/tessera/ui/behavior/file_dialog_host.hpp tessera::ui::behavior::FileDialogHost
+struct include/tessera/ui/behavior/file_dialog_host.hpp tessera::ui::behavior::FileDialogRequest
+constant include/tessera/ui/behavior/file_dialog_host.hpp tessera::ui::behavior::kFileDialogBindingBase
+constant include/tessera/ui/behavior/file_dialog_host.hpp tessera::ui::behavior::kFileDialogBindingStride
+constant include/tessera/ui/behavior/file_dialog_host.hpp tessera::ui::behavior::kFileDialogCloseOffset
 
 header include/tessera/ui/behavior/focus_trap.hpp
 class include/tessera/ui/behavior/focus_trap.hpp tessera::ui::behavior::FocusTrap
@@ -6227,6 +6243,17 @@ constant include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::kNo
 constant include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::kNoFlowNode
 constant include/tessera/ui/figure/flow_figure_spec.hpp tessera::ui::figure::kNoFlowTask
 
+header include/tessera/ui/file_drop.hpp
+struct include/tessera/ui/file_drop.hpp tessera::ui::FileList
+function include/tessera/ui/file_drop.hpp tessera::ui::accept_extensions
+function include/tessera/ui/file_drop.hpp tessera::ui::add_dropped_path
+function include/tessera/ui/file_drop.hpp tessera::ui::dropped_file_name
+function include/tessera/ui/file_drop.hpp tessera::ui::filter_by_accept
+function include/tessera/ui/file_drop.hpp tessera::ui::parse_uri_list
+constant include/tessera/ui/file_drop.hpp tessera::ui::kMaxDropFiles
+constant include/tessera/ui/file_drop.hpp tessera::ui::kMaxDropPathBytes
+constant include/tessera/ui/file_drop.hpp tessera::ui::kMaxUriListBytes
+
 header include/tessera/ui/forms/field_array.hpp
 class include/tessera/ui/forms/field_array.hpp tessera::ui::forms::FieldArray
 struct include/tessera/ui/forms/field_array.hpp tessera::ui::forms::FieldArrayConfig
@@ -7179,6 +7206,7 @@ struct include/tessera/ui/scene/drag_entry.hpp tessera::ui::DragSource
 struct include/tessera/ui/scene/drag_entry.hpp tessera::ui::DropTarget
 enum include/tessera/ui/scene/drag_entry.hpp tessera::ui::DragEventKind
 constant include/tessera/ui/scene/drag_entry.hpp tessera::ui::kDragBindingBase
+constant include/tessera/ui/scene/drag_entry.hpp tessera::ui::kDragBindingStride
 
 header include/tessera/ui/scene/drag_session.hpp
 class include/tessera/ui/scene/drag_session.hpp tessera::ui::DragSession
@@ -9504,6 +9532,19 @@ prop packages/tessera-ui/DropdownMenu.tsx DropdownMenu.disabled
 prop packages/tessera-ui/DropdownMenu.tsx DropdownMenu.label
 prop packages/tessera-ui/DropdownMenu.tsx DropdownMenu.triggerLabel
 
+component packages/tessera-ui/Dropzone.tsx Dropzone
+prop packages/tessera-ui/Dropzone.tsx Dropzone.accept
+prop packages/tessera-ui/Dropzone.tsx Dropzone.browseLabel
+prop packages/tessera-ui/Dropzone.tsx Dropzone.description
+prop packages/tessera-ui/Dropzone.tsx Dropzone.disabled
+prop packages/tessera-ui/Dropzone.tsx Dropzone.error
+prop packages/tessera-ui/Dropzone.tsx Dropzone.label
+prop packages/tessera-ui/Dropzone.tsx Dropzone.multiple
+prop packages/tessera-ui/Dropzone.tsx Dropzone.onFile
+prop packages/tessera-ui/Dropzone.tsx Dropzone.onFilesRejected
+prop packages/tessera-ui/Dropzone.tsx Dropzone.overLabel
+part packages/tessera-ui/Dropzone.tsx Dropzone::field-status
+
 component packages/tessera-ui/EmptyState.tsx EmptyState
 prop packages/tessera-ui/EmptyState.tsx EmptyState.children
 prop packages/tessera-ui/EmptyState.tsx EmptyState.icon
@@ -9543,6 +9584,7 @@ prop packages/tessera-ui/FieldStatus.tsx FieldStatus.hideEmpty
 part packages/tessera-ui/FieldStatus.tsx FieldStatus::field-status
 
 component packages/tessera-ui/FileInput.tsx FileInput
+prop packages/tessera-ui/FileInput.tsx FileInput.accept
 prop packages/tessera-ui/FileInput.tsx FileInput.browseLabel
 prop packages/tessera-ui/FileInput.tsx FileInput.clearLabel
 prop packages/tessera-ui/FileInput.tsx FileInput.description
@@ -9551,8 +9593,12 @@ prop packages/tessera-ui/FileInput.tsx FileInput.error
 prop packages/tessera-ui/FileInput.tsx FileInput.fileName
 prop packages/tessera-ui/FileInput.tsx FileInput.label
 prop packages/tessera-ui/FileInput.tsx FileInput.loading
+prop packages/tessera-ui/FileInput.tsx FileInput.manual
+prop packages/tessera-ui/FileInput.tsx FileInput.multiple
 prop packages/tessera-ui/FileInput.tsx FileInput.onBrowse
 prop packages/tessera-ui/FileInput.tsx FileInput.onClear
+prop packages/tessera-ui/FileInput.tsx FileInput.onFile
+prop packages/tessera-ui/FileInput.tsx FileInput.onFilesRejected
 prop packages/tessera-ui/FileInput.tsx FileInput.placeholder
 part packages/tessera-ui/FileInput.tsx FileInput::field-label
 part packages/tessera-ui/FileInput.tsx FileInput::field-status
