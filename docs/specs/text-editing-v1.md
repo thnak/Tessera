@@ -133,6 +133,12 @@ scroll_into_view(caret)
   clipboard access is async and permission-aware.
 - Paste normalizes line endings and rejects oversized content; no unbounded allocation.
 - Password/secure fields: copy/cut disabled by default; paste allowed but never logged.
+- A `secure` field paints one U+2022 bullet per grapheme cluster (`secure_mask.hpp`). The mask is the
+  only copy in the scene's paint data, so paint, caret and selection geometry, hit testing,
+  accessibility, automation snapshots and tree dumps never hold the plaintext; hit offsets convert
+  through `TextInputRuntime::buffer_offset`/`painted_offset`. A preedit is masked too, and word
+  moves and word deletes act as line-edge moves and single deletes. Component state that holds the
+  value (and any saved dev state of it) is **not** redacted.
 - Selection drag/copy is a pointer gesture; no implicit clipboard access without a command. The
   gesture is gated by `user-select`: `none` in the target's subtree blocks starting a selection
   there, `text` allows it, and an editable `TextInput`/`TextArea` always allows selection regardless
@@ -539,9 +545,11 @@ segmentation and vertical text remain deferred.
   from the boxed `TextDecoration::placeholder` (`TextInputRuntime::set_placeholder`); also `aria-placeholder`.
 - Input-method text context (issue #1130): the window driver publishes the focused field's text,
   byte caret/anchor and `TextInputRuntime::purpose()` through `hal::Window::set_text_input_surrounding`
-  / `set_text_input_purpose`, on change only. A `Password` field sends no text. The platform's
+  / `set_text_input_purpose`, on change only. A `secure` field's purpose is always `Password`
+  (also after a toggle), and a `Password` field sends no text. Wayland sends the content type and
+  Win32 the window's input scope; X11, Android and the web have no purpose seam yet. The platform's
   `InputEventType::DeleteSurrounding` (`selection_start` bytes before the caret, `selection_end`
   after) is applied by the driver to the focused field's runtime (`delete_surrounding`): counts clamp
   to the buffer, the range snaps to cluster boundaries, and the result is one committed edit and one
   `TextChange`. It is not a scene event, since the editor already uses six of eight binding slots;
-  read-only fields and active compositions ignore it. No JSX prop sets the purpose yet.
+  read-only fields and active compositions ignore it. No JSX prop sets another purpose yet.

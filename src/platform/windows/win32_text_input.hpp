@@ -22,6 +22,8 @@ public:
     void set_active(bool active);
     void set_surrounding(const TextInputSurrounding& surrounding);
     void set_rect(const TextInputRect& rect);
+    // The window's input scope (password, number, ...), which TSF and the touch keyboard read.
+    void set_purpose(TextInputPurpose purpose);
 
 private:
     HWND window_ = nullptr;

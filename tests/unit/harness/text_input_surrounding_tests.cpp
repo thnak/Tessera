@@ -65,6 +65,7 @@ int main() {
     using app::detail::sync_text_input_surrounding;
 
     // Unfocused: nothing published, nothing deleted.
+
     expect(!sync_text_input_surrounding(window, &field, state),
            "unfocused field publishes nothing");
     expect(!apply_delete_surrounding(&field, delete_event(1, 1)), "unfocused field ignores delete");
@@ -110,6 +111,18 @@ int main() {
     expect(sync_text_input_surrounding(window, &field, state), "purpose change publishes");
     expect(window.last_purpose() == hal::TextInputPurpose::Password, "password purpose sent");
     expect(window.last_surrounding().text.empty(), "a secret never reaches the input method");
+
+    // The `secure` flag alone is enough, and toggling it (a reveal button) republishes.
+    runtime.set_purpose(hal::TextInputPurpose::Normal);
+    expect(sync_text_input_surrounding(window, &field, state), "back to a normal field");
+    controller.set_secure(true);
+    expect(sync_text_input_surrounding(window, &field, state), "secure publishes");
+    expect(window.last_purpose() == hal::TextInputPurpose::Password, "secure sends Password");
+    expect(window.last_surrounding().text.empty(), "and no text");
+    controller.set_secure(false);
+    expect(sync_text_input_surrounding(window, &field, state), "reveal publishes");
+    expect(window.last_purpose() == hal::TextInputPurpose::Normal, "reveal restores the purpose");
+    expect(window.last_surrounding().text == "abc", "and the text");
 
     // Losing focus forgets the field; regaining republishes.
     field.set_pseudo_state(ui::style::PseudoState::Focus, false);

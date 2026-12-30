@@ -74,6 +74,15 @@ void emit_form_slot_widget_editor(CppWriter& writer, const std::string& variable
     if (widget.kind == ir::NodeKind::TextArea) {
         writer.line("this->" + editor + ".set_multiline(true);");
     }
+    // `secure` (no Copy or Cut, password purpose). The form binding does not re-read it, so
+    // anything but a literal `false` keeps the field secure.
+    if (const auto secure = widget.props.find("secure");
+        secure != widget.props.end() && secure->second != nullptr) {
+        const bool* flag = std::get_if<bool>(&secure->second->literal);
+        if (secure->second->kind != ir::ExprKind::Literal || flag == nullptr || *flag) {
+            writer.line("this->" + editor + ".set_secure(true);");
+        }
+    }
     writer.line("this->" + runtime + ".attach(" + variable + ".get());");
     writer.line("tessera::ui::text::bind_text_input_events(*" + variable + ", this->" + runtime +
                 ");");

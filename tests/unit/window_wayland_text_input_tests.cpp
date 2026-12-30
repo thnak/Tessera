@@ -34,6 +34,7 @@ using tessera::ui::InputEventType;
 constexpr std::uint32_t ZWP_TEXT_INPUT_V3_CHANGE_CAUSE_INPUT_METHOD = 0;
 constexpr std::uint32_t ZWP_TEXT_INPUT_V3_CHANGE_CAUSE_OTHER = 1;
 constexpr std::uint32_t ZWP_TEXT_INPUT_V3_CONTENT_HINT_NONE = 0;
+constexpr std::uint32_t ZWP_TEXT_INPUT_V3_CONTENT_HINT_HIDDEN_TEXT = 0x40;
 constexpr std::uint32_t ZWP_TEXT_INPUT_V3_CONTENT_HINT_SENSITIVE_DATA = 0x80;
 constexpr std::uint32_t ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_EMAIL = 6;
 constexpr std::uint32_t ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_PASSWORD = 8;
@@ -295,7 +296,8 @@ void check_surrounding_and_purpose() {
     expect(f.wait_commits(5), "purpose commits");
     seen = f.compositor.text_input().observed();
     expect(seen.purpose == ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_PASSWORD &&
-               seen.hint == ZWP_TEXT_INPUT_V3_CONTENT_HINT_SENSITIVE_DATA,
+               seen.hint == (ZWP_TEXT_INPUT_V3_CONTENT_HINT_SENSITIVE_DATA |
+                             ZWP_TEXT_INPUT_V3_CONTENT_HINT_HIDDEN_TEXT),
            "a password field is sensitive");
     f.window->set_text_input_purpose(TextInputPurpose::Email);
     expect(f.wait_commits(6), "purpose change commits");

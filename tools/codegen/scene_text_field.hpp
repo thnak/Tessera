@@ -10,11 +10,12 @@ namespace tessera::compiler::codegen::cli {
 
 // What the focused text field looks like to the page (issue #601): enough to put the hidden
 // editable element on top of it and to report the caret. Offsets are UTF-8 bytes into the field's
-// value.
+// value, except `ime_offset`, which is into the painted text (masked when secure).
 struct PreviewTextField {
     bool focused = false;   // the focused node is an editable text field
     bool composing = false; // an IME preedit is in progress
     bool multiline = false;
+    bool secure = false;
     std::uint32_t caret = 0;
     std::uint32_t selection_start = 0;
     std::uint32_t selection_end = 0;

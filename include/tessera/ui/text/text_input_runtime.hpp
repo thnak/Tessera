@@ -137,13 +137,21 @@ public:
     bool delete_surrounding(std::size_t before, std::size_t after);
 
     // What the focused field holds, published to the platform's input method (keyboard layout,
-    // prediction/learning off for a secret). Defaults to Normal; the owner sets it once.
+    // prediction/learning off for a secret). Defaults to Normal; the owner sets it once. A secure
+    // controller is always Password, so a `secure` flag that toggles (a reveal button) carries the
+    // purpose with it and no owner can forget it.
     void set_purpose(hal::TextInputPurpose purpose) {
         purpose_ = purpose;
     }
     [[nodiscard]] hal::TextInputPurpose purpose() const {
-        return purpose_;
+        return controller_->secure() ? hal::TextInputPurpose::Password : purpose_;
     }
+
+    // Between buffer offsets and offsets in the painted text, which a secure field masks
+    // (secure_mask.hpp). Identity for any other field. A hit test or caret-geometry call works on
+    // the painted text, so it converts with these.
+    [[nodiscard]] std::size_t painted_offset(std::size_t buffer_offset) const;
+    [[nodiscard]] std::size_t buffer_offset(std::size_t painted_offset) const;
 
     // The hint painted while the field is empty (issue #1101). Published into the decoration only
     // while the buffer is empty; republish (`publish_decoration`) after changing it.

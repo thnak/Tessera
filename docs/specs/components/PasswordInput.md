@@ -32,8 +32,7 @@ ordinary field cannot be confused at a call site.
 - **Owns:** the `secure` flag, the value state, and the refusal to echo the value anywhere.
 - **Does not own:** the "show password" affordance (the caller places its own `ToggleButton` or
   `IconButton`, so a reveal is an explicit, visible decision), the validation (a `Form`), or the
-  runtime redaction — the `secure` flag reaches the IR, and its engine half is a pending slice
-  (section 9).
+  masking, which the engine does for any `secure` field (section 9).
 
 ## 3. Public concepts
 
@@ -94,10 +93,11 @@ ordinary field cannot be confused at a call site.
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
 | FR1 | `library_text_variants` (the `secure` prop reaches a node) | rest | No secure flag |
-| FR2, FR3 | Evidence gap: no runtime leak test | typed | Value echoed |
+| FR2, FR3 | `secure_field`, `scene_canvas_secure` (engine masking, not this component) | typed | Value echoed |
 | AV1 | Evidence gap: no golden per theme | all | Unreadable in one theme |
 | PR1 | Evidence gap: no repaint probe | typing | Parent relayouts |
-| AR1 to AR3 | Evidence gap: no accessibility snapshot | all | Value spoken, no name |
+| AR2 | `secure_field` (the accessibility value is the mask) | typed | Value spoken |
+| AR1, AR3 | Evidence gap: no accessibility snapshot | all | No name |
 
 ## 9. Current state
 
@@ -106,17 +106,18 @@ ordinary field cannot be confused at a call site.
 handler, so the presentational writer rejects it), assigns identity, validates, generates, and
 checks that `secure` reaches the tree.
 
-**The `secure` flag has no engine consumer yet.** A repository-wide search finds no codegen or
-runtime read of `secure`: it is an IR prop today, so redaction and the platform password keyboard
-have not landed. The component declares the intent; the redaction slice is not part of this one and
-is called out here rather than claimed.
+The engine consumes `secure` ([text-editing-v1](../text-editing-v1.md) sections 6 and 12.1): the value
+is painted as bullets and reads as bullets to accessibility and snapshots, Copy and Cut are refused,
+and the input method is told it is a password and gets no surrounding text. The value the component
+keeps in its own state is plaintext, so a state snapshot or a saved dev state holds it.
 
-Gaps: the runtime redaction (above), no leak test, no theme golden, no accessibility snapshot.
+Gaps: no theme golden; no native leak test of the component itself; no password role in the
+accessibility tree (the value is masked, the node is a plain `textbox`).
 
 ## 10. Decisions and open questions
 
 - **DEC1:** A component of its own, not a `TextField` prop, so a secret cannot be an ordinary field by
   a missing flag.
 - **DEC2:** No reveal button, because a reveal must be the caller's explicit, visible choice.
-- **Open:** whether the redaction belongs in the intrinsic's paint path or a `secure` behavior, and
-  whether the platform password keyboard is a `hal` concern; both are the pending engine slice.
+- **DEC3:** Masking belongs to the text runtime that writes the painted text, and the password
+  keyboard to the `hal` purpose seam, so every `secure` field gets both.

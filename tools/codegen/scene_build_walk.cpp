@@ -463,12 +463,8 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
             !tolerate()) {
             return false;
         }
-        scene.set_paint_data(text_paint(std::move(text)));
-        if (!apply_rows(node, scene)) {
+        if (!finish_text_field(node, scene, std::move(text), has_id ? id : 0, controlled)) {
             return false;
-        }
-        if (has_id) {
-            result_.text_fields.push_back({id, node.kind == ir::NodeKind::TextArea, controlled});
         }
     } else if (node.kind == ir::NodeKind::Text && !node.children.empty()) {
         // `<Text><b>x</b></Text>` is the inline-span form, which needs the span byte ranges codegen

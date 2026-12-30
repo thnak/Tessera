@@ -2,9 +2,8 @@
 
 // `PasswordInput`, the tier-3 secret text field (ADR-064 item 3,
 // docs/specs/components/PasswordInput.md): `TextField` with the `secure` flag on the intrinsic, the
-// schema's password contract. The flag reaches the IR; the engine's redaction and the platform
-// password keyboard are a runtime slice that has not landed (section 9 of the spec says so), so
-// today this is the field *declared* secret rather than one redacted on screen.
+// schema's password contract: the engine paints bullets, refuses Copy and Cut and tells the input
+// method it holds a password.
 //
 // It is a component of its own rather than a `TextField` prop because a secret has a different
 // contract: no helper that could echo the value, no `autofill` echo, and a "show" affordance that is
@@ -14,8 +13,7 @@
 // and `ttf-error` from `textfield.css`, plus the component's `tpw` class.
 //
 // Accessibility: one `textbox` with `secure`, named by `label`, with `aria-required`. The intent is
-// a password field whose value is never spoken; the security bit's runtime half is the pending
-// slice, so the component states the intent honestly rather than claiming it is enforced.
+// a password field whose value is never spoken: accessibility reads the mask.
 
 import { TextChangeEvent, useState } from "tessera";
 

@@ -350,8 +350,9 @@ bool EditController::run_command(EditCommand command) {
         if (read_only_) {
             return false;
         }
-        const bool word =
-            command == EditCommand::DeleteBackwardWord || command == EditCommand::DeleteForwardWord;
+        // No word delete in a secure field, for the same reason as the word moves below.
+        const bool word = !secure_ && (command == EditCommand::DeleteBackwardWord ||
+                                       command == EditCommand::DeleteForwardWord);
         const bool backward =
             command == EditCommand::DeleteBackward || command == EditCommand::DeleteBackwardWord;
         const EditCommitKind kind = word ? EditCommitKind::WordDelete : EditCommitKind::Delete;
@@ -414,6 +415,20 @@ bool EditController::run_command(EditCommand command) {
         command == EditCommand::MoveHomeDocument || command == EditCommand::MoveEndDocument ||
         command == EditCommand::MoveHomeDocumentExtend ||
         command == EditCommand::MoveEndDocumentExtend;
+    // A secure field has no word stops: they would show where the secret's words begin. A word
+    // move goes to the line's edge, as browsers do for a password.
+    if (secure_ && word) {
+        switch (command) {
+        case EditCommand::MoveLeftWord:
+        case EditCommand::MoveLeftWordExtend:
+            return accept(buffer_.move_home(false, shift));
+        case EditCommand::MoveRightWord:
+        case EditCommand::MoveRightWordExtend:
+            return accept(buffer_.move_end(false, shift));
+        default:
+            break;
+        }
+    }
     switch (command) {
     case EditCommand::MoveLeft:
     case EditCommand::MoveLeftWord:

@@ -150,6 +150,9 @@ public:
     void set_text_input_rect(const TextInputRect& rect) override {
         text_input_.set_rect(rect);
     }
+    void set_text_input_purpose(TextInputPurpose purpose) override {
+        text_input_.set_purpose(purpose);
+    }
     void set_accessibility_root(AccessibilityRoot root) override {
         accessibility_root_ = root;
     }

@@ -236,6 +236,7 @@ set(_tessera_scene_preview_sources
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_build.cpp
     # The IR -> scene walk, split out of `scene_build.cpp` when conditional and repeated children
     # (issue #389) pushed that file past the size limit: one TU per node, one per child set.
+    ${PROJECT_SOURCE_DIR}/tools/codegen/scene_build_text_field.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_build_walk.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_build_children.cpp
     # A user component instance (issue #594): props, the callee's own scope, and `Slot` splicing.

@@ -8516,6 +8516,12 @@ function include/tessera/ui/text/hit_test.hpp tessera::ui::text::hit_test_point
 header include/tessera/ui/text/scale_glyph_atlas.hpp
 class include/tessera/ui/text/scale_glyph_atlas.hpp tessera::ui::text::ScaleGlyphAtlas
 
+header include/tessera/ui/text/secure_mask.hpp
+function include/tessera/ui/text/secure_mask.hpp tessera::ui::text::mask_secure_text
+function include/tessera/ui/text/secure_mask.hpp tessera::ui::text::masked_offset
+function include/tessera/ui/text/secure_mask.hpp tessera::ui::text::unmasked_offset
+constant include/tessera/ui/text/secure_mask.hpp tessera::ui::text::kSecureMaskGlyph
+
 header include/tessera/ui/text/selection_controller.hpp
 class include/tessera/ui/text/selection_controller.hpp tessera::ui::text::SelectionController
 struct include/tessera/ui/text/selection_controller.hpp tessera::ui::text::SelectionPoint

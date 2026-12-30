@@ -197,7 +197,8 @@ void WaylandTextInput::send_content_type() {
         break;
     case hal::TextInputPurpose::Password:
         purpose = ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_PASSWORD;
-        hint = ZWP_TEXT_INPUT_V3_CONTENT_HINT_SENSITIVE_DATA;
+        hint = ZWP_TEXT_INPUT_V3_CONTENT_HINT_SENSITIVE_DATA |
+               ZWP_TEXT_INPUT_V3_CONTENT_HINT_HIDDEN_TEXT;
         break;
     case hal::TextInputPurpose::Number:
         purpose = ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_NUMBER;

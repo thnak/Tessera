@@ -2716,6 +2716,10 @@ tessera_add_test_executable(text_input_submit_tests TEST text_input_submit
 tessera_add_test_executable(text_input_scroll_tests TEST text_input_scroll
     SOURCES text_input_scroll_tests.cpp
     LIBS tessera_text_edit)
+# A secure field paints bullets and tells the input method it holds a password (#1130).
+tessera_add_test_executable(secure_field_tests TEST secure_field
+    SOURCES secure_field_tests.cpp
+    LIBS tessera_text_edit tessera_accessibility)
 tessera_add_test_executable(caret_blink_tests TEST caret_blink
     SOURCES caret_blink_tests.cpp
     LIBS tessera_text_edit)

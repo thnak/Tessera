@@ -205,6 +205,9 @@ private:
     // `result_.error` set when the expression cannot be evaluated or printed.
     bool apply_inline_style(const ir::Node& node, ui::Node& scene);
     bool apply_rows(const ir::Node& node, ui::Node& scene);
+    // Scene_build_text_field.cpp. `automation_id` 0: no edit controller will attach.
+    bool finish_text_field(const ir::Node& node, ui::Node& scene, std::string value,
+                           std::uint64_t automation_id, bool controlled);
 
     ui::Node& root_;
     eval::Scope* scope_;

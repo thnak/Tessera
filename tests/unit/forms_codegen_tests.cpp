@@ -272,6 +272,32 @@ void test_form_state_binding_is_generated() {
 
 // The library owns validation: generated code carries the rule strings as prop data only, and no
 // generated translation unit evaluates a rule.
+// Adds `secure={true}` to every TextInput under `node`.
+void mark_inputs_secure(ir::Node& node) {
+    if (node.kind == ir::NodeKind::TextInput) {
+        node.props["secure"] = ir::make_literal(true);
+    }
+    for (ir::Node& child : node.children) {
+        mark_inputs_secure(child);
+    }
+}
+
+// A form-bound widget has its own generated editor: `secure` reaches it (no Copy or Cut, the
+// password input purpose).
+void test_secure_reaches_a_form_bound_editor() {
+    ir::IrModule module = make_forms_module();
+    for (ir::Component& component : module.components) {
+        mark_inputs_secure(component.root);
+    }
+    const auto result = generate(module);
+    check(result.has_value(), "secure form widgets generate");
+    if (result) {
+        const std::string header = file_text(*result, "FormPage.g.hpp");
+        check(count_of(header, "_editor_.set_secure(true);") == 2,
+              "both form-bound single-line editors are secure");
+    }
+}
+
 void test_validation_wiring_stays_in_the_library() {
     const auto result = generate(make_forms_module());
     check(result.has_value(), "the forms fixture generates for the rule audit");
@@ -347,6 +373,7 @@ int main(int argc, char** argv) {
     test_library_components_are_ordinary_components();
     test_field_page_keeps_the_explicit_prop_path();
     test_form_state_binding_is_generated();
+    test_secure_reaches_a_form_bound_editor();
     test_validation_wiring_stays_in_the_library();
     test_goldens(false);
     test_determinism();

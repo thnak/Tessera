@@ -116,9 +116,9 @@ void PreviewSession::attach_text_fields(const SceneBuildResult& built) {
                 break;
             }
         }
-        // The painted value the build evaluated is the controlled value (or the default).
-        const std::optional<ui::PaintData> painted = node->paint_data();
-        const std::string value = painted.has_value() ? painted->text : std::string();
+        // The value the build evaluated (controlled, or the default): not the painted text, which
+        // a secure field masks.
+        const std::string& value = spec.value;
         if (field == nullptr) {
             field = std::make_unique<PreviewTextEdit>(this, spec.automation_id);
             field->editor.set_text(value);
@@ -128,6 +128,7 @@ void PreviewSession::attach_text_fields(const SceneBuildResult& built) {
             field->editor.set_text(value);
         }
         field->editor.set_multiline(spec.multiline);
+        field->editor.set_secure(spec.secure);
 
         field->handler_id.clear();
         field->params = nullptr;
@@ -279,12 +280,14 @@ PreviewTextField PreviewSession::focused_text_field() const {
         info.focused = true;
         info.composing = field->editor.composing();
         info.multiline = field->editor.multiline();
+        info.secure = field->editor.secure();
         info.caret = static_cast<std::uint32_t>(buffer.caret());
         info.selection_start = static_cast<std::uint32_t>(buffer.selection_start());
         info.selection_end = static_cast<std::uint32_t>(buffer.selection_end());
         info.box = focused->world_bounds();
-        info.ime_offset = static_cast<std::uint32_t>(
-            info.composing ? field->editor.composition_start() : buffer.caret());
+        // Caret geometry reads the painted text, so this one offset is in it.
+        info.ime_offset = static_cast<std::uint32_t>(field->runtime.painted_offset(
+            info.composing ? field->editor.composition_start() : buffer.caret()));
         break;
     }
     return info;
@@ -297,6 +300,9 @@ std::string PreviewSession::focused_text_selection() const {
     }
     for (const auto& field : text_fields_) {
         if (field->automation_id == focused->automation_id()) {
+            if (field->editor.secure()) {
+                return {}; // the page's Copy and Cut: a secure field offers neither
+            }
             return std::string(field->editor.buffer().selected_text());
         }
     }
@@ -313,9 +319,11 @@ bool PreviewSession::move_text_caret(std::size_t byte_offset, bool extend, std::
             continue;
         }
         constexpr auto kSide = ui::text::CaretAffinity::Downstream;
+        // The hit is in the painted text. A secure field has no words to double-press.
+        byte_offset = field->runtime.buffer_offset(byte_offset);
         if (clicks >= 2) {
-            const auto [start, end] =
-                unit_range(field->editor.buffer().text(), byte_offset, clicks);
+            const auto [start, end] = unit_range(field->editor.buffer().text(), byte_offset,
+                                                 field->editor.secure() ? 3U : clicks);
             (void)field->editor.place_caret_at({start, kSide});
             (void)field->editor.extend_selection_to({end, kSide});
             field->runtime.publish_decoration();

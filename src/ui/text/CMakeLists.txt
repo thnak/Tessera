@@ -63,7 +63,8 @@ add_library(tessera_text_edit STATIC
     edit_controller.cpp
     edit_history.cpp
     text_input_runtime.cpp
-    context_menu_model.cpp)
+    context_menu_model.cpp
+    secure_mask.cpp)
 
 target_include_directories(tessera_text_edit PUBLIC
     ${PROJECT_SOURCE_DIR}/include)

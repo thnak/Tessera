@@ -8,6 +8,7 @@
 #include "dev_commands.hpp"
 #include "dev_window.hpp"
 #include "scene_frame_painter.hpp"
+#include "scene_session.hpp"
 #include "tessera/app/frame_layer_hook.hpp"
 #include "tessera/app/lifecycle_sink.hpp"
 #include "tessera/app/window.hpp"
@@ -298,6 +299,7 @@ int serve_window(DevOptions options, bool watch, const std::string& state_name) 
     auto next_check = last + kFileCheck;
     bool focused = false;
     hal::WindowMetrics sized = first;
+    bool secret_focused = false;
     while (!shell.closed) {
         const bool active = session->busy() || session->needs_frame() ||
                             session->screenshot_pending() || shell.stale;
@@ -318,6 +320,15 @@ int serve_window(DevOptions options, bool watch, const std::string& state_name) 
         // A stall (a debugger, a suspended laptop) is not replayed into the timers.
         session->tick(std::min(std::chrono::duration<double>(now - last).count(), 1.0));
         last = now;
+        // The host publishes the purpose of its own focused field, and this window has none: the
+        // field is inside the previewed tree. A password there must still reach the input method.
+        const auto* preview = session->canvas().preview();
+        const bool secret = preview != nullptr && preview->focused_text_field().secure;
+        if (secret != secret_focused) {
+            secret_focused = secret;
+            host->window()->set_text_input_purpose(secret ? hal::TextInputPurpose::Password
+                                                          : hal::TextInputPurpose::Normal);
+        }
         if (watch && now >= next_check) {
             next_check = now + kFileCheck;
             if (session->changed_on_disk()) {

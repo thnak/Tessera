@@ -4,6 +4,7 @@
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/text/secure_mask.hpp"
 #include "tessera/ui/text/text_input_runtime.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
@@ -142,6 +143,16 @@ bool TextInputRuntime::delete_surrounding(std::size_t before, std::size_t after)
     return deleted;
 }
 
+std::size_t TextInputRuntime::painted_offset(std::size_t buffer_offset) const {
+    return controller_->secure() ? masked_offset(controller_->buffer().text(), buffer_offset)
+                                 : buffer_offset;
+}
+
+std::size_t TextInputRuntime::buffer_offset(std::size_t painted_offset) const {
+    return controller_->secure() ? unmasked_offset(controller_->buffer().text(), painted_offset)
+                                 : painted_offset;
+}
+
 void TextInputRuntime::publish_decoration() {
     if (target_ == nullptr) {
         return;
@@ -152,10 +163,15 @@ void TextInputRuntime::publish_decoration() {
     }
     const EditBuffer& buffer = controller_->buffer();
     const bool focused = style::has_state(target_->pseudo_state(), style::PseudoState::Focus);
+    // What paint shows: the buffer, or one bullet per cluster for a secure field. Every offset
+    // below is into this string.
+    const bool secure = controller_->secure();
+    const std::string masked = secure ? mask_secure_text(buffer.text()) : std::string();
+    const std::string_view value = secure ? std::string_view(masked) : buffer.text();
     TextDecoration decoration;
-    decoration.caret_byte_offset = static_cast<std::size_t>(buffer.caret());
-    decoration.selection_begin = static_cast<std::size_t>(buffer.selection_start());
-    decoration.selection_end = static_cast<std::size_t>(buffer.selection_end());
+    decoration.caret_byte_offset = painted_offset(static_cast<std::size_t>(buffer.caret()));
+    decoration.selection_begin = painted_offset(static_cast<std::size_t>(buffer.selection_start()));
+    decoration.selection_end = painted_offset(static_cast<std::size_t>(buffer.selection_end()));
     decoration.caret_visible = controller_->caret_blink_active(focused);
     // The host owns the blink clock, so the phase is whatever it last pushed. A host that never
     // wires a blink leaves this true, which keeps the pre-blink steady caret.
@@ -163,9 +179,13 @@ void TextInputRuntime::publish_decoration() {
     const EditController::PreeditRange preedit = controller_->preedit_range();
     if (preedit.active) {
         decoration.composition_active = true;
-        decoration.preedit_begin = static_cast<std::size_t>(preedit.begin);
-        decoration.preedit_end = static_cast<std::size_t>(preedit.end);
-        decoration.preedit_text.assign(preedit.text);
+        decoration.preedit_begin = painted_offset(static_cast<std::size_t>(preedit.begin));
+        decoration.preedit_end = painted_offset(static_cast<std::size_t>(preedit.end));
+        if (secure) {
+            decoration.preedit_text = mask_secure_text(preedit.text);
+        } else {
+            decoration.preedit_text.assign(preedit.text);
+        }
     }
     if (buffer.text().empty() && !preedit.active) {
         decoration.placeholder = placeholder_;
@@ -179,12 +199,10 @@ void TextInputRuntime::publish_decoration() {
     if (!controller_->multiline()) {
         const TextStyle text_style;
         const paint::StubPaintTextMetrics metrics;
-        const float caret_prefix =
-            metrics.advance(std::string_view(buffer.text())
-                                .substr(0, std::min<std::size_t>(decoration.caret_byte_offset,
-                                                                 buffer.text().size())),
-                            text_style);
-        const float line_width = metrics.advance(buffer.text(), text_style);
+        const float caret_prefix = metrics.advance(
+            value.substr(0, std::min<std::size_t>(decoration.caret_byte_offset, value.size())),
+            text_style);
+        const float line_width = metrics.advance(value, text_style);
         const float content_width = std::max(0.0f, target_->bounds().width);
         const float maximum = std::max(0.0f, line_width - content_width);
         float next = std::clamp(scroll_x_, 0.0f, maximum);
@@ -198,11 +216,10 @@ void TextInputRuntime::publish_decoration() {
         scroll_x_ = 0.0f;
     }
     decoration.scroll_x = scroll_x_;
-    // The painted text follows the buffer. A field whose node was built with an empty payload (the
-    // Android shell's, and any generated field that starts empty) would otherwise paint nothing
-    // while the buffer filled up: the caret would move over blank space. The comparison is on the
-    // whole payload so an unchanged buffer still costs no dirty mark.
-    const std::string_view value = buffer.text();
+    // The painted text follows the buffer (masked when secure). A field whose node was built with
+    // an empty payload (the Android shell's, and any generated field that starts empty) would
+    // otherwise paint nothing while the buffer filled up: the caret would move over blank space.
+    // The comparison is on the whole payload so an unchanged buffer still costs no dirty mark.
     const bool text_changed = data->text != value;
     if (!text_changed && data->decoration() == decoration) {
         return;

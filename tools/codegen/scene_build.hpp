@@ -122,6 +122,10 @@ struct SceneBuildResult {
         std::uint64_t automation_id = 0;
         bool multiline = false;
         bool controlled = false;
+        // The `secure` flag as this build evaluated it, and the value the field starts from. The
+        // node paints the value masked when secure, so the session cannot read it back from there.
+        bool secure = false;
+        std::string value;
     };
     std::vector<SceneTextField> text_fields;
     // The component frames of this build, root first. Pointers inside refer to the scopes the build
