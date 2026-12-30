@@ -206,7 +206,8 @@ same no-dead-wiring reason.
 ## 6. OS-scheduled jobs: decision
 
 **V1 background work is the in-process `TaskScope` while the process is alive. OS-scheduled jobs
-(Android WorkManager, iOS `BGTaskScheduler`, Windows background tasks) are not V1.**
+(Android WorkManager, iOS `BGTaskScheduler`, Windows background tasks) are not V1.** The owner put the
+Android and iOS jobs after V1 (2026-12-30, #1043).
 
 Why: no mobile back end exists to run one (iOS and Android are not shipping targets yet), a headless
 start needs startup phases that stop at P3 with no window, and updates, sync and notification

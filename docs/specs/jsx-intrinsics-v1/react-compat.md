@@ -140,6 +140,7 @@ Section 9.4, add at the end: "The payload records, and which member is primary, 
 | `parseInt(e.target.value)`, `Number(...)`, `.trim()`, any method call on a string | Not supported as written; `parseIntOr(s, fallback)` and `parseFloatOr(s, fallback)` are decided additions (Q26) | The allowlist has no string functions today ([`ir-v1.md`](../ir-v1.md) section 4.2); the addition is pending in that spec, the evaluator and codegen |
 | `key` on list roots | Supported, string or int | `key={index}` is accepted |
 | `key` outside lists to force a remount | Not supported | Use `resetKey` of `ErrorBoundary`, or a state change |
+| Reset by unmount (`{open && <Form />}` clears the form in React) | Differs: a hidden conditional keeps its state ([ADR-080](../../../decisions/ADR-080-conditional-instance-keeps-state.md)) | Reset the state explicitly when porting |
 | `ref={useRef<HTMLInputElement>(null)}` | Supported (alias type names) | A ref has no `.current`: the members callable in inline handlers are `r.focus()`/`r.blur()`, `r.scrollIntoView()` (ADR-110) and `r.scrollTo(x, y)`/`r.scrollBy(dx, dy)` (issue #1617), written as handler statements ([common-and-events.md](common-and-events.md) section 4, [`elements-other.md`](elements-other.md) section 2); other members stay undefined [Q6] |
 | Callback refs, `forwardRef`, `useImperativeHandle` | Not supported | Function values (subset 9) |
 | `<>...</>` as a child | Supported (spliced) | |

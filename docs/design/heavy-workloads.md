@@ -243,7 +243,7 @@ to the CPU stage, at full fidelity of the interface — when the vendor SDK is a
 configure error for a missing optional library is non-conforming. (2) The conformance claim of
 ADR-082 section 5 extends to compute: the add-on ships the tolerance comparison against the CPU
 reference on an advisory lane (compute-dataflow section 8). Runtime-loaded compute add-ons stay
-behind ADR-082 tier 3 (not decided); process isolation stays behind gap 6's future ADR.
+behind ADR-082 tier 3 (not decided, its spike dropped for V1); process isolation stays behind gap 6's future ADR.
 
 **Opening slice.** The S7 conformance kernel (ADR-137) packaged once as a fixture add-on —
 service contribution + native sources + absent-SDK degraded build — proving the shape before it
@@ -300,7 +300,7 @@ priority documents, already written, taking effect when their slices land.
 | 8 | S5 Windows device | Media Foundation source, permission back end | S2 |
 | 9 | S6 interop (export first, ADR-137) | RHI minor surface, null records, Vulkan export; conformance kernel with one user library (S7 in compute-dataflow's numbering) | ADR-137 accepted; S1 |
 | 10 | S8 Linux device | V4L2/PipeWire sources, dmabuf (import direction if admitted, ADR-137 Decision 1) | S6 |
-| 11 | S9/S9b handles + TSX tier | `<Image>`/`<video>` handle sources; TSX T1 pure functions | S3, #1158/#1300 |
+| 11 | S9/S9b handles + TSX tier | `<Image>`/`<video>` handle sources; TSX T1 pure functions | S3, #1300 |
 | later | audio, sensors, mobile sources; import direction; GPU-stage brackets | per gap 8/ADR-137 criteria | above |
 
 ## 11. Open owner questions

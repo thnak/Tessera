@@ -472,7 +472,8 @@ The dense scene (`--dense`: 13 overlapping full-frame fills, 177 KB document) ta
 912 bytes per frame and **4.23 ms** until the GPU is done (min 4.10, max 5.39; after the path mask 4.75 ms here, min 4.03, max 5.19, no gain: every tile overlaps every path, and 4.12 ms in another run; **3.22 ms** after the device-space records, f2fd15b5: five runs 3.20 to 3.22 ms): 0.06 ms over the
 4.17 ms budget of 240 Hz, so "inside the 240 Hz budget on the dGPU" is **not** met by a hair on the
 RTX 4060 at full 4K (the figure includes the 33 MB copy into the texture and the submit round trip;
-the sparse scene is 3.84 ms). The second GPU of the manual gate has not been run here (owner-run, issue #954 item 1).
+the sparse scene is 3.84 ms). The second GPU of the manual gate (issue #954 item 1) has never been run. The owner **waived it for V1**
+(2026-12-30), so no number in this ADR comes from a second GPU under this gate.
 
 **Literal zero bytes, measured and closed as not needed (issue #954 item 2).** Re-measured on the RTX 4060
 (three runs each): CPU enqueue + flush median 42.6 to 45.2 us sparse and 41.7 to 42.5 us dense, 7,760 and

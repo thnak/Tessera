@@ -91,7 +91,7 @@ error without one, [`component-model-v1.md`](component-model-v1.md)).
 The IR gains an additive optional node field `presence: {layout, initial, wait?}` on a node that
 has `condition` or `loop` ([`ir-v1.md`](ir-v1.md) section 3); `wait` is set only for `mode="wait"`.
 Lowering recognizes the no-node wrapper and emits both warnings (section 3.1); `irVersion` is `1`.
-For such a node codegen emits a small state machine instead of the destroy-on-false step:
+For such a node codegen emits a small state machine instead of the immediate detach:
 
 ```text
 Absent --cond true--> Entering --animations done--> Present
@@ -100,7 +100,10 @@ Exiting --cond true--> Present      (reverse; section 3.5)
 Entering --cond false--> Exiting    (retarget from the current visual value)
 ```
 
-Without `presence`, lowering is unchanged: a false condition detaches the node from its branch slot, which stays alive and keeps its state, for a component instance as for an element (proposed in [ADR-080](../../decisions/ADR-080-conditional-instance-keeps-state.md), #283).
+Without `presence`, lowering is unchanged: a false condition detaches the node from its branch slot at
+once. Nothing is destroyed: a hidden conditional element or component instance keeps its state, effects
+and refs, and showing it again reattaches the same nodes. An author who wants a reset changes the state
+(`key` outside a list is not supported). This differs from React, which unmounts ([ADR-080](../../decisions/ADR-080-conditional-instance-keeps-state.md), #283).
 
 As built (#1808): generated bases carry `PresenceSlot` state (`include/tessera/ui/presence.hpp`)
 and `tick_presence`/per-item ticks; keyed lists keep `Exiting_<n>` rows in `list_<n>_exiting_`;

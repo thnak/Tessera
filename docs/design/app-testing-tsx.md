@@ -1,7 +1,8 @@
 # App testing: framework adoption, JUnit output, TSX-side tests
 
-Status: design note for #839 and #840. Part 1 (JUnit writer) is implemented; the rest waits for an
-owner decision. Context: [`guides/testing-your-app.md`](../guides/testing-your-app.md),
+Status: design note for #839 and #840. Implemented: the JUnit writer (section 2.1) and typed locators
+(section 3.1). Decided (owner, 2026-12-30): `*.test.tsx` files will not be built (section 3.2). The
+framework choice of section 2 waits for an owner decision. Context: [`guides/testing-your-app.md`](../guides/testing-your-app.md),
 [`testing.md`](testing.md) section 12.
 
 ## 1. Problem
@@ -40,7 +41,7 @@ Discovery and filtering are left to the decision (they need a registry, hence op
 | 2 | JS runner over the Wasm IR evaluator | JS timing in the loop | tests the evaluator, a second implementation | reuses evaluator, new runner |
 | 3 | Stay C++, generate typed locators | unchanged | unchanged | small generator change |
 
-Recommendation: **do 3 now, evaluate 1 later.** Option 2 is rejected as the primary path: it would pass
+Decided: **option 3 covers V1; option 1 will not be built** (owner, 2026-12-30, #840). Option 2 is rejected as the primary path: it would pass
 while the shipped C++ is wrong, which is the failure parity gates exist to prevent.
 
 ### 3.1 Typed locators (option 3)
@@ -52,11 +53,11 @@ in the test. Implemented (#1150): `src/compiler/codegen/src/core/emit_locator_id
 accessible name (the manifest rule) plus the kind (`add_button`), else `<kind>_<n>` counted per kind, with a
 `_2` suffix on a repeat; looped nodes are skipped. `acceptance_tests.cpp` uses the constants.
 
-### 3.2 `*.test.tsx` (option 1)
+### 3.2 `*.test.tsx` (option 1): will not be built
 
 `render`, `tap(byText(..))`, `expectText(..)` would lower to the same `TestApp` calls through IR
-(codegen consumes IR only). It needs a test-file entry in the analyzer, a lowering, and an ADR if it
-changes the compiler's input contract. Not started; revisit after 3.1 shows what authors still miss.
+(codegen consumes IR only). It would need a test-file entry in the analyzer and a lowering. The owner
+decided (2026-12-30) that it will not be built: the typed locators of section 3.1 cover V1.
 
 ## 4. Follow-ups
 

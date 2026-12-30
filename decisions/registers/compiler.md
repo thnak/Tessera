@@ -19,6 +19,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-058](../ADR-058-react-vite-port-compatibility-tiers.md) — Porting a React + Vite project: four compatibility classes, and a typing budget — **Accepted**.
 - [ADR-059](../ADR-059-html-tags-supported-not-rejected.md) — HTML tags are supported or approximated, not rejected — **Implemented** (amends ADR-039).
 - [ADR-061](../ADR-061-compiler-owned-formatter.md) — The compiler owns formatting: one canonical printer, `tessera fmt` — **Implemented**.
+- [ADR-080](../ADR-080-conditional-instance-keeps-state.md) — A conditional component instance keeps its state (keep-alive branch slots) — **Accepted** (amended by ADR-087).
 - [ADR-081](../ADR-081-declarative-overlay-element.md) — Overlays open from TSX through a declarative `<Overlay>` element anchored by a `ref` — **Implemented**.
 - [ADR-097](../ADR-097-compiler-analysis-and-pass-pipeline.md) — A named analysis and pass pipeline between IR validation and codegen — **Accepted**.
 - [ADR-100](../ADR-100-compiler-gaps-from-wave-c.md) — Expression-language and TSX gaps that wave C hit — **Implemented**.
@@ -42,7 +43,6 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 
 - [ADR-065](../ADR-065-custom-hooks-by-compile-time-inlining.md) — Custom hooks are accepted in V1 by compile-time inlining — **Proposed** (amends ADR-036).
 - [ADR-066](../ADR-066-react-core-additions-for-v1.md) — React core additions for V1 — **Proposed**.
-- [ADR-080](../ADR-080-conditional-instance-keeps-state.md) — A conditional component instance keeps its state (keep-alive branch slots) — **Proposed** (amended by ADR-087).
 - [ADR-149](../ADR-149-data-driven-generated-components.md) — Data-driven generated components — **Proposed**.
 
 ### Superseded or withdrawn

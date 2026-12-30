@@ -267,7 +267,7 @@ the browser holds the pixels. Proposed C++ types: `ImageData` (pixels, stride, f
 pixels or a GPU image, plus `FrameMeta`), `ImageStore` (id to handle, bounded) and `FrameSource` (a service-owned
 producer with sinks). Three routes to the screen: (1) the fast path of 5.1, service to `NativeSurface`; (2) `<Image>`
 accepting a service-published handle string instead of a URL, decoded and uploaded in C++, for stills; (3) `<video>`
-fed by a `FrameSource` id once #1158 lands. Full design, lifetime rules and limits:
+fed by a `FrameSource` id (proposed, not built). Full design, lifetime rules and limits:
 [frame-handles.md](frame-handles.md).
 
 ## 6. How the UI reads results
@@ -571,7 +571,7 @@ one completion per interval. User-stage CI: output within tolerance of the CPU r
 | S6 external image import | RHI extension under ADR-049 (Vulkan win32/fd; null and WebGPU report false) | conformance entry; import of a producer-exported image; device-loss re-import |
 | S7 compute stages | RHI-compute filter stage, then the interop contract proven with one user library (any) | add-on conformance; CPU-oracle comparison; advisory hardware lane |
 | S8 Linux device | V4L2 and PipeWire sources, dmabuf import | Linux lane with a loopback/virtual device |
-| S9b handle sources in TSX | `Image src` handle scheme (needs #1300 URL sources first), `<video source>` with #1158 | paint-sink resolution test; rate diagnostic; golden of a handle image on lavapipe |
+| S9b handle sources in TSX | `Image src` handle scheme (needs #1300 URL sources first), `<video source>` with a `FrameSource` id (not built) | paint-sink resolution test; rate diagnostic; golden of a handle image on lavapipe |
 | S9 TSX T1 | user pure functions (section 7.3) | compiler + evaluator + codegen parity tests |
 | later | audio and sensors on the same primitives; Android and iOS sources; worker-rendered surfaces after the render-thread work | per spec |
 

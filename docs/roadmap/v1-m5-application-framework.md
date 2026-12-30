@@ -261,7 +261,8 @@ there, application-framework issues stay here.
 
 ## Added 2026-12-18 (ADR-082 add-ons)
 
-- [ ] #1126: ADR-082 add-ons: implementation slices (slices 1-7 landed; slice 8 is decision-gated).
+- [ ] #1126: ADR-082 add-ons: implementation slices (slices 1-7 landed; slice 8 is dropped for V1; open
+      only for add-on shader ids).
   - [x] Slices 1, 3, 4: add-on manifest, merged services/elements registries, stylesheet/asset/shader/native
         merge and `cmake/TesseraAddOns.cmake` (evidence: `tools/codegen/add_on_*`,
         `docs/specs/add-on-manifest-v1.md`; tests `add_on_manifest*`, `add_on_merge_cli`, `add_on_resources_cli`,
@@ -276,8 +277,7 @@ there, application-framework issues stay here.
         `tests/unit/add_on_conformance/`, ctest `add_on_conformance`, `docs/specs/extension-api-v1.md`).
         Remaining: custom-element TSX/pipeline resolution of add-on shader ids lands with the custom-element
         compiler slice.
-  - [ ] Slice 8: runtime add-on spike (tier 3, `tools/poc/` Wasm sandbox and out-of-process candidates,
-        seven measurements, outcome a new ADR); not started, decision-gated.
+  - Slice 8 (runtime add-on spike, tier 3): dropped for V1 (owner, 2026-12-30); not started.
 
 ## Added 2026-12-18 (HTML `<dialog>` tag, #1052)
 

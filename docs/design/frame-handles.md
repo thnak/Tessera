@@ -41,9 +41,9 @@ Three ways for a frame to reach the screen, fastest first:
    id or generation is a new image and dirties only that node's paint. Limit: for stills and low-rate updates (a few
    per second); a continuous stream through `Image` would re-resolve and re-upload per frame in the paint pass,
    which path 1 avoids. A rate diagnostic above a configured rate is proposed.
-3. **`<video>` from a FrameSource.** `video`, `audio`, `track` and `canvas` are **planned** (#1158,
-   [html-aliases.md](../specs/jsx-intrinsics-v1/html-aliases.md) section 5; until then a `CustomElement`). Proposal for the media
-   ADR: an object-valued `srcObject` is not expressible, so the prop is a **source id** string
+3. **`<video>` from a FrameSource.** `video` and `audio` lower onto the media components (ADR-138,
+   [html-aliases.md](../specs/jsx-intrinsics-v1/html-aliases.md) section 3.9); `canvas` is rejected for V1 (a
+   `CustomElement`) and `track` is after V1 (#1908). Proposal, not decided by ADR-138: an object-valued `srcObject` is not expressible, so the prop is a **source id** string
    (`<video source="camera0">`) registered by a service in a `FrameSourceRegistry`. The element is path 1 plus
    transport controls and layout; the same source may also feed a recorder or a second view. `MediaStream`
    composition (tracks, constraints) is not reproduced: a service builds the pipeline it wants and exposes one source.

@@ -1,7 +1,12 @@
 # V1 widget set (decision note for #527)
 
-Status: **proposed, owner-gated.** [#527](https://github.com/thnak/Tessera/issues/527) asks what the
-V1 widget set concretely is. The facts it rests on are decided and are not reopened here: stages 0
+Status: **superseded by the built component library** (2026-12-30). The whole stage-1 set and more is in
+[`packages/tessera-ui`](../../packages/tessera-ui), and [#527](https://github.com/thnak/Tessera/issues/527) is
+closed, so no V1 cut or owner-gated item below is pending. The note is kept as a record of the build order; its
+tables and "not done" lines are not maintained. The catalog is normative in
+[`component-library.md`](component-library.md).
+
+#527 asked what the V1 widget set concretely is. The facts it rests on are decided and are not reopened here: stages 0
 and 1 of [`component-library.md`](component-library.md) section 8 ship in V1 ([ADR-032
 amendment](../../decisions/ADR-032-bundled-component-library.md), 2026-11-13), the library is
 ordinary TSX in layers ([ADR-047](../../decisions/ADR-047-component-library-layers-and-design-language.md)),

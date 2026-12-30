@@ -148,7 +148,7 @@ This page is the map and reading order for the framework.
 - [`specs/text-editing-v1.md`](specs/text-editing-v1.md) — selection/caret/IME/undo/clipboard,
   TextInput/TextArea, secure fields; detail design in [`specs/text-editing-v1/detail-design.md`](specs/text-editing-v1/detail-design.md)
 - [`specs/drag-and-drop-v1.md`](specs/drag-and-drop-v1.md) — in-app drag and drop (ADR-091); [`specs/scroll-and-gestures-v1.md`](specs/scroll-and-gestures-v1.md) — scroll physics, nested
-  scroll, gesture arena, sticky/anchoring; [`specs/interaction-defaults-v1.md`](specs/interaction-defaults-v1.md) (Tessera-owned defaults, OS-consulted list)
+  scroll, gesture arena, sticky/anchoring; [`specs/interaction-defaults-v1.md`](specs/interaction-defaults-v1.md) (Tessera-owned defaults, OS-consulted list, focus ring, hover and press, undo scope)
 - [`specs/animation-v1.md`](specs/animation-v1.md) — transitions/springs, interaction feedback,
   scroll fling/snap, overscroll stretch/spring-back, reduced motion
 - [`specs/designer-protocol-v1.md`](specs/designer-protocol-v1.md) — host/viewer messages: source sync, picker, style overrides, text patches
@@ -348,7 +348,7 @@ This page is the map and reading order for the framework.
 - [`design/testing.md`](design/testing.md) — test pyramid, determinism, goldens, CI; [`app-testing-tsx.md`](design/app-testing-tsx.md) framework adoption, JUnit, TSX/typed-locator app tests
 - [`design/build-and-packaging.md`](design/build-and-packaging.md) — CMake, static linking,
   assets, notices, SBOM (software bill of materials), release
-- [`design/component-library.md`](design/component-library.md) — tokens, accessible primitives, data grid, packaging, roadmap; [`library-farm-plan.md`](design/library-farm-plan.md) build order and parity gate; [`v1-widget-set.md`](design/v1-widget-set.md) V1 widget set decision note (#527); [`design/component-catalogue/`](design/component-catalogue/README.md) the Astryx component list and per-component named anatomy, mapped to Tessera (ADR-064)
+- [`design/component-library.md`](design/component-library.md) — tokens, accessible primitives, data grid, packaging, roadmap; [`library-farm-plan.md`](design/library-farm-plan.md) build order and parity gate; [`v1-widget-set.md`](design/v1-widget-set.md) V1 widget set decision note (#527, superseded by the built library); [`design/component-catalogue/`](design/component-catalogue/README.md) the Astryx component list and per-component named anatomy, mapped to Tessera (ADR-064)
 - [`design/media-and-export.md`](design/media-and-export.md) — video/audio seams, printing, PDF,
   image/vector export; [`design/media-engine/`](design/media-engine/README.md) — engine design (independent `SourceSelectionPolicy` vs `PlaybackExecutionPolicy`), including the implemented runtime and provider seams in [`runtime.md`](design/media-engine/runtime.md), playback on Windows in [`windows.md`](design/media-engine/windows.md) and on Linux in [`linux.md`](design/media-engine/linux.md) and the shared frame-processor contract in [`frame-processors.md`](design/media-engine/frame-processors.md)
 

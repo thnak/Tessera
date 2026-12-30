@@ -248,9 +248,9 @@ that watches only `wake_handle()` still bounds its wait and calls `run_once`. Th
 under Xvfb (`window_x11_real_input`); the Wayland seam is asserted whenever a compositor is
 reachable, and its end-to-end input wake needs a compositor that can inject input.
 
-Remaining: ASIO stays a sketch in this note (it cannot be a repository dependency); the
-`samples/game_loop` sample shows the same host-loop shape with a fixed-step accumulator and no new
-dependency. The Wayland platform keeps its bounded idle clamp (`supports_infinite_wait() == false`);
+The `samples/game_loop` sample shows the same host-loop shape with a fixed-step accumulator and no new
+dependency. The owner accepted it as enough (2026-12-30, #1852): no ASIO sample will be added, because ASIO
+cannot be a repository dependency; it stays a sketch in this note. The Wayland platform keeps its bounded idle clamp (`supports_infinite_wait() == false`);
 this seam does not change it.
 
 `tests/gpu/app_window_pump_tests.cpp` covers the single-window seam: zero presents while idle, a due

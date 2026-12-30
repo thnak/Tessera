@@ -417,7 +417,8 @@ this ADR.
 ## Follow-up
 
 - Landings 1 to 6 of section 6, in order, each with its parity-gate evidence in the PR body.
-- #1852: the public `run_once`/wake-handle API and the ASIO and game-loop samples (on landing 2).
+- #1852: the public `run_once`/wake-handle API and the ASIO and game-loop samples (on landing 2). The owner
+  later accepted the game-loop sample alone; there is no ASIO sample (2026-12-30).
 - #1847: child window, shared device and host-fed input on a `HostPumped` platform.
 - #1849: typed observables, power/device/session sources and the raw per-window filter on `SystemEvent`.
 - After landing 6: the frame graph (#1854), then the layout formatting-context layer (#1851).

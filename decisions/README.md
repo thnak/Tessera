@@ -137,7 +137,7 @@ answers it in the source spec or design note.
 | [ADR-077](ADR-077-tessera-cli-design-time.md) | One `tessera` command for design time: verbs over the existing drivers, a native `watch` loop, no second engine | Proposed | tooling |
 | [ADR-078](ADR-078-secret-storage-platform-keystore.md) | Secret storage: a SecretStore over the platform keystore, no insecure fallback | Implemented | platform |
 | [ADR-079](ADR-079-html-table-layout-engine.md) | HTML tables are a carrier-based layout engine over the grid seam | Implemented | layout |
-| [ADR-080](ADR-080-conditional-instance-keeps-state.md) | A conditional component instance keeps its state (keep-alive branch slots) | Proposed | compiler |
+| [ADR-080](ADR-080-conditional-instance-keeps-state.md) | A conditional component instance keeps its state (keep-alive branch slots) | Accepted | compiler |
 | [ADR-081](ADR-081-declarative-overlay-element.md) | Overlays open from TSX through a declarative `<Overlay>` element anchored by a `ref` | Implemented | compiler |
 | [ADR-082](ADR-082-add-on-packages-and-extension-api.md) | Add-ons: build-time extension packages, a versioned Extension API, and a runtime sandbox spike | Accepted | app-framework |
 | [ADR-083](ADR-083-persistent-frame-target.md) | Persistent frame target, composited into the swapchain | Superseded | rendering |
@@ -183,7 +183,7 @@ answers it in the source spec or design note.
 | [ADR-123](ADR-123-interaction-cost-independent-of-off-screen-rows.md) | Interaction cost does not depend on the rows outside the scrollport | Implemented | runtime |
 | [ADR-124](ADR-124-promise-style-handler-apis.md) | Promise-style handler APIs in TSX and the lifetime Tessera manages for them | Accepted | compiler |
 | [ADR-125](ADR-125-born-parked-rows.md) | Rows that start outside the window are born parked | Implemented | runtime |
-| [ADR-126](ADR-126-stage-3d-scene-component.md) | Stage, a tiered 3D scene component with a declarative three.js-style TSX API | Proposed | rendering |
+| [ADR-126](ADR-126-stage-3d-scene-component.md) | Stage, a tiered 3D scene component with a declarative three.js-style TSX API | Accepted | rendering |
 | [ADR-127](ADR-127-safety-profile.md) | Tessera safety profile | Proposed | governance |
 | [ADR-128](ADR-128-pure-helper-modules.md) | Pure project helper modules by compile-time inlining | Accepted | compiler |
 | [ADR-129](ADR-129-openapi-services.md) | OpenAPI to typed services at build time (no runtime spec parsing) | Proposed | app-framework |

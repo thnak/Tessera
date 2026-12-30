@@ -120,7 +120,7 @@ group lands; the table, the typings and the tests change together (ADR-039 conse
 | **C. Browser look** | all mapped tags | the stylesheet of section 3 |
 | **D. Tables** | `table`, `thead`, `tbody`, `tfoot`, `tr`, `td`, `th`, `caption`, `colgroup`, `col` | a complete table layout (content-driven column sizing, `colspan`/`rowspan`, captions, header and footer groups, `border-collapse`) built on the grid machinery, or a node kind (section 2). **No approximation first**: the tags stay `planned` until the whole layout is implemented, by the owner's rule against patches that stretch over time |
 | **E. Forms and controls** | `form`, `select`, `option`, `optgroup`, `datalist`, `input` `checkbox`/`radio`/`range`/`date`/`time`/`file`, `progress`, `meter`, `dialog`, `details`, `summary`, `menu`, `popover` | library `Checkbox`, `Radio`, `Slider`, `Select`, `Progress`, overlay-backed `dialog`, and a form controller behind `form`/`onSubmit`; `menu`/`popover` settled by #1210 (section 1) |
-| **F. Media and graphics** | `svg` family, `canvas`, `video`, `audio`, `picture`, `source`, `track` | `svg` onto `Path` and the vector layer (ADR-057); `canvas`, `video`, `audio` are separate engine work and stay `planned` until a media ADR exists |
+| **F. Media and graphics** | `svg` family, `canvas`, `video`, `audio`, `picture`, `source`, `track` | `svg` onto `Path` and the vector layer (ADR-057); `canvas`, `video`, `audio` are separate engine work and stay `planned` until a media ADR exists. Since then `video`/`audio` are decided (ADR-138); `canvas` is rejected for V1 and `track` is after V1, #1908 (owner, 2026-12-30) |
 
 ### 5. Compatibility is reported, not hidden
 

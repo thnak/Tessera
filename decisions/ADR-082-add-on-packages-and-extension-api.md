@@ -4,7 +4,7 @@
 - Date: 2026-11-29
 - Area: app-framework
 - Issues: none
-- Evidence: Accepted for tiers 1 and 2; add-on commits and slices 1-7 landed (`tests/unit/add_on_conformance`, [add-on-manifest-v1.md](../docs/specs/add-on-manifest-v1.md)); tier 3 stays a decision-gated spike.
+- Evidence: Accepted for tiers 1 and 2; add-on commits and slices 1-7 landed (`tests/unit/add_on_conformance`, [add-on-manifest-v1.md](../docs/specs/add-on-manifest-v1.md)); the tier 3 spike (slice 8) is dropped for V1 (owner, 2026-12-30, #1126).
 - Related: [ADR-012](ADR-012-static-linking.md) (static linking, item 7: no plugin ABI in V1),
   [ADR-024](ADR-024-native-first-boundaries.md) (item 5: no dynamic plugin ABI or native module
   loading; item 7: bridge rules), [ADR-028](ADR-028-custom-native-elements.md) (custom native
@@ -21,7 +21,7 @@
   service, a shader, a stylesheet, an asset). The **Extension API** is the set of public headers,
   manifests and compiler rules an add-on may rely on, with its own version number. A **runtime
   add-on** is code loaded after the application was built.
-- History: Accepted (2026-11-29, owner) for tiers 1 and 2; tier 3 stays a spike (section 6) and is decided by a later ADR. Owner decisions of 2026-11-29: the audience is application developers who add an add-on at build time; tiers 1 and 2 are V1; the open questions are answered in "Resolved questions" below.
+- History: Accepted (2026-11-29, owner) for tiers 1 and 2; tier 3 stays a spike (section 6) and is decided by a later ADR. On 2026-12-30 the owner dropped that spike (implementation slice 8) for V1 (#1126). Owner decisions of 2026-11-29: the audience is application developers who add an add-on at build time; tiers 1 and 2 are V1; the open questions are answered in "Resolved questions" below.
 
 ## Context
 
@@ -132,6 +132,9 @@ application's full rights. The documentation says so in the same place it descri
   split ADR-049 already makes).
 
 ### 6. Runtime add-ons: a spike, not a decision
+
+**Dropped for V1** (owner, 2026-12-30, #1126): the spike will not be run for V1. The scope below is what a
+later spike would measure; ADR-012 item 7 and ADR-024 item 5 stay in force.
 
 The owner asked for a measured prototype before deciding anything about code loaded at run time.
 Scope of the spike:
@@ -308,5 +311,5 @@ Sources: [How to Create Qt Plugins](https://doc.qt.io/qt-6/plugins-howto.html),
 - Slices 3-7 landed: merged services/elements, stylesheets/assets/shaders/native, `kExtensionApiVersion*`
   and the `extension` marker, capabilities, and the conformance fixture
   (`tests/fixtures/add_ons/conformance/`, `tests/unit/add_on_conformance/`, ctest `add_on_conformance`).
-  Still open: custom-element TSX/pipeline resolution of add-on shader ids (custom-element slices) and the
-  runtime spike (section 6), tracked on issue #1126.
+  Still open: custom-element TSX/pipeline resolution of add-on shader ids (custom-element slices) tracked on
+  issue #1126. The runtime spike (section 6) is dropped for V1.

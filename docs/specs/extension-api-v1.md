@@ -13,7 +13,7 @@ A **contribution** is one item an add-on adds (component, stylesheet, element, s
 asset). The **Extension API** is the set of headers, manifests and compiler rules an add-on may
 depend on, with its own semantic version. The **link-graph check** is ADR-012's static-link gate
 (`scripts/check_static_link.py`), which verifies a binary's dynamic dependencies against the
-per-OS allowlist. **V1** does not load add-on code at run time; tier 3 is a spike only
+per-OS allowlist. **V1** does not load add-on code at run time; tier 3 is a spike only, not run for V1
 ([ADR-082 section 6](../../decisions/ADR-082-add-on-packages-and-extension-api.md#6-runtime-add-ons-a-spike-not-a-decision)).
 
 ## 1. Surface
@@ -209,7 +209,7 @@ keep their own `TESSERA_ELEMENT_MANIFEST_*` and `TESSERA_SHADER_MANIFEST_*` code
 | Capability diagnostics and audit-aid wording | Landed (slice 6) |
 | Conformance fixture (element, service, stylesheet), dual-lane build, link-graph check, automation test, a11y notes | Landed (slice 7), `tests/fixtures/add_ons/conformance/`, ctest `add_on_conformance` |
 | Custom-element TSX and pipeline resolution of add-on shader ids | Not yet (custom-element compiler slices) |
-| Runtime add-on spike (tier 3) | Not started; decision-gated by ADR-082 section 6 and tracked on issue #1126 |
+| Runtime add-on spike (tier 3) | Dropped for V1 (owner, 2026-12-30, #1126); ADR-082 section 6 |
 
 ## 7. Tests and gates
 

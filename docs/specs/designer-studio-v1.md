@@ -284,7 +284,7 @@ V1 controls and their protocol mapping:
 | Fold posture (foldables) | `viewport.set` `foldPosture` (`flat`, `book`, `tabletop`) | Safe-area insets and layout, in one pass (6.1) |
 | Freeze time | fixed clock in the viewer | Deterministic screenshots and animations |
 | Input injection (hover, press, click, type, key, scroll, touch) | viewer input path, same as the real runtime | Drives hooks and events |
-| Startup phase (P0/P2/P4) | viewer startup pipeline with a frozen stage | Loading screen, framework chrome and P2->P4 continuity (D-S9) |
+| Startup phase (P0/P2/P4) | viewer startup pipeline with a frozen stage | Loading screen, framework chrome and P2->P4 continuity (D-S9). Rendering the frozen stage is after V1 (owner, 2026-12-30, #1214) |
 | Screenshot | page canvas readback (WebGPU `copyTextureToBuffer` + PNG) | Artifacts for review |
 | Pick mode | `pick.mode` | Selection from the preview |
 

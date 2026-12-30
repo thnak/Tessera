@@ -26,11 +26,11 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-076](../ADR-076-per-fragment-gradients.md) — Per-fragment gradients, RHI 1.20 — **Implemented** (amends ADR-068).
 - [ADR-084](../ADR-084-native-d3d12-backend.md) — Windows gets a native Direct3D 12 backend (Tier 3 first) — **Implemented**.
 - [ADR-093](../ADR-093-developer-authored-native-subtree.md) — Developer-authored native subtree for a component of known anatomy — **Implemented**.
+- [ADR-126](../ADR-126-stage-3d-scene-component.md) — Stage, a tiered 3D scene component with a declarative three.js-style TSX API — **Accepted**.
 - [ADR-146](../ADR-146-frame-graph-and-os-compositor.md) — A frame graph above the RHI replaces the four hand-written frame paths; OS compositor layers for special surfaces — **Accepted** (supersedes ADR-083; amends ADR-003, ADR-018, ADR-020).
 
 ### Proposed
 
-- [ADR-126](../ADR-126-stage-3d-scene-component.md) — Stage, a tiered 3D scene component with a declarative three.js-style TSX API — **Proposed**.
 - [ADR-137](../ADR-137-gpu-external-memory-interop.md) — Vendor-neutral GPU external memory and semaphore interop in the RHI; vendor compute stays in developer services — **Proposed**.
 - [ADR-150](../ADR-150-d3d11-and-old-device-fallback.md) — Old-device fallback: a reduced-feature Direct3D 11 backend, software fallback first — **Proposed**.
 

@@ -208,8 +208,9 @@ Decided by the owner on 2026-11-13:
 2. ~~**Adaptive streaming** is not in the first release.~~ Superseded by
    [ADR-138](../../decisions/ADR-138-media-engine.md) section 5 (2026-12-15): HLS and DASH with ABR
    are in V1, through the Tessera streaming engine.
-3. **Text tracks** (a WebVTT subset, mapped to accessibility) come in a later release; until then
-   the app draws captions as `Text`.
+3. **Text tracks** (a WebVTT subset, mapped to accessibility) and the `<track>` element come after V1
+   (owner, 2026-12-30, [#1908](https://github.com/thnak/Tessera/issues/1908)); until then the app draws
+   captions as `Text`.
 4. **Fullscreen** reuses the window fullscreen operation of
    [`window-chrome-v1.md`](window-chrome-v1.md); `Video` has no fullscreen logic of its own.
 5. **Web target:** `Video` uses an `HTMLVideoElement` imported as a WebGPU external texture, with

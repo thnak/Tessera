@@ -1,7 +1,9 @@
 # Interaction defaults v1
 
-Status: accepted decisions (owner, 2026-12-05; scrolling rows 2026-12-06); implementation is tracked per issue below and most
-rows are not implemented yet. Decision records: [ADR-090](../../decisions/ADR-090-no-imperative-animation-apis.md),
+Status: accepted decisions (owner: selection and context menu 2026-12-05, scrolling 2026-12-06, focus ring,
+hover and press, undo and redo 2026-12-30). Sections 4 to 7 are implemented except where a row says
+otherwise; sections 8 to 10 say how the current code compares, including the gaps. Drag and drop is ADR-091
+and #1324. Decision records: [ADR-090](../../decisions/ADR-090-no-imperative-animation-apis.md),
 [ADR-091](../../decisions/ADR-091-in-app-drag-and-drop.md). Issues: #1325 (this spec), #1326, #1327, #1328, #1324.
 
 ## 1. Principle
@@ -62,8 +64,7 @@ reads that table, and a change to a value is a change to the table and its test.
   live segments - one newline between blocks, none trailing, at most 64 KiB or nothing writes.
   A press dragged across nodes installs the same extent form; its snapshot is taken at press
   over the press node's contain scope when it has one, so a drag cannot cross a contain
-  boundary. Still deferred: selection over spanned text, accessibility exposure of the range,
-  and `::selection` text color (section 4 below).
+  boundary. Still deferred: selection over spanned text and accessibility exposure of the range.
 - **Range across `Text` nodes** inside one scope, in reading order, with a bounded size and a
   plain-text copy that puts a newline between blocks. The controller refuses a range across scopes.
 - **Selection paint and handles**: `::selection` (#1306), and touch handles for static text as for
@@ -260,9 +261,56 @@ the thumb until it fades, so a fixture that does not want it simply does not scr
 
 ### 7.6 Not decided here
 
-Focus ring, press and hover feedback, caret width and blink (#1273), undo and redo scope.
+Caret width and blink (what is built is in [text-editing-v1.md](text-editing-v1.md)), access keys and cursor
+shape.
 
-## 8. How a row is added
+## 8. Focus ring
+
+Decided 2026-12-30 (owner, #1325): the focus ring shows for **keyboard focus only**, on every platform,
+text fields included (a browser also rings a text field focused by the pointer; Tessera does not).
+`:focus-visible` carries the ring; `:focus` alone draws none.
+
+Current code (read 2026-12-30):
+
+- **Matches.** A pointer press and every programmatic `request_focus` clear `:focus-visible`; Tab and
+  Shift+Tab, `focusGroup` arrows, typeahead and menubar keyboard entry set it
+  ([`input_dispatch.cpp`](../../src/ui/scene/input_dispatch.cpp),
+  [`focus.cpp`](../../src/ui/scene/focus.cpp)). Tests: `focus_policy`, `input_dispatch`.
+- **Gap: pointer focus still draws a ring** on the library `InputGroup` and `NumberInput` frames, which
+  style the ring with `:focus-within` (`input-group.css`, `number-input.css`).
+- **Gap: keyboard focus without a ring.** A focus move made through `request_focus` after a key press
+  clears the bit and nothing sets it again: an overlay's first focus and its focus restore on close
+  (`overlay_host.cpp`), a handler's `ref.focus()`, and the arrow keys of the tree chart
+  (`tree_chart.cpp`). Found by reading the code; no test covers either gap.
+
+## 9. Hover and press styles
+
+Decided 2026-12-30 (owner, #1325): hover and press styles **come from the theme**, not from the OS.
+
+Current code (read 2026-12-30):
+
+- **Matches** for the bundled library: its components paint `:hover` and `:active` with theme tokens
+  (the derived `-hover`/`-pressed` roles,
+  [theme-generation-v1.md](theme-generation-v1.md) section 6.1). Tests: `library_button_style`,
+  `library_controls_style`.
+- **Differs** for bare intrinsics: the user-agent sheet gives `Button`, `TextInput`, `TextArea` and links
+  fixed browser colors on hover and press (`ua_stylesheet.cpp`,
+  [ADR-063](../../decisions/ADR-063-browser-matching-user-agent-defaults.md)), not theme tokens. App or
+  theme CSS overrides them. The same holds for the ring color of `:focus-visible` there.
+
+Neither case reads an OS style.
+
+## 10. Undo and redo
+
+Decided 2026-12-30 (owner, #1325): undo and redo are **scoped to one text field**. There is no
+window-wide or app-wide undo stack.
+
+Current code matches: each field's `EditController` owns one `EditHistory`, and Ctrl+Z, Ctrl+Shift+Z,
+Ctrl+Y and the context menu act on that field only
+([text-editing-v1.md](text-editing-v1.md), "Undo/redo history"). Tests: `text_edit_history`,
+`text_undo`.
+
+## 11. How a row is added
 
 Every behavior in this spec has: the Tessera default, what an app overrides (CSS property, prop or
 hook), the OS inputs if any (section 2), and the test that proves it. A row without a test is marked

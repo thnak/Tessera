@@ -39,7 +39,7 @@ and for compute libraries to be the user's choice (CUDA is only an example).
    one pending completion, minimum interval).
 3. **Pixels reach the UI as handles, by three routes**: service to `NativeSurface` (fast path: one coalesced
    `request_redraw()` per new frame, static idle), `<Image>` given a service-published handle string (stills, decoded in
-   C++), and `<video>` fed by a `FrameSource` id (when #1158 lands). TSX never holds bytes; the IR gets no blob type.
+   C++), and `<video>` fed by a `FrameSource` id (not built; ADR-138 does not decide it). TSX never holds bytes; the IR gets no blob type.
 4. **Results reach the UI as small, slow observables** (state, error, metrics at most 4 Hz, a stamp); large results stay in
    C++ as immutable snapshots read by native consumers. A rate rule bounds changes per second.
 5. **Zero-copy is a vendor-neutral RHI extension** (external image and semaphore import/export, capability-gated, ADR-049

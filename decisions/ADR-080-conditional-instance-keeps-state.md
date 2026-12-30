@@ -1,15 +1,15 @@
 # ADR-080: A conditional component instance keeps its state (keep-alive branch slots)
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-28
 - Area: compiler
 - Issues: #231, #283
-- Evidence: Proposed (owner-gated): the keep-alive conditional behavior is already implemented and tested in [codegen_instances_runtime_tests.cpp](../tests/unit/codegen_instances_runtime_tests.cpp); accepting the ADR changes no code.
+- Evidence: Accepted (owner, 2026-12-30, #283): the keep-alive conditional behavior is implemented and tested in [codegen_instances_runtime_tests.cpp](../tests/unit/codegen_instances_runtime_tests.cpp).
 - Related: [element-transitions-v1](../docs/specs/element-transitions-v1.md) section 3.2,
   [compiler-node-state.md](../docs/design/compiler-node-state.md) section 2,
   [compiler.md](../docs/design/compiler.md) (React-like, not React-identical),
   [ADR-036](ADR-036-own-jsx-frontend-and-react-like-model.md). Issue: #283 (found while landing #231).
-- History: Proposed (2026-11-28). Owner-gated: it makes an already normative sentence of element-transitions-v1 section 3.2 say what the engine does. The behavior below is already implemented and tested; accepting this ADR changes no code.
+- History: Accepted (owner, 2026-12-30). Proposed (2026-11-28), then owner-gated: it makes an already normative sentence of element-transitions-v1 section 3.2 say what the engine does. The behavior below is already implemented and tested; accepting this ADR changes no code.
 
 ## Context
 
@@ -21,13 +21,14 @@ out of the slot, so its state, effects and refs survive every toggle. The runtim
 `codegen_instances_runtime` asserts that ("the instance state survived the toggle"). The spec sentence
 was therefore already wrong for elements and contradicts the instance behavior.
 
-## Decision (recommended)
+## Decision
 
 1. **Keep-alive for elements and instances alike.** A conditional instance keeps its state while the
    condition is false. There is no element/instance difference.
 2. A hidden instance is detached from the tree: it is not drawn, not hit-tested and not in the
    accessibility tree, but it stays mounted, so effects do not re-run and cleanups do not fire on a
-   toggle. Authors who want a reset use `key` on the instance, which remounts it.
+   toggle. A reset is a state change of the instance, or the `resetKey` of an `ErrorBoundary`; `key` outside
+   a list is not supported (corrected at acceptance, 2026-12-30: the proposal said `key` remounts).
 3. `presence` (AnimatePresence) is unchanged: it adds the `Exiting` state on top of a branch slot
    and does not depend on destroy-on-false.
 4. This is a documented divergence from React (destroy and remount). Section 3 of compiler.md already
@@ -36,7 +37,7 @@ was therefore already wrong for elements and contradicts the instance behavior.
 ## Consequences
 
 - A half-filled form inside a conditional survives a hide and re-show. Ports of React code that rely
-  on a reset by unmount must add a `key` (a class B port note under ADR-058).
+  on a reset by unmount must reset the state explicitly (a port note in react-compat.md).
 - No node or instance is created or destroyed per toggle, which suits the no-hidden-allocation frame
   rule and keeps node ids stable for automation.
 - Memory for a never-shown branch is paid once at build time; a large rarely shown subtree is a cost
@@ -48,8 +49,8 @@ was therefore already wrong for elements and contradicts the instance behavior.
   instances re-architected so the instance owner tears down and rebuilds on each toggle, runs
   `useEffect` cleanups per toggle, allocates per toggle, and `codegen_instances_runtime` flips to
   "state resets". If the owner chooses it, those are the changes, and the element sentence changes too.
-- **Per-use opt-in** (`<Card keepAlive={false}>`). Rejected for V1: two lifetimes per construct, and
-  `key` already expresses a reset.
+- **Per-use opt-in** (`<Card keepAlive={false}>`). Rejected for V1: two lifetimes per construct, and a
+  reset is already expressible as a state change.
 
 ## Amendment (2026-12-04): a branch is built on its first show
 
@@ -67,6 +68,6 @@ explicitly (a follow-up option, see ADR-087 slice 6), it does not rely on constr
 
 ## Follow-up
 
-- Owner: accept or choose destroy-on-false. Until then the spec carries the keep-alive sentence with a
-  pointer here.
-- If accepted, an ADR-058 port note for the reset-by-unmount idiom.
+- Done: the owner accepted keep-alive (2026-12-30), element-transitions-v1 section 3.2 says so, and the
+  port note for the reset-by-unmount idiom is in
+  [react-compat.md](../docs/specs/jsx-intrinsics-v1/react-compat.md) section 3.

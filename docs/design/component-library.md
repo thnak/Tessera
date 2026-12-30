@@ -14,7 +14,8 @@ team rebuilding inputs, dialogs, menus, and data grids.
 
 ## 2. Design tokens
 
-- Colors, typography, spacing, radii, elevation, motion, breakpoints, z-layers.
+- Colors, typography, spacing, radii, elevation, motion, breakpoints, z-layers. The breakpoint tokens
+  cannot be used in `@media` ([`theme-generation-v1.md`](../specs/theme-generation-v1.md) section 6.1).
 - Semantic tokens (`surface`, `on-surface`, `danger`, `focus-ring`) over raw palette.
 - Themes: light/dark/high-contrast; token overrides per app/surface.
 - Token changes are style-only; a change that only edits a token value does not require recompiling components. Which other token changes (renames, new tokens) do require it is not specified.
