@@ -6,6 +6,7 @@
 #include "project_assets.hpp"
 #include "project_identity.hpp"
 #include "project_load.hpp"
+#include "regenerate_catalog.hpp"
 #include "tessera/harness/json_parse.hpp"
 #include "tessera/schema/project_files.hpp"
 
