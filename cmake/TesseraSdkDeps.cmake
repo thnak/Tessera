@@ -39,8 +39,11 @@ foreach (_pair IN LISTS _tessera_sdk_dep_targets)
         continue()
     endif ()
     _tessera_sdk_dep_file("${_target}" _file)
+    # A dependency can set its own file prefix in its directory scope (libwebp uses "lib" on
+    # MSVC), so install under the name the imported target below refers to.
     install(FILES "$<TARGET_FILE:${_target}>"
-        DESTINATION "${TESSERA_SDK_DEPS_SUBDIR}")
+        DESTINATION "${TESSERA_SDK_DEPS_SUBDIR}"
+        RENAME "${_file}")
     get_target_property(_dep_type "${_target}" TYPE)
     set(_dep_link_line "")
     get_target_property(_dep_links "${_target}" INTERFACE_LINK_LIBRARIES)
