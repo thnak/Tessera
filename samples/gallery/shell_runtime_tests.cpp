@@ -147,6 +147,172 @@ void test_menubar(Fixture& f) {
     check(open_menus(f) == 0 && !expanded(file), "menubar: a press outside closes");
 }
 
+std::string label_of(const ui::Node* node) {
+    return node != nullptr ? aria(*node, "aria-label") : std::string("<none>");
+}
+
+void focus_is(Fixture& f, std::string_view label, const std::string& what) {
+    check(label_of(f.focused()) == label,
+          "menubar: " + what + ": focus on " + label_of(f.focused()));
+}
+
+void test_menubar_up_tab_typeahead(Fixture& f) {
+    ui::Node* file = f.by_role("menuitem", "File", f.by_role("menubar", "Application"));
+    if (file == nullptr) {
+        check(false, "menubar: the File title");
+        return;
+    }
+    f.focus(*file);
+    f.key(key::kArrowUp);
+    settle(f);
+    check(open_menus(f) == 1, "menubar: ArrowUp opens");
+    focus_is(f, "Open", "on the last enabled item");
+    f.key(key::kTab);
+    settle(f);
+    check(open_menus(f) == 0, "menubar: Tab closes the menu");
+    f.focus(*file);
+    f.key(key::kArrowDown);
+    settle(f);
+    focus_is(f, "New", "ArrowDown is on the first item after an ArrowUp");
+    f.key(key::kEscape);
+    settle(f);
+    f.text('v');
+    focus_is(f, "View", "a letter moves to the title that starts with it");
+    f.advance(1.5);
+}
+
+void test_menubar_activation(Fixture& f) {
+    ui::Node* pin = f.by_role("button", "Pin");
+    if (pin == nullptr) {
+        check(false, "menubar: a button outside the bar");
+        return;
+    }
+    for (const ui::KeyCode code : {key::kAlt, ui::KeyCode{key::kF1 + 9}}) {
+        f.focus(*pin);
+        f.key(code);
+        focus_is(f, "File", "Alt or F10 goes to the bar");
+        f.key(code);
+        focus_is(f, "Pin", "and back");
+        f.key(code);
+        f.key(key::kEscape);
+        focus_is(f, "Pin", "Escape goes back too");
+        f.key(code);
+        f.key(key::kArrowDown);
+        settle(f);
+        f.key(code);
+        settle(f);
+        check(open_menus(f) == 0, "menubar: Alt or F10 closes an open menu");
+        focus_is(f, "File", "on its title");
+        f.key(key::kEscape);
+    }
+}
+
+void test_submenu(Fixture& f) {
+    ui::Node* edit = f.by_role("menuitem", "Edit", f.by_role("menubar", "Application"));
+    if (edit == nullptr) {
+        check(false, "menubar: the Edit title");
+        return;
+    }
+    const auto open_find = [&] {
+        f.focus(*edit);
+        f.key(key::kArrowDown);
+        settle(f);
+        f.key(key::kEnd);
+    };
+    open_find();
+    ui::Node* find = f.by_role("menuitem", "Find", menu(f, "Edit"));
+    ui::Node* undo = f.by_role("menuitem", "Undo", menu(f, "Edit"));
+    check(find != nullptr && aria(*find, "aria-haspopup") == "menu" && !expanded(find),
+          "submenu: a collapsed parent item");
+    check(undo != nullptr && aria(*undo, "aria-expanded") != "false",
+          "submenu: a leaf item is not collapsed");
+    f.key(key::kArrowRight);
+    settle(f);
+    check(open_menus(f) == 2 && expanded(find), "submenu: ArrowRight opens it");
+    focus_is(f, "Find next", "on the first item");
+    f.key(key::kArrowDown);
+    focus_is(f, "Replace", "Down moves inside");
+    f.key(key::kArrowDown);
+    focus_is(f, "Find next", "and wraps");
+    f.key(key::kArrowLeft);
+    settle(f);
+    check(open_menus(f) == 1 && !expanded(find) && expanded(edit), "submenu: ArrowLeft closes it");
+    focus_is(f, "Find", "back on the parent");
+    f.key(key::kEnter);
+    settle(f);
+    check(open_menus(f) == 2, "submenu: Enter opens it");
+    f.key(key::kEscape);
+    settle(f);
+    check(open_menus(f) == 1 && expanded(edit), "submenu: Escape closes one level");
+    f.key(key::kArrowRight);
+    settle(f);
+    f.key(key::kArrowDown);
+    f.key(key::kEnter);
+    settle(f);
+    check(shows(f, "Command 232"), "submenu: an item reports menu, item and sub-item");
+    check(open_menus(f) == 0, "submenu: an activation closes every level");
+    focus_is(f, "Edit", "after a submenu activation");
+
+    open_find();
+    settle(f);
+    check(open_menus(f) == 1, "submenu: closed when its menu opens again");
+    f.key(key::kArrowRight);
+    settle(f);
+    f.key(key::kArrowRight);
+    settle(f);
+    check(open_menus(f) == 1 && menu(f, "View") != nullptr,
+          "submenu: ArrowRight on a leaf goes to the next menu");
+    f.key(key::kEscape);
+    settle(f);
+
+    open_find();
+    f.key(key::kArrowRight);
+    settle(f);
+    ui::Node* next = f.by_role("menuitem", "Find next", f.layer(OverlayLayer::Overlay));
+    if (next != nullptr) {
+        f.click(*next);
+    }
+    settle(f);
+    check(shows(f, "Command 231") && open_menus(f) == 0, "submenu: a click on an item");
+
+    open_find();
+    f.key(key::kArrowRight);
+    settle(f);
+    f.key(ui::KeyCode{key::kF1 + 9});
+    settle(f);
+    check(open_menus(f) == 0, "submenu: F10 closes every level");
+    focus_is(f, "Edit", "on the title");
+}
+
+void test_menubar_rtl() {
+    Fixture f(700.0f);
+    f.root().set_class_name(std::string(f.root().class_name()) + " g-rtl");
+    f.advance(0.1);
+    ui::Node* bar = f.by_role("menubar", "Application");
+    ui::Node* file = f.by_role("menuitem", "File", bar);
+    ui::Node* edit = f.by_role("menuitem", "Edit", bar);
+    if (file == nullptr || edit == nullptr) {
+        check(false, "menubar rtl: the titles");
+        return;
+    }
+    check(file->world_bounds().x > edit->world_bounds().x, "menubar rtl: the bar is mirrored");
+    f.focus(*file);
+    f.key(key::kArrowLeft);
+    focus_is(f, "Edit", "rtl ArrowLeft is the next title");
+    f.key(key::kArrowDown);
+    settle(f);
+    f.key(key::kEnd);
+    f.key(key::kArrowLeft);
+    settle(f);
+    check(open_menus(f) == 2, "menubar rtl: ArrowLeft opens a submenu");
+    f.key(key::kArrowRight);
+    settle(f);
+    check(open_menus(f) == 1 && expanded(edit), "menubar rtl: ArrowRight closes it");
+    f.key(key::kArrowRight);
+    settle(f);
+    check(expanded(file), "menubar rtl: ArrowRight in a menu is the previous menu");
+}
+
 void test_split_button(Fixture& f) {
     ui::Node* group = f.by_role("group", "Save");
     ui::Node* primary = f.by_role("button", "Save", group);
@@ -275,6 +441,16 @@ int main() {
     test_split_button(f);
     test_fab(f);
     test_status_bar(f);
+    {
+        Fixture keys(700.0f);
+        test_menubar_up_tab_typeahead(keys);
+        test_menubar_activation(keys);
+    }
+    {
+        Fixture submenus(700.0f);
+        test_submenu(submenus);
+    }
+    test_menubar_rtl();
     if (wavec::failures != 0) {
         std::cerr << wavec::failures << " check(s) failed\n";
         return 1;

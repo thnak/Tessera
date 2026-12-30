@@ -74,7 +74,7 @@ set(_gallery_catalogue_components
     SankeyChart HtmlSelect HtmlDateInput HtmlTimeInput HtmlFileInput
     TreeTable TreeTableRow TreeTableLeaf PropertyGrid PropertyGroup PropertyRow Masonry ColorPicker
     Sortable SortableItem Kanban KanbanColumn KanbanCard
-    MenuBar MenuBarMenu StatusBar StatusBarItem SplitButton FloatingActionButton
+    MenuBar MenuBarMenu MenuBarRow StatusBar StatusBarItem SplitButton FloatingActionButton
     InfiniteScroll PullToRefresh QRCode AnimatedIcon Dropzone)
 set(_gallery_catalogue_css
     aspect-ratio.css avatar-group.css blockquote.css citation.css code.css codeblock.css

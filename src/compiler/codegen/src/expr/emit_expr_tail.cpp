@@ -70,7 +70,12 @@ ExprEmission emit_expr_tail(const ir::Expr& expr, const ir::Component& component
         if (!value.error.empty()) {
             return value;
         }
-        ExprEmission fallback = emit_expr(*expr.operands[1], component, locals, records);
+        // `list ?? []`: the empty literal has no element type of its own, so it is the value's.
+        const ir::Expr& other = *expr.operands[1];
+        ExprEmission fallback =
+            other.kind == ir::ExprKind::Array && other.operands.empty()
+                ? ExprEmission{"std::remove_cvref_t<decltype(*" + value.text + ")>{}", {}}
+                : emit_expr(other, component, locals, records);
         if (!fallback.error.empty()) {
             return fallback;
         }

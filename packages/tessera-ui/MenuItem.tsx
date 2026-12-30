@@ -40,6 +40,13 @@ export type MenuItemProps = {
   shortcut?: string;
   disabled?: boolean;
   submenu?: boolean;
+  // Takes focus when it becomes true (a menu bar title's ArrowUp opens its menu on the last item).
+  takeFocus?: boolean;
+  // False closes the submenu: the menu around the item closed.
+  menuOpen?: boolean;
+  // A key in the submenu that is for the menu bar around it: 1 is the arrow toward the next menu,
+  // 0 is Tab, F10 or Alt, which close every level.
+  onSubmenuExit?: (step: int) => void;
   onSelect?: () => void;
   children: Children;
 };
@@ -49,6 +56,9 @@ export function MenuItem({
   shortcut = "",
   disabled = false,
   submenu = false,
+  takeFocus = false,
+  menuOpen = true,
+  onSubmenuExit,
   onSelect,
   children,
 }: MenuItemProps) {
@@ -60,6 +70,15 @@ export function MenuItem({
     active: submenu && !disabled && (subOpen || hoverOpen),
     idleMs: 150,
   });
+  useEffect(() => {
+    takeFocus && itemRef.focus();
+  }, [takeFocus]);
+  useEffect(() => {
+    if (!menuOpen) {
+      setSubOpen(false);
+      setHoverOpen(false);
+    }
+  }, [menuOpen]);
   useEffect(() => {
     if (submenu && !disabled && aim.hovered && !aim.blocked) {
       setHoverOpen(true);
@@ -76,7 +95,7 @@ export function MenuItem({
       aria-label={label}
       aria-disabled={disabled}
       aria-haspopup={submenu ? "menu" : "false"}
-      aria-expanded={subOpen || hoverOpen ? "true" : "false"}
+      aria-expanded={!submenu ? "" : subOpen || hoverOpen ? "true" : "false"}
       className={`tmenu-item ${disabled ? "tmenu-item-disabled" : "tmenu-item-enabled"}`}
       onClick={(e: ClickEvent) => {
         (disabled || submenu) && e.stopPropagation();
@@ -85,8 +104,15 @@ export function MenuItem({
         !disabled && !submenu && onSelect && onSelect();
       }}
       onKeyDown={(e: KeyEvent) => {
-        e.key === "ArrowRight" && !disabled && submenu && setSubOpen(true);
-        e.key === "ArrowRight" && !disabled && submenu && setHoverOpen(false);
+        // The arrow toward the submenu, which is the left one in a right-to-left menu. Only for a
+        // key on the item itself: the submenu's own keys bubble through here.
+        const opens = e.target === e.currentTarget &&
+          !disabled &&
+          submenu &&
+          (e.rtl ? e.key === "ArrowLeft" : e.key === "ArrowRight");
+        opens && setSubOpen(true);
+        opens && setHoverOpen(false);
+        opens && e.stopPropagation();
       }}
     >
       <Text className="tmenu-item-label">{label}</Text>
@@ -118,10 +144,16 @@ export function MenuItem({
             setHoverOpen(false);
           }}
           onKeyDown={(e: KeyEvent) => {
-            if (e.key === "ArrowLeft") {
-              setSubOpen(false);
-              setHoverOpen(false);
-            }
+            const back = e.rtl ? e.key === "ArrowRight" : e.key === "ArrowLeft";
+            back && setSubOpen(false);
+            back && setHoverOpen(false);
+            back && e.stopPropagation();
+            (e.rtl ? e.key === "ArrowLeft" : e.key === "ArrowRight") &&
+              onSubmenuExit &&
+              onSubmenuExit(1);
+            (e.key === "Tab" || e.key === "F10" || e.key === "Alt") &&
+              onSubmenuExit &&
+              onSubmenuExit(0);
           }}
         >
           {children}

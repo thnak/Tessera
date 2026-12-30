@@ -7,16 +7,16 @@ component: MenuBar
 family: Navigation
 tier: 2
 status: current
-implementation: complete (packages/tessera-ui/MenuBar.tsx, MenuBarMenu.tsx, menubar.css)
-verified_by: [gallery_shell_runtime, tests/golden/gallery/shell_light.png]
+implementation: complete (packages/tessera-ui/MenuBar.tsx, MenuBarMenu.tsx, MenuBarRow.tsx, menubar.css)
+verified_by: [gallery_shell_runtime, menubar_activation, tests/golden/gallery/shell_light.png]
 ```
 
 ## 1. Contract at a glance
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `label`, `menus`, `onSelect(menu, item)` | section 3 |
-| Behavior | One Tab stop over the titles; one menu open at a time; moving between open menus | FR1 to FR6 |
+| Props | `label`, `menus`, `onSelect(menu, item)`, `onSelectSub(menu, item, sub)` | section 3 |
+| Behavior | One Tab stop over the titles; one menu open at a time; moving between open menus; submenus; F10 and Alt | FR1 to FR9 |
 | Accessibility | `menubar`, `menuitem` titles with `aria-haspopup`/`aria-expanded`, `menu` popups | AR1 to AR4 |
 | Theming | `menubar.css` plus Menu's popup parts; theme tokens only | section 6 |
 | Compatibility | Part names, prop names and record fields are API | n/a |
@@ -32,8 +32,10 @@ verified_by: [gallery_shell_runtime, tests/golden/gallery/shell_light.png]
 |---|---|---|---|---|
 | `label` | string | required | Name of the bar | Compile error when missing |
 | `menus` | `MenuBarEntry[]`: `{ label, items: MenuBarCommand[] }` | required | Titles and their rows | n/a |
-| `MenuBarCommand` | `{ label: string; shortcut: string; disabled: boolean }` | all required | One row; `shortcut` `""` draws none | n/a |
+| `MenuBarCommand` | `{ label: string; shortcut: string; disabled: boolean; items?: MenuBarSubCommand[] }` | `items` optional | One row; `shortcut` `""` draws none; a row with `items` opens a submenu | n/a |
+| `MenuBarSubCommand` | `{ label: string; shortcut: string; disabled: boolean }` | all required | One submenu row (one level only) | n/a |
 | `onSelect` | `(menu: int, item: int) => void` | none | 1-based positions of the activated command | n/a |
+| `onSelectSub` | `(menu: int, item: int, sub: int) => void` | none | 1-based positions of the activated submenu command | n/a |
 
 ## 4. Behavior rules
 
@@ -45,6 +47,13 @@ verified_by: [gallery_shell_runtime, tests/golden/gallery/shell_light.png]
 | FR4 | With a menu open, ArrowLeft or ArrowRight in the popup, or the pointer entering another title, MUST open that menu instead (wrapping). | Menubar pattern |
 | FR5 | An activation MUST call `onSelect` once and close the menu; a disabled row MUST neither call it nor close. | Menu contract |
 | FR6 | Escape and an outside press MUST close; focus returns to the open menu's title. | Host dismissal |
+| FR7 | ArrowDown, Enter and Space MUST open a menu on its first row, ArrowUp on its last enabled row. Tab, F10 and Alt in a popup MUST close every level. | Menubar pattern |
+| FR8 | On a row with a submenu, ArrowRight, Enter, Space or a click MUST open it, and ArrowLeft or Escape MUST close it back to the row. ArrowRight inside a submenu MUST open the next title's menu. An activation there MUST call `onSelectSub` once, close every level and focus the title. | Menubar pattern |
+| FR9 | F10, or Alt pressed and released alone, MUST move focus to the first title of the first `menubar`; the same key again, or Escape, MUST take it back. | Desktop convention |
+
+In a right-to-left page the Left and Right arrows trade places everywhere above. FR9 is a default action of the
+router ([input.md](../../design/input.md)), so it also works for a hand-written `menubar`; `preventDefault()` on the
+key skips it.
 
 | State | Carried by | Painted by |
 |---|---|---|
@@ -74,7 +83,7 @@ verified_by: [gallery_shell_runtime, tests/golden/gallery/shell_light.png]
 
 ## 7. Relationships
 
-Composes `MenuBarMenu` (presentational, one per title), `MenuItem` and `<Overlay>`. Unlike [Menu](Menu.md) it is data driven, because a slot child cannot read its bar and moving between menus needs shared state; [TopNav](TopNav.md) is site navigation, not commands; [Toolbar](Toolbar.md) is a row of controls without menus.
+Composes `MenuBarMenu` (presentational, one per title), `MenuBarRow` (one per row), `MenuItem` and `<Overlay>`. Unlike [Menu](Menu.md) it is data driven, because a slot child cannot read its bar and moving between menus needs shared state; [TopNav](TopNav.md) is site navigation, not commands; [Toolbar](Toolbar.md) is a row of controls without menus.
 
 ## 8. Verification map
 
@@ -82,7 +91,7 @@ Composes `MenuBarMenu` (presentational, one per title), `MenuItem` and `<Overlay
 
 ## 9. Current state
 
-Implemented. Limits: one menu level (no submenus, groups, separators or checkable rows: the data has no nested level and `menuitemcheckbox` is not a role token); no F10/Alt activation or mnemonics; ArrowLeft and ArrowRight in a popup are not mirrored in RTL (no component mirrors arrow keys in TSX); no native platform menu. The interpreted-tier coverage test pins `MenuBar` and `MenuBarMenu` as `GENUI_BUILD`: its generated minimal usage passes no list for the required record arrays. The role `menubar` was added to the accessibility vocabulary (AT-SPI 34, UIA MenuBar).
+Implemented. Limits: one submenu level; no groups, separators or checkable rows (`menuitemcheckbox` is not a role token); no mnemonics (Alt+letter); no native platform menu. A submenu entry closes every level from here, but a generic [Menu](Menu.md) submenu still closes only itself. Submenus and F10/Alt are tested headless (`gallery_shell_runtime`, `menubar_activation`); the Windows handling of `SC_KEYMENU` is not yet tested on Windows. The interpreted-tier coverage test pins `MenuBar`, `MenuBarMenu` and `MenuBarRow` as `GENUI_BUILD`: its generated minimal usage passes no list for the required record arrays. The role `menubar` is in the accessibility vocabulary (AT-SPI 34, UIA MenuBar).
 
 ## 10. Decisions and open questions
 

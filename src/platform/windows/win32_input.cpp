@@ -411,6 +411,16 @@ bool Win32InputTranslator::handle(HWND window, UINT message, WPARAM wparam, LPAR
         // System keys (Alt combinations, F10) must still reach DefWindowProc.
         return message == WM_KEYDOWN || message == WM_KEYUP;
     }
+    case WM_SYSCOMMAND: {
+        // A lone Alt or F10 asks the system for its menu loop, which would take the next keys from
+        // the app's own menu bar (the router's Alt/F10 default action). Alt+Space carries the key
+        // in lparam and still opens the window menu.
+        if ((wparam & 0xFFF0) == SC_KEYMENU && lparam == 0) {
+            result = 0;
+            return true;
+        }
+        return false;
+    }
     case WM_IME_SETCONTEXT: {
         // The preedit is laid out inline in the field, so the IME must not draw its own
         // composition window (issue #1894); the candidate list is still the IME's.

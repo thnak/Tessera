@@ -159,6 +159,10 @@ InputDispatchResult InputRouter::dispatch_content(Node& root, const InputEvent& 
     root_ = &root;
 
     InputDispatchResult result;
+    if (input.type == InputEventType::PointerDown || input.type == InputEventType::Wheel ||
+        input.type == InputEventType::Blur || input.type == InputEventType::Focus) {
+        menubar_ = {}; // the pointer or the window took over: no Alt tap, nowhere to return to
+    }
     if (input.type == InputEventType::PointerCancel) {
         // A real PointerCancel input dispatches a scene PointerCancel to the pointer's capture
         // target BEFORE any cleanup (issue #1704): the handler must still see the capture, hover
@@ -223,6 +227,7 @@ InputDispatchResult InputRouter::dispatch_content(Node& root, const InputEvent& 
             escape_default_ != nullptr) {
             consumed = escape_default_(escape_default_user_);
         }
+        consumed = menubar_key(root, input, consumed, result);
         // Issue #1327: Shift+F10 / Menu key asks for the context menu at the focused node. It
         // runs after the node's own key handler (which may consume the key) and only when the
         // handler did not; a handler that wants the menu asks through `onContextMenu` instead.
@@ -247,12 +252,9 @@ InputDispatchResult InputRouter::dispatch_content(Node& root, const InputEvent& 
             }
         }
 
-        // Default action: the static copy and select-all chords (issue #1326 slices 2 and 3b).
-        // They run after the focused node's handler and the accelerators, and only for a KeyDown
-        // nobody consumed - so a focused editable's own Ctrl+C/Ctrl+A (which consumed the key)
-        // always wins, and an app accelerator bound to the same chord keeps it. A copied range
-        // or an installed scope extent reads as consumed for the defaults after it, like a fired
-        // accelerator does.
+        // Default action: the static copy and select-all chords (issue #1326 slices 2 and 3b),
+        // only for a KeyDown nobody consumed, so a focused editable's own Ctrl+C/Ctrl+A and an app
+        // accelerator on the same chord win. A copy or a select-all consumes the key.
         bool static_copied = false;
         bool static_selected_all = false;
         if (type == EventType::KeyDown && !consumed && !prevent_default &&

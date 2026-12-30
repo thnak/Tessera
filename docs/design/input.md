@@ -349,7 +349,7 @@ Implemented focus rules (`ui/scene/focus.hpp` + `FocusManager`):
   `focus_next(root)`, or `focus_previous(root)` when Shift is held, unless a handler set
   `Event::prevent_default`. The modal trap is enforced inside `FocusManager`.
   `InputDispatchResult` reports `default_prevented` and `focus_moved`. `KeyUp` for Tab has no
-  default action. `Text` input events are delivered to the focused node as `EventType::Text`.
+  default action. F10 and a lone Alt move focus to a menu bar ([MenuBar](../specs/components/MenuBar.md) FR9). `Text` input events are delivered to the focused node as `EventType::Text`.
 - Window focus inputs (`Focus`/`Blur`) cancel every pointer capture and clear hover/active
   interaction state (section 7); they do not clear scene focus, because `FocusManager` remains the
   owner of the scene-level Focus/Blur events.

@@ -4410,6 +4410,7 @@ constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUi
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaAutomationIdPropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaBoundingRectanglePropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaControlTypePropertyId
+constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaExpandCollapsePatternId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaFrameworkId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaFrameworkIdPropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaGridItemPatternId
@@ -9965,6 +9966,7 @@ component packages/tessera-ui/MenuBar.tsx MenuBar
 prop packages/tessera-ui/MenuBar.tsx MenuBar.label
 prop packages/tessera-ui/MenuBar.tsx MenuBar.menus
 prop packages/tessera-ui/MenuBar.tsx MenuBar.onSelect
+prop packages/tessera-ui/MenuBar.tsx MenuBar.onSelectSub
 
 component packages/tessera-ui/MenuBarMenu.tsx MenuBarMenu
 prop packages/tessera-ui/MenuBarMenu.tsx MenuBarMenu.anyOpen
@@ -9972,9 +9974,21 @@ prop packages/tessera-ui/MenuBarMenu.tsx MenuBarMenu.items
 prop packages/tessera-ui/MenuBarMenu.tsx MenuBarMenu.label
 prop packages/tessera-ui/MenuBarMenu.tsx MenuBarMenu.onOpen
 prop packages/tessera-ui/MenuBarMenu.tsx MenuBarMenu.onSelect
+prop packages/tessera-ui/MenuBarMenu.tsx MenuBarMenu.onSelectSub
 prop packages/tessera-ui/MenuBarMenu.tsx MenuBarMenu.onStep
 prop packages/tessera-ui/MenuBarMenu.tsx MenuBarMenu.open
 prop packages/tessera-ui/MenuBarMenu.tsx MenuBarMenu.position
+
+component packages/tessera-ui/MenuBarRow.tsx MenuBarRow
+prop packages/tessera-ui/MenuBarRow.tsx MenuBarRow.disabled
+prop packages/tessera-ui/MenuBarRow.tsx MenuBarRow.items
+prop packages/tessera-ui/MenuBarRow.tsx MenuBarRow.label
+prop packages/tessera-ui/MenuBarRow.tsx MenuBarRow.menuOpen
+prop packages/tessera-ui/MenuBarRow.tsx MenuBarRow.onExit
+prop packages/tessera-ui/MenuBarRow.tsx MenuBarRow.onSelect
+prop packages/tessera-ui/MenuBarRow.tsx MenuBarRow.onSelectSub
+prop packages/tessera-ui/MenuBarRow.tsx MenuBarRow.shortcut
+prop packages/tessera-ui/MenuBarRow.tsx MenuBarRow.takeFocus
 
 component packages/tessera-ui/MenuGroup.tsx MenuGroup
 prop packages/tessera-ui/MenuGroup.tsx MenuGroup.children
@@ -9984,9 +9998,12 @@ component packages/tessera-ui/MenuItem.tsx MenuItem
 prop packages/tessera-ui/MenuItem.tsx MenuItem.children
 prop packages/tessera-ui/MenuItem.tsx MenuItem.disabled
 prop packages/tessera-ui/MenuItem.tsx MenuItem.label
+prop packages/tessera-ui/MenuItem.tsx MenuItem.menuOpen
 prop packages/tessera-ui/MenuItem.tsx MenuItem.onSelect
+prop packages/tessera-ui/MenuItem.tsx MenuItem.onSubmenuExit
 prop packages/tessera-ui/MenuItem.tsx MenuItem.shortcut
 prop packages/tessera-ui/MenuItem.tsx MenuItem.submenu
+prop packages/tessera-ui/MenuItem.tsx MenuItem.takeFocus
 
 component packages/tessera-ui/MenuSeparator.tsx MenuSeparator
 
@@ -11302,6 +11319,7 @@ prop packages/tessera-ui/primitives/Slider.tsx Slider.max
 prop packages/tessera-ui/primitives/Slider.tsx Slider.min
 prop packages/tessera-ui/primitives/Slider.tsx Slider.onChange
 prop packages/tessera-ui/primitives/Slider.tsx Slider.step
+prop packages/tessera-ui/primitives/Slider.tsx Slider.thumb
 prop packages/tessera-ui/primitives/Slider.tsx Slider.value
 
 component packages/tessera-ui/primitives/TextFieldState.tsx TextFieldState

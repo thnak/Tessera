@@ -49,6 +49,7 @@ A list of actions behind one trigger: profile menus, row actions, "more" buttons
 | MenuItem `submenu` | bool | false | The item opens a nested menu holding its children to its end side; it reports `aria-haspopup="menu"` and `aria-expanded` and never calls `onSelect` | n/a |
 | MenuItem children | MenuItem, MenuGroup, MenuSeparator | none | The submenu content; ignored unless `submenu` | n/a |
 | `onSelect` | `() => void` | none | Runs once per activation | n/a |
+| MenuItem `takeFocus`, `menuOpen`, `onSubmenuExit` | bool, bool, `(step: int) => void` | false, true, none | For [MenuBar](MenuBar.md): take focus when it turns true; close the submenu when false; report ArrowRight (1) or Tab, F10, Alt (0) pressed inside the submenu | n/a |
 | MenuGroup `label` | string | required | Group name and visible heading | n/a |
 
 ## 4. Behavior rules
@@ -64,7 +65,7 @@ A list of actions behind one trigger: profile menus, row actions, "more" buttons
 | FR7 | A disabled Menu MUST NOT open (`open && !disabled`) and MUST report `aria-disabled`. | Disabled contract |
 | FR8 | A MenuSeparator MUST be `presentation`, hidden from the a11y tree and unfocusable. | Not a stop |
 | FR10 | A click on a disabled item, and a click, Enter or Space on a submenu item, MUST stop propagating (`e.stopPropagation()`, ADR-100) so the popup's close never runs and the menu stays open. | Exact disabled clicks and submenus |
-| FR11 | A submenu MUST open to the end side of its item (a second `<Overlay>` anchored to the item) on a click, Enter, Space or ArrowRight; ArrowLeft, Escape or an outside press MUST close it and return focus to the item; choosing one of its entries MUST close the submenu. | Nested menu pattern |
+| FR11 | A submenu MUST open to the end side of its item (a second `<Overlay>` anchored to the item) on a click, Enter, Space or ArrowRight; ArrowLeft (the two arrows trade places in a right-to-left page), Escape or an outside press MUST close it and return focus to the item; choosing one of its entries MUST close the submenu. | Nested menu pattern |
 | FR12 | Hover intent (issue #1890): a submenu MUST also open on pointer hover of its item through `useMenuAim`, stay open while the pointer is over the item, the submenu or the dynamic aim triangle, ignore sibling hovers inside that triangle, and close immediately on leaving it; resting inside the triangle for 150 ms (`idle`) closes the hover-opened submenu so the item under the pointer can take over. A keyboard-opened submenu MUST NOT be closed by pointer leave; ARIA and keyboard paths are unchanged. | Hover-open without a fixed switch delay; touch stays click-only |
 | FR9 | Every popup rule MUST sit on the node's own class, never under `.tmenu`. | The popup is mounted outside the Menu's subtree |
 

@@ -328,6 +328,14 @@ private:
         Node* node = nullptr;
     };
 
+    // Menu bar activation (menubar_activation.cpp): Alt tap, F10 and Escape, run on each key
+    // event after the node handlers. Answers whether the key is now taken.
+    bool menubar_key(Node& root, const InputEvent& input, bool consumed,
+                     InputDispatchResult& result);
+    bool take_menubar_key(Node& root, const InputEvent& input, bool consumed);
+    bool toggle_menubar(Node& root);
+    void leave_menubar(Node& root);
+
     // Everything a drag session does not take (input_dispatch.cpp).
     InputDispatchResult dispatch_content(Node& root, const InputEvent& input);
     // The drag layer (drag_dispatch.cpp): true when the event belongs to the drag.
@@ -417,6 +425,14 @@ private:
     std::array<CaptureEntry, kMaxPointerCaptures> captures_{};
     std::size_t capture_count_ = 0;
     FocusManager focus_manager_;
+    // Where focus was before Alt or F10 took it to a menu bar, and whether an Alt press is still
+    // a lone tap.
+    struct MenubarFocus {
+        NodeId saved = 0;
+        bool active = false;
+        bool alt_armed = false;
+    };
+    MenubarFocus menubar_;
     KeyBindingRegistry accelerators_;
     bool wheel_smoothing_ = false;
     ScrollPhysicsProfile scroll_physics_ = kDefaultScrollPhysics;

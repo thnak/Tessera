@@ -38,11 +38,21 @@ export function ShellPage() {
               items: [
                 { label: "Undo", shortcut: "Ctrl+Z", disabled: false },
                 { label: "Redo", shortcut: "Ctrl+Y", disabled: false },
+                {
+                  label: "Find",
+                  shortcut: "",
+                  disabled: false,
+                  items: [
+                    { label: "Find next", shortcut: "F3", disabled: false },
+                    { label: "Replace", shortcut: "", disabled: false },
+                  ],
+                },
               ],
             },
             { label: "View", items: [{ label: "Zoom in", shortcut: "", disabled: false }] },
           ]}
           onSelect={(menu: int, item: int) => setCommand(menu * 10 + item)}
+          onSelectSub={(menu: int, item: int, sub: int) => setCommand(menu * 100 + item * 10 + sub)}
         />
         <View className="g-stage">
           <Text className="g-note">{`Command ${command}`}</Text>
