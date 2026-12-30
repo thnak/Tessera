@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 #include "selector_limits.hpp"
+#include "selector_locality.hpp"
 #include "selector_match_helpers.hpp"
 #include "tessera/detail/text_util.hpp"
-#include "selector_locality.hpp"
 #include "tessera/ui/style/selector/selector_match.hpp"
 
 #include <algorithm>

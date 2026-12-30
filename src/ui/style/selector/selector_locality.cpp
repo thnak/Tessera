@@ -30,9 +30,9 @@ bool is_focus_visible_within(const PseudoClass& pseudo) {
         return false;
     }
     const CompoundSelector& compound = argument.compounds.front();
-    return compound.tag == Symbol::None && compound.id == Symbol::None && compound.classes.empty() &&
-           compound.attributes.empty() && compound.pseudos.size() == 1 &&
-           compound.pseudos.front().name == "focus-visible";
+    return compound.tag == Symbol::None && compound.id == Symbol::None &&
+           compound.classes.empty() && compound.attributes.empty() &&
+           compound.pseudos.size() == 1 && compound.pseudos.front().name == "focus-visible";
 }
 
 bool selector_is_subtree_local(const ComplexSelector& complex) {

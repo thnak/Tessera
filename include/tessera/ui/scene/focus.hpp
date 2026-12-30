@@ -20,8 +20,8 @@ namespace tessera::ui {
 // a subtree that currently holds it.
 //
 // `FocusVisible` (the `:focus-visible` heuristic bit) is owned here too: the ring shows for
-// keyboard focus only (interaction-defaults-v1 section 8). The manager remembers the modality of the
-// last press (`note_input`), and a programmatic move (`request_focus`, `focus_next`, a modal
+// keyboard focus only (interaction-defaults-v1 section 8). The manager remembers the modality of
+// the last press (`note_input`), and a programmatic move (`request_focus`, `focus_next`, a modal
 // restore) keeps it: after a key press the new target shows the ring, after a pointer press or with
 // no input yet it does not. Requesting the node that already has focus leaves its ring as it is.
 // `set_focus_visible` overrides the answer for the current target. `clear_focus`/`reset` clear both

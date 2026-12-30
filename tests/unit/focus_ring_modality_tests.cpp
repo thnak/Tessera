@@ -88,9 +88,8 @@ void programmatic_moves_keep_the_modality() {
     focus.clear_focus();
     expect(focus.request_focus(&first) && !ringed(first), "restore after a press has no ring");
 
-    for (const InputEvent& chord :
-         {press('K', Modifier::Control), press('K', Modifier::Meta), press(key::kAlt),
-          press(key::kControl)}) {
+    for (const InputEvent& chord : {press('K', Modifier::Control), press('K', Modifier::Meta),
+                                    press(key::kAlt), press(key::kControl)}) {
         (void)router.dispatch(root, chord);
     }
     expect(focus.request_focus(&second) && !ringed(second), "a chord is not keyboard navigation");
