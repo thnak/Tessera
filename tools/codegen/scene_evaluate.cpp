@@ -125,6 +125,8 @@ evaluate_project(const ProjectInput& input, std::string_view salt, std::string_v
     evaluated.module.bindings = std::move(lowered->bindings);
     evaluated.module.stylesheets = std::move(lowered->stylesheets);
     evaluated.module.stores = std::move(lowered->stores);
+    // The declared records: the zero value of a service observable is built from them.
+    evaluated.module.types = std::move(lowered->types);
     evaluated.module.dynamic_features = std::move(lowered->dynamic_features);
     evaluated.sheets = walk.take_sheets();
     if (!input.catalog.empty()) {
