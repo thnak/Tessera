@@ -163,7 +163,8 @@ bool Builder::build_repeated_child(const ir::Node& child, ui::Node& parent, std:
     if (child.kind == ir::NodeKind::CustomElement || child.kind == ir::NodeKind::VirtualList ||
         child.kind == ir::NodeKind::VirtualGrid || child.kind == ir::NodeKind::Slot) {
         return unsupported("a repeated `" + std::string(ir::node_kind_name(child.kind)) +
-                           "` child (`" + child.id + "`) is not previewed yet");
+                           "` child (`" + child.id + "`) is not previewed yet") ||
+               tolerate();
     }
 
     const int saved_depth = loop_depth_;
