@@ -80,6 +80,7 @@ public:
                                        const ir::Observable& observable) override;
     bool call(const ir::Service& service, std::string_view method,
               const std::vector<eval::Value>& args) override;
+    void open_link(std::string_view href) override;
     void degraded(const std::string& message) override;
     std::optional<std::string> stored(std::string_view key) override;
     void store(std::string_view key, std::string text) override;

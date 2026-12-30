@@ -216,6 +216,17 @@ bool DevHost::call(const ir::Service& service, std::string_view method,
     return true;
 }
 
+// The runtime's LinkRouter rule: an absolute path is a push, anything else leaves the app.
+void DevHost::open_link(std::string_view href) {
+    if (href.starts_with('/') && !href.starts_with("//")) {
+        router_.push(href);
+        route_changed_ = true;
+        return;
+    }
+    diagnostics_.add("info", "TESSERA_DEV_CALL_IGNORED",
+                     "an external link was pressed; the dev session does not open it");
+}
+
 void DevHost::degraded(const std::string& message) {
     if (message.starts_with("TESSERA_SCENE_UNSUPPORTED")) {
         diagnostics_.add("warning", "TESSERA_DEV_UNSUPPORTED", message + " (left out)");

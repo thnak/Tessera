@@ -32,6 +32,8 @@ public:
     // A fire-and-forget service call. True when it changed something the tree reads.
     virtual bool call(const ir::Service& service, std::string_view method,
                       const std::vector<eval::Value>& args) = 0;
+    // A press on an `<a href>` (`Link`, `NavLink`) that no handler stopped.
+    virtual void open_link(std::string_view href) = 0;
     // An expression the build could not evaluate, in the evaluator's words.
     virtual void degraded(const std::string& message) = 0;
     // The stored text of a `useStorage` key, and the write of one.

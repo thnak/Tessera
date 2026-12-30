@@ -26,6 +26,10 @@ const ir::Service* find_service(const ir::Component& component, std::string_view
 void PreviewSession::attach_host() {
     if (options_.host != nullptr) {
         evaluator_.set_service_call_sink(&PreviewSession::on_service_call, this);
+        router_.set_link_handler([this](tessera::ui::Node&, std::string_view href) {
+            options_.host->open_link(href);
+            dirty_ = true;
+        });
     }
 }
 

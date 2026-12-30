@@ -34,7 +34,7 @@ void write_file(const fs::path& path, std::string_view text) {
 }
 
 constexpr std::string_view kApp = R"tsx(import { useStorage } from "tessera";
-import { Routes, Route, useNavigate, useParams } from "react-router-dom";
+import { Routes, Route, Link, useNavigate, useParams } from "react-router-dom";
 function Home(): Node {
   const [count, setCount] = useState<int>(0);
   const [name, setName] = useStorage("profile.name", "anon");
@@ -45,6 +45,7 @@ function Home(): Node {
     <Text>hello {name}</Text>
     <Button label="rename" onClick={() => setName("zed")} />
     <Button label="open" onClick={() => navigate("/item/7")} />
+    <Link to="/item/5">more</Link>
   </View>);
 }
 function Item(): Node {
@@ -102,6 +103,8 @@ void test_session(const fs::path& root) {
            "useStorage writes the runtime's entry name");
     expect(session.save_state("one").empty(), "the state saves");
 
+    expect(session.click_text("more").empty() && shows(session, "item 5"), "a Link navigates");
+    expect(session.back().empty(), "back from the link");
     expect(session.click_text("open").empty(), "open is clickable");
     expect(shows(session, "item 7"), "navigate() shows the route with its param");
     expect(session.back().empty() && shows(session, "count 1"), "back returns with the state");
