@@ -180,9 +180,21 @@ internal::ProjectIdentity early_identity(const fs::path& root) {
 } // namespace
 
 std::filesystem::path default_packages_dir() {
+#if defined(_MSC_VER)
+    // MSVC rejects std::getenv under /WX; _dupenv_s hands back an owned copy.
+    char* value = nullptr;
+    std::size_t length = 0;
+    const bool read = _dupenv_s(&value, &length, "TESSERA_PACKAGES_DIR") == 0 && value != nullptr;
+    const std::string env = read ? value : "";
+    std::free(value);
+    if (!env.empty()) {
+        return env;
+    }
+#else
     if (const char* env = std::getenv("TESSERA_PACKAGES_DIR"); env != nullptr && *env != '\0') {
         return env;
     }
+#endif
 #if defined(TESSERA_DEFAULT_PACKAGES_DIR)
     return TESSERA_DEFAULT_PACKAGES_DIR;
 #else

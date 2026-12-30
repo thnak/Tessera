@@ -40,7 +40,7 @@ std::unique_ptr<rhi::Device> create_preview_device(std::string_view backend, std
 #endif
 }
 
-rhi::PipelineDesc preview_pipeline(const rhi::Device& device) {
+rhi::PipelineDesc preview_pipeline([[maybe_unused]] const rhi::Device& device) {
 #if defined(TESSERA_SCENE_FRAME_HAS_VULKAN)
     if (device.backend() == rhi::Backend::Vulkan) {
         return tessera::rendering::vulkan::batched2d_pipeline_desc(
