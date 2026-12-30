@@ -349,7 +349,7 @@ Each is a minimal source in `genui_gaps.hpp` and pinned by `genui_spike_gaps_tes
 | dynamic inline style | `<View style={{ width: w, height: 20 }} />` with `w` state | **works** (#1799): the value is evaluated in the build's scope, so the box starts at the state's width and moves on a click, pinned by bounds (`genui_spike_gaps_tests`) |
 | `CustomElement` | `<native-chart kind="bar" />` | `TESSERA_JSX_SUBSET_HTML_TAG`: a native element needs `ui/elements.json` staged, which the sandbox has no way to grant |
 | virtual collection | `<VirtualList itemSize={24}>{rows.map(...)}</VirtualList>` | lowers, then `TESSERA_SCENE_UNSUPPORTED` in the scene build |
-| nested list template | a `.map` inside a `.map` | lowers, then `TESSERA_SCENE_UNSUPPORTED` ("deferred") |
+| nested list template | a `.map` inside a `.map` | built since inner lists landed ([compiler-node-state](compiler-node-state.md) section 6); was `TESSERA_SCENE_UNSUPPORTED` |
 | list of records in state | `useState<Row[]>([{ id: 1, name: "a" }])` | works (#1610, ADR-134: an array of record values) |
 | array indexing | `names[0]` | works (#1610, ADR-134: `listIndex`, the zero value outside the list) |
 | `join`, `Math.max` | `xs.join(", ")`, `Math.max(1, 2)` | `Math.max` works; `.join` is accepted by the interpreted tier (#1798, [`interpreter-stdlib-v1.md`](../specs/interpreter-stdlib-v1.md)); this spike still compiles with the compiled tier, where `.join` is `TESSERA_JSX_SUBSET_ARRAY_METHOD` |

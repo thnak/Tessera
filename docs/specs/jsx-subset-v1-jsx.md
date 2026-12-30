@@ -119,12 +119,12 @@ Only this form is accepted:
   plain reference. The returned element has `key={...}` with a pure string/integer expression. Two
   live items with the same key are reported once at run time (debug/headless), and the later one's
   key is made unique by its position so both render.
-- Nesting of dynamic lists is limited to depth 2 ([`ir-v1.md`](ir-v1.md) section 5). A derived
-  source nested inside a loop may read the outer loop item.
+- Nesting of dynamic lists is limited to depth 2 ([`ir-v1.md`](ir-v1.md) section 5). An inner list
+  reads both callbacks' parameters (different names); what its source may be and what it does not
+  support are in [`compiler-node-state.md`](../design/compiler-node-state.md) section 6.
 - Other array methods (`forEach`, `reverse`, `concat`, ...) are rejected (`TESSERA_JSX_SUBSET_ARRAY_METHOD`). The `.map`/`.reduce`/`.findIndex` value forms (issues #1533, #1884) are pure single-expression arrows in a value position (`list.map(item => <value>)`, `list.map((item, index) => <value>)`, `list.reduce((acc, item) => <value>, init)`, `list.findIndex((item[, index]) => <bool>)` yielding the zero-based index or -1), with a filter predicate's purity; the initial value is required and a three-parameter `reduce` arrow is rejected by name.
 - Sorting (ADR-132): `sort()`, `sortBy(r => key)`, `sort((a, b) => less)` are stable and pure; `sortBy(k).thenBy(k2)` refines, and `compare(a, b)` is the order as -1/0/1.
-- Large collections use `VirtualList`/`VirtualGrid` ([`virtualization-v1.md`](virtualization-v1.md)),
-  not `.map`; their item template still requires a plain list reference.
+- Large collections use `VirtualList`/`VirtualGrid` ([`virtualization-v1.md`](virtualization-v1.md)), not `.map`; their item template still requires a plain list reference.
 
 ### 10.6 Event props
 

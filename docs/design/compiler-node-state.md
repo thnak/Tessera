@@ -131,22 +131,9 @@ multi-root callee whose root is a `Slot` (ADR-133 M4), a conditional list templa
 (`cond && items.map(...)`), and a lazy slot-host branch inside a list-item template
 (`pending-ui-v1.md` section 7).
 
-A **retained list directly in a per-item instance's slot** (`<Frame>{tags.map(...)}</Frame>` inside
-an outer `.map`, #1191) is the per-item form of the same shape. The outer `Item_<n>` record owns
-one inner table (`slot_list_<inner>_items`/`_hashes`/`_set`/`_keys`/`_count`, plus its order hash)
-and the inner `Item_<inner>` record, exactly as it owns the callee instance and its branch slots,
-so a removed outer key drops its inner rows with it and a parked outer row keeps them. The host's
-per-item walk calls `apply_slot_list_<inner>(tessera_out, parent, position, outer_item,
-outer_index)` at the List entry -- conditional and static slot siblings keep their ordinary
-deterministic positions -- and advances by the inner count. Rows build in item mode against the
-inner record with both loop levels visible (an inner text may read the outer item), and their ids
-carry both levels (`outer_slot * kItemIdStride + inner_slot * kInnerItemIdStride`, the inner
-multiplier a wide odd constant so the pair stays injective for unbounded slot counts). Only a
-list *directly* in the slot of the template's own instance is retained: a derived
-(`filter`/`slice`) source, a windowed loop, a list wrapped in an element inside the slot, and a
-list in a non-root per-item instance's slot are each rejected by name (section 6.1). The design-time
-preview evaluator still reports the nested template as unsupported; it does not yet predict this
-shape.
+A **list directly in a per-item instance's slot** (`<Frame>{tags.map(...)}</Frame>` inside an
+outer `.map`, #1191) is an inner list (section 6): the host's per-item walk reconciles it inside
+`slot_parent()` at the Slot position, beside the other slot siblings.
 
 When the callee's **Slot has conditional or list siblings** (#1180), its index and node count move at
 run time. The callee's own walk then records `slot_index_ = position` where it reaches the Slot and
@@ -222,7 +209,7 @@ tessera::ui::Node* group_parent_<ordinal> = nullptr;
 children, and builds each conditional branch subtree into its slot (the same `emit_node` emitter, in
 "item mode": branch slots and group parents resolve to `out.` fields instead of `this->` members).
 `apply_item_<n>` runs the same deterministic position walk as `apply_children_<p>()` — a static child
-advances the position, a present branch advances it after `insert_child`, a nested list advances it
+advances the position, a present branch advances it after `insert_child`, an inner list advances it
 by its count — using the item's slots, so a branch lands at its source position inside the item and
 an unchanged condition touches no node. The condition may contain a component instance (its
 `unique_ptr` lives in the same record), which is the "conditional inside a keyed list of components"
@@ -241,27 +228,52 @@ use the matching `branch_<k>_presence_` slot. Scene-side exit gates (hit testing
 accessibility, automation `presence: "exiting"`, layout pop) live on `NodePresence`; proof is
 `tests/golden/codegen/Presence.g.hpp` and `tests/unit/codegen_presence_runtime_tests.cpp`.
 
-## 6. Still rejected loudly (`TESSERA_CODEGEN_UNSUPPORTED`)
+## 6. A list inside a list
 
-A `useRef` target inside a template, dynamic
-metadata/inline style inside a template, a nested list template, a list template inside a virtual
-item template, a size-observing (`onSizeChange`) or form-bound (`Form`/`Field`) callee inside a
-template, a conditional list
-node directly in a `Component`'s tree position, and record element types.
+A `.map` inside a list template is an **inner list**. It is the same keyed list as a top-level one
+(section 3), with the same generated `build_item_<n>`, `apply_item_<n>` and `apply_list_<n>`, and two
+differences:
 
-### 6.1 A list in a per-item instance's slot (#1191, built)
+- **Ownership.** Its table (`list_<n>_items`/`_hashes`/`_set`/`_keys`/`_count` and the order hash)
+  is a set of fields of the outer `Item_<o>` record, one table per outer item. So it moves with the
+  outer row on a reorder, stays with a parked outer row, and is destroyed with a removed one. Its
+  member functions take that record and the outer loop values as trailing parameters
+  (`Item_<o>& tessera_outer, const T& group, std::size_t tessera_outer_index`).
+- **No parking.** A removed inner row is unmounted and destroyed; the same key coming back is a new
+  row. Parking is the filter cache of a component-level list.
 
-A list directly in the slot content of the template's own instance is retained per outer item
-(section 3): the inner table lives in the outer `Item_<n>` record, inner ids carry both slot
-levels, and dropped inner rows tear down their instances exactly like dropped outer rows. The
-shapes that stay rejected, each named by its diagnostic: a derived (`filter`/`slice`) inner
-source (no component-level derived-source cache inside a retained table), a windowed inner loop
-(no scroll sync to move it), a list wrapped in an element inside the slot, a list in a non-root
-per-item instance's slot, a list in a virtual template's slot, and any deeper nesting (a list
-inside a retained inner list). The workaround for all of them is the same: move the inner list
-into an element outside the template or into its own component. The design-time preview evaluator
-(`tools/codegen/scene_build_children.cpp`) still refuses the nested template; teaching it the
-retained shape is a named follow-up, so the preview predicts a rejection the native build accepts.
+The template sees both callbacks' parameters in text, attributes, keys, conditions, component props,
+callback props (#1196) and scene handlers (#1199); the two levels must use different names. Keys are
+unique among the rows of one outer item. Node ids carry both levels (`outer_slot * kItemIdStride +
+inner_slot * kInnerItemIdStride`, the inner multiplier a wide odd constant so the pair stays
+injective). Teardown, revival of a parked outer row, presence exit, lifecycle, scheduler, behavior
+and context calls visit the inner rows' component instances through their outer records.
+
+**The source** may be a member of the outer item (`group.items`), a component state or prop list, or
+a `filter`/`slice`/`sort` of either that reads the outer item. A derived inner source has no
+component-level cache: it is computed once per outer item each time the outer list is updated.
+
+**Cost.** The outer list's read set includes everything its rows read, inner lists included, so an
+unrelated state change skips it. When it is updated, each inner list hashes its keys and each row
+hashes its content, as a flat list of the same number of rows does: nothing is allocated (except a
+derived source's vector) and no node is written for a row that did not change; an unchanged key list
+moves no node.
+
+**Windowing.** An inner list is never windowed. The outer list may be: the eligibility pass looks
+through the inner rows too, so rows whose components keep state keep the outer list whole. A
+`VirtualList` item template may hold an inner list; recycling a row releases its inner rows.
+
+**Preview.** `tools/codegen/scene_build_children.cpp` builds both levels with both parameters bound.
+As for one level, the preview keys instance state by position, not by key.
+
+### 6.1 Still rejected loudly (`TESSERA_CODEGEN_UNSUPPORTED`)
+
+A third list level (lowering: `TESSERA_IR_UNSUPPORTED`), presence on or inside an inner list, an
+explicit windowing mark on an inner loop, a `CustomElement` inside an inner list, a virtual
+collection inside a list template, inner callback parameters that reuse an outer name, a `useRef`
+target, text field, `Markdown` or media node inside a template, a size-observing (`onSizeChange`) or
+form-bound (`Form`/`Field`) callee inside a template, and a conditional list node directly in a
+`Component`'s tree position. Move such content into its own component, or out of the list.
 
 ## 8. Binding read sets (ADR-056 slice 1)
 
@@ -338,6 +350,11 @@ over the committed `mask/Probe.g.hpp` (fixture `tests/unit/codegen_mask_module.h
 
 ## 7. Tests
 
+- `codegen_nested_list_runtime_tests` (TSX fixture in `tests/unit/codegen_base/nested_list/`):
+  reorder, insert and delete at both levels on the mounted page, state and node identity, handlers
+  and callback props reading both parameters, what an update repaints, a filtered inner source, and
+  inner lists under windowed, virtual and presence lists. `codegen_nested_list_diagnostics_tests`
+  pins the refusals.
 - `codegen_instances_tests` (IR fixture in `tests/unit/codegen_instances_fixture.hpp`): emission of
   the item-record instance fields, the per-item props and presence slots, the lifecycle/scheduler
   propagation, and the `--write` goldens under `tests/golden/codegen/instances/`.

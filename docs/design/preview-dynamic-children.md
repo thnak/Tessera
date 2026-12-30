@@ -120,7 +120,7 @@ either side; that is a stated omission, not a divergence.
 ## 6. What is still not evaluated
 
 Unchanged by this note: user component instances, `CustomElement`, virtual collections (`VirtualList`,
-`VirtualGrid`), `Slot` positions, nested list templates, and inline-span `Text`. Animating enter/leave
+`VirtualGrid`), `Slot` positions, a third list level, and inline-span `Text`. Animating enter/leave
 is out of scope. Each is a named `TESSERA_SCENE_UNSUPPORTED` carrying the node id, so a page reports
 *why* rather than showing an empty screen.
 
