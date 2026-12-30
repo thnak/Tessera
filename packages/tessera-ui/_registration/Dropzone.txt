@@ -2,4 +2,4 @@ Dropzone
 (a) CSS: packages/tessera-ui/dropzone.css. Files: Dropzone.tsx, Icon.tsx (icon tabler:upload must be imported with tessera icons add).
 (b) Gallery page "files" (samples/gallery/FilesPage.tsx).
 (c) Contract: docs/specs/components/Dropzone.md.
-(d) Runtime contract: ctest gallery_files_runtime; theme goldens not recorded yet.
+(d) Runtime contract: ctest gallery_files_runtime; goldens gallery_golden_files_*.

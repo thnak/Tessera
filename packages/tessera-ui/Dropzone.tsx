@@ -80,7 +80,7 @@ export function Dropzone({
           }
         }}
       >
-        <Icon name="tabler:upload" size="lg" />
+        <Icon name="tabler:upload" size="md" />
         <Text className="tdzn-title">{drop.over ? overLabel : label}</Text>
         {description !== "" && <Text className="tdzn-description">{description}</Text>}
         <Text className="tdzn-browse">{browseLabel}</Text>

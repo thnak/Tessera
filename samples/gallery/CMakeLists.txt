@@ -1060,7 +1060,11 @@ if (TESSERA_BUILD_TESTS)
         "feedback_light|--page feedback --theme instrument-light --width 560 --height 1100 --frames 2 --advance-ms 2000"
         "feedback_dark|--page feedback --theme instrument-dark --width 560 --height 1100 --frames 2 --advance-ms 2000"
         "feedback_high_contrast|--page feedback --theme instrument-high-contrast --width 560 --height 1100 --frames 2 --advance-ms 2000"
-        "feedback_rtl|--page feedback --rtl --width 560 --height 1100 --frames 2 --advance-ms 2000")
+        "feedback_rtl|--page feedback --rtl --width 560 --height 1100 --frames 2 --advance-ms 2000"
+        "files_light|--page files --theme instrument-light --width 560 --height 720"
+        "files_dark|--page files --theme instrument-dark --width 560 --height 720"
+        "files_high_contrast|--page files --theme instrument-high-contrast --width 560 --height 720"
+        "files_rtl|--page files --rtl --width 560 --height 720")
     # The data views page: TreeTable, PropertyGrid and Masonry.
     foreach (_theme light dark high-contrast)
         string(REPLACE "-" "_" _golden "${_theme}")
