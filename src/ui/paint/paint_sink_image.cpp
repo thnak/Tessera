@@ -271,13 +271,14 @@ Batched2DSink::ImageAttempt Batched2DSink::draw_image_attempt(const ImageDraw& d
     // the sample window and the destination (a pattern cell must fill its clipped rect exactly,
     // not letterbox through contain). The fitted visibility above still gates degenerate draws.
     ImagePlacement placement = fitted;
-    bool uv_is_partial = false;
     if (draw.uv) {
         placement.uv = *draw.uv;
         placement.dest = device_rect;
-        uv_is_partial = draw.uv->x > 0.0f || draw.uv->y > 0.0f ||
-                        draw.uv->x + draw.uv->width < 1.0f || draw.uv->y + draw.uv->height < 1.0f;
     }
+    // A window into the texture, from the caller's uv or from the fit's own crop (`cover`).
+    const rhi::Rect& window = placement.uv;
+    const bool uv_is_partial = window.x > 0.0f || window.y > 0.0f ||
+                               window.x + window.width < 1.0f || window.y + window.height < 1.0f;
     const rhi::Rect dest_rect = placement.dest;
     const rhi::Extent2D raster{request->raster_width, request->raster_height};
     const rhi::Filter filter = image_filter_for_draw(dest_rect, raster, dest_rect.x, dest_rect.y);

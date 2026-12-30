@@ -376,6 +376,28 @@ bool image_load_outcome_readback() {
                   "a chain with every source missing fires exactly one onError");
 }
 
+bool cover_crop_on_the_pixel_grid() {
+    // A cover draw that lands 1:1 on the raster's pixels keeps its crop: the integer-exact path
+    // samples the whole texture, so a cropped draw must not take it. The 2:1 box shows the top half
+    // of the square checker, red and green down to its last row.
+    RenderHarness harness;
+    if (!harness.init(TextureFormat::R8G8B8A8Unorm)) {
+        return true; // no device: the main readback case skips the same way
+    }
+    Scene scene;
+    Node& node = scene.add_image(2, static_cast<float>(kNodeX), static_cast<float>(kNodeY),
+                                 static_cast<float>(kNodeSize), "images/checker.png");
+    node.set_bounds({static_cast<float>(kNodeX), static_cast<float>(kNodeY),
+                     static_cast<float>(kNodeSize), static_cast<float>(kNodeSize / 2)});
+    scene.styles.set(2, styled({{"object-fit", "cover"}, {"object-position", "top"}}));
+    const std::vector<std::uint8_t> pixels =
+        harness.render(scene.root, scene.styles, TextureFormat::R8G8B8A8Unorm, *harness.sink);
+    return expect(pixel_near(pixels, kNodeX + 16, kNodeY + 28, {255, 0, 0, 255}, 2),
+                  "the bottom of a top-cropped cover box is still the image's top half") &&
+           expect(pixel_near(pixels, kNodeX + 48, kNodeY + 28, {0, 255, 0, 255}, 2),
+                  "and on the right half too");
+}
+
 void measure_nodes() {
     RenderHarness harness;
     if (!harness.init(TextureFormat::R8G8B8A8Unorm)) {
@@ -439,6 +461,10 @@ int main(int argc, char** argv) {
     }
     if (!image_load_outcome_readback()) {
         tessera::testing::err() << "paint_image_gpu: FAILED (load outcome)\n";
+        return 1;
+    }
+    if (!cover_crop_on_the_pixel_grid()) {
+        tessera::testing::err() << "paint_image_gpu: FAILED (cover crop)\n";
         return 1;
     }
     tessera::testing::out() << "paint_image_gpu: ok\n";
