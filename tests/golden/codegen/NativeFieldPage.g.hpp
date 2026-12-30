@@ -216,6 +216,7 @@ namespace demo {
       // node::3
       auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(603ull + node_id_base_));
       node_3->set_element_kind("TextInput");
+      node_3->set_secret_text(true);
       node_3->set_focusable(true);
       this->form_controller_1_widget_email_ = node_3.get();
       node_3->bind_event(tessera::ui::EventType::TextChange, &Thunks<Self>::form_1_field_email_changed_adapter, this);
