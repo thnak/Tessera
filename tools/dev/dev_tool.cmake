@@ -20,6 +20,7 @@ add_library(tessera_dev_core STATIC
     ${PROJECT_SOURCE_DIR}/tools/dev/dev_cli.cpp
     ${PROJECT_SOURCE_DIR}/tools/dev/dev_commands.cpp
     ${PROJECT_SOURCE_DIR}/tools/dev/dev_host.cpp
+    ${PROJECT_SOURCE_DIR}/tools/dev/dev_protocol.cpp
     ${PROJECT_SOURCE_DIR}/tools/dev/dev_reload.cpp
     ${PROJECT_SOURCE_DIR}/tools/dev/dev_reloader.cpp
     ${PROJECT_SOURCE_DIR}/tools/dev/dev_router.cpp

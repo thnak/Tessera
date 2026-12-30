@@ -245,6 +245,11 @@ tessera_add_test_executable(dev_session_tests
     TEST dev_session
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/dev_session_tests.cpp
     LIBS tessera_dev_core tessera_lowering)
+# The line protocol with large replies and a slow peer.
+tessera_add_test_executable(dev_protocol_tests
+    TEST dev_protocol
+    SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/dev_protocol_tests.cpp
+    LIBS tessera_dev_core tessera_lowering)
 # The window's reload: the build off thread, the old tree live until the swap.
 tessera_add_test_executable(dev_reload_tests
     TEST dev_reload

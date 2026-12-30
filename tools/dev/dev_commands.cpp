@@ -293,6 +293,21 @@ Result run(DevSession& session, std::string_view command, const Json& args) {
     return refuse(Code::UnknownCommand, "unknown command `" + std::string(command) + "`");
 }
 
+// The commands whose result can be large, so it can go to a file instead of the line.
+bool writes_to_path(std::string_view command) {
+    return command == "snapshot" || command == "tree" || command == "status" ||
+           command == "diagnostics" || command == "state.list" || command == "mocks.list";
+}
+
+Result to_file(const Json& result, const std::string& path) {
+    const auto text = harness::to_json(result);
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    if (!text || !(out << *text) || !out.flush()) {
+        return refuse(Code::InvalidArgument, "cannot write `" + path + "`");
+    }
+    return Json::object({{"path", Json::string(path)}});
+}
+
 std::string encode(const harness::Response& response) {
     auto line = harness::encode_response(response);
     if (line) {
@@ -304,12 +319,17 @@ std::string encode(const harness::Response& response) {
 
 } // namespace
 
-DevReply handle_request(DevSession& session, std::string_view line) {
+DevReply handle_request(DevSession& session, std::string_view line, std::size_t line_cap) {
     const auto request = harness::decode_request(line);
     if (!request) {
         return {encode(harness::make_error_response(0, request.error())), false};
     }
     Result result = run(session, request->command, request->arguments);
+    if (result && writes_to_path(request->command)) {
+        if (const auto path = text_argument(request->arguments, "path")) {
+            result = to_file(*result, *path);
+        }
+    }
     if (!result) {
         return {encode(harness::make_error_response(request->id, std::move(result.error()))),
                 false};
@@ -317,7 +337,18 @@ DevReply handle_request(DevSession& session, std::string_view line) {
     harness::Response response;
     response.id = request->id;
     response.result = std::move(*result);
-    return {encode(response), request->command == "close"};
+    std::string reply = encode(response);
+    if (reply.size() > line_cap) {
+        reply = encode(harness::make_error_response(
+            request->id,
+            {Code::Internal,
+             "the reply is " + std::to_string(reply.size()) + " bytes, over the " +
+                 std::to_string(line_cap) +
+                 " byte line limit; the command ran. Ask `snapshot`, `status` or `state.list` "
+                 "with `path` to write the result to a file",
+             "lineCap", std::nullopt}));
+    }
+    return {std::move(reply), request->command == "close"};
 }
 
 bool reloads(std::string_view line) {
@@ -336,13 +367,24 @@ std::string failed_reply(std::string_view line, std::string_view message) {
         request ? request->id : 0, refuse(Code::Internal, std::string(message)).error()));
 }
 
-std::string reload_event(DevSession& session, std::string_view name, bool ok) {
-    Json body = status(session);
-    Json::Object members{{"event", Json::string(std::string(name))}, {"ok", Json::boolean(ok)}};
-    for (const auto& member : *body.as_object()) {
-        members.push_back(member);
+std::string reload_event(DevSession& session, std::string_view name, bool ok,
+                         std::size_t line_cap) {
+    const Json body = status(session);
+    const Json::Object head{{"event", Json::string(std::string(name))}, {"ok", Json::boolean(ok)}};
+    const auto line = [&head](const Json::Object& rest) {
+        Json::Object members = head;
+        members.insert(members.end(), rest.begin(), rest.end());
+        return harness::to_json(Json::object(std::move(members))).value_or("{\"event\":\"error\"}");
+    };
+    std::string out = line(*body.as_object());
+    if (out.size() > line_cap) {
+        const Json note = Json::object(
+            {{"severity", Json::string("warning")},
+             {"code", Json::string("TESSERA_DEV_LINE_CAP")},
+             {"message", Json::string("the event did not fit a line; ask `status` with `path`")}});
+        out = line({{"diagnostics", Json::array({note})}});
     }
-    return harness::to_json(Json::object(std::move(members))).value_or("{\"event\":\"error\"}");
+    return out;
 }
 
 } // namespace tessera::dev

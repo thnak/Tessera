@@ -6,6 +6,7 @@
 // compiles on a worker (dev_reloader.hpp): the old tree stays live until the new one is ready.
 
 #include "dev_commands.hpp"
+#include "dev_protocol.hpp"
 #include "dev_reloader.hpp"
 #include "dev_window.hpp"
 #include "scene_frame_painter.hpp"
@@ -38,8 +39,9 @@ using Kind = cli::PreviewInput::Kind;
 using Clock = std::chrono::steady_clock;
 
 constexpr std::chrono::milliseconds kFileCheck{250};
-constexpr double kBusyWait = 0.008; // a transition or a timer is running
-constexpr double kIdleWait = 0.05;  // how late a protocol line may be read
+constexpr double kBusyWait = 0.008;           // a transition or a timer is running
+constexpr double kIdleWait = 0.05;            // how late a protocol line may be read
+constexpr std::chrono::seconds kLastReply{5}; // a peer that stops reading does not hold the exit
 
 std::string utf8(std::uint32_t code) {
     std::string out;
@@ -172,77 +174,6 @@ struct Shell final : app::LifecycleSink {
     }
 };
 
-// The protocol over stdin and stdout without ever waiting on either.
-class Protocol {
-public:
-    Protocol()
-        : transport_(harness::make_process_stdio_stream()) {}
-
-    void send(std::string_view line) {
-        broken_ = broken_ || !transport_.write_line(line);
-    }
-
-    // Handles at most one request. False when the session should end.
-    bool step(DevSession& session, DevReloader& reloader, bool& changed) {
-        if (transport_.pending_write_bytes() > 0) {
-            (void)transport_.flush_pending();
-        }
-        if (broken_) {
-            return false;
-        }
-        if (!held_.empty()) { // a screenshot's reply waits for its pixels
-            const auto outcome = session.poll_screenshot();
-            if (!outcome) {
-                return true;
-            }
-            send(outcome->empty() ? held_ : failed_reply(held_request_, *outcome));
-            held_.clear();
-        }
-        if (reloader.holding()) { // a reload's reply waits for its build
-            const auto reply = reloader.finish();
-            if (!reply) {
-                return true;
-            }
-            changed = true;
-            send(reply->line);
-            return true;
-        }
-        if (closed_) {
-            return true;
-        }
-        const auto line = transport_.read_line();
-        if (!line) {
-            const harness::TransportErrorCode code = line.error().code;
-            // End of input leaves the window up: a developer may have no protocol client.
-            closed_ = code == harness::TransportErrorCode::Closed ||
-                      code == harness::TransportErrorCode::IoError;
-            if (!closed_ && code != harness::TransportErrorCode::WouldBlock) {
-                send(R"({"event":"error","message":"unreadable request line"})");
-            }
-            return true;
-        }
-        auto reply = reloader.submit(*line);
-        if (!reply) {
-            return true;
-        }
-        changed = true;
-        if (session.screenshot_pending()) {
-            held_ = std::move(reply->line);
-            held_request_ = *line;
-            return true;
-        }
-        send(reply->line);
-        return !reply->close;
-    }
-
-private:
-    harness::StdioTransport transport_;
-    std::string held_;
-    std::string held_request_;
-    bool closed_ = false;
-    bool broken_ = false;
-};
-
 } // namespace
 
 int serve_window(DevOptions options, bool watch, const std::string& state_name) {
@@ -307,7 +238,7 @@ int serve_window(DevOptions options, bool watch, const std::string& state_name) 
     host->set_overlay_hook(
         {app::FrameLayerUsage::ColorAttachment, &Shell::record, &Shell::wants_frame, &shell});
 
-    Protocol protocol;
+    DevWindowProtocol protocol(harness::make_process_stdio_stream());
     protocol.send(reload_event(*session, "ready", session->running()));
     auto last = Clock::now();
     auto next_check = last + kFileCheck;
@@ -316,7 +247,8 @@ int serve_window(DevOptions options, bool watch, const std::string& state_name) 
     bool secret_focused = false;
     while (!shell.closed) {
         const bool active = session->busy() || session->needs_frame() ||
-                            session->screenshot_pending() || reloader->holding() || shell.stale;
+                            session->screenshot_pending() || reloader->holding() ||
+                            protocol.sending() || shell.stale;
         (void)host->run_once(active ? kBusyWait : kIdleWait);
         if (!focused) { // after the first layout, so the keys have a target
             focused = host->focus_manager().request_focus(&root);
@@ -356,6 +288,7 @@ int serve_window(DevOptions options, bool watch, const std::string& state_name) 
         }
     }
     // Teardown only: nothing is on screen to keep answering.
+    protocol.finish(kLastReply);
     host->set_overlay_hook({});
     device.device().wait_idle();
     host->set_lifecycle_sink(nullptr);

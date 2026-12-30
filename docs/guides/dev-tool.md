@@ -55,6 +55,12 @@ One JSON object per line each way, the envelope of the
 [devtools protocol](../specs/devtools-protocol-v1.md): a request has `id`, `cmd` and the command's
 arguments beside them; the reply has the same `id`, `ok`, and `result` or `error`.
 
+A line is at most 1 MiB, the harness protocol's cap. A larger reply is an `internal` error with
+detail `lineCap` (the command itself ran), and a large tree's `snapshot` is one: give `snapshot`,
+`tree`, `status`, `diagnostics`, `state.list` or `mocks.list` a `path` to write the result to that
+file and get the path back. An event over the cap carries `event`, `ok` and the diagnostic
+`TESSERA_DEV_LINE_CAP`. A window takes the next request once you have read the earlier replies.
+
 ```json
 {"id":"1","cmd":"click","text":"Add"}
 {"id":"2","cmd":"screenshot","path":"/tmp/after.png"}
@@ -65,8 +71,8 @@ The first line is a `ready` event, and each file change sends a `reload` event. 
 
 | `cmd` | Arguments | Does |
 | --- | --- | --- |
-| `status`, `diagnostics` | | the fields of the events above |
-| `snapshot`, `tree` | | the node tree: ids, roles, text, bounds |
+| `status`, `diagnostics` | `path` (optional) | the fields of the events above |
+| `snapshot`, `tree` | `path` (optional) | the node tree: ids, roles, text, bounds |
 | `click` | `uiId`, or `text`, or `x` and `y` | a press |
 | `type` | `text`, optional `uiId` | types into the focused field (`uiId` is pressed first) |
 | `setValue` | `value`, optional `uiId` | selects all, then types |

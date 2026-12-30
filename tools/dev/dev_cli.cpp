@@ -11,6 +11,7 @@
 // project produced no screen, 2 usage or setup.
 
 #include "dev_commands.hpp"
+#include "dev_protocol.hpp"
 #include "dev_window.hpp"
 #include "tessera/dev/run.hpp"
 #include "tessera/harness/stdio_transport.hpp"
@@ -21,7 +22,7 @@
 #include <iostream>
 #include <string>
 #include <string_view>
-#include <thread>
+#include <utility>
 
 namespace {
 
@@ -73,26 +74,14 @@ std::string route_of(std::string_view link) {
     return link.starts_with('/') ? std::string(link) : "/" + std::string(link);
 }
 
-bool send(harness::StdioTransport& transport, std::string_view line) {
-    if (!transport.write_line(line)) {
-        return false;
-    }
-    while (transport.pending_write_bytes() > 0) {
-        if (const auto flushed = transport.flush_pending(); !flushed) {
-            if (flushed.error().code != harness::TransportErrorCode::WouldBlock &&
-                flushed.error().code != harness::TransportErrorCode::QueueFull) {
-                return false;
-            }
-            std::this_thread::sleep_for(std::chrono::milliseconds(2));
-        }
-    }
-    return true;
-}
-
 // Waits on input and, between waits, looks for edited files.
 int serve(dev::DevSession& session, bool watch) {
     harness::StdioTransport transport(harness::make_process_stdio_stream());
-    if (!send(transport, dev::reload_event(session, "ready", session.running()))) {
+    dev::DevOutbox outbox(transport);
+    const auto send = [&outbox](std::string line) {
+        return outbox.send(std::move(line)) && outbox.drain();
+    };
+    if (!send(dev::reload_event(session, "ready", session.running()))) {
         return 2;
     }
     constexpr std::chrono::milliseconds kPoll{250};
@@ -102,7 +91,7 @@ int serve(dev::DevSession& session, bool watch) {
             next_check = std::chrono::steady_clock::now() + kPoll;
             if (session.changed_on_disk()) {
                 const bool ok = session.reload();
-                if (!send(transport, dev::reload_event(session, "reload", ok))) {
+                if (!send(dev::reload_event(session, "reload", ok))) {
                     return 2;
                 }
             }
@@ -118,13 +107,13 @@ int serve(dev::DevSession& session, bool watch) {
                 code == harness::TransportErrorCode::IoError) {
                 return 0;
             }
-            if (!send(transport, R"({"event":"error","message":"unreadable request line"})")) {
+            if (!send(R"({"event":"error","message":"unreadable request line"})")) {
                 return 2;
             }
             continue;
         }
         const dev::DevReply reply = dev::handle_request(session, *line);
-        if (!send(transport, reply.line)) {
+        if (!send(reply.line)) {
             return 2;
         }
         if (reply.close) {
