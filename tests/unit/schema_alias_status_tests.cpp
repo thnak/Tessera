@@ -148,8 +148,9 @@ int main() {
     check(form != nullptr && form->status == schema::AliasStatus::Mapped &&
               schema::find_library_lowering("form", "") != nullptr,
           "form is mapped and lowers onto the library Form (#1134)");
-    check(rejected == 8,
-          "iframe, embed, object, script, noscript, template, slot and popover are rejected");
+    check(rejected == 9,
+          "canvas, iframe, embed, object, script, noscript, template, slot and popover are "
+          "rejected");
 
     if (failures != 0) {
         return 1;

@@ -2448,8 +2448,8 @@
     },
     {
       "alternative": "`CustomElement`",
-      "issue": 1158,
-      "status": "planned",
+      "note": "there is no imperative drawing surface in V1",
+      "status": "rejected",
       "tag": "canvas"
     },
     {
@@ -2472,7 +2472,7 @@
     },
     {
       "alternative": "`CustomElement`",
-      "issue": 1158,
+      "issue": 1908,
       "status": "planned",
       "tag": "track"
     },

@@ -119,6 +119,7 @@ constexpr std::string_view kAltDocument =
 
 constexpr std::string_view kIgnoredDocument =
     "a document tag has no effect inside a component; its children are kept (issue #1209)";
+constexpr std::string_view kRejectedCanvas = "there is no imperative drawing surface in V1";
 constexpr std::string_view kRejectedNoscript =
     "there is no scripting-disabled state to render for (ADR-059)";
 constexpr std::string_view kRejectedTemplate =
@@ -373,11 +374,11 @@ constexpr AliasRow kAliases[] = {
     // Section 5: no mapping.
     {"optgroup", "", AliasStatus::Planned, {}, {}, {}, false, kAltSelect, "", 1132},
     {"datalist", "", AliasStatus::Planned, {}, {}, {}, false, kAltSelect, "", 1132},
-    {"canvas", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1158},
+    {"canvas", "", AliasStatus::Rejected, {}, {}, {}, false, kAltMedia, kRejectedCanvas, 0},
     {"iframe", "", AliasStatus::Rejected, {}, {}, {}, false, kAltMedia, kRejectedWebEngine, 0},
     {"embed", "", AliasStatus::Rejected, {}, {}, {}, false, kAltMedia, kRejectedWebEngine, 0},
     {"object", "", AliasStatus::Rejected, {}, {}, {}, false, kAltMedia, kRejectedWebEngine, 0},
-    {"track", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1158},
+    {"track", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1908},
     {"popover",
      "",
      AliasStatus::Rejected,
