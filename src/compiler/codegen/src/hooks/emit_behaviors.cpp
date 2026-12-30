@@ -335,7 +335,7 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
     writer.close("");
     writer.line("");
     // A refresh or a tick that moved an output marks the component dirty and schedules an update
-    // (a no-op while detached): without it a class bound to `press.pressed` would not repaint on
+    // (held while detached): without it a class bound to `press.pressed` would not repaint on
     // dispatch, and a size read after layout (`useElementSize`) would never reach the screen.
     std::vector<std::string> output_reads;
     for (const ir::Behavior& behavior : component.behaviors) {
