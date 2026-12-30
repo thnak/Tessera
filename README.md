@@ -19,26 +19,28 @@ so an AI agent or a CI job can diff screenshots. Production apps carry no JavaSc
 JSX/CSS authoring, native C++ output, one renderer on Windows, Linux and the browser, and output a machine can diff.
 Legend: ✅ on `main` with evidence, 🚧 partial, ⬜ planned.
 
-### Demo: the Notes app
+### Demo: Voyage, a travel planner
 
-[`samples/notes`](samples/notes) is a complete app (routes, virtual list, search, create/edit/delete, store, markdown editor,
-English and Vietnamese, light and dark, hotkeys, settings, narrow layout) written in TSX and compiled to C++. Every image below
-was rendered by the engine itself on Mesa lavapipe (software Vulkan), not mocked up.
+[Voyage](https://github.com/thnak/TesseraMvp/tree/main/tessera) is a complete sample app that lives in its own repository and
+uses Tessera from outside: written in TSX, compiled to C++, no browser and no JavaScript at run time. It has routes, six
+destinations with layered photo scenes, day-by-day journeys with maps, a trip planner whose saved trips persist, and light,
+dark and high-contrast themes with a palette per destination. The interface is in Vietnamese. Every image below was rendered by
+the engine itself on Mesa lavapipe (software Vulkan), not mocked up. So far it has been built and run on Linux only.
 
-![Notes demo: list, search, edit, settings, dark, Vietnamese](docs/images/demo/notes-demo.webp)
+![Voyage: explore, a destination, its journey, planning a trip, dark theme](https://raw.githubusercontent.com/thnak/TesseraMvp/main/tessera/docs/images/voyage.png)
 
-*A scripted 17 s session at 30 fps on a fixed-step clock: list cursor, notebook switch, search typed live, a note opened and
-edited, Settings, dark theme fading in, then Vietnamese.* [MP4 (H.264)](docs/images/demo/notes-demo.mp4).
-Reproduce: `notes --record DIR --seed --width 1100 --height 720` (frames), see [`samples/notes/README.md`](samples/notes/README.md).
+*A scripted session, recorded frame by frame.* Reproduce with `tools/shots.sh`, see the
+[Voyage README](https://github.com/thnak/TesseraMvp/blob/main/tessera/README.md) (Vietnamese).
 
 | | |
 |---|---|
-| ![list](docs/images/demo/notes-list.png) | ![editor](docs/images/demo/notes-editor.png) |
-| [List](docs/images/demo/notes-list.png): seeded library, notebooks, tags, pins. | [Editor](docs/images/demo/notes-editor.png): markdown body, tags, undo/redo, save. |
-| ![search](docs/images/demo/notes-search.png) | ![settings](docs/images/demo/notes-settings.png) |
-| [Search](docs/images/demo/notes-search.png): live results with the match highlighted. | [Settings](docs/images/demo/notes-settings.png): appearance, language, default notebook, data. |
-| ![dark Vietnamese](docs/images/demo/notes-dark_vi.png) | ![narrow](docs/images/demo/notes-narrow.png) |
-| [Dark + Vietnamese](docs/images/demo/notes-dark_vi.png): theme and locale switch at runtime. | [Narrow layout](docs/images/demo/notes-narrow.png): the 420 px window collapses to one column ([editor view](docs/images/demo/notes-narrow_editor.png)). |
+| ![explore](https://raw.githubusercontent.com/thnak/TesseraMvp/main/tessera/docs/images/explore.png) | ![destination](https://raw.githubusercontent.com/thnak/TesseraMvp/main/tessera/docs/images/destination.png) |
+| [Explore](https://raw.githubusercontent.com/thnak/TesseraMvp/main/tessera/docs/images/explore.png): pick a month, a budget and an interest. | [Destination](https://raw.githubusercontent.com/thnak/TesseraMvp/main/tessera/docs/images/destination.png): place name set behind the mountains. |
+| ![journey](https://raw.githubusercontent.com/thnak/TesseraMvp/main/tessera/docs/images/journey.png) | ![saved trip, dark theme](https://raw.githubusercontent.com/thnak/TesseraMvp/main/tessera/docs/images/trip-dark.png) |
+| [Journey](https://raw.githubusercontent.com/thnak/TesseraMvp/main/tessera/docs/images/journey.png): the route day by day. | [Saved trip](https://raw.githubusercontent.com/thnak/TesseraMvp/main/tessera/docs/images/trip-dark.png): countdown, plan and spending, dark theme. |
+
+Place photos in these captures keep their authors' CC0, CC BY or CC BY-SA licences; authors and licences are listed in
+[`photos.ts`](https://github.com/thnak/TesseraMvp/blob/main/src/data/photos.ts). Route data © OpenStreetMap contributors (ODbL).
 
 Icons and typography: [component gallery](docs/images/demo/gallery-widgets.png) (Tabs, IconButton, Chip, Banner, EmptyState).
 
@@ -369,7 +371,7 @@ Tools and demos:
 
 ## Renderer detail
 
-![Notes app rendered by the engine on lavapipe](docs/images/demo/notes-editor.png)
+![Voyage rendered by the engine on lavapipe](https://raw.githubusercontent.com/thnak/TesseraMvp/main/tessera/docs/images/journey.png)
 
 - Thin RHI + null backend (records commands, no GPU) + Vulkan 1.3 backend using **volk** (Vulkan loader library) and **VMA** (Vulkan Memory Allocator).
 - Batched 2D: solid quads, SDF (signed distance field) rounded rects, textured quads, scissor clip stack, affine
