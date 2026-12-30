@@ -233,6 +233,13 @@ tessera_add_test_executable(scene_fold_tests
 #   scene_canvas_size_change  `onSizeChange` in the preview (issue #694): the callback fires on
 #                         the first layout and after a viewport change, with the real box in its
 #                         `SizeChangeEvent` payload
+# The folder loader's package closure (project_load_packages.cpp).
+tessera_add_test_executable(project_load_packages_tests
+    TEST project_load_packages
+    SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/project_load_packages_tests.cpp
+    LIBS tessera_codegen_project tessera_lowering_bootstrap
+    INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen)
+
 # The headless capture driver behind `tessera_preview` (see scene_capture.hpp): scripted
 # clicks and timed captures over one session, on the null backend.
 tessera_add_test_executable(scene_capture_tests

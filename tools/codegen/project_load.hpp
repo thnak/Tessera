@@ -59,8 +59,18 @@ struct ProjectLoadError {
 // Loads `root` (a directory) as a whole project. `salt_override`, when non-empty, wins over
 // `app.namespace` (the `--salt` flag); otherwise the namespace is required, as the driver
 // requires it. `component` is not resolved here -- selection stays evaluate's job.
+//
+// The configured package roots are not walked and do not count against the project's limits: only
+// the package files the sources import are read (project_load_packages.hpp). A package the project
+// does not hold is read from `packages_dir` (empty: `default_packages_dir()`), the folder a native
+// build stages it from.
 [[nodiscard]] std::expected<LoadedProject, ProjectLoadError>
-load_project_folder(const std::filesystem::path& root, std::string_view salt_override = {});
+load_project_folder(const std::filesystem::path& root, std::string_view salt_override = {},
+                    const std::filesystem::path& packages_dir = {});
+
+// `TESSERA_PACKAGES_DIR` from the environment, else the `packages/` folder of the checkout this
+// tool was built from.
+[[nodiscard]] std::filesystem::path default_packages_dir();
 
 // The same load over an already-walked listing: the MCP server walks once per tool call for
 // `list_files` and reuses the verdict here, so the two never disagree about which files count.

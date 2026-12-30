@@ -34,9 +34,13 @@ add_library(tessera_codegen_project STATIC
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_config.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/project_load_packages.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp)
 target_include_directories(tessera_codegen_project PUBLIC ${PROJECT_SOURCE_DIR}/tools/codegen)
+# Where the design-time loader finds a package a project has not staged (project_load.hpp).
+set_property(SOURCE ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp APPEND PROPERTY
+    COMPILE_DEFINITIONS TESSERA_DEFAULT_PACKAGES_DIR="${PROJECT_SOURCE_DIR}/packages")
 target_link_libraries(tessera_codegen_project PUBLIC
     tessera_codegen
     tessera_harness

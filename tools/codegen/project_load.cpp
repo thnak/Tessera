@@ -7,11 +7,13 @@
 #include "project_assets.hpp"
 #include "project_identity.hpp"
 #include "project_load.hpp"
+#include "project_load_packages.hpp"
 #include "regenerate_catalog.hpp"
 #include "tessera/harness/json_parse.hpp"
 #include "tessera/schema/project_files.hpp"
 
 #include <algorithm>
+#include <cstdlib>
 #include <fstream>
 #include <set>
 #include <sstream>
@@ -66,6 +68,7 @@ struct WalkedFile {
 struct Walk {
     fs::path canonical_root;
     std::vector<WalkedFile> files;
+    std::vector<std::string> package_roots; // skipped: read on import (project_load_packages)
 };
 
 std::optional<ProjectLoadError> walk(Walk& state, const fs::path& directory,
@@ -104,7 +107,9 @@ std::optional<ProjectLoadError> walk(Walk& state, const fs::path& directory,
             // Inside the root, but never followed: listed and never read.
             state.files.push_back(WalkedFile{relative, 0, true, true});
         } else if (fs::is_directory(link_status)) {
-            if (schema::is_pruned_directory(name)) {
+            if (schema::is_pruned_directory(name) ||
+                std::find(state.package_roots.begin(), state.package_roots.end(), relative) !=
+                    state.package_roots.end()) {
                 state.files.push_back(WalkedFile{relative, 0, false, true});
             } else if (auto bad = walk(state, entry.path(), relative)) {
                 return bad;
@@ -172,7 +177,40 @@ std::string theme_start_id(std::string_view text) {
     return ids.front();
 }
 
+// The package roots `tessera.json` names, read before the walk so it can skip them. A config that
+// cannot be read here names none; the load below reports why.
+std::vector<internal::PackageRootSpec> configured_packages(const fs::path& root) {
+    std::error_code error;
+    const fs::path config = root / "tessera.json";
+    if (!fs::is_regular_file(fs::symlink_status(config, error)) ||
+        fs::file_size(config, error) > schema::kMaxProjectFileBytes || error) {
+        return {};
+    }
+    const std::optional<std::string> text = read_text(config);
+    if (!text) {
+        return {};
+    }
+    const auto parsed = harness::parse_json(*text);
+    internal::ProjectIdentity identity;
+    std::string why;
+    if (!parsed || !parsed->is_object() || !internal::read_packages(*parsed, identity, why)) {
+        return {};
+    }
+    return std::move(identity.packages);
+}
+
 } // namespace
+
+std::filesystem::path default_packages_dir() {
+    if (const char* env = std::getenv("TESSERA_PACKAGES_DIR"); env != nullptr && *env != '\0') {
+        return env;
+    }
+#if defined(TESSERA_DEFAULT_PACKAGES_DIR)
+    return TESSERA_DEFAULT_PACKAGES_DIR;
+#else
+    return {};
+#endif
+}
 
 std::expected<LoadedProject, ProjectLoadError>
 project_from_files(const std::vector<std::pair<std::string, std::string>>& files,
@@ -366,13 +404,18 @@ ProjectInput LoadedProject::input() const {
     return project;
 }
 
-std::expected<LoadedProject, ProjectLoadError> load_project_folder(const fs::path& root,
-                                                                   std::string_view salt_override) {
+std::expected<LoadedProject, ProjectLoadError>
+load_project_folder(const fs::path& root, std::string_view salt_override,
+                    const fs::path& packages_dir) {
     std::error_code error;
     Walk state;
     state.canonical_root = fs::canonical(root, error);
     if (error) {
         return std::unexpected(refusal(schema::kPathEscapeCode, "the project root cannot be read"));
+    }
+    const std::vector<internal::PackageRootSpec> packages = configured_packages(root);
+    for (const internal::PackageRootSpec& package : packages) {
+        state.package_roots.push_back(package.root);
     }
     if (auto bad = walk(state, root, {})) {
         return std::unexpected(*bad);
@@ -452,6 +495,10 @@ std::expected<LoadedProject, ProjectLoadError> load_project_folder(const fs::pat
             return std::unexpected(text.error());
         }
         texts.emplace_back(file.path, std::move(*text));
+    }
+    if (auto bad = internal::load_package_closure(
+            root, packages, packages_dir.empty() ? default_packages_dir() : packages_dir, texts)) {
+        return std::unexpected(*bad);
     }
     return project_from_files(texts, *config_text, salt_override);
 }
