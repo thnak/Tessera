@@ -2,7 +2,8 @@
 
 // The folder loader's package closure (project_load_packages.cpp): a component library larger than
 // the project file limit loads, only the imported files are read, a package the project has not
-// staged comes from the packages folder, and the limit still holds for the project's own files.
+// staged comes from the packages folder, the limit still holds for the project's own files, and a
+// build tree inside the project is not part of it.
 
 #include "project_load.hpp"
 #include "tessera/testing/err_stream.hpp"
@@ -113,6 +114,20 @@ void test_own_files_still_limited(const fs::path& base) {
            "the project's own files keep the limit");
 }
 
+// A CMake build tree inside the project is output: it is not walked, whatever it is named.
+void test_build_tree_is_not_counted(const fs::path& base) {
+    const fs::path root = base / "built";
+    write_app(root);
+    write_kit(root / "packages/kit");
+    write_file(root / "out/CMakeCache.txt", "");
+    for (int i = 0; i < 520; ++i) {
+        write_file(root / "out" / ("object" + std::to_string(i) + ".o"), "");
+    }
+    const auto project = cli::load_project_folder(root, {}, base / "none");
+    expect(project.has_value(), "a project with its build tree inside loads: " +
+                                    (project ? std::string() : project.error().message));
+}
+
 } // namespace
 
 int main() {
@@ -122,6 +137,7 @@ int main() {
     test_staged_library(base);
     test_packages_dir(base);
     test_own_files_still_limited(base);
+    test_build_tree_is_not_counted(base);
     fs::remove_all(base, ignored);
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";

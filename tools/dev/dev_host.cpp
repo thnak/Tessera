@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "dev_host.hpp"
+#include "tessera/appfw/router_service.hpp"
 #include "tessera/appfw/state_storage.hpp"
 #include "tessera/appfw/storage.hpp"
 #include "tessera/hal/filesystem.hpp"
@@ -11,7 +12,6 @@
 namespace tessera::dev {
 namespace {
 
-namespace appfw = tessera::appfw;
 namespace fs = std::filesystem;
 
 constexpr std::size_t kMaxDiagnostics = 256;
@@ -154,6 +154,16 @@ std::map<std::string, std::string> DevStorage::entries() {
 std::optional<eval::Value> DevHost::observe(const ir::Service& service,
                                             const ir::Observable& observable) {
     if (!is_router(service)) {
+        if (services_ != nullptr) {
+            if (auto value = services_->observe(service, observable)) {
+                return value;
+            }
+        } else if (observable.member == "state") {
+            return std::nullopt; // a store reads its declared initial state
+        }
+        if (service.type.ends_with("LocaleService")) {
+            return std::nullopt; // `useTranslation`: the session shows the default locale
+        }
         diagnostics_.add("info", "TESSERA_DEV_SERVICE_DEFAULT",
                          "`" + service_name(service) + "." + observable.member +
                              "` is developer C++ the interpreter does not run; it reads the "
@@ -193,10 +203,16 @@ std::optional<eval::Value> DevHost::observe(const ir::Service& service,
 bool DevHost::call(const ir::Service& service, std::string_view method,
                    const std::vector<eval::Value>& args) {
     if (!is_router(service)) {
+        if (const auto reply = request(service, method, args)) {
+            return true; // the observables it moved are read again
+        }
         diagnostics_.add("info", "TESSERA_DEV_CALL_IGNORED",
                          "call `" + service_name(service) + "." + std::string(method) +
                              "` is developer C++ the interpreter does not run; nothing happened");
         return false;
+    }
+    if (services_ != nullptr && services_->router() != nullptr) {
+        return forward_route(*services_->router(), method, args);
     }
     if (method == "push") {
         router_.push(text_of(args, 0));
@@ -216,9 +232,75 @@ bool DevHost::call(const ir::Service& service, std::string_view method,
     return true;
 }
 
+std::optional<cli::PreviewServiceReply> DevHost::request(const ir::Service& service,
+                                                         std::string_view method,
+                                                         const std::vector<eval::Value>& args) {
+    if (services_ == nullptr) {
+        return std::nullopt;
+    }
+    auto reply = services_->request(service, method, args);
+    if (reply && reply->pending == 0 && !reply->value) {
+        diagnostics_.add("warning", "TESSERA_DEV_SERVICE_ERROR",
+                         "`" + service_name(service) + "." + std::string(method) +
+                             "` failed: " + reply->value.error());
+    }
+    return reply;
+}
+
+bool DevHost::native(std::string_view component, std::string_view binding,
+                     const std::vector<eval::Value>& args) {
+    std::string value;
+    if (!args.empty()) {
+        if (const eval::Record* record = args.front().as_record()) {
+            if (const eval::Value* field = record->find("value")) {
+                if (const std::string* text = field->as_string()) {
+                    value = *text;
+                }
+            }
+        }
+    }
+    if (services_ != nullptr && services_->app().native({component, binding, value})) {
+        return true;
+    }
+    diagnostics_.add("warning", "TESSERA_DEV_UNRUN",
+                     "`bind::" + std::string(binding) + "` of `" + std::string(component) +
+                         "` is developer C++; answer it in `App::native`");
+    return false;
+}
+
+bool DevHost::forward_route(appfw::RouterService& router, std::string_view method,
+                            const std::vector<eval::Value>& args) {
+    const auto at = [&args](std::size_t index) { return text_of(args, index); };
+    if (method == "push") {
+        router.push(at(0));
+    } else if (method == "replace") {
+        router.replace(at(0));
+    } else if (method == "back") {
+        router.back();
+    } else if (method == "proceed") {
+        router.proceed();
+    } else if (method == "reset_block") {
+        router.reset_block();
+    } else if (method == "set_query") {
+        router.set_query(at(0), at(1));
+    } else if (method == "set_query2") {
+        router.set_query2(at(0), at(1), at(2), at(3));
+    } else {
+        diagnostics_.add("info", "TESSERA_DEV_CALL_IGNORED",
+                         "`RouterService." + std::string(method) +
+                             "` is not forwarded by the dev session");
+        return false;
+    }
+    return true;
+}
+
 // The runtime's LinkRouter rule: an absolute path is a push, anything else leaves the app.
 void DevHost::open_link(std::string_view href) {
     if (href.starts_with('/') && !href.starts_with("//")) {
+        if (services_ != nullptr && services_->router() != nullptr) {
+            services_->router()->push(href);
+            return;
+        }
         router_.push(href);
         route_changed_ = true;
         return;

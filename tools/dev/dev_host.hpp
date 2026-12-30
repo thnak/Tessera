@@ -3,6 +3,7 @@
 #pragma once
 
 #include "dev_router.hpp"
+#include "dev_services.hpp"
 #include "scene_host.hpp"
 
 #include <filesystem>
@@ -20,6 +21,7 @@ namespace tessera::dev {
 
 namespace cli = tessera::compiler::codegen::cli;
 namespace eval = tessera::compiler::eval;
+namespace appfw = tessera::appfw;
 
 struct DevDiagnostic {
     std::string severity; // "error", "warning" or "info"
@@ -80,11 +82,23 @@ public:
                                        const ir::Observable& observable) override;
     bool call(const ir::Service& service, std::string_view method,
               const std::vector<eval::Value>& args) override;
+    std::optional<cli::PreviewServiceReply> request(const ir::Service& service,
+                                                    std::string_view method,
+                                                    const std::vector<eval::Value>& args) override;
+    std::optional<std::expected<eval::Value, std::string>> poll(std::uint64_t ticket) override {
+        return services_ != nullptr ? services_->poll(ticket) : std::nullopt;
+    }
+    bool native(std::string_view component, std::string_view binding,
+                const std::vector<eval::Value>& args) override;
     void open_link(std::string_view href) override;
     void degraded(const std::string& message) override;
     std::optional<std::string> stored(std::string_view key) override;
     void store(std::string_view key, std::string text) override;
 
+    // The app's C++, or null (`tessera_dev` without one). Borrowed.
+    void attach(AppServices* services) noexcept {
+        services_ = services;
+    }
     [[nodiscard]] DevRouter& router() noexcept {
         return router_;
     }
@@ -103,6 +117,11 @@ public:
     }
 
 private:
+    // Forwards a `RouterService` call to the app's router, which is then the source of the route.
+    bool forward_route(appfw::RouterService& router, std::string_view method,
+                       const std::vector<eval::Value>& args);
+
+    AppServices* services_ = nullptr;
     DevRouter router_;
     DevStorage storage_;
     DevDiagnostics diagnostics_;

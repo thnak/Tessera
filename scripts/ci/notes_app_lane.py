@@ -66,7 +66,10 @@ def main() -> int:
     run(["cmake", "-S", str(project), "-B", str(build), "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
          f"-DTESSERA_SOURCE_DIR={ROOT}"])
     run(["cmake", "--build", str(build), "--target", "notes", "notes_model_tests",
-         "notes_app_tests", "notes_screens_tests", "notes_persist_tests", "-j", args.jobs])
+         "notes_app_tests", "notes_screens_tests", "notes_persist_tests",
+         # The development binary (docs/guides/dev-tool.md): its generated service bridge must
+         # keep compiling against the app's services.
+         "notes_dev", "-j", args.jobs])
 
     # The TestApp tests: no window, no Vulkan. They read ui/, locales/ and packages/ from the project root.
     run(["ctest", "--test-dir", str(build), "--output-on-failure"], cwd=project)

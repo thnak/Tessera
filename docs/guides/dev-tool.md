@@ -22,7 +22,8 @@ $T shot path/to/project --route /settings --out settings.png
 The folder needs a `tessera.json` with `app.entry`. Package imports (`tessera-ui`, `packages` of
 `tessera.json`) resolve as in a native build; only the files the project imports are loaded. A
 package that the build would stage and that is not in the project folder is read from the Tessera
-checkout's `packages/` (`--packages DIR` or `TESSERA_PACKAGES_DIR` overrides).
+checkout's `packages/` (`--packages DIR` or `TESSERA_PACKAGES_DIR` overrides). A CMake build tree
+inside the project (a folder with `CMakeCache.txt`) is not loaded.
 
 | Option | Meaning |
 | --- | --- |

@@ -42,14 +42,22 @@ std::string resolve_font() {
     return kFontCandidates[0];
 }
 
-std::string load_css() {
-    std::string css;
+std::vector<std::string> stylesheet_paths() {
+    std::vector<std::string> paths;
     for (const char* sheet : kLibrarySheets) {
-        css += read_text(std::string("packages/tessera-ui/") + sheet) + "\n";
+        paths.push_back(std::string("packages/tessera-ui/") + sheet);
     }
     for (const char* sheet : {"ui/app.css", "ui/detail.css", "ui/narrow.css"}) {
+        paths.emplace_back(sheet);
+    }
+    return paths;
+}
+
+std::string load_css() {
+    std::string css;
+    for (const std::string& sheet : stylesheet_paths()) {
         const std::string part = read_text(sheet);
-        if (part.empty()) {
+        if (part.empty() && sheet.starts_with("ui/")) {
             return {};
         }
         css += part + "\n";

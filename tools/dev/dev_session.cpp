@@ -21,7 +21,6 @@ namespace {
 
 namespace fs = std::filesystem;
 namespace harness = tessera::harness;
-namespace rhi = tessera::rendering::rhi;
 namespace ui = tessera::ui;
 
 constexpr double kSettleSeconds = 1.0; // long enough for a transition to finish
@@ -59,7 +58,8 @@ DevSession::DevSession(DevOptions options)
       canvas_(std::make_unique<cli::CanvasSceneSession>()) {}
 
 DevSession::~DevSession() {
-    canvas_.reset(); // before the host and the font it borrows
+    canvas_.reset(); // before the host, the font and the services it borrows
+    host_.attach(nullptr);
 }
 
 std::expected<std::unique_ptr<DevSession>, std::string> DevSession::open(DevOptions options) {
@@ -69,10 +69,31 @@ std::expected<std::unique_ptr<DevSession>, std::string> DevSession::open(DevOpti
     if (!fs::is_directory(opts.project, error)) {
         return std::unexpected("`" + opts.project.generic_string() + "` is not a folder");
     }
-    std::string device_error;
-    session->device_ = cli::create_preview_device(opts.backend, device_error);
+    if (opts.program.make_app != nullptr) {
+        auto services = AppServices::create(opts.program, opts.project);
+        if (!services) {
+            return std::unexpected(services.error());
+        }
+        session->services_ = std::move(*services);
+        session->style_ = session->services_->app().style();
+        session->host_.attach(session->services_.get());
+    }
+    if (opts.fonts.empty()) {
+        for (const fs::path& font : session->style_.fonts) {
+            opts.fonts.push_back(font.is_absolute() ? font : opts.project / font);
+        }
+    }
+    if (opts.fonts.empty() && !opts.default_font.empty()) {
+        opts.fonts.push_back(opts.default_font);
+    }
+    session->device_ = opts.device;
     if (session->device_ == nullptr) {
-        return std::unexpected(device_error);
+        std::string device_error;
+        session->owned_device_ = cli::create_preview_device(opts.backend, device_error);
+        if (session->owned_device_ == nullptr) {
+            return std::unexpected(device_error);
+        }
+        session->device_ = session->owned_device_.get();
     }
     if (!opts.fonts.empty()) {
         std::vector<std::string> files;
@@ -101,6 +122,14 @@ std::expected<std::unique_ptr<DevSession>, std::string> DevSession::open(DevOpti
                                opts.state_dir.generic_string() + "`");
     }
     session->host_.router().reset({opts.route});
+    if (session->services_ != nullptr && session->services_->router() != nullptr) {
+        if (opts.route != "/") {
+            session->services_->router()->push(opts.route);
+        }
+        session->services_->pump();
+        (void)session->sync_route();
+        session->host_.router().reset({session->host_.router().history().back()});
+    }
     const auto [width, height] = window_size(opts.project);
     session->width_ = opts.width > 0.0F ? opts.width : (width > 0.0F ? width : 800.0F);
     session->height_ = opts.height > 0.0F ? opts.height : (height > 0.0F ? height : 600.0F);
@@ -125,10 +154,21 @@ bool DevSession::reload() {
     signature_ = signature();
     build_.clear();
     watched_.clear();
-    watched_.insert(watched_.end(), options_.stylesheets.begin(), options_.stylesheets.end());
+    // The app's sheets first, then the command line's, as an app attaches them.
+    std::vector<fs::path> sheets;
+    for (const fs::path& sheet : style_.stylesheets) {
+        sheets.push_back(sheet.is_absolute() ? sheet : options_.project / sheet);
+    }
+    sheets.insert(sheets.end(), options_.stylesheets.begin(), options_.stylesheets.end());
+    fs::path theme_asset = options_.theme_asset;
+    if (theme_asset.empty() && !style_.theme_asset.empty()) {
+        theme_asset = style_.theme_asset.is_absolute() ? style_.theme_asset
+                                                       : options_.project / style_.theme_asset;
+    }
+    watched_.insert(watched_.end(), sheets.begin(), sheets.end());
     watched_.insert(watched_.end(), options_.fonts.begin(), options_.fonts.end());
-    if (!options_.theme_asset.empty()) {
-        watched_.push_back(options_.theme_asset);
+    if (!theme_asset.empty()) {
+        watched_.push_back(theme_asset);
     }
     signature_ = signature();
 
@@ -138,7 +178,7 @@ bool DevSession::reload() {
         return false;
     }
     std::vector<std::pair<std::string, std::string>> attached;
-    for (const fs::path& path : options_.stylesheets) {
+    for (const fs::path& path : sheets) {
         auto text = read_file(path);
         if (!text) {
             build_.push_back({"error", "TESSERA_DEV_FILE",
@@ -157,16 +197,20 @@ bool DevSession::reload() {
     cli::ProjectInput project = loaded->input();
     project.host_stylesheets = attached_views;
 
-    std::string theme_file = options_.theme_asset.generic_string();
-    std::string theme_text = loaded->theme_text;
-    std::string theme_id = loaded->theme_id;
-    if (!options_.theme_asset.empty()) {
-        theme_text = read_file(options_.theme_asset).value_or(std::string());
+    theme_file_ = theme_asset.generic_string();
+    theme_text_ = loaded->theme_text;
+    theme_id_ = loaded->theme_id;
+    if (!theme_asset.empty()) {
+        theme_text_ = read_file(theme_asset).value_or(std::string());
     }
-    if (!options_.theme_id.empty()) {
-        theme_id = options_.theme_id;
+    theme_applied_ = !options_.theme_id.empty() ? options_.theme_id : std::string();
+    if (theme_applied_.empty() && services_ != nullptr) {
+        theme_applied_ = services_->app().theme_id();
     }
-    const auto theme = canvas_->set_theme_asset(theme_file, theme_text, theme_id);
+    if (theme_applied_.empty()) {
+        theme_applied_ = theme_id_;
+    }
+    const auto theme = canvas_->set_theme_asset(theme_file_, theme_text_, theme_applied_);
     if (!theme.accepted) {
         build_.push_back({"error", "TESSERA_DEV_THEME", theme.error});
     }
@@ -230,12 +274,16 @@ void DevSession::settle() {
         return;
     }
     cli::PreviewSession* preview = canvas_->preview();
-    // A route change may itself redirect (`<Navigate>` in an effect); bounded so a loop ends.
-    for (int round = 0; round < 4 && host_.take_route_change(); ++round) {
-        preview->refresh();
+    // A route change may itself redirect (`<Navigate>` in an effect); `sync_services` bounds it.
+    sync_services();
+    if (!options_.live) {
+        clock_ += kSettleSeconds;
     }
-    clock_ += kSettleSeconds;
     (void)canvas_->animate(clock_);
+    if (!options_.live && canvas_->animating()) {
+        clock_ += kSettleSeconds; // the first tick only starts a transition this input caused
+        (void)canvas_->animate(clock_);
+    }
     (void)preview->run_animation_handlers();
     preview->flush_persisted();
     for (const std::string& failure : preview->effect_failures()) {
@@ -329,15 +377,24 @@ std::string DevSession::navigate(std::string_view path) {
     if (host_.router().patterns().empty()) {
         return "this program has no `<Routes>` the interpreter can see";
     }
-    host_.router().push(path);
+    if (services_ != nullptr && services_->router() != nullptr) {
+        services_->router()->push(path);
+    } else {
+        host_.router().push(path);
+    }
     canvas_->preview()->refresh();
     settle();
     return {};
 }
 
 std::string DevSession::back() {
-    if (!running() || !host_.router().back()) {
+    if (!running() || host_.router().history().size() < 2) {
         return "already at the root of the history";
+    }
+    if (services_ != nullptr && services_->router() != nullptr) {
+        services_->router()->back();
+    } else {
+        (void)host_.router().back();
     }
     canvas_->preview()->refresh();
     settle();
@@ -350,6 +407,9 @@ std::string DevSession::advance(std::uint64_t milliseconds) {
     }
     if (milliseconds > 600'000) {
         return "advance at most 600000 ms at once";
+    }
+    if (services_ != nullptr) {
+        services_->advance(static_cast<double>(milliseconds) / 1000.0);
     }
     canvas_->preview()->advance(milliseconds);
     clock_ += static_cast<double>(milliseconds) / 1000.0;
@@ -435,48 +495,6 @@ std::vector<DevDiagnostic> DevSession::diagnostics() const {
     const auto& runtime = host_.diagnostics().entries();
     out.insert(out.end(), runtime.begin(), runtime.end());
     return out;
-}
-
-// Names, sizes and write times of the project folder and the files given beside it. Dependency,
-// build and dot folders are not sources.
-std::uint64_t DevSession::signature() const {
-    std::uint64_t hash = 1469598103934665603ULL;
-    const auto mix = [&hash](std::string_view text) {
-        for (const char c : text) {
-            hash = (hash ^ static_cast<unsigned char>(c)) * 1099511628211ULL;
-        }
-    };
-    const auto file = [&](const fs::path& path) {
-        std::error_code error;
-        const auto size = fs::file_size(path, error);
-        const auto time = fs::last_write_time(path, error);
-        mix(path.generic_string());
-        mix(std::to_string(error ? 0 : size));
-        mix(std::to_string(error ? 0 : time.time_since_epoch().count()));
-    };
-    std::error_code error;
-    std::size_t seen = 0;
-    for (fs::recursive_directory_iterator it(options_.project, error), end;
-         !error && it != end && seen < 20000; it.increment(error), ++seen) {
-        const std::string name = it->path().filename().generic_string();
-        std::error_code type_error;
-        if (it->is_directory(type_error)) {
-            if (name.starts_with(".") || name == "node_modules" || name.starts_with("build") ||
-                name == "generated") {
-                it.disable_recursion_pending();
-            }
-            continue;
-        }
-        file(it->path());
-    }
-    for (const fs::path& path : watched_) {
-        file(path);
-    }
-    return hash;
-}
-
-bool DevSession::changed_on_disk() const {
-    return signature() != signature_;
 }
 
 } // namespace tessera::dev

@@ -236,6 +236,7 @@ std::string DevSession::load_state(std::string_view name) {
         }
     }
     host_.router().reset(std::move(route));
+    restore_app_route();
     canvas_->stage_state(std::move(root), std::move(instances));
     return reload() ? std::string() : "the project does not compile; the state is staged";
 }
@@ -254,6 +255,7 @@ bool DevSession::clear_state() {
     canvas_ = std::make_unique<cli::CanvasSceneSession>();
     host_.storage().clear();
     host_.router().reset({options_.route});
+    restore_app_route();
     return reload();
 }
 

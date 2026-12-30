@@ -130,6 +130,12 @@ if (COMMAND tessera_apply_add_ons)
     tessera_apply_add_ons(notes_core)
 endif ()
 
+# The development binary (docs/guides/dev-tool.md): the same services under the TSX interpreter.
+# Only with a checkout; it is not built by default and ships nowhere.
+if (COMMAND tessera_add_dev_app)
+    tessera_add_dev_app(notes_dev APP notes_core SOURCES dev/dev_app.cpp)
+endif ()
+
 # The window path and the appfw modules the composition root uses. The Tessera:: names are the
 # installed-SDK spelling of the same targets.
 if (TARGET tessera_app_window)

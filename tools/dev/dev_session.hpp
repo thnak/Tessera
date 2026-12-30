@@ -3,6 +3,7 @@
 #pragma once
 
 #include "dev_host.hpp"
+#include "dev_services.hpp"
 #include "preview_text.hpp"
 #include "project_load.hpp"
 #include "scene_canvas_session.hpp"
@@ -22,6 +23,8 @@
 // Time is a manual clock that only input and `advance` move, so a run is reproducible.
 namespace tessera::dev {
 
+namespace rhi = tessera::rendering::rhi;
+
 struct DevOptions {
     std::filesystem::path project;
     std::filesystem::path packages_dir;             // empty: the loader's default
@@ -37,6 +40,10 @@ struct DevOptions {
     float scale = 1.0F;
     bool dark = false;
     std::string backend = "vulkan";
+    Program program;                      // the app's composition root, when this is its dev binary
+    std::filesystem::path default_font;   // used when neither the command line nor the app names one
+    rhi::Device* device = nullptr;        // borrowed (the window's); null: an offscreen device
+    bool live = false;                    // a window shows it: time is real, not moved by input
 };
 
 class DevSession {
@@ -96,17 +103,49 @@ public:
     [[nodiscard]] const DevOptions& options() const noexcept {
         return options_;
     }
+    [[nodiscard]] cli::PreviewTextStack* text() noexcept {
+        return text_.get();
+    }
+    // What the services queued since the last call: answers and changes are applied to the tree.
+    void pump();
+    // Live mode: moves every clock by `seconds` of real time.
+    void tick(double seconds);
+    // True while a timer or a service call is still to come.
+    [[nodiscard]] bool busy() const;
+    [[nodiscard]] double clock() const noexcept {
+        return clock_;
+    }
+    [[nodiscard]] rhi::Device& device() noexcept {
+        return *device_;
+    }
+    [[nodiscard]] float width() const noexcept {
+        return width_;
+    }
+    [[nodiscard]] float height() const noexcept {
+        return height_;
+    }
 
 private:
     explicit DevSession(DevOptions options);
     // Runs what an input started: animations, a route change, `useStorage` writes.
     void settle();
+    // Brings the tree up to what the services and their router say now.
+    void sync_services();
+    bool sync_route();
+    // Puts the app's router where the history now ends (a loaded or cleared state).
+    void restore_app_route();
+    bool sync_theme();
     [[nodiscard]] std::uint64_t signature() const;
     [[nodiscard]] cli::CanvasSessionSource source() const;
 
     DevOptions options_;
+    std::unique_ptr<AppServices> services_; // outlives the tree that reads it
+    AppStyle style_;
     DevHost host_;
-    std::unique_ptr<tessera::rendering::rhi::Device> device_;
+    std::unique_ptr<rhi::Device> owned_device_;
+    rhi::Device* device_ = nullptr;
+    std::string route_;                     // the app router's location the history mirrors
+    std::string theme_file_, theme_text_, theme_id_, theme_applied_;
     std::unique_ptr<cli::PreviewTextStack> text_;
     std::unique_ptr<cli::CanvasSceneSession> canvas_;
     std::vector<DevDiagnostic> build_;

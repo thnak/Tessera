@@ -245,6 +245,15 @@ tessera_add_test_executable(dev_session_tests
     TEST dev_session
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/dev_session_tests.cpp
     LIBS tessera_dev_core tessera_lowering)
+# The dev session with an app's C++ behind it, and the bridge generator's text.
+tessera_add_test_executable(dev_services_tests
+    TEST dev_services
+    SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/dev_services_tests.cpp
+    LIBS tessera_dev_core tessera_lowering tessera_appfw_core)
+tessera_add_test_executable(dev_bridge_gen_tests
+    TEST dev_bridge_gen
+    SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/dev_bridge_gen_tests.cpp
+    LIBS tessera_dev_bridge_gen)
 
 # The headless capture driver behind `tessera_preview` (see scene_capture.hpp): scripted
 # clicks and timed captures over one session, on the null backend.

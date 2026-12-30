@@ -4,13 +4,17 @@
 # screenshot. Included by src/compiler/codegen/CMakeLists.txt beside `tessera_preview`, whose
 # pieces it shares. The session is a library so the unit test drives it without a process.
 add_library(tessera_dev_core STATIC
+    ${PROJECT_SOURCE_DIR}/tools/dev/dev_cli.cpp
     ${PROJECT_SOURCE_DIR}/tools/dev/dev_commands.cpp
     ${PROJECT_SOURCE_DIR}/tools/dev/dev_host.cpp
     ${PROJECT_SOURCE_DIR}/tools/dev/dev_router.cpp
+    ${PROJECT_SOURCE_DIR}/tools/dev/dev_services.cpp
     ${PROJECT_SOURCE_DIR}/tools/dev/dev_session.cpp
+    ${PROJECT_SOURCE_DIR}/tools/dev/dev_session_app.cpp
     ${PROJECT_SOURCE_DIR}/tools/dev/dev_state.cpp)
 target_include_directories(tessera_dev_core PUBLIC
     ${PROJECT_SOURCE_DIR}/tools/dev
+    ${PROJECT_SOURCE_DIR}/tools/dev/include
     ${PROJECT_SOURCE_DIR}/tools/codegen)
 target_link_libraries(tessera_dev_core PUBLIC
     tessera_codegen_project
@@ -28,8 +32,23 @@ target_link_libraries(tessera_dev_core PUBLIC
     tessera_runtime
     tessera_rhi_null)
 
-add_executable(tessera_dev_cli ${PROJECT_SOURCE_DIR}/tools/dev/dev_main.cpp)
-target_link_libraries(tessera_dev_cli PRIVATE tessera_dev_core tessera_lowering)
-target_compile_definitions(tessera_dev_cli PRIVATE
+target_link_libraries(tessera_dev_core PUBLIC tessera_lowering)
+target_compile_definitions(tessera_dev_core PRIVATE
     TESSERA_DEV_DEFAULT_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+
+add_executable(tessera_dev_cli ${PROJECT_SOURCE_DIR}/tools/dev/dev_main.cpp)
+target_link_libraries(tessera_dev_cli PRIVATE tessera_dev_core)
 set_target_properties(tessera_dev_cli PROPERTIES OUTPUT_NAME tessera_dev)
+
+# The generator of an app's service bridge (cmake/TesseraDevApp.cmake). The text writer is a
+# library so the unit test drives it.
+add_library(tessera_dev_bridge_gen STATIC ${PROJECT_SOURCE_DIR}/tools/dev/bridge_gen.cpp)
+target_include_directories(tessera_dev_bridge_gen PUBLIC ${PROJECT_SOURCE_DIR}/tools/dev)
+target_link_libraries(tessera_dev_bridge_gen PUBLIC tessera_ir tessera_services_types)
+add_executable(tessera_dev_bridge ${PROJECT_SOURCE_DIR}/tools/dev/bridge_gen_main.cpp)
+target_link_libraries(tessera_dev_bridge PRIVATE
+    tessera_dev_bridge_gen
+    tessera_codegen_project
+    tessera_scene_preview
+    tessera_services_manifest
+    tessera_lowering)

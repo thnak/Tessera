@@ -103,7 +103,11 @@ std::optional<ProjectLoadError> walk(Walk& state, const fs::path& directory,
             // Inside the root, but never followed: listed and never read.
             state.files.push_back(WalkedFile{relative, 0, true, true});
         } else if (fs::is_directory(link_status)) {
+            // A CMake build tree inside the project is output, not source: its files would
+            // count against the project's limits.
+            std::error_code unused;
             if (schema::is_pruned_directory(name) ||
+                fs::exists(entry.path() / "CMakeCache.txt", unused) ||
                 std::find(state.package_roots.begin(), state.package_roots.end(), relative) !=
                     state.package_roots.end()) {
                 state.files.push_back(WalkedFile{relative, 0, false, true});
