@@ -27,6 +27,21 @@ active names and returns the number changed. `ensure_style_animations` is idempo
 Parse errors return `ok == false` and mutate nothing. Entries with empty keyframe names belong to
 property-only transitions and are not removed by name sync. Other targets are untouched.
 
+### When the node goes away
+
+An entry ends when its node leaves what CSS would render, so that a looping animation on something
+nobody can see does not keep the loop awake:
+
+- **Removed from the tree.** `FramePipeline::tick` stops every entry, fills included, whose target is
+  no longer under the root, as it already did for springs. The check runs only when
+  `scene_identity_epoch` moved. It happens at the tick, so a node moved within one frame keeps its
+  animations, and one attached again in a later frame starts them anew. Every target of the
+  pipeline's runtime is therefore a node id: an entry started on any other id is stopped too.
+- **`display: none`, or hidden by the program** (`set_visible(false)`). The style bridge stops every
+  entry of the node and its descendants; showing it again starts the declared animations anew.
+- **Persisting.** `visibility: hidden` and a parked subtree (ADR-087) are still in the tree and keep
+  their entries. A parked subtree's running animation therefore still asks for frames.
+
 ### The frame-pipeline bridge (issue #271)
 
 Neither half of the reconciliation had a production caller: `start_style_transitions` and

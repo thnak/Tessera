@@ -83,21 +83,50 @@ bool reads_view_timeline(const style::ComputedStyle& style) {
 
 } // namespace
 
+void StyleBridge::end_subtree(AnimationRuntime& runtime, const Node& node,
+                              StyleBridgeResult& result) {
+    if (runtime.empty() && runtime.settled() == 0) {
+        return;
+    }
+    targets_.clear();
+    for (const AnimationEntry& entry : runtime.entries()) {
+        targets_.push_back(entry.target);
+    }
+    for (const AnimationEntry& entry : runtime.settled_entries()) {
+        targets_.push_back(entry.target);
+    }
+    std::sort(targets_.begin(), targets_.end());
+    // `children()`, not `live_children()`: a parked subtree under a hidden one ends as well.
+    const auto walk = [&](const Node& current, const auto& self) -> void {
+        if (std::binary_search(targets_.begin(), targets_.end(), current.id())) {
+            result.animations_stopped += runtime.stop_target(current.id());
+        }
+        for (const auto& child : current.children()) {
+            self(*child, self);
+        }
+    };
+    walk(node, walk);
+}
+
 void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBridgeFn compute,
                             void* context, const std::vector<style::KeyframeBlock>& keyframes,
                             const AnimationCallback& on_complete, std::uint64_t generation,
                             StyleBridgeResult& result, TimelineBinding timelines,
                             ViewTimelineFn resolve_view, void* view_context, bool suppress_presence,
                             StartingStyleFn starting_style, void* starting_context, bool hidden) {
-    // A program-hidden or `display: none` subtree is not animated: leaving or entering it
-    // re-establishes the baseline rather than animating the change. A `visibility: hidden` one is
-    // still in CSS's rendered tree, so it keeps its baseline and runs transitions, which is what
-    // lets it fade in when it is shown again (issue #1313). Keyframe animations stay off there.
+    // A program-hidden or `display: none` subtree is not animated: what was running in it ends (CSS
+    // ends animations and transitions under `display: none`, and showing it starts them anew), and
+    // leaving or entering it re-establishes the baseline rather than animating the change. A
+    // `visibility: hidden` one is still in CSS's rendered tree, so it keeps its baseline and runs
+    // transitions, which is what lets it fade in when it is shown again (issue #1313). Keyframe
+    // animations stay off there.
     if (!node.visible()) {
+        end_subtree(runtime, node, result);
         return;
     }
     hidden = hidden || node.style_hidden();
     if (node.style_hidden() && is_display_none(compute(context, node))) {
+        end_subtree(runtime, node, result);
         return;
     }
     // A node entering the rendered tree has no before-change style: CSS Transitions 2 uses its

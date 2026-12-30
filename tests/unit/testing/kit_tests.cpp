@@ -25,6 +25,7 @@
 #include "tessera/testing/expect.hpp"
 #include "tessera/testing/item_locator.hpp"
 #include "tessera/testing/test_app.hpp"
+#include "tessera/ui/animation/runtime.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
 #include <cmath>
@@ -114,6 +115,32 @@ void test_advancing_by_nothing_is_a_no_op() {
     app.advance(0.0);
     app.advance(-1.0);
     testing::expect_eq(app.ticks_run(), before, "a non-positive advance ran no ticks");
+}
+
+// `advance` moves the animations by the time it advances, not only the clock: a frame stepped with
+// a zero delta would leave every animation at its first sample forever.
+void test_advance_moves_animations() {
+    testing::note_case("advance_moves_animations");
+    testing::TestApp app;
+    app.build();
+
+    bool completed = false;
+    ui::style::KeyframeBlock fade;
+    fade.name = "fade";
+    fade.steps.push_back(ui::style::KeyframeStep{0.0, {{"opacity", "0", false, 0}}});
+    fade.steps.push_back(ui::style::KeyframeStep{100.0, {{"opacity", "1", false, 0}}});
+    ui::animation::AnimationInput input;
+    input.target = app.root().id();
+    input.keyframes = std::move(fade);
+    input.timing.duration = 0.1;
+    input.on_complete = [&completed](ui::animation::AnimationId) { completed = true; };
+    (void)app.host().animations().start(std::move(input));
+
+    app.advance(0.05);
+    testing::expect(!completed, "half way through the animation is still running");
+    app.advance(0.1);
+    testing::expect(completed, "advancing past the duration completes the animation");
+    testing::expect_eq(app.host().animations().active(), std::size_t{0}, "nothing is left running");
 }
 
 // --- settling (issue #838)
@@ -429,6 +456,7 @@ int main() {
     test_the_same_script_produces_the_same_counters();
     test_time_is_the_tests_to_move();
     test_advancing_by_nothing_is_a_no_op();
+    test_advance_moves_animations();
     test_a_quiet_app_settles_in_one_step();
     test_settle_delivers_a_delayed_fake();
     test_settle_reports_the_bound_instead_of_passing();

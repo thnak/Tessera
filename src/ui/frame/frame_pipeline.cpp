@@ -142,9 +142,9 @@ FrameTick FramePipeline::tick_impl(Node& root, double dt, double alpha, bool int
     }
 
     FrameTick result;
-    // Scroll-driven entries derive their elapsed time from the root-scroller timelines, so the
-    // metrics sync lands before the tick (issue #1721 slice 2): the offset the user just moved
-    // to is this frame's sample, never last frame's.
+    end_detached_animations(root);
+    // Scroll-driven entries derive their elapsed time from the root-scroller timelines, synced
+    // before the tick so this frame samples the offset the user just moved to (issue #1721).
     sync_scroll_timelines(root);
     // View-driven entries derive theirs from per-node subjects (issue #1721 slice 3): sync each
     // stored pair from current geometry in the same breath, so a moved scroller (or a reparented

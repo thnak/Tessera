@@ -213,7 +213,8 @@ void TestApp::tick_once(const AdvanceConfig& config) {
 }
 
 void TestApp::run_frame(bool force) {
-    const app::HostFrame frame = host_.begin_frame(0.0);
+    const double step = clock_.now_seconds() - std::exchange(frame_time_, clock_.now_seconds());
+    const app::HostFrame frame = host_.begin_frame(step);
     if (!frame.frame_due && !force) {
         return;
     }
@@ -224,8 +225,7 @@ void TestApp::run_frame(bool force) {
 }
 
 void TestApp::settle_frame() {
-    // One forced frame: the settle a test wants after it changed the tree or dispatched input,
-    // where "was a frame due" is not the question being asked.
+    // Forced: after a tree change or input, "was a frame due" is not the question.
     run_frame(true);
 }
 

@@ -115,7 +115,8 @@ app.settle();           // run I/O, completions, fakes and ticks until nothing i
 A tick is `1/60 s` by default (`AdvanceConfig::tick_seconds`). `advance` rounds to a whole number of
 ticks, so `advance(0.1)` and two `advance(0.05)` calls run the same number of frames and the same
 animation samples — a property the kit's own suite asserts, because a test that depended on the
-difference would be flaky for a reason nobody could see.
+difference would be flaky for a reason nobody could see. Each frame steps animations, springs and
+scroll smoothing by the time the clock moved, so `advance(0.2)` finishes a 150 ms transition.
 
 `AdvanceConfig::pump_io` (default on) runs one I/O body and its completion per tick. Turn it off to
 assert that work is *still in flight*; that is how "the spinner is up" becomes a fact instead of a race.

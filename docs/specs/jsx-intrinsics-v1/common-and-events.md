@@ -373,12 +373,13 @@ counterpart (the web has none either).
 
 **Cancel (decided here; the web fires cancel in the same cases).** Cancel fires for an entry that
 has not finished when (1) the `animation-name`/`transition-*` declaration is removed or changes the
-named animation (a style change that no longer lists it, `animation-name: none`, `display: none`),
+named animation (a style change that no longer lists it, `animation-name: none`, `display: none`
+on the node or an ancestor, which includes the program hiding it),
 (2) a new transition starts on the same node and property (supersession, including a reversal), or
 (3) `animation-name` re-resolves to a different `@keyframes` with the same name (a restart). A
 finished animation that keeps its fill (`animation-fill-mode: forwards`) fires nothing when its
-declaration is later removed. **No event fires for a node that is removed from the tree**: there is
-nothing to deliver to, and a handler that must run on removal belongs to the exit-animation pattern
+declaration is later removed. **No event fires for a node that is removed from the tree** (its
+entries and its descendants' stop at the next frame): there is nothing to deliver to, and a handler that must run on removal belongs to the exit-animation pattern
 (wait for `onAnimationEnd`, then remove). A cancelled entry never also fires end.
 
 **Bubbling.** All eight bubble from the node that owns the animation to the root, like the web;

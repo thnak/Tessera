@@ -119,6 +119,9 @@ private:
         UsedBoxSize used;
     };
 
+    // Stops every animation and transition on `node` and its descendants.
+    void end_subtree(AnimationRuntime& runtime, const Node& node, StyleBridgeResult& result);
+
     // Returns whether a style snapshot was retained for `node`.
     void sync_node(AnimationRuntime& runtime, const Node& node, StyleBridgeFn compute,
                    void* context, const std::vector<style::KeyframeBlock>& keyframes,
@@ -135,6 +138,8 @@ private:
     // Nodes whose style declared no transition and no animation the last time they were seen. The
     // same style (by identity) declares none now either, so the walk skips parsing it again.
     style::SyncMemo idle_memo_;
+    // Scratch for `end_subtree`: the targets the runtime holds, sorted.
+    std::vector<std::uint64_t> targets_;
     // Bumped per sync so entries for nodes that left the rendered tree can be erased afterwards
     // without a second lookup.
     std::uint64_t generation_ = 0;

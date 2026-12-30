@@ -2812,6 +2812,11 @@ tessera_add_test_executable(transition_wiring_tests TEST transition_wiring
     SOURCES transition_wiring_tests.cpp
     LIBS tessera_scene_style tessera_frame tessera_runtime)
 
+# Removing or `display: none`-ing a subtree ends its CSS animations, so the loop idles.
+tessera_add_test_executable(animation_detach_tests TEST animation_detach
+    SOURCES animation_detach_tests.cpp
+    LIBS tessera_scene_style tessera_frame tessera_runtime)
+
 # `visibility` transitions hold a node rendered until they finish, through the frame pipeline.
 tessera_add_test_executable(visibility_transition_tests TEST visibility_transition
     SOURCES visibility_transition_tests.cpp

@@ -457,6 +457,7 @@ private:
     std::vector<appfw::FakeNet*> fake_net_;
     std::vector<appfw::FakeShell*> fake_shell_;
     std::size_t frames_painted_ = 0;
+    double frame_time_ = 0.0; // clock instant of the last frame; each frame steps by the delta
     std::size_t ticks_run_ = 0;
     // The frame count at the start of the current `pump_once`, so the return value is "did THIS
     // iteration paint" rather than "has anything ever painted".

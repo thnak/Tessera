@@ -381,6 +381,8 @@ private:
     // stopped and pruned in the same pass; parked nodes freeze. Floats only; no scene walk
     // beyond the retained lookup over the stored ids plus an O(depth) ancestor walk per pair.
     void sync_view_timelines(Node& root);
+    // Stops the animations and transitions of nodes that left `root` since the last tick.
+    void end_detached_animations(Node& root);
     void tick_springs(Node& root, double dt, animation::AnimationTickResult& into);
     // Delivers the animation runtime's queued life-cycle events to its listeners and, bubbling, to
     // the scene nodes they name (animation_events.cpp). Returns the events delivered.
@@ -473,6 +475,7 @@ private:
     mutable detail::NodeLookupBuffer node_lookup_buffer_;
     // Scratch for `tick_springs` targets, retained so its capacity survives the frame.
     mutable std::vector<std::uint64_t> spring_targets_scratch_;
+    std::uint64_t animation_targets_epoch_ = 0; // `scene_identity_epoch` of the last check
     // Registry snapshot for `sync_scroll_timelines` (issue #1721 slice 2), retained likewise.
     mutable std::vector<Node*> scroll_candidates_scratch_;
     // Retained tick results (P3): `tick_impl` ticks into these, so a steady frame allocates
