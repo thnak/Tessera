@@ -64,6 +64,7 @@ struct DropTarget : DragEntry {
     bool over = false;
     // True when this target takes files from the operating system.
     bool accepts_files = false;
+    std::string accept; // the extensions a dropped file may have; empty: any
     // The last drop: the source's id and the point in the target's box.
     std::string drop_id;
     float drop_x = 0.0f;

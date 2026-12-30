@@ -41,6 +41,14 @@ void add_dropped_path(FileList& list, std::string_view path);
 // an over-long payload counts as rejected.
 [[nodiscard]] FileList parse_uri_list(std::string_view text);
 
+// The extensions of a comma-separated `accept` list ("png, .JPG" gives ".png" and ".jpg"), lower
+// case. A MIME type has no extension to compare, so it is skipped.
+[[nodiscard]] std::vector<std::string> accept_extensions(std::string_view accept);
+
+// Moves the paths whose extension `accept` does not list (ASCII case ignored) into `rejected`. A
+// list with no extension keeps every file.
+void filter_by_accept(FileList& list, std::string_view accept);
+
 // The last component of a path, after `/` or `\`.
 [[nodiscard]] std::string_view dropped_file_name(std::string_view path);
 

@@ -299,7 +299,7 @@ void lower_behavior_hook(HookState& state, std::size_t index, LoweredHooks& out,
                         return;
                     }
                     arg.expr = std::move(*lowered);
-                } else if (!field.default_text.empty()) {
+                } else if (field.has_default) {
                     // The manifest's default, as the literal the IR would carry.
                     ir::ExprPtr fallback = default_literal(field);
                     arg.expr = std::move(*fallback);

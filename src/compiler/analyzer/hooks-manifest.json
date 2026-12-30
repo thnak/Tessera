@@ -465,6 +465,7 @@
           "fields": [
             { "name": "group", "ts": "string", "ir": "string", "default": "default" },
             { "name": "disabled", "ts": "boolean", "ir": "bool", "default": false },
+            { "name": "accept", "ts": "string", "ir": "string", "default": "" },
             {
               "name": "onDrop",
               "kind": "handler",

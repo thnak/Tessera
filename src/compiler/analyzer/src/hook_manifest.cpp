@@ -85,7 +85,9 @@ std::optional<HookParam> parse_param(const Value& value, std::string_view hook,
     param.ts = string_or_empty(value.find("ts"));
     param.ir = string_or_empty(value.find("ir"));
     param.kind = string_or_empty(value.find("kind"));
-    param.default_text = default_text(value.find("default"));
+    const Value* const fallback = value.find("default");
+    param.default_text = default_text(fallback);
+    param.has_default = fallback != nullptr && !fallback->is_null();
     if (const Value* payload = value.find("payload"); payload != nullptr) {
         const Value::Array* entries = payload->as_array();
         if (entries == nullptr || param.kind != "handler") {

@@ -229,7 +229,7 @@ void check_behavior(Context& ctx, std::size_t index, const Statement& statement,
         }
         for (const jsx::HookParam& field : options_param->fields) {
             // A callback option is never required: omitted, the behavior has no handler.
-            if (!field.default_text.empty() || field.kind == "handler") {
+            if (field.has_default || field.kind == "handler") {
                 continue;
             }
             bool written = false;

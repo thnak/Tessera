@@ -255,7 +255,7 @@ void test_drag_hooks_lower() {
               !drag.args[4].handler.empty(),
           "the omitted callback is a placeholder before the written one");
     const ir::Behavior& drop = lowered->behaviors[1];
-    check(drop.behavior == "drop_target" && drop.args.size() == 3 && !drop.args[2].handler.empty(),
+    check(drop.behavior == "drop_target" && drop.args.size() == 4 && !drop.args[3].handler.empty(),
           "useDropTarget is drop_target with its callback");
 }
 

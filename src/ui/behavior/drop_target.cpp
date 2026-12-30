@@ -11,8 +11,9 @@ namespace tessera::ui::behavior {
 namespace {
 
 // The manifest's option order.
-constexpr std::string_view kOptionNames[] = {
-    "group", "disabled", "onDrop", "onFile", "onFilesRejected", "onFileEnter", "onFileLeave"};
+constexpr std::string_view kOptionNames[] = {"group",       "disabled",   "accept",
+                                             "onDrop",      "onFile",     "onFilesRejected",
+                                             "onFileEnter", "onFileLeave"};
 
 std::uint32_t handler_arg(const ArgsView& args, std::string_view name) {
     const ArgValue* const value = args.find(name, kOptionNames);
@@ -117,6 +118,8 @@ void DropTargetBehavior::apply(const ArgsView& args) {
     const ArgValue* const disabled = args.find("disabled", kOptionNames);
     target_.group = group != nullptr ? std::string(group->text) : std::string();
     target_.disabled = disabled != nullptr && disabled->boolean;
+    const ArgValue* const accept = args.find("accept", kOptionNames);
+    target_.accept = accept != nullptr ? std::string(accept->text) : std::string();
     drop_handler_ = handler_arg(args, "onDrop");
     file_handler_ = handler_arg(args, "onFile");
     rejected_handler_ = handler_arg(args, "onFilesRejected");

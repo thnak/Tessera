@@ -44,9 +44,10 @@ struct HookParam {
     // A `ref` parameter names a target the behavior attaches to; an `options` parameter is the one
     // object literal of value options. Empty for a plain value parameter.
     std::string kind;
-    // The default the manifest declares, as the text the IR would carry. Empty when the field has
-    // no default.
+    // The default the manifest declares, as the text the IR would carry. `has_default` tells an
+    // empty string default from no default.
     std::string default_text;
+    bool has_default = false;
     // An `options` parameter's fields, in manifest order. Empty for every other kind. The analyzer
     // checks a written key against this list and requires every field without a default, so a typo
     // is a diagnostic rather than a silently ignored option.

@@ -297,6 +297,7 @@ void DragSession::file_drop(Node& root, float x, float y, FileList files) {
         target->drop_x = x - bounds.x;
         target->drop_y = y - bounds.y;
         target->dropped = std::move(files);
+        filter_by_accept(target->dropped, target->accept);
         const auto count = static_cast<std::uint32_t>(target->dropped.paths.size());
         for (std::uint32_t i = 0; i < count; ++i) {
             fire(target->binding(DragEventKind::File, i));

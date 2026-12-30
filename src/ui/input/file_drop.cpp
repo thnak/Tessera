@@ -3,9 +3,14 @@
 #include "tessera/ui/file_drop.hpp"
 
 #include <algorithm>
+#include <cstddef>
 
 namespace tessera::ui {
 namespace {
+
+char lower_ascii(char c) {
+    return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
+}
 
 int hex_value(char c) {
     if (c >= '0' && c <= '9') {
@@ -104,6 +109,48 @@ FileList parse_uri_list(std::string_view text) {
         add_dropped_path(list, path_of_uri(line));
     }
     return list;
+}
+
+std::vector<std::string> accept_extensions(std::string_view accept) {
+    std::vector<std::string> extensions;
+    while (!accept.empty()) {
+        const std::size_t comma = accept.find(',');
+        std::string_view entry = accept.substr(0, comma);
+        accept = comma == std::string_view::npos ? std::string_view() : accept.substr(comma + 1);
+        while (!entry.empty() && (entry.front() == ' ' || entry.front() == '.')) {
+            entry.remove_prefix(1);
+        }
+        while (!entry.empty() && entry.back() == ' ') {
+            entry.remove_suffix(1);
+        }
+        if (entry.empty() || entry.find_first_of("/*") != std::string_view::npos) {
+            continue;
+        }
+        std::string extension = ".";
+        for (const char c : entry) {
+            extension.push_back(lower_ascii(c));
+        }
+        extensions.push_back(std::move(extension));
+    }
+    return extensions;
+}
+
+void filter_by_accept(FileList& list, std::string_view accept) {
+    const std::vector<std::string> extensions = accept_extensions(accept);
+    if (extensions.empty()) {
+        return;
+    }
+    const std::size_t before = list.paths.size();
+    std::erase_if(list.paths, [&](const std::string& path) {
+        const std::string_view name = dropped_file_name(path);
+        return std::none_of(extensions.begin(), extensions.end(), [&](const std::string& ext) {
+            return name.size() > ext.size() &&
+                   std::equal(ext.begin(), ext.end(),
+                              name.end() - static_cast<std::ptrdiff_t>(ext.size()),
+                              [](char want, char have) { return want == lower_ascii(have); });
+        });
+    });
+    list.rejected += static_cast<std::uint32_t>(before - list.paths.size());
 }
 
 std::string_view dropped_file_name(std::string_view path) {

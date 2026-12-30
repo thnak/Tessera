@@ -11,28 +11,15 @@
 namespace tessera::app::detail {
 namespace {
 
-// "png, .jpg" to one filter of ".png" and ".jpg". A MIME type has no extension to offer, so it is
-// skipped; with nothing left the dialog shows every file.
+// One filter of the listed extensions; none, and the dialog shows every file.
 std::vector<appfw::DialogFilter> filters_of(std::string_view accept) {
     appfw::DialogFilter filter;
-    while (!accept.empty()) {
-        const std::size_t comma = accept.find(',');
-        std::string_view entry = accept.substr(0, comma);
-        accept = comma == std::string_view::npos ? std::string_view() : accept.substr(comma + 1);
-        while (!entry.empty() && (entry.front() == ' ' || entry.front() == '.')) {
-            entry.remove_prefix(1);
-        }
-        while (!entry.empty() && entry.back() == ' ') {
-            entry.remove_suffix(1);
-        }
-        if (entry.empty() || entry.find_first_of("/*") != std::string_view::npos) {
-            continue;
-        }
-        filter.extensions.push_back("." + std::string(entry));
+    filter.extensions = ui::accept_extensions(accept);
+    for (const std::string& extension : filter.extensions) {
         if (!filter.label.empty()) {
             filter.label += ", ";
         }
-        filter.label += filter.extensions.back();
+        filter.label += extension;
     }
     std::vector<appfw::DialogFilter> filters;
     if (!filter.extensions.empty()) {

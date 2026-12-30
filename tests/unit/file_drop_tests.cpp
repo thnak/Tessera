@@ -73,6 +73,20 @@ void test_bounds() {
           "the name is the last component");
 }
 
+void test_accept() {
+    check(ui::accept_extensions(" png, .JPG,image/*,") == std::vector<std::string>{".png", ".jpg"},
+          "accept: extensions in lower case, a MIME type skipped");
+    ui::FileList list;
+    for (const char* path : {"/a/one.PNG", "/a/two.jpg", "/a/three.gif", "/a/.png", "/a.png/x"}) {
+        ui::add_dropped_path(list, path);
+    }
+    ui::FileList any = list;
+    ui::filter_by_accept(any, "image/*");
+    check(any.paths.size() == 5 && any.rejected == 0, "accept: no extension keeps everything");
+    ui::filter_by_accept(list, "png,jpg");
+    check(list.paths.size() == 2 && list.rejected == 3, "accept: the others are refused");
+}
+
 void test_queue_slots() {
     ui::InputQueue queue;
     ui::FileList one;
@@ -103,7 +117,7 @@ struct Zones {
         ui::Node* nodes[] = {&node};
         const behavior::Services services{&pump.router()};
         std::vector<behavior::ArgValue> args{behavior::make_arg("g"), behavior::make_arg(disabled),
-                                             behavior::make_handler_arg(1)};
+                                             behavior::make_arg(""), behavior::make_handler_arg(1)};
         if (files) {
             for (std::uint32_t handler = 2; handler <= 5; ++handler) {
                 args.push_back(behavior::make_handler_arg(handler));
@@ -248,6 +262,7 @@ void test_detach_while_over() {
 int main() {
     test_uri_list();
     test_bounds();
+    test_accept();
     test_queue_slots();
     test_session();
     test_group_only_target_ignores_files();

@@ -23,6 +23,7 @@ const drop = useDropTarget(column, {
   disabled: false,
   onDrop: (id, x, y) => ...,         // x, y: the point in the target's box, logical px
   // Files from the operating system (section 9).
+  accept: "png,jpg",
   onFile: (path, name, index, count) => ...,
   onFilesRejected: (count) => ...,
   onFileEnter: () => ...,
@@ -104,7 +105,8 @@ of a long press claimed by `tick`, and the owner dispatches them like any other 
 
 A drag of files from a file manager, or from any application that offers them, reaches the same
 drop targets as an in-app drag. A target takes files when it has `onFile` or `onFilesRejected`;
-`group` does not apply, and `disabled` does. The target is found as in section 3, with the same edge
+`group` does not apply, and `disabled` does. `accept` lists the extensions the target takes
+(`"png,.jpg"`, ASCII case ignored); any other file is refused. The target is found as in section 3, with the same edge
 autoscroll, and `over` is true while the files are over it.
 
 | Moment | What runs |
