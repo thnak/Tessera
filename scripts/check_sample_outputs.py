@@ -248,6 +248,7 @@ def _stage_gallery(scratch: Path, explicit: Sequence[str], widget_names: Sequenc
         (gallery / "HotkeysPage.tsx", "HotkeysPage.tsx"),
         (packages / "Icon.tsx", "Icon.tsx"),
         (packages / "icons" / "IconGlyph.tsx", "icons/IconGlyph.tsx"),
+        (packages / "icons" / "AnimatedIconGlyph.tsx", "icons/AnimatedIconGlyph.tsx"),
         (gallery / "IconsPage.tsx", "IconsPage.tsx"),
         (gallery / "ListsPage.tsx", "ListsPage.tsx"),
         (gallery / "ControlsPage.tsx", "ControlsPage.tsx"),

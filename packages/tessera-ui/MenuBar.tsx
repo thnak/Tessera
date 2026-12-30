@@ -29,7 +29,7 @@ export type MenuBarProps = {
 export function MenuBar({ label, menus, onSelect }: MenuBarProps) {
   const [openMenu, setOpenMenu] = useState<int>(0);
   return (
-    <View role="menubar" aria-label={label} focusGroup="horizontal" className="tmenubar">
+    <View role="menubar" aria-label={label} focusGroup="horizontal" className="tmenubar" windowing="off">
       {menus.map((menu, i) => (
         <MenuBarMenu
           key={i}

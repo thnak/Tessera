@@ -69,6 +69,7 @@ export function MenuBarMenu({
           focusGroup="vertical"
           typeahead
           className="tmenu-popup"
+          windowing="off"
           onClick={() => onOpen(0)}
           onKeyDown={(e: KeyEvent) => {
             e.key === "ArrowRight" && onStep(1);

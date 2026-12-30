@@ -118,6 +118,10 @@ cache `$XDG_CACHE_HOME`, settings `$XDG_CONFIG_HOME`, documents `$XDG_DATA_HOME`
 | 5.5 `msix` | `.msix` | the ThorVG rasterizer in the tool (logos) |
 | 5.6 `msi` | `-wix.zip` (WiX v3 source); `.msi` when compiled; `-machine` variants | `wixl`, or WiX 3 `candle` and `light` |
 
+**MSI.** `wixl` has no `RemoveFile` element, so an `.msi` it builds leaves the updater's state files
+behind on reinstall and uninstall. The `-wix.zip` source keeps those rows, and `candle` and `light`
+build an installer that removes them.
+
 **AppImage.** The runtime file is prepended to a zstd SquashFS. Owner decision (2026-12-29):
 AppImage stays supported; the publisher supplies the runtime (`--appimage-runtime`) and takes on
 its LGPL libfuse obligations; Tessera does not bundle it. The upstream type 2 runtime is MIT but

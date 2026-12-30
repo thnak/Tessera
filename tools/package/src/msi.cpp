@@ -9,6 +9,7 @@
 #include "formats.hpp"
 #include "tessera/ui/automation/sha256.hpp"
 
+#include <fstream>
 #include <map>
 #include <set>
 #include <system_error>
@@ -242,6 +243,24 @@ private:
     std::vector<std::string> folders_;
 };
 
+// wixl (msitools) has no RemoveFile element and refuses the whole source. It gets a copy without
+// those rows; the source archive keeps them for candle and light.
+Result<std::string> wixl_source(const fs::path& work, const std::string& stem) {
+    std::ifstream in(work / (stem + ".wxs"));
+    std::string name = stem + ".wixl.wxs";
+    std::ofstream out(work / name);
+    for (std::string line; std::getline(in, line);) {
+        if (line.find("<RemoveFile ") == std::string::npos) {
+            out << line << '\n';
+        }
+    }
+    out.close();
+    if (in.bad() || !out) {
+        return std::unexpected("cannot write " + name);
+    }
+    return name;
+}
+
 Result<void> compile(const BuildOptions& options, const Payload& payload, const fs::path& work,
                      const std::string& stem, BuildResult& result) {
     const std::string source = stem + ".wxs";
@@ -254,9 +273,15 @@ Result<void> compile(const BuildOptions& options, const Payload& payload, const 
     const fs::path light = find_program("light");
     bool ok = false;
     if (!wixl.empty()) {
+        const auto reduced = wixl_source(work, stem);
+        if (!reduced) {
+            return std::unexpected(reduced.error());
+        }
         ok = run_command(cd + quote_argument(wixl) + " -a " +
                          (payload.arch == "aarch64" ? "arm64" : "x64") + " -o " +
-                         quote_argument(absolute) + " " + source);
+                         quote_argument(absolute) + " " + *reduced);
+        result.notes.push_back("msi: built with wixl, which cannot remove updater state files on "
+                               "reinstall or uninstall; build with candle and light for that");
     } else if (!candle.empty() && !light.empty()) {
         ok = run_command(cd + quote_argument(candle) + " -nologo -arch x64 -out app.wixobj " +
                          source) &&
