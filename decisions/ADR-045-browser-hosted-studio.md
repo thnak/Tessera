@@ -10,7 +10,7 @@
 
 ## Context
 
-[ADR-037](../../decisions/ADR-037-self-contained-wasm-designer.md) established a self-contained Wasm
+[ADR-037](ADR-037-self-contained-wasm-designer.md) established a self-contained Wasm
 engine (front end, IR evaluator, UI/rendering, WebGPU) with the browser page as a thin JavaScript
 shell, and [designer-protocol-v1.md](../docs/specs/designer-protocol-v1.md) fixed the host/viewer
 messages. That design still assumes a **native host**: an editor integration or the `tessera` CLI
