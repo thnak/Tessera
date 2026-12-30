@@ -115,6 +115,22 @@ void frame_tick(void* user, double) {
     }
 }
 
+// A frame hook runs where input does: after the iteration's tick was taken.
+struct LateChange {
+    Node* armed = nullptr; // the next hook call gives this Text new words
+};
+
+void change_once(void* user) {
+    LateChange& change = *static_cast<LateChange*>(user);
+    if (change.armed != nullptr) {
+        PaintData data;
+        data.kind = tessera::ui::PaintKind::Text;
+        data.text = "Changed after the tick";
+        change.armed->set_paint_data(std::move(data));
+        change.armed = nullptr;
+    }
+}
+
 // The group form (#1852): a multi-window or tray app drives `WindowDevice::run_once`, not one
 // host. The same acceptance applies - a due timer fires, a settled group presents nothing, and the
 // group exposes the platform's wake handle - plus the rule that an iteration is never a second
@@ -266,6 +282,36 @@ int main() {
         !expect(host.next_wait_seconds() > 0.0,
                 "a settled host reports a positive wait instead of asking for a tick")) {
         return 5;
+    }
+
+    // What input dirties after the tick must not park run(): it is presented straight away, not by
+    // whatever wakes the loop next. A timer makes the change, a much later one looks and stops.
+    {
+        tessera::appfw::TimerHost* run_timers = host.services().find<tessera::appfw::TimerHost>();
+        if (!expect(run_timers != nullptr, "the window scope provides its surface TimerHost")) {
+            return 14;
+        }
+        LateChange change;
+        host.set_frame_hook(&change_once, &change);
+        tessera::appfw::TimerSlot make;
+        tessera::appfw::TimerSlot look;
+        std::uint32_t at_change = 0;
+        std::uint32_t before_look = 0;
+        const bool armed = run_timers->arm_timeout(make, 300.0, [&] {
+            at_change = host.stats().presented;
+            change.armed = root->children().front().get();
+        }) && run_timers->arm_timeout(look, 1500.0, [&] {
+            before_look = host.stats().presented;
+            host.platform()->stop();
+        });
+        if (!expect(armed, "the run timers arm")) {
+            return 15;
+        }
+        (void)host.run(0);
+        host.set_frame_hook(nullptr);
+        if (!expect(before_look > at_change, "a change after the tick is presented at once")) {
+            return 16;
+        }
     }
 
     // 3. The exposed deadline is exact under the ManualClock: a behavior deadline 0.25 s out makes

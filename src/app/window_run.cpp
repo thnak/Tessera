@@ -131,9 +131,19 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
     // The OS's modal resize loop stops the main loop while an edge is dragged; the platform calls
     // back per size change so the content follows the frame. Cleared on every exit path below.
     window->set_live_frame_callback([this]() { live_resize_frame(); });
+    // A running loop presents on the display's cadence. Left to itself an animating window renders
+    // as fast as the GPU allows, and what reaches the screen then moves in uneven steps. Only for
+    // the length of the run: pump_once outside one stays present-when-ready.
+    const runtime::FramePacerConfig outside_run{pacer->max_fps(), pacer->refresh_hz(),
+                                                pacer->vrr_active()};
+    if (options.refresh_hz > 0.0) {
+        pacer->update({applied_present_cap_hz, options.refresh_hz, false},
+                      hal::steady_now_seconds());
+    }
     if (group != nullptr) {
         (void)group->run_host(*owner, max_frames);
     }
+    pacer->update(outside_run, hal::steady_now_seconds());
     window->set_live_frame_callback({});
     end_run();
     group->throw_if_fonts_failed();
@@ -234,6 +244,12 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
         return false;
     }
     if (frame_plan.shape == detail::LayerFrameShape::Idle) {
+        // `tick` was taken before this iteration's input, so it cannot say what the input dirtied.
+        // Parking now would hold that change until some other event woke the loop.
+        if (loop->should_render()) {
+            run_state.wait_seconds = 0.0;
+            return false;
+        }
         tick_accessibility();
         if (scheduler != nullptr && scheduler->run_idle()) {
             run_state.wait_seconds = 0.0;
@@ -276,6 +292,8 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
     const double now = hal::steady_now_seconds();
     const runtime::PaceDecision pace = pacer->ready(now);
     if (!pace.render_now) {
+        // `tick` consumed the request that asked for this frame; keep it for the deadline.
+        loop->request_frame();
         ++stats.idle_waits;
         run_state.wait_seconds = pacer_wait_seconds(pace);
         return false;
