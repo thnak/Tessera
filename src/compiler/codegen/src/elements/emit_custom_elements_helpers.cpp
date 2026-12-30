@@ -96,6 +96,9 @@ void emit_event_kind_helper(CppWriter& writer) {
         {"BackRequested", "backRequested"},
         {"VolumeKey", "volumeKey"},
         {"DeleteSurrounding", "deleteSurrounding"},
+        {"FileDragMove", "fileDragMove"},
+        {"FileDragLeave", "fileDragLeave"},
+        {"FileDrop", "fileDrop"},
     };
     for (const auto& [name, text] : kKinds) {
         writer.line("case tessera::ui::InputEventType::" + std::string(name) + ": return \"" +

@@ -32,7 +32,7 @@ struct FileDialogRequest {
 // range the router never allocates. Offsets below kMaxDropFiles are the chosen files.
 inline constexpr std::uint32_t kFileDialogBindingBase = 0xE0000000U;
 inline constexpr std::uint32_t kFileDialogBindingStride = 32;
-inline constexpr std::uint32_t kFileDialogCloseOffset = kMaxDropFiles;
+inline constexpr std::uint32_t kFileDialogCloseOffset = static_cast<std::uint32_t>(kMaxDropFiles);
 
 class FileDialogHost {
 public:
