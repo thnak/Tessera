@@ -150,6 +150,13 @@ read_listed(const fs::path& root, const fs::path& canonical_root, const WalkedFi
     return std::move(*text);
 }
 
+// The default-locale catalog `project_from_files` reads, by the same defaults.
+std::string catalog_file(const internal::ProjectIdentity& identity) {
+    return (identity.catalog_dir.empty() ? std::string("locales") : identity.catalog_dir) + "/" +
+           (identity.default_locale.empty() ? std::string("en-US") : identity.default_locale) +
+           ".json";
+}
+
 // The active theme id of a theme asset text: its `start` when that names a theme the asset
 // defines, else `default`, else the first theme -- the Studio's rule (`themeOf`), so the canvas
 // and a host loader open on the same theme. A malformed asset keeps `default`; the engine
@@ -177,9 +184,10 @@ std::string theme_start_id(std::string_view text) {
     return ids.front();
 }
 
-// The package roots `tessera.json` names, read before the walk so it can skip them. A config that
-// cannot be read here names none; the load below reports why.
-std::vector<internal::PackageRootSpec> configured_packages(const fs::path& root) {
+// The package roots and the message catalog `tessera.json` names, read before the walk so it can
+// skip the former and read the latter. A config that cannot be read here names neither; the load
+// below reports why.
+internal::ProjectIdentity early_identity(const fs::path& root) {
     std::error_code error;
     const fs::path config = root / "tessera.json";
     if (!fs::is_regular_file(fs::symlink_status(config, error)) ||
@@ -193,10 +201,11 @@ std::vector<internal::PackageRootSpec> configured_packages(const fs::path& root)
     const auto parsed = harness::parse_json(*text);
     internal::ProjectIdentity identity;
     std::string why;
-    if (!parsed || !parsed->is_object() || !internal::read_packages(*parsed, identity, why)) {
+    if (!parsed || !parsed->is_object() || !internal::read_packages(*parsed, identity, why) ||
+        !internal::read_i18n(*parsed, identity, why)) {
         return {};
     }
-    return std::move(identity.packages);
+    return identity;
 }
 
 } // namespace
@@ -413,7 +422,8 @@ load_project_folder(const fs::path& root, std::string_view salt_override,
     if (error) {
         return std::unexpected(refusal(schema::kPathEscapeCode, "the project root cannot be read"));
     }
-    const std::vector<internal::PackageRootSpec> packages = configured_packages(root);
+    const internal::ProjectIdentity early = early_identity(root);
+    const std::vector<internal::PackageRootSpec>& packages = early.packages;
     for (const internal::PackageRootSpec& package : packages) {
         state.package_roots.push_back(package.root);
     }
@@ -486,7 +496,9 @@ load_project_folder(const fs::path& root, std::string_view salt_override,
         const schema::ProjectFileKind kind =
             file.pinned ? schema::ProjectFileKind::Other
                         : schema::classify_project_file(file.path, context);
-        const bool wanted = schema::is_readable(kind) || file.path == "ui/services.json";
+        const bool wanted = schema::is_readable(kind) || file.path == "ui/services.json" ||
+                            (file.path == catalog_file(early) &&
+                             file.size <= schema::kMaxProjectFileBytes);
         if (!wanted || file.link) {
             continue;
         }

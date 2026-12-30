@@ -217,6 +217,10 @@ bool DevHost::call(const ir::Service& service, std::string_view method,
 }
 
 void DevHost::degraded(const std::string& message) {
+    if (message.starts_with("TESSERA_SCENE_UNSUPPORTED")) {
+        diagnostics_.add("warning", "TESSERA_DEV_UNSUPPORTED", message + " (left out)");
+        return;
+    }
     diagnostics_.add("warning", "TESSERA_DEV_DEGRADED",
                      message + " (the value is left empty; often a service the interpreter does "
                                "not run)");

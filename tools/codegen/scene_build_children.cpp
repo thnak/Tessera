@@ -124,7 +124,16 @@ bool Builder::build_overlay(const ir::Node& node, ui::Node& parent, std::size_t 
     // ADR-081: the generated base mounts the content in the host's overlay layer while `open`
     // holds. The preview has no host, so it mounts the content inline under a placeholder node and
     // shows the open state whatever `open` evaluates to; real layering, placement and dismissal are
-    // device concerns.
+    // device concerns. A host (the dev session) runs the app rather than showing one component's
+    // parts, so there a closed overlay is left out.
+    if (const auto open = node.props.find("open");
+        host_ != nullptr && open != node.props.end() && open->second != nullptr) {
+        evaluator_.reset_steps();
+        const auto value = evaluator_.evaluate(*open->second, *scope_);
+        if (value && value->as_bool() != nullptr && !*value->as_bool()) {
+            return true;
+        }
+    }
     ui::Node& placeholder = parent.add_child(std::make_unique<ui::Node>(next_node_id_++));
     placeholder.set_element_kind("Overlay");
     placeholder.set_class_name("tessera-overlay-preview");
