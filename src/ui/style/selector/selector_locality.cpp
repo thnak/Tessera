@@ -21,6 +21,20 @@ bool structural_pseudo(std::string_view name) {
 
 } // namespace
 
+bool is_focus_visible_within(const PseudoClass& pseudo) {
+    if (pseudo.name != "has" || pseudo.nested == nullptr || pseudo.nested->selectors.size() != 1) {
+        return false;
+    }
+    const ComplexSelector& argument = pseudo.nested->selectors.front();
+    if (argument.compounds.size() != 1 || !argument.combinators.empty()) {
+        return false;
+    }
+    const CompoundSelector& compound = argument.compounds.front();
+    return compound.tag == Symbol::None && compound.id == Symbol::None && compound.classes.empty() &&
+           compound.attributes.empty() && compound.pseudos.size() == 1 &&
+           compound.pseudos.front().name == "focus-visible";
+}
+
 bool selector_is_subtree_local(const ComplexSelector& complex) {
     for (const Combinator combinator : complex.combinators) {
         if (combinator == Combinator::AdjacentSibling || combinator == Combinator::GeneralSibling) {
@@ -29,6 +43,9 @@ bool selector_is_subtree_local(const ComplexSelector& complex) {
     }
     for (const CompoundSelector& compound : complex.compounds) {
         for (const PseudoClass& pseudo : compound.pseudos) {
+            if (is_focus_visible_within(pseudo)) {
+                continue;
+            }
             if (structural_pseudo(pseudo.name) ||
                 (pseudo.nested != nullptr && !selector_list_is_subtree_local(*pseudo.nested))) {
                 return false;

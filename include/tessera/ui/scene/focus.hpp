@@ -146,6 +146,7 @@ private:
     // Moves `FocusWithin` from the chain of `previous` to the chain of `current` (either may be
     // null), skipping the ancestors both share.
     void move_focus_within(Node* previous, Node* current);
+    static void show_ring(Node& node, bool visible);
     void release_modal_trap();
     bool focus_first_in_modal();
     bool move_focus(Node& root, bool forward);

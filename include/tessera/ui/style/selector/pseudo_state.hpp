@@ -26,6 +26,9 @@ enum class PseudoState : std::uint16_t {
     // node and its descendants.
     Entering = 1u << 8,
     Exiting = 1u << 9,
+    // Set by `FocusManager` on every ancestor of the node that shows the focus ring. It answers
+    // `:has(:focus-visible)` without walking the subtree.
+    FocusVisibleWithin = 1u << 10,
 };
 
 constexpr PseudoState operator|(PseudoState lhs, PseudoState rhs) {

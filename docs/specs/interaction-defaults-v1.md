@@ -281,7 +281,9 @@ heuristic does:
 
 A Control, Alt or Meta chord is an application shortcut and changes nothing. Requesting the node that
 already has focus leaves its ring as it is. A component whose frame draws the ring for a descendant
-(`InputGroup`, `NumberInput`) uses `:has(:focus-visible)`, never `:focus-within`. A text field may still
+(`InputGroup`, `NumberInput`) uses `:has(:focus-visible)`, never `:focus-within`. The engine answers that
+exact form from a bit `FocusManager` sets on the ring's ancestors, so it restyles like `:focus-within`
+and does not turn off incremental restyle as other `:has()` arguments do. A text field may still
 style `:focus` (a border color) for pointer focus; the bundled library does not.
 
 Measured against Chromium 159 on 2026-12-30 with Playwright, and where Tessera differs on purpose or

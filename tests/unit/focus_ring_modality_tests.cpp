@@ -111,6 +111,16 @@ std::string read_file(const std::string& path) {
     return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
 }
 
+// `:has(:focus-visible)` is answered from an ancestor bit, so it keeps a sheet subtree-local.
+void ring_within_is_local() {
+    expect(compile_stylesheet(".a:has(:focus-visible) { color: red; }").subtree_local(),
+           "the ring-within form is local");
+    expect(!compile_stylesheet(".a:has(> :focus-visible) { color: red; }").subtree_local(),
+           "a child argument is a structural :has()");
+    expect(!compile_stylesheet(".a:has(input:focus-visible) { color: red; }").subtree_local(),
+           "a typed argument is a structural :has()");
+}
+
 // The frame around a focusable input, as InputGroup and NumberInput compose it.
 void library_frame(const std::string& path, const char* frame_class) {
     const auto sheet = compile_stylesheet(read_file(path));
@@ -136,12 +146,16 @@ void library_frame(const std::string& path, const char* frame_class) {
            path + ": keyboard focus rings the frame");
     router.focus_manager().clear_focus();
     expect(!outline(), path + ": the ring goes with the focus");
+    expect(!has_state(root.pseudo_state(), PseudoState::FocusVisibleWithin) &&
+               !has_state(frame.pseudo_state(), PseudoState::FocusVisibleWithin),
+           path + ": the ancestor bits go with the focus");
 }
 
 } // namespace
 
 int main() {
     programmatic_moves_keep_the_modality();
+    ring_within_is_local();
     library_frame(TESSERA_INPUT_GROUP_CSS, "tigr-frame");
     library_frame(TESSERA_NUMBER_INPUT_CSS, "tni-row");
     return failures == 0 ? 0 : 1;

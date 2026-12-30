@@ -3,6 +3,7 @@
 #include "selector_limits.hpp"
 #include "selector_match_helpers.hpp"
 #include "tessera/detail/text_util.hpp"
+#include "selector_locality.hpp"
 #include "tessera/ui/style/selector/selector_match.hpp"
 
 #include <algorithm>
@@ -63,6 +64,9 @@ bool match_pseudo(const PseudoClass& pseudo, const StyleNode& node, const StyleN
         return pseudo.nested == nullptr || matches(*pseudo.nested, node, nullptr);
     }
     if (pseudo.name == "has") {
+        if (is_focus_visible_within(pseudo)) {
+            return has_state(node.state, PseudoState::FocusVisibleWithin);
+        }
         return matches_has(pseudo, node, host);
     }
     // ADR-139: `:entering`/`:exiting` match the presence-controlled node and its descendants.

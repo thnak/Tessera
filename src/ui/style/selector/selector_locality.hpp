@@ -10,6 +10,10 @@ namespace tessera::ui::style {
 // `:has()` and the structural pseudo-classes read other nodes, so a change to one node can restyle
 // a node outside its subtree; a sheet with none of them can restyle just the changed subtrees
 // (issue #711).
+// True for the exact form `:has(:focus-visible)`, which is answered from the node's own
+// `FocusVisibleWithin` bit, so it is as local as `:focus-within`.
+[[nodiscard]] bool is_focus_visible_within(const PseudoClass& pseudo);
+
 [[nodiscard]] bool selector_is_subtree_local(const ComplexSelector& selector);
 [[nodiscard]] bool selector_list_is_subtree_local(const SelectorList& list);
 

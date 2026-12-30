@@ -233,6 +233,7 @@ void FocusManager::refresh_state() {
             for (const NodeId id : within_ids_) {
                 if (Node* stale = find_node(id)) {
                     stale->set_pseudo_state(style::PseudoState::FocusWithin, false);
+                    stale->set_pseudo_state(style::PseudoState::FocusVisibleWithin, false);
                 }
             }
             within_ids_.clear();
@@ -261,11 +262,20 @@ void FocusManager::move_focus_within(Node* previous, Node* current) {
             break; // this node and everything above it still contain the focus
         }
         node->set_pseudo_state(style::PseudoState::FocusWithin, false);
+        node->set_pseudo_state(style::PseudoState::FocusVisibleWithin, false);
     }
     within_ids_.clear();
     for (Node* node = current; node != nullptr; node = node->parent()) {
         node->set_pseudo_state(style::PseudoState::FocusWithin, true);
         within_ids_.push_back(node->id());
+    }
+}
+
+// The ring on `node` and, for `:has(:focus-visible)`, on the chain above it.
+void FocusManager::show_ring(Node& node, bool visible) {
+    node.set_pseudo_state(style::PseudoState::FocusVisible, visible);
+    for (Node* up = node.parent(); up != nullptr; up = up->parent()) {
+        up->set_pseudo_state(style::PseudoState::FocusVisibleWithin, visible);
     }
 }
 
@@ -337,7 +347,7 @@ bool FocusManager::request_focus(Node* node) {
 
     node->set_pseudo_state(style::PseudoState::Focus, true);
     // Before the Focus event, so its handlers see the ring; the router may still override it.
-    node->set_pseudo_state(style::PseudoState::FocusVisible, keyboard_modality_);
+    show_ring(*node, keyboard_modality_);
     dispatch_focus_event(*node, EventType::Focus);
     // Reveal the node in every scrollable ancestor (innermost to outermost) after the Focus event
     // so handlers that moved or resized it are taken into account. Already-visible nodes change no
@@ -349,7 +359,7 @@ bool FocusManager::request_focus(Node* node) {
 void FocusManager::set_focus_visible(bool visible) {
     refresh_state();
     if (focused_ != nullptr) {
-        focused_->set_pseudo_state(style::PseudoState::FocusVisible, visible);
+        show_ring(*focused_, visible);
     }
 }
 
