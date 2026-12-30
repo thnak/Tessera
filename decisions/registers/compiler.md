@@ -38,6 +38,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-152](../ADR-152-navigator-route-transitions.md) — `<Navigator>` sets the route-transition policy of a window — **Accepted**.
 - [ADR-153](../ADR-153-render-time-state-reads.md) — a handler reads the render-time value of state — **Accepted**.
 - [ADR-162](../ADR-162-callback-props-with-several-scalar-parameters.md) — Callback props with several scalar parameters — **Accepted**.
+- [ADR-164](../ADR-164-secret-state.md) — State a secure text field fills is secret and is never serialized — **Accepted**.
 
 ### Proposed
 

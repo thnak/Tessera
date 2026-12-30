@@ -37,6 +37,17 @@ std::string_view debug_kind(const Node& node) {
     return kind.empty() ? std::string_view("Node") : kind;
 }
 
+// One bullet per code point, the mask a secure field paints (ADR-164); bullets stay bullets.
+std::string masked(std::string_view text) {
+    std::string out;
+    for (const char c : text) {
+        if ((static_cast<unsigned char>(c) & 0xC0U) != 0x80U) {
+            out.append("\u2022");
+        }
+    }
+    return out;
+}
+
 // Structural path, built from parent to child in source order and capped so a deep tree cannot make
 // one path (and so the snapshot) unbounded. Deterministic for a fixed tree.
 std::string path_for(std::string_view parent, const Node& node, std::size_t index) {
@@ -89,7 +100,7 @@ build_source_node(const Node& node, std::string_view path, bool parent_visible, 
     }
     const auto& paint = node.paint_data();
     if (paint.has_value() && paint->kind == PaintKind::Text) {
-        source.text = paint->text;
+        source.text = node.secret_text() ? masked(paint->text) : paint->text;
     }
     const auto bounds = node.world_bounds();
     if (std::isfinite(bounds.x) && std::isfinite(bounds.y) && std::isfinite(bounds.width) &&

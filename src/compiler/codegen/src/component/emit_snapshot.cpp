@@ -33,17 +33,18 @@ void emit_snapshot_declaration(CppWriter& writer) {
     writer.line("[[nodiscard]] tessera::ui::StateSnapshot snapshot_state() const;");
 }
 
+// A secret cell (a secure field fills it, ADR-164) is left out, so no saved state holds it.
 void emit_snapshot_definition(CppWriter& writer, const ir::Component& component) {
     writer.open("tessera::ui::StateSnapshot " + component.name + "::snapshot_state() const");
     writer.line("tessera::ui::StateSnapshot snapshot;");
     for (const ir::State& state : component.state) {
-        if (snapshot_type(state.type)) {
+        if (snapshot_type(state.type) && !state.secret) {
             writer.line("snapshot.push_back(tessera::ui::state_cell(\"" + state.id + "\", " +
                         member_name(state.id) + "));");
         }
     }
     for (const ir::AnimatedValue& value : component.animated_values) {
-        if (snapshot_type(value.type)) {
+        if (snapshot_type(value.type) && !value.secret) {
             writer.line("snapshot.push_back(tessera::ui::state_cell(\"" + value.id + "\", " +
                         member_name(value.id) + "));");
         }

@@ -166,6 +166,9 @@ void TextInputRuntime::publish_decoration() {
     // What paint shows: the buffer, or one bullet per cluster for a secure field. Every offset
     // below is into this string.
     const bool secure = controller_->secure();
+    if (secure) {
+        target_->set_secret_text(true); // stays on when a reveal toggle turns `secure` off
+    }
     const std::string masked = secure ? mask_secure_text(buffer.text()) : std::string();
     const std::string_view value = secure ? std::string_view(masked) : buffer.text();
     TextDecoration decoration;

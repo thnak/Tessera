@@ -313,6 +313,14 @@ void NodeMetadataApi::set_automation_id(std::uint64_t automation_id) {
     });
 }
 
+void NodeMetadataApi::set_secret_text(bool on) {
+    node().write_slot<NodeDecor>([&](NodeDecor& decor) {
+        const bool changed = decor.secret_text != on;
+        decor.secret_text = on;
+        return changed;
+    });
+}
+
 // Stores the authored role text and its parsed enum together, marking the selector domain when
 // either changed (the selector views read `role`, scene_style_capture fill_view).
 void NodeMetadataApi::write_role(std::string_view next, AriaRole kind) {

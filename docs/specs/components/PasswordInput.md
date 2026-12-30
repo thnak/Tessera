@@ -109,7 +109,9 @@ checks that `secure` reaches the tree.
 The engine consumes `secure` ([text-editing-v1](../text-editing-v1.md) sections 6 and 12.1): the value
 is painted as bullets and reads as bullets to accessibility and snapshots, Copy and Cut are refused,
 and the input method is told it is a password and gets no surrounding text. The value the component
-keeps in its own state is plaintext, so a state snapshot or a saved dev state holds it.
+keeps in its own state is secret
+([ADR-164](../../../decisions/ADR-164-secret-state.md)): state snapshots and saved dev states leave it
+out.
 
 Gaps: no theme golden; no native leak test of the component itself; no password role in the
 accessibility tree (the value is masked, the node is a plain `textbox`).

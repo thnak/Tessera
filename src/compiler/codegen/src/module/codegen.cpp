@@ -15,6 +15,7 @@
 #include "hooks/emit_store.hpp"
 #include "nodes/emit_composition.hpp"
 #include "plan/emit_static_names.hpp"
+#include "tessera/compiler/ir/secret_state.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -94,6 +95,9 @@ std::vector<std::string> codegen_warnings(const ir::IrModule& module,
                            "` is not embedded in the generated code; apply it at startup with "
                            "compile_stylesheet() or the tessera.json `ui.styles` list");
     }
+    for (const ir::SecretWarning& secret : ir::annotate_secrets(module).warnings) {
+        warnings.push_back(secret.code + ": " + secret.message);
+    }
     return warnings;
 }
 
@@ -129,6 +133,7 @@ CodegenResult generate(const ir::IrModule& module, std::span<const StylesheetEmb
     if (std::string collision = internal::static_name_collision(module); !collision.empty()) {
         return std::unexpected(single(std::move(collision)));
     }
+    (void)ir::annotate_secrets(module); // ADR-164: the marks the emitters read
     const internal::InlineStyleResolverScope resolver_scope(options.inline_style_resolver);
     const internal::DataDrivenTemplateScope template_scope(options.data_driven_template);
     const internal::ImageTargetScope image_target_scope(options.image_target);

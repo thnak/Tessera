@@ -83,8 +83,7 @@ bool parse_field(const ir::Node& node, unsigned ordinal, FormFieldBinding& field
     field.symbol = form_symbol(field.name);
     field.on_validate = node.events.find("onValidate") != node.events.end();
     field.widget_ordinal = node.children.empty() ? 0 : ordinal + 1;
-    field.text_widget = !node.children.empty() && is_text_widget(node.children.front());
-    if (!node.children.empty()) {
+    field.text_widget = !node.children.empty() && is_text_widget(node.children.front());    if (!node.children.empty()) {
         const ir::Node& widget = node.children.front();
         field.widget = &widget;
         for (const std::string_view owned : {"value", "defaultValue"}) {

@@ -25,10 +25,14 @@ ui::StateSnapshot PreviewSession::state() const {
     // representation, so `parity::run_parity` can compare it directly.
     ui::StateSnapshot snapshot;
     for (const ir::State& cell : component_.state) {
-        append_cell(snapshot, cell.id, cell.type);
+        if (!cell.secret) {
+            append_cell(snapshot, cell.id, cell.type);
+        }
     }
     for (const ir::AnimatedValue& cell : component_.animated_values) {
-        append_cell(snapshot, cell.id, cell.type);
+        if (!cell.secret) {
+            append_cell(snapshot, cell.id, cell.type);
+        }
     }
     return snapshot;
 }

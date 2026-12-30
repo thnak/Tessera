@@ -211,9 +211,10 @@ bool DevHost::call(const ir::Service& service, std::string_view method,
     if (!is_router(service)) {
         if (const auto mocked = mocks_.call(service, method, args)) {
             if (!mocked->empty()) {
-                diagnostics_.add("warning", "TESSERA_DEV_SERVICE_ERROR",
-                                 "`" + service_name(service) + "." + std::string(method) +
-                                     "` failed: " + *mocked);
+                diagnostics_.add(
+                    "warning", "TESSERA_DEV_SERVICE_ERROR",
+                    "`" + service_name(service) + "." + std::string(method) + "` failed: " +
+                        (mocks_.holds_secret(*mocked) ? std::string("<secret>") : *mocked));
             }
             return true;
         }
@@ -225,6 +226,7 @@ bool DevHost::call(const ir::Service& service, std::string_view method,
                              "` is developer C++ the interpreter does not run; nothing happened");
         return false;
     }
+    (void)mocks_.withhold(service, method, args, mock::Json::array()); // a secret in a URL
     if (services_ != nullptr && services_->router() != nullptr) {
         return forward_route(*services_->router(), method, args);
     }
@@ -255,8 +257,9 @@ std::optional<cli::PreviewServiceReply> DevHost::request(const ir::Service& serv
     }
     if (reply && reply->pending == 0 && !reply->value) {
         diagnostics_.add("warning", "TESSERA_DEV_SERVICE_ERROR",
-                         "`" + service_name(service) + "." + std::string(method) +
-                             "` failed: " + reply->value.error());
+                         "`" + service_name(service) + "." + std::string(method) + "` failed: " +
+                             (mocks_.holds_secret(reply->value.error()) ? std::string("<secret>")
+                                                                        : reply->value.error()));
     }
     return reply;
 }

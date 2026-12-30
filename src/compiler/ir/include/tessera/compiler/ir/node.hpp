@@ -191,6 +191,9 @@ struct Node {
     // Issue #1793: the declared media source list of a `Video`/`AudioPlayer` node (`sources` in
     // docs/specs/media-components-v1.md section 3). Absent (empty) for every other node.
     std::vector<MediaSourceDecl> media_sources;
+    // Derived by `annotate_secrets` (secret_state.hpp), never serialized: the node shows a secret,
+    // so a tree dump masks its text.
+    mutable bool secret_text = false;
 };
 
 } // namespace tessera::compiler::ir

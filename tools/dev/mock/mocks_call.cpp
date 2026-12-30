@@ -187,24 +187,25 @@ std::optional<Mocks::Answer> Mocks::answer(const ir::Service& service, std::stri
     Slot* slot = slot_for(manifest);
     const Value function =
         slot != nullptr ? slot->module->methods().get(std::string(method)) : Value();
+    Json::Array list;
+    for (const eval::Value& value : args) {
+        list.push_back(value_json(value));
+    }
+    const Json json = Json::array(std::move(list));
+    const Json shown = withhold(service, method, args, json); // what the trace keeps
     if (function.function() == nullptr && settings_.app) {
         if (slot != nullptr) {
             record(slot->interface, method, Json::array(), Json(), true);
         }
         return std::nullopt; // the real service
     }
-    Json::Array list;
-    for (const eval::Value& value : args) {
-        list.push_back(value_json(value));
-    }
-    const Json json = Json::array(std::move(list));
     changed_ = true;
     const auto fallback = [&]() {
         auto value = typed(default_of(declared->returns, 0), declared->returns);
         return value ? std::move(*value) : eval::Value::null();
     };
     if (function.function() == nullptr) {
-        record(manifest->id, method, json, Json(), true);
+        record(manifest->id, method, shown, Json(), true);
         return Answer{Json(), fallback(), 0};
     }
     const auto failed = [&](const Failure& failure, bool stop) {
@@ -214,7 +215,7 @@ std::optional<Mocks::Answer> Mocks::answer(const ir::Service& service, std::stri
         Json response =
             Json::object({{"error", Json::object({{"code", Json::string(failure.code)},
                                                   {"message", Json::string(failure.message)}})}});
-        record(slot->interface, method, json, response, false);
+        record(slot->interface, method, shown, response, false);
         return Answer{std::move(response), std::unexpected(failure.message), 0};
     };
     if (canonical_json(json).size() > kMaxArgsBytes) {
@@ -256,7 +257,7 @@ std::optional<Mocks::Answer> Mocks::answer(const ir::Service& service, std::stri
              0},
             false);
     }
-    record(slot->interface, method, json, checked->response, false);
+    record(slot->interface, method, shown, checked->response, false);
     return out;
 }
 
@@ -265,6 +266,7 @@ void Mocks::record(const std::string& interface, std::string_view method, Json a
     if (trace_stopped_) {
         return;
     }
+    response = scrubbed(std::move(response), "<secret>");
     const std::size_t bytes =
         128 + interface.size() + canonical_json(args).size() + canonical_json(response).size();
     if (entries_.size() >= kMaxTraceEntries || trace_bytes_ + bytes > kMaxTraceBytes) {

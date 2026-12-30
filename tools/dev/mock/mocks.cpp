@@ -263,6 +263,9 @@ Mocks::Slot* Mocks::slot_for(const services::ManifestService* service) {
 }
 
 void Mocks::note(Slot& slot, Problem problem) {
+    if (holds_secret(problem.message)) {
+        problem.message = "<secret>";
+    }
     const bool seen = std::ranges::any_of(slot.problems, [&](const Problem& old) {
         return old.code == problem.code && old.message == problem.message;
     });

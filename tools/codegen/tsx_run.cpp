@@ -11,6 +11,7 @@
 #include "scene_layout.hpp"
 #include "scene_stylesheet.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/text/secure_mask.hpp"
 #include "tsx_profile.hpp"
 #include "tsx_run.hpp"
 #include "tsx_steps.hpp"
@@ -103,7 +104,7 @@ std::vector<TsxNodeInfo> list_rendered(const ui::Node& node) {
     info.kind = std::string(node.element_kind().name());
     info.ui_id = node.automation_id();
     if (const std::optional<ui::PaintData>& data = node.paint_data()) {
-        info.text = data->text;
+        info.text = node.secret_text() ? ui::text::mask_secure_text(data->text) : data->text;
     }
     for (const ui::AriaAttribute& attribute : node.aria_attributes()) {
         if (attribute.name == "aria-label") {

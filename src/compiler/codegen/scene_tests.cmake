@@ -257,6 +257,13 @@ tessera_add_test_executable(dev_mock_tests
     LIBS tessera_dev_core tessera_lowering)
 target_compile_definitions(dev_mock_tests PRIVATE
     TESSERA_DEV_MOCK_SAMPLES="${PROJECT_SOURCE_DIR}/samples")
+# State a secure field fills is left out of every serialized form (ADR-164).
+tessera_add_test_executable(secret_state_tests
+    TEST secret_state
+    SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/secret_state_tests.cpp
+    LIBS tessera_dev_core tessera_lowering)
+target_compile_definitions(secret_state_tests PRIVATE
+    TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
 tessera_add_test_executable(dev_services_tests
     TEST dev_services
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/dev_services_tests.cpp

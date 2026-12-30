@@ -6,6 +6,7 @@
 #include "scene_session_scroll.hpp"
 #include "scene_session_slots.hpp"
 #include "scene_stylesheet.hpp"
+#include "tessera/compiler/ir/secret_state.hpp"
 #include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/style/selector/pseudo_state.hpp"
 
@@ -122,6 +123,7 @@ PreviewSession::PreviewSession(const ir::IrModule& module, const ir::Component& 
     // The size class the first frame starts at (issue #692): a component that reads
     // `useBreakpoint()` renders the class the viewport actually has, not the field's initial value.
     pushed_size_class_ = ui::responsive::size_class_for(media_);
+    (void)ir::annotate_secrets(module); // ADR-164: before any cell is restored or captured
     if (options_.carried != nullptr) {
         const std::vector<std::string> only_this{component.component_id};
         carry_report_ = apply_state(

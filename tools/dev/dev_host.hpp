@@ -79,6 +79,9 @@ public:
     void loaded(const ir::IrModule& module) override {
         router_.load(module);
         mocks_.loaded(module);
+        for (const ir::SecretWarning& secret : mocks_.secrets().warnings) {
+            diagnostics_.add("warning", secret.code, secret.message);
+        }
     }
     std::optional<eval::Value> observe(const ir::Service& service,
                                        const ir::Observable& observable) override;

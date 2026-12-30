@@ -66,8 +66,14 @@ void emit_form_field_value_cell(CppWriter& writer, const FormBinding& form,
         emit_form_field_notify(writer, form, field);
         writer.close("");
         shown = "shown";
-        writer.line("const std::string shown = (" + field.input.secure_cpp +
-                    ") ? std::string() : state->value.text;");
+        if (field.input.secure_static) {
+            writer.line("const std::string shown = (" + field.input.secure_cpp +
+                        ") ? std::string() : state->value.text;");
+        } else {
+            // A reveal toggle shows the value in the widget only: the Field line would put it in
+            // tree dumps (ADR-164).
+            writer.line("const std::string shown;");
+        }
     }
     writer.line("if (" + instance + "prop_value_ != " + shown + ") {");
     ++writer.indent;

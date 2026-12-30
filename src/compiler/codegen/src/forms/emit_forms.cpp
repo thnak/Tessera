@@ -176,6 +176,10 @@ void emit_form_declarations(CppWriter& writer, const FormPlan& plan) {
                         " = tessera::ui::forms::kInvalidFieldId;");
             writer.line("tessera::ui::Node* " +
                         form_field_member(form.ordinal, field.symbol, "widget") + " = nullptr;");
+            if (field.secret) {
+                writer.line("std::string " + form_field_member(form.ordinal, field.symbol, "seen") +
+                            ";");
+            }
             if (field.text_widget) {
                 emit_form_field_editor_members(writer, field);
             }

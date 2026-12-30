@@ -219,7 +219,9 @@ Json Mocks::state() const {
                                     {"calls", count(session.calls)},
                                     {"random", count(session.random.state)}}));
     }
-    return Json::object({{"nowMs", count(now_ms_)}, {"sessions", Json::array(std::move(out))}});
+    // A restored session starts without what a secure field gave it (ADR-164).
+    return scrubbed(
+        Json::object({{"nowMs", count(now_ms_)}, {"sessions", Json::array(std::move(out))}}), "");
 }
 
 void Mocks::restore(const Json& state) {

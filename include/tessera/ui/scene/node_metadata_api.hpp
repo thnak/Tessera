@@ -66,6 +66,10 @@ public:
     [[nodiscard]] style::Symbol custom_element_symbol() const;
     void set_automation_id(std::uint64_t automation_id);
     [[nodiscard]] std::uint64_t automation_id() const;
+    // The painted text is secret, so tree dumps mask it (decisions/ADR-164). Set by generated code,
+    // the preview and a secure text runtime; a reveal toggle leaves it on. Paints nothing.
+    void set_secret_text(bool on);
+    [[nodiscard]] bool secret_text() const;
     // List/grid instance identity (automation-ids-v1 section 1): a realized virtual item keeps its
     // template `automation_id` and carries the data-lifetime key here. Absent for plain nodes. The
     // "has a key" bit is a node flag because 0 is a legal key.

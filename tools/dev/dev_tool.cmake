@@ -14,6 +14,7 @@ add_library(tessera_dev_core STATIC
     ${PROJECT_SOURCE_DIR}/tools/dev/mock/mocks.cpp
     ${PROJECT_SOURCE_DIR}/tools/dev/mock/mocks_call.cpp
     ${PROJECT_SOURCE_DIR}/tools/dev/mock/mocks_json.cpp
+    ${PROJECT_SOURCE_DIR}/tools/dev/mock/mocks_secrets.cpp
     ${PROJECT_SOURCE_DIR}/tools/dev/mock/module.cpp
     ${PROJECT_SOURCE_DIR}/tools/dev/mock/value.cpp
     ${PROJECT_SOURCE_DIR}/tools/dev/dev_cli.cpp

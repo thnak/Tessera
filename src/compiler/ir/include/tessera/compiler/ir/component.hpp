@@ -45,6 +45,9 @@ struct State {
     // requires the `svc::state_storage` service when any cell persists.
     std::string persist_key{};
     bool persist_json = false;
+    // Derived by `annotate_secrets` (secret_state.hpp), never serialized: a secure field fills
+    // this cell, so it stays out of state snapshots.
+    mutable bool secret = false;
 };
 
 struct Effect {
@@ -75,6 +78,7 @@ struct AnimatedValue {
     std::string name;
     std::string type;
     ExprPtr initial;
+    mutable bool secret = false; // as `State::secret`
 };
 
 struct Environment {

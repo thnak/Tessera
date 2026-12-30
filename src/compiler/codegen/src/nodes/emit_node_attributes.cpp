@@ -289,6 +289,9 @@ bool emit_element_metadata(NodeEmitContext& context) {
         context.writer.line(context.variable + "->set_automation_id(" + std::to_string(*value) +
                             "ull);");
     }
+    if (context.node.secret_text) {
+        context.writer.line(context.variable + "->set_secret_text(true);");
+    }
     if (const ir::Expr* role_prop = context.prop("role")) {
         const std::optional<std::string_view> text = literal_string(role_prop);
         if (text) {

@@ -69,6 +69,9 @@ inline std::string_view NodeMetadataApi::custom_element_id() const {
 inline std::uint64_t NodeMetadataApi::automation_id() const {
     return node().peek<NodeDecor>().automation_id;
 }
+inline bool NodeMetadataApi::secret_text() const {
+    return node().peek<NodeDecor>().secret_text;
+}
 inline void NodeMetadataApi::set_item_key(std::uint64_t item_key) noexcept {
     Node& self = node();
     self.slot<NodeDecor>().item_key = item_key;

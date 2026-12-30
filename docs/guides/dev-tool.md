@@ -244,6 +244,10 @@ Loading replaces the stored entries with the snapshot's. After an edit, a cell t
 matches starts at its initializer and is reported. `state.clear` forgets cells, route and entries,
 and leaves saved states alone. Record cells are not saved.
 
+State a `secure` field fills is secret ([ADR-164](../../decisions/ADR-164-secret-state.md)): saved
+states, `state.list`, snapshots and the mock trace leave it out, and a reload or a load starts the
+field empty.
+
 ## Diagnostics
 
 Compiler and stylesheet errors keep their own codes. The session adds:

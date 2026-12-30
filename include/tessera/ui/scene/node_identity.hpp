@@ -155,7 +155,10 @@ struct NodeDecor {
     // `NodePaintOutsets`/`NodeInputPolicy` no spare byte, so both live here, apart from the
     // paint scalars they sit beside.
     rendering::gpu::LayerBlendMode blend_mode = rendering::gpu::LayerBlendMode::Normal;
-    bool blend_subtree = false;
+    bool blend_subtree : 1 = false;
+    // The painted text is a secret (decisions/ADR-164): tree dumps mask it. Shares the byte of
+    // `blend_subtree`: the slot has none left.
+    bool secret_text : 1 = false;
 
     bool set_blend_mode(rendering::gpu::LayerBlendMode mode) noexcept {
         const bool changed = blend_mode != mode;

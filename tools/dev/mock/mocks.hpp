@@ -5,6 +5,7 @@
 #include "mock/module.hpp"
 #include "scene_host.hpp"
 #include "tessera/compiler/ir/module.hpp"
+#include "tessera/compiler/ir/secret_state.hpp"
 #include "tessera/compiler/services/manifest_types.hpp"
 
 #include <cstdint>
@@ -52,10 +53,21 @@ public:
     void configure(Settings settings);
     // Reads the files again. A file that did not change keeps its module; sessions always stay.
     void load();
-    // The record types a response is checked against.
+    // The record types a response is checked against, and which arguments are secret.
     void loaded(const ir::IrModule& module) {
         types_ = module.types;
+        secrets_ = ir::annotate_secrets(module);
     }
+    // What a secure field fills (ADR-164, mocks_secrets.cpp). The trace and the saved state leave
+    // those values out.
+    [[nodiscard]] const ir::SecretReport& secrets() const noexcept {
+        return secrets_;
+    }
+    // Remembers the secret arguments of a call, and returns `args` with them replaced.
+    Json withhold(const ir::Service& service, std::string_view method,
+                  const std::vector<eval::Value>& args, Json json);
+    // True when `text` holds a remembered secret.
+    [[nodiscard]] bool holds_secret(std::string_view text) const;
 
     // Each is nullopt when no mock answers it, so the app (or the default) does. `real` is the
     // app's own value of the observable, which the mock reads as `ctx.real`.
@@ -153,7 +165,12 @@ private:
                                                                 const std::string& type) const;
     [[nodiscard]] Json default_of(std::string_view type, int depth) const;
 
+    // `json` with every string that holds a remembered secret replaced by `with`.
+    [[nodiscard]] Json scrubbed(Json json, std::string_view with) const;
+
     Settings settings_;
+    ir::SecretReport secrets_;
+    std::vector<std::string> secret_values_; // seen as secret arguments, bounded
     std::optional<services::ServicesManifest> manifest_;
     std::vector<Diagnostic> file_problems_; // limits, paths, the manifest
     std::vector<Slot> slots_;

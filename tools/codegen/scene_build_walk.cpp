@@ -300,6 +300,9 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
     if (has_id) {
         scene.set_automation_id(id);
     }
+    if (node.secret_text) {
+        scene.set_secret_text(true);
+    }
 
     // The node's declared events, keyed by the automation id a dispatched scene event reports: that
     // id is how the session finds the handler to run, because `Node::bind_event` carries no IR

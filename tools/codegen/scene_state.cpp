@@ -108,16 +108,17 @@ eval::Value to_value(const ui::StateScalar& scalar) {
 struct DeclaredCell {
     const std::string* id = nullptr;
     const std::string* type = nullptr;
+    bool secret = false; // never captured, never restored (ADR-164)
 };
 
 std::vector<DeclaredCell> declared_cells(const ir::Component& component) {
     std::vector<DeclaredCell> cells;
     cells.reserve(component.state.size() + component.animated_values.size());
     for (const ir::State& state : component.state) {
-        cells.push_back({&state.id, &state.type});
+        cells.push_back({&state.id, &state.type, state.secret});
     }
     for (const ir::AnimatedValue& value : component.animated_values) {
-        cells.push_back({&value.id, &value.type});
+        cells.push_back({&value.id, &value.type, value.secret});
     }
     return cells;
 }
@@ -138,7 +139,7 @@ bool carryable_type(std::string_view ir_type) noexcept {
 CarriedState capture_state(const ir::Component& component, const eval::Scope& scope) {
     CarriedState carried;
     for (const DeclaredCell& declared : declared_cells(component)) {
-        if (!declared_kind(*declared.type).has_value()) {
+        if (declared.secret || !declared_kind(*declared.type).has_value()) {
             continue; // a record cell has no StateCell form, exactly as snapshot_state() skips it
         }
         const auto found = scope.find(*declared.id);
@@ -200,6 +201,10 @@ StateCarryReport apply_state(const ir::Component& component, const CarriedState&
             }
             matched[index] = true;
             satisfied = true;
+            if (declared.secret) {
+                ++report.dropped_cell; // an older snapshot's value: the initializer wins
+                break;
+            }
             // A carried value never overwrites a cell the caller already seeded.
             if (scope.find(*declared.id) != scope.end()) {
                 break;

@@ -146,11 +146,18 @@ cli::CarriedState state_of(const Json& component) {
 tessera::harness::JsonValue DevSession::state_document() {
     Json::Array route;
     for (const std::string& path : host_.router().history()) {
-        route.push_back(Json::string(path));
+        if (!host_.mocks().holds_secret(path)) {
+            route.push_back(Json::string(path));
+        }
     }
     Json::Object storage;
+    // A key a secret cell persists under is left out (ADR-164): the entry stays in the app's own
+    // storage, and loading the snapshot reads the cell's initial value.
+    const auto& secret_keys = host_.mocks().secrets().storage_keys;
     for (auto& [key, text] : host_.storage().entries()) {
-        storage.emplace_back(key, Json::string(std::move(text)));
+        if (!secret_keys.contains(key) && !host_.mocks().holds_secret(text)) {
+            storage.emplace_back(key, Json::string(std::move(text)));
+        }
     }
     Json::Array components;
     if (running()) {
