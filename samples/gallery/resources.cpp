@@ -162,7 +162,8 @@ std::optional<Resources> load_resources() {
                              "infinite-scroll.css",
                              "pull-to-refresh.css",
                              "qrcode.css",
-                             "icons/animated-icons.css"}) {
+                             "icons/animated-icons.css",
+                             "dropzone.css"}) {
         const auto sheet =
             read_file((std::string(TESSERA_GALLERY_WIDGETS_DIR) + "/" + name).c_str());
         if (!sheet) {

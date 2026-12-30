@@ -175,7 +175,7 @@ export function FormsPage() {
         check_classes("InputGroup.tsx", "input-group.css", "tigr", {"tigr-valid", "tigr-enabled"});
         check_classes("CircleCheckIndicator.tsx", "circle-check.css", "tcci", {});
         check_classes("FileInput.tsx", "file-input.css", "tfin",
-                      {"tfin-empty", "tfin-valid", "tfin-enabled"});
+                      {"tfin-empty", "tfin-valid", "tfin-enabled", "tfin-rest"});
     }
     {
         Project project;

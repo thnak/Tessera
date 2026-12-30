@@ -82,6 +82,7 @@ Divider OK
 DonutChart OK
 Drawer OK
 DropdownMenu OK
+Dropzone OK
 EmptyState OK
 Field OK
 FieldLabel OK

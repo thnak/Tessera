@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 // `HtmlFileInput`, what `input type="file"` lowers onto (html-aliases.md section 3.8, #1133): the
-// library `FileInput`. There is no `FileList` in a component and no built-in picker (FileInput.md
-// section 9), so `value` is the file name to show, `onClick` runs the app's own picker (for example
-// over `ShellService::open_file`) and `onChange` reports the clear control with `""`.
+// library `FileInput` with `manual`. There is no `FileList` in a component, so `value` is the file
+// name to show, `onClick` runs the app's own picker and `onChange` reports the clear control with
+// `""`. An app that wants the built-in dialog and drop uses `FileInput` and its `onFile`.
 
 import { FileInput } from "./FileInput";
 
@@ -27,6 +27,7 @@ export function HtmlFileInput({
       label={label}
       fileName={value}
       disabled={disabled}
+      manual={true}
       onBrowse={() => onBrowse()}
       onClear={() => onChange("")}
     />

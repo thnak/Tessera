@@ -80,6 +80,12 @@
   border-color: var(--danger);
 }
 
+.tfin-over .tfin-zone {
+  border-style: solid;
+  border-color: var(--accent);
+  background-color: var(--surface-hover);
+}
+
 .tfin-name {
   flex-grow: 1;
   color: var(--on-surface);

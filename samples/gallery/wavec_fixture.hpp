@@ -12,6 +12,7 @@
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/testing/fake_file_dialogs.hpp"
 #include "tessera/ui/input_pump.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/layout/layout_read_model.hpp"
@@ -20,6 +21,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <initializer_list>
 #include <memory>
 #include <optional>
 #include <span>
@@ -50,6 +52,10 @@ public:
     [[nodiscard]] ui::InputRouter& input_router() {
         return pump_.router();
     }
+    // What `useFileDialog` asks; a test answers it.
+    [[nodiscard]] tessera::testing::FakeFileDialogs& file_dialogs() {
+        return file_dialogs_;
+    }
     void set_input_hook(ui::InputPump::PostDispatchHook hook, void* user) {
         pump_.set_post_dispatch(hook, user);
     }
@@ -76,6 +82,7 @@ public:
 
 private:
     ui::InputPump& pump_;
+    tessera::testing::FakeFileDialogs file_dialogs_;
     tessera::app::AppHost* host_ = nullptr;
     void (*tick_)(void*, double) = nullptr;
     void* tick_user_ = nullptr;
@@ -122,6 +129,12 @@ public:
     void advance(double seconds);
 
     // Input through the pump, so the overlay filter, the router and the behaviors all see it.
+    // Files dragged from the desktop over, or dropped at, a point of the window.
+    void drag_files(float x, float y);
+    void drop_files(float x, float y, std::initializer_list<std::string_view> paths);
+    [[nodiscard]] tessera::testing::FakeFileDialogs& file_dialogs() {
+        return behavior_host_.file_dialogs();
+    }
     void key(ui::KeyCode code, ui::Modifier modifiers = ui::Modifier::None);
     void text(std::uint32_t codepoint);
     // Committed multi-codepoint text for the focused text field.

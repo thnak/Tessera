@@ -146,7 +146,7 @@ there, application-framework issues stay here.
       replace, cancellation; `src/appfw/storage_file.cpp`), and migrates Notes export/import from the
       storage-root workaround to picker + plain file. Tests: `appfw_storage_file_tests`,
       `appfw_shell_linux_dialogs_tests`, `notes_persist_tests`. **Remaining:** Linux clipboard/drop
-      still unsupported, Web/Android dialogs unsupported, and `FileInput` has no picker hook/binding.
+      still unsupported, Web/Android dialogs unsupported, TSX has `useFileDialog` and `FileInput`/`Dropzone` use it (#1905).
 - [x] #451: Permissions: `permissions-v1` spec and `PermissionService` (spec first; #452 and #455 need it).
       **Done.** `docs/specs/permissions-v1.md` owns what five other documents mentioned but none
       defined: the five-state model (`NotDetermined`/`Granted`/`Denied`/`PermanentlyDenied`/

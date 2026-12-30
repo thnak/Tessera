@@ -60,7 +60,7 @@ set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptySta
 set(_gallery_catalogue_page_names ContentPage LayoutPage FieldsPage NavigationPage OverlaysPage MarksPage
     MarkdownPage FormTagsPage ChoicesPage DataViewsPage
     DataViewsTreeRow PickersPage
-    SortablePage ShellPage FeedbackPage)
+    SortablePage ShellPage FeedbackPage FilesPage)
 set(_gallery_catalogue_components
     AspectRatio AvatarGroup Blockquote Citation Code CodeBlock HoverCard Kbd Label LineClamp
     MediaTheme MetadataItem MetadataList SyntaxTheme Thumbnail Timer Timestamp AppBar ButtonGroup
@@ -75,7 +75,7 @@ set(_gallery_catalogue_components
     TreeTable TreeTableRow TreeTableLeaf PropertyGrid PropertyGroup PropertyRow Masonry ColorPicker
     Sortable SortableItem Kanban KanbanColumn KanbanCard
     MenuBar MenuBarMenu StatusBar StatusBarItem SplitButton FloatingActionButton
-    InfiniteScroll PullToRefresh QRCode AnimatedIcon)
+    InfiniteScroll PullToRefresh QRCode AnimatedIcon Dropzone)
 set(_gallery_catalogue_css
     aspect-ratio.css avatar-group.css blockquote.css citation.css code.css codeblock.css
     hovercard.css kbd.css label.css line-clamp.css media-theme.css metadata-list.css
@@ -88,7 +88,7 @@ set(_gallery_catalogue_css
     bottomsheet-switcher.css drawer.css info-tip.css lightbox.css tour.css chart-marks.css
     live-capsule.css map.css markdown.css tree-table.css property-grid.css masonry.css
     color-picker.css sortable.css kanban.css menubar.css statusbar.css splitbutton.css fab.css
-    infinite-scroll.css pull-to-refresh.css qrcode.css icons/animated-icons.css)
+    infinite-scroll.css pull-to-refresh.css qrcode.css icons/animated-icons.css dropzone.css)
 list(APPEND _gallery_widget_names ${_gallery_catalogue_components})
 set(_gallery_catalogue_pages)
 set(_gallery_catalogue_srcs)
@@ -706,6 +706,17 @@ if (TESSERA_BUILD_TESTS)
         tessera_app_window tessera_style_stylesheet tessera_css_module tessera_accessibility)
     add_test(NAME gallery_data_views_runtime COMMAND gallery_data_views_runtime_tests)
 
+    # Dropzone and FileInput through the generated `FilesPage`, with injected drops and scripted
+    # file dialogs. No GPU.
+    add_executable(gallery_files_runtime_tests files_runtime_tests.cpp)
+    target_link_libraries(gallery_files_runtime_tests PRIVATE gallery_pages gallery_resources
+        gallery_window_fixture)
+    target_compile_definitions(gallery_files_runtime_tests PRIVATE ${_gallery_defs})
+    target_link_libraries(gallery_files_runtime_tests PRIVATE tessera_scene tessera_behavior
+        tessera_text_edit tessera_animation tessera_layout tessera_virtual tessera_appfw_core
+        tessera_app_window tessera_style_stylesheet tessera_css_module tessera_accessibility)
+    add_test(NAME gallery_files_runtime COMMAND gallery_files_runtime_tests)
+
     # Runtime proof of the wave C overlay and date components through the generated `WaveCPage`
     # over the window's AppHost, OverlayHost and OverlayService: open/close, focus, dismissal,
     # keyboard, the toast timer on the manual clock and calendar navigation. No GPU. The gallery's
@@ -1049,7 +1060,11 @@ if (TESSERA_BUILD_TESTS)
         "feedback_light|--page feedback --theme instrument-light --width 560 --height 1100 --frames 2 --advance-ms 2000"
         "feedback_dark|--page feedback --theme instrument-dark --width 560 --height 1100 --frames 2 --advance-ms 2000"
         "feedback_high_contrast|--page feedback --theme instrument-high-contrast --width 560 --height 1100 --frames 2 --advance-ms 2000"
-        "feedback_rtl|--page feedback --rtl --width 560 --height 1100 --frames 2 --advance-ms 2000")
+        "feedback_rtl|--page feedback --rtl --width 560 --height 1100 --frames 2 --advance-ms 2000"
+        "files_light|--page files --theme instrument-light --width 560 --height 720"
+        "files_dark|--page files --theme instrument-dark --width 560 --height 720"
+        "files_high_contrast|--page files --theme instrument-high-contrast --width 560 --height 720"
+        "files_rtl|--page files --rtl --width 560 --height 720")
     # The data views page: TreeTable, PropertyGrid and Masonry.
     foreach (_theme light dark high-contrast)
         string(REPLACE "-" "_" _golden "${_theme}")

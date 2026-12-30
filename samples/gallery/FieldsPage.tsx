@@ -3,9 +3,9 @@
 // The fields gallery page: the form container (Form, Field), the text fields TextField has siblings for
 // (InputGroup, NumberInput, PasswordInput, SearchInput), the pickers that open on the overlay host (Selector,
 // Typeahead, Tokenizer), the list and file fields (ListInput, FileInput) and the choice controls
-// (CheckboxList, ToggleButton, ClickableCard, SelectableCard, SelectableCardGroup). FileInput has no OS file
-// picker yet, so the page plays the host: a press "picks" a file. The Form shows its fields and the page
-// checks them: the submit controller binds only to a `tessera-ui` package Form, not to the gallery's flat
+// (CheckboxList, ToggleButton, ClickableCard, SelectableCard, SelectableCardGroup). Its FileInput is
+// `manual`, so the page plays the host: a press "picks" a file (the files page has the real dialog).
+// The Form shows its fields and the page checks them: the submit controller binds only to a `tessera-ui` package Form, not to the gallery's flat
 // copy of the library (samples/forms-rhf submits one).
 
 import { TextChangeEvent, useState } from "tessera";
@@ -142,6 +142,7 @@ export function FieldsPage() {
           <FileInput
             label="Resume"
             description="PDF only"
+            manual={true}
             fileName={picked ? "resume.pdf" : ""}
             onBrowse={() => setPicked(true)}
             onClear={() => setPicked(false)}

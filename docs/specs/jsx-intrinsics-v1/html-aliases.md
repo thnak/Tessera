@@ -227,7 +227,7 @@ counting rules are in [`list-style.md`](../../design/list-style.md) section 2.
 | `select` | `HtmlSelect` (over `Select`) | `value` (also sets `controlled`), `defaultValue`, `disabled`, `onChange`; `aria-label` to `label` (required); `option` children | `multiple`, `size`, the form attributes |
 | `input type="date"` | `HtmlDateInput` (over `DatePicker`) | `value` (also sets `controlled`), `defaultValue`, `min`, `max`, `disabled`, `onChange`; `aria-label` to `label` (required) | `step`, the form attributes |
 | `input type="time"` | `HtmlTimeInput` (over `TimePicker`) | as `date`, plus `step` (seconds) | the form attributes |
-| `input type="file"` | `HtmlFileInput` (over `FileInput`) | `value` (the file name shown), `disabled`, `onClick` to `onBrowse`, `onChange`; `aria-label` to `label` (required) | `accept`, `multiple`, `capture`, the form attributes |
+| `input type="file"` | `HtmlFileInput` (over `FileInput` with `manual`: the app runs its own picker) | `value` (the file name shown), `disabled`, `onClick` to `onBrowse`, `onChange`; `aria-label` to `label` (required) | `accept`, `multiple`, `capture`, the form attributes |
 | `progress` | `ProgressBar` | `value`, `max`; `aria-label` to `label` | anything else |
 | `meter` | `Meter` | `value`, `min`, `max`, `low`, `high`, `optimum`; `aria-label` to `label` | anything else |
 | `details` | `Details` | `open` to `defaultOpen`; the first `<summary>` child is the `summary` prop | `name`, `onToggle` |

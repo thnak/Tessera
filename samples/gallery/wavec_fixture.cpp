@@ -183,6 +183,22 @@ void FixtureBase::hover(ui::Node& node) {
     hover_at(box.x + box.width * 0.5f, box.y + box.height * 0.5f);
 }
 
+void FixtureBase::drag_files(float x, float y) {
+    (void)pump_.queue().push(pointer(ui::InputEventType::FileDragMove, x, y));
+    pump();
+}
+
+void FixtureBase::drop_files(float x, float y, std::initializer_list<std::string_view> paths) {
+    ui::FileList files;
+    for (const std::string_view path : paths) {
+        ui::add_dropped_path(files, path);
+    }
+    ui::InputEvent event = pointer(ui::InputEventType::FileDrop, x, y);
+    event.device_id = pump_.queue().stage_files(std::move(files));
+    (void)pump_.queue().push(event);
+    pump();
+}
+
 void FixtureBase::press_at(float x, float y) {
     (void)pump_.queue().push(pointer(ui::InputEventType::PointerMove, x, y));
     (void)pump_.queue().push(pointer(ui::InputEventType::PointerDown, x, y));

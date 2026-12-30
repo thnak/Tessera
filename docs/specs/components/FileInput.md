@@ -7,9 +7,9 @@ The file chooser field, written against the [template](_template.md), following 
 component: FileInput
 family: Form Controls
 tier: 3
-status: partial (blocked: no drop events; picker not wired to component)
-implementation: partial (packages/tessera-ui/FileInput.tsx, file-input.css; presentational shell)
-verified_by: [library_forms_inputs]
+status: current
+implementation: complete (packages/tessera-ui/FileInput.tsx, file-input.css)
+verified_by: [library_forms_inputs, gallery_files_runtime, gallery_golden_files_light]
 ---
 ```
 
@@ -17,18 +17,18 @@ verified_by: [library_forms_inputs]
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `label`, `description`, `fileName`, `placeholder`, `browseLabel`, `clearLabel`, `error`, `loading`, `disabled`, `onBrowse`, `onClear` | section 3 |
-| Behavior | A zone that reports a press and shows the caller's file name | FR1 to FR6 |
+| Props | `label`, `description`, `fileName`, `placeholder`, `browseLabel`, `clearLabel`, `error`, `loading`, `disabled`, `accept`, `multiple`, `manual`, `onFile`, `onFilesRejected`, `onBrowse`, `onClear` | section 3 |
+| Behavior | A zone that opens the file dialog, takes dropped files and shows the caller's file name | FR1 to FR8 |
 | Accessibility | Zone and clear are separate `button`s; `progressbar` | AR1 to AR4 |
 | Theming | Parts `tfin*`; `file-input.css` | section 6 |
 | Compatibility | Prop names, classes | AV1 |
 
 ## 2. Intent and ownership
 
-A form field for choosing a file. The visible shell is built; the platform picker service now exists (`ShellService` open/save dialogs, issue #1247), and the component still takes a caller-supplied `fileName`/`onBrowse` because there is no file-drop event and no `useFilePicker` binding yet.
+A form field for choosing a file: a press opens the operating system's file dialog, and files dragged from the desktop can be dropped on it. An app needs no C++.
 
-- **Owns:** The shell, the display of `fileName`, the zone press and the clear button.
-- **Does not own:** Obtaining the file (the caller, once a host capability exists), the file contents, validation of type and size (the caller sets `error`).
+- **Owns:** The zone, the dialog and drop target behind it, the display of `fileName` and the clear button.
+- **Does not own:** The value (the caller sets `fileName` from `onFile`), the file contents, size checks (the caller sets `error`).
 
 ## 3. Public concepts
 
@@ -43,6 +43,11 @@ A form field for choosing a file. The visible shell is built; the platform picke
 | `error` | text | `""` | Status message; invalid look | n/a |
 | `loading` | bool | false | Spinner in the zone; the zone and clear do nothing | n/a |
 | `disabled` | bool | false | No press, no clear | n/a |
+| `accept` | comma-separated extensions | `""` | Files the dialog shows and a drop takes | A MIME type is ignored |
+| `multiple` | bool | false | Report every chosen or dropped file; otherwise the first only | n/a |
+| `manual` | bool | false | No dialog and no drop: the caller obtains the file | n/a |
+| `onFile` | `(path: string, name: string, index: int, count: int) => void` | none | A chosen or dropped file | n/a |
+| `onFilesRejected` | `(count: int) => void` | none | Dropped files that were refused | n/a |
 | `onBrowse` | `() => void` | none | The zone was pressed (click, Enter, Space) | n/a |
 | `onClear` | `() => void` | none | The clear button | n/a |
 
@@ -50,12 +55,14 @@ A form field for choosing a file. The visible shell is built; the platform picke
 
 | Id | Rule | Reason |
 |---|---|---|
-| FR1 | The zone MUST call `onBrowse` on a press and MUST NOT when disabled or loading. | The caller owns the picker. |
+| FR1 | A press MUST call `onBrowse` and, unless `manual`, open the file dialog; it MUST NOT when disabled or loading. | One way to choose. |
 | FR2 | A non-empty `fileName` MUST replace the placeholder and show the clear button. | Filled state. |
 | FR3 | The clear button MUST call `onClear` and MUST NOT be nested in the zone. | Separate hit targets and names. |
 | FR4 | While `loading` the zone MUST show a Spinner. | Progress is visible. |
 | FR5 | A non-empty `error` MUST render as text and mark the zone invalid. | Color is never the only signal. |
-| FR6 | The component MUST NOT read or store the file. | It is a shell. |
+| FR6 | The component MUST NOT read or store the file. | The caller owns the value; the UI thread does no I/O. |
+| FR7 | Unless `manual`, disabled or loading, a drop MUST report through `onFile`, with `accept` applied, and the zone MUST carry `tfin-over` while files are over it. | Drop and dialog take the same files. |
+| FR8 | A dialog that cannot be shown MUST say so in text. | Web and Android have no dialog. |
 | AV1 | A theme may restyle the zone border and icon; the dashed zone is a convention, not a contract. | Look is themeable. |
 | PR1 | The component MUST NOT allocate or relayout the surrounding page per keystroke or per repaint beyond its own subtree. | A form of many fields must stay cheap. |
 
@@ -99,7 +106,7 @@ ORD1: disabled and loading both stop the press; disabled additionally dims.
 ## 7. Relationships
 
 - **Composes:** `Icon`, `Spinner`.
-- **Hooks:** none (controlled).
+- **Hooks:** `useFileDialog`, `useDropTarget`; the value is controlled.
 - **Families:** Form Controls, beside `TextField`.
 
 ## 8. Verification map
@@ -108,15 +115,15 @@ ORD1: disabled and loading both stop the press; disabled additionally dims.
 |---|---|---|---|
 | FR1 to FR6, AR1 to AR4 (structure, roles, classes) | `library_forms_inputs` (lowers, validates, generates; the sheet styles every class) | rest | Lowering error, an unstyled class, a color literal |
 | Interaction rules | Headless expectations in `packages/tessera-ui/_registration/FileInput.txt` section (c); evidence gap until a runtime test is registered | all | Wrong role, focus or callback |
-| AV1, PR1 | Evidence gap: no golden or repaint probe | all | Unreadable theme, parent relayout |
+| FR1, FR7, FR8 | `gallery_files_runtime` | rest, over, disabled, failed | Wrong file, no dialog |
+| AV1 | `gallery_golden_files_*`, `gallery_golden_fields_*` | rest, filled, invalid, per theme | Pixel difference |
+| PR1 | Evidence gap: no repaint probe | all | Parent relayout |
 
 ## 9. Current state
 
-The shell is implemented.
-
-**Blocked capabilities.** (1) Opening the OS file picker: `ShellService` open and save dialogs exist (#1247), but no window host owns a service and TSX has no hook over it, so the app's `onBrowse` opens the dialog. (2) Drag and drop of files onto the zone: no external file drag event in the input layer and no window backend delivers one ([component library](../../design/component-library.md) section 3.6, Dropzone).
+Complete on Win32, X11 and Wayland ([drag-and-drop-v1](../drag-and-drop-v1.md) section 9, [behavior-hooks-v1](../behavior-hooks-v1.md) section 12.1). Web and Android have neither drop nor dialog. `HtmlFileInput` (`input type="file"`) uses `manual`.
 
 ## 10. Decisions and open questions
 
-- **DEC1:** Ship the shell now so pages can lay out and theme it; wire the picker when the service exists.
-- **Open:** whether the picker is a `useFilePicker` hook or an `Overlay`-free service.
+- **DEC1:** The component opens the dialog itself; `manual` keeps the earlier caller-run picker.
+- **DEC2:** The caller owns the displayed name, so a form can reset it.
