@@ -41,8 +41,10 @@ std::string walk_fields(const NodeState& state, std::string type, std::string_vi
         }
         const std::size_t dot = path.find('.');
         const std::string_view name = path.substr(0, dot);
+        // Named, so the view `record_name_of` returns into it stays valid.
+        const std::string unwrapped = unwrap_optional(std::move(type));
         const std::optional<std::string_view> record_name =
-            record_name_of(*state.context.records, unwrap_optional(std::move(type)));
+            record_name_of(*state.context.records, unwrapped);
         const ir::RecordType* record =
             record_name ? find_record(*state.context.records, *record_name) : nullptr;
         if (record == nullptr) {
