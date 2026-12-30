@@ -3,9 +3,11 @@
 `tessera_dev` runs a project folder through the TSX interpreter, the same evaluation as the web
 Studio and [`tessera_preview`](preview-cli.md), and keeps it running: click and type, navigate,
 take screenshots, read diagnostics, and save a `.tsx` or `.css` file to see it applied with the
-state kept. It opens no window; the screen is what `screenshot` writes.
+state kept. By default it opens no window and the screen is what `screenshot` writes;
+[`--window`](#a-live-window) shows it live.
 
-The project's own C++ does not run (see [What is not there](#what-is-not-there)).
+`tessera_dev` does not run the project's own C++. An app builds its own
+[dev binary](#your-c-in-the-dev-session) for that: the same tool with the app's services linked in.
 
 ## Build and run
 
@@ -36,6 +38,7 @@ inside the project (a folder with `CMakeCache.txt`) is not loaded.
 | `--persist`, `--state-dir DIR`, `--state NAME` | [saved state](#state) |
 | `--backend vulkan\|null` | `null` has no pixels, for trees and diagnostics only |
 | `--no-watch` | session only: reload on request only |
+| `--window` | session only: [a live window](#a-live-window) |
 
 Exit codes: 0 done, 1 the project produced no screen (`shot`), 2 usage or setup.
 
@@ -66,6 +69,7 @@ The first line is a `ready` event, and each file change sends a `reload` event. 
 | `type` | `text`, optional `uiId` | types into the focused field (`uiId` is pressed first) |
 | `setValue` | `value`, optional `uiId` | selects all, then types |
 | `key` | `key`, optional `modifiers` (`shift`, `ctrl`, `alt`, `meta`) | a `KeyboardEvent.key` name |
+| `scroll` | `dx`, `dy`, optional `x`, `y` (default: the centre) | scrolls the container under the point, in logical pixels |
 | `navigate`, `back` | `path` | moves the router |
 | `advance` | `ms` | advances the clock: timers fire only here |
 | `screenshot` | `path` | writes a PNG |
@@ -77,6 +81,73 @@ The first line is a `ready` event, and each file change sends a `reload` event. 
 
 Time is a manual clock: each input advances it enough for transitions to finish, and nothing else
 moves it, so a script gives the same screens every run.
+
+## Your C++ in the dev session
+
+A dev binary links the app's own library with the interpreter. The C++ is compiled once; a
+`.tsx`, `.css` or theme edit then applies without a rebuild, over the running services. This is
+the trusted, debug-time reload of [ADR-140](../../decisions/ADR-140-tsx-interpreter-tier.md)
+section 7: the app's own targets link none of it.
+
+```cmake
+tessera_add_component_library(notes_core TSX ui/App.tsx ...)   # the app's library, as usual
+if (COMMAND tessera_add_dev_app)
+    tessera_add_dev_app(notes_dev APP notes_core SOURCES dev/dev_app.cpp)
+endif ()
+```
+
+```bash
+cmake --build build --target notes_dev
+./build/notes_dev --window            # or a session on stdin, as tessera_dev
+```
+
+`tessera_add_dev_app(<target> APP <library> SOURCES <files> [ROOT <dir>] [LIBRARIES <libs>])`
+defines a target that is `EXCLUDE_FROM_ALL` and never installed. `ROOT` (default: the current
+source directory) is the project folder; the binary runs in it, so relative paths of the app's C++
+resolve. It needs a Tessera source tree (`add_subdirectory`); an installed SDK has no dev tool, and
+there the function is not defined.
+
+The dev source is the app's composition root without its window, against
+[`tessera/dev/app.hpp`](../../tools/dev/include/tessera/dev/app.hpp):
+
+```cpp
+class MyDev final : public tessera::dev::App {
+    tessera::appfw::ServiceContext& services() override;       // frozen, every useService<T>
+    tessera::dev::AppStyle style() override;                   // sheets, theme asset, fonts
+    std::string theme_id() override;                           // the theme C++ selects now
+    void commit() override;                                    // e.g. NavController::commit()
+    bool native(const tessera::dev::NativeEvent&) override;    // `// bind::` handlers
+};
+std::unique_ptr<tessera::dev::App> tessera::dev::make_app(const AppContext&, std::string& error);
+```
+
+[`samples/notes/dev/dev_app.cpp`](../../samples/notes/dev/dev_app.cpp) is a complete one. Give the
+app demo data there; the dev binary should not write into the app's real data folder.
+
+**What is connected.** The build generates a bridge from `ui/services.json` and the project's
+stores: observables are read and subscribed, calls run, an awaited call resumes its handler when
+the C++ task finishes, and `RouterService` drives the session's routes. A member the generator
+cannot convert is named in the build log. Changes to `services.json`, to C++ or to the *logic* of a
+store need a rebuild.
+
+**What is not.** `LocaleService` (the language does not switch), `useResource`, and the members of
+a developer component class: a `// bind::` handler reaches C++ only through `App::native`, which
+you write. C++ state survives a reload, because the process does, but
+[saved states](#state) do not hold it.
+
+## A live window
+
+`--window` shows the running tree in the app window host, with the same commands on stdin and the
+same events on stdout. Time is real there, so timers and transitions run by themselves.
+
+The window takes the left button, the wheel, keys, typed text and IME composition, and follows its
+own size and scale. It has no right or middle button, drag and drop, clipboard or pointer shapes,
+and it is not exposed to accessibility tools. A `viewport` command lasts until the window is
+resized. A reload compiles on the window's thread, so the window does not answer for that moment. A
+`screenshot` is answered when the GPU has finished, without blocking the window. Closing the window
+or sending `close` ends the session; the end of stdin does not.
+
+It needs a build with the app window host and the Vulkan backend; elsewhere `--window` says so.
 
 ## Reload
 
@@ -136,11 +207,12 @@ Compiler and stylesheet errors keep their own codes. The session adds:
 
 ## What is not there
 
-- **Developer C++.** Services, their observables and calls (including store actions implemented as
-  services) read defaults or do nothing, so data that C++ supplies is missing. Awaited service
-  calls never answer.
-- **Constructs the preview cannot build** (virtualized lists, custom elements) are left out and
-  reported.
+- **Developer C++ in `tessera_dev`.** Services, their observables and calls read defaults or do
+  nothing, so data that C++ supplies is missing and awaited calls never answer. Build the app's
+  [dev binary](#your-c-in-the-dev-session).
+- **Images and vector assets** are not drawn: the space is laid out and left empty.
+- **`VirtualGrid` and custom elements** are left out and reported. A `VirtualList` is built whole
+  when the dev session has it (every row, no windowing), so it is not a performance measure.
 - **`@import` inside an attached sheet** is not followed.
-- **A live window.** Use the native build for input feel, performance and platform behaviour.
+- **The native build** remains the judge of input feel, performance and platform behaviour.
 - **Build-staged files.** A file that only a CMake step copies beside the project is not found.
