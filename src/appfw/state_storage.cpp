@@ -12,6 +12,8 @@ namespace {
 
 constexpr std::size_t kMaxKeyBytes = 96;
 constexpr std::string_view kPrefix = "state.";
+// Shorter than `kPrefix`, so every valid key has a valid backup name; no state entry starts so.
+constexpr std::string_view kBackupPrefix = "bak.";
 
 } // namespace
 
@@ -29,6 +31,8 @@ struct StateStorage::Impl {
         bool loading = false;
         bool written = false; // a local write happened: a late load result must not replace it
         bool saving = false;
+        bool copied = false;   // the loaded value is already in the backup entry
+        bool reported = false; // the cached value is already counted as rejected
         std::optional<std::string> pending;
         std::vector<Subscription> subscriptions;
     };
@@ -136,12 +140,32 @@ struct StateStorage::Impl {
         }
     }
 
+    void keep_copy(const std::shared_ptr<Impl>& self, Entry& entry) {
+        if (entry.written || entry.copied || !entry.value) {
+            return;
+        }
+        entry.copied = true;
+        std::weak_ptr<Impl> weak = self;
+        const bool posted =
+            storage->save(std::string(kBackupPrefix) + entry.name.substr(kPrefix.size()),
+                          *entry.value, {}, [weak](std::expected<void, StorageError> result) {
+                              const std::shared_ptr<Impl> impl = weak.lock();
+                              if (impl && !result) {
+                                  ++impl->failure_count;
+                              }
+                          });
+        if (!posted) {
+            ++failure_count;
+        }
+    }
+
     Storage* storage;
     std::vector<std::unique_ptr<Entry>> entries;
     Handle next_handle = 1;
     std::size_t loads = 0;
     std::size_t saves = 0;
     std::size_t failure_count = 0;
+    std::size_t rejected_count = 0;
 };
 
 StateStorage::StateStorage(Storage& storage)
@@ -169,6 +193,33 @@ std::string StateStorage::entry_name(std::string_view key) {
         }
     }
     return name;
+}
+
+std::string StateStorage::backup_entry_name(std::string_view key) {
+    return std::string(kBackupPrefix) + entry_name(key).substr(kPrefix.size());
+}
+
+void StateStorage::reject(Handle handle) {
+    Impl::Entry* entry = impl_->find_handle(handle);
+    if (entry == nullptr) {
+        return;
+    }
+    if (!entry->reported) {
+        entry->reported = true;
+        ++impl_->rejected_count;
+        ++impl_->failure_count;
+    }
+    impl_->keep_copy(impl_, *entry);
+}
+
+void StateStorage::keep_copy(Handle handle) {
+    if (Impl::Entry* entry = impl_->find_handle(handle)) {
+        impl_->keep_copy(impl_, *entry);
+    }
+}
+
+void StateStorage::refuse() noexcept {
+    ++impl_->failure_count;
 }
 
 StateStorage::Handle StateStorage::subscribe(std::string_view key, ChangeFn change, void* context) {
@@ -219,6 +270,7 @@ void StateStorage::write(Handle handle, std::string text) {
     }
     entry->value = text;
     entry->written = true;
+    entry->reported = false;
     impl_->notify(*entry, handle);
     if (entry->saving) {
         entry->pending = std::move(text);
@@ -235,6 +287,9 @@ std::size_t StateStorage::saves_posted() const noexcept {
 }
 std::size_t StateStorage::failures() const noexcept {
     return impl_->failure_count;
+}
+std::size_t StateStorage::rejected() const noexcept {
+    return impl_->rejected_count;
 }
 
 } // namespace tessera::appfw

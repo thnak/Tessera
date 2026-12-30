@@ -17,7 +17,9 @@
 //     atomic save; saves of one key are serialized and coalesced to the newest value, so a burst of
 //     keystrokes costs at most one save in flight and one pending;
 //   * a write made before the load completed wins over the load (the user's newer value is never
-//     overwritten by an older stored one).
+//     overwritten by an older stored one);
+//   * a stored value a reader cannot use, or can only use in part, is copied to the entry
+//     `bak.<escaped key>` before a write can replace it (ADR-154).
 //
 // Entries are named `state.<escaped key>` (bytes outside [A-Za-z0-9_-] become %XX), one Storage
 // entry per key. A key that does not fit an entry name, or a value over the store's entry limit, is
@@ -70,12 +72,24 @@ public:
     // the save.
     void write(Handle handle, std::string text);
 
+    // The loaded value of the key of `handle` did not match the reader's type: counted once per
+    // value, and copied as `keep_copy` does.
+    void reject(Handle handle);
+    // Copies the loaded value of the key of `handle` to its backup entry. Nothing happens once
+    // this run has written the key: the cached text is then its own, not a stored one.
+    void keep_copy(Handle handle);
+    // A writer could not turn its value into a storable text: counted, nothing changes.
+    void refuse() noexcept;
+
     [[nodiscard]] static std::string entry_name(std::string_view key);
+    [[nodiscard]] static std::string backup_entry_name(std::string_view key);
     [[nodiscard]] static bool is_valid_key(std::string_view key) noexcept;
 
     [[nodiscard]] std::size_t loads_posted() const noexcept;
     [[nodiscard]] std::size_t saves_posted() const noexcept;
+    // Includes the rejected values and the refused writes.
     [[nodiscard]] std::size_t failures() const noexcept;
+    [[nodiscard]] std::size_t rejected() const noexcept;
 
     struct Impl;
 
@@ -118,6 +132,22 @@ public:
     void write(std::string text) {
         if (host_ != nullptr) {
             host_->write(handle_, std::move(text));
+        }
+    }
+
+    void reject() {
+        if (host_ != nullptr) {
+            host_->reject(handle_);
+        }
+    }
+    void keep_copy() {
+        if (host_ != nullptr) {
+            host_->keep_copy(handle_);
+        }
+    }
+    void refuse() noexcept {
+        if (host_ != nullptr) {
+            host_->refuse();
         }
     }
 

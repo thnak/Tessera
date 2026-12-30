@@ -158,8 +158,10 @@ target_compile_features(tessera_appfw_storage PUBLIC cxx_std_23)
 
 # Layer 1 module rule (ADR-050 section 1): the module may depend on `appfw_core`, layer 0 and the
 # HAL. It must not reach into the UI layer.
+# `tessera_harness` is PUBLIC: `state_record_codec.hpp` parses JSON in a header generated code
+# includes (ADR-154).
 target_link_libraries(tessera_appfw_storage
-    PUBLIC tessera_appfw_core
+    PUBLIC tessera_appfw_core tessera_harness
     PRIVATE tessera_hal_filesystem tessera_rhi)
 
 # The ICU MessageFormat engine alone (parser, formatter, plural rules, CLDR subset tables). It is a
