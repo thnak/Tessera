@@ -107,6 +107,16 @@ NodeEmitContext::Outcome emit_node_prelude(NodeEmitContext& context) {
                                 "template");
         return NodeEmitContext::Outcome::Failed;
     }
+    // The module's record type table, so a style value that reads a record member resolves to the
+    // member's declared type (#827). Empty when the state carries no module, which keeps the old
+    // behaviour for a caller that never set one.
+    const std::span<const ir::RecordType> module_records =
+        state.module != nullptr ? std::span<const ir::RecordType>(state.module->types)
+                                : std::span<const ir::RecordType>{};
+    // Inside an item builder a style value may read the loop item/index (a per-item inline style,
+    // issue #1240), so the loop locals are in scope for the type check.
+    const LocalBindings no_locals;
+    const LocalBindings& type_locals = state.locals != nullptr ? *state.locals : no_locals;
     // Every expression recorded in this node must have a C++ spelling even though the scene API
     // cannot apply it yet: an unsupported expression is rejected here, never silently dropped.
     for (const auto& [name, value] : node.props) {
@@ -143,7 +153,12 @@ NodeEmitContext::Outcome emit_node_prelude(NodeEmitContext& context) {
             continue;
         }
         if (value) {
-            const ExprEmission emission = emit_expr(*value, state.component);
+            // An item template's `src` is applied per item by the metadata pass, so it may read
+            // the loop record (V-36); the other props are built once and may not.
+            const bool per_item = node.kind == ir::NodeKind::Image && name == "src";
+            const ExprEmission emission = emit_expr(*value, state.component,
+                                                    per_item ? type_locals : no_locals,
+                                                    module_records);
             if (!emission.error.empty()) {
                 fail(context.error, "prop `" + name + "`: " + emission.error);
                 return NodeEmitContext::Outcome::Failed;
@@ -154,16 +169,6 @@ NodeEmitContext::Outcome emit_node_prelude(NodeEmitContext& context) {
         fail(context.error, "node `" + node.id + "` has more than 16 inline style declarations");
         return NodeEmitContext::Outcome::Failed;
     }
-    // The module's record type table, so a style value that reads a record member resolves to the
-    // member's declared type (#827). Empty when the state carries no module, which keeps the old
-    // behaviour for a caller that never set one.
-    const std::span<const ir::RecordType> module_records =
-        state.module != nullptr ? std::span<const ir::RecordType>(state.module->types)
-                                : std::span<const ir::RecordType>{};
-    // Inside an item builder a style value may read the loop item/index (a per-item inline style,
-    // issue #1240), so the loop locals are in scope for the type check.
-    const LocalBindings no_locals;
-    const LocalBindings& type_locals = state.locals != nullptr ? *state.locals : no_locals;
     for (const auto& [name, value] : node.style) {
         if (value &&
             !printable_text_expression(*value, state.component, module_records, type_locals)) {

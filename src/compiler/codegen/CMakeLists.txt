@@ -3023,7 +3023,7 @@ if (TESSERA_BUILD_TESTS)
             TEST codegen_image_tsx_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_image_tsx_runtime_tests.cpp
                     ${_tessera_image_tsx_dir}/ImageTsxGallery.g.hpp
-            LIBS tessera_scene tessera_paint tessera_appfw_core
+            LIBS tessera_scene tessera_paint tessera_appfw_core tessera_virtual
             INCLUDES ${_tessera_image_tsx_dir} ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
             FEATURES cxx_std_23)
         # Markdown from TSX, end to end (issue #1615): a dynamic `<Markdown source={state}>`, a static

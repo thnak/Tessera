@@ -71,7 +71,16 @@ constexpr const char* kSource =
     "      <Image src={url} alt=\"Dynamic\" loading=\"lazy\" placeholder=\"assets/blur.png\" />\n"
     "    </View>\n"
     "  );\n"
-    "}\n";
+    "}\n"
+    // A list template's `src` reads the loop record (V-36).
+    "export function ImageListProbe({ cards }: { cards: Card[] }) {\n"
+    "  return (\n"
+    "    <View className=\"root\">\n"
+    "      {cards.map((card) => <img key={card.id} src={card.photo} alt=\"\" />)}\n"
+    "    </View>\n"
+    "  );\n"
+    "}\n"
+    "export type Card = { id: int; photo: string; };\n";
 
 } // namespace
 

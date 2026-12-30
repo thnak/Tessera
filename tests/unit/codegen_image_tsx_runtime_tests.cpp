@@ -12,6 +12,7 @@
 // so the assertion is about the paint selection, not layout.
 
 #include "GalleryImg.hpp"
+#include "ImageListProbe.hpp"
 #include "ImageLoadProbe.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/image_media.hpp"
@@ -191,9 +192,29 @@ void test_generated_image_load_dispatch() {
           "flush_update runs onError once the chain is exhausted");
 }
 
+// An `<img src={record.field}>` in a list template (V-36): each item shows its own record's file.
+void test_generated_list_images_read_their_record() {
+    demo::ImageListProbe component;
+    component.prop_cards_ = {{1, "assets/scenes/a.png"}, {2, "assets/scenes/b.png"}};
+    Node root(903);
+    component.build(root);
+    check(root.children().size() == 1 && root.children().front()->children().size() == 2,
+          "the list builds one image per record");
+    if (root.children().empty() || root.children().front()->children().size() != 2) {
+        return;
+    }
+    const auto src_of = [&](std::size_t index) {
+        const auto& data = root.children().front()->children()[index]->paint_data();
+        return data.has_value() ? std::string(data->image().asset) : std::string();
+    };
+    check(src_of(0) == "assets/scenes/a.png", "the first image reads the first record");
+    check(src_of(1) == "assets/scenes/b.png", "the second image reads the second record");
+}
+
 } // namespace
 
 int main() {
+    test_generated_list_images_read_their_record();
     test_generated_img_selects_by_sizes();
     test_generated_img_selects_a_narrow_source();
     test_generated_image_load_dispatch();
