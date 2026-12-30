@@ -12,9 +12,9 @@ test actually wants (`tap`, `type_text`, `advance`, `find`, `expect_text`).
 
 ## 1. The shape of a test
 
-A test is a `main()` returning nonzero, as everywhere else in the repo. There is deliberately no
-framework: [`design/testing.md`](../design/testing.md) section 12 records that the decision to adopt one
-has not been made, and a testing target is the wrong place to make it.
+A test is a set of named cases run by the in-tree runner
+([`test_case.hpp`](../../include/tessera/testing/test_case.hpp)). It needs no third-party framework;
+to use one, see section 2.
 
 `TestApp` owns the update scheduler and installs it on the host, so the two calls every fixture once
 had to repeat - `host().set_update_scheduler(&scheduler_)` in the constructor and
@@ -25,8 +25,8 @@ mistake unreachable. A test that wants its own scheduler still can: construct on
 
 ```cpp
 #include "CounterCard.hpp"
-#include "tessera/testing/expect.hpp"
 #include "tessera/testing/test_app.hpp"
+#include "tessera/testing/test_case.hpp"
 
 namespace testing = tessera::testing;
 
@@ -41,22 +41,88 @@ private:
     card::CounterCard card_;
 };
 
-int main() {
+TESSERA_TEST_CASE("a tap increments the count") {
     CounterApp app;
     app.build();                      // build_scene(), then one settled frame
 
     app.expect_text(1002, "Count: 0", "initial count");
     testing::expect(app.tap(1004), "tapped Add");
     app.expect_text(1002, "Count: 1", "count after one tap");
+}
 
-    return testing::failures();  // 0 when nothing failed
+TESSERA_TEST_MAIN()
+```
+
+`app.expect_text(...)` asserts through the app; `testing::expect` and `expect_eq` are the plain
+assertions of [`expect.hpp`](../../include/tessera/testing/expect.hpp). A failed assertion does not
+stop the case: `return` when the rest makes no sense. A case that throws fails and the next one runs.
+
+Link the test binary with `Tessera::testing` (in an installed SDK,
+`find_package(Tessera CONFIG REQUIRED COMPONENTS testing)`; in this checkout, `tessera_testing`), and
+never link it into the app. [`tests/consume/minimal`](../../tests/consume/minimal/CMakeLists.txt) is a
+working external project.
+
+| Argument | Effect |
+|---|---|
+| `--filter=<pattern>` | Run the matching cases; repeatable. `*` and `?` match the whole name, a plain pattern matches a substring. |
+| `--list` | Print the selected names and run nothing. |
+| `--junit=<path>` | Also write a JUnit XML report. |
+
+Exit code 0 is a pass, 1 a failure, 2 a run that proves nothing: an unknown argument, no case
+selected, two cases with one name or an unwritable report. Cases run in (file, line) order, in one
+process, so give each case its own `TestApp`. Keep cases in the test executable itself: a linker
+drops an unreferenced object of a static library together with its cases. CTest sees one test per
+binary (`add_test`); use `--filter` for one case. A test may still be a plain `main()` returning
+`testing::failures()`, as the engine's tests are.
+
+## 2. Using Catch2 or GoogleTest
+
+Tessera depends on neither. Your project adds the framework, keeps its `main` and discovery, and
+installs one sink so that a Tessera assertion (`expect`, `expect_eq`, `app.expect_text`) fails the
+framework's current test. Do not include `test_case.hpp` in such a binary. `Failure::message` is only
+valid during the call, and `Failure::where` is the assertion's line.
+
+GoogleTest:
+
+```cpp
+#include "tessera/testing/expect.hpp"
+#include <gtest/gtest.h>
+
+int main(int argc, char** argv) {
+    ::testing::InitGoogleTest(&argc, argv);
+    tessera::testing::set_failure_sink([](const tessera::testing::Failure& failure) {
+        ADD_FAILURE_AT(failure.where.file_name(), static_cast<int>(failure.where.line()))
+            << failure.message;
+    });
+    return RUN_ALL_TESTS();
 }
 ```
 
-`app.expect_text(...)` asserts through the app; `testing::expect` is the plain assertion of
-[`expect.hpp`](../../include/tessera/testing/expect.hpp). Both appear in the acceptance test.
+Catch2 v3, linking `Catch2::Catch2WithMain`: install the sink from a listener so it is in place before
+the first test case.
 
-## 2. Where the ids come from
+```cpp
+#include "tessera/testing/expect.hpp"
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/reporters/catch_reporter_event_listener.hpp>
+#include <catch2/reporters/catch_reporter_registrars.hpp>
+
+class TesseraSink : public Catch::EventListenerBase {
+public:
+    using Catch::EventListenerBase::EventListenerBase;
+    void testRunStarting(const Catch::TestRunInfo&) override {
+        tessera::testing::set_failure_sink([](const tessera::testing::Failure& failure) {
+            FAIL_CHECK(failure.where.file_name() << ':' << failure.where.line() << ": "
+                                                 << failure.message);
+        });
+    }
+};
+CATCH_REGISTER_LISTENER(TesseraSink)
+```
+
+Both snippets are written against the frameworks' public API and are not built by Tessera's CI.
+
+## 3. Where the ids come from
 
 `tap`/`find`/`expect_text` address **automation ids**, not coordinates. Two ways to get one:
 
@@ -79,7 +145,7 @@ A pinned id also gets a typed constant, so the test never spells the number: the
 `count_nodes(id)` is the check that your locator is not ambiguous: a count above one means `find`
 silently picked the first match and every later assertion is about a node you did not name.
 
-## 3. The stack you get
+## 4. The stack you get
 
 `TestApp` owns every piece in the construction order that makes it valid — clock and queues before the
 loop, loop before the host, host before the pump:
@@ -92,7 +158,7 @@ loop, loop before the host, host before the pump:
 | `timers()` | `TimerQueue`, attached to the loop, so a deadline is a wake and not a sleep. |
 | `loop()` | `RuntimeLoop` with the completion queue, the timer queue and render-on-demand. |
 | `host()` | `AppHost` over `root()`. |
-| `pump()` | `InputPump`, with the host installed as its input filter (see section 6). |
+| `pump()` | `InputPump`, with the host installed as its input filter (see section 7). |
 | `root()` | The scene root your component builds into. |
 | `files()` | `appfw::FakeFileSystem`, the AF7 in-memory store. |
 | `os_events()` | `hal::SyntheticEventInjector` for display/DPI/button scripts. |
@@ -103,13 +169,13 @@ their modules and need the completion queue and the clock, so you construct one 
 `clock()` and hand it to `attach(fake)` - which is what lets `settle()` deliver its due work. Section 5
 is the worked example.
 
-## 4. Driving time
+## 5. Driving time
 
 ```cpp
 app.advance(0.1);       // cover 100 ms in whole fixed ticks, painting when a frame is due
 app.pump_ticks(6);      // exactly six iterations
 app.pump_once();        // one iteration; true when it painted
-app.settle();           // run I/O, completions, fakes and ticks until nothing is pending (section 5)
+app.settle();           // run I/O, completions, fakes and ticks until nothing is pending (section 6)
 ```
 
 A tick is `1/60 s` by default (`AdvanceConfig::tick_seconds`). `advance` rounds to a whole number of
@@ -124,7 +190,7 @@ assert that work is *still in flight*; that is how "the spinner is up" becomes a
 `frames_painted()` and `ticks_run()` are counters, so "a static app idles" is asserted by a number, not
 by waiting.
 
-## 5. A failed network request
+## 6. A failed network request
 
 The acceptance criterion in issue #454, and the shape most app tests want: a service, a scripted failure,
 a state the test can see. `app.attach(net)` registers the fake with the app, and `settle()` drives the
@@ -214,7 +280,7 @@ GIF body or a delay past `NetImageLoaderConfig::timeout_ms` are the failure case
 disk). `images.stats()` counts fetches, revalidations, hits and cancellations, so a test asserts what
 happened instead of inferring it from pixels.
 
-## 6. Back, Escape and the overlays
+## 7. Back, Escape and the overlays
 
 `TestApp` installs the host as the pump's input filter, as the window driver does. That is what routes
 `BackRequested` to `AppHost::handle_overlay_input` and on to your handler — without it a Back would reach
@@ -242,7 +308,7 @@ testing::expect(app.host().last_back_dispatch() == tessera::app::BackDispatch::H
 Returning `false` at the root is what makes the press report `Unhandled` — the documented exit signal a
 mobile host acts on and a desktop host ignores.
 
-## 7. OS events
+## 8. OS events
 
 ```cpp
 app.os_events().press(hal::SystemButton::Home);   // -> WindowHidden, Suspend; then pumped
@@ -255,7 +321,7 @@ input events into the pump. Named scripts — `make_home_resume_script()`, `make
 `make_back_pop_back_exit_script()` — are in [`os-events-v1.md`](../specs/os-events-v1.md) section 12 and
 return a loaded injector you drive the same way.
 
-## 8. Structural, not pixel
+## 9. Structural, not pixel
 
 `snapshot()` returns the canonical automation document for the live tree. Assert on it when a claim is
 about structure — node order, accessible names, item keys — rather than text at one node:
@@ -269,7 +335,7 @@ A pixel claim belongs in a golden (`tests/golden/`), and a lavapipe golden that 
 Keeping app tests structural is what lets the same binary run on Windows, Linux, lavapipe and the Wasm
 lane with no GPU, no window and no font.
 
-## 9. Determinism
+## 10. Determinism
 
 Everything is an argument: the clock, the I/O executor, the completion queue, the timer queue, the
 network scripts. Nothing sleeps, reads a wall clock, opens a socket, starts a thread or touches a real
@@ -280,7 +346,7 @@ What that does **not** give you: a real driver. `TestApp` has no window, no swap
 event loop, so it cannot catch a bug that only happens in `WindowHost`. Those live in
 `tests/gpu/app_window_*` and need the real-GPU lane ([`real-gpu-ci.md`](real-gpu-ci.md)).
 
-## 10. What the target may depend on
+## 11. What the target may depend on
 
 `tessera_testing` is a static library, and no shipping target links it. Its test
 (`tests/unit/testing/kit_tests.cpp`) asserts the kit's guarantees; the build graph asserts the
@@ -290,6 +356,7 @@ avoid.
 
 Implementation: `src/testing/` (`tessera_testing`), the fakes under `include/tessera/appfw/`
 (`filesystem_fake.hpp`, `net_fake.hpp`, `shell_fake.hpp`), the injector in
-`include/tessera/hal/synthetic_events.hpp`, the assertion helpers in `include/tessera/testing/expect.hpp`.
+`include/tessera/hal/synthetic_events.hpp`, the assertion helpers in `include/tessera/testing/expect.hpp`, the runner in
+`include/tessera/testing/test_case.hpp` and `src/testing/test_runner.cpp`.
 The worked example is `tests/unit/testing/acceptance_tests.cpp`; the fixture component it builds is
 `tests/fixtures/testing/CounterCard.tsx`.

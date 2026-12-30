@@ -25,10 +25,13 @@
 # Wasm lane.
 add_library(tessera_testing STATIC
     test_app.cpp
+    test_app_expect.cpp
     test_app_host.cpp
     test_app_item_locator.cpp
     test_app_sheet.cpp
-    telemetry.cpp)
+    telemetry.cpp
+    # The default test adapter (issue #839): `TESSERA_TEST_CASE`, `--filter`, JUnit.
+    test_runner.cpp)
 
 target_include_directories(tessera_testing PUBLIC
     ${PROJECT_SOURCE_DIR}/include)

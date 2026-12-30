@@ -56,6 +56,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <source_location>
 #include <span>
 #include <string>
 #include <string_view>
@@ -391,9 +392,12 @@ public:
     // chain; a mismatch is recorded through `expect`/`EXPECT_*`, so the test's own failure count
     // decides the exit code.
     bool expect_text(std::uint64_t automation_id, std::string_view expected,
-                     std::string_view what = "text") const;
-    bool expect_exists(std::uint64_t automation_id, std::string_view what = "node") const;
-    bool expect_absent(std::uint64_t automation_id, std::string_view what = "node") const;
+                     std::string_view what = "text",
+                     std::source_location where = std::source_location::current()) const;
+    bool expect_exists(std::uint64_t automation_id, std::string_view what = "node",
+                       std::source_location where = std::source_location::current()) const;
+    bool expect_absent(std::uint64_t automation_id, std::string_view what = "node",
+                       std::source_location where = std::source_location::current()) const;
 
     // How many frames the app painted since it was created. "A static app idles at zero presents"
     // is a counter assertion, not a timing one.

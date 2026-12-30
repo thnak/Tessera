@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: MIT
 //
-// JUnit XML output for a `tessera_testing` binary (issue #839). This is the part of the issue that
-// needs no framework decision: it does not discover, filter or register anything, it only turns the
-// cases a `main()` already runs into the file CI dashboards read. Whichever of the options in
-// `docs/design/app-testing-tsx.md` the owner picks, this writer stays valid, because it depends
+// JUnit XML output for a `tessera_testing` binary (issue #839). It does not discover, filter or
+// register anything: it turns the cases it is told to run into the file CI dashboards read. The
+// runner of `test_case.hpp` uses it, and a hand-written `main()` can use it alone, because it depends
 // only on `expect.hpp`'s failure counter and message list.
 //
-// Determinism (`docs/guides/testing-your-app.md` section 9): the report carries no timestamp, host
+// Determinism (`docs/guides/testing-your-app.md` section 10): the report carries no timestamp, host
 // name or duration, so two runs of the same binary produce byte-identical XML. `time` is always 0;
 // a dashboard that wants durations gets them from ctest.
 //
@@ -120,6 +119,7 @@ public:
             if (arg.starts_with(kFlag)) {
                 std::ofstream out(std::string(arg.substr(kFlag.size())), std::ios::binary);
                 out << to_xml();
+                out.flush(); // a full disk surfaces here, not silently in the destructor
                 return static_cast<bool>(out);
             }
         }

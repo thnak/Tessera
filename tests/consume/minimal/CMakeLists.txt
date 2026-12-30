@@ -33,11 +33,11 @@ if (TESSERA_USE_FETCHCONTENT)
     FetchContent_Declare(Tessera SOURCE_DIR "${TESSERA_SOURCE_DIR}")
     FetchContent_MakeAvailable(Tessera)
 else ()
-    find_package(Tessera CONFIG REQUIRED COMPONENTS element scene style)
+    find_package(Tessera CONFIG REQUIRED COMPONENTS element scene style testing)
     if (NOT Tessera_FOUND)
         message(FATAL_ERROR "find_package(Tessera) did not report Tessera_FOUND")
     endif ()
-    foreach (_component IN ITEMS element scene style)
+    foreach (_component IN ITEMS element scene style testing)
         if (NOT Tessera_${_component}_FOUND)
             message(FATAL_ERROR "find_package(Tessera COMPONENTS ...) missed ${_component}")
         endif ()
@@ -50,3 +50,14 @@ tessera_add_app(consume_minimal_app
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}"
     SOURCES src/main.cpp src/App.cpp
     LIBRARIES Tessera::element Tessera::scene Tessera::style)
+
+# The app's test binary. It alone links Tessera::testing; the app above never does.
+tessera_add_app(consume_minimal_tests
+    ENTRY ui/App.tsx
+    NAMESPACE minimal
+    ROOT "${CMAKE_CURRENT_SOURCE_DIR}"
+    # Two apps over one root need their own outputs.
+    GENERATED_DIR generated-tests
+    VARIANT_MANIFEST tessera-variant-tests.json
+    SOURCES tests/app_tests.cpp src/App.cpp
+    LIBRARIES Tessera::element Tessera::scene Tessera::style Tessera::testing)

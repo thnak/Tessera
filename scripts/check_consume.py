@@ -85,6 +85,20 @@ def check_app_variant_manifest(build: Path) -> None:
     print("app variant manifest: schema tessera.variant/1, hooks []", flush=True)
 
 
+def run_consumer_tests(build: Path, jobs: int) -> None:
+    """The consumer's own test binary, written with the in-tree runner (issue #839)."""
+    run(["cmake", "--build", str(build), "--config", "Release", "--parallel", str(jobs),
+         "--target", "consume_minimal_tests"])
+    executable = next((path for path in build.rglob("consume_minimal_tests*")
+                       if path.is_file() and path.suffix in ("", ".exe")), None)
+    if executable is None:
+        raise CheckError("minimal app test executable not found under {}".format(build))
+    report = build / "consume-tests.junit.xml"
+    run([str(executable), "--junit=" + str(report)], cwd=build)
+    if not report.is_file() or 'tests="1" failures="0"' not in report.read_text(encoding="utf-8"):
+        raise CheckError("the consumer test run did not report one passing case")
+
+
 def build_and_run(build: Path, jobs: int) -> str:
     # Explicit target: in the FetchContent route the fixture project's ALL also contains every
     # tessera target added by the subproject; building only the app exercises its dependency graph.
@@ -115,6 +129,7 @@ def build_and_run(build: Path, jobs: int) -> str:
                         unwanted))
     print(output.strip(), flush=True)
     check_app_variant_manifest(build)
+    run_consumer_tests(build, jobs)
     return output
 
 
@@ -124,6 +139,7 @@ def check_installed_prefix(prefix: Path) -> None:
         "include/tessera/ui/scene/node.hpp",
         "include/tessera/app/window.hpp",
         "include/tessera/compiler/ir/module.hpp",
+        "include/tessera/testing/test_case.hpp",
         "bin/tessera_codegen" + exe_suffix,
         "bin/tessera_identity" + exe_suffix,
         "lib/cmake/Tessera/TesseraConfig.cmake",

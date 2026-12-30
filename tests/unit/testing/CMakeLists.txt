@@ -163,6 +163,16 @@ target_link_libraries(testing_late_observer_tests PRIVATE
     tessera_animation)
 add_test(NAME testing_late_observer COMMAND testing_late_observer_tests)
 
+# The default test adapter (issue #839): discovery, `--filter`, exit codes, JUnit and the failure
+# sink. `TESSERA_TEST_MAIN()` itself is built and run by the external consumer (tests/consume).
+add_executable(testing_runner_tests
+    runner_tests.cpp)
+
+target_link_libraries(testing_runner_tests PRIVATE
+    tessera_testing)
+
+add_test(NAME testing_runner COMMAND testing_runner_tests)
+
 # The capability registry's TestApp seam (ADR-119): fake caps for the app's lifetime and a service
 # whose declared requirements the fake machine does not meet.
 add_executable(platform_caps_testapp_tests

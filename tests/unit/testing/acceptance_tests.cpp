@@ -248,7 +248,7 @@ void test_a_failed_network_fake_shows_the_error_state() {
     WeatherService weather(client, app.status());
     register_and_start(app, weather);
 
-    // The exchange the guide's section 5 used to drive by hand: `settle` runs the same steps in
+    // The exchange the guide's section 6 used to drive by hand: `settle` runs the same steps in
     // the same order until nothing is pending. The bound is what turns "the fake never answered"
     // into a named failure instead of a test that passes on a timeout.
     const testing::SettleResult settled = app.settle();
