@@ -141,6 +141,21 @@ int main() {
                 "unclipped control paints the corner") &&
          ok;
 
+    // A frame that places the scene elsewhere in the target (a shared element drawn into its own
+    // texture) moves the clip with the content: clips are given in scene coordinates.
+    auto placed_commands = device->create_command_list();
+    renderer.begin(*placed_commands, *target, desc);
+    renderer.set_transform(tessera::rendering::rhi::Mat3::translation(-20.0f, -12.0f));
+    renderer.push_clip(tessera::rendering::gpu::clip::uniform_rect({28, 20, 48, 48}, 16.0f));
+    renderer.push_rect({20, 12, 64, 64}, kRed);
+    renderer.pop_clip();
+    renderer.end();
+    placed_commands->submit();
+    device->wait_idle();
+    ok = expect(read_target(*device, *target) == clipped,
+                "a clip under a frame offset matches the same clip drawn in place") &&
+         ok;
+
     if (!ok) {
         tessera::testing::err() << "rounded_clip: failed\n";
         return 1;
