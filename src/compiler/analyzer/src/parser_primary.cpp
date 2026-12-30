@@ -196,7 +196,7 @@ bool Parser::parse_statement_list(std::vector<ExprPtr>& statements) {
     while (!fatal_ && !at_punct("}")) {
         // Issue #1533: `let acc = init; for (const x of list) { acc += ...; }` is the one
         // accumulating loop form, folded to a `const` local initialized by `.reduce(...)`.
-        if (cur_.is_keyword("let")) {
+        if (cur_.is_keyword("let") && !script_) {
             if (try_parse_accumulating_loop(statements)) {
                 if (fatal_) {
                     return false;
@@ -282,7 +282,19 @@ ExprPtr Parser::parse_block_statement() {
     if (cur_.is_keyword("switch")) {
         return parse_switch_statement();
     }
-    if (cur_.is_keyword("try") && await_allowed_) {
+    if (script_ && cur_.is_keyword("function")) {
+        return parse_script_function();
+    }
+    if (script_ && cur_.is_keyword("let")) {
+        return parse_script_let();
+    }
+    if (script_ && cur_.text == "while") {
+        return parse_script_while();
+    }
+    if (script_ && cur_.text == "throw") {
+        return parse_script_throw();
+    }
+    if (cur_.is_keyword("try") && (await_allowed_ || script_)) {
         return parse_try_statement();
     }
     if (cur_.is_keyword("for")) {

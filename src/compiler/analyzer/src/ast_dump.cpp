@@ -196,6 +196,9 @@ void dump_expr(std::string& out, const Expr& expr) {
     case ExprKind::AsyncFunction:
         out += "(async-function " + expr.text;
         break;
+    case ExprKind::Loop:
+        out += "(loop";
+        break;
     case ExprKind::Array:
         out += "(array";
         break;

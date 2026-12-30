@@ -4,6 +4,7 @@
 
 #include "dev_router.hpp"
 #include "dev_services.hpp"
+#include "mock/mocks.hpp"
 #include "scene_host.hpp"
 
 #include <filesystem>
@@ -77,6 +78,7 @@ class DevHost final : public cli::PreviewHost {
 public:
     void loaded(const ir::IrModule& module) override {
         router_.load(module);
+        mocks_.loaded(module);
     }
     std::optional<eval::Value> observe(const ir::Service& service,
                                        const ir::Observable& observable) override;
@@ -86,7 +88,17 @@ public:
                                                     std::string_view method,
                                                     const std::vector<eval::Value>& args) override;
     std::optional<std::expected<eval::Value, std::string>> poll(std::uint64_t ticket) override {
+        if ((ticket & mock::Mocks::kTicket) != 0) {
+            return mocks_.poll(ticket);
+        }
         return services_ != nullptr ? services_->poll(ticket) : std::nullopt;
+    }
+    // The project's `*.mock.ts` services; they answer before the app's C++.
+    [[nodiscard]] mock::Mocks& mocks() noexcept {
+        return mocks_;
+    }
+    [[nodiscard]] const mock::Mocks& mocks() const noexcept {
+        return mocks_;
     }
     bool native(std::string_view component, std::string_view binding,
                 const std::vector<eval::Value>& args) override;
@@ -122,6 +134,7 @@ private:
                        const std::vector<eval::Value>& args);
 
     AppServices* services_ = nullptr;
+    mock::Mocks mocks_;
     DevRouter router_;
     DevStorage storage_;
     DevDiagnostics diagnostics_;

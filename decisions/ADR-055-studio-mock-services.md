@@ -107,6 +107,21 @@ designed, and records the gate honestly instead of promising a mock that cannot 
    isolation once (i) exists, but **no surface may claim a mock changes a previewed frame until
    (iii) lands**.
 
+## Amendment 1 (2026-12-30): the native dev tool serves mocks
+
+Owner decision: the mock files are also run by `tessera_dev` and by an app's dev binary
+([ADR-140](ADR-140-tsx-interpreter-tier.md) section 7), which have the service seam that decision 9 waited for.
+
+- **No JavaScript engine there.** Tessera's TSX front end parses a mock in a script dialect and a dev-only
+  runner executes it; the subset is in
+  [studio-mock-services-v1 section 16](../docs/specs/studio-mock-services-v1.md#16-the-native-dev-tool).
+  Decisions 2 and 5 (worker, transpiler) stay the studio's.
+- **The native dev CLI is no longer a non-goal** of the spec. Production binaries still carry no mock code.
+- **Decision 9** is met for the native tool only. The web Studio preview still has no seam and may claim no
+  changed frame.
+- **Added:** mock-supplied observables, `ctx.real` for an opt-in override of one real service, and a real
+  `delayMs` for awaited calls on the session's clock.
+
 ## Consequences
 
 - **Positive.** Service behavior becomes expressible in the project's own language and hot-editable;

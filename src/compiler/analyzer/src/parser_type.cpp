@@ -39,6 +39,9 @@ bool Parser::expect_type_close() {
 }
 
 TypePtr Parser::parse_type_expr() {
+    if (script_) {
+        return skip_type();
+    }
     const DepthScope scope(*this);
     if (!scope.entered()) {
         return nullptr;

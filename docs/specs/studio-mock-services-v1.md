@@ -1,6 +1,6 @@
 # Studio mock services v1
 
-Status: proposed (design-time, V1-M4/D); the studio-side half is implemented (section 15), the engine-visible half is gated. Decisions: [ADR-054](../../decisions/ADR-054-studio-front-end-react-vite.md)
+Status: proposed (design-time, V1-M4/D); the studio-side half is implemented (section 15), the studio's engine-visible half is gated, and the native dev tool serves mocks (section 16). Decisions: [ADR-054](../../decisions/ADR-054-studio-front-end-react-vite.md)
 (studio front end), [ADR-055](../../decisions/ADR-055-studio-mock-services.md) (mock model and the
 ADR-045 decision 7 exception). Related: [designer-studio-v1.md](designer-studio-v1.md) (project IO),
 [designer-protocol-v1.md](designer-protocol-v1.md) (host/viewer transport),
@@ -21,7 +21,8 @@ Goals: express app-service behavior in TypeScript inside the project folder; run
 studio, deterministically and without network; let a developer see, edit and replay the responses the
 preview consumes; keep the engine free of JavaScript (ADR-055).
 
-Non-goals in v1: executing mocks in the Wasm engine, in a production binary or in the native CLI;
+Non-goals in v1: executing mocks in the Wasm engine or in a production binary (the native dev tool is no
+longer a non-goal: owner decision of 2026-12-30, section 16);
 HTTP-level interception below the service seam; mock-to-mock imports or npm packages; asynchronous
 handlers (the service call path is not async yet); type-checking with the project's service typings
 (runtime validation only); a headless mock runner in `tessera-mcp` (a follow-up item); persisted
@@ -339,3 +340,61 @@ Deviations and choices the spec left open:
 - The CSP in section 9.1 as written (`script-src 'self'`) does not allow instantiating WebAssembly in the page or
   in esbuild's own worker; the page needs `'wasm-unsafe-eval'` (the engine modules already need it) and
   `worker-src` for esbuild's blob worker. The security review must confirm both.
+
+## 16. The native dev tool
+
+Owner decision of 2026-12-30 (ADR-055, amendment 1): `tessera_dev` and an app's dev binary serve these mocks
+([dev-tool guide](../guides/dev-tool.md#mock-services)). Sections 2, 3, 5, 7, 10 and 12 apply, with the
+differences below. A release build carries none of it: the runner is `tools/dev/mock/`, linked into dev targets.
+
+### 16.1 What runs a mock
+
+No JavaScript engine and no transpiler (ADR-024): the TSX front end parses the file in a **script dialect**
+(`compiler/jsx/script.hpp`) and a dev-only tree walker runs it. The IR evaluator cannot run a handler, which
+assigns to `ctx.session`; it is used to check a response against the manifest type.
+
+| Module contract (section 3) | Native |
+|---|---|
+| `export default defineMock(...)`, `const`, `let`, `function`, arrows, `name() {}` methods | yes |
+| Assignment (`=`, `+=`, `??=` ...), `++`, `--`, `delete` | yes |
+| `if`, `for`, `for...of`, `while`, `break`, `continue`, `return`, `throw`, `try` | yes |
+| `switch` | on a name or member, literal labels, no fall-through |
+| Objects, arrays, spread, computed keys, template strings, `?.`, `??`, `typeof` | yes |
+| Types: annotations, `type`, `interface`, `as`, `satisfies`, `x!` | accepted and dropped, not checked |
+| Array methods | `push pop shift unshift splice slice concat map filter find findIndex some every forEach flatMap reduce sort reverse join includes indexOf lastIndexOf at` |
+| String methods | `toUpperCase toLowerCase` (ASCII), `trim*`, `includes startsWith endsWith indexOf slice substring split replace replaceAll` (literal), `concat repeat padStart padEnd charAt at localeCompare` (byte order) |
+| Globals | `Math` (`PI min max floor ceil round trunc abs sqrt pow sign random`), `Object` (`keys values entries assign fromEntries`), `JSON`, `Array.isArray`, `Array.from`, `Number String Boolean parseInt parseFloat isNaN isFinite Error` |
+| Array destructuring outside parameters, `do`, `for...in`, labels, `**`, bit operators, regular expressions, `new` (but `Error`), `Set`, `Map`, `Date`, `this`, `class`, `enum`, generators | refused |
+
+A refusal is `TESSERA_MOCK_*` with `file:line:column`; a syntax error carries the front end's own code in its
+message. An unknown method is `TESSERA_MOCK_HANDLER_ERROR` when reached, never `undefined`. A module keeps data
+between calls, not functions. Statements end with `;`.
+
+### 16.2 Calls, delays and observables
+
+- A call is served synchronously; there is no response table. `delayMs` is **real for an awaited call**: the
+  reply comes due on the session's manual clock (`advance`; real time with `--window`). A call nothing awaits
+  has no reply to delay. The trace does not record `delayMs`.
+- An error answer reaches the handler's `catch` as `message`, as a C++ service's does.
+- A method a bound mock lacks answers the zero value of its return type and is traced as `unmocked`.
+- **Observables.** `defineMock` takes an optional `observables` object: `name: (args, ctx) => ({ value })`,
+  `args` being `[key]` for a keyed observable and `[]` otherwise. It is a view: it is read again after a call,
+  a reply or `advance`; its writes to `ctx.session` are dropped; `callIndex` is 0, `ctx.random()` gives the
+  same numbers on every read, and it is not traced. A value that is not of the manifest type is
+  `TESSERA_MOCK_SYNTAX` and the default shows.
+- **App dev binary.** A mock answers only the interfaces named with `--mock <id>`; every method and observable
+  it lacks stays the real C++. An observable also gets `ctx.real`, the service's current value, so one field can
+  be changed.
+- `tessera.router` and `tessera.locale` stay the dev session's own.
+### 16.3 Session, trace and limits
+
+- `ctx.session` and the counters **stay over a reload on save** (the reload keeps component state too); an edited
+  file is started again over them. `mocks.reset`, `state.clear` and a new process start over. A saved state holds
+  `nowMs`, each `ctx.session`, call counts and PRNG state; loading one without mock state starts over.
+- `ctx.nowMs` is the sum of `advance` (real time with `--window`); the seed is 1.
+- The CPU caps of section 4.5 are **step budgets** (500 000 evaluation steps a call, 50 000 000 a session) so a
+  run is the same on every machine; a breach is `TESSERA_MOCK_TIMEOUT` and disables that mock until its file
+  changes or a reset. Also capped: strings at 1 MiB, arrays and object members at 100 000, `ctx.session` at 1 MiB.
+- The trace is schema 1 of section 7, from `mocks.trace`. `tessera_dev` records every call of a service that
+  has or could have a mock; an app dev binary records only those of an overridden interface.
+- The sandbox rules of sections 4 and 9 do not apply: the runner has no network, file, clock or host object.

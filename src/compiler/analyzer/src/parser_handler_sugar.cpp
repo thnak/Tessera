@@ -208,7 +208,7 @@ bool Parser::parse_statement_into(std::vector<ExprPtr>& out) {
     const bool compiled = tier_ != Tier::Interpreted;
     // The source analysis indexes the statements as written.
     const bool rewrite = compiled && !keep_entry_patterns_;
-    if (compiled && cur_.is_keyword("const")) {
+    if ((compiled || script_) && cur_.is_keyword("const")) {
         Checkpoint saved = checkpoint();
         advance(LexMode::Code);
         if (at_punct("{")) {
@@ -227,8 +227,11 @@ bool Parser::parse_statement_into(std::vector<ExprPtr>& out) {
     last_statement_self_terminating_ =
         statement->kind == ExprKind::If || statement->kind == ExprKind::Try ||
         statement->kind == ExprKind::ForOf || statement->kind == ExprKind::AsyncFunction ||
-        (compiled && statement->kind == ExprKind::Switch);
-    if (rewrite && statement->kind == ExprKind::Switch) {
+        ((compiled || script_) && statement->kind == ExprKind::Switch) ||
+        statement->kind == ExprKind::Loop ||
+        (script_ && statement->kind == ExprKind::Const && !statement->operands.empty() &&
+         statement->operands[0]->kind == ExprKind::Arrow && !statement->operands[0]->text.empty());
+    if ((rewrite || script_) && statement->kind == ExprKind::Switch) {
         statement = desugar_switch(*statement);
     } else if (rewrite && is_for_each_statement(*statement)) {
         statement = desugar_for_each(std::move(statement));

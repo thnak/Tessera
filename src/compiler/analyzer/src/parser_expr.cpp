@@ -127,7 +127,7 @@ ExprPtr Parser::parse_expr() {
     std::string op(cur_.text);
     // Issue #1533: an accumulating loop body parses its accumulator update for the fold check
     // (parser_accumulation.cpp), which reports any other assignment itself.
-    if (accumulator_name_.empty()) {
+    if (accumulator_name_.empty() && !script_) {
         report("TESSERA_JSX_SUBSET_MUTATION", "assignment `" + op + "` is not supported", cur_.span,
                "use `const` and state setters");
     }
@@ -151,7 +151,7 @@ ExprPtr Parser::parse_conditional() {
     // (and its type checked for a supported spelling) and dropped, like `readonly`. `as const` only
     // narrows a type, so it is dropped without a trace.
     const std::uint32_t assertion_begin = test->span.offset;
-    while (!fatal_ && cur_.is_keyword("as")) {
+    while (!fatal_ && (cur_.is_keyword("as") || (script_ && cur_.text == "satisfies"))) {
         advance(LexMode::Code);
         if (cur_.is_keyword("const")) {
             advance(LexMode::Code);
@@ -231,8 +231,11 @@ ExprPtr Parser::parse_unary() {
         if (text == "!" || text == "-" || text == "+") {
             is_unary = true;
         } else if (text == "++" || text == "--") {
-            report("TESSERA_JSX_SUBSET_MUTATION", "`" + std::string(text) + "` is not supported",
-                   cur_.span, "use `const` and state setters");
+            if (!script_) {
+                report("TESSERA_JSX_SUBSET_MUTATION",
+                       "`" + std::string(text) + "` is not supported", cur_.span,
+                       "use `const` and state setters");
+            }
             is_unary = true;
         } else if (text == "~") {
             report(kOperatorCode, "`~` is not supported", cur_.span, std::string(kNotAvailable));
@@ -252,8 +255,10 @@ ExprPtr Parser::parse_unary() {
         } else if (text == "void" && void_allowed_) {
             is_unary = true;
         } else if (text == "void" || text == "delete") {
-            report(kOperatorCode, "`" + std::string(text) + "` is not supported", cur_.span,
-                   std::string(kNotAvailable));
+            if (!script_ || text != "delete") {
+                report(kOperatorCode, "`" + std::string(text) + "` is not supported", cur_.span,
+                       std::string(kNotAvailable));
+            }
             is_unary = true;
         } else if (text == "await") {
             // ADR-104: `await` is the step boundary of a `useAsyncEffect` body; the analyzer
@@ -424,10 +429,19 @@ ExprPtr Parser::parse_postfix() {
             operands.push_back(std::move(index));
             expr = make_operator(ExprKind::Member, begin, "[]", std::move(operands));
         } else if (at_punct("++") || at_punct("--")) {
-            report("TESSERA_JSX_SUBSET_MUTATION",
-                   "`" + std::string(cur_.text) + "` is not supported", cur_.span,
-                   "use `const` and state setters");
+            std::string op = "post" + std::string(cur_.text);
+            if (!script_) {
+                report("TESSERA_JSX_SUBSET_MUTATION",
+                       "`" + std::string(cur_.text) + "` is not supported", cur_.span,
+                       "use `const` and state setters");
+            }
             advance(LexMode::Code);
+            if (script_) {
+                operands.push_back(std::move(expr));
+                expr = make_operator(ExprKind::Unary, begin, std::move(op), std::move(operands));
+            }
+        } else if (script_ && at_punct("!")) {
+            advance(LexMode::Code); // a non-null assertion is a type, and is dropped
         } else {
             break;
         }

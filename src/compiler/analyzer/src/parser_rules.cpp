@@ -103,7 +103,7 @@ bool has_key_attribute(const JsxNode& element) {
 
 // `call` is a freshly built Call whose callee may be `receiver.method`.
 void Parser::check_call_rules(const Expr& call) {
-    if (call.operands.empty()) {
+    if (call.operands.empty() || script_) {
         return;
     }
     const Expr& callee_expr = *call.operands[0];

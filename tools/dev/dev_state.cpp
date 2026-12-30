@@ -159,10 +159,16 @@ tessera::harness::JsonValue DevSession::state_document() {
             components.push_back(component_json(instance.path, instance.state));
         }
     }
-    return Json::object({{"version", Json::integer(kStateVersion)},
-                         {"route", Json::array(std::move(route))},
-                         {"storage", Json::object(std::move(storage))},
-                         {"components", Json::array(std::move(components))}});
+    Json::Object out;
+    out.reserve(5);
+    out.emplace_back("version", Json::integer(kStateVersion));
+    out.emplace_back("route", Json::array(std::move(route)));
+    out.emplace_back("storage", Json::object(std::move(storage)));
+    out.emplace_back("components", Json::array(std::move(components)));
+    if (host_.mocks().present()) {
+        out.emplace_back("mocks", host_.mocks().state()); // `ctx.session` and the counters
+    }
+    return Json::object(std::move(out));
 }
 
 std::string DevSession::save_state(std::string_view name) {
@@ -235,6 +241,9 @@ std::string DevSession::load_state(std::string_view name) {
             }
         }
     }
+    // A snapshot is the whole session: one without mock state starts the mocks over.
+    const Json* mocked = parsed->find("mocks");
+    host_.mocks().restore(mocked != nullptr ? *mocked : Json::object());
     host_.router().reset(std::move(route));
     restore_app_route();
     canvas_->stage_state(std::move(root), std::move(instances));
@@ -254,6 +263,7 @@ std::string DevSession::delete_state(std::string_view name) {
 bool DevSession::clear_state() {
     canvas_ = std::make_unique<cli::CanvasSceneSession>();
     host_.storage().clear();
+    host_.mocks().reset();
     host_.router().reset({options_.route});
     restore_app_route();
     return reload();

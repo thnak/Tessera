@@ -59,14 +59,16 @@ void DevSession::sync_services() {
     cli::PreviewSession* preview = canvas_->preview();
     for (int round = 0; round < 4; ++round) {
         bool stale = host_.take_route_change();
-        bool resumed = false;
         if (services_ != nullptr) {
             services_->pump();
-            resumed = preview->resume_pending();
+        }
+        const bool resumed = preview->resume_pending(); // answers of the app and of mocks
+        if (services_ != nullptr) {
             stale = sync_route() || stale;
             stale = services_->take_changed() || stale;
             (void)sync_theme();
         }
+        stale = host_.mocks().take_changed() || stale;
         if (stale) {
             preview->refresh();
         } else if (!resumed) {
@@ -93,6 +95,7 @@ void DevSession::tick(double seconds) {
     unspent_ms_ += seconds * 1000.0;
     const auto whole = static_cast<std::uint64_t>(unspent_ms_);
     unspent_ms_ -= static_cast<double>(whole);
+    host_.mocks().advance(whole);
     canvas_->preview()->advance(whole);
     clock_ += seconds;
     sync_services();
@@ -103,7 +106,7 @@ void DevSession::tick(double seconds) {
 }
 
 bool DevSession::busy() const {
-    return (services_ != nullptr && services_->busy()) ||
+    return (services_ != nullptr && services_->busy()) || host_.mocks().busy() ||
            (running() && (canvas_->preview()->pending_timers() != 0 ||
                           canvas_->preview()->pending_tasks() != 0));
 }

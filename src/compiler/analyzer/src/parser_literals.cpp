@@ -158,6 +158,8 @@ ExprPtr Parser::parse_object() {
         if (at_punct(":")) {
             advance(LexMode::Code);
             property.value = parse_expr();
+        } else if (script_ && !key_expr && at_punct("(")) {
+            property.value = parse_function_value(property.key_span.offset, false); // `name() {}`
         } else if (!property.key_is_string && (at_punct(",") || at_punct("}"))) {
             property.value = make_expr(ExprKind::Identifier, property.key_span.offset);
             property.value->span = property.key_span;

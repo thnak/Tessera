@@ -41,6 +41,8 @@ struct DevOptions {
     float height = 0.0F;
     float scale = 1.0F;
     bool dark = false;
+    bool mocks = true;                       // serve calls from the project's `*.mock.ts` files
+    std::vector<std::string> mock_overrides; // app binary: the interfaces a mock answers
     std::string backend = "vulkan";
     Program program;                    // the app's composition root, when this is its dev binary
     std::filesystem::path default_font; // used when neither the command line nor the app names one
@@ -109,6 +111,9 @@ public:
     // Records the running tree into `commands` for `target`; returns why it could not, or "".
     std::string record(cli::SceneFramePainter& painter, rhi::CommandList& commands,
                        const rhi::RenderTarget& target, float target_scale = 1.0F);
+
+    // Forgets the mocks' sessions, counters and trace, and shows the screen over fresh ones.
+    void reset_mocks();
 
     // Saved state (dev_state.cpp): the document of the whole session, and the named files.
     [[nodiscard]] tessera::harness::JsonValue state_document();

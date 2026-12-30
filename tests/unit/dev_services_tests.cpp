@@ -267,6 +267,50 @@ void test_services(const fs::path& root) {
            "a reload keeps the services and the cells");
 }
 
+// A mock in the app's dev binary: opt-in by id, one method and one observable replaced, the rest
+// stays the real C++.
+void test_override(const fs::path& root) {
+    write_file(root / "tessera.json", R"({"app":{"entry":"ui/App.tsx","namespace":"dev.demo"}})");
+    write_file(root / "ui/services.json", kManifest);
+    write_file(root / "ui/App.tsx", kApp);
+    write_file(root / "mocks/api.mock.ts", R"ts(export default defineMock({
+  interface: "demo.api",
+  methods: {
+    load: (args, ctx) => ({ error: { code: "E_DOWN", message: "mocked " + args[0] } }),
+  },
+  observables: {
+    picked: (args, ctx) => ({ value: "real was " + ctx.real }),
+  },
+});
+)ts");
+    for (const bool override_on : {false, true}) {
+        dev::DevOptions options;
+        options.project = root;
+        options.backend = "null";
+        options.program = {&make_demo, &register_bridges, nullptr};
+        if (override_on) {
+            options.mock_overrides = {"demo.api"};
+        }
+        auto opened = dev::DevSession::open(std::move(options));
+        expect(opened.has_value() && (*opened)->running(), "the app runs beside its mock");
+        if (!opened || !(*opened)->running()) {
+            return;
+        }
+        dev::DevSession& session = **opened;
+        if (!override_on) {
+            expect(shows(session, "none"), "without --mock the real service answers");
+            continue;
+        }
+        expect(shows(session, "real was none"), "a mocked observable reads ctx.real");
+        expect(session.click_text("add").empty() && shows(session, "second"),
+               "an unmocked method stays real");
+        expect(session.click_text("second").empty() && shows(session, "real was picked 2"),
+               "and the real value still reaches the mock");
+        expect(session.click_text("load").empty() && shows(session, "mocked a"),
+               "a mocked async method fails as the mock says");
+    }
+}
+
 } // namespace
 
 // A window-like run: whole lists scroll, the app fills its viewport, and a screenshot does not
@@ -326,6 +370,8 @@ int main() {
     test_services(root);
     fs::remove_all(root, error);
     test_live(root);
+    fs::remove_all(root, error);
+    test_override(root);
     fs::remove_all(root, error);
     return failures == 0 ? 0 : 1;
 }

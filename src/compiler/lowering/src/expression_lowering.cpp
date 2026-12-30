@@ -392,6 +392,7 @@ ir::ExprPtr lower_expr_inner(LoweringState& state, const jsx::Expr& expr) {
     case jsx::ExprKind::Const:
     case jsx::ExprKind::Switch:
     case jsx::ExprKind::Try:
+    case jsx::ExprKind::Loop: // the script dialect's only (mock files): the grammar never builds it
     case jsx::ExprKind::BreakContinue:
     case jsx::ExprKind::ForOf:
     case jsx::ExprKind::AsyncFunction:

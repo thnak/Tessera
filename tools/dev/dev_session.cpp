@@ -119,6 +119,10 @@ std::expected<std::unique_ptr<DevSession>, std::string> DevSession::open(DevOpti
         return std::unexpected("cannot create the state directory `" +
                                opts.state_dir.generic_string() + "`");
     }
+    session->host_.mocks().configure({opts.project,
+                                      opts.mocks,
+                                      session->services_ != nullptr,
+                                      {opts.mock_overrides.begin(), opts.mock_overrides.end()}});
     session->host_.router().reset({opts.route});
     if (session->services_ != nullptr && session->services_->router() != nullptr) {
         if (opts.route != "/") {
@@ -152,6 +156,7 @@ bool DevSession::reload() {
     signature_ = signature();
     build_.clear();
     watched_.clear();
+    host_.mocks().load(); // a bad mock never stops the screen
     // The app's sheets first, then the command line's, as an app attaches them.
     std::vector<fs::path> sheets;
     for (const fs::path& sheet : style_.stylesheets) {
@@ -409,6 +414,7 @@ std::string DevSession::advance(std::uint64_t milliseconds) {
     if (services_ != nullptr) {
         services_->advance(static_cast<double>(milliseconds) / 1000.0);
     }
+    host_.mocks().advance(milliseconds);
     canvas_->preview()->advance(milliseconds);
     clock_ += static_cast<double>(milliseconds) / 1000.0;
     settle();
@@ -428,6 +434,14 @@ std::string DevSession::resize(float width, float height, float scale) {
     (void)canvas_->set_viewport(width_, height_, scale);
     settle();
     return {};
+}
+
+void DevSession::reset_mocks() {
+    host_.mocks().reset();
+    if (running()) {
+        canvas_->preview()->refresh();
+        settle();
+    }
 }
 
 bool DevSession::set_scheme(bool dark) {
@@ -460,6 +474,9 @@ std::vector<DevDiagnostic> DevSession::diagnostics() const {
     }
     const auto& runtime = host_.diagnostics().entries();
     out.insert(out.end(), runtime.begin(), runtime.end());
+    for (mock::Diagnostic& entry : host_.mocks().diagnostics()) {
+        out.push_back({std::move(entry.severity), std::move(entry.code), std::move(entry.message)});
+    }
     return out;
 }
 

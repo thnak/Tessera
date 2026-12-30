@@ -4,6 +4,18 @@
 # screenshot. Included by src/compiler/codegen/CMakeLists.txt beside `tessera_preview`, whose
 # pieces it shares. The session is a library so the unit test drives it without a process.
 add_library(tessera_dev_core STATIC
+    ${PROJECT_SOURCE_DIR}/tools/dev/mock/builtins.cpp
+    ${PROJECT_SOURCE_DIR}/tools/dev/mock/builtins_array.cpp
+    ${PROJECT_SOURCE_DIR}/tools/dev/mock/builtins_string.cpp
+    ${PROJECT_SOURCE_DIR}/tools/dev/mock/check.cpp
+    ${PROJECT_SOURCE_DIR}/tools/dev/mock/interpreter.cpp
+    ${PROJECT_SOURCE_DIR}/tools/dev/mock/interpreter_operators.cpp
+    ${PROJECT_SOURCE_DIR}/tools/dev/mock/interpreter_statements.cpp
+    ${PROJECT_SOURCE_DIR}/tools/dev/mock/mocks.cpp
+    ${PROJECT_SOURCE_DIR}/tools/dev/mock/mocks_call.cpp
+    ${PROJECT_SOURCE_DIR}/tools/dev/mock/mocks_json.cpp
+    ${PROJECT_SOURCE_DIR}/tools/dev/mock/module.cpp
+    ${PROJECT_SOURCE_DIR}/tools/dev/mock/value.cpp
     ${PROJECT_SOURCE_DIR}/tools/dev/dev_cli.cpp
     ${PROJECT_SOURCE_DIR}/tools/dev/dev_commands.cpp
     ${PROJECT_SOURCE_DIR}/tools/dev/dev_host.cpp
@@ -34,6 +46,13 @@ target_link_libraries(tessera_dev_core PUBLIC
     tessera_rhi_null)
 
 target_link_libraries(tessera_dev_core PUBLIC tessera_lowering)
+# The mock services (tools/dev/mock): the script front end, the interpreter's value checks, the
+# manifest a mock binds to and the digest a trace names its files by.
+target_link_libraries(tessera_dev_core PUBLIC
+    tessera_jsx_frontend
+    tessera_ir_eval
+    tessera_services_manifest
+    tessera_automation)
 # `--window` needs the app window host, which not every platform and backend builds.
 if (TARGET tessera_app_window)
     target_sources(tessera_dev_core PRIVATE ${PROJECT_SOURCE_DIR}/tools/dev/dev_window.cpp)

@@ -246,6 +246,12 @@ tessera_add_test_executable(dev_session_tests
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/dev_session_tests.cpp
     LIBS tessera_dev_core tessera_lowering)
 # The dev session with an app's C++ behind it, and the bridge generator's text.
+tessera_add_test_executable(dev_mock_tests
+    TEST dev_mock
+    SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/dev_mock_tests.cpp
+    LIBS tessera_dev_core tessera_lowering)
+target_compile_definitions(dev_mock_tests PRIVATE
+    TESSERA_DEV_MOCK_SAMPLES="${PROJECT_SOURCE_DIR}/samples")
 tessera_add_test_executable(dev_services_tests
     TEST dev_services
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/dev_services_tests.cpp

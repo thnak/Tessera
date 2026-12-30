@@ -154,11 +154,17 @@ std::map<std::string, std::string> DevStorage::entries() {
 std::optional<eval::Value> DevHost::observe(const ir::Service& service,
                                             const ir::Observable& observable) {
     if (!is_router(service)) {
+        std::optional<eval::Value> real;
         if (services_ != nullptr) {
-            if (auto value = services_->observe(service, observable)) {
-                return value;
-            }
-        } else if (observable.member == "state") {
+            real = services_->observe(service, observable);
+        }
+        if (auto value = mocks_.observe(service, observable, real)) {
+            return value;
+        }
+        if (real) {
+            return real;
+        }
+        if (services_ == nullptr && observable.member == "state") {
             return std::nullopt; // a store reads its declared initial state
         }
         if (service.type.ends_with("LocaleService")) {
@@ -203,6 +209,14 @@ std::optional<eval::Value> DevHost::observe(const ir::Service& service,
 bool DevHost::call(const ir::Service& service, std::string_view method,
                    const std::vector<eval::Value>& args) {
     if (!is_router(service)) {
+        if (const auto mocked = mocks_.call(service, method, args)) {
+            if (!mocked->empty()) {
+                diagnostics_.add("warning", "TESSERA_DEV_SERVICE_ERROR",
+                                 "`" + service_name(service) + "." + std::string(method) +
+                                     "` failed: " + *mocked);
+            }
+            return true;
+        }
         if (const auto reply = request(service, method, args)) {
             return true; // the observables it moved are read again
         }
@@ -235,10 +249,10 @@ bool DevHost::call(const ir::Service& service, std::string_view method,
 std::optional<cli::PreviewServiceReply> DevHost::request(const ir::Service& service,
                                                          std::string_view method,
                                                          const std::vector<eval::Value>& args) {
-    if (services_ == nullptr) {
-        return std::nullopt;
+    auto reply = mocks_.request(service, method, args);
+    if (!reply && services_ != nullptr) {
+        reply = services_->request(service, method, args);
     }
-    auto reply = services_->request(service, method, args);
     if (reply && reply->pending == 0 && !reply->value) {
         diagnostics_.add("warning", "TESSERA_DEV_SERVICE_ERROR",
                          "`" + service_name(service) + "." + std::string(method) +

@@ -2,11 +2,13 @@
 
 #pragma once
 
+#include "parser_helpers.hpp"
 #include "tessera/compiler/jsx/ast.hpp"
 #include "tessera/compiler/jsx/diagnostic.hpp"
 #include "tessera/compiler/jsx/front_end_options.hpp"
 #include "tessera/compiler/jsx/lexer.hpp"
 #include "tessera/compiler/jsx/parser.hpp"
+#include "tessera/compiler/jsx/script.hpp"
 
 #include <cstdint>
 #include <map>
@@ -18,46 +20,6 @@
 #include <vector>
 
 namespace tessera::compiler::jsx {
-
-// True for a custom hook's name: `use` plus an uppercase letter (docs/specs/custom-hooks-v1.md
-// section 2). `useState` and friends are core hooks, not declarations, so they are excluded by the
-// uppercase rule only in the sense that a core hook is never declared in a project file.
-[[nodiscard]] bool is_hook_declaration_name(std::string_view name);
-
-// parser_number_hint.cpp (ADR-111 item 5): the `TESSERA_JSX_TYPE_NUMBER` fix-it for the type
-// written next to `name` (a member, a state variable); empty `name` gives the neutral hint.
-[[nodiscard]] std::string number_type_hint(std::string_view name);
-
-// parser_type.cpp (issue #1884): built-in scalar type names that are never a string-literal
-// union alias, used by the `Record`/`Map` key check here and in the module expansion.
-[[nodiscard]] bool is_non_string_record_key(std::string_view name);
-
-// parser_type_queries.cpp (issue #1884): whether a parsed type is a string-literal key union.
-[[nodiscard]] bool is_string_literal_type(const TypeNode& type);
-
-// parser_type_generics.cpp (issue #1884): clone `body` replacing each declared type parameter
-// name with its matching argument. `budget` is decremented per substituted node; null when the
-// declaration's arity does not match the application.
-[[nodiscard]] TypePtr substitute_type_params(const TypeNode& body,
-                                             const std::vector<TypeParam>& params,
-                                             const std::vector<TypePtr>& args, Span call_span);
-
-// parser_entries.cpp (issue #1533): whether `expr` is `Object.entries(<reference>)`.
-[[nodiscard]] bool is_object_entries(const Expr& expr);
-// `<reference>.entries()`, a map's own spelling of the same.
-[[nodiscard]] bool is_entries_method(const Expr& expr);
-
-// parser_handler_sugar.cpp (issue #1533): a name or a member chain, safe to read more than once.
-[[nodiscard]] bool is_plain_reference(const Expr& expr);
-// `xs.forEach((x) => ...)`: one plain parameter and a sync arrow.
-[[nodiscard]] bool is_for_each_statement(const Expr& call);
-
-// The locals of a `[key, value]` entry pattern; `value` is empty when only the key is bound.
-struct EntryNames {
-    std::string key;
-    std::string value;
-    Span key_span;
-};
 
 // Recursive-descent parser over the parser-driven Lexer. It holds one token of lookahead (`cur_`)
 // that was lexed in the mode the previous advance() asked for, so every consumption site states
@@ -74,6 +36,11 @@ public:
     ExprPtr parse_expression_root();
     std::unique_ptr<Module> parse_module_root();
     TypePtr parse_type_root();
+    // The script dialect (parser_script.cpp, tessera/compiler/jsx/script.hpp).
+    void set_script() {
+        script_ = true;
+    }
+    ScriptModule parse_script_root();
 
     template<typename Node> ParseResult<Node> finish(std::unique_ptr<Node> root) {
         ParseResult<Node> result;
@@ -198,6 +165,18 @@ private:
             dynamic_features_.insert(std::string(feature));
         }
     }
+
+    // parser_script.cpp: only reached with `script_` set.
+    bool script_ = false;
+    bool parse_script_item(ScriptModule& module);
+    bool skip_type_declaration(bool interface);
+    TypePtr skip_type();
+    ExprPtr parse_script_let();
+    ExprPtr parse_script_function();
+    ExprPtr parse_script_while();
+    ExprPtr parse_script_for(std::uint32_t begin);
+    ExprPtr parse_script_throw();
+    ExprPtr make_loop(std::uint32_t begin, ExprPtr init, ExprPtr test, ExprPtr update);
 
     // parser_expr.cpp
     ExprPtr parse_expr();

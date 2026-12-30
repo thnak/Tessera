@@ -46,6 +46,8 @@ constexpr std::string_view kUsage =
     "  --state NAME                start from a saved state\n"
     "  --backend vulkan|null\n"
     "  --no-watch                  session only: do not reload on file changes\n"
+    "  --no-mocks                  ignore the project's *.mock.ts services\n"
+    "  --mock ID                   app binary: a mock answers this interface (repeatable)\n"
     "  --window                    session only: show it in a live window\n";
 
 int usage(std::string_view why) {
@@ -195,6 +197,10 @@ int run_cli(int argc, char** argv, const Program& program) {
             options.persist = true;
             continue;
         }
+        if (arg == "--no-mocks") {
+            options.mocks = false;
+            continue;
+        }
         if (arg == "--no-watch") {
             watch = false;
             continue;
@@ -240,6 +246,9 @@ int run_cli(int argc, char** argv, const Program& program) {
             options.state_dir = value;
         } else if (arg == "--state") {
             state_name = value;
+        } else if (arg == "--mock") {
+            ok = program.make_app != nullptr; // tessera_dev serves every bound mock already
+            options.mock_overrides.emplace_back(value);
         } else if (arg == "--backend") {
             options.backend = value;
         } else if (arg == "--out" && shot) {

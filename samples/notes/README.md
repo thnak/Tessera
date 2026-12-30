@@ -68,6 +68,12 @@ never rewritten by the generator (ADR-040).
 4. Move or copy that class next to `src/App.hpp` and fill in the members.
 
 
+## Mock a service
+
+`mocks/notes.mock.ts` makes every save fail. `tessera_dev samples/notes` runs the screens over its sample
+rows without C++; `notes_dev --mock tessera.sample.notes` keeps the real service and changes only the save
+state ([dev tool, mock services](../../docs/guides/dev-tool.md#mock-services)).
+
 ## The component library
 
 This template imports Heading, Divider, Spacer, Stack, Switch, RadioGroup, Radio and Button from

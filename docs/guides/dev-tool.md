@@ -6,7 +6,7 @@ take screenshots, read diagnostics, and save a `.tsx` or `.css` file to see it a
 state kept. By default it opens no window and the screen is what `screenshot` writes;
 [`--window`](#a-live-window) shows it live.
 
-`tessera_dev` does not run the project's own C++. An app builds its own
+`tessera_dev` does not run the project's own C++ ([mock services](#mock-services) can answer for it). An app builds its own
 [dev binary](#your-c-in-the-dev-session) for that: the same tool with the app's services linked in.
 
 ## Build and run
@@ -38,6 +38,8 @@ inside the project (a folder with `CMakeCache.txt`) is not loaded.
 | `--persist`, `--state-dir DIR`, `--state NAME` | [saved state](#state) |
 | `--backend vulkan\|null` | `null` has no pixels, for trees and diagnostics only |
 | `--no-watch` | session only: reload on request only |
+| `--no-mocks` | ignore the project's [mock services](#mock-services) |
+| `--mock ID` | app dev binary only: a mock answers this interface; repeatable |
 | `--window` | session only: [a live window](#a-live-window) |
 
 Exit codes: 0 done, 1 the project produced no screen (`shot`), 2 usage or setup.
@@ -77,6 +79,7 @@ The first line is a `ready` event, and each file change sends a `reload` event. 
 | `theme` | `scheme` (`light`, `dark`) or `theme` | switches and rebuilds |
 | `reload` | | reads the files again |
 | `state.list`, `state.save`, `state.load`, `state.delete`, `state.clear` | `name` | [saved state](#state) |
+| `mocks.list`, `mocks.trace`, `mocks.reset` | `path` (trace, optional) | [mock services](#mock-services) |
 | `close` | | ends the session (so does closing stdin) |
 
 Time is a manual clock: each input advances it enough for transitions to finish, and nothing else
@@ -134,6 +137,48 @@ store need a rebuild.
 a developer component class: a `// bind::` handler reaches C++ only through `App::native`, which
 you write. C++ state survives a reload, because the process does, but
 [saved states](#state) do not hold it.
+
+## Mock services
+
+A `*.mock.ts` file answers for a service of `ui/services.json`, so a screen can be seen loaded, failing or empty
+without C++. It is picked up automatically (dot folders, `node_modules`, `build*`, `generated` and `packages`
+are skipped) and applied again on save.
+
+```ts
+export default defineMock({
+  interface: "demo.shop",                      // the service's `id`
+  methods: {
+    load: (args, ctx) => ctx.callIndex === 0
+      ? { error: { code: "E_DOWN", message: "the shop is down" }, delayMs: 500 }
+      : { value: "ready", delayMs: 500 },
+  },
+  observables: {
+    count: (args, ctx) => ({ value: ctx.session.count ?? 0 }),
+  },
+});
+```
+
+The reply of an awaited call with `delayMs` waits for `advance`, so a loading state can be screenshotted:
+press, `screenshot`, `advance` 500, `screenshot`. The TypeScript a mock may use, how values are checked and
+the limits are in [studio-mock-services-v1](../specs/studio-mock-services-v1.md#16-the-native-dev-tool).
+
+**One real service, mocked in part.** In an app dev binary mocks are off until named. `ctx.real` is the real
+value of an observable, and what the mock does not list stays C++.
+[`samples/notes/mocks/notes.mock.ts`](../../samples/notes/mocks/notes.mock.ts) makes every save fail this way:
+
+```bash
+./build/notes_dev --mock tessera.sample.notes   # the real library; Ctrl+S shows "Save failed"
+$T samples/notes                                # the same mock with its sample rows, no C++
+```
+
+| Command | Answers |
+| --- | --- |
+| `mocks.list` | each file: interface, `bound`, `unbound` or `error` with the reason, whether it serves, its members and call count |
+| `mocks.trace` | the calls in order, the [trace of section 7](../specs/studio-mock-services-v1.md#7-trace); `path` writes it to a file |
+| `mocks.reset` | forgets `ctx.session`, counters, the trace and the mock clock |
+
+A broken mock never stops the screen: it is a `TESSERA_MOCK_*` diagnostic with file, line and column, and the
+service behaves as if it had no mock. [Saved states](#state) hold each `ctx.session` and the counters.
 
 ## A live window
 
@@ -207,8 +252,8 @@ Compiler and stylesheet errors keep their own codes. The session adds:
 
 ## What is not there
 
-- **Developer C++ in `tessera_dev`.** Services, their observables and calls read defaults or do
-  nothing, so data that C++ supplies is missing and awaited calls never answer. Build the app's
+- **Developer C++ in `tessera_dev`.** Without a [mock](#mock-services), services, their observables and
+  calls read defaults or do nothing, so data that C++ supplies is missing and awaited calls never answer. Build the app's
   [dev binary](#your-c-in-the-dev-session).
 - **Images and vector assets** are not drawn: the space is laid out and left empty.
 - **`VirtualGrid` and custom elements** are left out and reported. A `VirtualList` is built whole

@@ -7,6 +7,7 @@
 #include "tessera/ui/input.hpp"
 
 #include <expected>
+#include <fstream>
 
 namespace tessera::dev {
 namespace {
@@ -156,6 +157,30 @@ Result state(DevSession& session, std::string_view command, const Json& args) {
     return refuse(Code::UnknownCommand, "unknown command");
 }
 
+Result mocks(DevSession& session, std::string_view command, const Json& args) {
+    if (command == "mocks.list") {
+        return Json::object(
+            {{"mocks", session.host().mocks().list()}, {"diagnostics", diagnostics_json(session)}});
+    }
+    if (command == "mocks.reset") {
+        session.reset_mocks();
+        return status(session);
+    }
+    if (command != "mocks.trace") {
+        return refuse(Code::UnknownCommand, "unknown command");
+    }
+    Json trace = session.host().mocks().trace();
+    if (const auto path = text_argument(args, "path")) {
+        const auto text = harness::to_json(trace);
+        std::ofstream out(*path, std::ios::binary | std::ios::trunc);
+        if (!text || !(out << *text)) {
+            return refuse(Code::InvalidArgument, "cannot write `" + *path + "`");
+        }
+        return Json::object({{"path", Json::string(*path)}});
+    }
+    return Json::object({{"trace", std::move(trace)}});
+}
+
 Result run(DevSession& session, std::string_view command, const Json& args) {
     if (command == "status" || command == "diagnostics") {
         return status(session);
@@ -259,6 +284,9 @@ Result run(DevSession& session, std::string_view command, const Json& args) {
     if (command == "reload") {
         session.reload();
         return status(session);
+    }
+    if (command.starts_with("mocks.")) {
+        return mocks(session, command, args);
     }
     if (command.starts_with("state.")) {
         return state(session, command, args);

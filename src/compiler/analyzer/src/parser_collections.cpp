@@ -34,6 +34,20 @@ ExprPtr Parser::parse_for_of_statement() {
     if (!expect_punct("(", LexMode::Code)) {
         return nullptr;
     }
+    if (script_) {
+        // `for (const x of list)` goes on below; every other head is the classic one.
+        const Checkpoint saved = checkpoint();
+        bool of_head = false;
+        if (cur_.is_keyword("const")) {
+            advance(LexMode::Code);
+            advance(LexMode::Code);
+            of_head = cur_.text == "of";
+        }
+        restore(saved);
+        if (!of_head) {
+            return parse_script_for(begin);
+        }
+    }
     if (!cur_.is_keyword("const")) {
         fail("TESSERA_JSX_SUBSET_STATEMENT",
              "a handler loop declares its item with `const`; `let`, `var` and the classic `for "
@@ -147,6 +161,9 @@ ExprPtr Parser::parse_new_expression() {
         fail("TESSERA_JSX_TYPE_MAP", "`new WeakMap` has no map form", cur_.span,
              "use `Record<string, T>` or `new Map()` (ADR-111 item 4)");
         return nullptr;
+    }
+    if (script_ && cur_.kind == TokenKind::Identifier && cur_.text == "Error") {
+        return parse_postfix(); // `new Error(text)` is the call `Error(text)`
     }
     // ADR-140 section 3.3 (#1798): the interpreted tier also has `new Date(...)` and
     // `new Intl.NumberFormat(...)` / `new Intl.DateTimeFormat(...)` with any number of arguments.

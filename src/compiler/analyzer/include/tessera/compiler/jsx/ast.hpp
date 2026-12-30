@@ -73,6 +73,9 @@ enum class ExprKind : std::uint8_t {
     // spelling of an async effect). `text` is the name; operands are the statements of the body.
     // The async-effect rewrite folds the declaration into the effect arrow before the rules run.
     AsyncFunction,
+    // The script dialect only (script.hpp): `while` and the classic `for`; operands = [init block,
+    // test, update block, body block]. The component grammar never builds it.
+    Loop,
 };
 
 struct ParamBinding {
