@@ -35,6 +35,8 @@ being an `auto` row). The other shorthand, `grid-area`, splits its
 `/`-separated value into `grid-row` and `grid-column` (an omitted side copies the matching start when
 that is a name and is `auto` otherwise, as in CSS).
 
+An item with `aspect-ratio` and an auto block size takes it from its used inline size, as in Chromium: it is not stretched on that axis (an explicit `align-self: stretch` keeps the stretch), taller content wins, and `min-`/`max-` sizes still bound it. An auto inline size next to a definite block size follows the ratio unless `justify-self` is `stretch`.
+
 `minmax()` is supported with a non-flexible minimum: `minmax(<length-percentage> | min-content |
 max-content | auto, <length-percentage> | <flex> | min-content | max-content | auto)`. A `<flex>`
 minimum (`minmax(1fr, 2fr)`) is invalid, as in CSS.

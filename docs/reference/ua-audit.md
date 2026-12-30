@@ -62,6 +62,7 @@ The state measurements (Chromium 1255, DPR 1):
 ## Fixed
 
 - `View { display: block; }`: a `div` is block, not a flex row.
+- `Scroll { display: block; overflow: auto; }`: the scroll container is an `overflow: auto` div. Its children stack, and it has `min-height: auto` of zero as a flex item (V-32).
 - `figure` has Chrome's `margin: 1em 40px`; a list inside a list has no vertical margin; `code`, `kbd` and `pre` are 13px (0.8125em), Chrome's size for `font-family: monospace`.
 - Links are `a[aria-href]`: an `a` without `href`, and a hand-written `role="link"`, are plain text as in a browser. The pointer cursor and the red active colour go with them.
 - `:focus-visible` draws the ring on every focused element as a real `outline`, so an author `outline: none` or their own outline replaces it (the component library's rings no longer paint over a second UA ring).
