@@ -45,8 +45,8 @@ std::vector<std::string_view> template_tokens(std::string_view text) {
             for (; i < text.size(); ++i) {
                 const char c = text[i];
                 depth += (c == '(') - (c == ')');
-                if (depth == 0 && (tessera::detail::is_css_whitespace(c) || c == '[' || c == '"' ||
-                                   c == '\'')) {
+                if (depth == 0 &&
+                    (tessera::detail::is_css_whitespace(c) || c == '[' || c == '"' || c == '\'')) {
                     break;
                 }
             }

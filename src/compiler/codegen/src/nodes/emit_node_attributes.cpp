@@ -156,9 +156,8 @@ NodeEmitContext::Outcome emit_node_prelude(NodeEmitContext& context) {
             // An item template's `src` is applied per item by the metadata pass, so it may read
             // the loop record (V-36); the other props are built once and may not.
             const bool per_item = node.kind == ir::NodeKind::Image && name == "src";
-            const ExprEmission emission = emit_expr(*value, state.component,
-                                                    per_item ? type_locals : no_locals,
-                                                    module_records);
+            const ExprEmission emission = emit_expr(
+                *value, state.component, per_item ? type_locals : no_locals, module_records);
             if (!emission.error.empty()) {
                 fail(context.error, "prop `" + name + "`: " + emission.error);
                 return NodeEmitContext::Outcome::Failed;

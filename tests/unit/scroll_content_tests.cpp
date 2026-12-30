@@ -126,13 +126,14 @@ int main() {
     // Items overflowing a block child scroll, with no end padding after the overflow.
     ok &= run(page("0px", {wide_row(3)}), 400.0f, 50.0f, "overflow of a child");
     ok &= run(page("10px", {wide_row(3)}), 410.0f, 70.0f, "overflow past the padding");
-    ok &= run(page("10px", {box(3, {{"display", "block"}, {"height", "50px"}},
-                                {item(4, "300px")})}),
-              320.0f, 310.0f, "tall grandchild");
-    ok &= run(page("0px", {box(3, {{"display", "block"},
-                                   {"height", "50px"},
-                                   {"overflow-x", "hidden"},
-                                   {"overflow-y", "hidden"}},
+    ok &=
+        run(page("10px", {box(3, {{"display", "block"}, {"height", "50px"}}, {item(4, "300px")})}),
+            320.0f, 310.0f, "tall grandchild");
+    ok &= run(page("0px", {box(3,
+                               {{"display", "block"},
+                                {"height", "50px"},
+                                {"overflow-x", "hidden"},
+                                {"overflow-y", "hidden"}},
                                {item(4, "300px")})}),
               300.0f, 50.0f, "a clipping child keeps its overflow");
     ok &= run(page("0px", {item(3, "50px"), box(4, {{"position", "absolute"},
@@ -144,8 +145,8 @@ int main() {
 
     // The incremental apply reaches the same answer when only a grandchild changed.
     const auto nested = [](const char* height) {
-        return page("10px", {box(3, {{"display", "block"}, {"height", "50px"}},
-                                 {item(4, height)})});
+        return page("10px",
+                    {box(3, {{"display", "block"}, {"height", "50px"}}, {item(4, height)})});
     };
     Scene scene(nested("300px"));
     LayoutEngine engine;

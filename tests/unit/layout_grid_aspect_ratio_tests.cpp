@@ -47,11 +47,9 @@ LayoutInput block(std::uint64_t id, const char* width, const char* height) {
 // size and the grid's height.
 bool check(Declarations grid, const LayoutInput& child, float width, float height,
            float grid_height, const char* name) {
-    LayoutInput container = box(2,
-                                {{"display", "grid"},
-                                 {"grid-template-columns", "400px 300px"},
-                                 {"width", "700px"}},
-                                {child});
+    LayoutInput container =
+        box(2, {{"display", "grid"}, {"grid-template-columns", "400px 300px"}, {"width", "700px"}},
+            {child});
     for (const auto& [property, value] : grid) {
         container.style.set(property, value);
     }
@@ -86,9 +84,9 @@ bool check(Declarations grid, const LayoutInput& child, float width, float heigh
 int main() {
     bool ok = true;
     // The V-34 shape: the only child is out of flow, so nothing but the ratio gives a height.
-    ok &= check({},
-                item({}, {box(4, {{"position", "absolute"}, {"width", "100%"}, {"height", "100%"}})}),
-                400.0f, 200.0f, 200.0f, "only an absolute child");
+    ok &= check(
+        {}, item({}, {box(4, {{"position", "absolute"}, {"width", "100%"}, {"height", "100%"}})}),
+        400.0f, 200.0f, 200.0f, "only an absolute child");
     ok &= check({{"align-items", "start"}}, item({}), 400.0f, 200.0f, 200.0f, "align start");
     ok &= check({{"grid-template-rows", "300px"}}, item({}), 400.0f, 200.0f, 300.0f,
                 "a fixed row does not stretch it");
@@ -101,16 +99,18 @@ int main() {
                                {"padding-top", "10px"},
                                {"padding-bottom", "10px"}};
     ok &= check({}, item(padding), 400.0f, 210.0f, 210.0f, "content-box padding");
-    ok &= check({}, item({{"padding-left", "10px"},
-                          {"padding-right", "10px"},
-                          {"padding-top", "10px"},
-                          {"padding-bottom", "10px"},
-                          {"box-sizing", "border-box"}}),
+    ok &= check({},
+                item({{"padding-left", "10px"},
+                      {"padding-right", "10px"},
+                      {"padding-top", "10px"},
+                      {"padding-bottom", "10px"},
+                      {"box-sizing", "border-box"}}),
                 400.0f, 200.0f, 200.0f, "border-box padding");
-    ok &= check({}, item({{"margin-left", "10px"},
-                          {"margin-right", "10px"},
-                          {"margin-top", "10px"},
-                          {"margin-bottom", "10px"}}),
+    ok &= check({},
+                item({{"margin-left", "10px"},
+                      {"margin-right", "10px"},
+                      {"margin-top", "10px"},
+                      {"margin-bottom", "10px"}}),
                 380.0f, 190.0f, 210.0f, "margins");
     ok &= check({}, item({{"max-width", "100px"}}), 100.0f, 50.0f, 50.0f, "max-width");
     ok &= check({{"justify-items", "start"}}, item({}, {block(4, "50px", "10px")}), 50.0f, 25.0f,

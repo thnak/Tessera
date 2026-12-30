@@ -123,8 +123,7 @@ void GridLayout::apply_aspect_ratio(LayoutNode& item, float available_width, Con
         return;
     }
     if (!width_set && available_width >= 0.0f) {
-        input.known.width =
-            bounded(available_width, style.min_width, style.max_width, outside_row);
+        input.known.width = bounded(available_width, style.min_width, style.max_width, outside_row);
         input.avail.width = AvailableSpace::definite(*input.known.width);
     }
     if (!input.known.width) {
@@ -148,8 +147,8 @@ void GridLayout::remeasure_heights_at_column_widths() {
     }
     for (Item& item : items_) {
         const bool ratio = item.node->style.aspect_ratio > 0.0f && item.height_auto;
-        if (!ratio && (item.justify_self != GridAlign::Stretch || !item.width_auto ||
-                       !item.height_auto)) {
+        if (!ratio &&
+            (item.justify_self != GridAlign::Stretch || !item.width_auto || !item.height_auto)) {
             continue;
         }
         float cell_width = columns_.step * static_cast<float>(item.column_span - 1);
