@@ -58,6 +58,8 @@ struct UiaElementInfo {
     bool enabled = true;
     bool focused = false;
     bool selected = false;
+    // `State::Expanded`; meaningful when `patterns` has `ExpandCollapse`.
+    bool expanded = false;
     bool offscreen = false;
     // Grid/GridItem answers, copied from `A11yNode::table` (zero for nodes that are no table).
     TablePosition table{};

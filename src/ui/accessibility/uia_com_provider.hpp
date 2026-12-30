@@ -107,7 +107,8 @@ class UiaComProvider final : public ::IRawElementProviderSimple,
                              public ::IGridItemProvider,
                              public ::ITableProvider,
                              public ::ITableItemProvider,
-                             public ::ITextProvider {
+                             public ::ITextProvider,
+                             public ::IExpandCollapseProvider {
 public:
     UiaComProvider(UiaBridge* bridge, A11yIndex index, HostElementSource* host_element)
         : bridge_(bridge),
@@ -152,6 +153,11 @@ public:
 
     // IInvokeProvider.
     HRESULT STDMETHODCALLTYPE Invoke() override;
+
+    // IExpandCollapseProvider (uia_com_patterns.cpp).
+    HRESULT STDMETHODCALLTYPE Expand() override;
+    HRESULT STDMETHODCALLTYPE Collapse() override;
+    HRESULT STDMETHODCALLTYPE get_ExpandCollapseState(ExpandCollapseState* out) override;
 
     // IValueProvider.
     HRESULT STDMETHODCALLTYPE SetValue(LPCWSTR value) override;

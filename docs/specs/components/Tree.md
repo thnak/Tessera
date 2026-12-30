@@ -92,7 +92,7 @@ Composes View and Text. Hook: `useState` in `TreeItem`. Same pattern as Details 
 
 ## 9. Current state
 
-Implemented. Gaps: no `tree`/`treeitem` roles and no `aria-level`/`aria-posinset` in the engine, no Left/Right expand/collapse keys, no controlled expansion, no multi-select.
+Implemented. A branch reports collapsed or expanded to AT-SPI and UIA. Gaps: no `tree`/`treeitem` roles and no `aria-level`/`aria-posinset` in the engine, no Left/Right expand/collapse keys, no controlled expansion, no multi-select.
 
 ## 10. Decisions and open questions
 

@@ -117,6 +117,9 @@ enum class State : std::uint32_t {
     HasPopup =
         1U
         << 8, // aria-haspopup set to anything but "false" (ADR-100); no platform bridge maps it yet
+    // `aria-expanded` is `true` or `false`: with `Expanded` clear the node is collapsed, which a
+    // client must not read as a leaf.
+    Expandable = 1U << 9,
 };
 
 constexpr State operator|(State lhs, State rhs) {

@@ -97,6 +97,7 @@ public:
     [[nodiscard]] bool aria_selected() const;
     [[nodiscard]] bool aria_checked() const;
     [[nodiscard]] bool aria_expanded() const;
+    [[nodiscard]] bool aria_expandable() const;
     [[nodiscard]] bool aria_current() const;
     [[nodiscard]] bool aria_has_popup() const;
     [[nodiscard]] bool aria_invalid() const;

@@ -110,7 +110,14 @@ bool patterns() {
     const UiaPatterns disabled_patterns = patterns_for(disabled_button);
     const UiaPatterns text_patterns = patterns_for(text);
 
+    A11yNode collapsed = button;
+    collapsed.states = State::Expandable;
+
     return expect(has_pattern(button_patterns, UiaPatterns::Invoke), "press -> invoke") &&
+           expect(has_pattern(patterns_for(collapsed), UiaPatterns::ExpandCollapse),
+                  "a collapsed node expands") &&
+           expect(!has_pattern(button_patterns, UiaPatterns::ExpandCollapse),
+                  "a leaf does not expand") &&
            expect(!has_pattern(button_patterns, UiaPatterns::Value), "button has no value") &&
            expect(!has_pattern(button_patterns, UiaPatterns::SelectionItem),
                   "plain button does not select") &&
@@ -134,6 +141,8 @@ bool pattern_ids() {
                      "selection item id") &&
            expect_eq(pattern_id(UiaPatterns::Selection), kUiaSelectionPatternId, "selection id") &&
            expect_eq(pattern_id(UiaPatterns::Text), kUiaTextPatternId, "text id") &&
+           expect_eq(pattern_id(UiaPatterns::ExpandCollapse),
+                     tessera::ui::a11y::kUiaExpandCollapsePatternId, "expand collapse id") &&
            expect_eq(pattern_id(UiaPatterns::None), 0, "no pattern has no id") &&
            expect_eq(pattern_id(UiaPatterns::Invoke | UiaPatterns::Value), 0,
                      "a multi-bit mask has no single id");

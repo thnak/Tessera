@@ -40,6 +40,7 @@ inline constexpr std::int32_t kUiaGridItemPatternId = 10007;
 inline constexpr std::int32_t kUiaTablePatternId = 10012;
 inline constexpr std::int32_t kUiaTableItemPatternId = 10013;
 inline constexpr std::int32_t kUiaSelectionItemPatternId = 10010;
+inline constexpr std::int32_t kUiaExpandCollapsePatternId = 10005;
 inline constexpr std::int32_t kUiaTextPatternId = 10014;
 
 // `UIA_FrameworkIdPropertyId` value; the toolkit identity the provider reports.
@@ -79,15 +80,16 @@ enum class UiaControlType : std::int32_t {
 // `GetPatternProvider`.
 enum class UiaPatterns : std::uint32_t {
     None = 0,
-    Invoke = 1U << 0,        // `IInvokeProvider`; derived from `Action::Press`
-    Value = 1U << 1,         // `IValueProvider`; derived from `Action::SetValue`
-    SelectionItem = 1U << 2, // `ISelectionItemProvider`; selectable roles and `State::Selected`
-    Selection = 1U << 3,     // `ISelectionProvider`; list/menu containers
-    Grid = 1U << 4,          // `IGridProvider`; `Table` nodes (row and column counts)
-    GridItem = 1U << 5,      // `IGridItemProvider`; placed cells (position and spans)
-    Table = 1U << 6,         // `ITableProvider`; `Table` nodes (header lists)
-    TableItem = 1U << 7,     // `ITableItemProvider`; placed cells (their headers)
-    Text = 1U << 8,          // `ITextProvider`; textual roles with exposed text
+    Invoke = 1U << 0,         // `IInvokeProvider`; derived from `Action::Press`
+    Value = 1U << 1,          // `IValueProvider`; derived from `Action::SetValue`
+    SelectionItem = 1U << 2,  // `ISelectionItemProvider`; selectable roles and `State::Selected`
+    Selection = 1U << 3,      // `ISelectionProvider`; list/menu containers
+    Grid = 1U << 4,           // `IGridProvider`; `Table` nodes (row and column counts)
+    GridItem = 1U << 5,       // `IGridItemProvider`; placed cells (position and spans)
+    Table = 1U << 6,          // `ITableProvider`; `Table` nodes (header lists)
+    TableItem = 1U << 7,      // `ITableItemProvider`; placed cells (their headers)
+    Text = 1U << 8,           // `ITextProvider`; textual roles with exposed text
+    ExpandCollapse = 1U << 9, // `IExpandCollapseProvider`; `State::Expandable`
 };
 
 constexpr UiaPatterns operator|(UiaPatterns lhs, UiaPatterns rhs) {

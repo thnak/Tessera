@@ -68,7 +68,7 @@ PR1: one row is one row node, a name cell and the caller's cells; nothing per fr
 | Id | Rule | Criterion |
 |---|---|---|
 | AR1 | The container is a `treegrid` (`DataGrid` with `tree`) named by `label`; rows are `row` named by `name`. | 1.3.1 |
-| AR2 | Each row carries `aria-level`, which the accessibility tree hands to UIA and AT-SPI; a branch also `aria-expanded`. | 4.1.2 |
+| AR2 | Each row carries `aria-level`, which the accessibility tree hands to UIA and AT-SPI; a branch also `aria-expanded`, open or closed, so it is announced as collapsed rather than as a leaf. | 4.1.2 |
 | AR3 | The row group (`focusGroup="vertical"`) is one Tab stop; keys act only while the row holds focus. | 2.1.1 |
 | AR4 | The twisty is a named `button` outside the Tab order (Right/Left are its keyboard form). | 2.1.1 |
 
@@ -99,11 +99,8 @@ scalar props around the row (#1219), as for `DataGridRow`.
 
 Implemented. Gaps:
 
-- The accessibility tree records only that a node is expanded, so a closed branch looks like a
-  leaf to assistive technology (the same for `Tree` and `Details`): no AT-SPI `EXPANDABLE` and
-  no UIA ExpandCollapse pattern.
 - Android has no level property, so its mapping does not carry the depth.
-- No Left-to-parent or Right-to-first-child focus moves; six levels of indent; no flattening model
+- ArrowRight opens a closed row and ArrowLeft closes an open one (mirrored in right-to-left), but no Left-to-parent or Right-to-first-child focus moves; six levels of indent; no flattening model
   (the caller decides which rows are visible).
 
 ## 10. Decisions and open questions

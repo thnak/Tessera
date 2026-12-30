@@ -139,6 +139,7 @@ std::expected<UiaElementInfo, UiaError> UiaProvider::element(A11yIndex index) co
     info.enabled = !has_state(source->states, State::Disabled);
     info.focused = has_state(source->states, State::Focused);
     info.selected = has_state(source->states, State::Selected);
+    info.expanded = has_state(source->states, State::Expanded);
     info.table = source->table();
     info.level = source->level();
     return info;

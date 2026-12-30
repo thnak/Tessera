@@ -149,6 +149,8 @@ HRESULT STDMETHODCALLTYPE UiaComProvider::QueryInterface(REFIID riid, void** out
         *out = static_cast<::ITableItemProvider*>(this);
     } else if (InlineIsEqualGUID(riid, IID_ITextProvider)) {
         *out = static_cast<::ITextProvider*>(this);
+    } else if (InlineIsEqualGUID(riid, IID_IExpandCollapseProvider)) {
+        *out = static_cast<::IExpandCollapseProvider*>(this);
     } else {
         return E_NOINTERFACE;
     }
@@ -212,6 +214,11 @@ HRESULT STDMETHODCALLTYPE UiaComProvider::GetPatternProvider(PATTERNID pattern, 
         case kUiaTableItemPatternId:
             if (has_pattern(element->patterns, UiaPatterns::TableItem)) {
                 match = static_cast<::ITableItemProvider*>(this);
+            }
+            break;
+        case kUiaExpandCollapsePatternId:
+            if (has_pattern(element->patterns, UiaPatterns::ExpandCollapse)) {
+                match = static_cast<::IExpandCollapseProvider*>(this);
             }
             break;
         case kUiaTextPatternId:

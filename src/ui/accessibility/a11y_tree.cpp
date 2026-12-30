@@ -120,6 +120,9 @@ State states_for(Role /*role*/, bool focusable, bool focused, bool disabled, con
     if (style::has_state(node.pseudo_state(), style::PseudoState::Checked) || node.aria_checked()) {
         states = states | State::Checked;
     }
+    if (node.aria_expandable()) {
+        states = states | State::Expandable;
+    }
     if (node.aria_expanded()) {
         states = states | State::Expanded;
     }

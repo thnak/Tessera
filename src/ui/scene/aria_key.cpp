@@ -210,6 +210,7 @@ void AriaState::update(AriaKey key, std::string_view value) noexcept {
         break;
     case AriaKey::Expanded:
         assign(kExpanded, equal_ci(text, kTrue));
+        assign(kExpandable, equal_ci(text, kTrue) || equal_ci(text, kFalse));
         break;
     case AriaKey::Checked:
         assign(kChecked, equal_ci(text, kTrue) || equal_ci(text, kMixed));
@@ -248,6 +249,7 @@ void AriaState::clear(AriaKey key) noexcept {
         break;
     case AriaKey::Expanded:
         assign(kExpanded, false);
+        assign(kExpandable, false);
         break;
     case AriaKey::Checked:
         assign(kChecked, false);

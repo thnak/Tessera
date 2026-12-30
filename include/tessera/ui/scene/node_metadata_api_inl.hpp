@@ -116,6 +116,10 @@ inline bool NodeMetadataApi::aria_checked() const {
 inline bool NodeMetadataApi::aria_expanded() const {
     return node().peek<NodeMetadata>().aria_expanded();
 }
+
+inline bool NodeMetadataApi::aria_expandable() const {
+    return node().peek<NodeMetadata>().aria_expandable();
+}
 inline bool NodeMetadataApi::aria_current() const {
     return node().peek<NodeMetadata>().aria_current();
 }

@@ -48,6 +48,7 @@ static_assert(kUiaGridItemPatternId == UIA_GridItemPatternId);
 static_assert(kUiaTablePatternId == UIA_TablePatternId);
 static_assert(kUiaTableItemPatternId == UIA_TableItemPatternId);
 static_assert(kUiaTextPatternId == UIA_TextPatternId);
+static_assert(kUiaExpandCollapsePatternId == UIA_ExpandCollapsePatternId);
 
 // Text-range units and endpoints (uia_text_range.hpp), so the platform-neutral arithmetic and the
 // COM adapter cannot disagree with the SDK about what a unit number means.

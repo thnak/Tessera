@@ -287,6 +287,9 @@ public:
     [[nodiscard]] bool aria_expanded() const noexcept {
         return aria_state_.expanded();
     }
+    [[nodiscard]] bool aria_expandable() const noexcept {
+        return aria_state_.expandable();
+    }
     [[nodiscard]] bool aria_current() const noexcept {
         return aria_state_.current();
     }

@@ -156,6 +156,11 @@ public:
     [[nodiscard]] bool expanded() const noexcept {
         return test(kExpanded);
     }
+    // `aria-expanded` is `true` or `false`: the node opens and closes something. A leaf omits it
+    // (or writes anything else, such as the empty string).
+    [[nodiscard]] bool expandable() const noexcept {
+        return test(kExpandable);
+    }
     [[nodiscard]] bool current() const noexcept {
         return test(kCurrent);
     }
@@ -189,6 +194,7 @@ private:
         kCurrent = 1u << 6,
         kHasPopup = 1u << 7,
         kInvalid = 1u << 8,
+        kExpandable = 1u << 9,
     };
     [[nodiscard]] bool test(Bit bit) const noexcept {
         return (bits_ & bit) != 0;

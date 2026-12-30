@@ -89,6 +89,16 @@ bool actions_and_states() {
     invalid_field.set_aria("aria-invalid", "true");
     invalid_field.set_bounds({0, 180, 20, 20});
 
+    Node& collapsed = child(root, 8);
+    collapsed.set_element_kind("Button");
+    collapsed.set_aria("aria-expanded", "false");
+    collapsed.set_bounds({30, 0, 20, 20});
+
+    Node& leaf = child(root, 9);
+    leaf.set_element_kind("Button");
+    leaf.set_aria("aria-expanded", "");
+    leaf.set_bounds({30, 30, 20, 20});
+
     StubStyles styles;
     A11ySnapshot snapshot;
     build(root, styles, snapshot);
@@ -99,6 +109,8 @@ bool actions_and_states() {
     const A11yNode& disabled_node = snapshot.nodes[4];
     const A11yNode& decorated_node = snapshot.nodes[5];
     const A11yNode& invalid_node = snapshot.nodes[6];
+    const A11yNode& collapsed_node = snapshot.nodes[7];
+    const A11yNode& leaf_node = snapshot.nodes[8];
     return expect(tessera::ui::a11y::has_action(button_node.actions, Action::Press) &&
                       tessera::ui::a11y::has_action(button_node.actions, Action::Focus),
                   "button exposes press and focus") &&
@@ -117,6 +129,14 @@ bool actions_and_states() {
            expect(tessera::ui::a11y::has_state(decorated_node.states, State::HasPopup) &&
                       !tessera::ui::a11y::has_state(button_node.states, State::HasPopup),
                   "aria-haspopup marks a popup trigger") &&
+           expect(tessera::ui::a11y::has_state(decorated_node.states, State::Expandable) &&
+                      !tessera::ui::a11y::has_state(button_node.states, State::Expandable),
+                  "aria-expanded marks a node that opens") &&
+           expect(tessera::ui::a11y::has_state(collapsed_node.states, State::Expandable) &&
+                      !tessera::ui::a11y::has_state(collapsed_node.states, State::Expanded),
+                  "a collapsed node is not a leaf") &&
+           expect(!tessera::ui::a11y::has_state(leaf_node.states, State::Expandable),
+                  "an empty aria-expanded is a leaf") &&
            expect(tessera::ui::a11y::has_state(invalid_node.states, State::Invalid),
                   "aria-invalid marks the node invalid") &&
            expect(!tessera::ui::a11y::has_state(button_node.states, State::Invalid),

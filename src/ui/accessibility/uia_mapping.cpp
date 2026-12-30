@@ -90,6 +90,9 @@ UiaPatterns patterns_for(const A11yNode& node) {
     if (has_state(node.states, State::Selected)) {
         patterns = patterns | UiaPatterns::SelectionItem;
     }
+    if (has_state(node.states, State::Expandable)) {
+        patterns = patterns | UiaPatterns::ExpandCollapse;
+    }
     if (detail::role_traits(node.role).selection_container) {
         patterns = patterns | UiaPatterns::Selection;
     }
@@ -125,6 +128,8 @@ std::int32_t pattern_id(UiaPatterns pattern) {
         return kUiaTableItemPatternId;
     case UiaPatterns::Text:
         return kUiaTextPatternId;
+    case UiaPatterns::ExpandCollapse:
+        return kUiaExpandCollapsePatternId;
     case UiaPatterns::None:
         break;
     }

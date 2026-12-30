@@ -113,6 +113,15 @@ bool state_bits() {
         !expect(!has_state(disabled_states, AtspiState::Sensitive), "disabled clears sensitive")) {
         return false;
     }
+    // A collapsed node is expandable and not expanded; a leaf is neither (bits 10 and 11).
+    A11yNode collapsed = make_node(Role::Button, "Branch");
+    collapsed.states = State::Expandable;
+    const auto collapsed_states = atspi_states(collapsed);
+    if (!expect(has_state(collapsed_states, AtspiState::Expandable), "collapsed is expandable") ||
+        !expect(!has_state(collapsed_states, AtspiState::Expanded), "and not expanded") ||
+        !expect(!has_state(disabled_states, AtspiState::Expandable), "a leaf is not expandable")) {
+        return false;
+    }
     // `aria-invalid` reaches AT-SPI as `STATE_INVALID` (bit 8), and only when it is set.
     A11yNode invalid = make_node(Role::TextField, "Email");
     invalid.states = State::Invalid | State::Focusable;

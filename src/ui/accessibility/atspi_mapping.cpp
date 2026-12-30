@@ -53,6 +53,9 @@ StateSet atspi_states(const A11yNode& node) {
         set_bit(states, AtspiState::Checkable);
         set_bit(states, AtspiState::Checked);
     }
+    if (has_state(node.states, State::Expandable)) {
+        set_bit(states, AtspiState::Expandable);
+    }
     if (has_state(node.states, State::Expanded)) {
         set_bit(states, AtspiState::Expandable);
         set_bit(states, AtspiState::Expanded);

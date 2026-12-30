@@ -25,6 +25,49 @@ HRESULT STDMETHODCALLTYPE UiaComProvider::Invoke() {
     });
 }
 
+namespace {
+
+// Expand and collapse are the node's activation, which toggles; asking for the state it is already
+// in does nothing. A node with no press action of its own (a treegrid row, whose press selects and
+// is not advertised as one) answers the provider's error.
+HRESULT toggle_to(UiaProvider& provider, A11yIndex index, bool expanded) {
+    const auto element = provider.element(index);
+    if (!element) {
+        return hresult_for(element.error());
+    }
+    if (element->expanded == expanded) {
+        return S_OK;
+    }
+    const auto requested = provider.request_action(index, Action::Press);
+    return requested ? S_OK : hresult_for(requested.error());
+}
+
+} // namespace
+
+HRESULT STDMETHODCALLTYPE UiaComProvider::Expand() {
+    return run_service(
+        [this](UiaProvider& provider) -> HRESULT { return toggle_to(provider, index_, true); });
+}
+
+HRESULT STDMETHODCALLTYPE UiaComProvider::Collapse() {
+    return run_service(
+        [this](UiaProvider& provider) -> HRESULT { return toggle_to(provider, index_, false); });
+}
+
+HRESULT STDMETHODCALLTYPE UiaComProvider::get_ExpandCollapseState(ExpandCollapseState* out) {
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
+    return run_service([this, out](UiaProvider& provider) -> HRESULT {
+        const auto element = provider.element(index_);
+        if (!element) {
+            return hresult_for(element.error());
+        }
+        *out = element->expanded ? ExpandCollapseState_Expanded : ExpandCollapseState_Collapsed;
+        return S_OK;
+    });
+}
+
 HRESULT STDMETHODCALLTYPE UiaComProvider::SetValue(LPCWSTR value) {
     if (value == nullptr) {
         return E_INVALIDARG;
