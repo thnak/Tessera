@@ -3,6 +3,7 @@
 #include "dev_session.hpp"
 #include "diagnose.hpp"
 #include "preview_device.hpp"
+#include "scene_canvas_motion.hpp"
 #include "scene_capture.hpp"
 #include "wasm_canvas_support.hpp"
 #include "tessera/harness/image_compare.hpp"
@@ -297,7 +298,7 @@ std::string DevSession::type(std::string_view text) {
     if (!canvas_->preview()->focused_text_field().focused) {
         return "no text field has focus; click one first";
     }
-    (void)canvas_->text(cli::PreviewInput::Kind::TextCommit, text);
+    (void)canvas_->text(cli::PreviewInput::Kind::Text, text);
     settle();
     return {};
 }

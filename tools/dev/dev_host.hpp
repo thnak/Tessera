@@ -93,6 +93,9 @@ public:
     [[nodiscard]] DevDiagnostics& diagnostics() noexcept {
         return diagnostics_;
     }
+    [[nodiscard]] const DevDiagnostics& diagnostics() const noexcept {
+        return diagnostics_;
+    }
     // True once after a call moved the route, so the session rebuilds.
     [[nodiscard]] bool take_route_change() noexcept {
         return std::exchange(route_changed_, false);
