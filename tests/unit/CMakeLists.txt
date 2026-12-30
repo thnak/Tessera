@@ -1162,6 +1162,17 @@ if (TESSERA_X11_FOUND)
 
     add_test(NAME window_x11_file_drop COMMAND window_x11_file_drop_tests)
 
+    # A property that names a window which is gone must not end the process; skips without DISPLAY.
+    add_executable(window_x11_stale_peer_tests
+        window_x11_stale_peer_tests.cpp)
+
+    target_link_libraries(window_x11_stale_peer_tests PRIVATE
+        tessera_hal_window
+        tessera_hal_platform
+        X11::X11)
+
+    add_test(NAME window_x11_stale_peer COMMAND window_x11_stale_peer_tests)
+
     # Xft.rgba -> pixel_geometry end to end (issue #504); skips without an X server.
     add_executable(window_x11_subpixel_tests
         window_x11_subpixel_tests.cpp)

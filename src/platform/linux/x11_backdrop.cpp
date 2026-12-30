@@ -2,6 +2,7 @@
 
 #include "tessera/detail/text_util.hpp"
 #include "x11_backdrop.hpp"
+#include "x11_error_trap.hpp"
 
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
@@ -66,6 +67,8 @@ bool window_manager_is_kwin(Display* display) {
     if (manager == 0) {
         return false;
     }
+    // Another client's window, named by a property that outlives a window manager that died.
+    X11ErrorTrap trap(display);
     const std::string name = lower(read_text_property(display, manager, wm_name));
     return name.find("kwin") != std::string::npos;
 }
