@@ -3,6 +3,7 @@
 #include "scene_build.hpp"
 #include "scene_layout.hpp"
 #include "scene_session.hpp"
+#include "scene_session_scroll.hpp"
 #include "scene_session_slots.hpp"
 #include "scene_stylesheet.hpp"
 #include "tessera/ui/scene/focus.hpp"
@@ -175,6 +176,9 @@ void PreviewSession::rebuild() {
     // The router holds raw capture/hover/active pointers into the tree about to be replaced and the
     // focus manager resolves ids under the old root, so both must drop that state before the old
     // tree dies (input_dispatch.hpp documents the same ordering for every caller).
+    const std::vector<KeptScroll> scrolled = options_.host != nullptr && root_ != nullptr
+                                                 ? scroll_offsets(*root_)
+                                                 : std::vector<KeptScroll>{};
     router_.reset();
     slots_.clear();
     // The observations target nodes in the tree about to be replaced, so they are detached before
@@ -187,6 +191,12 @@ void PreviewSession::rebuild() {
     behaviors_.clear();
     behavior_errors_.clear();
     root_ = std::make_unique<ui::Node>(1);
+    // With a host this is a running app, so the root is the column flex container `AppHost` makes
+    // of the window root: without it a screen that fills the window grows to its content instead.
+    if (options_.host != nullptr) {
+        root_->set_inline_style_text("display", "flex");
+        root_->set_inline_style_text("flex-direction", "column");
+    }
     // The old tree is gone, so what was applied to it is gone too; the layer is re-applied below.
     applied_overrides_.clear();
     override_text_.clear();
@@ -248,6 +258,10 @@ void PreviewSession::rebuild() {
     const SceneLayoutResult laid_out =
         layout_scene(*root_, sheet_, engine, layout_metrics_, options_.measurer, &settle_);
     metrics_ = laid_out.metrics;
+    if (options_.host != nullptr) {
+        size_whole_lists(*root_);
+        restore_scroll_offsets(*root_, scrolled);
+    }
     // The `onSizeChange` observations attach AFTER the first layout (issue #694), so their first
     // delivery carries the size the tree actually has rather than 0x0.
     attach_size_observations(built);

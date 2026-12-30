@@ -4,8 +4,6 @@
 #include "diagnose.hpp"
 #include "preview_device.hpp"
 #include "scene_canvas_motion.hpp"
-#include "scene_capture.hpp"
-#include "tessera/harness/image_compare.hpp"
 #include "tessera/harness/json_parse.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "wasm_canvas_support.hpp"
@@ -33,6 +31,8 @@ std::optional<std::string> read_file(const fs::path& path) {
     return std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
 }
 
+} // namespace
+
 // `window.width` / `window.height` of tessera.json, or 0.
 std::pair<float, float> window_size(const fs::path& project) {
     const auto text = read_file(project / "tessera.json");
@@ -50,8 +50,6 @@ std::pair<float, float> window_size(const fs::path& project) {
     };
     return {read("width"), read("height")};
 }
-
-} // namespace
 
 DevSession::DevSession(DevOptions options)
     : options_(std::move(options)),
@@ -452,38 +450,6 @@ std::expected<ui::automation::UiSnapshot, std::string> DevSession::snapshot() co
         return std::unexpected("the tree cannot be snapshotted");
     }
     return std::move(*snapshot);
-}
-
-std::string DevSession::screenshot(const fs::path& path) {
-    if (!running()) {
-        return "no tree is running";
-    }
-    const auto scaled = [this](float logical) {
-        return static_cast<std::uint32_t>(std::ceil(logical * options_.scale));
-    };
-    cli::SceneFrame frame;
-    std::size_t draw_calls = 0;
-    std::string error;
-    if (!cli::capture_session_frame(*canvas_, *device_, {scaled(width_), scaled(height_)},
-                                    cli::preview_pipeline(*device_), text_.get(), clock_, frame,
-                                    draw_calls, error)) {
-        return error;
-    }
-    harness::RgbaImage image;
-    image.width = frame.width;
-    image.height = frame.height;
-    image.rgba = std::move(frame.rgba);
-    const auto encoded = harness::encode_png(image);
-    if (!encoded) {
-        return encoded.error().message;
-    }
-    std::error_code ignored;
-    if (path.has_parent_path()) {
-        fs::create_directories(path.parent_path(), ignored);
-    }
-    std::ofstream out(path, std::ios::binary | std::ios::trunc);
-    out.write(encoded->data(), static_cast<std::streamsize>(encoded->size()));
-    return out ? std::string() : "cannot write `" + path.generic_string() + "`";
 }
 
 std::vector<DevDiagnostic> DevSession::diagnostics() const {

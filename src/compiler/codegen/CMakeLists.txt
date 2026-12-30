@@ -252,6 +252,7 @@ set(_tessera_scene_preview_sources
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session.cpp
     # The host seam (scene_host.hpp): service calls, `useStorage` cells, instance state.
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_host.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_scroll.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_persist.cpp
     # The posture/viewport/theme relayout entry points, split out of `scene_session.cpp` for size.
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_relayout.cpp
@@ -313,6 +314,7 @@ set(_tessera_canvas_session_sources
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_canvas_motion.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_canvas_text.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_canvas_session_caret.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/scene_canvas_session_paint.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_canvas_platform.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_canvas_inspect.cpp
     # The override operations the page calls (issue #536) and their reports.
@@ -383,6 +385,7 @@ if (NOT EMSCRIPTEN)
     # session), so the snapshot targets keep away from it.
     add_library(tessera_scene_frame_paint STATIC
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame_painter.cpp
         ${_tessera_preview_text_sources})
     target_link_libraries(tessera_scene_frame_paint PUBLIC
         tessera_canvas_session
@@ -729,6 +732,7 @@ else ()
         # target-creation header.
         ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_canvas_paint.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame_painter.cpp
         ${_tessera_preview_text_sources}
         ${_tessera_canvas_session_sources}
         ${_tessera_scene_preview_sources})

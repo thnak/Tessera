@@ -11,6 +11,7 @@
 // project produced no screen, 2 usage or setup.
 
 #include "dev_commands.hpp"
+#include "dev_window.hpp"
 #include "tessera/dev/run.hpp"
 #include "tessera/harness/stdio_transport.hpp"
 
@@ -44,7 +45,8 @@ constexpr std::string_view kUsage =
     "  --state-dir DIR             state folder (default PROJECT/.tessera/dev-state)\n"
     "  --state NAME                start from a saved state\n"
     "  --backend vulkan|null\n"
-    "  --no-watch                  session only: do not reload on file changes\n";
+    "  --no-watch                  session only: do not reload on file changes\n"
+    "  --window                    session only: show it in a live window\n";
 
 int usage(std::string_view why) {
     std::cerr << "tessera_dev: " << why << "\n\n" << kUsage;
@@ -159,6 +161,17 @@ bool enter_project(tessera::dev::DevOptions& options, std::string& output) {
 
 namespace tessera::dev {
 
+bool load_start_state(DevSession& session, const std::string& name) {
+    if (const std::string failure = session.load_state(name); !failure.empty()) {
+        std::cerr << "tessera_dev: " << failure << "\n";
+        return false;
+    }
+    for (const std::string& cell : session.canvas().preview()->dropped_cells()) {
+        std::cerr << "tessera_dev: state no longer matches, initializer used: " << cell << "\n";
+    }
+    return true;
+}
+
 int run_cli(int argc, char** argv, const Program& program) {
     dev::DevOptions options;
     options.program = program;
@@ -166,6 +179,7 @@ int run_cli(int argc, char** argv, const Program& program) {
     std::string state_name;
     bool shot = false;
     bool watch = true;
+    bool window = false;
     int first = 1;
     if (argc > 1 && std::string_view(argv[1]) == "shot") {
         shot = true;
@@ -183,6 +197,10 @@ int run_cli(int argc, char** argv, const Program& program) {
         }
         if (arg == "--no-watch") {
             watch = false;
+            continue;
+        }
+        if (arg == "--window" && !shot) {
+            window = true;
             continue;
         }
         if (!arg.starts_with('-')) {
@@ -252,19 +270,16 @@ int run_cli(int argc, char** argv, const Program& program) {
     if (program.make_app != nullptr && !enter_project(options, output)) {
         return usage("`" + options.project.generic_string() + "` is not a folder");
     }
+    if (window) {
+        return serve_window(std::move(options), watch, state_name);
+    }
     auto session = dev::DevSession::open(std::move(options));
     if (!session) {
         std::cerr << "tessera_dev: " << session.error() << "\n";
         return 2;
     }
-    if (!state_name.empty()) {
-        if (const std::string failure = (*session)->load_state(state_name); !failure.empty()) {
-            std::cerr << "tessera_dev: " << failure << "\n";
-            return 2;
-        }
-        for (const std::string& cell : (*session)->canvas().preview()->dropped_cells()) {
-            std::cerr << "tessera_dev: state no longer matches, initializer used: " << cell << "\n";
-        }
+    if (!state_name.empty() && !load_start_state(**session, state_name)) {
+        return 2;
     }
     if (!shot) {
         return serve(**session, watch);

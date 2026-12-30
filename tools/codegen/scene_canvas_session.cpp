@@ -23,12 +23,6 @@ namespace {
 namespace ui = tessera::ui;
 namespace hal = tessera::hal;
 
-// The domains a frame owes. Style is what `:hover`/`:active` sets through
-// `Node::set_pseudo_state`; Layout/Paint/Render are what the post-dispatch rebuild sets. Any of
-// them means the painted pixels could differ from the last frame's.
-constexpr ui::Dirty kFrameDomains =
-    ui::Dirty::Style | ui::Dirty::Layout | ui::Dirty::Paint | ui::Dirty::Render;
-
 } // namespace
 
 CanvasSceneSession::CanvasSceneSession()
@@ -444,33 +438,7 @@ bool CanvasSceneSession::needs_frame() const {
     if (fresh_ || (motion_ != nullptr && motion_->running())) {
         return true;
     }
-    return ui::has_any(session_->root().subtree_dirty(), kFrameDomains);
-}
-
-SceneFrameResult CanvasSceneSession::paint(rhi::Device& device, rhi::RenderTarget& target,
-                                           const rhi::RenderTargetDesc& desc,
-                                           const rhi::PipelineDesc& pipeline,
-                                           PreviewTextStack* text) {
-    SceneFrameResult result;
-    if (!started()) {
-        result.error = error_.empty() ? "the session has no scene to paint" : error_;
-        return result;
-    }
-    // The animation driver's values reach the paint pass as a view over the authoritative style, so
-    // an idle scene (empty view) paints exactly what it did before the driver existed.
-    const ui::frame::InterpolationPaintView animated =
-        motion_ != nullptr ? motion_->view() : ui::frame::InterpolationPaintView();
-    result = scene_frame_paint_tree(session_->root(), sheet(), device, target, desc, pipeline, text,
-                                    dpi_scale_, animated.empty() ? nullptr : &animated);
-    if (!result.error.empty()) {
-        return result;
-    }
-    // The frame consumed the dirty domains. A static scene therefore has none set, which is what
-    // makes `needs_frame()` answer false and the caller draw nothing until the next event.
-    dirty_.clear(session_->root(), kFrameDomains);
-    fresh_ = false;
-    ++frames_painted_;
-    return result;
+    return ui::has_any(session_->root().subtree_dirty(), kCanvasFrameDomains);
 }
 
 float CanvasSceneSession::dpi_scale() const noexcept {

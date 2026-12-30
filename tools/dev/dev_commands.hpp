@@ -19,6 +19,9 @@ struct DevReply {
 
 [[nodiscard]] DevReply handle_request(DevSession& session, std::string_view line);
 
+// The error reply to `request`, for work that failed after `handle_request` answered.
+[[nodiscard]] std::string failed_reply(std::string_view request, std::string_view message);
+
 // An unsolicited line: `{"event":name,...}` with the outcome of the last reload.
 [[nodiscard]] std::string reload_event(DevSession& session, std::string_view name, bool ok);
 

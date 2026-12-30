@@ -4,6 +4,7 @@
 // applied to the running tree. The watched-file signature lives here too.
 
 #include "dev_session.hpp"
+#include "scene_canvas_motion.hpp"
 
 namespace tessera::dev {
 
@@ -88,9 +89,17 @@ void DevSession::tick(double seconds) {
     if (services_ != nullptr) {
         services_->advance(seconds);
     }
-    canvas_->preview()->advance(static_cast<std::uint64_t>(seconds * 1000.0));
+    // Timers count whole milliseconds; the rest waits for the next frame.
+    unspent_ms_ += seconds * 1000.0;
+    const auto whole = static_cast<std::uint64_t>(unspent_ms_);
+    unspent_ms_ -= static_cast<double>(whole);
+    canvas_->preview()->advance(whole);
     clock_ += seconds;
     sync_services();
+    if (canvas_->animating() || canvas_->needs_frame()) {
+        (void)canvas_->animate(clock_);
+        (void)canvas_->preview()->run_animation_handlers();
+    }
 }
 
 bool DevSession::busy() const {

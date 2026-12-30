@@ -8,6 +8,7 @@
 #include "scene_canvas_theme.hpp"
 #include "scene_evaluate.hpp"
 #include "scene_frame.hpp"
+#include "scene_frame_painter.hpp"
 #include "scene_platform.hpp"
 #include "scene_prepare.hpp"
 #include "scene_project.hpp"
@@ -102,6 +103,13 @@ struct CanvasPickResult {
 
 // One evaluation, kept between events: the lowered IR the tree borrows from, the compiled sheet it
 // was laid out against, and the `PreviewSession` that owns the tree and the router.
+// The domains a frame owes. Style is what `:hover`/`:active` sets through
+// `Node::set_pseudo_state`; Layout/Paint/Render are what the post-dispatch rebuild sets. Any of
+// them means the painted pixels could differ from the last frame's.
+inline constexpr tessera::ui::Dirty kCanvasFrameDomains =
+    tessera::ui::Dirty::Style | tessera::ui::Dirty::Layout | tessera::ui::Dirty::Paint |
+    tessera::ui::Dirty::Render;
+
 class CanvasSceneSession {
 public:
     CanvasSceneSession();
@@ -328,6 +336,13 @@ public:
                            const rhi::RenderTargetDesc& desc,
                            const rhi::PipelineDesc& pipeline = {},
                            PreviewTextStack* text = nullptr);
+
+    // `paint()` without the submit: records into a list the caller submits (a live window).
+    // `target_scale` is for a target smaller than the window it is resampled to.
+    SceneFrameResult record(SceneFramePainter& painter, rhi::CommandList& commands,
+                            const rhi::RenderTarget& target, const rhi::RenderTargetDesc& desc,
+                            const rhi::PipelineDesc& pipeline = {},
+                            PreviewTextStack* text = nullptr, float target_scale = 1.0F);
 
     [[nodiscard]] std::uint32_t frames_painted() const noexcept {
         return frames_painted_;

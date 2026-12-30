@@ -7,6 +7,7 @@
 #include "preview_text.hpp"
 #include "project_load.hpp"
 #include "scene_canvas_session.hpp"
+#include "scene_session_input.hpp"
 #include "tessera/harness/json_value.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/ui/automation/scene_snapshot.hpp"
@@ -17,6 +18,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 // One long-running interpreted session over a project folder: load, input, screenshot, reload.
@@ -40,11 +42,14 @@ struct DevOptions {
     float scale = 1.0F;
     bool dark = false;
     std::string backend = "vulkan";
-    Program program;                      // the app's composition root, when this is its dev binary
-    std::filesystem::path default_font;   // used when neither the command line nor the app names one
-    rhi::Device* device = nullptr;        // borrowed (the window's); null: an offscreen device
-    bool live = false;                    // a window shows it: time is real, not moved by input
+    Program program;                    // the app's composition root, when this is its dev binary
+    std::filesystem::path default_font; // used when neither the command line nor the app names one
+    rhi::Device* device = nullptr;      // borrowed (the window's); null: an offscreen device
+    bool live = false;                  // a window shows it: time is real, not moved by input
 };
+
+// `window.width` / `window.height` of the project's tessera.json, or 0.
+[[nodiscard]] std::pair<float, float> window_size(const std::filesystem::path& project);
 
 class DevSession {
 public:
@@ -80,7 +85,30 @@ public:
     bool set_theme(std::string id);
 
     [[nodiscard]] std::expected<tessera::ui::automation::UiSnapshot, std::string> snapshot() const;
+    // Writes a PNG. A live session only starts it: `poll_screenshot()` finishes it.
     [[nodiscard]] std::string screenshot(const std::filesystem::path& path);
+    // Empty while the GPU works or when nothing was started; else why it failed, or "".
+    [[nodiscard]] std::optional<std::string> poll_screenshot();
+    [[nodiscard]] bool screenshot_pending() const noexcept {
+        return shot_ != nullptr;
+    }
+    // Scrolls the container under the point by `dx`, `dy` logical pixels.
+    std::string scroll(float x, float y, float dx, float dy);
+
+    // A window's input (dev_window.cpp), and its wheel in notches.
+    void pointer_input(cli::PreviewInput::Kind kind, float x, float y, std::uint32_t button,
+                       bool shift);
+    void key_input(cli::PreviewInput::Kind kind, std::uint32_t key, std::uint32_t modifiers,
+                   bool repeat);
+    void text_input(cli::PreviewInput::Kind kind, std::string_view text);
+    void wheel_input(float x, float y, float wheel_x, float wheel_y);
+    // True when the tree differs from the last recorded frame.
+    [[nodiscard]] bool needs_frame() const {
+        return canvas_->needs_frame();
+    }
+    // Records the running tree into `commands` for `target`; returns why it could not, or "".
+    std::string record(cli::SceneFramePainter& painter, rhi::CommandList& commands,
+                       const rhi::RenderTarget& target, float target_scale = 1.0F);
 
     // Saved state (dev_state.cpp): the document of the whole session, and the named files.
     [[nodiscard]] tessera::harness::JsonValue state_document();
@@ -135,6 +163,7 @@ private:
     // Puts the app's router where the history now ends (a loaded or cleared state).
     void restore_app_route();
     bool sync_theme();
+    [[nodiscard]] tessera::ui::Node* node_under(float x, float y);
     [[nodiscard]] std::uint64_t signature() const;
     [[nodiscard]] cli::CanvasSessionSource source() const;
 
@@ -144,7 +173,7 @@ private:
     DevHost host_;
     std::unique_ptr<rhi::Device> owned_device_;
     rhi::Device* device_ = nullptr;
-    std::string route_;                     // the app router's location the history mirrors
+    std::string route_; // the app router's location the history mirrors
     std::string theme_file_, theme_text_, theme_id_, theme_applied_;
     std::unique_ptr<cli::PreviewTextStack> text_;
     std::unique_ptr<cli::CanvasSceneSession> canvas_;
@@ -152,6 +181,8 @@ private:
     std::vector<std::filesystem::path> watched_; // files outside the project folder
     std::uint64_t signature_ = 0;
     double clock_ = 0.0;
+    double unspent_ms_ = 0.0; // real time of a live window not yet given to the timers
+    std::shared_ptr<struct ShotJob> shot_;
     float width_ = 320.0F;
     float height_ = 240.0F;
 };

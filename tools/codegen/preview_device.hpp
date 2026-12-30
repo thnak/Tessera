@@ -16,6 +16,8 @@ namespace tessera::compiler::codegen::cli {
 create_preview_device(std::string_view backend, std::string& error);
 // The batched-2D pipeline `device` needs.
 [[nodiscard]] tessera::rendering::rhi::PipelineDesc
-preview_pipeline(const tessera::rendering::rhi::Device& device);
+preview_pipeline(const tessera::rendering::rhi::Device& device,
+                 tessera::rendering::rhi::TextureFormat format =
+                     tessera::rendering::rhi::TextureFormat::R8G8B8A8Unorm);
 
 } // namespace tessera::compiler::codegen::cli

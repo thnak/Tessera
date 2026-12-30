@@ -11,6 +11,7 @@ add_library(tessera_dev_core STATIC
     ${PROJECT_SOURCE_DIR}/tools/dev/dev_services.cpp
     ${PROJECT_SOURCE_DIR}/tools/dev/dev_session.cpp
     ${PROJECT_SOURCE_DIR}/tools/dev/dev_session_app.cpp
+    ${PROJECT_SOURCE_DIR}/tools/dev/dev_session_paint.cpp
     ${PROJECT_SOURCE_DIR}/tools/dev/dev_state.cpp)
 target_include_directories(tessera_dev_core PUBLIC
     ${PROJECT_SOURCE_DIR}/tools/dev
@@ -33,6 +34,13 @@ target_link_libraries(tessera_dev_core PUBLIC
     tessera_rhi_null)
 
 target_link_libraries(tessera_dev_core PUBLIC tessera_lowering)
+# `--window` needs the app window host, which not every platform and backend builds.
+if (TARGET tessera_app_window)
+    target_sources(tessera_dev_core PRIVATE ${PROJECT_SOURCE_DIR}/tools/dev/dev_window.cpp)
+    target_link_libraries(tessera_dev_core PRIVATE tessera_app_window)
+else ()
+    target_sources(tessera_dev_core PRIVATE ${PROJECT_SOURCE_DIR}/tools/dev/dev_window_stub.cpp)
+endif ()
 target_compile_definitions(tessera_dev_core PRIVATE
     TESSERA_DEV_DEFAULT_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
 

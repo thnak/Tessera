@@ -218,6 +218,18 @@ Result run(DevSession& session, std::string_view command, const Json& args) {
         }
         return Json::object({{"path", Json::string(*path)}});
     }
+    if (command == "scroll") {
+        const auto dx = number_argument(args, "dx");
+        const auto dy = number_argument(args, "dy");
+        if (!dx && !dy) {
+            return refuse(Code::InvalidArgument, "`dx` or `dy` is required");
+        }
+        const double x = number_argument(args, "x").value_or(double{session.width()} / 2.0);
+        const double y = number_argument(args, "y").value_or(double{session.height()} / 2.0);
+        return done(session.scroll(static_cast<float>(x), static_cast<float>(y),
+                                   static_cast<float>(dx.value_or(0.0)),
+                                   static_cast<float>(dy.value_or(0.0))));
+    }
     if (command == "viewport") {
         const auto width = number_argument(args, "width");
         const auto height = number_argument(args, "height");
@@ -282,6 +294,12 @@ DevReply handle_request(DevSession& session, std::string_view line) {
     response.id = request->id;
     response.result = std::move(*result);
     return {encode(response), request->command == "close"};
+}
+
+std::string failed_reply(std::string_view line, std::string_view message) {
+    const auto request = harness::decode_request(line);
+    return encode(harness::make_error_response(
+        request ? request->id : 0, refuse(Code::Internal, std::string(message)).error()));
 }
 
 std::string reload_event(DevSession& session, std::string_view name, bool ok) {

@@ -5,6 +5,7 @@
 // the app's router, and C++ state that survives a reload. The bridge registrations here are what
 // `tessera_dev_bridge` writes (dev_bridge_gen_tests checks that).
 
+#include "dev_commands.hpp"
 #include "dev_session.hpp"
 #include "tessera/appfw/service_id.hpp"
 #include "tessera/runtime/task_time.hpp"
@@ -12,6 +13,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -144,7 +146,8 @@ constexpr std::string_view kManifest = R"json({"version":1,"services":[{
   "observables":[{"name":"rows","type":"list<Row>"},{"name":"picked","type":"string"},
     {"name":"typed","type":"string"}]}]})json";
 
-constexpr std::string_view kApp = R"tsx(import { useState, useService, useObservable } from "tessera";
+constexpr std::string_view kApp =
+    R"tsx(import { useState, useService, useObservable } from "tessera";
 type Row = { id: int; title: string };
 function Line({ rowId, title, onPick }: { rowId: int; title: string; onPick: (id: int) => void }): Node {
   return (<View onClick={() => onPick(rowId)}><Text>{title}</Text></View>);
@@ -190,6 +193,11 @@ void write_file(const fs::path& path, std::string_view text) {
     fs::create_directories(path.parent_path());
     std::ofstream out(path, std::ios::binary | std::ios::trunc);
     out << text;
+}
+
+std::string read_back(const fs::path& path) {
+    std::ifstream in(path, std::ios::binary);
+    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
 }
 
 bool shows(const dev::DevSession& session, std::string_view text) {
@@ -261,11 +269,63 @@ void test_services(const fs::path& root) {
 
 } // namespace
 
+// A window-like run: whole lists scroll, the app fills its viewport, and a screenshot does not
+// wait for the GPU inside the command.
+void test_live(const fs::path& root) {
+    write_file(root / "tessera.json",
+               R"({"app":{"entry":"ui/App.tsx","namespace":"dev.scroll"},
+                   "window":{"width":200,"height":120}})");
+    write_file(root / "ui/App.tsx", R"tsx(
+export function App(): Node {
+  return (<View className="page">
+    <VirtualList className="rows" itemSize={20}>
+      {["r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10"].map((r) => (
+        <View key={r}><Text>{r}</Text></View>))}
+    </VirtualList>
+  </View>);
+}
+)tsx");
+    write_file(root / "ui/app.css",
+               ".page, .rows { display: flex; flex-direction: column; flex-grow: 1; "
+               "min-height: 0px; }\n");
+    write_file(root / "ui/App.tsx", "import \"./app.css\";\n" + read_back(root / "ui/App.tsx"));
+    dev::DevOptions options;
+    options.project = root;
+    options.backend = "null";
+    options.live = true;
+    auto opened = dev::DevSession::open(std::move(options));
+    expect(opened.has_value() && (*opened)->running(), "the live session runs");
+    if (!opened || !(*opened)->running()) {
+        return;
+    }
+    dev::DevSession& session = **opened;
+    expect(session.scroll(10.0F, 10.0F, 0.0F, 50.0F).empty(), "the list scrolls");
+    expect(!session.scroll(10.0F, 10.0F, 0.0F, -500.0F).empty() ||
+               !session.scroll(10.0F, 10.0F, 0.0F, -500.0F).empty(),
+           "and stops at its start");
+
+    const fs::path png = root / "shot.png";
+    expect(session.screenshot(png).empty() && session.screenshot_pending(),
+           "a live screenshot only starts");
+    const auto done = session.poll_screenshot();
+    expect(done.has_value() && done->empty() && fs::exists(png), "the poll writes it");
+
+    const dev::DevReply reply =
+        dev::handle_request(session, R"({"protocolVersion":1,"id":"7","cmd":"scroll","dy":30})");
+    expect(reply.line.find("\"ok\":true") != std::string::npos, "scroll is a command");
+    const std::string failed =
+        dev::failed_reply(R"({"protocolVersion":1,"id":"9","cmd":"screenshot"})", "no disk");
+    expect(failed.find("\"9\"") != std::string::npos && failed.find("no disk") != std::string::npos,
+           "a late failure answers the same request");
+}
+
 int main() {
     const fs::path root = fs::temp_directory_path() / "tessera-dev-services-test";
     std::error_code error;
     fs::remove_all(root, error);
     test_services(root);
+    fs::remove_all(root, error);
+    test_live(root);
     fs::remove_all(root, error);
     return failures == 0 ? 0 : 1;
 }
