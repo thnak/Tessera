@@ -10,6 +10,9 @@ namespace tessera::rendering::vulkan {
 VulkanBuffer::~VulkanBuffer() {
     if (owner_ != nullptr) {
         if (buffer_ != VK_NULL_HANDLE && owner_->destroyable_epoch(epoch_)) {
+            if (storage_set_ != VK_NULL_HANDLE) {
+                vkFreeDescriptorSets(owner_->device(), storage_pool_, 1, &storage_set_);
+            }
             vmaDestroyBuffer(allocator_, buffer_, allocation_);
         }
         owner_->account_buffer(-static_cast<std::int64_t>(size_), epoch_);

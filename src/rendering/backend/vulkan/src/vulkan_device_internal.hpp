@@ -297,17 +297,13 @@ public:
         return queue_family_;
     }
 
-    // The storage-buffer layout and its one set, for a command list's bind_storage_buffer (RHI
-    // 1.12, ADR-068). Both are VK_NULL_HANDLE when the device reports no storage buffers. The set
-    // is rewritten in place (UPDATE_AFTER_BIND), so a frame records no descriptor allocation; the
-    // caller re-binds before each draw that needs a different buffer, which the renderer does at a
-    // batch boundary.
+    // The storage-buffer layout for a command list's bind_storage_buffer (RHI 1.12, ADR-068),
+    // VK_NULL_HANDLE when the device reports no storage buffers, and a set of that layout for one
+    // buffer. `pool` returns the pool to free the set into.
     [[nodiscard]] VkDescriptorSetLayout storage_buffer_layout() const {
         return storage_buffer_layout_;
     }
-    [[nodiscard]] VkDescriptorSet storage_buffer_set() const {
-        return storage_buffer_set_;
-    }
+    VkDescriptorSet allocate_storage_set(VkDescriptorPool& pool);
 
 private:
     void require_ready(const char* what) const;
@@ -412,11 +408,11 @@ private:
     // it whenever the batch's texture set changes.
     VkDescriptorSet texture_array_set_ = VK_NULL_HANDLE;
     VkDescriptorPool texture_array_pool_ = VK_NULL_HANDLE;
-    // The storage-buffer layout and its one set (RHI 1.12, ADR-068). VK_NULL_HANDLE means the
-    // device reports no storage buffers and the push-constant clip path stays.
+    // The storage-buffer layout (RHI 1.12, ADR-068) and the pools its per-buffer sets come from.
+    // A VK_NULL_HANDLE layout means the device reports no storage buffers and the push-constant
+    // clip path stays.
     VkDescriptorSetLayout storage_buffer_layout_ = VK_NULL_HANDLE;
-    VkDescriptorSet storage_buffer_set_ = VK_NULL_HANDLE;
-    VkDescriptorPool storage_buffer_pool_ = VK_NULL_HANDLE;
+    std::vector<VkDescriptorPool> storage_buffer_pools_;
     // The second sampled-image layout (RHI 1.27), set kSecondSampledSet. Each sampled target owns
     // its set (like the primary image's), so no device-held set: VK_NULL_HANDLE only when layout
     // creation failed, which also answers supports_second_sampled_target() false.

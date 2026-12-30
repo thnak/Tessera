@@ -211,8 +211,13 @@ public:
     [[nodiscard]] rhi::BufferUsage usage() const {
         return usage_;
     }
+    // This buffer's storage set, allocated and written on the first call only
+    // (vulkan_storage_buffer.cpp).
+    [[nodiscard]] VkDescriptorSet storage_set(VulkanDevice& device) const;
 
 private:
+    mutable VkDescriptorSet storage_set_ = VK_NULL_HANDLE;
+    mutable VkDescriptorPool storage_pool_ = VK_NULL_HANDLE;
     VulkanDevice* owner_ = nullptr;
     std::uint32_t epoch_ = 0;
     VmaAllocator allocator_ = nullptr;

@@ -407,6 +407,20 @@ CheckResult storage_buffer_bind(rhi::Device& device) {
     commands->draw(3);
     commands->end_render_pass();
 
+    // A second list binds another buffer before the first is submitted, as the next frame does. A
+    // binding shared between lists would hand the first one this buffer.
+    const auto later = device.create_buffer({sizeof(kColor), rhi::BufferUsage::Storage});
+    const auto next = device.create_command_list();
+    if (later == nullptr || next == nullptr) {
+        return CheckResult::fail("the second storage-buffer list could not be created");
+    }
+    constexpr std::array<float, 4> kOther = {1.0f, 0.0f, 0.0f, 1.0f};
+    later->write(kOther.data(), sizeof(kOther));
+    next->begin_render_pass(*target, target_desc);
+    next->bind_pipeline(*pipeline);
+    next->bind_storage_buffer(1, *later);
+    next->end_render_pass();
+
     // Read the target back and require the buffer's colour. The null backend moves no pixels, so it
     // stops at the structural half; a real backend must produce the value.
     if (device.backend() == rhi::Backend::Null) {
