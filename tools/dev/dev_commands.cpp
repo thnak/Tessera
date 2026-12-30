@@ -127,10 +127,11 @@ Result snapshot(DevSession& session) {
 
 Result state(DevSession& session, std::string_view command, const Json& args) {
     if (command == "state.list") {
-        return Json::object({{"state", session.state_document()},
-                             {"saved", strings(session.saved_states())},
-                             {"directory", Json::string(session.options().state_dir.generic_string())},
-                             {"persisting", Json::boolean(session.host().storage().persistent())}});
+        return Json::object(
+            {{"state", session.state_document()},
+             {"saved", strings(session.saved_states())},
+             {"directory", Json::string(session.options().state_dir.generic_string())},
+             {"persisting", Json::boolean(session.host().storage().persistent())}});
     }
     if (command == "state.clear") {
         session.clear_state();
@@ -274,7 +275,8 @@ DevReply handle_request(DevSession& session, std::string_view line) {
     }
     Result result = run(session, request->command, request->arguments);
     if (!result) {
-        return {encode(harness::make_error_response(request->id, std::move(result.error()))), false};
+        return {encode(harness::make_error_response(request->id, std::move(result.error()))),
+                false};
     }
     harness::Response response;
     response.id = request->id;

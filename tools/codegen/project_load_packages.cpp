@@ -39,8 +39,9 @@ std::string import_key(const std::vector<PackageRootSpec>& packages, std::string
                        std::string_view specifier) {
     if (specifier.starts_with("./") || specifier.starts_with("../")) {
         const std::size_t slash = from.rfind('/');
-        return lowering::join_project_path(
-            slash == std::string_view::npos ? std::string_view() : from.substr(0, slash), specifier);
+        return lowering::join_project_path(slash == std::string_view::npos ? std::string_view()
+                                                                           : from.substr(0, slash),
+                                           specifier);
     }
     for (const PackageRootSpec& package : packages) {
         if (specifier == package.name) {

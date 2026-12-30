@@ -85,8 +85,7 @@ dev::DevOptions options_for(const fs::path& root) {
 }
 
 void test_session(const fs::path& root) {
-    write_file(root / "tessera.json",
-               R"({"app":{"entry":"ui/App.tsx","namespace":"dev.demo"}})");
+    write_file(root / "tessera.json", R"({"app":{"entry":"ui/App.tsx","namespace":"dev.demo"}})");
     write_file(root / "ui/App.tsx", kApp);
     auto opened = dev::DevSession::open(options_for(root));
     expect(opened.has_value(), "the session opens: " + (opened ? std::string() : opened.error()));
@@ -114,7 +113,8 @@ void test_session(const fs::path& root) {
     expect(session.changed_on_disk(), "the edit is seen");
     expect(session.reload() && shows(session, "total 1"), "a reload keeps the instance state");
 
-    write_file(root / "ui/App.tsx", replaced("</View>);\n}\nfunction Item", "</Vie>);\n}\nfunction Item"));
+    write_file(root / "ui/App.tsx",
+               replaced("</View>);\n}\nfunction Item", "</Vie>);\n}\nfunction Item"));
     expect(!session.reload(), "a broken file does not apply");
     expect(shows(session, "total 1"), "the last good tree stays");
     expect(!session.diagnostics().empty() && session.diagnostics().front().severity == "error",
@@ -144,8 +144,7 @@ void test_session(const fs::path& root) {
 }
 
 void test_services_degrade(const fs::path& root) {
-    write_file(root / "tessera.json",
-               R"({"app":{"entry":"ui/App.tsx","namespace":"dev.svc"}})");
+    write_file(root / "tessera.json", R"({"app":{"entry":"ui/App.tsx","namespace":"dev.svc"}})");
     write_file(root / "ui/services.json",
                R"({"version":1,"services":[{"id":"demo.shop","name":"ShopService",)"
                R"("cpp":{"type":"demo::ShopService","header":"shop.hpp"},)"

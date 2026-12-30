@@ -34,6 +34,7 @@ add_library(tessera_codegen_project STATIC
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_config.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/project_load.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/project_from_files.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/project_load_packages.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp)

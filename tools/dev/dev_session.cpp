@@ -5,10 +5,10 @@
 #include "preview_device.hpp"
 #include "scene_canvas_motion.hpp"
 #include "scene_capture.hpp"
-#include "wasm_canvas_support.hpp"
 #include "tessera/harness/image_compare.hpp"
 #include "tessera/harness/json_parse.hpp"
 #include "tessera/ui/key_code.hpp"
+#include "wasm_canvas_support.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -215,8 +215,9 @@ bool DevSession::reload() {
     for (const auto& [path, text] : loaded->owned.stylesheets) {
         if (!used.contains(path) && !path.starts_with("packages/")) {
             build_.push_back({"warning", "TESSERA_DEV_SHEET_UNUSED",
-                              "`" + path + "` is not imported by any source, so it is not "
-                              "applied; if the app's C++ attaches it, pass --stylesheet " +
+                              "`" + path +
+                                  "` is not imported by any source, so it is not "
+                                  "applied; if the app's C++ attaches it, pass --stylesheet " +
                                   path});
         }
     }

@@ -228,7 +228,8 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
         return unsupported("`CustomElement` nodes are not previewed yet") || tolerate();
     case ir::NodeKind::VirtualList:
     case ir::NodeKind::VirtualGrid:
-        return unsupported("a virtual collection (`" + node.id + "`) is not previewed yet") || tolerate();
+        return unsupported("a virtual collection (`" + node.id + "`) is not previewed yet") ||
+               tolerate();
     case ir::NodeKind::Suspense:
         return build_suspense(node, parent, depth);
     case ir::NodeKind::Overlay:
@@ -476,7 +477,8 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
     } else if (node.kind == ir::NodeKind::Text && !node.children.empty()) {
         // `<Text><b>x</b></Text>` is the inline-span form, which needs the span byte ranges codegen
         // computes while it creates the children (emit_node_behavior.cpp).
-        return unsupported("an inline-span `Text` (`" + node.id + "`) is not previewed yet") || tolerate();
+        return unsupported("an inline-span `Text` (`" + node.id + "`) is not previewed yet") ||
+               tolerate();
     }
 
     if (node.kind == ir::NodeKind::Stage) {

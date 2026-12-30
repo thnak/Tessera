@@ -50,9 +50,8 @@ bool loaded_sheet(const cli::LoadedProject& project, std::string_view path) {
     return false;
 }
 
-constexpr std::string_view kConfig =
-    R"({"app":{"entry":"ui/App.tsx","namespace":"pkg.demo"},)"
-    R"("packages":[{"name":"kit","root":"packages/kit"}]})";
+constexpr std::string_view kConfig = R"({"app":{"entry":"ui/App.tsx","namespace":"pkg.demo"},)"
+                                     R"("packages":[{"name":"kit","root":"packages/kit"}]})";
 
 // A library with more files than a project may hold; `Button` needs a sibling and a sheet.
 void write_kit(const fs::path& kit) {

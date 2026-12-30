@@ -24,7 +24,7 @@ namespace tessera::dev {
 
 struct DevOptions {
     std::filesystem::path project;
-    std::filesystem::path packages_dir;            // empty: the loader's default
+    std::filesystem::path packages_dir;             // empty: the loader's default
     std::vector<std::filesystem::path> stylesheets; // attached like the app's C++ attaches them
     std::vector<std::filesystem::path> fonts;       // empty: boxes without text
     std::filesystem::path theme_asset;              // empty: tessera.json `assets.theme`

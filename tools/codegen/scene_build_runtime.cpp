@@ -251,8 +251,8 @@ bool Builder::resolve_dynamic_component(const ir::Node& node, ui::Node& host, st
     evaluator_.reset_steps();
     auto value = evaluator_.evaluate(*node.component_expr, *scope_);
     if (!value) {
-        result_.error = "component expression of `" + node.id + "`: " + value.error().code +
-                        ": " + value.error().message;
+        result_.error = "component expression of `" + node.id + "`: " + value.error().code + ": " +
+                        value.error().message;
         return tolerate();
     }
     if (const eval::FunctionValue* function = value->as_function()) {
