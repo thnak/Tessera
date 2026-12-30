@@ -235,6 +235,10 @@ bool value_supported(std::string_view property, std::string_view value) {
     if (is_grid_value_property(property)) {
         return is_supported_grid_value(property, normalized);
     }
+    if (property == "grid-template") {
+        return !expand_grid_template_shorthand(Declaration{"grid-template", normalized, false, 0})
+                    .declarations.empty();
+    }
     if (property == "grid-area") {
         return !expand_grid_area_shorthand(Declaration{"grid-area", normalized, false, 0})
                     .declarations.empty();

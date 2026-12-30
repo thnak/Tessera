@@ -130,6 +130,10 @@ PropertyRegistry::PropertyRegistry() {
     shorthands_["gap"] = ShorthandInfo{{"row-gap", "column-gap"}, ShorthandKind::Pair};
     // Expanded by `expand_grid_area_shorthand` (the value is `/`-separated, not a pair).
     shorthands_["grid-area"] = ShorthandInfo{{"grid-row", "grid-column"}, ShorthandKind::Pair};
+    // Expanded by `expand_grid_template_shorthand`.
+    shorthands_["grid-template"] = ShorthandInfo{
+        {"grid-template-rows", "grid-template-columns", "grid-template-areas"},
+        ShorthandKind::Pair};
     shorthands_["overflow"] = ShorthandInfo{{"overflow-x", "overflow-y"}, ShorthandKind::Pair};
     shorthands_["place-items"] =
         ShorthandInfo{{"align-items", "justify-items"}, ShorthandKind::Pair};
@@ -254,6 +258,9 @@ PropertyExpansionResult PropertyRegistry::expand(const Declaration& declaration)
     }
     if (property == "grid-area") {
         return expand_grid_area_shorthand(declaration);
+    }
+    if (property == "grid-template") {
+        return expand_grid_template_shorthand(declaration);
     }
     if (property == "mask") {
         return expand_mask_shorthand(declaration);

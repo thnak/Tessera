@@ -13,4 +13,8 @@ namespace tessera::ui::style {
 // that is not a valid line makes the whole declaration unsupported.
 [[nodiscard]] PropertyExpansionResult expand_grid_area_shorthand(const Declaration& declaration);
 
+// `grid-template`: `grid-template-rows`, `-columns` and `-areas` in one declaration.
+[[nodiscard]] PropertyExpansionResult
+expand_grid_template_shorthand(const Declaration& declaration);
+
 } // namespace tessera::ui::style

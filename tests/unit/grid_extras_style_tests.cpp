@@ -270,6 +270,30 @@ int main() {
         return 13;
     }
 
+    // 12. grid-template sets rows, columns and areas, names and sizes included (V-28). Chromium
+    // computes the same three longhands for these values.
+    const auto templated = [&](const char* value, const char* rows, const char* columns,
+                               const char* areas) {
+        return expanded(registry, "grid-template", value, "grid-template-rows") == rows &&
+               expanded(registry, "grid-template", value, "grid-template-columns") == columns &&
+               expanded(registry, "grid-template", value, "grid-template-areas") == areas;
+    };
+    if (!expect(templated("none", "none", "none", "none"), "grid-template none") ||
+        !expect(templated("40px 1fr / minmax(0, 1fr) 320px", "40px 1fr", "minmax(0, 1fr) 320px",
+                          "none"),
+                "rows / columns") ||
+        !expect(templated("\"head side\" \"main side\" / minmax(0, 1fr) 320px", "auto auto",
+                          "minmax(0, 1fr) 320px", "\"head side\" \"main side\""),
+                "areas with columns") ||
+        !expect(templated("[top] \"a\" 40px [mid] [mid2] \"b\" [end]",
+                          "[top] 40px [mid mid2] auto [end]", "none", "\"a\" \"b\""),
+                "line names, a sized row and an unsized one") ||
+        !expect(matches("(grid-template: \"a\" 1fr / 1fr)", registry), "supports grid-template") ||
+        !expect(!matches("(grid-template: 1fr)", registry), "one list is not a template") ||
+        !expect(!matches("(grid-template: \"a b\" \"a\" / 1fr)", registry), "uneven rows")) {
+        return 14;
+    }
+
     tessera::testing::out() << "grid_extras_style: ok\n";
     return 0;
 }

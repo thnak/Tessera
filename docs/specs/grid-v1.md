@@ -19,6 +19,7 @@ There is no new dependency (no taffy, no Rust toolchain).
 | `grid-auto-columns`, `grid-auto-rows` | one or more track sizes (the same forms as above, without `repeat()`, line names or `none`); the list cycles over the implicit tracks | `auto` |
 | `grid-template-areas` | `none`, or one quoted string per row of space-separated area names and `.` null cells | `none` |
 | `grid-column`, `grid-row` | `auto`, `<integer>` (1-based line, negative counts back from the explicit grid's last line), `<name>`, `<integer> <name>`, `span <integer>`, `span <name>`, `span <integer> <name>`, and the two-value form `<grid-line> / <grid-line>` (when both sides are spans, the end one is dropped) | `auto` |
+| `grid-template` (shorthand) | `none`, `<rows> / <columns>`, or `[ <line-names>? <string> <track-size>? <line-names>? ]+ [ / <columns> ]?` | (shorthand) |
 | `grid-area` (shorthand) | one to four `<grid-line>` values separated by `/`, expanded to `grid-row` and `grid-column` | (shorthand) |
 | `grid-auto-flow` | `row`, `column`, `dense`, `row dense`, `column dense` | `row` |
 | `justify-items`, `align-items` | `start`, `end`, `center`, `stretch`, `normal`, `left`, `right`, `flex-start`, `flex-end`, `legacy`, `baseline` (`baseline` behaves as `start` for a grid item) | `legacy` / `stretch` |
@@ -28,7 +29,9 @@ There is no new dependency (no taffy, no Rust toolchain).
 
 `grid-column` and `grid-row` are registered as **longhands** that carry the whole `<start> / <end>`
 value. V1 has no `grid-column-start`/`grid-column-end`/`grid-row-start`/`grid-row-end` longhands and
-no `grid`/`grid-template` shorthands. `grid-area` is the one grid shorthand: it splits its
+no `grid` shorthand. `grid-template` expands to the rows, columns and areas longhands: `none`,
+`<rows> / <columns>`, or the row-string form (`"a b" 40px "c b" / 1fr 2fr`, a string with no size
+being an `auto` row). The other shorthand, `grid-area`, splits its
 `/`-separated value into `grid-row` and `grid-column` (an omitted side copies the matching start when
 that is a name and is `auto` otherwise, as in CSS).
 
