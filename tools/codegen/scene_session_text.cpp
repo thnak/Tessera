@@ -121,7 +121,18 @@ void PreviewSession::attach_text_fields(const SceneBuildResult& built) {
         const std::string& value = spec.value;
         if (field == nullptr) {
             field = std::make_unique<PreviewTextEdit>(this, spec.automation_id);
+            // A form-bound widget has no `value` prop: its new editor takes what the controller
+            // holds, or the `initial` seed would be folded back into it as an empty edit.
             field->editor.set_text(value);
+            for (const auto& state : form_states_) {
+                for (const SceneFormField& form_field : state->binding.fields) {
+                    if (state->controller && form_field.widget == spec.automation_id) {
+                        if (const auto* bound = state->controller->field(form_field.name)) {
+                            field->editor.set_text(bound->value.text);
+                        }
+                    }
+                }
+            }
         } else if (spec.controlled && field->editor.buffer().text() != value) {
             // The scope disagrees with the buffer: an `onChange` that did not store the text (a
             // controlled field that refuses an edit) or a state change from elsewhere.

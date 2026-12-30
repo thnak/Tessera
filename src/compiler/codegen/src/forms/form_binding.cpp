@@ -86,6 +86,7 @@ bool parse_field(const ir::Node& node, unsigned ordinal, FormFieldBinding& field
     field.text_widget = !node.children.empty() && is_text_widget(node.children.front());
     if (!node.children.empty()) {
         const ir::Node& widget = node.children.front();
+        field.widget = &widget;
         for (const std::string_view owned : {"value", "defaultValue"}) {
             if (find_prop(widget, owned) != nullptr) {
                 return fail(error, "the form-bound Field `" + field.name + "` widget `" +
@@ -325,6 +326,13 @@ bool collect_form_plan(const ir::IrModule& module, const ir::Component& componen
     FormWalk walk{module, plan, error};
     if (!walk.walk(component.root)) {
         return false;
+    }
+    for (FormBinding& form : plan.forms) {
+        for (FormFieldBinding& field : form.fields) {
+            if (field.text_widget && !describe_form_text_input(component, field, error)) {
+                return false;
+            }
+        }
     }
     for (const FormBinding& form : plan.forms) {
         for (const FormFieldBinding& field : form.fields) {

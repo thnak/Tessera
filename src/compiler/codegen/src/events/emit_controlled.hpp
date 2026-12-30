@@ -46,6 +46,17 @@ struct ControlledInput {
     bool wrap_present = false;     // the `wrap` prop was given at all (even the default "word")
 };
 
+// Reads the props every text field takes, bound to a form or not (`readOnly`, `secure`,
+// `placeholder`, a TextArea's `rows`/`wrap`, `onSubmit`), into `input`. `input.ordinal` and
+// `input.multiline` are the caller's.
+[[nodiscard]] bool describe_text_field(const ir::Node& node, const ir::Component& component,
+                                       ControlledInput& input, std::string& error);
+
+// Re-applies the state-driven ones (and the placeholder) from a member function of the component.
+// `node_member` names the field's node pointer, used by a forwarded `rows`.
+void emit_controlled_settings_apply(CppWriter& writer, const ControlledInput& input,
+                                    const std::string& node_member);
+
 [[nodiscard]] bool collect_controlled_inputs(const ir::Node& node, const ir::Component& component,
                                              std::span<const ir::RecordType> records,
                                              const std::vector<const ir::Binding*>& bindings,

@@ -70,6 +70,7 @@ inline ir::Node node_of(ir::NodeKind kind, std::string id, std::string ui_id,
     return node;
 }
 
+// The settings any text field takes, which a form-bound one must keep.
 inline ir::Node text_input(std::string id, std::string ui_id, ir::SourceSpan source) {
     ir::Node node = node_of(ir::NodeKind::TextInput, std::move(id), std::move(ui_id), source);
     return node;
@@ -152,6 +153,7 @@ inline ir::Component make_form_page() {
                               items.push_back(text("b"));
                               return items;
                           }())});
+    page.state.push_back({"state::hint", "hint", "string", text("you@example.com")});
 
     page.root = node_of(ir::NodeKind::View, "node::1", "501", span(10, 500, 3, 3, 30));
     page.root.props.emplace("className", text("form-page"));
@@ -175,6 +177,7 @@ inline ir::Component make_form_page() {
     validators.push_back(text("minLength:3"));
     email.props.emplace("validators", ir::make_array(std::move(validators)));
     email.children.push_back(text_input("node::4", "504", span(40, 20, 6, 7, 20)));
+    email.children.front().props.emplace("placeholder", ir::make_ref("state::hint"));
 
     ir::Node age = node_of(ir::NodeKind::Component, "node::5", "505", span(160, 120, 8, 5, 80));
     age.component = "comp::Field";
@@ -193,6 +196,8 @@ inline ir::Component make_form_page() {
     {
         ir::Node area =
             node_of(ir::NodeKind::TextArea, "node::14", "514", span(440, 20, 14, 7, 20));
+        area.props.emplace("placeholder", text("About you"));
+        area.props.emplace("rows", ir::make_literal(std::int64_t{3}));
         bio.children.push_back(std::move(area));
     }
 
@@ -235,8 +240,8 @@ inline ir::Component make_form_page() {
     return page;
 }
 
-// The native-field page: `<form onSubmit={...}><label>Email<input name="email" required
-// pattern=".*@.+"/></label><button type="submit">Go</button></form>` after lowering -- the
+// The native-field page: `<form onSubmit={...}><label>Email<input type="password" name="email"
+// required pattern=".*@.+"/></label><button type="submit">Go</button></form>` after lowering -- the
 // synthesized library `Field` carrying `name`/`label`/`required` and the `pattern:` glob validator,
 // the input itself in its slot, and the submit button. This is the IR `lower_native_field` emits;
 // the lowering tests pin that it produces exactly this shape.
@@ -260,6 +265,7 @@ inline ir::Component make_native_field_page() {
     validators.push_back(text("pattern:*@?*"));
     field.props.emplace("validators", ir::make_array(std::move(validators)));
     field.children.push_back(text_input("node::3", "603", span(40, 20, 5, 7, 20)));
+    field.children.front().props.emplace("secure", ir::make_literal(true));
 
     ir::Node submit = node_of(ir::NodeKind::Button, "node::4", "604", span(200, 40, 6, 5, 40));
     submit.props.emplace("label", text("Go"));

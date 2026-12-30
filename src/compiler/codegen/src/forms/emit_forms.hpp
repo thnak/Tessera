@@ -66,11 +66,14 @@ void emit_form_field_notify(CppWriter& writer, const FormBinding& form,
 [[nodiscard]] const FormFieldBinding* first_text_field_of(const FormBinding& form);
 void emit_form_text_editor_include(CppWriter& writer, const FormPlan& plan);
 void emit_form_field_editor_members(CppWriter& writer, const FormFieldBinding& field);
+// The Field's `value` cell (and its `onValidate` notice); empty for a secure widget.
+void emit_form_field_value_cell(CppWriter& writer, const FormBinding& form,
+                                const FormFieldBinding& field);
 void emit_form_field_buffer_sync(CppWriter& writer, const FormFieldBinding& field);
 void emit_form_field_submit_trampoline(CppWriter& writer, const ir::Component& component,
                                        unsigned form_ordinal, const FormFieldBinding& field);
 void emit_form_slot_widget_editor(CppWriter& writer, const std::string& variable,
-                                  const ir::Node& widget, const FormFieldBinding& form);
+                                  const FormFieldBinding& form);
 
 // The binding method bodies: seeding, field refresh, validate, submit, focus setter and the edit
 // handlers.

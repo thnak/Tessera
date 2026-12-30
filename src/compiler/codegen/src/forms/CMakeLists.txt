@@ -10,6 +10,7 @@ add_library(tessera_codegen_forms STATIC
     emit_form_rules.cpp
     emit_form_state.cpp
     emit_form_submit.cpp
+    emit_form_text.cpp
     emit_forms.cpp
     form_binding.cpp
     form_binding_rules.cpp)

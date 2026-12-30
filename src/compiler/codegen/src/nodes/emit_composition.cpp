@@ -185,7 +185,7 @@ bool emit_slot_child(CppWriter& writer, const ir::Node& child, NodeEmitState& st
         if (form->text_widget) {
             writer.line(child_variable + "->bind_event(tessera::ui::EventType::TextChange, &" +
                         form_field_adapter(form->form_ordinal, form->symbol) + ", this);");
-            emit_form_slot_widget_editor(writer, child_variable, child, *form);
+            emit_form_slot_widget_editor(writer, child_variable, *form);
         }
     }
     if (kind == DynamicChildKind::Conditional) {

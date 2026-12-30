@@ -3280,7 +3280,7 @@ if (TESSERA_BUILD_TESTS)
         tessera_add_test_executable(forms_codegen_runtime_tests
             TEST forms_codegen_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/forms_codegen_runtime_tests.cpp
-            LIBS tessera_forms tessera_runtime tessera_scene tessera_text_edit tessera_virtual
+            LIBS tessera_forms tessera_runtime tessera_scene tessera_text_edit tessera_virtual tessera_style_stylesheet
             INCLUDES ${_tessera_codegen_golden_dir} ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
             FEATURES cxx_std_23)
 
@@ -3289,7 +3289,15 @@ if (TESSERA_BUILD_TESTS)
         tessera_add_test_executable(forms_enter_runtime_tests
             TEST forms_enter_runtime
             SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/forms_enter_runtime_tests.cpp
-            LIBS tessera_forms tessera_runtime tessera_scene tessera_text_edit tessera_virtual
+            LIBS tessera_forms tessera_runtime tessera_scene tessera_text_edit tessera_virtual tessera_style_stylesheet
+            INCLUDES ${_tessera_codegen_golden_dir} ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
+            FEATURES cxx_std_23)
+
+        # A form-bound text widget paints its own value, placeholder and mask.
+        tessera_add_test_executable(forms_text_paint_runtime_tests
+            TEST forms_text_paint_runtime
+            SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/forms_text_paint_runtime_tests.cpp
+            LIBS tessera_forms tessera_runtime tessera_scene tessera_text_edit tessera_virtual tessera_style_stylesheet
             INCLUDES ${_tessera_codegen_golden_dir} ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures
             FEATURES cxx_std_23)
 

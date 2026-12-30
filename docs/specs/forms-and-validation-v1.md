@@ -191,6 +191,10 @@ keeps a `Form` instance member; no state or validation logic lives in the librar
   calls `set_value()` on the controller, then refreshes the Field. The widget may not pass
   `value`/`defaultValue` or bind its own `onChange` inside a Form (both rejected). A wrapper node
   around the input is deferred; the direct widget is the common case.
+- **What the widget paints.** A form-bound widget is a text field like any other: it paints the
+  controller's value (seed, typed text, reset), and takes `placeholder`, `readOnly`, `secure`,
+  `rows`, `wrap` and `onSubmit` as an unbound field does. A `secure` widget paints bullets, and the
+  Field's `value` line stays empty for it; `onValidate` still receives the value.
 - **Submit/validate/focus.** The host calls `submit_form_<ordinal>()` (returns the library's
   `SubmitResult`) and `validate_form_<ordinal>()`. Submit calls the controller's `submit()`: `Ok`
   invokes the `onSubmit` callback prop, `Pending` returns immediately (async work stays on the

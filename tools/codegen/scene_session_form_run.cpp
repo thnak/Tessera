@@ -121,7 +121,12 @@ void PreviewSession::apply_form_fields(std::size_t form_index) {
                 found->second = std::move(value);
             }
         };
-        write("prop::value", eval::Value::of_string(field_state->value.text));
+        // The Field prints `value` above the widget; a secret is not printed there.
+        const bool secret = std::any_of(text_fields_.begin(), text_fields_.end(), [&](auto& edit) {
+            return edit != nullptr && edit->automation_id == field.widget && edit->editor.secure();
+        });
+        write("prop::value",
+              eval::Value::of_string(secret ? std::string() : field_state->value.text));
         write("prop::error", eval::Value::of_string(first_error));
         eval::List error_list;
         error_list.reserve(errors.size());

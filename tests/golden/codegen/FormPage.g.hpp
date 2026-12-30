@@ -92,6 +92,8 @@ namespace demo {
     private:
       // useState `items`.
       std::vector<std::string> state_items_ = {"a", "b"};
+      // useState `hint`.
+      std::string state_hint_ = "you@example.com";
       // Component instance `comp::Form` for the node with pre-order index 2 (the instance owns its own state).
       Form child_2_;
       bool child_2_prop_initial_bound_ = false;
@@ -176,6 +178,7 @@ namespace demo {
     private:
       tessera::ui::text::EditController input_8_editor_;
       tessera::ui::text::TextInputRuntime input_8_runtime_{this->input_8_editor_};
+      std::string input_8_rows_style_;
     public:
       // Form binding: seed the controller from `initial`, resolve each Field by `name`,
       // then route validation/submit to the controller. The library evaluates the rules.
@@ -206,9 +209,10 @@ namespace demo {
       // ADR-056 dirty mask: one bit per state cell, animated value and prop. A setter sets
       // its cell's bit; apply_state() re-evaluates a binding only when a cell it reads is
       // dirty. The bit constants are public so an owner can mark a child's prop.
-      static constexpr std::size_t kBit_state_items_ = 0;
+      static constexpr std::size_t kBit_state_hint_ = 0;
+      static constexpr std::size_t kBit_state_items_ = 1;
     private:
-      tessera::ui::DirtyMask<2> dirty_ = tessera::ui::DirtyMask<2>::all();
+      tessera::ui::DirtyMask<3> dirty_ = tessera::ui::DirtyMask<3>::all();
     public:
       // Marks one cell dirty without scheduling (the caller schedules).
       void note_dirty(std::size_t bit);
@@ -224,6 +228,7 @@ namespace demo {
       void detach_scheduler(tessera::ui::UpdateScheduler& scheduler);
       void schedule_update();
       void set_items(std::vector<std::string> value);
+      void set_hint(std::string value);
       // Every state and animated cell by IR id, in declaration order (tests, parity).
       [[nodiscard]] tessera::ui::StateSnapshot snapshot_state() const;
       // Generated dynamic child paths: deterministic child positions and bounded keyed lists.
@@ -259,6 +264,7 @@ namespace demo {
     public:
       // Accessors for developer code: names come from the TSX, not the generated fields.
       [[nodiscard]] const std::vector<std::string>& items() const { return state_items_; }
+      [[nodiscard]] const std::string& hint() const { return state_hint_; }
       // Component instance `comp::Form`: the caller's developer code writes the child's props through it.
       [[nodiscard]] Form& child_2() { return child_2_; }
       [[nodiscard]] const Form& child_2() const { return child_2_; }
@@ -304,33 +310,33 @@ namespace demo {
       // Item nodes of a list template use `template id + item index * kItemIdStride`.
       constexpr std::uint64_t kItemIdStride = 15ull;
       // text binding of node::9 reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_text_9 = tessera::ui::DirtyMask<2>::of({1});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_text_9 = tessera::ui::DirtyMask<3>::of({2});
       // text binding of node::10 reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_text_10 = tessera::ui::DirtyMask<2>::of({1});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_text_10 = tessera::ui::DirtyMask<3>::of({2});
       // meta binding of node::1 `className` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_meta_1_className = tessera::ui::DirtyMask<2>::of({1});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_meta_1_className = tessera::ui::DirtyMask<3>::of({2});
       // source binding of node::12 reads: state::items.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_source_12 = tessera::ui::DirtyMask<2>::of({0, 1});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_source_12 = tessera::ui::DirtyMask<3>::of({1, 2});
       // list binding of node::12 reads: state::items.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_list_12 = tessera::ui::DirtyMask<2>::of({0, 1});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_list_12 = tessera::ui::DirtyMask<3>::of({1, 2});
       // prop binding of node::2 `initial` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_2_initial = tessera::ui::DirtyMask<2>::of({1});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_prop_2_initial = tessera::ui::DirtyMask<3>::of({2});
       // prop binding of node::3 `label` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_3_label = tessera::ui::DirtyMask<2>::of({1});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_prop_3_label = tessera::ui::DirtyMask<3>::of({2});
       // prop binding of node::3 `name` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_3_name = tessera::ui::DirtyMask<2>::of({1});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_prop_3_name = tessera::ui::DirtyMask<3>::of({2});
       // prop binding of node::3 `required` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_3_required = tessera::ui::DirtyMask<2>::of({1});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_prop_3_required = tessera::ui::DirtyMask<3>::of({2});
       // prop binding of node::3 `validators` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_3_validators = tessera::ui::DirtyMask<2>::of({1});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_prop_3_validators = tessera::ui::DirtyMask<3>::of({2});
       // prop binding of node::5 `label` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_5_label = tessera::ui::DirtyMask<2>::of({1});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_prop_5_label = tessera::ui::DirtyMask<3>::of({2});
       // prop binding of node::5 `name` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_5_name = tessera::ui::DirtyMask<2>::of({1});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_prop_5_name = tessera::ui::DirtyMask<3>::of({2});
       // prop binding of node::7 `label` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_7_label = tessera::ui::DirtyMask<2>::of({1});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_prop_7_label = tessera::ui::DirtyMask<3>::of({2});
       // prop binding of node::7 `name` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<2> kDirty_prop_7_name = tessera::ui::DirtyMask<2>::of({1});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_prop_7_name = tessera::ui::DirtyMask<3>::of({2});
       // Focus the first focusable node of a field's slot content (the input
       // itself, or the first child of a wrapper); no-op without a manager.
       inline void focus_generated_field(tessera::ui::FocusManager* manager, tessera::ui::Node* node) {
@@ -423,6 +429,8 @@ namespace demo {
       node_4->set_focusable(true);
       this->form_controller_2_widget_email_ = node_4.get();
       node_4->bind_event(tessera::ui::EventType::TextChange, &Thunks<Self>::form_2_field_email_changed_adapter, this);
+      tessera::ui::PaintData paint_node_4;
+      node_4->set_paint_data(std::move(paint_node_4));
       this->input_4_runtime_.attach(node_4.get());
       tessera::ui::text::bind_text_input_events(*node_4, this->input_4_runtime_);
       this->input_4_runtime_.set_submit_action(&Thunks<Self>::form_2_field_email_changed_submit_action, this);
@@ -441,6 +449,8 @@ namespace demo {
       node_6->set_focusable(true);
       this->form_controller_2_widget_age_ = node_6.get();
       node_6->bind_event(tessera::ui::EventType::TextChange, &Thunks<Self>::form_2_field_age_changed_adapter, this);
+      tessera::ui::PaintData paint_node_6;
+      node_6->set_paint_data(std::move(paint_node_6));
       this->input_6_runtime_.attach(node_6.get());
       tessera::ui::text::bind_text_input_events(*node_6, this->input_6_runtime_);
       this->input_6_runtime_.set_submit_action(&Thunks<Self>::form_2_field_age_changed_submit_action, this);
@@ -459,7 +469,11 @@ namespace demo {
       node_8->set_focusable(true);
       this->form_controller_2_widget_bio_ = node_8.get();
       node_8->bind_event(tessera::ui::EventType::TextChange, &Thunks<Self>::form_2_field_bio_changed_adapter, this);
+      tessera::ui::PaintData paint_node_8;
+      node_8->set_paint_data(std::move(paint_node_8));
       this->input_8_editor_.set_multiline(true);
+      this->input_8_rows_style_ = std::to_string(std::max<std::int64_t>(3, 1) * 12 / 10) + "." + std::to_string(std::max<std::int64_t>(3, 1) * 12 % 10) + "em";
+      node_8->set_inline_style(tessera::ui::style::PropertyId::MinHeight, this->input_8_rows_style_);
       this->input_8_runtime_.attach(node_8.get());
       tessera::ui::text::bind_text_input_events(*node_8, this->input_8_runtime_);
       slot_7.push_back(std::move(node_8));
@@ -673,9 +687,11 @@ namespace demo {
           this->child_3_.mark_all_dirty();
           this->child_3_.schedule_update();
         }
+        input_4_runtime_.set_placeholder(state_hint_);
         if (this->input_4_editor_.buffer().text() != state->value.text) {
           this->input_4_editor_.set_text(state->value.text);
         }
+        this->input_4_runtime_.publish_decoration();
         // Surface issues only after interaction or an explicit validate/submit.
         const bool show_errors = state->touched || state->dirty ||
             this->form_controller_2_errors_visible_;
@@ -717,6 +733,7 @@ namespace demo {
         if (this->input_6_editor_.buffer().text() != state->value.text) {
           this->input_6_editor_.set_text(state->value.text);
         }
+        this->input_6_runtime_.publish_decoration();
         // Surface issues only after interaction or an explicit validate/submit.
         const bool show_errors = state->touched || state->dirty ||
             this->form_controller_2_errors_visible_;
@@ -755,9 +772,11 @@ namespace demo {
           this->child_7_.mark_all_dirty();
           this->child_7_.schedule_update();
         }
+        input_8_runtime_.set_placeholder("About you");
         if (this->input_8_editor_.buffer().text() != state->value.text) {
           this->input_8_editor_.set_text(state->value.text);
         }
+        this->input_8_runtime_.publish_decoration();
         // Surface issues only after interaction or an explicit validate/submit.
         const bool show_errors = state->touched || state->dirty ||
             this->form_controller_2_errors_visible_;
@@ -1383,10 +1402,18 @@ namespace demo {
       }
     }
     template <class Self>
+    void FormPageBase<Self>::set_hint(std::string value) {
+      using namespace FormPage_detail;
+      if (tessera::ui::assign_state(state_hint_, std::move(value), dirty_, kBit_state_hint_)) {
+        schedule_update();
+      }
+    }
+    template <class Self>
     tessera::ui::StateSnapshot FormPageBase<Self>::snapshot_state() const {
       using namespace FormPage_detail;
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::items", state_items_));
+      snapshot.push_back(tessera::ui::state_cell("state::hint", state_hint_));
       return snapshot;
     }
   }

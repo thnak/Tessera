@@ -88,6 +88,7 @@ namespace demo {
       tessera::ui::text::EditController input_3_editor_;
       tessera::ui::text::TextInputRuntime input_3_runtime_{this->input_3_editor_};
     public:
+      std::string form_controller_1_value_seen_email_;
       // Form binding: seed the controller from `initial`, resolve each Field by `name`,
       // then route validation/submit to the controller. The library evaluates the rules.
       void set_form_focus(tessera::ui::FocusManager* manager);
@@ -218,6 +219,9 @@ namespace demo {
       node_3->set_focusable(true);
       this->form_controller_1_widget_email_ = node_3.get();
       node_3->bind_event(tessera::ui::EventType::TextChange, &Thunks<Self>::form_1_field_email_changed_adapter, this);
+      tessera::ui::PaintData paint_node_3;
+      node_3->set_paint_data(std::move(paint_node_3));
+      this->input_3_editor_.set_secure(true);
       this->input_3_runtime_.attach(node_3.get());
       tessera::ui::text::bind_text_input_events(*node_3, this->input_3_runtime_);
       this->input_3_runtime_.set_submit_action(&Thunks<Self>::form_1_field_email_changed_submit_action, this);
@@ -344,14 +348,19 @@ namespace demo {
       // Field `email` resolves value/error/errors from the controller.
       if (const tessera::ui::forms::FieldState* state =
               this->form_1().field(this->form_controller_1_id_email_)) {
-        if (this->child_2_.prop_value_ != state->value.text) {
-          this->child_2_.prop_value_ = state->value.text;
+        if (this->form_controller_1_value_seen_email_ != state->value.text) {
+          this->form_controller_1_value_seen_email_ = state->value.text;
+        }
+        const std::string shown = (true) ? std::string() : state->value.text;
+        if (this->child_2_.prop_value_ != shown) {
+          this->child_2_.prop_value_ = shown;
           this->child_2_.mark_all_dirty();
           this->child_2_.schedule_update();
         }
         if (this->input_3_editor_.buffer().text() != state->value.text) {
           this->input_3_editor_.set_text(state->value.text);
         }
+        this->input_3_runtime_.publish_decoration();
         // Surface issues only after interaction or an explicit validate/submit.
         const bool show_errors = state->touched || state->dirty ||
             this->form_controller_1_errors_visible_;

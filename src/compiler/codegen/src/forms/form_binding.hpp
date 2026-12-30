@@ -3,6 +3,7 @@
 #pragma once
 
 #include "core/codegen_internal.hpp"
+#include "events/emit_controlled.hpp"
 
 #include <cstdint>
 #include <string>
@@ -51,6 +52,9 @@ struct FormFieldBinding {
     std::string symbol;          // sanitized name used in generated member names
     unsigned widget_ordinal = 0; // first slot child, or 0 when the Field wraps nothing
     bool text_widget = false;    // the slot root is a TextInput/TextArea (edit wiring is generated)
+    const ir::Node* widget = nullptr; // that slot root; borrowed from the module
+    // The settings and member names of a text widget's generated editor, as for an unbound field.
+    ControlledInput input{};
     bool on_validate =
         false; // the Field binds `onValidate`: also told when the controller sets the value
     std::vector<FormRule> rules; // required/validators as data, deduped, declaration order
@@ -107,6 +111,10 @@ struct FormPlan {
 // the forms model's cap, or a `form::submit`/`form::reset` Button outside a Form.
 [[nodiscard]] bool collect_form_plan(const ir::IrModule& module, const ir::Component& component,
                                      FormPlan& plan, std::string& error);
+
+// Fills `field.input` from the text widget of a form-bound Field (emit_form_text.cpp).
+[[nodiscard]] bool describe_form_text_input(const ir::Component& component, FormFieldBinding& field,
+                                            std::string& error);
 
 // Parses the `required` flag and the `validators` strings of one form-bound Field into
 // `field.rules` (form_binding_rules.cpp); `error` is the TESSERA_CODEGEN_UNSUPPORTED text.

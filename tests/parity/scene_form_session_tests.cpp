@@ -12,6 +12,8 @@
 #include "scene_session.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/key_code.hpp"
+#include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/state_snapshot.hpp"
 #include "tessera/ui/style/stylesheet/compiled_stylesheet.hpp"
 
@@ -173,6 +175,79 @@ export function Signup(): Node {
                text_cell(session.state(), "state::submitted"));
 }
 
+const ui::Node* find_nth(const ui::Node& node, std::string_view kind, int& skip) {
+    if (node.element_kind() == kind && skip-- == 0) {
+        return &node;
+    }
+    for (const auto& child : node.children()) {
+        if (const ui::Node* found = find_nth(*child, kind, skip)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
+std::string painted(const cli::PreviewSession& session, std::string_view kind, int index) {
+    const ui::Node* node = find_nth(session.root(), kind, index);
+    return node != nullptr && node->paint_data() ? node->paint_data()->text : "(none)";
+}
+
+bool paints_anywhere(const ui::Node& node, std::string_view text) {
+    if (node.paint_data() && node.paint_data()->text.find(text) != std::string::npos) {
+        return true;
+    }
+    for (const auto& child : node.children()) {
+        if (paints_anywhere(*child, text)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// A form-bound widget paints the value its controller holds, as the generated binding does: the
+// `initial` seed on the first frame, not the empty buffer of a new editor. A secure field paints
+// bullets, and its value is not printed on the Field's value line either.
+void test_form_widgets_paint_their_seeds() {
+    constexpr const char* kSource = R"(
+import { Form, Field } from "tessera-ui";
+export function Login(): Node {
+  return (
+    <Form initial={["user=alice", "pw=s3cret"]}>
+      <Field name="user" label="User"><TextInput /></Field>
+      <Field name="pw" label="Password"><TextInput secure={true} /></Field>
+      <button type="submit">Save</button>
+    </Form>
+  );
+}
+)";
+    auto evaluated = cli::evaluate_source(kSource, options().file, options().salt, "Login");
+    if (!expect(evaluated.has_value(), "the login form evaluates")) {
+        return;
+    }
+    const ui::style::CompiledStyleSheet sheet = preview_sheet();
+    cli::PreviewSession::Options session_options;
+    cli::PreviewSession session(evaluated->module, evaluated->selected(), sheet, session_options);
+    if (!expect(session.built(), "the login form builds: " + session.build_error())) {
+        return;
+    }
+    constexpr std::string_view kBullets =
+        "\xE2\x80\xA2\xE2\x80\xA2\xE2\x80\xA2\xE2\x80\xA2\xE2\x80\xA2\xE2\x80\xA2";
+    expect(painted(session, "TextInput", 0) == "alice",
+           "the seed paints in the widget, got " + painted(session, "TextInput", 0));
+    expect(painted(session, "TextInput", 1) == kBullets, "a secure seed paints bullets");
+
+    // A submit rebuilds the tree: the seeds stay, and the Field value line never shows the secret.
+    int first = 0;
+    const ui::Node* button = find_nth(session.root(), "Button", first);
+    if (!expect(button != nullptr && button->automation_id() != 0, "the submit button exists")) {
+        return;
+    }
+    (void)session.click(button->automation_id());
+    expect(painted(session, "TextInput", 0) == "alice", "a rebuild keeps the seed");
+    expect(paints_anywhere(session.root(), "alice"), "the plain value is painted");
+    expect(!paints_anywhere(session.root(), "s3cret"), "the secret is painted nowhere");
+}
+
 // #1140 item 5 (preview): a submit button inside a virtual item template is wired
 // natively to the one enclosing Form (one controller per Form, realized per row), but
 // the preview does not realize virtual collections at all: the whole build refuses with
@@ -327,6 +402,7 @@ export function Signup(): Node {
 
 int main() {
     test_form_submit_reset_buttons_run();
+    test_form_widgets_paint_their_seeds();
     test_enter_in_a_form_field_submits();
     test_virtual_list_form_preview_is_refused_by_name();
     if (failures != 0) {

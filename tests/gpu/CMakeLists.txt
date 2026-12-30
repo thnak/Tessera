@@ -2548,6 +2548,21 @@ if (TARGET tessera_harness_capture)
     set_tests_properties(harness_frame_capture PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped")
 
+    # A form-bound TextInput paints its value: the generated FormPage base, rendered offscreen.
+    if (TARGET tessera_harness_capture AND EXISTS ${PROJECT_SOURCE_DIR}/tests/golden/codegen/FormPage.g.hpp)
+        add_executable(form_field_text_tests
+            form_field_text_tests.cpp)
+        target_include_directories(form_field_text_tests PRIVATE
+            ${PROJECT_SOURCE_DIR}/tests/golden/codegen
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
+        target_compile_definitions(form_field_text_tests PRIVATE
+            TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+        target_link_libraries(form_field_text_tests PRIVATE tessera_harness_capture tessera_forms
+            tessera_runtime tessera_scene tessera_text_edit tessera_virtual tessera_style_stylesheet)
+        add_test(NAME form_field_text COMMAND form_field_text_tests)
+        set_tests_properties(form_field_text PROPERTIES SKIP_REGULAR_EXPRESSION "skipped")
+    endif ()
+
     # WindowChrome lavapipe goldens (ADR-044, window-chrome-v1.md section 8.1): the framework title
     # bar in both schemes at rest, maximized, with a hot control, blurred and with the title blank.
     # Baselines under tests/golden/baseline/window_chrome/; skips without a lavapipe device.

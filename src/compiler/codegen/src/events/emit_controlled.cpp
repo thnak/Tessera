@@ -64,6 +64,73 @@ bool any_resync(const std::vector<ControlledInput>& inputs) {
 
 } // namespace
 
+bool describe_text_field(const ir::Node& node, const ir::Component& component,
+                         ControlledInput& input, std::string& error) {
+    // A single-line field with `onSubmit` submits on Enter (issue #1246); a TextArea keeps
+    // Enter for the line break, the web's default.
+    input.submit_on_enter = !input.multiline && node.events.contains("onSubmit");
+    if (const ir::Expr* read_only = prop_of(node, "readOnly")) {
+        // Static literals are applied once at wiring; anything else is re-read by every
+        // apply_state() so a state-driven flag follows the component.
+        const ExprEmission emitted = emit_expr(*read_only, component);
+        if (!emitted.error.empty()) {
+            return fail(error, "the `readOnly` of `" + node.id + "`: " + emitted.error);
+        }
+        input.read_only_cpp = emitted.text;
+        input.read_only_static = read_only->kind == ir::ExprKind::Literal;
+    }
+    if (const ir::Expr* secure = prop_of(node, "secure")) {
+        // Issue #1327: a secure field offers neither Copy nor Cut. The flag rides the
+        // same static/dynamic split as `readOnly` above.
+        const ExprEmission emitted = emit_expr(*secure, component);
+        if (!emitted.error.empty()) {
+            return fail(error, "the `secure` of `" + node.id + "`: " + emitted.error);
+        }
+        input.secure_cpp = emitted.text;
+        input.secure_static = secure->kind == ir::ExprKind::Literal;
+    }
+    if (const ir::Expr* placeholder = prop_of(node, "placeholder")) {
+        // Re-read by every apply_state() (a state-driven hint follows the component); the
+        // runtime paints it only while the field is empty (issue #1101).
+        const ExprEmission emitted = emit_expr(*placeholder, component);
+        if (!emitted.error.empty()) {
+            return fail(error, "the `placeholder` of `" + node.id + "`: " + emitted.error);
+        }
+        input.placeholder_cpp = emitted.text;
+    }
+    if (input.multiline) {
+        // `rows`/`wrap` (issue #1252): the schema validates both props but codegen used to
+        // drop them, so a TextArea always sized itself by its class. `wrap` is
+        // literal-only in the schema; `rows` may be an expression (TextAreaField forwards
+        // its own prop), kept as generated C++ and applied once at wiring the same way a
+        // literal `readOnly` is.
+        if (const ir::Expr* rows = prop_of(node, "rows")) {
+            const ExprEmission emitted = emit_expr(*rows, component);
+            if (!emitted.error.empty()) {
+                return fail(error, "the `rows` of `" + node.id + "`: " + emitted.error);
+            }
+            input.rows_cpp = emitted.text;
+            input.rows_style_member = suffix("input_", input.ordinal) + "rows_style_";
+            if (const auto* count = std::get_if<std::int64_t>(&rows->literal)) {
+                input.rows_literal = *count < 1 ? 1 : *count;
+            }
+            // A non-literal `rows` cannot ride the one-shot wiring: at build() time the
+            // forwarded prop still holds the component's own default (the parent's
+            // apply_props lands in the child's first scheduled update), so the box would
+            // size to the default forever. Re-apply it in every apply_state() like a
+            // dynamic `readOnly`, and let the wiring emit only the literal form.
+            input.rows_static = rows->kind == ir::ExprKind::Literal;
+        }
+        if (const ir::Expr* wrap = prop_of(node, "wrap")) {
+            input.wrap_present = true;
+            if (const auto* mode = std::get_if<std::string>(&wrap->literal)) {
+                input.wrap_none = *mode == "none";
+            }
+        }
+    }
+    return true;
+}
+
 bool collect_controlled_inputs(const ir::Node& node, const ir::Component& component,
                                std::span<const ir::RecordType> records,
                                const std::vector<const ir::Binding*>& bindings, unsigned& ordinal,
@@ -81,73 +148,14 @@ bool collect_controlled_inputs(const ir::Node& node, const ir::Component& compon
             input.ordinal = ordinal;
             input.value = value;
             input.multiline = node.kind == ir::NodeKind::TextArea;
-            // A single-line field with `onSubmit` submits on Enter (issue #1246); a TextArea keeps
-            // Enter for the line break, the web's default.
-            input.submit_on_enter = !input.multiline && node.events.contains("onSubmit");
             input.dynamic = !static_text_value(value).has_value();
             input.value_member = "text_node_" + std::to_string(ordinal) + "_value_";
             input.editor_member = suffix("input_", ordinal) + "editor_";
             input.runtime_member = suffix("input_", ordinal) + "runtime_";
             input.binding_member = suffix("input_", ordinal) + "change_binding_";
             input.adapter = "text_change_adapter_" + std::to_string(ordinal);
-            if (const ir::Expr* read_only = prop_of(node, "readOnly")) {
-                // Static literals are applied once at wiring; anything else is re-read by every
-                // apply_state() so a state-driven flag follows the component.
-                const ExprEmission emitted = emit_expr(*read_only, component);
-                if (!emitted.error.empty()) {
-                    return fail(error, "the `readOnly` of `" + node.id + "`: " + emitted.error);
-                }
-                input.read_only_cpp = emitted.text;
-                input.read_only_static = read_only->kind == ir::ExprKind::Literal;
-            }
-            if (const ir::Expr* secure = prop_of(node, "secure")) {
-                // Issue #1327: a secure field offers neither Copy nor Cut. The flag rides the
-                // same static/dynamic split as `readOnly` above.
-                const ExprEmission emitted = emit_expr(*secure, component);
-                if (!emitted.error.empty()) {
-                    return fail(error, "the `secure` of `" + node.id + "`: " + emitted.error);
-                }
-                input.secure_cpp = emitted.text;
-                input.secure_static = secure->kind == ir::ExprKind::Literal;
-            }
-            if (const ir::Expr* placeholder = prop_of(node, "placeholder")) {
-                // Re-read by every apply_state() (a state-driven hint follows the component); the
-                // runtime paints it only while the field is empty (issue #1101).
-                const ExprEmission emitted = emit_expr(*placeholder, component);
-                if (!emitted.error.empty()) {
-                    return fail(error, "the `placeholder` of `" + node.id + "`: " + emitted.error);
-                }
-                input.placeholder_cpp = emitted.text;
-            }
-            if (input.multiline) {
-                // `rows`/`wrap` (issue #1252): the schema validates both props but codegen used to
-                // drop them, so a TextArea always sized itself by its class. `wrap` is
-                // literal-only in the schema; `rows` may be an expression (TextAreaField forwards
-                // its own prop), kept as generated C++ and applied once at wiring the same way a
-                // literal `readOnly` is.
-                if (const ir::Expr* rows = prop_of(node, "rows")) {
-                    const ExprEmission emitted = emit_expr(*rows, component);
-                    if (!emitted.error.empty()) {
-                        return fail(error, "the `rows` of `" + node.id + "`: " + emitted.error);
-                    }
-                    input.rows_cpp = emitted.text;
-                    input.rows_style_member = suffix("input_", ordinal) + "rows_style_";
-                    if (const auto* count = std::get_if<std::int64_t>(&rows->literal)) {
-                        input.rows_literal = *count < 1 ? 1 : *count;
-                    }
-                    // A non-literal `rows` cannot ride the one-shot wiring: at build() time the
-                    // forwarded prop still holds the component's own default (the parent's
-                    // apply_props lands in the child's first scheduled update), so the box would
-                    // size to the default forever. Re-apply it in every apply_state() like a
-                    // dynamic `readOnly`, and let the wiring emit only the literal form.
-                    input.rows_static = rows->kind == ir::ExprKind::Literal;
-                }
-                if (const ir::Expr* wrap = prop_of(node, "wrap")) {
-                    input.wrap_present = true;
-                    if (const auto* mode = std::get_if<std::string>(&wrap->literal)) {
-                        input.wrap_none = *mode == "none";
-                    }
-                }
+            if (!describe_text_field(node, component, input, error)) {
+                return false;
             }
             if (!printable_text_expression(*value, component, records)) {
                 return fail(error, "the `value` of `" + node.id +
@@ -315,34 +323,38 @@ void emit_controlled_wiring(CppWriter& writer, const std::string& variable,
     }
 }
 
+void emit_controlled_settings_apply(CppWriter& writer, const ControlledInput& input,
+                                    const std::string& node_member) {
+    if (!input.read_only_cpp.empty() && !input.read_only_static) {
+        writer.line(input.editor_member + ".set_read_only(" + input.read_only_cpp + ");");
+    }
+    if (!input.secure_cpp.empty() && !input.secure_static) {
+        writer.line(input.editor_member + ".set_secure(" + input.secure_cpp + ");");
+    }
+    if (!input.placeholder_cpp.empty()) {
+        writer.line(input.runtime_member + ".set_placeholder(" + input.placeholder_cpp + ");");
+    }
+    if (!input.rows_cpp.empty() && !input.rows_static) {
+        // The forwarded-prop `rows` (see collect): re-read the expression and restyle the
+        // stored node.
+        writer.open("if (" + node_member + " != nullptr)");
+        writer.line(input.rows_style_member + " = std::to_string(std::max<std::int64_t>(" +
+                    input.rows_cpp +
+                    ", 1) * 12 / 10) + \".\" + std::to_string(std::max<std::int64_t>(" +
+                    input.rows_cpp + ", 1) * 12 % 10) + \"em\";");
+        writer.line(node_member + "->set_inline_style(tessera::ui::style::PropertyId::MinHeight, " +
+                    input.rows_style_member + ");");
+        writer.close("");
+    }
+}
+
 void emit_controlled_apply(CppWriter& writer, const std::vector<ControlledInput>& inputs) {
     for (const ControlledInput& input : inputs) {
-        if (!input.read_only_cpp.empty() && !input.read_only_static) {
-            writer.line(input.editor_member + ".set_read_only(" + input.read_only_cpp + ");");
-        }
-        if (!input.secure_cpp.empty() && !input.secure_static) {
-            writer.line(input.editor_member + ".set_secure(" + input.secure_cpp + ");");
-        }
-        if (!input.placeholder_cpp.empty()) {
-            writer.line(input.runtime_member + ".set_placeholder(" + input.placeholder_cpp + ");");
-        }
-        if (!input.rows_cpp.empty() && !input.rows_static) {
-            // The forwarded-prop `rows` (see collect): re-read the expression and restyle the
-            // stored node (`text_node_N_`, the value member minus its `_value_` suffix).
-            const std::string node_member =
-                input.value_member.substr(0, input.value_member.size() -
-                                                 std::string("_value_").size()) +
-                "_";
-            writer.open("if (" + node_member + " != nullptr)");
-            writer.line(input.rows_style_member + " = std::to_string(std::max<std::int64_t>(" +
-                        input.rows_cpp +
-                        ", 1) * 12 / 10) + \".\" + std::to_string(std::max<std::int64_t>(" +
-                        input.rows_cpp + ", 1) * 12 % 10) + \"em\";");
-            writer.line(node_member +
-                        "->set_inline_style(tessera::ui::style::PropertyId::MinHeight, " +
-                        input.rows_style_member + ");");
-            writer.close("");
-        }
+        const std::string node_member =
+            input.value_member.substr(0,
+                                      input.value_member.size() - std::string("_value_").size()) +
+            "_";
+        emit_controlled_settings_apply(writer, input, node_member);
         if (!input.dynamic) {
             continue;
         }

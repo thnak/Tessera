@@ -80,14 +80,7 @@ void emit_field_refresh(CppWriter& writer, const FormBinding& form, const FormFi
                 ")) {");
     ++writer.indent;
     const std::string instance = "this->" + instance_member(field.ordinal) + ".";
-    writer.line("if (" + instance + "prop_value_ != state->value.text) {");
-    ++writer.indent;
-    writer.line(instance + "prop_value_ = state->value.text;");
-    writer.line(instance + "mark_all_dirty();");
-    writer.line(instance + "schedule_update();");
-    emit_form_field_notify(writer, form, field);
-    --writer.indent;
-    writer.line("}");
+    emit_form_field_value_cell(writer, form, field);
     if (field.text_widget) {
         emit_form_field_buffer_sync(writer, field);
     }
