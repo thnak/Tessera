@@ -4054,12 +4054,17 @@ variable include/tessera/testing/err_stream.hpp tessera::testing::detail::g_err_
 variable include/tessera/testing/err_stream.hpp tessera::testing::detail::g_out_file
 
 header include/tessera/testing/expect.hpp
+struct include/tessera/testing/expect.hpp tessera::testing::Failure
+alias include/tessera/testing/expect.hpp tessera::testing::FailureSink
 function include/tessera/testing/expect.hpp tessera::testing::expect
 function include/tessera/testing/expect.hpp tessera::testing::expect_eq
 function include/tessera/testing/expect.hpp tessera::testing::failures
 function include/tessera/testing/expect.hpp tessera::testing::note_case
+function include/tessera/testing/expect.hpp tessera::testing::print_failure
 function include/tessera/testing/expect.hpp tessera::testing::print_value
 function include/tessera/testing/expect.hpp tessera::testing::report_failure
+function include/tessera/testing/expect.hpp tessera::testing::set_failure_sink
+variable include/tessera/testing/expect.hpp tessera::testing::g_failure_sink
 variable include/tessera/testing/expect.hpp tessera::testing::g_failures
 variable include/tessera/testing/expect.hpp tessera::testing::g_messages
 
@@ -4101,6 +4106,15 @@ struct include/tessera/testing/test_app_config.hpp tessera::testing::AdvanceConf
 struct include/tessera/testing/test_app_config.hpp tessera::testing::SettleConfig
 struct include/tessera/testing/test_app_config.hpp tessera::testing::SettleResult
 enum include/tessera/testing/test_app_config.hpp tessera::testing::SettleOutcome
+
+header include/tessera/testing/test_case.hpp
+struct include/tessera/testing/test_case.hpp tessera::testing::TestCase
+struct include/tessera/testing/test_case.hpp tessera::testing::TestCaseRegistrar
+function include/tessera/testing/test_case.hpp TESSERA_TEST_CONCAT_
+function include/tessera/testing/test_case.hpp function
+function include/tessera/testing/test_case.hpp tessera::testing::registered_test_cases
+function include/tessera/testing/test_case.hpp tessera::testing::run_test_cases
+function include/tessera/testing/test_case.hpp tessera::testing::run_tests
 
 header include/tessera/time/civil.hpp
 struct include/tessera/time/civil.hpp tessera::time::CivilYmd
