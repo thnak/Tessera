@@ -321,6 +321,7 @@ private:
             Reply reply;
             try {
                 if constexpr (std::is_void_v<R>) {
+                    static_cast<void>(encode); // a void call has no answer to encode
                     std::apply(invoke, values);
                 } else {
                     reply.value = detail::answer(std::apply(invoke, values), encode);
