@@ -309,6 +309,7 @@ set(_tessera_scene_preview_sources
 # edit list. They are split by the language each destination parses - JSX for `inline`, CSS for
 # `class`, JSON for `token` - because the only thing they share is the edit list they produce.
 set(_tessera_canvas_session_sources
+    ${PROJECT_SOURCE_DIR}/tools/codegen/scene_canvas_evaluation.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_canvas_session.cpp
     # The animation driver (issue #603): the production animation runtime and FramePipeline over the
     # session's tree, advanced by the page's frame clock.

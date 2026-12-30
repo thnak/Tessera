@@ -2,10 +2,11 @@
 
 // The live window of a dev session. The app window host owns the window, swapchain and frame loop;
 // the running tree is painted by its overlay hook over an empty root, and the root's input events
-// are handed to the session. Nothing here waits for the GPU while the window is up. A reload still
-// compiles on this thread, so the window does not answer for that long.
+// are handed to the session. Nothing here waits for the GPU while the window is up, and a reload
+// compiles on a worker (dev_reloader.hpp): the old tree stays live until the new one is ready.
 
 #include "dev_commands.hpp"
+#include "dev_reloader.hpp"
 #include "dev_window.hpp"
 #include "scene_frame_painter.hpp"
 #include "scene_session.hpp"
@@ -182,7 +183,7 @@ public:
     }
 
     // Handles at most one request. False when the session should end.
-    bool step(DevSession& session, bool& changed) {
+    bool step(DevSession& session, DevReloader& reloader, bool& changed) {
         if (transport_.pending_write_bytes() > 0) {
             (void)transport_.flush_pending();
         }
@@ -196,6 +197,15 @@ public:
             }
             send(outcome->empty() ? held_ : failed_reply(held_request_, *outcome));
             held_.clear();
+        }
+        if (reloader.holding()) { // a reload's reply waits for its build
+            const auto reply = reloader.finish();
+            if (!reply) {
+                return true;
+            }
+            changed = true;
+            send(reply->line);
+            return true;
         }
         if (closed_) {
             return true;
@@ -211,15 +221,18 @@ public:
             }
             return true;
         }
-        DevReply reply = handle_request(session, *line);
+        auto reply = reloader.submit(*line);
+        if (!reply) {
+            return true;
+        }
         changed = true;
         if (session.screenshot_pending()) {
-            held_ = std::move(reply.line);
+            held_ = std::move(reply->line);
             held_request_ = *line;
             return true;
         }
-        send(reply.line);
-        return !reply.close;
+        send(reply->line);
+        return !reply->close;
     }
 
 private:
@@ -284,6 +297,7 @@ int serve_window(DevOptions options, bool watch, const std::string& state_name) 
     if (!state_name.empty() && !load_start_state(*session, state_name)) {
         return 2;
     }
+    std::optional<DevReloader> reloader(std::in_place, *session);
     painter = std::make_unique<cli::SceneFramePainter>(device.device(),
                                                        device.renderer_frames_in_flight());
     shell.session = session.get();
@@ -302,7 +316,7 @@ int serve_window(DevOptions options, bool watch, const std::string& state_name) 
     bool secret_focused = false;
     while (!shell.closed) {
         const bool active = session->busy() || session->needs_frame() ||
-                            session->screenshot_pending() || shell.stale;
+                            session->screenshot_pending() || reloader->holding() || shell.stale;
         (void)host->run_once(active ? kBusyWait : kIdleWait);
         if (!focused) { // after the first layout, so the keys have a target
             focused = host->focus_manager().request_focus(&root);
@@ -331,13 +345,13 @@ int serve_window(DevOptions options, bool watch, const std::string& state_name) 
         }
         if (watch && now >= next_check) {
             next_check = now + kFileCheck;
-            if (session->changed_on_disk()) {
-                const bool ok = session->reload();
-                protocol.send(reload_event(*session, "reload", ok));
-                shell.stale = true;
-            }
+            reloader->check_files();
         }
-        if (!protocol.step(*session, shell.stale)) {
+        if (const auto ok = reloader->poll()) {
+            protocol.send(reload_event(*session, "reload", *ok));
+            shell.stale = true;
+        }
+        if (!protocol.step(*session, *reloader, shell.stale)) {
             break;
         }
     }
@@ -346,6 +360,7 @@ int serve_window(DevOptions options, bool watch, const std::string& state_name) 
     device.device().wait_idle();
     host->set_lifecycle_sink(nullptr);
     painter.reset();
+    reloader.reset(); // cancels a build that is out and joins its thread
     session.reset();
     host.reset();
     return 0;

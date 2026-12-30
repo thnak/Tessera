@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: MIT
 
 // The session's half of the app's C++ (dev_services.hpp): route, theme and observable changes
-// applied to the running tree. The watched-file signature lives here too.
+// applied to the running tree. The watched-file check lives here too.
 
 #include "dev_session.hpp"
 #include "scene_canvas_motion.hpp"
 
 namespace tessera::dev {
-
-namespace fs = std::filesystem;
 
 bool DevSession::sync_route() {
     if (services_ == nullptr || services_->router() == nullptr) {
@@ -111,46 +109,8 @@ bool DevSession::busy() const {
                           canvas_->preview()->pending_tasks() != 0));
 }
 
-// Names, sizes and write times of the project folder and the files given beside it. Dependency,
-// build and dot folders are not sources.
-std::uint64_t DevSession::signature() const {
-    std::uint64_t hash = 1469598103934665603ULL;
-    const auto mix = [&hash](std::string_view text) {
-        for (const char c : text) {
-            hash = (hash ^ static_cast<unsigned char>(c)) * 1099511628211ULL;
-        }
-    };
-    const auto file = [&](const fs::path& path) {
-        std::error_code error;
-        const auto size = fs::file_size(path, error);
-        const auto time = fs::last_write_time(path, error);
-        mix(path.generic_string());
-        mix(std::to_string(error ? 0 : size));
-        mix(std::to_string(error ? 0 : time.time_since_epoch().count()));
-    };
-    std::error_code error;
-    std::size_t seen = 0;
-    for (fs::recursive_directory_iterator it(options_.project, error), end;
-         !error && it != end && seen < 20000; it.increment(error), ++seen) {
-        const std::string name = it->path().filename().generic_string();
-        std::error_code type_error;
-        if (it->is_directory(type_error)) {
-            if (name.starts_with(".") || name == "node_modules" || name.starts_with("build") ||
-                name == "generated") {
-                it.disable_recursion_pending();
-            }
-            continue;
-        }
-        file(it->path());
-    }
-    for (const fs::path& path : watched_) {
-        file(path);
-    }
-    return hash;
-}
-
 bool DevSession::changed_on_disk() const {
-    return signature() != signature_;
+    return project_signature(options_.project, watched_) != signature_;
 }
 
 } // namespace tessera::dev

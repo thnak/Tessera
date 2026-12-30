@@ -44,7 +44,8 @@ std::string CanvasSceneSession::start(const CanvasSessionSource& source) {
 }
 
 std::string CanvasSceneSession::start(const ProjectInput& project,
-                                      const CanvasSessionSource& source) {
+                                      const CanvasSessionSource& source,
+                                      CanvasEvaluation* prepared_elsewhere) {
     const std::string component(source.component);
     const float dpi = source.dpi_scale > 0.0f ? source.dpi_scale : 1.0f;
 
@@ -85,7 +86,12 @@ std::string CanvasSceneSession::start(const ProjectInput& project,
     // reported with the frame that paints them, which is #390's acceptance case. A CSS problem
     // typed while the TSX is mid-word is reported as soon as the source evaluates again, and a
     // developer never has to press Restart to find out.
-    auto evaluated = evaluate_project(project, source.salt, component);
+    CanvasEvaluation own;
+    if (prepared_elsewhere == nullptr) {
+        own = evaluate_for_canvas(project, source.salt, component);
+        prepared_elsewhere = &own;
+    }
+    auto& evaluated = prepared_elsewhere->scene;
     if (!evaluated) {
         error_ = evaluated.error().detail;
         if (error_.empty()) {
@@ -133,7 +139,7 @@ std::string CanvasSceneSession::start(const ProjectInput& project,
     media.prefers_reduced_motion = reduced_motion_; // survives a re-evaluation (#1316)
     media.color_scheme = source.color_scheme;
     color_scheme_ = source.color_scheme;
-    PreviewSheets prepared_sheets = prepare_preview_sheets(evaluated->sheets);
+    PreviewSheets prepared_sheets = std::move(prepared_elsewhere->sheets);
     if (applied_theme_.sheet.has_value()) {
         prepared_sheets.prepared.set_theme(*applied_theme_.sheet);
     }

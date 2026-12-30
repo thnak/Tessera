@@ -3,6 +3,7 @@
 #pragma once
 
 #include "dev_host.hpp"
+#include "dev_reload.hpp"
 #include "dev_services.hpp"
 #include "preview_text.hpp"
 #include "project_load.hpp"
@@ -69,6 +70,17 @@ public:
     bool reload();
     // True when a watched file changed since the last `reload()`.
     [[nodiscard]] bool changed_on_disk() const;
+    // `reload()` in two steps, for a build made elsewhere (dev_reloader.hpp).
+    [[nodiscard]] ReloadRequest reload_request() const;
+    bool apply_reload(ReloadBuild build);
+    // The next `reload()` applies this build instead of making one; nullopt withdraws it.
+    void offer_build(std::optional<ReloadBuild> build) {
+        offered_ = std::move(build);
+    }
+    // The signature of the files the last reload read.
+    [[nodiscard]] std::uint64_t signature() const noexcept {
+        return signature_;
+    }
 
     [[nodiscard]] bool running() const noexcept {
         return canvas_->started();
@@ -83,8 +95,8 @@ public:
     std::string back();
     std::string advance(std::uint64_t milliseconds);
     std::string resize(float width, float height, float scale);
-    bool set_scheme(bool dark);
-    bool set_theme(std::string id);
+    // One reload for both.
+    bool set_appearance(std::optional<bool> dark, std::optional<std::string> theme);
 
     [[nodiscard]] std::expected<tessera::ui::automation::UiSnapshot, std::string> snapshot() const;
     // Writes a PNG. A live session only starts it: `poll_screenshot()` finishes it.
@@ -169,7 +181,6 @@ private:
     void restore_app_route();
     bool sync_theme();
     [[nodiscard]] tessera::ui::Node* node_under(float x, float y);
-    [[nodiscard]] std::uint64_t signature() const;
     [[nodiscard]] cli::CanvasSessionSource source() const;
 
     DevOptions options_;
@@ -184,6 +195,7 @@ private:
     std::unique_ptr<cli::CanvasSceneSession> canvas_;
     std::vector<DevDiagnostic> build_;
     std::vector<std::filesystem::path> watched_; // files outside the project folder
+    std::optional<ReloadBuild> offered_;
     std::uint64_t signature_ = 0;
     double clock_ = 0.0;
     double unspent_ms_ = 0.0; // real time of a live window not yet given to the timers

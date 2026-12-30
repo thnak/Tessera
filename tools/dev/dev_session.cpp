@@ -152,60 +152,54 @@ cli::CanvasSessionSource DevSession::source() const {
     return source;
 }
 
-bool DevSession::reload() {
-    signature_ = signature();
-    build_.clear();
-    watched_.clear();
-    host_.mocks().load(); // a bad mock never stops the screen
+ReloadRequest DevSession::reload_request() const {
+    ReloadRequest request;
+    request.project = options_.project;
+    request.packages_dir = options_.packages_dir;
     // The app's sheets first, then the command line's, as an app attaches them.
-    std::vector<fs::path> sheets;
     for (const fs::path& sheet : style_.stylesheets) {
-        sheets.push_back(sheet.is_absolute() ? sheet : options_.project / sheet);
+        request.sheets.push_back(sheet.is_absolute() ? sheet : options_.project / sheet);
     }
-    sheets.insert(sheets.end(), options_.stylesheets.begin(), options_.stylesheets.end());
-    fs::path theme_asset = options_.theme_asset;
-    if (theme_asset.empty() && !style_.theme_asset.empty()) {
-        theme_asset = style_.theme_asset.is_absolute() ? style_.theme_asset
-                                                       : options_.project / style_.theme_asset;
+    request.sheets.insert(request.sheets.end(), options_.stylesheets.begin(),
+                          options_.stylesheets.end());
+    request.fonts = options_.fonts;
+    request.theme_asset = options_.theme_asset;
+    if (request.theme_asset.empty() && !style_.theme_asset.empty()) {
+        request.theme_asset = style_.theme_asset.is_absolute()
+                                  ? style_.theme_asset
+                                  : options_.project / style_.theme_asset;
     }
-    watched_.insert(watched_.end(), sheets.begin(), sheets.end());
-    watched_.insert(watched_.end(), options_.fonts.begin(), options_.fonts.end());
-    if (!theme_asset.empty()) {
-        watched_.push_back(theme_asset);
-    }
-    signature_ = signature();
+    return request;
+}
 
-    auto loaded = cli::load_project_folder(options_.project, {}, options_.packages_dir);
-    if (!loaded) {
-        build_.push_back({"error", loaded.error().code, loaded.error().message});
+bool DevSession::reload() {
+    if (offered_) {
+        ReloadBuild build = std::move(*offered_);
+        offered_.reset();
+        return apply_reload(std::move(build));
+    }
+    return apply_reload(build_reload(reload_request()));
+}
+
+bool DevSession::apply_reload(ReloadBuild build) {
+    signature_ = build.signature;
+    watched_ = std::move(build.watched);
+    build_.clear();
+    host_.mocks().load(); // a bad mock never stops the screen
+    if (build.failed) {
+        build_.push_back(std::move(*build.failed));
         return false;
     }
-    std::vector<std::pair<std::string, std::string>> attached;
-    for (const fs::path& path : sheets) {
-        auto text = read_file(path);
-        if (!text) {
-            build_.push_back({"error", "TESSERA_DEV_FILE",
-                              "cannot read the stylesheet `" + path.generic_string() + "`"});
-            return false;
-        }
-        // Named as in the project when it is inside it, so diagnostics point at that file.
-        const fs::path relative = path.lexically_relative(options_.project);
-        const bool inside = !relative.empty() && *relative.begin() != "..";
-        attached.emplace_back((inside ? relative : path).generic_string(), std::move(*text));
+    if (!build.loaded) {
+        return false;
     }
+    const cli::LoadedProject& loaded = *build.loaded;
     std::vector<cli::ProjectFile> attached_views;
-    for (const auto& [path, text] : attached) {
-        attached_views.push_back({path, text});
-    }
-    cli::ProjectInput project = loaded->input();
-    project.host_stylesheets = attached_views;
+    const cli::ProjectInput project = reload_input(loaded, build.attached, attached_views);
 
-    theme_file_ = theme_asset.generic_string();
-    theme_text_ = loaded->theme_text;
-    theme_id_ = loaded->theme_id;
-    if (!theme_asset.empty()) {
-        theme_text_ = read_file(theme_asset).value_or(std::string());
-    }
+    theme_file_ = build.theme_file.generic_string();
+    theme_text_ = std::move(build.theme_text);
+    theme_id_ = loaded.theme_id;
     theme_applied_ = !options_.theme_id.empty() ? options_.theme_id : std::string();
     if (theme_applied_.empty() && services_ != nullptr) {
         theme_applied_ = services_->app().theme_id();
@@ -222,36 +216,16 @@ bool DevSession::reload() {
     host_.diagnostics().clear();
     cli::CanvasSessionSource from = source();
     from.host = &host_;
-    from.salt = loaded->salt;
-    const std::string failure = canvas_->start(project, from);
+    from.salt = loaded.salt;
+    const std::string failure = canvas_->start(project, from, build.evaluation.get());
     if (!failure.empty()) {
         host_.diagnostics() = previous;
         build_.push_back({"error", "TESSERA_DEV_COMPILE", failure});
-        // The compiler's own document names the file, the line and every other error.
-        const auto document = harness::parse_json(cli::diagnose_project(project));
-        const harness::JsonValue* list =
-            document && document->is_object() ? document->find("diagnostics") : nullptr;
-        if (list != nullptr && list->is_array()) {
-            for (const harness::JsonValue& item : *list->as_array()) {
-                const harness::JsonValue* span = item.is_object() ? item.find("span") : nullptr;
-                const auto field = [&](const char* name) {
-                    const harness::JsonValue* node = item.is_object() ? item.find(name) : nullptr;
-                    if (node == nullptr && span != nullptr && span->is_object()) {
-                        node = span->find(name);
-                    }
-                    if (node == nullptr) {
-                        return std::string();
-                    }
-                    if (const auto text = node->as_string()) {
-                        return std::string(*text);
-                    }
-                    const auto number = node->as_integer();
-                    return number ? std::to_string(*number) : std::string();
-                };
-                build_.push_back({field("severity"), field("code"),
-                                  field("file") + ":" + field("line") + ": " + field("message")});
-            }
-        }
+        // A tree the preview cannot build fails here, after the sources evaluated.
+        std::vector<DevDiagnostic> compile =
+            build.compile.empty() ? compile_diagnostics(project) : std::move(build.compile);
+        build_.insert(build_.end(), std::make_move_iterator(compile.begin()),
+                      std::make_move_iterator(compile.end()));
         return false;
     }
     // A sheet of the project that no file imports is usually one the app's C++ attaches.
@@ -259,7 +233,7 @@ bool DevSession::reload() {
     for (const cli::SheetUse& sheet : canvas_->used_sheets()) {
         used.insert(sheet.path);
     }
-    for (const auto& [path, text] : loaded->owned.stylesheets) {
+    for (const auto& [path, text] : loaded.owned.stylesheets) {
         if (!used.contains(path) && !path.starts_with("packages/")) {
             build_.push_back({"warning", "TESSERA_DEV_SHEET_UNUSED",
                               "`" + path +
@@ -444,13 +418,11 @@ void DevSession::reset_mocks() {
     }
 }
 
-bool DevSession::set_scheme(bool dark) {
-    options_.dark = dark;
-    return reload();
-}
-
-bool DevSession::set_theme(std::string id) {
-    options_.theme_id = std::move(id);
+bool DevSession::set_appearance(std::optional<bool> dark, std::optional<std::string> theme) {
+    options_.dark = dark.value_or(options_.dark);
+    if (theme) {
+        options_.theme_id = std::move(*theme);
+    }
     return reload();
 }
 

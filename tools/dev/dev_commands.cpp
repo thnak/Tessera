@@ -273,12 +273,8 @@ Result run(DevSession& session, std::string_view command, const Json& args) {
             return refuse(Code::InvalidArgument,
                           "`theme` takes `scheme` (light or dark) or `theme` (an id)");
         }
-        if (scheme) {
-            session.set_scheme(*scheme == "dark");
-        }
-        if (theme) {
-            session.set_theme(*theme);
-        }
+        session.set_appearance(scheme ? std::optional<bool>(*scheme == "dark") : std::nullopt,
+                               theme);
         return status(session);
     }
     if (command == "reload") {
@@ -322,6 +318,16 @@ DevReply handle_request(DevSession& session, std::string_view line) {
     response.id = request->id;
     response.result = std::move(*result);
     return {encode(response), request->command == "close"};
+}
+
+bool reloads(std::string_view line) {
+    const auto request = harness::decode_request(line);
+    if (!request) {
+        return false;
+    }
+    const std::string_view command = request->command;
+    return command == "reload" || command == "theme" || command == "state.load" ||
+           command == "state.clear";
 }
 
 std::string failed_reply(std::string_view line, std::string_view message) {

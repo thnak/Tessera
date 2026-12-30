@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "scene_canvas_evaluation.hpp"
 #include "scene_canvas_inspect.hpp"
 #include "scene_canvas_patch.hpp"
 #include "scene_canvas_source.hpp"
@@ -137,7 +138,10 @@ public:
     // The same apply for a whole project: the entry's component, the files it imports and the
     // stylesheets those import. "Identical" then means every project file's path and bytes, the
     // entry, the component and the measured face.
-    std::string start(const ProjectInput& project, const CanvasSessionSource& source);
+    // `prepared` is `evaluate_for_canvas()` of the same arguments, run elsewhere, and is consumed;
+    // null evaluates inside the call.
+    std::string start(const ProjectInput& project, const CanvasSessionSource& source,
+                      CanvasEvaluation* prepared = nullptr);
 
     // State to start the next evaluation with instead of the running tree's (a loaded snapshot).
     void stage_state(CarriedState root, std::vector<CarriedInstance> instances) {

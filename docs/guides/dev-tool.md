@@ -188,9 +188,18 @@ same events on stdout. Time is real there, so timers and transitions run by them
 The window takes the left button, the wheel, keys, typed text and IME composition, and follows its
 own size and scale. It has no right or middle button, drag and drop, clipboard or pointer shapes,
 and it is not exposed to accessibility tools. A `viewport` command lasts until the window is
-resized. A reload compiles on the window's thread, so the window does not answer for that moment. A
-`screenshot` is answered when the GPU has finished, without blocking the window. Closing the window
-or sending `close` ends the session; the end of stdin does not.
+resized. A `screenshot` is answered when the GPU has finished, without blocking the window. Closing
+the window or sending `close` ends the session; the end of stdin does not.
+
+**Reloading while you use it.** The window looks for edited files, reads them and compiles on a
+worker thread, and keeps the old screen live meanwhile: clicks, typing and timers go on, and the
+state they change is what the new screen starts from. The swap itself (building the new tree and
+laying it out) runs on the window's thread, so the window still pauses for that part, which grows
+with the size of the tree. One build is out at a time; a later save is picked up by the next check.
+`reload`, `theme`, `state.load` and `state.clear` are answered once their build has been applied, and
+the lines sent after them wait until then. A build that is superseded or still running when the
+window closes is cancelled between its stages and its thread is joined. The mock services' files and
+the fonts are read on the window's thread (fonts only at start).
 
 It needs a build with the app window host and the Vulkan backend; elsewhere `--window` says so.
 

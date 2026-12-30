@@ -19,6 +19,9 @@ struct DevReply {
 
 [[nodiscard]] DevReply handle_request(DevSession& session, std::string_view line);
 
+// True for a request that reads the project again: a window builds that off thread first.
+[[nodiscard]] bool reloads(std::string_view line);
+
 // The error reply to `request`, for work that failed after `handle_request` answered.
 [[nodiscard]] std::string failed_reply(std::string_view request, std::string_view message);
 
