@@ -609,7 +609,8 @@ if (NOT EMSCRIPTEN)
         tessera_frame
         tessera_runtime
         tessera_schema)
-    set_target_properties(tessera_preview_cli PROPERTIES OUTPUT_NAME tessera_preview)    include(${PROJECT_SOURCE_DIR}/tools/dev/dev_tool.cmake)
+    set_target_properties(tessera_preview_cli PROPERTIES OUTPUT_NAME tessera_preview)
+    include(${PROJECT_SOURCE_DIR}/tools/dev/dev_tool.cmake)
     if (TESSERA_BUILD_VULKAN)
         target_link_libraries(tessera_preview_cli PRIVATE tessera_rhi_vulkan)
         target_compile_definitions(tessera_preview_cli PRIVATE
