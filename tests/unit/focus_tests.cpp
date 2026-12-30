@@ -364,7 +364,10 @@ int main() {
     }
 
     // :focus-visible heuristic: a programmatic request_focus keeps the modality of the last press
-    // (keys above, so the ring shows); the caller can override it explicitly.
+    // (the keys above carry Control, so press a plain one); the caller can override it explicitly.
+    InputEvent plain_key;
+    plain_key.type = InputEventType::KeyDown;
+    router.focus_manager().note_input(plain_key);
     if (!expect(router.focus_manager().request_focus(&first), "focus first programmatically") ||
         !expect(has_state(first.pseudo_state(), PseudoState::Focus),
                 "programmatic focus keeps :focus") ||

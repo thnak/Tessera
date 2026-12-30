@@ -122,7 +122,8 @@ void library_frame(const std::string& path, const char* frame_class) {
     SceneStyleTree tree(root);
     const auto outline = [&] {
         const auto style = tree.compute(sheet, frame);
-        return style.find("outline-style") != nullptr;
+        const auto value = style.find("outline-style");
+        return value != nullptr && std::string(*value) == "solid";
     };
 
     expect(!outline(), path + ": no ring without focus");
