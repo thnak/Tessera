@@ -37,7 +37,7 @@ public:
 private:
     void start();
 
-    hal::Platform* platform_;
+    [[maybe_unused]] hal::Platform* platform_; // read by the Win32 back end only
     runtime::CompletionQueue& completions_;
     runtime::RuntimeLoop& loop_;
     bool started_ = false;
