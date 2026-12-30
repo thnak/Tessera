@@ -240,6 +240,12 @@ tessera_add_test_executable(project_load_packages_tests
     LIBS tessera_codegen_project tessera_lowering_bootstrap
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen)
 
+# The dev session behind `tessera_dev` (tools/dev), on the null backend.
+tessera_add_test_executable(dev_session_tests
+    TEST dev_session
+    SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/dev_session_tests.cpp
+    LIBS tessera_dev_core tessera_lowering)
+
 # The headless capture driver behind `tessera_preview` (see scene_capture.hpp): scripted
 # clicks and timed captures over one session, on the null backend.
 tessera_add_test_executable(scene_capture_tests

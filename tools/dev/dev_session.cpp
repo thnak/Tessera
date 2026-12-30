@@ -186,8 +186,12 @@ bool DevSession::reload() {
             document && document->is_object() ? document->find("diagnostics") : nullptr;
         if (list != nullptr && list->is_array()) {
             for (const harness::JsonValue& item : *list->as_array()) {
+                const harness::JsonValue* span = item.is_object() ? item.find("span") : nullptr;
                 const auto field = [&](const char* name) {
                     const harness::JsonValue* node = item.is_object() ? item.find(name) : nullptr;
+                    if (node == nullptr && span != nullptr && span->is_object()) {
+                        node = span->find(name);
+                    }
                     if (node == nullptr) {
                         return std::string();
                     }
