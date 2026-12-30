@@ -136,6 +136,13 @@ public:
         relaunch_carry_ = std::move(root);
         staged_instances_ = std::move(instances);
     }
+    // The lowered program of the running evaluation and the sheets it reaches.
+    [[nodiscard]] const ir::IrModule& module() const noexcept {
+        return evaluated_.module;
+    }
+    [[nodiscard]] const std::vector<SheetUse>& used_sheets() const noexcept {
+        return evaluated_.sheets;
+    }
     [[nodiscard]] bool started() const noexcept {
         return session_ != nullptr && session_->built();
     }

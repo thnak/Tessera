@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+#
+# tessera_dev (docs/guides/dev-tool.md): the long-running interpreted session and its one-shot
+# screenshot. Included by src/compiler/codegen/CMakeLists.txt beside `tessera_preview`, whose
+# pieces it shares. The session is a library so the unit test drives it without a process.
+add_library(tessera_dev_core STATIC
+    ${PROJECT_SOURCE_DIR}/tools/dev/dev_commands.cpp
+    ${PROJECT_SOURCE_DIR}/tools/dev/dev_host.cpp
+    ${PROJECT_SOURCE_DIR}/tools/dev/dev_router.cpp
+    ${PROJECT_SOURCE_DIR}/tools/dev/dev_session.cpp
+    ${PROJECT_SOURCE_DIR}/tools/dev/dev_state.cpp)
+target_include_directories(tessera_dev_core PUBLIC
+    ${PROJECT_SOURCE_DIR}/tools/dev
+    ${PROJECT_SOURCE_DIR}/tools/codegen)
+target_link_libraries(tessera_dev_core PUBLIC
+    tessera_codegen_project
+    tessera_codegen_diagnose
+    tessera_preview_run
+    tessera_scene_frame_paint
+    tessera_canvas_session
+    tessera_scene_preview
+    tessera_wasm_canvas_support
+    tessera_appfw_navigation
+    tessera_appfw_storage
+    tessera_hal_filesystem
+    tessera_harness
+    tessera_harness_image
+    tessera_runtime
+    tessera_rhi_null)
+
+add_executable(tessera_dev_cli ${PROJECT_SOURCE_DIR}/tools/dev/dev_main.cpp)
+target_link_libraries(tessera_dev_cli PRIVATE tessera_dev_core tessera_lowering)
+target_compile_definitions(tessera_dev_cli PRIVATE
+    TESSERA_DEV_DEFAULT_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+set_target_properties(tessera_dev_cli PROPERTIES OUTPUT_NAME tessera_dev)

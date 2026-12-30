@@ -24,6 +24,8 @@ public:
     PreviewHost& operator=(const PreviewHost&) = delete;
     virtual ~PreviewHost() = default;
 
+    // The program that is about to be built, before any observable of it is read.
+    virtual void loaded(const ir::IrModule& module) = 0;
     // The current value of `service.member`, or nullopt: the reader then gets the zero value.
     [[nodiscard]] virtual std::optional<eval::Value> observe(const ir::Service& service,
                                                              const ir::Observable& observable) = 0;

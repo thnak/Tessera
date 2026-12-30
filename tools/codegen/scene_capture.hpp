@@ -45,6 +45,15 @@ struct CaptureRunResult {
     bool animating = false;
 };
 
+class CanvasSceneSession;
+
+// Paints the running tree of `session` as it stands at `now` seconds on the manual clock into a
+// fresh target of `extent` and reads it back. False with `error` set when it cannot.
+[[nodiscard]] bool capture_session_frame(CanvasSceneSession& session, rhi::Device& device,
+                                         rhi::Extent2D extent, const rhi::PipelineDesc& pipeline,
+                                         PreviewTextStack* font, double now, SceneFrame& frame,
+                                         std::size_t& draw_calls, std::string& error);
+
 // Runs `script` (the `scene_interaction.hpp` grammar; empty runs no steps) against one session
 // over `text` under `options`, then paints one frame at each of `times_seconds` (ascending,
 // >= 0; a descending or negative time is an error before anything runs).

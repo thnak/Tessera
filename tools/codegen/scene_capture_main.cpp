@@ -24,12 +24,12 @@
 // own spelling.
 
 #include "diagnose.hpp"
+#include "preview_device.hpp"
 #include "preview_text.hpp"
 #include "project_load.hpp"
 #include "scene_capture.hpp"
 #include "scene_failure.hpp"
 #include "tessera/harness/image_compare.hpp"
-#include "tessera/rendering/null/null_device.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -41,11 +41,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-#if defined(TESSERA_SCENE_FRAME_HAS_VULKAN)
-#include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
-#include "tessera/rendering/vulkan/vulkan_device.hpp"
-#endif
 
 namespace {
 
@@ -170,31 +165,6 @@ std::string frame_path(const std::string& png, const std::string& png_dir, std::
         return {};
     }
     return png;
-}
-
-std::unique_ptr<rhi::Device> create_device(std::string_view backend, std::string& error) {
-    if (backend == "null") {
-        return tessera::rendering::null::create_null_device(rhi::DeviceDesc{});
-    }
-#if defined(TESSERA_SCENE_FRAME_HAS_VULKAN)
-    if (backend == "vulkan" || backend == "lavapipe" || backend.empty()) {
-        rhi::DeviceDesc desc;
-        desc.backend = rhi::Backend::Vulkan;
-        desc.validation = false;
-        desc.device_index = -1;
-        try {
-            return tessera::rendering::vulkan::create_vulkan_device(desc);
-        } catch (const std::exception& failure) {
-            error = std::string("no Vulkan device: ") + failure.what();
-            return nullptr;
-        }
-    }
-    error = "unknown backend `" + std::string(backend) + "`; use vulkan or null";
-    return nullptr;
-#else
-    error = "this build has no Vulkan backend; pass --backend null";
-    return nullptr;
-#endif
 }
 
 int write_frame(const std::string& path, const cli::SceneFrame& frame) {
@@ -353,7 +323,7 @@ int main(int argc, char** argv) {
     }
 
     std::string device_error;
-    std::unique_ptr<rhi::Device> device = create_device(backend, device_error);
+    std::unique_ptr<rhi::Device> device = cli::create_preview_device(backend, device_error);
     if (device == nullptr) {
         std::cerr << "tessera_preview: " << device_error << "\n";
         return 2;
@@ -393,14 +363,7 @@ int main(int argc, char** argv) {
         options.stylesheet = stylesheet;
     }
 
-    rhi::PipelineDesc pipeline =
-        cli::scene_frame_pipeline_desc(rhi::TextureFormat::R8G8B8A8Unorm, 1);
-#if defined(TESSERA_SCENE_FRAME_HAS_VULKAN)
-    if (device->backend() == rhi::Backend::Vulkan) {
-        pipeline = tessera::rendering::vulkan::batched2d_pipeline_desc(
-            rhi::TextureFormat::R8G8B8A8Unorm, 1);
-    }
-#endif
+    const rhi::PipelineDesc pipeline = cli::preview_pipeline(*device);
 
     const auto scaled = [dpi](float logical) {
         return static_cast<std::uint32_t>(std::ceil(logical * dpi));

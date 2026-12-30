@@ -245,8 +245,7 @@ tessera_add_test_executable(project_load_packages_tests
 tessera_add_test_executable(scene_capture_tests
     TEST scene_capture
     SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/scene_capture_tests.cpp
-            ${PROJECT_SOURCE_DIR}/tools/codegen/scene_capture.cpp
-    LIBS tessera_codegen_project tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_automation_scene tessera_behavior tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_frame tessera_runtime tessera_schema
+    LIBS tessera_preview_run tessera_codegen_project tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview tessera_appfw_core tessera_message_format tessera_harness tessera_automation_scene tessera_behavior tessera_css_module tessera_forms tessera_gpu tessera_ir_eval tessera_text_edit tessera_ir_ids tessera_layout tessera_lowering tessera_paint tessera_rhi tessera_rhi_null tessera_scene tessera_frame tessera_runtime tessera_schema
     INCLUDES ${PROJECT_SOURCE_DIR}/tools/codegen)
 
 foreach (_canvas_test IN ITEMS scene_canvas_session scene_canvas_pointer scene_canvas_pick

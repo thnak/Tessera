@@ -54,6 +54,33 @@ bool readback(rhi::Device& device, rhi::RenderTarget& target, rhi::Extent2D exte
 
 } // namespace
 
+bool capture_session_frame(CanvasSceneSession& session, rhi::Device& device, rhi::Extent2D extent,
+                           const rhi::PipelineDesc& pipeline, PreviewTextStack* font, double now,
+                           SceneFrame& frame, std::size_t& draw_calls, std::string& error) {
+    rhi::RenderTargetDesc target_desc;
+    target_desc.extent = extent;
+    target_desc.format = rhi::TextureFormat::R8G8B8A8Unorm;
+    target_desc.clear_color = scene_frame_clear_color();
+    target_desc.load_op = rhi::LoadOp::Clear;
+    target_desc.store_op = rhi::StoreOp::Store;
+    std::unique_ptr<rhi::RenderTarget> target = device.create_render_target(target_desc);
+    if (target == nullptr) {
+        error = "capture: create_render_target returned null";
+        return false;
+    }
+    // `animate(now)` feeds the timestamp difference to the driver's ManualClock, primes the style
+    // baseline on its first tick and settles the frame the paint pass reads.
+    (void)session.animate(now);
+    (void)session.preview()->run_animation_handlers();
+    const SceneFrameResult painted = session.paint(device, *target, target_desc, pipeline, font);
+    if (!painted.error.empty()) {
+        error = painted.error;
+        return false;
+    }
+    draw_calls = painted.draw_calls;
+    return readback(device, *target, extent, frame, error);
+}
+
 namespace {
 
 // One capture run over an already-started session: the script, then one paint per time. Shared
@@ -84,37 +111,16 @@ CaptureRunResult capture_started(CanvasSceneSession& session, rhi::Device& devic
         }
     }
 
-    rhi::RenderTargetDesc target_desc;
-    target_desc.extent = extent;
-    target_desc.format = rhi::TextureFormat::R8G8B8A8Unorm;
-    target_desc.clear_color = scene_frame_clear_color();
-    target_desc.load_op = rhi::LoadOp::Clear;
-    target_desc.store_op = rhi::StoreOp::Store;
-    std::unique_ptr<rhi::RenderTarget> target = device.create_render_target(target_desc);
-    if (target == nullptr) {
-        result.error = "capture: create_render_target returned null";
-        return result;
-    }
-
-    // One paint per requested time. `animate(now)` feeds the timestamp difference to the
-    // driver's ManualClock, primes the style baseline on its first tick (so animations the sheet
-    // declares start from the laid-out style) and settles the frame the paint pass reads.
+    // One paint per requested time.
     for (const double now : times_seconds) {
-        (void)session.animate(now);
-        (void)session.preview()->run_animation_handlers();
-        SceneFrameResult painted = session.paint(device, *target, target_desc, pipeline, font);
-        if (!painted.error.empty()) {
-            result.error = painted.error;
-            return result;
-        }
         SceneFrame frame;
-        std::string readback_error;
-        if (!readback(device, *target, extent, frame, readback_error)) {
-            result.error = readback_error;
+        std::size_t draw_calls = 0;
+        if (!capture_session_frame(session, device, extent, pipeline, font, now, frame, draw_calls,
+                                   result.error)) {
             return result;
         }
         result.frames.push_back(std::move(frame));
-        result.draw_calls.push_back(painted.draw_calls);
+        result.draw_calls.push_back(draw_calls);
     }
     result.animating = session.animating();
     return result;

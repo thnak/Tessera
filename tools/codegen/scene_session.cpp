@@ -127,6 +127,11 @@ PreviewSession::PreviewSession(const ir::IrModule& module, const ir::Component& 
             component, *options_.carried,
             options_.live_component_ids != nullptr ? *options_.live_component_ids : only_this,
             scope_);
+        for (const CarriedCell& cell : options_.carried->cells) {
+            if (!scope_.contains(cell.key.cell_id)) {
+                dropped_cells_.push_back("root " + cell.key.cell_id);
+            }
+        }
     }
     if (options_.messages != nullptr) {
         options_.messages->install(evaluator_);

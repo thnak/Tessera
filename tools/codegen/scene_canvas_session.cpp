@@ -103,6 +103,10 @@ std::string CanvasSceneSession::start(const ProjectInput& project,
         return error_;
     }
 
+    if (source.host != nullptr) {
+        source.host->loaded(evaluated->module);
+    }
+
     // Capture before the old tree dies: `capture()` reads the scope the tree was built from, and
     // the tree borrows strings from `evaluated_`, which is about to be replaced.
     CarriedState carried;

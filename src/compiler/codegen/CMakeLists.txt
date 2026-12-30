@@ -566,9 +566,25 @@ if (NOT EMSCRIPTEN)
     # of the Studio's browser preview: the same evaluation, the same session and the same motion
     # driver, without a window or a wall clock. Kept beside `tessera_scene_frame` (not a verb on
     # `tessera_scene_preview`) because it links the canvas session, which paints.
-    add_executable(tessera_preview_cli
-        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_capture_main.cpp
+    # One timed paint of a running session, and the offscreen device: shared by `tessera_preview`,
+    # `tessera_dev` and the capture test.
+    add_library(tessera_preview_run STATIC
+        ${PROJECT_SOURCE_DIR}/tools/codegen/preview_device.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_capture.cpp)
+    target_include_directories(tessera_preview_run PUBLIC ${PROJECT_SOURCE_DIR}/tools/codegen)
+    target_link_libraries(tessera_preview_run PUBLIC
+        tessera_scene_frame_paint
+        tessera_canvas_session
+        tessera_scene_preview
+        tessera_rhi_null)
+    if (TESSERA_BUILD_VULKAN)
+        target_link_libraries(tessera_preview_run PUBLIC tessera_rhi_vulkan)
+        target_compile_definitions(tessera_preview_run PRIVATE TESSERA_SCENE_FRAME_HAS_VULKAN=1)
+    endif ()
+
+    add_executable(tessera_preview_cli
+        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_capture_main.cpp)
+    target_link_libraries(tessera_preview_cli PRIVATE tessera_preview_run)
     target_link_libraries(tessera_preview_cli PRIVATE tessera_codegen_project tessera_codegen_diagnose tessera_scene_frame_paint tessera_canvas_session tessera_scene_preview)
     target_link_libraries(tessera_preview_cli PRIVATE tessera_message_format tessera_harness)
     target_include_directories(tessera_preview_cli
@@ -593,7 +609,7 @@ if (NOT EMSCRIPTEN)
         tessera_frame
         tessera_runtime
         tessera_schema)
-    set_target_properties(tessera_preview_cli PROPERTIES OUTPUT_NAME tessera_preview)
+    set_target_properties(tessera_preview_cli PROPERTIES OUTPUT_NAME tessera_preview)    include(${PROJECT_SOURCE_DIR}/tools/dev/dev_tool.cmake)
     if (TESSERA_BUILD_VULKAN)
         target_link_libraries(tessera_preview_cli PRIVATE tessera_rhi_vulkan)
         target_compile_definitions(tessera_preview_cli PRIVATE
