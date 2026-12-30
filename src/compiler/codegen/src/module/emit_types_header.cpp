@@ -26,6 +26,7 @@
 
 #include "core/emit_common.hpp"
 #include "core/emit_record_hash.hpp"
+#include "emit_state_codecs.hpp"
 #include "emit_types_header.hpp"
 #include "hooks/context_handlers.hpp"
 #include "tessera/compiler/ir/handler_type.hpp"
@@ -185,6 +186,11 @@ bool emit_types_header(const ir::IrModule& module, GeneratedFile& file, std::str
     if (!decoded.empty()) {
         writer.line("#include \"tessera/appfw/json_decode.hpp\"");
     }
+    const std::vector<const ir::RecordType*> persisted =
+        persisted_records(module, declaration_order(module));
+    if (!persisted.empty()) {
+        writer.line("#include \"tessera/appfw/state_record_codec.hpp\"");
+    }
     writer.line("");
     writer.line("#include <cstdint>");
     if (uses_vector_record_members(module)) {
@@ -250,6 +256,9 @@ bool emit_types_header(const ir::IrModule& module, GeneratedFile& file, std::str
     }
     if (!decoded.empty() && !emit_decoders(writer, module, decoded, error)) {
         return false;
+    }
+    if (!persisted.empty()) {
+        emit_state_codecs(writer, persisted);
     }
     writer.close("");
     writer.close("");

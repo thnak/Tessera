@@ -11,6 +11,7 @@ add_library(tessera_codegen_module STATIC
     codegen.cpp
     emit_stylesheet_embed.cpp
     emit_theme_embed.cpp
+    emit_state_codecs.cpp
     emit_types_header.cpp
     emit_vector_assets.cpp
     scaffold.cpp)

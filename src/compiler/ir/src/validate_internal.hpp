@@ -200,6 +200,13 @@ void validate_image_sources(ValidationContext& context, const Node& node);
 // the list is capped and each entry names a non-empty `src`.
 void validate_media_sources(ValidationContext& context, const Node& node);
 void validate_component(ValidationContext& context, const Component& component);
+
+// ADR-154: the deepest a persisted type may nest (records, lists and nullable wrappers), below the
+// JSON decoder's depth cap of 64.
+inline constexpr std::size_t kMaxPersistDepth = 32;
+// Whether `state`'s type can be stored under its `persist` format (validate_persist.cpp).
+void validate_persisted_state(ValidationContext& context, const State& state,
+                              const SourceSpan& where);
 // ADR-067 item 1 (pending-ui-v1.md sections 3.4 and 4.2): the `resources` entries (service, method,
 // key) and the Suspense coverage of the suspending ones. Runs after the node tree so every
 // reference a key or a read names is declared.

@@ -88,19 +88,9 @@ void ComponentChecker::check_declarations() {
         } else {
             validate_record_position(context, scope, state.initial.get(), state.type, where);
         }
+        validate_persisted_state(context, state, where);
         // ADR-066 item 4: a reducer state's dispatch table. Each case's handler must be a declared
         // handler of this component, and a `default` case is at most one.
-        if (!state.persist_key.empty()) {
-            const bool scalar = state.type == "string" || state.type == "int" ||
-                                ir::is_floating_type(state.type) || state.type == "bool";
-            if (!scalar || (!state.persist_json && state.type != "string")) {
-                context.report("TESSERA_IR_MALFORMED",
-                               "persisted state " + state.id + " has type `" + state.type +
-                                   "`; `useStorage` keeps a string and `useStorageJson` a string, "
-                                   "int, float or bool",
-                               where);
-            }
-        }
         bool seen_default = false;
         for (const DispatchCase& entry : state.dispatch) {
             if (entry.action.empty()) {

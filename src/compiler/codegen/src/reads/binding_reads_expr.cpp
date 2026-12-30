@@ -209,28 +209,19 @@ std::vector<CellLeaf> cell_leaves(std::string_view cell_id, std::string_view ir_
             return {std::string(cell_id)};
         }
         path += "." + std::string(name);
-        // The next segment reads a field of this member's record. An `optional<Record>` member is
-        // unwrapped once, so `state.form.address.city` walks through `address?: Address`.
-        if (const std::string_view inner = wrapper_inner(member->type, "optional<");
-            !inner.empty()) {
-            type = inner;
-        } else {
-            type = member->type;
+        // A `list`/`optional` member is one leaf (collect_leaf_bits): a read at it or below it
+        // depends on exactly that bit.
+        if (member->optional || !wrapper_inner(member->type, "optional<").empty() ||
+            !wrapper_inner(member->type, "list<").empty()) {
+            return {std::string(cell_id) + path};
         }
+        type = member->type;
         if (next == std::string_view::npos) {
             break;
         }
         segment_rest = segment_rest.substr(next + 1);
     }
     if (member == nullptr) {
-        return {std::string(cell_id)};
-    }
-    // A read that stops at a wrapper member (`optional<T>`/`list<T>`) names no bit the generated
-    // C++ could read (`std::optional` has no `.field`), so it depends on the whole cell rather than
-    // a leaf that does not exist.
-    if (const std::string inner =
-            member->optional ? "optional<" + member->type + ">" : member->type;
-        !wrapper_inner(inner, "optional<").empty() || !wrapper_inner(inner, "list<").empty()) {
         return {std::string(cell_id)};
     }
     std::vector<std::string> bits;

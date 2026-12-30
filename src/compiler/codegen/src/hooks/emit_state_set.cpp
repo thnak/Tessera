@@ -156,6 +156,7 @@ bool emit_state_set(const ir::Action& action, const ir::Component& component,
                         is_update ? std::span<const ir::RecordField>(action.value->fields)
                                   : std::span<const ir::RecordField>(),
                         body);
+        body += storage_write_line(component, action.target);
     } else {
         // A `float` cell is 32 bit (#1887 slice 3b): the value may be a binary64 expression, so
         // the store narrows explicitly instead of through an implicit (warning) conversion.

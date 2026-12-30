@@ -22,6 +22,7 @@
 #include "hooks/emit_observables.hpp"
 #include "hooks/emit_schedule.hpp"
 #include "hooks/emit_services.hpp"
+#include "hooks/emit_storage.hpp"
 #include "media/emit_image_load.hpp"
 #include "nodes/emit_composition.hpp"
 #include "nodes/emit_markdown.hpp"
@@ -211,6 +212,9 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         for (const std::string& header : service_headers(component)) {
             writer.line("#include \"" + header + "\"");
         }
+        if (uses_storage_codec(component)) {
+            writer.line("#include \"tessera/appfw/state_record_codec.hpp\"");
+        }
     }
     if (uses_observables(component)) {
         writer.line(std::string("#include \"") + kObservableInclude + "\"");
@@ -359,7 +363,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     if (!emit_behavior_fields(writer, component, error)) {
         return false;
     }
-    if (!emit_service_fields(writer, component, instances, error) ||
+    if (!emit_service_fields(writer, component, instances, module.types, error) ||
         !emit_observable_fields(writer, component, module, error)) {
         return false;
     }

@@ -11,18 +11,24 @@
 
 #include "core/codegen_internal.hpp"
 
+#include <span>
 #include <string>
 
 namespace tessera::compiler::codegen::internal {
 
 [[nodiscard]] bool uses_storage(const ir::Component& component);
 
-// The `StorageSlot` members.
-void emit_storage_fields(CppWriter& writer, const ir::Component& component);
+// True when a cell persists through `state_record_codec.hpp` (a record, list, nullable value or
+// another numeric type, ADR-154).
+[[nodiscard]] bool uses_storage_codec(const ir::Component& component);
+
+// The `StorageSlot` members, and for a record cell the function a load assigns it with.
+void emit_storage_fields(CppWriter& writer, const ir::Component& component,
+                         std::span<const ir::RecordType> records);
 
 // The lines `attach_services()` ends with.
 [[nodiscard]] bool emit_storage_attach(CppWriter& writer, const ir::Component& component,
-                                       std::string& error);
+                                       std::span<const ir::RecordType> records, std::string& error);
 
 // The lines `unmount()` runs.
 void emit_storage_unmount(CppWriter& writer, const ir::Component& component);

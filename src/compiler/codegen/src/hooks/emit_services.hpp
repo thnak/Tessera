@@ -16,6 +16,7 @@
 #include "core/codegen_internal.hpp"
 
 #include <set>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -43,7 +44,7 @@ namespace tessera::compiler::codegen::internal {
 // interface or binding.
 [[nodiscard]] bool emit_service_fields(CppWriter& writer, const ir::Component& component,
                                        const std::vector<ComponentInstance>& instances,
-                                       std::string& error);
+                                       std::span<const ir::RecordType> records, std::string& error);
 
 // Claims every generated service member name in the component's `names` set (the accessors, the
 // predicates and one name per requirement), so a TSX binding that collides with any of them is the
@@ -57,6 +58,7 @@ namespace tessera::compiler::codegen::internal {
 // one) gets just `mount(context)`. Emits nothing for a component with neither.
 [[nodiscard]] bool emit_service_accessors(CppWriter& writer, const ir::Component& component,
                                           const std::vector<ComponentInstance>& instances,
+                                          std::span<const ir::RecordType> records,
                                           std::string& error);
 
 } // namespace tessera::compiler::codegen::internal
