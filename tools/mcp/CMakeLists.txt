@@ -16,6 +16,9 @@
 # shared policy of `tessera_schema` that the Wasm module links as well.
 add_library(tessera_mcp_core STATIC
     src/apply_edits_tools.cpp
+    # `screenshot` (issue #1147): `tessera_preview --png` run as a child process.
+    src/child_process.cpp
+    src/screenshot_tool.cpp
     src/compile_tools.cpp
     src/in_memory_ir.cpp
     src/jsonrpc.cpp
@@ -92,6 +95,14 @@ add_executable(tessera_mcp
 target_link_libraries(tessera_mcp PRIVATE tessera_mcp_core)
 
 set_target_properties(tessera_mcp PROPERTIES OUTPUT_NAME tessera-mcp)
+
+# The renderer `screenshot` spawns. The server looks beside its own executable first; the build-tree
+# path is the fallback for a binary run where it was built.
+if (TARGET tessera_preview_cli)
+    add_dependencies(tessera_mcp tessera_preview_cli)
+    target_compile_definitions(tessera_mcp_core
+        PRIVATE TESSERA_MCP_PREVIEW_PATH="$<TARGET_FILE:tessera_preview_cli>")
+endif ()
 
 # Tests are registered from this directory (their sources live under tests/unit/mcp) so the shared
 # tests/unit registry never has to change for this lane. This subdirectory is added before the root
@@ -253,6 +264,28 @@ if (TESSERA_BUILD_TESTS)
 
     add_test(NAME mcp_apply_edits
         COMMAND mcp_apply_edits_tests ${CMAKE_CURRENT_BINARY_DIR}/mcp_apply_edits-work)
+
+    # `screenshot` (issue #1147) over a fake renderer, so no GPU is needed.
+    add_executable(mcp_fake_preview
+        ${PROJECT_SOURCE_DIR}/tests/unit/mcp/fake_preview.cpp)
+    target_compile_features(mcp_fake_preview PRIVATE cxx_std_23)
+
+    add_executable(mcp_screenshot_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/mcp/screenshot_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/mcp/project_test_support.cpp)
+
+    target_include_directories(mcp_screenshot_tests
+        PRIVATE
+            ${PROJECT_SOURCE_DIR}/tools/codegen
+            ${PROJECT_SOURCE_DIR}/tools/mcp/src)
+
+    target_link_libraries(mcp_screenshot_tests PRIVATE tessera_mcp_core tessera_schema)
+
+    if (NOT CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
+        add_test(NAME mcp_screenshot
+            COMMAND mcp_screenshot_tests $<TARGET_FILE:mcp_fake_preview>
+                    ${CMAKE_CURRENT_BINARY_DIR}/mcp_screenshot-work)
+    endif ()
 
     if (NOT CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
         add_test(NAME mcp_process

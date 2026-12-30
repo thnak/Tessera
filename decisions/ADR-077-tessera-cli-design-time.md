@@ -27,7 +27,7 @@ The native half is real but fragmented (state at the time of writing, from the t
 - `tessera_scene_preview`: in-memory scene snapshot JSON and click scripts, 320x240 by default. Parity gates only.
 - `tessera_scene_frame`: PNG of the same pipeline (Vulkan or null backend). Parity gates only.
 - `tessera_harness_cli` ("the `tessera` CLI" in the harness spec): `test` and `headless`, a stdio protocol server.
-- `tessera-mcp`: the agent adapter over the same drivers; `screenshot`, `apply_edits` and `run_script` are declared, not implemented.
+- `tessera-mcp`: the agent adapter over the same drivers; `screenshot`, `apply_edits` and `run_script` are declared, not implemented. (Later: `apply_edits`, and `screenshot` through a `tessera_preview` child process, issue #1147, are implemented.)
 - `tessera new` (project generator), `tessera_port_check`, `tessera_schema_dump`; `tessera fmt` is accepted (ADR-061) and unbuilt (#576).
 
 What is missing is the loop a designer or an agent actually lives in: edit a file, see the result. No native

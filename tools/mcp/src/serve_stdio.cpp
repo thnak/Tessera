@@ -30,6 +30,36 @@ bool retryable(harness::TransportErrorCode code) noexcept {
            code == harness::TransportErrorCode::WouldBlock;
 }
 
+// Queues one line and pushes it out. A large line (a screenshot) does not fit a pipe at once, so
+// the rest is flushed here, sleeping while the peer drains: left in the queue it would wait for the
+// client's next request, which may never come. False when the stream is gone.
+bool send_line(harness::LineTransport& transport, std::string_view text,
+               const ServeOptions& options, ServeResult& result) {
+    bool queued = false;
+    for (;;) {
+        if (!queued) {
+            auto written = transport.write_line(text);
+            if (written) {
+                queued = true;
+                ++result.lines_written;
+            } else if (!retryable(written.error().code)) {
+                return false;
+            }
+        }
+        const auto flushed = transport.flush();
+        if (!flushed && !retryable(flushed.error().code)) {
+            return false;
+        }
+        if (queued && flushed) {
+            return true;
+        }
+        if (options.stop != nullptr && options.stop->load(std::memory_order_acquire)) {
+            return true;
+        }
+        std::this_thread::sleep_for(options.output_blocked_sleep);
+    }
+}
+
 } // namespace
 
 ServeResult serve_stdio(harness::LineTransport& transport, McpSession& session,
@@ -64,13 +94,9 @@ ServeResult serve_stdio(harness::LineTransport& transport, McpSession& session,
             case harness::TransportErrorCode::EmbeddedTerminator:
             case harness::TransportErrorCode::IoError: {
                 ++result.rejected_frames;
-                auto written = transport.write_line(kRejectedFrameReply);
-                if (!written && !retryable(written.error().code)) {
+                if (!send_line(transport, kRejectedFrameReply, options, result)) {
                     result.failed = true;
                     return result;
-                }
-                if (written) {
-                    ++result.lines_written;
                 }
                 continue;
             }
@@ -96,13 +122,9 @@ ServeResult serve_stdio(harness::LineTransport& transport, McpSession& session,
             lines.push_back(outbound);
         }
         for (const std::string_view text : lines) {
-            auto written = transport.write_line(text);
-            if (!written && !retryable(written.error().code)) {
+            if (!send_line(transport, text, options, result)) {
                 result.failed = true;
                 return result;
-            }
-            if (written) {
-                ++result.lines_written;
             }
         }
     }

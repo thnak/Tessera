@@ -237,8 +237,13 @@ std::vector<ToolDefinition> make_tools() {
             {"y", property("Point y in logical viewport pixels.")}})});
     list.push_back(ToolDefinition{
         "screenshot",
-        "Render the scene and return a PNG. Best-effort visual evidence, never a golden.",
-        ToolStatus::Declared, ToolSource::Harness, schema({})});
+        "Render the open project folder at the viewport `set_viewport` last set, with the native "
+        "`tessera_preview` renderer, and return a PNG: an image block plus the path it was saved "
+        "to under `.tessera/screenshots/`. Best-effort visual evidence, never a golden.",
+        ToolStatus::Implemented, ToolSource::Harness,
+        schema(JsonValue::Object{
+            {"name", property("File stem of the picture (letters, digits, `_`, `-`; at most 64). "
+                              "Omitted: `screenshot`.")}})});
     list.push_back(ToolDefinition{
         "run_script",
         "Run a harness script (launch/click/assert/...) and return its report document.",
@@ -305,6 +310,13 @@ JsonValue tool_result_json(const ToolResult& result) {
     text.set("text", JsonValue::string(result.text));
     JsonValue content = JsonValue::array();
     content.push_back(std::move(text));
+    if (!result.png_base64.empty()) {
+        JsonValue image = JsonValue::object();
+        image.set("type", JsonValue::string("image"));
+        image.set("data", JsonValue::string(result.png_base64));
+        image.set("mimeType", JsonValue::string("image/png"));
+        content.push_back(std::move(image));
+    }
 
     JsonValue value = JsonValue::object();
     value.set("content", std::move(content));

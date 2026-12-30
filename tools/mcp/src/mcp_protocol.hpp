@@ -57,6 +57,12 @@ enum class RpcErrorCode : std::int64_t {
 // names are declared here and promoted to the error model when the tool surface gets a spec.
 inline constexpr std::string_view kUnknownToolCode = "TESSERA_MCP_UNKNOWN_TOOL";
 inline constexpr std::string_view kUnimplementedToolCode = "TESSERA_MCP_TOOL_UNIMPLEMENTED";
+// `screenshot` (docs/specs/mcp-server-v1.md section 7).
+inline constexpr std::string_view kScreenshotNoRendererCode = "TESSERA_MCP_SCREENSHOT_NO_RENDERER";
+inline constexpr std::string_view kScreenshotTimeoutCode = "TESSERA_MCP_SCREENSHOT_TIMEOUT";
+inline constexpr std::string_view kScreenshotRenderFailedCode =
+    "TESSERA_MCP_SCREENSHOT_RENDER_FAILED";
+inline constexpr std::string_view kScreenshotUnsupportedCode = "TESSERA_MCP_SCREENSHOT_UNSUPPORTED";
 inline constexpr std::string_view kNotInitializedCode = "TESSERA_MCP_NOT_INITIALIZED";
 inline constexpr std::string_view kInvalidParamsCode = "TESSERA_MCP_INVALID_PARAMS";
 inline constexpr std::string_view kInputTooLargeCode = "TESSERA_MCP_INPUT_TOO_LARGE";

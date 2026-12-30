@@ -113,6 +113,12 @@ public:
     [[nodiscard]] bool closed() const noexcept override;
     void close() noexcept override;
 
+    // `LineTransport::flush`: the same as `flush_pending`, so a serve loop that only holds the seam
+    // can push a line larger than the OS buffer instead of leaving its tail queued.
+    [[nodiscard]] std::expected<void, TransportError> flush() override {
+        return flush_pending();
+    }
+
     // Retries queued output. Succeeds when the queue is empty, WouldBlock/QueueFull when the
     // stream still cannot accept everything, and Closed/IoError when the stream failed.
     [[nodiscard]] std::expected<void, TransportError> flush_pending();

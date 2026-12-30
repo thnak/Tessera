@@ -30,7 +30,8 @@ tessera_preview --png out.png path/to/Page.tsx \
   `--file`/`--stylesheet`. A folder with no `tessera.json`, or no `app.entry`, is a setup
   error (exit 2); a project that does not evaluate prints the whole-project diagnostics
   document. The MCP `snapshot`/`query_style`/`pick` tools without `source` take the same
-  folder through the same loader. The sibling CLIs take the same flag: `tessera_scene_preview
+  folder through the same loader, and the MCP `screenshot` tool runs this CLI as a child process
+  ([mcp-server-v1.md](../specs/mcp-server-v1.md) section 7). The sibling CLIs take the same flag: `tessera_scene_preview
   --scene-json OUT --project DIR` (and `--input-json ... --script ... --project DIR`) writes the
   canonical snapshot document, and `tessera_scene_frame --png OUT --project DIR` renders the
   frame — each byte-identical (document) or command-identical (frame) to the direct driver

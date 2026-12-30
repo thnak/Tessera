@@ -60,7 +60,9 @@ struct ToolDefinition {
 // reserves for "the tool ran and failed" as opposed to a protocol error.
 struct ToolResult {
     bool is_error = false;
-    std::string text; // the single text content block
+    std::string text; // the text content block
+    // A second, image content block when not empty (`screenshot`).
+    std::string png_base64{};
 
     friend bool operator==(const ToolResult&, const ToolResult&) = default;
 };

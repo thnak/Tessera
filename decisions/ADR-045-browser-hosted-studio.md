@@ -61,7 +61,7 @@ the studio must show it without turning the engine into a window manager.
    stdio and maps each tool to a [headless-automation-v1.md](../docs/specs/headless-automation-v1.md)
    command or a designer-protocol message. A compile-only mode (`open_project`, `diagnostics`,
    `get_ir`) ships before the evaluator, so agents get value early. Structural outputs stay
-   deterministic in the Wasm module; `screenshot` uses the native headless renderer (Dawn or Vulkan)
+   deterministic in the Wasm module; `screenshot` uses the native headless renderer (decided 2026-12-30: a `tessera_preview` child process)
    because the Wasm module has no GPU context in Node, and those pixels are best-effort visual
    evidence, never goldens.
 7. **No vendor device art and no user code in the shell.** Bundled skins are original or

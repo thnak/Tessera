@@ -42,7 +42,7 @@ returning an empty result that looks like success.
 | `snapshot` | implemented | harness `snapshot` |
 | `query_style` | implemented | `style.inspect`: computed style, matched rules and box of a `uiId`, over `source` at the `set_viewport` viewport (a query, nothing dispatched) |
 | `pick` | implemented | the node at a logical-pixel point, by the input router's own hit test (a query, not `selection.set`) |
-| `screenshot` | declared | the native headless renderer |
+| `screenshot` | implemented | the open project folder rendered by a `tessera_preview --png` child process; a PNG image block, never a golden (`mcp-server-v1.md` section 7) |
 | `run_script` | declared | the harness script runner |
 
 With a `source` argument, `diagnostics` and `get_ir` compile **in memory**: the client sends the TSX
@@ -89,11 +89,12 @@ corpus that must actually diagnose (a clean-only corpus would pass by comparing 
 
 ## Threading and blocking
 
-The serve loop is single-threaded, creates no thread, and never blocks: it reuses the harness
+The serve loop is single-threaded and creates no thread. It reuses the harness
 `StdioTransport` (bounded line length, UTF-8 validation, CRLF tolerance, EOF-terminated tail,
 non-blocking readiness) and idles on its bounded `wait_readable` slice, which is also how a `stop`
-flag is observed. A stalled client costs one short sleep per blocked write, never a spin (AGENTS.md
-non-negotiable 12).
+flag is observed. A stalled client costs short sleeps while a reply drains, never a spin (AGENTS.md
+non-negotiable 12). One call waits for something: `screenshot` waits for its renderer child, for at
+most its time limit.
 
 ## Layout
 
@@ -105,6 +106,8 @@ non-negotiable 12).
 | `src/tool_registry.hpp/.cpp` | the single declaration of the tool surface |
 | `src/tool_session.hpp/.cpp` | per-session state (the open project) and path normalization |
 | `src/compile_tools.hpp/.cpp` | the `diagnostics` and `get_ir` tool bodies |
+| `src/screenshot_tool.hpp/.cpp` | the `screenshot` tool body |
+| `src/child_process.hpp/.cpp` | one child process without a shell, with a time limit |
 | `src/query_tools.hpp/.cpp` | the `query_style` and `pick` tool bodies |
 | `src/in_memory_ir.hpp/.cpp` | the in-memory lowering that `get_ir` needs |
 | `src/serve_stdio.hpp/.cpp` | the bounded read → dispatch → write loop |
@@ -116,6 +119,7 @@ non-negotiable 12).
 |---|---|
 | `mcp_jsonrpc` | every envelope rule, including the id echo and the canonical bytes |
 | `mcp_tools` | the surface is exactly section 8's, the published statuses are honest, `tools/list` equals `schema/tools.json` byte for byte, and `initialize` reports `toolSurfaceVersion` |
+| `mcp_screenshot` | `screenshot` over a fake renderer: arguments, image block, each failure, path confinement, a reply larger than one write |
 | `mcp_query_tools` | `query_style` and `pick`: the cascade facts, `no_such_node`, argument refusal, the viewport, determinism |
 | `mcp_compile_tools` | the implemented tools, and which channel each failure uses |
 | `mcp_diagnostics_parity` | the issue's acceptance: MCP diagnostics equal the CLI's, byte for byte |

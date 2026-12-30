@@ -36,8 +36,10 @@ constexpr std::string_view kUsage =
     "\n"
     "Tools: open_project, list_files, diagnostics, get_ir, generate, apply_edits, set_viewport,\n"
     "snapshot, query_style, pick, screenshot, run_script. This build implements the compile\n"
-    "tools, the preview tools (set_viewport, snapshot) and the inspection queries (query_style,\n"
-    "pick); the rest are declared and answer with TESSERA_MCP_TOOL_UNIMPLEMENTED.\n"
+    "tools, the preview tools (set_viewport, snapshot, screenshot) and the inspection queries\n"
+    "(query_style, pick); the rest are declared and answer with TESSERA_MCP_TOOL_UNIMPLEMENTED.\n"
+    "screenshot runs tessera_preview (TESSERA_PREVIEW_BIN overrides which one;\n"
+    "TESSERA_PREVIEW_TIMEOUT_MS its limit, default 30000).\n"
     "\n"
     "The project folder is, in order: an explicit open_project path, the first root the client\n"
     "returns for roots/list, else the working directory the server was started in.\n";

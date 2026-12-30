@@ -475,17 +475,17 @@ there is no third protocol to keep in sync.
 | `snapshot` | harness `snapshot` | Node tree, bounds, roles, text, focus |
 | `query_style` | `style.inspect` | Computed style, matched rules, layout box ([mcp-server-v1.md](mcp-server-v1.md) section 5) |
 | `pick` | `selection.set` by point | Node at a coordinate, logical pixels ([mcp-server-v1.md](mcp-server-v1.md) section 5) |
-| `screenshot` | native headless renderer (Dawn/Vulkan, GPU) | PNG of the scene; best-effort visual, never a golden |
+| `screenshot` | `tessera_preview --png` child process | PNG of the folder; best-effort visual, never a golden ([mcp-server-v1.md](mcp-server-v1.md) section 7) |
 | `run_script` | harness script (`launch`/`click`/`assert`/...) | End-to-end checks with a report |
 
 - **Early milestone**: compile-only mode. Before the evaluator and layout exist, the server supports
   `open_project`, `list_files`, `diagnostics` and `get_ir`; an agent can validate TSX/CSS against the
   real front end while the app is still being built. This is the first shippable MCP slice.
 - **Determinism**: fixed clock and DPI, bundled OFL test fonts unless the project supplies fonts, no
-  network, and canonical JSON for the structural and tool outputs. `screenshot` runs the native
-  headless renderer (Dawn or Vulkan) because the Wasm module has no GPU context in Node; its pixels
-  are best-effort visual evidence, never goldens, and CI skips GPU screenshots unless a device is
-  provisioned ([golden-tests-v1.md](golden-tests-v1.md)).
+  network, and canonical JSON for the structural and tool outputs. `screenshot` spawns the native
+  `tessera_preview` because the Wasm module has no GPU context in Node; its pixels are best-effort
+  visual evidence, never goldens, and CI tests the tool over a fake renderer, without a GPU
+  ([golden-tests-v1.md](golden-tests-v1.md)).
 - **Security**: stdio only (no listener), local paths only, no shell execution, project files are
   untrusted, and the server never edits developer C++ or files outside the project.
 
@@ -593,8 +593,8 @@ Open questions (no decision yet):
 2. Which browsers must run the fallback path, and whether the fallback may use the CPU rasterizer
    instead of WebGPU.
 3. The bundled skin and preset list: how many devices, and how much art ships. **Postures are decided**: three simulate (`flat`, `book`, `tabletop`, section 6.1), because they are the three a `FoldInfo` can name without guessing a device's geometry (`tessera/hal/fold_posture.hpp` is the one mapping).
-4. GPU screenshot requirements for MCP: Dawn bindings in Node versus spawning the native `tessera`
-   headless renderer, and how CI behaves without a GPU.
+4. ~~MCP screenshot renderer~~ decided (owner, 2026-12-30, #1147): spawn the native
+   `tessera_preview`, not Dawn in Node ([mcp-server-v1.md](mcp-server-v1.md) section 7).
 5. Startup preview fidelity: which stages are pinnable, whether it runs the real `AppHost` or a
    reduced stage machine, and how fixtures pin a frozen stage.
 6. ~~MCP tool naming, schema, versioning~~ decided ([mcp-server-v1.md](mcp-server-v1.md) section 3).

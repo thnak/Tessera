@@ -184,8 +184,45 @@ default, `write: true` writes":
   `O_NOFOLLOW` / `FILE_FLAG_OPEN_REPARSE_POINT`), so a symbolic link planted at a pending file's path
   between the listing and the flush is refused instead of followed (issue #1484).
 
-Not here: `screenshot` (needs the native headless renderer, studio spec open question 4) and `run_script`
-(needs an engine host over the opened project) stay declared and answer `TESSERA_MCP_TOOL_UNIMPLEMENTED`.
+Not here: `run_script` (needs an engine host over the opened project) stays declared and answers
+`TESSERA_MCP_TOOL_UNIMPLEMENTED`.
+
+## 7. `screenshot` (issue #1147)
+
+`screenshot` `{name?}` renders the open project folder with the native `tessera_preview --png`
+([preview CLI](../guides/preview-cli.md)), run as a child process (owner, 2026-12-30: not Dawn in
+Node). The picture is best-effort evidence of what this machine's device and fonts draw, never a
+golden.
+
+- **Input.** The folder on disk, at the viewport `set_viewport` last set. There is no `source`
+  argument, and pending `apply_edits` text is not in the picture (the result's `notes` say so). The
+  renderer has no fold posture, so `book` and `tabletop` are refused. Fonts are the ones
+  `tessera.json` lists under `assets` (path order); with none, text is drawn as boxes.
+- **Output.** `.tessera/screenshots/<name>.png` (`name`: 1 to 64 letters, digits, `_`, `-`; default
+  `screenshot`), so no argument can name another path. Neither `.tessera` nor `screenshots` may be a
+  symbolic link. An older picture of that name is removed first, so a failure leaves none.
+- **Result.** A text block `{path, width, height, size, digest, golden:false, notes}` and an image
+  block (`image/png`, base64). A picture over 768 KiB of base64 has no image block: the reply is one
+  transport line of at most 1 MiB.
+- **The process.** Arguments are passed as an array, never through a shell. The child's stdin is the
+  null device and its output is captured (the last 4 KiB go into an error, with the project path
+  removed); it never touches the protocol streams. The call is synchronous: the server answers
+  nothing else until the child ends or the limit passes, when the child is killed.
+- **Which binary.** `TESSERA_PREVIEW_BIN` when set, else `tessera_preview` beside `tessera-mcp`, else
+  the one of the build tree the server was built in. Never a tool argument, the project or `PATH`.
+- **Limit.** `TESSERA_PREVIEW_TIMEOUT_MS` (default 30000, at most 600000).
+
+Failures are `isError` results starting with the code:
+
+| Code | When |
+|---|---|
+| `TESSERA_MCP_SCREENSHOT_NO_RENDERER` | no `tessera_preview` found, or it cannot be started |
+| `TESSERA_MCP_SCREENSHOT_TIMEOUT` | the child passed the limit and was killed |
+| `TESSERA_MCP_SCREENSHOT_RENDER_FAILED` | non-zero exit (no scene, no device), a crash, or no PNG |
+| `TESSERA_MCP_SCREENSHOT_UNSUPPORTED` | the viewport has a fold posture the renderer lacks |
+| `TESSERA_SEC_PATH_ESCAPE` | the output directory is a link or cannot be used |
+
+A bad `name`, or a `source` argument, is an `InvalidParams` protocol error.
 
 Related: [designer-studio-v1.md](designer-studio-v1.md) sections 7, 8 and 10,
 [compiler-diagnostics-v1.md](compiler-diagnostics-v1.md), [project-config-v1.md](project-config-v1.md).

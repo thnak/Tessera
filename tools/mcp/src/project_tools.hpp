@@ -7,6 +7,8 @@
 #include "tool_session.hpp"
 
 #include <expected>
+#include <filesystem>
+#include <string>
 #include <string_view>
 
 // The tools that read the open project folder (docs/specs/designer-studio-v1.md section 8):
@@ -16,6 +18,11 @@
 // directory), and every file it touches is judged by the shared policy of
 // `tessera/schema/project_files.hpp`, the one the Wasm module links.
 namespace tessera::mcp {
+
+// Removes the host's absolute project path from text another program wrote (a setup error, a
+// warning that names a developer file): the server never sends an absolute path to the client. The
+// path appears in its generic, native and JSON-escaped native spellings.
+[[nodiscard]] std::string redact_root(std::string text, const std::filesystem::path& directory);
 
 // The folder's files: project-relative POSIX path, kind, size, readability and (for a readable
 // file) a content digest. Names the root only by its folder name and `rootSource`.

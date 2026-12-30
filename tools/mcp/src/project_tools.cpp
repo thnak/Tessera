@@ -16,6 +16,16 @@ namespace {
 
 namespace cli = tessera::compiler::codegen::cli;
 
+void replace_all(std::string& text, const std::string& from, const std::string& to) {
+    if (from.empty()) {
+        return;
+    }
+    for (std::size_t at = text.find(from); at != std::string::npos;
+         at = text.find(from, at + to.size())) {
+        text.replace(at, from.size(), to);
+    }
+}
+
 ToolResult failure(const policy::ProjectFileError& error) {
     return ToolResult{true, error.code + ": " + error.message};
 }
@@ -62,38 +72,6 @@ cli::Options folder_options(const Loaded& loaded) {
     return options;
 }
 
-void replace_all(std::string& text, const std::string& from, const std::string& to) {
-    if (from.empty()) {
-        return;
-    }
-    for (std::size_t at = text.find(from); at != std::string::npos;
-         at = text.find(from, at + to.size())) {
-        text.replace(at, from.size(), to);
-    }
-}
-
-// Removes the host's absolute project path from text the driver wrote (a setup error, a warning
-// that names a developer file): the server never sends an absolute path to the client. The path
-// appears in its generic, native and JSON-escaped native spellings.
-std::string redact(std::string text, const std::filesystem::path& directory) {
-    const std::string generic = directory.generic_string();
-    const std::string native = directory.string();
-    std::string escaped;
-    for (const char c : native) {
-        escaped += c;
-        if (c == '\\') {
-            escaped += c;
-        }
-    }
-    for (const std::string& form : {escaped, native, generic}) {
-        replace_all(text, form + "\\\\", "");
-        replace_all(text, form + "\\", "");
-        replace_all(text, form + "/", "");
-        replace_all(text, form, ".");
-    }
-    return text;
-}
-
 // True when a symbolic link at `link` lies on the way to `out_dir`, or inside it.
 bool link_touches(std::string_view link, std::string_view out_dir) {
     const auto prefix_of = [](std::string_view shorter, std::string_view longer) {
@@ -125,6 +103,25 @@ std::string_view status_name(cli::GeneratedStatus status) {
 }
 
 } // namespace
+
+std::string redact_root(std::string text, const std::filesystem::path& directory) {
+    const std::string generic = directory.generic_string();
+    const std::string native = directory.string();
+    std::string escaped;
+    for (const char c : native) {
+        escaped += c;
+        if (c == '\\') {
+            escaped += c;
+        }
+    }
+    for (const std::string& form : {escaped, native, generic}) {
+        replace_all(text, form + "\\\\", "");
+        replace_all(text, form + "\\", "");
+        replace_all(text, form + "/", "");
+        replace_all(text, form, ".");
+    }
+    return text;
+}
 
 ToolResult run_list_files_tool(SessionState& state) {
     auto loaded = load(state);
@@ -264,8 +261,8 @@ ToolResult run_generate_tool(SessionState& state, bool write, std::string_view p
     if (outcome.exit_code != 0) {
         // A blocking diagnostic: nothing was written (every file is computed before the first
         // write), and the client gets the document that says why.
-        return ToolResult{
-            true, redact(cli::diagnostics_document(options, outcome), loaded->project->directory)};
+        return ToolResult{true, redact_root(cli::diagnostics_document(options, outcome),
+                                            loaded->project->directory)};
     }
 
     const std::string prefix = out_dir + "/";
@@ -309,7 +306,7 @@ ToolResult run_generate_tool(SessionState& state, bool write, std::string_view p
     }
     std::vector<std::string> warnings;
     for (const cli::Message& message : outcome.messages) {
-        warnings.push_back(redact(message.text, loaded->project->directory));
+        warnings.push_back(redact_root(message.text, loaded->project->directory));
     }
 
     JsonValue document = JsonValue::object();
