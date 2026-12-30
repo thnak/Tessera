@@ -109,10 +109,9 @@ bool check_golden(const std::vector<std::uint8_t>& pixels, bool update) {
     if (update) {
         std::error_code error;
         std::filesystem::create_directories(baseline.parent_path(), error);
-        const int wrote =
-            stbi_write_png(baseline.string().c_str(), static_cast<int>(kWidth),
-                           static_cast<int>(kHeight), 4, pixels.data(),
-                           static_cast<int>(kWidth) * 4);
+        const int wrote = stbi_write_png(baseline.string().c_str(), static_cast<int>(kWidth),
+                                         static_cast<int>(kHeight), 4, pixels.data(),
+                                         static_cast<int>(kWidth) * 4);
         tessera::testing::out() << "font-family-golden: wrote " << baseline.string() << "\n";
         return expect(wrote != 0, "baseline written");
     }
@@ -127,8 +126,8 @@ bool check_golden(const std::vector<std::uint8_t>& pixels, bool update) {
         decoded, decoded + static_cast<std::size_t>(w) * static_cast<std::size_t>(h) * 4);
     stbi_image_free(decoded);
     const auto diff = tessera::rendering::golden::compare_rgba(
-        {kWidth, kHeight}, pixels,
-        {static_cast<std::uint32_t>(w), static_cast<std::uint32_t>(h)}, expected, 0);
+        {kWidth, kHeight}, pixels, {static_cast<std::uint32_t>(w), static_cast<std::uint32_t>(h)},
+        expected, 0);
     return expect(diff.mismatched == 0 && !diff.size_mismatch,
                   "families matches the lavapipe baseline bit-exactly");
 }

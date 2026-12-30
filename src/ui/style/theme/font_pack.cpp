@@ -161,8 +161,7 @@ read_theme_font_pins(std::string_view theme_asset_json) {
         for (std::size_t i = 0; i < count; ++i) {
             const json::JsonValue& entry = list != nullptr ? (*list)[i] : member.second;
             const auto pack_id = entry.is_object() ? string_member(entry, "id") : std::nullopt;
-            const auto version =
-                entry.is_object() ? string_member(entry, "version") : std::nullopt;
+            const auto version = entry.is_object() ? string_member(entry, "version") : std::nullopt;
             if (!pack_id || !version || !is_pack_id(*pack_id) || !is_theme_version(*version)) {
                 return fail(kBad,
                             "font pack pin of theme `" + member.first +

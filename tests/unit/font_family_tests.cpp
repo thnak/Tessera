@@ -94,7 +94,8 @@ bool selection(const std::vector<FontFace>& faces) {
     ok = expect(index("", 700) == kBold, "weight picks inside the default family") && ok;
     ok = expect(index("", 800) == kBold, "another family never serves the default weight") && ok;
     ok = expect(index("Phudu", 700) == kPhudu, "a named family at 700 is its own face") && ok;
-    ok = expect(index("\"IBM Plex Sans\"", 700) == kBold, "a second family at 700 is its own") && ok;
+    ok =
+        expect(index("\"IBM Plex Sans\"", 700) == kBold, "a second family at 700 is its own") && ok;
     ok = expect(index("Nope, phudu, IBM Plex Sans", 400) == kPhudu, "first loaded name wins") && ok;
     ok = expect(index("Nope, sans-serif", 700) == kBold, "an unknown list is the default") && ok;
     ok = expect(index("monospace", 400) == kMono, "monospace is a fixed-pitch face") && ok;
@@ -141,8 +142,7 @@ bool layout_and_paint_agree(const std::vector<FontFace>& faces) {
                 const auto painted = paint.layout(text, style, constraints);
                 const auto cached = cache.measure(text, style, constraints);
                 ok = expect(measured.width == expected.width && painted.width == expected.width &&
-                                painted.height == expected.height &&
-                                cached.width == expected.width,
+                                painted.height == expected.height && cached.width == expected.width,
                             "layout, paint and the caches agree per family") &&
                      ok;
             }
