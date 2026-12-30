@@ -33,7 +33,8 @@ inline int g_failures = 0;
 inline std::vector<std::string> g_messages;
 
 // One failure as the sink sees it. `message` is only valid during the call. `where` is the
-// assertion's call site, which a framework adapter needs to point at the test rather than at itself.
+// assertion's call site, which a framework adapter needs to point at the test rather than at
+// itself.
 struct Failure {
     std::string_view message;
     std::source_location where;

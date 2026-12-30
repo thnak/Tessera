@@ -30,9 +30,8 @@ bool TestApp::expect_exists(std::uint64_t automation_id, std::string_view what,
     if (find(automation_id) != nullptr) {
         return true;
     }
-    return expect(false,
-                  std::string(what) + ": node " + std::to_string(automation_id) + " is absent",
-                  where);
+    return expect(
+        false, std::string(what) + ": node " + std::to_string(automation_id) + " is absent", where);
 }
 
 bool TestApp::expect_absent(std::uint64_t automation_id, std::string_view what,

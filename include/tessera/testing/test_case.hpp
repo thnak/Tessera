@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
-// The default test adapter (issue #839): named cases, discovery, `--filter` and JUnit output, with no
-// dependency beyond the standard library. An app test is:
+// The default test adapter (issue #839): named cases, discovery, `--filter` and JUnit output, with
+// no dependency beyond the standard library. An app test is:
 //
 //     TESSERA_TEST_CASE("a tap increments") { ... testing::expect(...); }
 //     TESSERA_TEST_MAIN()
@@ -39,15 +39,15 @@ struct TestCaseRegistrar {
 
 // Runs `cases` in (file, line) order, so the order does not depend on the link order.
 //
-//   --filter=<pattern>  run the matching cases; repeatable, any match selects. `*` and `?` match the
-//                       whole name, a pattern without them matches a substring.
+//   --filter=<pattern>  run the matching cases; repeatable, any match selects. `*` and `?`
+//                       match the whole name, a pattern without them matches a substring.
 //   --list              print the selected names on stdout and run nothing.
 //   --junit=<path>      also write a JUnit XML report (junit.hpp).
 //   --help              print this list.
 //
-// Returns 0 when every selected case passed, 1 when a failure was reported, and 2 when the run could
-// not be trusted: an unknown argument, no case selected, two cases with one name, or a report that
-// could not be written. A case that throws fails and the next one runs.
+// Returns 0 when every selected case passed, 1 when a failure was reported, and 2 when the run
+// could not be trusted: an unknown argument, no case selected, two cases with one name, or a report
+// that could not be written. A case that throws fails and the next one runs.
 [[nodiscard]] int run_test_cases(std::span<const TestCase> cases, int argc,
                                  const char* const* argv);
 

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
-#include "tessera/testing/test_case.hpp"
-
 #include "tessera/testing/junit.hpp"
+#include "tessera/testing/test_case.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -32,7 +31,8 @@ struct Options {
     bool help = false;
 };
 
-// `*` is any run of characters and `?` any one of them. Iterative, backtracking to the last `*` only.
+// `*` is any run of characters and `?` any one of them. Iterative, backtracking to the last `*`
+// only.
 bool glob_match(std::string_view pattern, std::string_view name) {
     std::size_t p = 0;
     std::size_t n = 0;
@@ -69,8 +69,8 @@ bool selected(const Options& options, std::string_view name) {
     });
 }
 
-// An unknown argument is refused: a misspelled `--filter` that ran everything would look like a pass
-// of the one case the caller meant.
+// An unknown argument is refused: a misspelled `--filter` that ran everything would look like a
+// pass of the one case the caller meant.
 bool parse(int argc, const char* const* argv, Options& options) {
     constexpr std::string_view kFilter = "--filter=";
     for (int i = 1; i < argc; ++i) {

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
 // The default adapter's contract (issue #839): registration, order, `--filter`, `--list`, the exit
-// codes, JUnit output and the failure sink. A plain `main()`, as every engine test, so the runner is
-// not the thing that judges itself. The failing cases below are the subject, so each run is followed
-// by `reset()`.
+// codes, JUnit output and the failure sink. A plain `main()`, as every engine test, so the runner
+// is not the thing that judges itself. The failing cases below are the subject, so each run is
+// followed by restoring the counter.
 
 #include "tessera/testing/test_case.hpp"
 

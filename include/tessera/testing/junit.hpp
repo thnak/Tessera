@@ -2,8 +2,8 @@
 //
 // JUnit XML output for a `tessera_testing` binary (issue #839). It does not discover, filter or
 // register anything: it turns the cases it is told to run into the file CI dashboards read. The
-// runner of `test_case.hpp` uses it, and a hand-written `main()` can use it alone, because it depends
-// only on `expect.hpp`'s failure counter and message list.
+// runner of `test_case.hpp` uses it, and a hand-written `main()` can use it alone, because it
+// depends only on `expect.hpp`'s failure counter and message list.
 //
 // Determinism (`docs/guides/testing-your-app.md` section 10): the report carries no timestamp, host
 // name or duration, so two runs of the same binary produce byte-identical XML. `time` is always 0;
