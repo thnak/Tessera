@@ -78,6 +78,11 @@ void AnimationRuntime::report_progress(AnimationEntry& entry) {
     }
     const double active = std::min(entry.elapsed - delay, total);
     const double boundaries = std::floor(active / duration);
+    // An unseen entry may not have ticked for minutes: a browser reports one iteration per frame,
+    // so only the latest boundary of the gap is announced.
+    if (entry.unseen && boundaries - 1.0 > static_cast<double>(entry.iterations_reported)) {
+        entry.iterations_reported = static_cast<std::uint32_t>(boundaries) - 1;
+    }
     // Bounded so one huge step of an infinite animation cannot spin; the queue bound applies too.
     for (std::size_t budget = kMaxPendingAnimationEvents;
          budget > 0 && static_cast<double>(entry.iterations_reported) + 1.0 <= boundaries;

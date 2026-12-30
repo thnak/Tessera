@@ -3,7 +3,8 @@
 // Removing a node, or taking it out of the rendered tree with `display: none`, ends the CSS
 // animations and transitions of the whole subtree. A looping spinner that stayed in the runtime
 // kept the frame loop awake, although a static UI must idle with zero presents. Parked and
-// `visibility: hidden` subtrees are still in CSS's tree, so their animations persist.
+// `visibility: hidden` subtrees are still in CSS's tree, so their animations persist, but a
+// looping one that shows nothing there does not wake the loop.
 //
 // Deterministic: a manual clock, no GPU, no wall clock.
 
@@ -54,7 +55,10 @@ const CompiledStyleSheet& sheet() {
                            ".fade { opacity: 1; transition: opacity 10s linear; }"
                            ".fade.dim { opacity: 0.25; }"
                            ".gone { display: none; }"
-                           ".unseen { visibility: hidden; }");
+                           ".unseen { visibility: hidden; }"
+                           "@keyframes widen { from { width: 10px; } to { width: 20px; } }"
+                           ".widen { animation: widen 1s linear infinite; }"
+                           ".long { animation: spin 1s linear 1000; }");
     return compiled;
 }
 
@@ -77,10 +81,10 @@ public:
     }
 
     // One frame: tick, then the style stage when the tick asks for it, then finish.
-    FrameTick frame() {
-        clock_.advance(kDt);
+    FrameTick frame(double dt = kDt) {
+        clock_.advance(dt);
         (void)loop_.tick();
-        const FrameTick tick = pipeline_.tick(root_, kDt);
+        const FrameTick tick = pipeline_.tick(root_, dt);
         const bool restyle = tick.needs_style || tick.needs_layout;
         if (restyle) {
             tree_ = std::make_unique<SceneStyleTree>(root_);
@@ -268,6 +272,87 @@ bool test_persisting_subtrees() {
     return ok;
 }
 
+// Runs the unseen change, checks the loop idles with the entry kept, then shows it again after a
+// gap: the clock went on while nothing ran, and the loop wakes again.
+template<typename Hide, typename Show>
+bool sleeps_and_resumes(const std::string& what, Hide hide, Show show) {
+    Fixture fx;
+    start(fx, "spin");
+    const auto id = fx.animations().entries().front().id;
+    hide(fx);
+    bool ok = expect(fx.settles(), what + " lets the loop idle");
+    ok = expect(fx.animations().active() == 1 && fx.animations().entries().front().id == id,
+                what + " keeps the entry") &&
+         ok;
+    const double before = fx.animations().entries().front().elapsed;
+    show(fx);
+    (void)fx.frame(10.25);
+    ok = expect(fx.animations().entries().front().elapsed > before + 10.0,
+                what + " does not stop the timing") &&
+         ok;
+    ok = expect(!fx.settles(), what + " over, the animation wakes the loop again") && ok;
+    return ok;
+}
+
+bool test_unseen_loop_sleeps() {
+    bool ok = sleeps_and_resumes(
+        "visibility: hidden", [](Fixture& fx) { fx.classes(fx.icon(), "spin unseen"); },
+        [](Fixture& fx) { fx.classes(fx.icon(), "spin"); });
+    ok = sleeps_and_resumes(
+             "a hidden ancestor", [](Fixture& fx) { fx.classes(fx.panel(), "unseen"); },
+             [](Fixture& fx) { fx.classes(fx.panel(), ""); }) &&
+         ok;
+    ok = sleeps_and_resumes(
+             "a parked ancestor", [](Fixture& fx) { fx.panel().park(); },
+             [](Fixture& fx) { fx.panel().unpark(); }) &&
+         ok;
+    return ok;
+}
+
+bool test_unseen_wakes_that_must_stay() {
+    // A hidden box keeps its place, so an animated width still moves what is after it.
+    Fixture widen;
+    start(widen, "widen");
+    widen.classes(widen.icon(), "widen unseen");
+    bool ok = expect(!widen.settles(), "a hidden layout animation keeps running");
+
+    // A finite one ends by itself and reports its end.
+    Fixture finite;
+    start(finite, "long");
+    finite.classes(finite.icon(), "long unseen");
+    ok = expect(!finite.settles(), "a finite hidden animation runs to its end") && ok;
+
+    // The box of a parked node is still painted: only what is below it is not.
+    Fixture own;
+    start(own, "spin");
+    auto child = std::make_unique<Node>(4);
+    own.icon().add_child(std::move(child));
+    own.icon().park();
+    ok = expect(!own.settles(), "the parked node's own animation shows") && ok;
+    return ok;
+}
+
+// Waking after a long sleep reports one iteration event, as a browser does per frame, not one for
+// every boundary that passed.
+bool test_iterations_after_sleep() {
+    Fixture fx;
+    int iterations = 0;
+    (void)fx.animations().add_event_listener(
+        [&iterations](const tessera::ui::animation::AnimationEvent& event) {
+            iterations += event.phase == tessera::ui::animation::AnimationPhase::Iteration ? 1 : 0;
+        });
+    start(fx, "spin");
+    fx.panel().park();
+    bool ok = expect(fx.settles(), "parked, it idles");
+    iterations = 0;
+    fx.panel().unpark();
+    (void)fx.frame(100.0);
+    ok =
+        expect(iterations == 1, "one event for the whole gap, got " + std::to_string(iterations)) &&
+        ok;
+    return ok;
+}
+
 } // namespace
 
 int main() {
@@ -278,5 +363,8 @@ int main() {
     ok = test_display_none() && ok;
     ok = test_program_hidden() && ok;
     ok = test_persisting_subtrees() && ok;
+    ok = test_unseen_loop_sleeps() && ok;
+    ok = test_unseen_wakes_that_must_stay() && ok;
+    ok = test_iterations_after_sleep() && ok;
     return ok ? 0 : 1;
 }

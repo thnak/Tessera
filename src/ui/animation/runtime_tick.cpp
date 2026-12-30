@@ -198,7 +198,7 @@ void AnimationRuntime::tick_into(AnimationTickResult& result, double dt) {
             std::any_of(entries_.begin(), entries_.end(), [this](const AnimationEntry& entry) {
                 return entry.timeline != nullptr
                            ? !frozen(entry) && entry.timeline->epoch() != entry.timeline_epoch
-                           : !frozen(entry);
+                           : !frozen(entry) && !entry.unseen;
             });
         return;
     }
@@ -299,8 +299,8 @@ void AnimationRuntime::tick_into(AnimationTickResult& result, double dt) {
             entry.timeline != nullptr && !was_frozen && !scroll_progress_moved(entry);
         emit_sample(result, emitted, entry, property_registrations_, was_frozen, false);
         AnimationSample& sample = result.samples[emitted - 1];
-        sample.held = sample.held || settled_scrub;
-        if (!was_frozen || !sample.held) {
+        sample.held = sample.held || settled_scrub || entry.unseen;
+        if (!entry.unseen && (!was_frozen || !sample.held)) {
             result.dirty = result.dirty | dirty_for_declarations(sample.declarations);
         }
     }
@@ -324,7 +324,8 @@ void AnimationRuntime::tick_into(AnimationTickResult& result, double dt) {
     // discipline). Time-driven entries keep the original rule.
     result.keep_awake =
         std::any_of(entries_.begin(), entries_.end(), [this](const AnimationEntry& entry) {
-            return entry.timeline != nullptr ? scroll_progress_moved(entry) : !frozen(entry);
+            return entry.timeline != nullptr ? scroll_progress_moved(entry)
+                                             : !frozen(entry) && !entry.unseen;
         });
 }
 

@@ -139,6 +139,19 @@ std::size_t AnimationRuntime::non_essential_active() const {
         }));
 }
 
+bool AnimationRuntime::set_unseen(UnseenTest test, void* context) {
+    bool shown_again = false;
+    for (AnimationEntry& entry : entries_) {
+        if (entry.timeline != nullptr || std::isfinite(entry.timing.iterations)) {
+            continue; // a finite or scroll-driven entry stops waking the loop by itself
+        }
+        const bool unseen = test(context, entry);
+        shown_again = shown_again || (entry.unseen && !unseen && !entry.paused);
+        entry.unseen = unseen;
+    }
+    return shown_again;
+}
+
 std::size_t AnimationRuntime::suspended() const {
     if (!suspend_non_essential_) {
         return 0;

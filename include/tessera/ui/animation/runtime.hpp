@@ -94,6 +94,9 @@ struct AnimationEntry {
     style::Symbol name_symbol = style::Symbol::None;
     style::Symbol property_symbol = style::Symbol::None;
     bool paused = false;
+    // Looping and showing nothing where its node is (parked, or visibility:hidden): it keeps its
+    // clock but neither wakes the loop nor dirties its node. See `set_unseen`.
+    bool unseen = false;
     AnimationKind kind = AnimationKind::Animation;
     std::vector<style::Declaration> base = {};
     // Computed once at start(): every animated property is paint-only and non-essential
@@ -198,6 +201,10 @@ public:
     void tick_into(AnimationTickResult& retained, double dt);
     bool pause(AnimationId id);
     bool resume(AnimationId id);
+    // Asks `test` about every looping, clock-driven entry and stores the answer as its `unseen`
+    // flag. True when an entry that was unseen is shown again, which is a reason for a frame.
+    using UnseenTest = bool (*)(void* context, const AnimationEntry& entry);
+    bool set_unseen(UnseenTest test, void* context);
     std::size_t pause_target(std::uint64_t target);
     // By-name controls (ADR-120 slice 3). The `Symbol` forms are the implementation: a name is
     // compared as an integer, and a generated or cached symbol costs nothing to pass. The

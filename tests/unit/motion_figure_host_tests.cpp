@@ -268,6 +268,22 @@ bool style_hidden_node_holds_time() {
     return ok;
 }
 
+// Parking hides a node's descendants without flagging them, so the host asks the ancestors.
+bool parked_ancestor_holds_time() {
+    Scene scene;
+    scene.player.play();
+    scene.root.park();
+    scene.settle();
+    bool ok = expect(!scene.host.animating(), "a figure under a parked node reports no animation");
+    const auto tick = scene.host.tick(0.5F);
+    ok = expect(tick.advanced == 0 && tick.damaged == 0, "a parked figure does not tick") && ok;
+
+    scene.root.unpark();
+    const auto resumed = scene.host.tick(0.5F);
+    ok = expect(resumed.advanced == 1, "unparking resumes") && ok;
+    return ok;
+}
+
 bool paints_in_the_nodes_slot() {
     Scene scene;
     scene.player.play();
@@ -323,6 +339,7 @@ int main() {
     ok = hidden_node_holds_time() && ok;
     ok = shared_player_ticks_once_per_host_tick() && ok;
     ok = style_hidden_node_holds_time() && ok;
+    ok = parked_ancestor_holds_time() && ok;
     ok = paints_in_the_nodes_slot() && ok;
     ok = attach_many_paints_every_figure_in_order() && ok;
     ok = clamps_stamps_to_the_border_box() && ok;

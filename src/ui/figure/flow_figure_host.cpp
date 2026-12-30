@@ -13,8 +13,14 @@ namespace {
 constexpr Dirty kRepaint = Dirty::Paint | Dirty::Render;
 
 // `rendered()` already folds in the programmatic visibility gate and CSS
-// visibility:hidden/collapse, so it is the whole predicate (see node_input_policy.hpp).
+// visibility:hidden/collapse (see node_input_policy.hpp). Parking hides a node's descendants
+// without flagging them, so the ancestors are asked too.
 bool node_visible(const Node& node) noexcept {
+    for (const Node* up = node.parent(); up != nullptr; up = up->parent()) {
+        if (up->parked()) {
+            return false;
+        }
+    }
     return node.rendered();
 }
 

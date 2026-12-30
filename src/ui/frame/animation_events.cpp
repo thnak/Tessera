@@ -6,12 +6,15 @@
 
 #include "node_lookup.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/ui/animation/property_dirty.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -91,6 +94,59 @@ void FramePipeline::end_detached_animations(Node& root) {
         if (lookup.find(target) == nullptr) {
             (void)animations_->stop_target(target);
         }
+    }
+}
+
+namespace {
+
+struct UnseenQuery {
+    detail::NodeLookup* lookup = nullptr;
+};
+
+// True when the keyframes can only change pixels. A hidden node keeps its box, so an animation of
+// its size (or of `visibility` itself) still shows.
+bool paint_only(const style::KeyframeBlock& keyframes) {
+    return std::ranges::all_of(keyframes.steps, [](const style::KeyframeStep& step) {
+        return !has_flag(animation::dirty_for_declarations(step.declarations),
+                         Dirty::Style | Dirty::Layout);
+    });
+}
+
+bool shows_nothing(void* context, const animation::AnimationEntry& entry) {
+    const Node* node = static_cast<UnseenQuery*>(context)->lookup->find(entry.target);
+    bool hidden = false;
+    for (const Node* at = node; at != nullptr; at = at->parent()) {
+        // Below a parked node nothing is laid out or painted; the parked node's own box is.
+        if (at != node && at->parked()) {
+            return true;
+        }
+        hidden = hidden || !at->rendered();
+    }
+    return hidden && paint_only(entry.keyframes);
+}
+
+} // namespace
+
+// A looping animation that shows nothing keeps its entry and its clock, as CSS does, but is no
+// reason for a frame. Asked once the frame's style and parking are final; one that shows again
+// wakes the loop here.
+void FramePipeline::update_unseen_animations(Node& root) {
+    // Borrows the spring scratch, like `end_detached_animations`.
+    std::vector<std::uint64_t>& targets = spring_targets_scratch_;
+    targets.clear();
+    for (const animation::AnimationEntry& entry : animations_->entries()) {
+        if (entry.timeline == nullptr && !std::isfinite(entry.timing.iterations)) {
+            targets.push_back(entry.target);
+        }
+    }
+    if (targets.empty()) {
+        return;
+    }
+    detail::NodeLookup lookup(node_lookup_buffer_);
+    detail::resolve_ids(root, lookup, targets, [](std::uint64_t id) { return id; });
+    UnseenQuery query{&lookup};
+    if (animations_->set_unseen(&shows_nothing, &query)) {
+        loop_->request_frame();
     }
 }
 

@@ -197,6 +197,18 @@ bool hidden_and_reduced_motion() {
     return ok;
 }
 
+// Parking hides a node's descendants without flagging them, so the host asks the ancestors.
+bool parked_ancestor_holds_time() {
+    Scene scene;
+    scene.player.play();
+    scene.root.park();
+    scene.settle();
+    bool ok = expect(!scene.host.animating(), "a figure under a parked node reports no animation");
+    const auto tick = scene.host.tick(0.5);
+    ok = expect(tick.advanced == 0 && tick.damaged == 0, "a parked figure holds time") && ok;
+    return ok;
+}
+
 bool chart_slot_paints_textures() {
     // Chart slot (ADR-135 slice 12): a borrowed ChartSurface attached to a figure node paints
     // its texture quads into that node's box, under the border and label. Unknown figure nodes
@@ -466,6 +478,7 @@ int main() {
     bool ok = attach_detach_and_settled_idle();
     ok = whole_frame_damage_during_cue() && ok;
     ok = hidden_and_reduced_motion() && ok;
+    ok = parked_ancestor_holds_time() && ok;
     ok = chart_slot_paints_textures() && ok;
     ok = contain_fit_scales_paint() && ok;
     ok = hit_testing_and_click_seek() && ok;

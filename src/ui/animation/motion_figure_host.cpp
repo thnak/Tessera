@@ -41,9 +41,14 @@ rendering::rhi::Rect intersect(rendering::rhi::Rect lhs, rendering::rhi::Rect rh
 }
 
 // `rendered()` already folds in the programmatic visibility gate and CSS
-// visibility:hidden/collapse, so it is the whole predicate. (Parking hides a node's
-// *descendants*; a parked node still paints its own content slot.)
+// visibility:hidden/collapse. Parking hides a node's *descendants* without flagging them; a parked
+// node still paints its own content slot.
 bool node_visible(const Node& node) noexcept {
+    for (const Node* up = node.parent(); up != nullptr; up = up->parent()) {
+        if (up->parked()) {
+            return false;
+        }
+    }
     return node.rendered();
 }
 

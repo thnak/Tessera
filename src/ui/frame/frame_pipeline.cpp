@@ -476,8 +476,8 @@ FrameRender FramePipeline::finish_frame(Node& root) {
     }
     result.redraw_plan = normalized_plan(rendering::make_redraw_plan(*damage_), damage_->target(),
                                          config_.redraw_policy);
-    // The damage pass already latches a full redraw on a dirty-pass overflow; keep the decision
-    // here as well so a future plan source cannot silently under-damage a truncated frame.
+    update_unseen_animations(root); // this frame's style and parking are final
+    // A dirty-pass overflow latches a full redraw above; kept here too for a future plan source.
     if (result.damage.overflowed && !result.redraw_plan.full_redraw) {
         result.redraw_plan.full_redraw = true;
         result.redraw_plan.scissors.clear();

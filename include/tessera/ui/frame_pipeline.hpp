@@ -383,6 +383,8 @@ private:
     void sync_view_timelines(Node& root);
     // Stops the animations and transitions of nodes that left `root` since the last tick.
     void end_detached_animations(Node& root);
+    // Marks the looping animations that show nothing, so they do not wake the loop.
+    void update_unseen_animations(Node& root);
     void tick_springs(Node& root, double dt, animation::AnimationTickResult& into);
     // Delivers the animation runtime's queued life-cycle events to its listeners and, bubbling, to
     // the scene nodes they name (animation_events.cpp). Returns the events delivered.

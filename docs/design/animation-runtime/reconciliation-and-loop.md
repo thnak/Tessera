@@ -40,7 +40,15 @@ nobody can see does not keep the loop awake:
 - **`display: none`, or hidden by the program** (`set_visible(false)`). The style bridge stops every
   entry of the node and its descendants; showing it again starts the declared animations anew.
 - **Persisting.** `visibility: hidden` and a parked subtree (ADR-087) are still in the tree and keep
-  their entries. A parked subtree's running animation therefore still asks for frames.
+  their entries.
+- **Unseen.** A looping, clock-driven entry that shows nothing (below a parked node, or in a
+  `visibility: hidden` subtree and changing paint only) is marked `unseen`: it keeps its clock but
+  does not wake the loop or dirty its node. A parked node's own box is still painted, and a hidden
+  box keeps its place, so an animated size there keeps running. The pipeline decides this in
+  `finish_frame`, after style and parking, and requests a frame when an entry is shown again. The
+  next tick advances it by the whole gap and reports at most one `animationiteration` for it.
+  Finite entries run on and end as usual. Iteration events of an unseen entry wait for a frame that
+  something else asks for.
 
 ### The frame-pipeline bridge (issue #271)
 
