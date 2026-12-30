@@ -268,6 +268,9 @@ void test_media_query_surface() {
     }
     const std::string header = file_text(*result, "MediaQuery.g.hpp");
     check(!header.empty(), "the media-query base header is generated");
+    // The developer class reads the field at its own type, not as a string (V-29).
+    check(contains(header, "const bool& wide() const { return env_wide_; }"),
+          "the media query accessor returns a bool");
     check(contains(header, "bool env_wide_ = false;"),
           "a media query starts unmatched, the safe first frame");
     check(contains(header, "tessera::ui::responsive::MediaQueryMatcher env_wide_matcher_;"),
@@ -320,6 +323,8 @@ void test_reduced_motion_surface() {
     }
     const std::string header = file_text(*result, "Motion.g.hpp");
     check(!header.empty(), "the reduced-motion base header is generated");
+    check(contains(header, "const bool& reduced() const { return env_reduced_; }"),
+          "the reduced-motion accessor returns a bool");
     check(contains(header, "bool env_reduced_ = false;"),
           "motion is not reduced on the first frame, like MediaContext's default");
     check(contains(header, "void set_environment_reduced(bool value);"),

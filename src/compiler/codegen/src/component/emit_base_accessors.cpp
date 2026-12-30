@@ -289,9 +289,7 @@ bool emit_base_members(CppWriter& writer, const ir::IrModule& module,
             return false;
         }
         // A `useContext` value has the context's own type (ADR-066 item 5), a record for one.
-        const std::string type = env.provider.rfind("context:", 0) == 0
-                                     ? environment_cpp_type(env, module.types)
-                                     : "std::string";
+        const std::string type = environment_cpp_type(env, module.types);
         writer.line("[[nodiscard]] const " + type + "& " + env.name + "() const { return " +
                     member_name(env.id) + "; }");
     }
