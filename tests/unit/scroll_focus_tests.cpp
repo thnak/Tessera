@@ -202,6 +202,21 @@ bool tab_traversal_scrolls_the_focused_node() {
            expect(near(scene.container->scroll_y(), 10.0f), "Shift+Tab reveals the top target");
 }
 
+bool pointer_press_focuses_without_scrolling() {
+    FocusScene scene;
+    // Half visible: it starts inside the scrollport and runs past the bottom edge.
+    scene.below->set_bounds({0, 90, 20, 20});
+    InputRouter router;
+    InputEvent press;
+    press.type = InputEventType::PointerDown;
+    press.x = 10.0f;
+    press.y = 95.0f;
+    (void)router.dispatch(scene.root, press);
+    return expect(router.focus_manager().focused() == scene.below, "the press focuses") &&
+           expect(near(scene.container->scroll_y(), 0.0f),
+                  "and leaves the page where the pointer found it");
+}
+
 } // namespace
 
 int main() {
@@ -219,6 +234,10 @@ int main() {
     }
     if (!tab_traversal_scrolls_the_focused_node()) {
         return 5;
+    }
+
+    if (!pointer_press_focuses_without_scrolling()) {
+        return 6;
     }
 
     tessera::testing::out() << "scroll_focus: ok\n";

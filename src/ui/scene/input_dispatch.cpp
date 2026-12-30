@@ -416,7 +416,7 @@ InputDispatchResult InputRouter::dispatch_content(Node& root, const InputEvent& 
         }
         if (focus_target != nullptr) {
             // request_focus rejects targets outside the active modal subtree.
-            if (focus_manager_.request_focus(focus_target)) {
+            if (focus_manager_.request_focus(focus_target, false)) {
                 // Pointer modality never shows the keyboard focus ring, including when a Blur
                 // handler moved focus somewhere else during the request.
                 focus_manager_.set_focus_visible(false);

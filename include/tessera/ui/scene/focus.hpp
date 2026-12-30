@@ -68,8 +68,9 @@ public:
     // A successful request also scrolls the node into view: after the Focus event every scrollable
     // ancestor is adjusted (innermost to outermost) so the node's border box is inside that
     // ancestor's scrollport. An already-visible node changes no offset, and programmatic requests
-    // scroll exactly like keyboard traversal (the reveal is not tied to the input modality).
-    bool request_focus(Node* node);
+    // scroll exactly like keyboard traversal. A pointer press passes `reveal` false: what was
+    // pressed is already where the user is looking, and moving it under the pointer is a jump.
+    bool request_focus(Node* node, bool reveal = true);
     void clear_focus();
 
     // Sets or clears `PseudoState::FocusVisible` on the current focus target (no-op without focus).

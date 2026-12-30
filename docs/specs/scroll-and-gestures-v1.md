@@ -144,8 +144,8 @@ the state and operations on `Node`; `src/ui/scene/wheel_dispatch.cpp` owns the w
   rect is inside that ancestor's scrollport. Already-visible axes are untouched and an oversized
   node aligns to its start edge, so the call is idempotent. `FocusManager::request_focus` calls it
   after a successful focus change, so Tab/Shift+Tab traversal and programmatic `request_focus`
-  both scroll the target into view (programmatic focus scrolls exactly like keyboard traversal);
-  focusing an already-visible node changes no offset.
+  scroll the target into view; an already-visible node does not move. A pointer press is the
+  exception: as in a browser, it scrolls nothing (`request_focus(node, false)`).
 
 Deferred: inertia/spring-back/overscroll physics and the stretch/bounce paint state, fling after a
 pan release, snap/sticky, virtualization, automatic style-to-scene scrollport insets

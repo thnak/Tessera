@@ -309,7 +309,7 @@ bool FocusManager::focus_first_in_modal() {
     return request_focus(order.front());
 }
 
-bool FocusManager::request_focus(Node* node) {
+bool FocusManager::request_focus(Node* node, bool reveal) {
     refresh_state();
     if (node == nullptr || !is_valid(*node)) {
         return false;
@@ -325,7 +325,9 @@ bool FocusManager::request_focus(Node* node) {
         move_focus_within(node, node);
         // The ring stays as it is: nothing moved. The router clears it for a pointer press.
         // Re-requesting focus also re-reveals the node if the scene scrolled it out of view.
-        scroll_into_view(*node);
+        if (reveal) {
+            scroll_into_view(*node);
+        }
         return true;
     }
 
@@ -352,7 +354,9 @@ bool FocusManager::request_focus(Node* node) {
     // Reveal the node in every scrollable ancestor (innermost to outermost) after the Focus event
     // so handlers that moved or resized it are taken into account. Already-visible nodes change no
     // offset; this runs for programmatic requests and keyboard traversal alike.
-    scroll_into_view(*node);
+    if (reveal) {
+        scroll_into_view(*node);
+    }
     return true;
 }
 
