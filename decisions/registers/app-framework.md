@@ -33,6 +33,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 ### Proposed
 
 - [ADR-129](../ADR-129-openapi-services.md) — OpenAPI to typed services at build time (no runtime spec parsing) — **Proposed**.
+- [ADR-163](../ADR-163-persisted-record-codec.md) — Persisted records and lists: the generated JSON codec and what survives a new app version — **Proposed**.
 <!-- generated:register-decisions:end -->
 
 ## Open questions and recorded decisions

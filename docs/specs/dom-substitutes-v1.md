@@ -230,9 +230,8 @@ title once on a state change and restores it, and runs a `useWindowEvent` handle
 
 **`useStorage(key, default)` / `useStorageJson(key, default)`.** `const [v, setV] = useStorage("profile.name", "anon");` is a
 state cell that persists. The key is a literal of 1 to 96 printable characters (else `TESSERA_REACT_HOOK_ARG`). The raw hook
-stores the string as is (`localStorage` parity). The JSON hook stores a `string` (`"quoted"`), `int`/`float` (`42`, `0.5`) or `bool`
-(`true`); its type is the written type argument or the default literal's, and a record or list is a lowering error until the
-codec slice. Everything else about the cell is `useState` (placement, setter forms, dirty bits).
+stores the string as is (`localStorage` parity). The JSON hook stores JSON text; its type is the written type argument or the
+default literal's (section 11.1). Everything else about the cell is `useState` (placement, setter forms, dirty bits).
 
 | Moment | Behavior |
 |---|---|
@@ -246,6 +245,38 @@ The component requires the implicit service `svc::state_storage` (`tessera::appf
 (`TestApp`: `provide<StateStorage>(...)` over `files()` and `executor()`). Entry names are `state.<key with bytes outside
 [A-Za-z0-9_-] as %XX>`. IR: `state[].persist = { "key", "format": "raw"|"json" }` ([`ir-v1.md`](ir-v1.md)); a design-time evaluator
 ignores it, except [`tessera_dev --persist`](../guides/dev-tool.md#state), which keeps these entries in its own folder.
+
+### 11.1 The stored JSON ([ADR-163](../../decisions/ADR-163-persisted-record-codec.md))
+
+**Types.** `boolean`, `string`, every numeric type except `uint64_t` (the decoder reads signed 64 bit integers), records,
+lists and `T | null`, nested up to 32 levels. A map, tuple, function or element type anywhere in the type is
+`TESSERA_IR_MALFORMED`, and the message names the member.
+
+**Text.** `string`, `int`, `float`, `double` and `bool` cells keep the form they had before records (`"quoted"`, `42`, `0.5`,
+`true`). A record is an object with every member, in declaration order, `null` for an empty nullable or optional one; a list
+is an array. Inside a record or list, a non-finite float is `null` and reads back as NaN, and an integral float keeps `.0`.
+The codecs are generated per record (`tessera_state_encode`/`tessera_state_decode` in `<module>_types.hpp`) over
+`tessera/appfw/state_record_codec.hpp`; no RTTI or reflection.
+
+**Between app versions.** There is no version number: the shape of the type is the contract.
+
+| Stored text against the type | Result | Backup | Counted |
+|---|---|---|---|
+| a member is missing (the app added a field) | it keeps the default's value; in a list element, the zero value | no | no |
+| a member is unknown (the app removed or renamed a field, or was downgraded) | ignored; the next write drops it | yes | no |
+| `null` where the type has none | that member keeps the default's value | yes | no |
+| any other mismatch, bad JSON, over a limit | nothing is applied, the default stays, the entry is not touched until a write | yes | `rejected()`, `failures()` |
+
+A rename is a removal plus an addition: the old value is only in the backup. The backup is the entry `bak.<escaped key>`,
+one per key, holding the whole text as it was loaded; a later lossy or rejected load replaces it. It is written when the
+value loads, so before any write can replace the original. The framework never reads it.
+
+**Limits (the text is untrusted).** At most 4 MiB (`kStateJsonMaxBytes`, the default `StorageConfig::max_entry_bytes`), JSON
+nesting 64, valid UTF-8, no duplicate keys. A value that could not be read back (over 4 MiB, or a string that is not UTF-8)
+is not written: the stored value stays and `failures()` counts it.
+
+**When it runs.** Decoding runs in the load completion and at mount, encoding in the `set` that changed the cell, both on the
+UI thread and never on a frame. A `set` encodes the whole value, as `JSON.stringify` does.
 
 **`useIntersection(ref, { threshold })`** returns `{ visible, ratio }`: the target's `world_bounds()` clipped by every scrolling
 ancestor's, area over area, `visible` when the ratio is above zero and at least `threshold` (default 0). It reads committed

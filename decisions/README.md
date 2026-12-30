@@ -213,6 +213,7 @@ answers it in the source spec or design note.
 | [ADR-153](ADR-153-render-time-state-reads.md) | a handler reads the render-time value of state | Accepted | compiler |
 | [ADR-154](ADR-154-lottie-through-thorvg.md) | `<Lottie>` plays through ThorVG's Lottie loader, linked only where it is used | Proposed | components |
 | [ADR-162](ADR-162-callback-props-with-several-scalar-parameters.md) | Callback props with several scalar parameters | Accepted | compiler |
+| [ADR-163](ADR-163-persisted-record-codec.md) | Persisted records and lists: the generated JSON codec and what survives a new app version | Proposed | app-framework |
 <!-- generated:adr-index:end -->
 
 ## Dependency graph
@@ -376,6 +377,7 @@ direction is "references", so a line names the ADRs that entry builds on or rela
 - **ADR-153** (compiler): links ADR-040, ADR-056, ADR-066, ADR-104, ADR-124
 - **ADR-154** (components): links ADR-019, ADR-024, ADR-057
 - **ADR-162** (compiler): links ADR-040, ADR-111
+- **ADR-163** (app-framework): links ADR-118
 <!-- generated:adr-graph:end -->
 
 ## Adding an ADR

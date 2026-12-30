@@ -1262,6 +1262,21 @@ function include/tessera/appfw/state_codec.hpp tessera::appfw::state_json_decode
 function include/tessera/appfw/state_codec.hpp tessera::appfw::state_json_decode_integer
 function include/tessera/appfw/state_codec.hpp tessera::appfw::state_json_encode
 
+header include/tessera/appfw/state_record_codec.hpp
+struct include/tessera/appfw/state_record_codec.hpp tessera::appfw::StateDecode
+enum include/tessera/appfw/state_record_codec.hpp tessera::appfw::StateRead
+function include/tessera/appfw/state_record_codec.hpp tessera::appfw::state_decode_end
+function include/tessera/appfw/state_record_codec.hpp tessera::appfw::state_decode_member
+function include/tessera/appfw/state_record_codec.hpp tessera::appfw::state_encode_member
+function include/tessera/appfw/state_record_codec.hpp tessera::appfw::state_load
+function include/tessera/appfw/state_record_codec.hpp tessera::appfw::state_read
+function include/tessera/appfw/state_record_codec.hpp tessera::appfw::state_write
+function include/tessera/appfw/state_record_codec.hpp tessera::appfw::tessera_state_decode
+function include/tessera/appfw/state_record_codec.hpp tessera::appfw::tessera_state_encode
+constant include/tessera/appfw/state_record_codec.hpp tessera::appfw::kStateJsonMaxBytes
+constant include/tessera/appfw/state_record_codec.hpp tessera::appfw::kStateNullable
+variable include/tessera/appfw/state_record_codec.hpp tessera::appfw::true
+
 header include/tessera/appfw/state_storage.hpp
 class include/tessera/appfw/state_storage.hpp tessera::appfw::StateStorage
 class include/tessera/appfw/state_storage.hpp tessera::appfw::StorageSlot

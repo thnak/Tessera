@@ -28,8 +28,8 @@ the behavior-options work and are not touched here.
 2. **Two spellings, two formats.** `useStorage` keeps a `string` as is, which is what `localStorage.setItem` stored, so a
    port's data keeps working. `useStorageJson` keeps a `string`, `int`, `float` or `bool` as JSON text (`"quoted"`, `42`, `0.5`,
    `true`); the type is the written type argument or the default literal's. A value that does not parse keeps the default
-   (the entry is not deleted), the tolerant rule of `persist_fields.hpp`. Records and lists are **not** persisted in V1
-   (owner: a record needs a generated codec per type and a version rule, which is the next slice).
+   (the entry is not deleted), the tolerant rule of `persist_fields.hpp`. Records, lists and nullable values are
+   persisted by the generated codec of [ADR-163](ADR-163-persisted-record-codec.md), which also sets the version rule.
 3. **The key is a literal** (1 to 96 printable characters), so the entry name is known at compile time and a dynamic key
    cannot create unbounded entries. A non-literal key is `TESSERA_REACT_HOOK_ARG`.
 4. **The store is a service the component requires.** The lowering adds the implicit requirement `svc::state_storage`
@@ -70,10 +70,10 @@ the behavior-options work and are not touched here.
 - **A writable environment value (`useThemeState` style).** The native app does not call `attach_environment` for the
   generated base today, so it would not work outside the preview; rejected for the service route above.
 - **A behavior with outputs.** A behavior cannot return a setter.
-- **`useStorage<T>` with automatic JSON for every type.** Needs a generated codec and a version rule per record; deferred.
+- **`useStorage<T>` with automatic JSON for every type.** Deferred; records and lists go through `useStorageJson` (ADR-163).
 
 ## Follow-up
 
-Record and list values (a generated codec), a `StateStorage` quota diagnostic surfaced to the app, and wiring
+A `StateStorage` quota diagnostic surfaced to the app, and wiring
 `Services::clipboard`/`layout` from the host (the behavior-options work) so `useClipboardRead` can succeed under the
 generated base.
