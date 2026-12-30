@@ -62,7 +62,11 @@ void AppHost::Impl::step_scroll(double dt) {
     // that just started would finish in a single frame. It takes one nominal frame instead, which
     // also gives that frame something to paint. A walk that follows an active one (a move, a fade,
     // or the hold timer's wake) carries the real elapsed time.
-    const double step = scroll_active ? dt + scroll_skipped_dt : std::min(dt, kNominalFrame);
+    // The same holds for a move that starts while the loop is parked on a thumb's hold (the last
+    // walk left the timer set and something has scrolled since): that idle time is not the move's.
+    const bool woke_parked = hold_timer.has_value() && epoch != scroll_activity_seen;
+    const double step =
+        scroll_active && !woke_parked ? dt + scroll_skipped_dt : std::min(dt, kNominalFrame);
     scroll_skipped_dt = 0.0;
     scroll_hold_only = false;
     // Smooth moves, flings and the overscroll spring all keep the loop ticking while they run.

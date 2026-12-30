@@ -243,6 +243,27 @@ int main() {
                 "skipped hold frames still count towards the 800 ms hold")) {
         return 10;
     }
+    // A notch that lands while the loop is parked on the hold glides like any other: the parked
+    // time belongs to the thumb's countdown, not to the move that just started.
+    for (int i = 0; i < 200; ++i) {
+        (void)h.step();
+    }
+    (void)tessera::ui::scroll_to(scroller, 0.0f, 0.0f);
+    (void)router.dispatch(root, wheel);
+    h.loop.request_frame();
+    for (int i = 0; i < 40; ++i) {
+        (void)h.step(); // the move lands, then the loop parks on the hold
+    }
+    const float rested = scroller.scroll_y();
+    (void)router.dispatch(root, wheel);
+    h.loop.request_frame();
+    (void)h.step();
+    if (!expect(scroller.scroll_y() > rested &&
+                    scroller.scroll_y() < rested + tessera::ui::kPixelsPerWheelUnit / 2.0f,
+                "the first frame of a notch during the hold is one step, not a jump") ||
+        !expect(scroller.scroll_animation_active(), "and the move is still running")) {
+        return 11;
+    }
     tessera::testing::out() << "app_host_scroll_timer: ok\n";
     return 0;
 }
