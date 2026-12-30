@@ -139,6 +139,9 @@ private:
     // Lays one item out through the dispatcher. A dimension passed negative is unconstrained.
     [[nodiscard]] ContextOutput layout_item(LayoutNode& item, float available_width,
                                             float available_height, bool perform_layout);
+    // Gives an item with `aspect-ratio` and one auto dimension the dimension the ratio implies
+    // (CSS Sizing 4 section 5), by writing `input.known`.
+    void apply_aspect_ratio(LayoutNode& item, float available_width, ContextInput& input);
     [[nodiscard]] float resolve_length(const style::GridTrackSize& size) const;
     [[nodiscard]] float resolve_breadth(const style::GridTrackSize& size, float container_size,
                                         bool definite, bool& content_based, bool& flexible) const;

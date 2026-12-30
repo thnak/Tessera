@@ -307,6 +307,9 @@ ContextOutput GridLayout::layout_item(LayoutNode& item, float available_width,
             input.avail.height = AvailableSpace::max_content();
         }
     }
+    if (item.style.aspect_ratio > 0.0f) {
+        apply_aspect_ratio(item, available_width, input);
+    }
     const ContextOutput out = compute_child_layout(tree_, item, input);
     item.calc_width = out.size.width;
     item.calc_height = out.size.height;

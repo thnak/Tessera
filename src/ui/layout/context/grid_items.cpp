@@ -6,6 +6,7 @@
 // nested grid contributes its intrinsic size (delta D1).
 
 #include "context/grid_internal.hpp"
+#include "context/style_math.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -79,12 +80,76 @@ void GridLayout::measure_items() {
     }
 }
 
+// As Chromium sizes a grid item with `aspect-ratio`: the default alignment does not stretch it on
+// the dependent axis, the ratio applies to the `box-sizing` box, content taller than the ratio
+// wins, and `min-`/`max-` sizes still bound the result. An explicit `align-self: stretch` keeps
+// the stretch.
+void GridLayout::apply_aspect_ratio(LayoutNode& item, float available_width, ContextInput& input) {
+    using style_math::is_defined;
+    using style_math::kUndefined;
+    using style_math::PhysicalEdge;
+    const ResolvedStyle& style = item.style;
+    const float reference = available_width >= 0.0f ? available_width : kUndefined;
+    const auto edges = [&](PhysicalEdge first, PhysicalEdge second) {
+        return style_math::padding_value(style, first, reference) +
+               style_math::padding_value(style, second, reference) +
+               style_math::border_value(style, first) + style_math::border_value(style, second);
+    };
+    const float edges_row = edges(PhysicalEdge::Left, PhysicalEdge::Right);
+    const float edges_column = edges(PhysicalEdge::Top, PhysicalEdge::Bottom);
+    // The ratio relates the `box-sizing` boxes; `input` carries border boxes.
+    const bool border_box = style.box_sizing == BoxSizing::BorderBox;
+    const float outside_row = border_box ? 0.0f : edges_row;
+    const float outside_column = border_box ? 0.0f : edges_column;
+    const auto bounded = [&](float value, const Length& lower, const Length& upper, float outside) {
+        const float most = style_math::resolve_length(upper, reference);
+        const float least = style_math::resolve_length(lower, reference);
+        if (is_defined(most)) {
+            value = std::min(value, most + outside);
+        }
+        return is_defined(least) ? std::max(value, least + outside) : value;
+    };
+    const bool width_set = has_definite_size(item, style_math::Dimension::Width);
+    if (has_definite_size(item, style_math::Dimension::Height)) {
+        if (!width_set && input.known.height && style.justify_self != Align::Stretch) {
+            const float width =
+                (*input.known.height - outside_column) * style.aspect_ratio + outside_row;
+            input.known.width = bounded(width, style.min_width, style.max_width, outside_row);
+            input.avail.width = AvailableSpace::definite(*input.known.width);
+        }
+        return;
+    }
+    if (style.align_self == Align::Stretch) {
+        return;
+    }
+    if (!width_set && available_width >= 0.0f) {
+        input.known.width =
+            bounded(available_width, style.min_width, style.max_width, outside_row);
+        input.avail.width = AvailableSpace::definite(*input.known.width);
+    }
+    if (!input.known.width) {
+        return; // a max-content measure: the width is what is being asked
+    }
+    const float ratio_height =
+        (*input.known.width - outside_row) / style.aspect_ratio + outside_column;
+    ContextInput measure = input;
+    measure.mode = RunMode::ComputeSize;
+    measure.known.height.reset();
+    measure.avail.height = AvailableSpace::max_content();
+    const float content_height = compute_child_layout(tree_, item, measure).size.height;
+    input.known.height = bounded(std::max(ratio_height, content_height), style.min_height,
+                                 style.max_height, outside_column);
+    input.avail.height = AvailableSpace::definite(*input.known.height);
+}
+
 void GridLayout::remeasure_heights_at_column_widths() {
     if (!heights_measured_) {
         return;
     }
     for (Item& item : items_) {
-        if (item.justify_self != GridAlign::Stretch || !item.width_auto || !item.height_auto) {
+        const bool ratio = item.node->style.aspect_ratio > 0.0f && item.height_auto;
+        if (!ratio && (item.justify_self != GridAlign::Stretch || !item.width_auto ||
+                       !item.height_auto)) {
             continue;
         }
         float cell_width = columns_.step * static_cast<float>(item.column_span - 1);
@@ -92,7 +157,10 @@ void GridLayout::remeasure_heights_at_column_widths() {
             cell_width += columns_.base[static_cast<std::size_t>(item.column_start - 1 + i)];
         }
         const float inner = std::max(0.0f, cell_width - item.margin_left - item.margin_right);
-        item.max_content_height = layout_item(*item.node, inner, -1.0f, false).size.height;
+        const float available = item.justify_self != GridAlign::Stretch && item.width_auto
+                                    ? std::min(item.max_content_width, inner)
+                                    : inner;
+        item.max_content_height = layout_item(*item.node, available, -1.0f, false).size.height;
     }
 }
 
