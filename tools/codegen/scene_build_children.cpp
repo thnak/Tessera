@@ -134,7 +134,7 @@ bool Builder::build_overlay(const ir::Node& node, ui::Node& parent, std::size_t 
 bool Builder::build_conditional_child(const ir::Node& child, ui::Node& parent, std::size_t depth) {
     bool show = false;
     if (!detail::evaluate_condition(evaluator_, *scope_, child, show, result_.error)) {
-        return false;
+        return tolerate();
     }
     if (!show) {
         // The sibling carrying the other branch is its own IR node and is visited in its own turn,
@@ -155,7 +155,7 @@ bool Builder::build_repeated_child(const ir::Node& child, ui::Node& parent, std:
     }
     eval::List items;
     if (!detail::evaluate_items(evaluator_, *scope_, child, items, result_.error)) {
-        return false;
+        return tolerate();
     }
     // A repeated child of a kind the preview does not build (a virtual collection) is reported
     // once, before the first item, rather than once per item. A repeated component instance is
@@ -182,7 +182,8 @@ bool Builder::build_repeated_child(const ir::Node& child, ui::Node& parent, std:
             bool present = false;
             std::uint64_t key = 0;
             if (!detail::evaluate_item_key(evaluator_, *scope_, child, present, key,
-                                           result_.error)) {
+                                           result_.error) &&
+                !tolerate()) {
                 ok = false;
                 break;
             }
@@ -212,7 +213,7 @@ bool Builder::apply_rows(const ir::Node& node, ui::Node& scene) {
     const auto value = evaluator_.evaluate(*found->second, *scope_);
     if (!value) {
         result_.error = "rows: " + value.error().code + ": " + value.error().message;
-        return false;
+        return tolerate();
     }
     if (const std::int32_t* rows = value->as_int()) {
         // 1.2em per line, as emit_controlled.cpp writes it.

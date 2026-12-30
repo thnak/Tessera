@@ -140,6 +140,8 @@ PreviewSession::PreviewSession(const ir::IrModule& module, const ir::Component& 
         pending_ = std::make_unique<PendingPreview>(component_);
         evaluator_.set_pending_session(&pending_->session());
     }
+    attach_host();
+    seed_instances();
     rebuild();
 }
 
@@ -147,9 +149,12 @@ PreviewSession::~PreviewSession() {
     // Unmount cancels every run in flight (ADR-104): a suspended run never reaches its next
     // setter, and its locals leave the frame scope with the session.
     cancel_effects();
+    flush_persisted();
 }
 
 void PreviewSession::rebuild() {
+    // Before the build reads the store again: what a handler wrote must be in it.
+    flush_persisted();
     // Keyboard focus survives a rebuild (issue #388): activating a button changes state, the tree
     // is rebuilt, and a person who pressed Enter expects to be able to press it again. The focus
     // manager holds a raw pointer into the old tree, so what is kept is the node's automation id --
@@ -193,9 +198,11 @@ void PreviewSession::rebuild() {
             scope_[env.id] = eval::Value::of_bool(media_.prefers_reduced_motion);
         }
     }
+    SceneBuildLimits limits;
+    limits.host = options_.host;
     SceneBuildResult built =
         build_scene(component_, *root_, scope_, &module_, &instance_scopes_,
-                    pending_ ? &pending_->session() : nullptr, options_.messages);
+                    pending_ ? &pending_->session() : nullptr, options_.messages, limits);
     // The new tree borrows the strings and scopes of this build; the old tree is already gone, so
     // the old strings can go with it.
     frames_ = built.frames;
@@ -211,6 +218,7 @@ void PreviewSession::rebuild() {
         }
     }
     build_error_ = built.error;
+    track_persisted();
     // The spans belong to the tree that was just built, so they are replaced with it - including
     // with an empty list when the build failed, because a span for a node that is not on screen
     // would let a commit edit a range nothing is showing.

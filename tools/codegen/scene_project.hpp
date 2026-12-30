@@ -75,6 +75,9 @@ struct ProjectInput {
     // reads, and evaluation identity includes it: the same entry under a different package table
     // is a different program.
     std::span<const ProjectPackage> packages{};
+    // Sheets the program around the tree attaches in code (a developer's C++ that loads CSS): they
+    // are in force without an import, before the imported ones.
+    std::span<const ProjectFile> host_stylesheets{};
 };
 
 // A stylesheet the entry reaches, with the bytes it was given. `path` is canonical, so a diagnostic
@@ -98,6 +101,7 @@ struct OwnedProject {
     std::string preview_catalog;
     std::string preview_locale;
     std::vector<std::pair<std::string, std::string>> packages;
+    std::vector<std::pair<std::string, std::string>> host_stylesheets;
 
     [[nodiscard]] static OwnedProject of(const ProjectInput& input) {
         OwnedProject out;
@@ -116,6 +120,9 @@ struct OwnedProject {
         for (const ProjectPackage& package : input.packages) {
             out.packages.emplace_back(std::string(package.name), std::string(package.root));
         }
+        for (const ProjectFile& file : input.host_stylesheets) {
+            out.host_stylesheets.emplace_back(std::string(file.path), std::string(file.text));
+        }
         return out;
     }
 
@@ -125,8 +132,15 @@ struct OwnedProject {
             preview_catalog != input.preview_catalog || preview_locale != input.preview_locale ||
             sources.size() != input.sources.size() ||
             stylesheets.size() != input.stylesheets.size() ||
-            packages.size() != input.packages.size()) {
+            packages.size() != input.packages.size() ||
+            host_stylesheets.size() != input.host_stylesheets.size()) {
             return false;
+        }
+        for (std::size_t index = 0; index < host_stylesheets.size(); ++index) {
+            if (host_stylesheets[index].first != input.host_stylesheets[index].path ||
+                host_stylesheets[index].second != input.host_stylesheets[index].text) {
+                return false;
+            }
         }
         for (std::size_t index = 0; index < packages.size(); ++index) {
             if (packages[index].first != input.packages[index].name ||

@@ -31,6 +31,8 @@
 // in docs/design/compiler-wasm.md section 7.1.
 namespace tessera::compiler::codegen::cli {
 
+class PreviewHost;
+
 // The state of every component instance, keyed by its instance path (`/node::3/node::9#2`: the
 // instance nodes from the root, plus the loop item indices). A session owns one across rebuilds so
 // an instance keeps its state cells when the tree is rebuilt, the way a generated instance does.
@@ -176,6 +178,9 @@ struct SceneBuildLimits {
     // builds source it did not write sets one, because the per-expression budget above multiplies
     // by the number of expressions (ADR-127).
     std::size_t max_total_work = 0;
+    // The program around the tree (scene_host.hpp), or null. With one, an expression that cannot
+    // be evaluated is reported to it and left empty instead of failing the build.
+    PreviewHost* host = nullptr;
 };
 
 [[nodiscard]] SceneBuildResult build_scene(const ir::Component& component, ui::Node& root,

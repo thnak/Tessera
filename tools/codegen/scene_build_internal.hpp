@@ -3,6 +3,7 @@
 #pragma once
 
 #include "scene_build.hpp"
+#include "scene_host.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/ir/component.hpp"
 #include "tessera/compiler/ir/module.hpp"
@@ -35,7 +36,12 @@ namespace tessera::compiler::codegen::cli::internal {
 // state (issue #1102), so the preview shows what the generated service starts with.
 [[nodiscard]] bool seed_component_scope(const ir::Component& component, eval::Scope& scope,
                                         std::string& error, const ir::IrModule* module = nullptr,
-                                        eval::WorkMeter* work = nullptr);
+                                        eval::WorkMeter* work = nullptr,
+                                        PreviewHost* host = nullptr);
+
+// The zero value of an IR type (observable-render-read.md section 4).
+[[nodiscard]] eval::Value zero_value(const std::string& type, const ir::IrModule* module,
+                                     int depth);
 
 class Builder final {
 public:
@@ -47,7 +53,8 @@ public:
           result_(result),
           module_(module),
           instances_(instances),
-          work_(work) {
+          work_(work),
+          host_(limits.host) {
         evaluator_.set_work_meter(work_);
         next_node_id_ = limits.first_node_id;
         max_nodes_ = limits.max_nodes;
@@ -81,6 +88,16 @@ public:
     [[nodiscard]] bool fail(std::string message) {
         result_.error = std::move(message);
         return false;
+    }
+    // After an evaluation failure in `result_.error`: true when a host takes the report, so the
+    // walk goes on without that value. A spent work budget is never tolerated.
+    [[nodiscard]] bool tolerate() {
+        if (host_ == nullptr || (work_ != nullptr && work_->spent())) {
+            return false;
+        }
+        host_->degraded(result_.error);
+        result_.error.clear();
+        return true;
     }
     [[nodiscard]] bool unsupported(const std::string& what) {
         return fail("TESSERA_SCENE_UNSUPPORTED: " + what);
@@ -192,6 +209,7 @@ private:
     InstanceScopes* instances_ = nullptr;
     // The build's total work, shared with the evaluators that seed instance state. Null: no cap.
     eval::WorkMeter* work_ = nullptr;
+    PreviewHost* host_ = nullptr;
     // Non-zero inside a callee: a hash of the instance path, mixed into automation ids so two
     // instances of one component do not share the ids of its nodes (and the ids survive a rebuild).
     std::uint64_t salt_ = 0;

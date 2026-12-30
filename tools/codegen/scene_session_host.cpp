@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: MIT
+//
+// The session's half of the host seam (scene_host.hpp): service calls go to the host, `useStorage`
+// cells are written to it, and the cells of component instances are captured and seeded.
+
+#include "scene_persist.hpp"
+#include "scene_session.hpp"
+
+#include <algorithm>
+#include <utility>
+
+namespace tessera::compiler::codegen::cli {
+namespace {
+
+const ir::Service* find_service(const ir::Component& component, std::string_view id) {
+    for (const ir::Service& service : component.services) {
+        if (service.id == id) {
+            return &service;
+        }
+    }
+    return nullptr;
+}
+
+} // namespace
+
+void PreviewSession::attach_host() {
+    if (options_.host != nullptr) {
+        evaluator_.set_service_call_sink(&PreviewSession::on_service_call, this);
+    }
+}
+
+void PreviewSession::on_service_call(void* context, const std::string& target,
+                                     const std::string& method,
+                                     const std::vector<eval::Value>& args) {
+    auto& self = *static_cast<PreviewSession*>(context);
+    // The running frame's component names the service; a task that resumed later may run under
+    // another frame, so the other components are the fallback.
+    const ir::Service* service = nullptr;
+    if (self.running_frame_ < self.frames_.size()) {
+        service = find_service(*self.frames_[self.running_frame_].component, target);
+    }
+    for (std::size_t index = 0; service == nullptr && index < self.module_.components.size();
+         ++index) {
+        service = find_service(self.module_.components[index], target);
+    }
+    if (service != nullptr && self.options_.host->call(*service, method, args)) {
+        self.dirty_ = true;
+    }
+}
+
+// Seeds the instance scopes from the carried cells by the P4 rule, before the first build.
+void PreviewSession::seed_instances() {
+    if (options_.carried_instances == nullptr) {
+        return;
+    }
+    std::vector<std::string> live;
+    live.reserve(module_.components.size());
+    for (const ir::Component& component : module_.components) {
+        live.push_back(component.component_id);
+    }
+    for (const CarriedInstance& instance : *options_.carried_instances) {
+        if (instance.state.cells.empty()) {
+            continue;
+        }
+        const std::string& id = instance.state.cells.front().key.component_id;
+        const auto owner =
+            std::find_if(module_.components.begin(), module_.components.end(),
+                         [&](const ir::Component& c) { return c.component_id == id; });
+        eval::Scope scope;
+        if (owner != module_.components.end()) {
+            const StateCarryReport report = apply_state(*owner, instance.state, live, scope);
+            carry_report_.carried += report.carried;
+            carry_report_.dropped_cell += report.dropped_cell;
+            carry_report_.dropped_type += report.dropped_type;
+        } else {
+            carry_report_.dropped_component += instance.state.cells.size();
+        }
+        for (const CarriedCell& cell : instance.state.cells) {
+            if (!scope.contains(cell.key.cell_id)) {
+                dropped_cells_.push_back(instance.path + " " + cell.key.cell_id);
+            }
+        }
+        instance_scopes_[instance.path] = std::move(scope);
+    }
+}
+
+std::vector<CarriedInstance> PreviewSession::capture_instances() const {
+    std::vector<CarriedInstance> out;
+    for (const SceneInstanceFrame& frame : frames_) {
+        if (frame.key.empty() || frame.component == nullptr || frame.scope == nullptr) {
+            continue;
+        }
+        CarriedState state = capture_state(*frame.component, *frame.scope);
+        if (!state.cells.empty()) {
+            out.push_back({frame.key, std::move(state)});
+        }
+    }
+    return out;
+}
+
+void PreviewSession::track_persisted() {
+    persisted_.clear();
+    if (options_.host == nullptr) {
+        return;
+    }
+    for (const SceneInstanceFrame& frame : frames_) {
+        for (const ir::State& state : frame.component->state) {
+            if (state.persist_key.empty()) {
+                continue;
+            }
+            const auto found = frame.scope->find(state.id);
+            if (found == frame.scope->end()) {
+                continue;
+            }
+            if (auto text = encode_persisted(found->second, state.persist_json)) {
+                persisted_.push_back({frame.scope, state.id, state.persist_key, std::move(*text),
+                                      state.persist_json});
+            }
+        }
+    }
+}
+
+void PreviewSession::flush_persisted() {
+    for (Persisted& cell : persisted_) {
+        const auto found = cell.scope->find(cell.cell);
+        if (found == cell.scope->end()) {
+            continue;
+        }
+        auto text = encode_persisted(found->second, cell.json);
+        if (text && *text != cell.text) {
+            cell.text = *text;
+            options_.host->store(cell.key, std::move(*text));
+        }
+    }
+}
+
+} // namespace tessera::compiler::codegen::cli

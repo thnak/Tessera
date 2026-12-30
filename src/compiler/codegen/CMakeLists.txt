@@ -249,6 +249,9 @@ set(_tessera_scene_preview_sources
     # The default-locale catalog a `message` read formats with (#1105, #1120).
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_messages.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session.cpp
+    # The host seam (scene_host.hpp): service calls, `useStorage` cells, instance state.
+    ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_host.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/scene_persist.cpp
     # The posture/viewport/theme relayout entry points, split out of `scene_session.cpp` for size.
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_relayout.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_lookup.cpp

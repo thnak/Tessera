@@ -11,6 +11,7 @@
 class PreviewSession;
 
 #include "scene_session_input.hpp"
+#include "scene_session_options.hpp"
 #include "scene_session_slots.hpp"
 #include "scene_state.hpp"
 #include "scene_stylesheet.hpp"
@@ -68,52 +69,9 @@ namespace text = tessera::ui::text;
 // between frames. The scene borrows the IR's strings, so the module and component outlive it.
 class PreviewSession final : private eval::TaskHost {
 public:
-    // The host's synchronous answer to one awaited service call, by `svc::` target and manifest
-    // method (see Options::service_request).
-    using ServiceRequestFn = std::function<std::expected<eval::Value, std::string>(
-        std::string_view target, std::string_view method, const std::vector<eval::Value>& args)>;
+    using ServiceRequestFn = PreviewServiceRequestFn;
 
-    struct Options {
-        float width = 320.0f;
-        float height = 240.0f;
-        float dpi_scale = 1.0f;
-        // The simulated foldable posture (#408); `set_posture()` re-lays out in place.
-        tessera::hal::FoldPosture posture = tessera::hal::FoldPosture::None;
-        // The simulated skin's safe area (#171); layout inputs, re-laid out on a skin change.
-        tessera::hal::WindowInsets insets;
-        tessera::hal::CutoutInfo cutouts;
-        // The media-independent sheet form (#436); empty keeps the caller's compiled `sheet`.
-        std::optional<PreparedPreviewSheets> prepared;
-        tessera::ui::style::MediaContext media;
-        // State carried from the previous evaluation; `live_component_ids` names every live id.
-        const CarriedState* carried = nullptr;
-        const std::vector<std::string>* live_component_ids = nullptr;
-        // The text measurement seam for every layout this session runs, including the one a
-        // post-dispatch rebuild performs. Null keeps the deterministic stub; a real face measures
-        // the boxes its glyphs will actually fill (issue #387).
-        std::shared_ptr<const text::TextMeasurer> measurer;
-        // The designer's override layer (designer-protocol-v1 section 9.2), or null for none. NOT
-        // owned: the canvas session owns the layer and it outlives every tree, so each rebuild
-        // re-applies the same entries to the tree it just built.
-        const OverrideLayer* overrides = nullptr;
-        // The default-locale catalog for `message` reads (#1105); null shows the visible id. NOT
-        // owned: it is `EvaluatedScene::messages`, kept alive with the module.
-        const PreviewMessages* messages = nullptr;
-        // The evaluator budget for handlers this session runs (ADR-140 section 5): stored-value
-        // bytes, handler steps and expression depth. Defaults to the interpreted-unit contract;
-        // a handler that exceeds a cap reports unrun with no partial write. `Budget::unlimited()`
-        // opts out explicitly. Installed once here, so every `evaluator_.run` path (scene events,
-        // size observations, form callbacks) is bounded alike; the step counter resets per
-        // dispatch, as the spike's host does.
-        eval::Evaluator::Budget budget;
-        // The host's answer to an awaited service call, or null for no channel (an awaited
-        // call then fails its run by name). The fire-and-forget `callService` sink is separate
-        // and untouched. Synchronous by design: a real host answers on its completion queue.
-        ServiceRequestFn service_request;
-        // Starts of async effects per session (ADR-104 spike parity): a loop that keeps
-        // changing its own dependency stops here instead of running forever.
-        std::size_t max_effect_runs = 64;
-    };
+    using Options = PreviewSessionOptions;
 
     PreviewSession(const ir::IrModule& module, const ir::Component& component,
                    const ui::style::CompiledStyleSheet& sheet, Options options);
@@ -175,8 +133,20 @@ public:
     // Every state and animated cell in declaration order, in the existing `ui::StateCell`
     // representation: what generated `snapshot_state()` returns and the parity runner compares.
     [[nodiscard]] ui::StateSnapshot state() const;
-    // This session's state, for handing to the next evaluation after an edit.
+    // This session's state, for handing to the next evaluation after an edit: the root's cells, and
+    // the cells of every component instance by its path.
     [[nodiscard]] CarriedState capture() const;
+    [[nodiscard]] std::vector<CarriedInstance> capture_instances() const;
+    // Carried instance cells the new tree no longer declares, as `<path> <cell>`.
+    [[nodiscard]] const std::vector<std::string>& dropped_cells() const noexcept {
+        return dropped_cells_;
+    }
+    // Rebuilds the tree from the state and the host's current answers (the route moved).
+    void refresh() {
+        rebuild();
+    }
+    // Writes every changed `useStorage` cell to the host.
+    void flush_persisted();
 
     // Re-lays THIS tree out in place (#408/#436/#171): nothing is re-evaluated, so scope, focus
     // and hover survive. False when already there or when no tree was built.
@@ -323,6 +293,13 @@ public:
 private:
     // Text fields and library-Form bindings (#601/#1140), defined in `scene_session_text.cpp`,
     // `scene_session_form.cpp` and `scene_session_form_run.cpp`.
+    // The host half (scene_session_host.cpp).
+    void attach_host();
+    void seed_instances();
+    void track_persisted();
+    static void on_service_call(void* context, const std::string& target, const std::string& method,
+                                const std::vector<eval::Value>& args);
+
     void attach_text_fields(const SceneBuildResult& built);
     void detach_text_fields();
     void attach_forms(const SceneBuildResult& built);
@@ -470,6 +447,15 @@ private:
     std::string build_error_;
     // Set by a handler that changed state; consumed by the rebuild after it.
     bool dirty_ = false;
+    // One `useStorage` cell of the built tree and the text the host last had for it.
+    struct Persisted {
+        eval::Scope* scope = nullptr;
+        std::string cell, key, text;
+        bool json = false;
+    };
+    std::vector<Persisted> persisted_;
+    std::vector<std::string> dropped_cells_;
+    std::size_t running_frame_ = 0; // whose service a `callService` names
     // True while `settle_.run()` is on the stack (a nested rebuild must not re-enter it).
     bool in_settle_ = false;
     // Effect state (ADR-104): the suspended runs, the per-effect dependency snapshots, the

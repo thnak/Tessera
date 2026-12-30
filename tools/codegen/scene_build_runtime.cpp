@@ -86,8 +86,9 @@ bool Builder::build_dynamic_node(const ir::Node& node, ui::Node& parent, std::si
     evaluator_.reset_steps();
     auto value = evaluator_.evaluate(*node.dynamic_expr, *scope_);
     if (!value) {
-        return fail("dynamic child `" + node.id + "`: " + value.error().code + ": " +
-                    value.error().message);
+        result_.error =
+            "dynamic child `" + node.id + "`: " + value.error().code + ": " + value.error().message;
+        return tolerate();
     }
     if (const eval::ElementValue* element = value->as_element()) {
         return build_element_value(*element, parent, depth);
@@ -137,8 +138,12 @@ bool Builder::evaluate_spread_props(const ir::Node& node, std::map<std::string, 
         evaluator_.reset_steps();
         auto value = evaluator_.evaluate(*spread, *scope_);
         if (!value) {
-            return fail("spread prop of `" + node.id + "`: " + value.error().code + ": " +
-                        value.error().message);
+            result_.error = "spread prop of `" + node.id + "`: " + value.error().code + ": " +
+                            value.error().message;
+            if (!tolerate()) {
+                return false;
+            }
+            continue;
         }
         if (const eval::Record* record = value->as_record()) {
             for (const eval::RecordField& field : record->fields) {
@@ -246,8 +251,9 @@ bool Builder::resolve_dynamic_component(const ir::Node& node, ui::Node& host, st
     evaluator_.reset_steps();
     auto value = evaluator_.evaluate(*node.component_expr, *scope_);
     if (!value) {
-        return fail("component expression of `" + node.id + "`: " + value.error().code + ": " +
-                    value.error().message);
+        result_.error = "component expression of `" + node.id + "`: " + value.error().code +
+                        ": " + value.error().message;
+        return tolerate();
     }
     if (const eval::FunctionValue* function = value->as_function()) {
         if (function->component != nullptr) {

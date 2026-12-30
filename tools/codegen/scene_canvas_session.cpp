@@ -65,7 +65,8 @@ std::string CanvasSceneSession::start(const ProjectInput& project,
     // evaluation - which is what keeps hover/focus/active and the state cells across a device or
     // orientation change. Before this, width/height were in `reused_ok`, so a toolbar change
     // re-evaluated the source and lost exactly that.
-    if (session_ != nullptr && reused_ok(project, component, source.measurer)) {
+    if (session_ != nullptr && !relaunch_carry_ && source.color_scheme == color_scheme_ &&
+        reused_ok(project, component, source.measurer)) {
         reused_ = true;
         (void)apply_layout_inputs(source.width, source.height, dpi, source.posture, source.insets,
                                   source.cutouts);
@@ -105,6 +106,13 @@ std::string CanvasSceneSession::start(const ProjectInput& project,
     // Capture before the old tree dies: `capture()` reads the scope the tree was built from, and
     // the tree borrows strings from `evaluated_`, which is about to be replaced.
     CarriedState carried;
+    std::vector<CarriedInstance> instances;
+    if (staged_instances_) {
+        instances = std::move(*staged_instances_);
+        staged_instances_.reset();
+    } else if (session_ != nullptr && !relaunch_carry_) {
+        instances = session_->capture_instances();
+    }
     if (relaunch_carry_) {
         // A relaunch after the process died: what the Suspend saved (or nothing), never the dead
         // tree's cells.
@@ -125,6 +133,8 @@ std::string CanvasSceneSession::start(const ProjectInput& project,
     ui::style::MediaContext media =
         preview_media_context(source.width, source.height, dpi, source.posture);
     media.prefers_reduced_motion = reduced_motion_; // survives a re-evaluation (#1316)
+    media.color_scheme = source.color_scheme;
+    color_scheme_ = source.color_scheme;
     PreviewSheets prepared_sheets = prepare_preview_sheets(evaluated->sheets);
     if (applied_theme_.sheet.has_value()) {
         prepared_sheets.prepared.set_theme(*applied_theme_.sheet);
@@ -156,6 +166,8 @@ std::string CanvasSceneSession::start(const ProjectInput& project,
     options.messages = evaluated_.messages.get();
     options.prepared = std::move(prepared);
     options.media = media;
+    options.host = source.host;
+    options.carried_instances = &instances;
 
     session_ = std::make_unique<PreviewSession>(evaluated_.module, evaluated_.selected(), sheet_,
                                                 std::move(options));
@@ -418,27 +430,6 @@ CanvasPointerResult CanvasSceneSession::pointer(PreviewInput::Kind kind, float x
     // "A frame is owed" is the scene's own answer, never a guess: a dispatch that changed no
     // style/layout/paint domain costs no frame.
     result.changed = needs_frame();
-    return result;
-}
-
-CanvasPickResult CanvasSceneSession::pick(float x, float y) {
-    CanvasPickResult result;
-    if (!started()) {
-        return result;
-    }
-    // The router's own hit test, on the live tree: `Node::hit_test_deep` is the function
-    // `ui::InputRouter` calls to decide a pointer target, so the node reported here is exactly the
-    // node a press at the same point would reach. It is non-const because it walks mutable
-    // children, but it writes nothing - which is why `pick()` is a query even though it cannot be
-    // `const`.
-    ui::Node* hit = session_->root().hit_test_deep(x, y);
-    if (hit == nullptr) {
-        return result;
-    }
-    result.found = true;
-    result.automation_id = hit->automation_id();
-    result.element_kind = hit->element_kind();
-    result.box = hit->world_bounds();
     return result;
 }
 

@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include "tessera/compiler/eval/value.hpp"
+#include "tessera/compiler/ir/module.hpp"
+
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// What the program around an interpreted tree supplies. The preview has no developer C++, so by
+// default every service observable reads the zero value of its type and every service call does
+// nothing. A host (the dev session) may answer some of them, keeps the `useStorage` entries, and
+// hears about everything that was not supplied. Installing a host also makes the build degrade:
+// an expression that cannot be evaluated is reported and left empty instead of failing the tree.
+namespace tessera::compiler::codegen::cli {
+
+class PreviewHost {
+public:
+    PreviewHost() = default;
+    PreviewHost(const PreviewHost&) = delete;
+    PreviewHost& operator=(const PreviewHost&) = delete;
+    virtual ~PreviewHost() = default;
+
+    // The current value of `service.member`, or nullopt: the reader then gets the zero value.
+    [[nodiscard]] virtual std::optional<eval::Value> observe(const ir::Service& service,
+                                                             const ir::Observable& observable) = 0;
+    // A fire-and-forget service call. True when it changed something the tree reads.
+    virtual bool call(const ir::Service& service, std::string_view method,
+                      const std::vector<eval::Value>& args) = 0;
+    // An expression the build could not evaluate, in the evaluator's words.
+    virtual void degraded(const std::string& message) = 0;
+    // The stored text of a `useStorage` key, and the write of one.
+    [[nodiscard]] virtual std::optional<std::string> stored(std::string_view key) = 0;
+    virtual void store(std::string_view key, std::string text) = 0;
+};
+
+} // namespace tessera::compiler::codegen::cli

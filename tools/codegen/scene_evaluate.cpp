@@ -9,6 +9,7 @@
 
 #include <array>
 #include <cstddef>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <span>
@@ -129,6 +130,12 @@ evaluate_project(const ProjectInput& input, std::string_view salt, std::string_v
     evaluated.module.types = std::move(lowered->types);
     evaluated.module.dynamic_features = std::move(lowered->dynamic_features);
     evaluated.sheets = walk.take_sheets();
+    std::vector<SheetUse> attached;
+    for (const ProjectFile& file : input.host_stylesheets) {
+        attached.push_back(SheetUse{std::string(file.path), std::string(file.text)});
+    }
+    evaluated.sheets.insert(evaluated.sheets.begin(), std::make_move_iterator(attached.begin()),
+                            std::make_move_iterator(attached.end()));
     if (!input.catalog.empty()) {
         // The walk already parsed the key set, so a catalog that is not a flat object failed
         // there; here only the patterns are compiled, and one that does not parse keeps its id.

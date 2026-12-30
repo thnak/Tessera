@@ -75,6 +75,12 @@ struct CarriedState {
     std::vector<CarriedCell> cells;
 };
 
+// One component instance's cells, by the instance path the build gives it (`/node::3/node::9#2`).
+struct CarriedInstance {
+    std::string path;
+    CarriedState state;
+};
+
 // Why a carried cell did not survive. Every count is about the *carried* side except `added`, so
 // `carried + dropped_component + dropped_cell + dropped_type` equals the number of cells handed in,
 // and a test can assert the split rather than a total.

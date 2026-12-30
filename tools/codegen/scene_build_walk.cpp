@@ -122,7 +122,7 @@ bool Builder::metadata_string(const ir::Node& node, std::string_view name, std::
     }
     std::string text;
     if (!evaluate_text(evaluator_, *found->second, *scope_, text, result_.error)) {
-        return false;
+        return tolerate();
     }
     if (text.empty() && found->second->kind != ir::ExprKind::Literal) {
         return true; // a null/unset value is no attribute
@@ -149,14 +149,20 @@ bool Builder::apply_inline_style(const ir::Node& node, ui::Node& scene) {
         if (!evaluated) {
             result_.error =
                 label + ": " + evaluated.error().code + ": " + evaluated.error().message;
-            return false;
+            if (!tolerate()) {
+                return false;
+            }
+            continue;
         }
         if (evaluated->is_null()) {
             continue;
         }
         std::string text;
         if (!value_text(*evaluated, label, text, result_.error)) {
-            return false;
+            if (!tolerate()) {
+                return false;
+            }
+            continue;
         }
         // The node borrows an inline declaration's value, so it must outlive this call (issue
         // #1560). The build's string deque is what outlives the tree.
@@ -432,7 +438,7 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
     }
     if (node.text) {
         std::string text;
-        if (!evaluate_text(evaluator_, *node.text, *scope_, text, result_.error)) {
+        if (!evaluate_text(evaluator_, *node.text, *scope_, text, result_.error) && !tolerate()) {
             return false;
         }
         scene.set_paint_data(text_paint(std::move(text)));
@@ -442,7 +448,8 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
         const auto label = node.props.find("label");
         if (label != node.props.end() && label->second != nullptr) {
             std::string text;
-            if (!evaluate_text(evaluator_, *label->second, *scope_, text, result_.error)) {
+            if (!evaluate_text(evaluator_, *label->second, *scope_, text, result_.error) &&
+                !tolerate()) {
                 return false;
             }
             scene.set_paint_data(text_paint(std::move(text)));
@@ -455,7 +462,8 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
         const auto seed = controlled ? value : node.props.find("defaultValue");
         std::string text;
         if (seed != node.props.end() && seed->second != nullptr &&
-            !evaluate_text(evaluator_, *seed->second, *scope_, text, result_.error)) {
+            !evaluate_text(evaluator_, *seed->second, *scope_, text, result_.error) &&
+            !tolerate()) {
             return false;
         }
         scene.set_paint_data(text_paint(std::move(text)));

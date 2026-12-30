@@ -136,11 +136,16 @@ bool Builder::build_instance(const ir::Node& node, ui::Node& host, std::size_t d
         if (from_caller) {
             evaluator_.reset_steps();
             auto evaluated = evaluator_.evaluate(*given->second, *scope_);
-            if (!evaluated) {
-                return fail("prop `" + prop.name + "` of `" + node.id +
-                            "`: " + evaluated.error().code + ": " + evaluated.error().message);
+            if (evaluated) {
+                value = std::move(*evaluated);
+            } else {
+                result_.error = "prop `" + prop.name + "` of `" + node.id +
+                                "`: " + evaluated.error().code + ": " + evaluated.error().message;
+                if (!tolerate()) {
+                    return false;
+                }
+                value = zero_value(prop.type, module_, 0);
             }
-            value = std::move(*evaluated);
         } else if (spread != spread_props.end()) {
             value = spread->second;
         } else if (prop.default_value != nullptr) {
@@ -157,7 +162,7 @@ bool Builder::build_instance(const ir::Node& node, ui::Node& host, std::size_t d
         }
         callee_scope["prop::" + prop.name] = std::move(value);
     }
-    if (!seed_component_scope(*callee, callee_scope, result_.error, module_, work_)) {
+    if (!seed_component_scope(*callee, callee_scope, result_.error, module_, work_, host_)) {
         return false;
     }
 

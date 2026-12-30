@@ -28,6 +28,7 @@
 #include "scene_build.hpp"
 #include "scene_build_internal.hpp"
 #include "scene_pending.hpp"
+#include "scene_persist.hpp"
 
 #include <string>
 
@@ -40,7 +41,6 @@ namespace ir = tessera::compiler::ir;
 } // namespace
 
 namespace internal {
-namespace {
 // The zero value of an IR type, which is what a generated `obs_<name>_value()` accessor returns
 // before the service is attached (observable-render-read.md section 4): the preview has no service
 // to read, so it starts every observable the host did not seed from the same value (#1057). A
@@ -88,6 +88,7 @@ eval::Value zero_value(const std::string& type, const ir::IrModule* module, int 
     return eval::Value::null();
 }
 
+namespace {
 // The store a component's `state` observable reads: the service the observable names is declared
 // with the generated class `tessera::store::<Name>`.
 const ir::Store* find_store(const ir::Component& component, const ir::IrModule& module,
@@ -107,7 +108,7 @@ const ir::Store* find_store(const ir::Component& component, const ir::IrModule& 
 } // namespace
 
 bool seed_component_scope(const ir::Component& component, eval::Scope& scope, std::string& error,
-                          const ir::IrModule* module, eval::WorkMeter* work) {
+                          const ir::IrModule* module, eval::WorkMeter* work, PreviewHost* host) {
     // The state cells first, in declaration order, from their initializers: a node expression reads
     // them through `state::<name>` (ir-v1 section 4), so the scope must exist before the walk. This
     // is the evaluator's `initial_scope()` rule (tests/parity/parity_runner.cpp), kept in step with
@@ -138,7 +139,13 @@ bool seed_component_scope(const ir::Component& component, eval::Scope& scope, st
         auto value = evaluator.evaluate(*initial, scope);
         if (!value) {
             error = id + ": " + value.error().code + ": " + value.error().message;
-            return false;
+            if (host == nullptr || (work != nullptr && work->spent())) {
+                return false;
+            }
+            host->degraded(error);
+            error.clear();
+            scope[id] = zero_value(type, module, 0);
+            return true;
         }
         // A float-typed cell holds a double even when its initial is written as an integer, as the
         // generated field does (`float` and `length` both map to `double`).
@@ -177,6 +184,21 @@ bool seed_component_scope(const ir::Component& component, eval::Scope& scope, st
             return false;
         }
     }
+    // A `useStorage` cell reads what the host stored under its key, over any value it had.
+    if (host != nullptr) {
+        for (const ir::State& state : component.state) {
+            if (state.persist_key.empty()) {
+                continue;
+            }
+            const std::optional<std::string> text = host->stored(state.persist_key);
+            if (!text) {
+                continue;
+            }
+            if (auto value = decode_persisted(state.type, state.persist_json, *text)) {
+                scope[state.id] = std::move(*value);
+            }
+        }
+    }
     // A store observable (`useCart` of the zustand shim) reads the service's `state` member, which
     // the generated class constructs from the store's initial record; the preview has no service,
     // so it evaluates the same record (issue #1102).
@@ -199,7 +221,18 @@ bool seed_component_scope(const ir::Component& component, eval::Scope& scope, st
     }
     // Any other service observable has no service in the preview either: it reads the zero value of
     // its type, so a component that renders one still builds (#1057).
+    // A host answers for its services on every build, so a value that moved (the route) is read.
     for (const ir::Observable& observable : component.observables) {
+        if (observable.member != "state" && host != nullptr) {
+            for (const ir::Service& service : component.services) {
+                if (service.id != observable.service) {
+                    continue;
+                }
+                if (auto value = host->observe(service, observable)) {
+                    scope[observable.id] = std::move(*value);
+                }
+            }
+        }
         if (scope.find(observable.id) == scope.end()) {
             scope[observable.id] = zero_value(observable.type, module, 0);
         }
@@ -256,7 +289,8 @@ SceneBuildResult build_scene(const ir::Component& component, ui::Node& root, eva
         result.work = meter.used;
         result.work_spent = !result.error.empty() && meter.spent();
     };
-    if (!internal::seed_component_scope(component, scope, result.error, module, work)) {
+    if (!internal::seed_component_scope(component, scope, result.error, module, work,
+                                        limits.host)) {
         finish();
         return result;
     }

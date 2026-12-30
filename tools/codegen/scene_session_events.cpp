@@ -143,6 +143,7 @@ bool PreviewSession::run_actions_slice(std::size_t frame, std::span<const ir::Ac
 
 bool PreviewSession::run_actions(std::size_t frame, const std::vector<ir::Action>& actions,
                                  eval::Scope* scope) {
+    running_frame_ = frame;
     // An `async` handler is a task (ADR-124): the evaluator alone would skip its awaits.
     if (tasks_.start_handler(*frames_[frame].component, *frames_[frame].scope, actions, scope)) {
         return true;
