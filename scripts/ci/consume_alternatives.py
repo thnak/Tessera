@@ -114,11 +114,17 @@ def consume_vcpkg(source: Path, work: Path, jobs: int) -> int:
     build = work / "consume-vcpkg"
     env = os.environ.copy()
     env["TESSERA_PORT_SOURCE_DIR"] = str(source)
+    # vcpkg gives a port a cleaned environment on Windows; without this the variable is dropped
+    # and the port silently builds its pinned commit instead of this checkout.
+    env["VCPKG_KEEP_ENV_VARS"] = ";".join(
+        filter(None, [env.get("VCPKG_KEEP_ENV_VARS"), "TESSERA_PORT_SOURCE_DIR"]))
     env["VCPKG_ROOT"] = str(root)
     run([vcpkg, "install", "tessera",
          "--overlay-ports=" + str(source / "ports"),
          "--x-install-root=" + str(installed),
-         "--triplet=" + triplet], cwd=work, env=env)
+         "--triplet=" + triplet,
+         # The source directory is not part of the ABI hash: a cached package could be stale.
+         "--binarysource=clear"], cwd=work, env=env)
     toolchain = root / "scripts" / "buildsystems" / "vcpkg.cmake"
     run(["cmake", "-S", str(fixture), "-B", str(build), "-G", "Ninja",
          "-DCMAKE_BUILD_TYPE=Release",
