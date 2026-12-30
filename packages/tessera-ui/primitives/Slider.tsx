@@ -4,8 +4,8 @@
 // `slider` View that owns an int value in `[min, max]` and exposes it as `aria-valuenow`,
 // `aria-valuemin` and `aria-valuemax`. Right/Up add `step`, Left/Down subtract it, PageUp/PageDown
 // move ten steps, Home and End jump to the bounds; the value is clamped. `disabled` is reported as
-// `aria-disabled` (#1051); the runtime then skips the node for focus and input, like the styled
-// controls, so the handlers carry no guard of their own.
+// `aria-disabled` (#1051); the runtime then skips the node for focus, but pointer events still
+// arrive, so the pointer handlers check `disabled` themselves.
 //
 // Uncontrolled by default: the value starts at `defaultValue`. With `controlled` the caller owns it:
 // the slider shows `value` and every change goes out through `onChange(value: int)` (a scalar
@@ -16,7 +16,8 @@
 // (#1072). `className` styles the slider node itself; the node also carries `tsl-disabled` or
 // `tsl-enabled` so a styled component can dim a disabled slider.
 //
-// Pointer drag (issue #982, on #532): `onSizeChange` stores the track width, a press starts a drag
+// Pointer events bubble, so a press on a child (a thumb, a bar) reaches the handlers here, with
+// `e.x` in this node's box. Pointer drag (issue #982, on #532): `onSizeChange` stores the track width, a press starts a drag
 // and every move while it lasts maps the node-local `e.x` to a fraction of that width, snapped to
 // `step` and clamped to `[min, max]`. A press captures its pointer implicitly, so `e.x` going below
 // 0 or past the width still arrives and clamps; release ends the drag (`onPointerCancel` has no scene event type yet). Until the first layout the width is 0 and a pointer event changes nothing.
@@ -66,7 +67,7 @@ export function Slider({
       className={`${className} ${disabled ? "tsl-disabled" : "tsl-enabled"}`}
       onSizeChange={(e: SizeChangeEvent) => setWidth(e.width)}
       onPointerDown={(e: PointerEvent) => {
-        setDragging(true);
+        setDragging(!disabled);
         const next = clamp(
           min + toInt(
             round((clamp(e.x / width, toFloat(0), toFloat(1)) * (max - min)) / step)
@@ -74,8 +75,8 @@ export function Slider({
           min,
           max
         );
-        width > 0 && next !== current && onChange(next);
-        width > 0 && setOwn(next);
+        !disabled && width > 0 && next !== current && onChange(next);
+        !disabled && width > 0 && setOwn(next);
       }}
       onPointerMove={(e: PointerEvent) => {
         const next = clamp(
@@ -85,8 +86,8 @@ export function Slider({
           min,
           max
         );
-        dragging && width > 0 && next !== current && onChange(next);
-        dragging && width > 0 && setOwn(next);
+        dragging && !disabled && width > 0 && next !== current && onChange(next);
+        dragging && !disabled && width > 0 && setOwn(next);
       }}
       onPointerUp={() => setDragging(false)}
       onKeyDown={(e: KeyEvent) => {

@@ -77,9 +77,7 @@ void test_pointer_forwarding_local_coords() {
 
 void test_result_mapping() {
     note_case("Ignored bubbles to the parent, HandledAndStop stops, recorder stop folds in");
-    // The bubble pin uses Wheel: bindings bubble only for Click/Wheel/Focus/Blur and the
-    // animation family in `dispatch_event_to` (pointer bindings are target-only - the scene's
-    // documented rule), so a parent PointerDown binding would never observe the bubble.
+    // The bubble pin uses Wheel, one of the types whose bindings bubble in `dispatch_event_to`.
     InputFixture fix;
     Scene scene;
     expect(fix.register_pad(*scene.child).has_value(), "register ok");
@@ -211,7 +209,7 @@ void test_park_and_disabled_suppression() {
         return;
     }
     int parent_hits = 0;
-    // Wheel again for the bubble observation (pointer bindings are target-only).
+    // Wheel again for the bubble observation.
     expect(scene.root.bind_event(ui::EventType::Wheel, &user_binding, &parent_hits),
            "parent binding installed");
 

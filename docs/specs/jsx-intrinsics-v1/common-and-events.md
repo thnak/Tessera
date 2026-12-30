@@ -253,6 +253,11 @@ the handler divides by that state. `useElementSize(ref)` (section 9 of
 the handler cannot reach, but a value read in a frame is the previous pass's, so it cannot answer
 synchronously inside the handler that needs it.
 
+`onPointerDown`, `onPointerMove`, `onPointerUp` and `onPointerCancel` bubble, as in a browser: a
+handler also hears the events of its descendants, with `x`, `y`, `width` and `height` of its own
+node, until one calls `e.stopPropagation()`. `onPointerEnter` and `onPointerLeave` do not bubble.
+Evidence: `scene_event_binding`, `gallery_slider_pointer`.
+
 A press captures its pointer implicitly, so moves keep reaching the node outside its box (`e.x` goes
 negative or past `width`; `clamp` handles it). `onPointerCancel` (issue #1704) follows the same
 node-space rule: the platform-aborted contact is dispatched to the capture target before the

@@ -17,7 +17,7 @@ namespace {
 // capsule range (1 << 61). The UI thread is the only builder.
 NodeId g_next_node_id = (NodeId{1} << 60) | (NodeId{1} << 59);
 
-// A press reaches only the node it hits, so the parts a control is drawn with stay out of its way.
+// The parts a control is drawn with stay out of hit testing, so the control itself is the target.
 // The style is what counts in a window: the cascade writes the flag again and inherits it.
 void ignore_presses(Node& node) {
     node.set_pointer_events(false);

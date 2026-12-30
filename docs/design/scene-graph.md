@@ -211,9 +211,11 @@ read-only `const Event&`, so it cannot consume the event or change `handled`; `s
 `prevent_default` are `mutable` requests a generated binding makes (ADR-100; the node-space copy of a
 pointer event hands both back, issue #1861, suppressing the default pan), and the route log is
 identical when no binding is installed. `Click` (and `DoubleClick`/`ContextMenu`, `KeyDown`/`KeyUp`, the
-animation and transition events, and `Focus`/`Blur`) also run their bindings on every ancestor while they
-bubble, so a wrapper's `onClick` fires when its label is pressed and its `onFocus` fires when a
-descendant gains focus (see [`click-synthesis.md`](click-synthesis.md)). The hover boundary events
+animation and transition events, `Focus`/`Blur`, and `PointerDown`/`Move`/`Up`/`Cancel`) also run
+their bindings on every ancestor while they bubble, so a wrapper's `onClick` fires when its label is
+pressed, its `onFocus` fires when a descendant gains focus, and a track's `onPointerDown` fires when
+the thumb drawn inside it is pressed. Pointer capture stays on the hit node, so the moves of a drag
+bubble the same way (see [`click-synthesis.md`](click-synthesis.md)). The hover boundary events
 (`PointerEnter`, `PointerLeave`, `PointerOver`, `PointerOut`) run the bindings of the node they are
 dispatched to (not of the ancestors an over/out bubbles through), so an `onPointerEnter` handler runs.
 `bind_default_action` marks a binding that runs on the target after the whole walk, unless a handler

@@ -47,6 +47,9 @@
 .tres-horizontal .tres-handle {
   width: var(--border-width);
   cursor: col-resize;
+  /* The handle sits on the mirrored side in a right-to-left page; mirroring it too turns the sign
+     of the drag's `e.x`. */
+  transform: scaleX(var(--tessera-dir-sign, 1));
 }
 
 .tres-vertical .tres-handle {

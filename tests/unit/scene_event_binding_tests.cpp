@@ -348,9 +348,62 @@ void test_bindings_read_node_local_position() {
     check(cancel.x == 90.0f && cancel.y == 300.0f, "the dispatched cancel keeps scene coordinates");
 }
 
+// A handler on a track or a handle hears a press on the child drawn inside it, in its own box
+// space; the hover boundary events stay on their target.
+void test_pointer_bindings_bubble() {
+    ui::Node root(1);
+    root.set_bounds(tessera::rendering::rhi::Rect{0.0f, 0.0f, 400.0f, 400.0f});
+    auto child = std::make_unique<ui::Node>(2);
+    ui::Node& child_ref = *child;
+    root.add_child(std::move(child));
+    child_ref.set_bounds(tessera::rendering::rhi::Rect{100.0f, 50.0f, 200.0f, 20.0f});
+    auto grip = std::make_unique<ui::Node>(3);
+    ui::Node& grip_ref = *grip;
+    child_ref.add_child(std::move(grip));
+    grip_ref.set_bounds(tessera::rendering::rhi::Rect{40.0f, 0.0f, 10.0f, 20.0f});
+
+    struct Heard {
+        int calls = 0;
+        float x = 0.0f;
+    } heard;
+    const auto record = [](void* context, const ui::Event& event) {
+        auto* out = static_cast<Heard*>(context);
+        ++out->calls;
+        out->x = event.x;
+    };
+    for (const ui::EventType type :
+         {ui::EventType::PointerDown, ui::EventType::PointerMove, ui::EventType::PointerUp,
+          ui::EventType::PointerCancel, ui::EventType::PointerEnter}) {
+        check(child_ref.bind_event(type, record, &heard), "the ancestor binding installs");
+        heard = Heard{};
+        ui::Event event;
+        event.type = type;
+        event.x = 145.0f;
+        event.y = 60.0f;
+        ui::dispatch_event_to(grip_ref, event);
+        if (type == ui::EventType::PointerEnter) {
+            check(heard.calls == 0, "a boundary event stays on its target");
+        } else {
+            check(heard.calls == 1 && heard.x == 45.0f,
+                  "a raw pointer event bubbles in the ancestor's box space");
+        }
+    }
+
+    check(grip_ref.bind_event(
+              ui::EventType::PointerDown,
+              [](void*, const ui::Event& event) { event.stop_propagation(); }, nullptr),
+          "the stopping binding installs");
+    heard = Heard{};
+    ui::Event down;
+    down.type = ui::EventType::PointerDown;
+    ui::dispatch_event_to(grip_ref, down);
+    check(heard.calls == 0, "stop_propagation ends the walk");
+}
+
 } // namespace
 
 int main() {
+    test_pointer_bindings_bubble();
     test_bindings_read_node_local_position();
     test_payload_mapping();
     test_binding_capacity();

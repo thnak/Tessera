@@ -212,8 +212,7 @@ void test_capture_stop_integration() {
     note_case("integration: real router - capture survives outside, stop ends the bubble");
     // Two pins through the real InputRouter: (a) a captured outside move still reaches the
     // element (implicit capture, local coords past the edge); (b) HandledAndStop on a bubbling
-    // type (Wheel - pointer bindings are target-only in this scene) ends the bubble, and
-    // Ignored lets it through.
+    // type (Wheel) ends the bubble, and Ignored lets it through.
     InputFixture fix;
     Scene scene;
     expect(fix.register_pad(*scene.child).has_value(), "register ok");

@@ -343,8 +343,9 @@ std::int64_t slide(const ir::Component& slider, std::int64_t start, const char* 
 // Runs handler `index` (0 size, 1 down, 2 move, 3 up) on a 200 px track and returns the
 // scope so the caller reads `state::own` and `state::dragging`.
 eval::Scope drag(const ir::Component& slider, std::size_t index, double x, bool dragging,
-                 double width = 200.0) {
+                 double width = 200.0, bool disabled = false) {
     eval::Scope scope;
+    scope["prop::disabled"] = eval::Value::of_bool(disabled);
     scope["state::own"] = eval::Value::of_int(50);
     scope["state::width"] = eval::Value::of_float(width);
     scope["state::dragging"] = eval::Value::of_bool(dragging);
@@ -379,6 +380,9 @@ void test_slider_drag(const ir::Component& slider) {
     check(*drag(slider, 1, 150.0, false, 0.0)["state::own"].as_int() == 50,
           "a zero width (before the first layout) changes nothing");
     check(!*drag(slider, 3, 0.0, true)["state::dragging"].as_bool(), "release ends the drag");
+    check(*drag(slider, 1, 150.0, false, 200.0, true)["state::own"].as_int() == 50 &&
+              *drag(slider, 2, 150.0, true, 200.0, true)["state::own"].as_int() == 50,
+          "a disabled slider ignores the pointer");
 }
 
 void test_slider() {

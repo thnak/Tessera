@@ -4,7 +4,7 @@ family: Form Controls
 tier: 3
 status: partial
 implementation: partial, packages/tessera-ui/RangeSlider.tsx and range-slider.css (pipeline-verified: library_forms_inputs forms_code_entries lowers/validates/generates; range-slider.css in library_controls_style)
-verified_by: [library_forms_inputs, library_controls_style]
+verified_by: [library_forms_inputs, library_controls_style, gallery_slider_pointer]
 ---
 
 # RangeSlider
@@ -87,11 +87,11 @@ Look of `Range`; behavior mapping copied from `primitives/Slider` (not composed,
 
 ## 8. Verification map
 
-RangeSlider lowers with its page in `library_forms_inputs` (forms_code_entries: four state cells, View tree) and `range-slider.css` is in `library_controls_style`. The gallery/headless expectations in `_registration/RangeSlider.txt` are not yet run end to end.
+RangeSlider lowers with its page in `library_forms_inputs` (forms_code_entries: four state cells, View tree) and `range-slider.css` is in `library_controls_style`. `gallery_slider_pointer` drives the pointer through the generated `WaveAPage`. The other expectations in `_registration/RangeSlider.txt` are not yet run end to end.
 
 ## 9. Current state
 
-Verified through the pipeline (lowers, validates, generates C++) and its stylesheet compiles clean; behavior (two-thumb clamping, pointer mapping, callbacks) is not yet exercised headless. Gaps: no vertical orientation (no `orientation` prop; the TSX maps the pointer on x only); the pointer maps over the whole track width including the thumb widths (as Range); one callback per thumb.
+Verified through the pipeline and, for the pointer, headless through `gallery_slider_pointer` (press on the track and the fill, drag of each thumb past both ends, right-to-left). Callbacks are not exercised headless. Gaps: no vertical orientation (no `orientation` prop; the TSX maps the pointer on x only); the pointer maps over the whole track width including the thumb widths (as Range), so a press on a thumb near an end can move it by a few steps; a right-to-left page mirrors the slider with a transform, and the arrow keys keep their left-to-right sense there; one callback per thumb.
 
 ## 10. Decisions and open questions
 

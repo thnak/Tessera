@@ -83,9 +83,15 @@ void run_bindings_in_node_space(const Node& node, const Event& event, bool captu
 namespace {
 
 // The event types whose generated bindings run on every node of the bubble path, like the web's
-// bubbling events. The raw pointer events and the text/IME family keep target-only bindings.
+// bubbling events. The raw pointer events bubble so a handler on a track or a handle hears a press
+// on the children drawn inside it. The hover boundary events and the text/IME family keep
+// target-only bindings.
 bool bindings_bubble(EventType type) {
     switch (type) {
+    case EventType::PointerDown:
+    case EventType::PointerMove:
+    case EventType::PointerUp:
+    case EventType::PointerCancel:
     case EventType::KeyDown:
     case EventType::KeyUp:
     case EventType::Click:

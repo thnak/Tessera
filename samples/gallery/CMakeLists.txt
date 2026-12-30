@@ -737,6 +737,17 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(gallery_catalogue_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_catalogue_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME gallery_catalogue_runtime COMMAND gallery_catalogue_runtime_tests)
+    # The library's drag surfaces in the same fixture: presses on the children of the handler node.
+    add_executable(gallery_slider_pointer_tests slider_pointer_tests.cpp)
+    target_link_libraries(gallery_slider_pointer_tests PRIVATE gallery_pages gallery_resources
+        gallery_window_fixture)
+    target_compile_definitions(gallery_slider_pointer_tests PRIVATE ${_gallery_defs})
+    target_link_libraries(gallery_slider_pointer_tests PRIVATE tessera_scene tessera_behavior
+        tessera_text_edit tessera_animation tessera_layout tessera_virtual tessera_appfw_core
+        tessera_app_window tessera_style_stylesheet tessera_css_module)
+    target_include_directories(gallery_slider_pointer_tests PRIVATE ${_gallery_gen})
+    target_compile_features(gallery_slider_pointer_tests PRIVATE cxx_std_23)
+    add_test(NAME gallery_slider_pointer COMMAND gallery_slider_pointer_tests)
     # The choices page in the same fixture: the string callbacks of the inputs and selectors.
     add_executable(gallery_choices_runtime_tests choices_runtime_tests.cpp)
     target_link_libraries(gallery_choices_runtime_tests PRIVATE gallery_pages gallery_resources

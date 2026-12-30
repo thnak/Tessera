@@ -43,15 +43,6 @@
   align-items: center;
 }
 
-/* A pointer event reaches only the node it hits, so the drawing inside a track lets it through. */
-.tcp-area-rest,
-.tcp-area-row,
-.tcp-area-top,
-.tcp-area-bottom,
-.tcp-thumb {
-  pointer-events: none;
-}
-
 .tcp-area-rest,
 .tcp-area-top,
 .tcp-area-bottom {

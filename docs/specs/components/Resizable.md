@@ -95,10 +95,10 @@ Side panels and split views need a user-set size. Resizable owns the handle and 
 
 ## 9. Current state
 
-Implemented. Gap: a scene-level drag test; pointer capture outside the 12 px zone depends on engine capture (a drag that leaves the handle may stop updating).
+Implemented. A drag on the grip is tested in `gallery_slider_pointer`; the captured pointer keeps the drag going outside the handle. A right-to-left page mirrors the handle too, which keeps the drag's sense. Gap: the arrow keys keep their left-to-right sense there.
 
 ## 10. Decisions and open questions
 
 - **DEC1:** offsets are incremental, because the handle moves with the size.
 - **DEC2:** px only in V1.
-- **Open:** pointer capture and a `Splitter` two-pane form.
+- **Open:** right-to-left arrow keys, and a `Splitter` two-pane form.
