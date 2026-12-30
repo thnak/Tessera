@@ -3910,6 +3910,10 @@ tessera_add_test_executable(layout_block_fill_tests TEST layout_block_fill
     SOURCES layout_block_fill_tests.cpp
     LIBS tessera_style_assign tessera_layout)
 
+tessera_add_test_executable(scroll_content_tests TEST scroll_content
+    SOURCES scroll_content_tests.cpp
+    LIBS tessera_style_assign tessera_layout)
+
 tessera_add_test_executable(paint_wrap_policy_tests TEST paint_wrap_policy
     SOURCES paint_wrap_policy_tests.cpp
     LIBS tessera_scene)

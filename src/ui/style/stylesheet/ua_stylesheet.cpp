@@ -17,6 +17,10 @@ std::string_view ua_stylesheet_text() noexcept {
     // an unstyled `div` side by side (issue #606 audit). `block` is the adapter's column flex
     // container with stretch, the same placement.
     //
+    // `Scroll` is a browser's `overflow: auto` div: the same block flow, and the same `min-height:
+    // auto` of zero as a flex item, so it shrinks to its parent and scrolls. The `axis` prop
+    // decides which way it scrolls.
+    //
     // `h1`-`h6` (issue #606): bold, and the size and margins of Chrome's UA sheet per level
     // (`2em`/`0.67em` for h1 down to `0.67em`/`2.33em` for h6), written as Chrome writes them: `em`
     // is the element's own font size, which the cascade resolves first (issue #608). The level is
@@ -73,6 +77,7 @@ std::string_view ua_stylesheet_text() noexcept {
     // `figure`, nested lists and monospace tags: Chrome's `figure { margin: 1em 40px }`, no
     // vertical margin on a list inside a list, and 13px (0.8125em) for `code`, `kbd` and `pre`.
     return "View { display: block; }\n"
+           "Scroll { display: block; overflow-x: auto; overflow-y: auto; }\n"
            "Text[role=\"heading\"] { display: block; font-weight: 700; }\n"
            "Text[aria-level=\"1\"] { font-size: 2em; margin: 0.67em 0; }\n"
            "Text[aria-level=\"2\"] { font-size: 1.5em; margin: 0.83em 0; }\n"

@@ -89,6 +89,9 @@ struct Scene {
                 auto label = std::make_unique<Node>(next_id++);
                 label->set_element_kind("Text");
                 label->set_class_name("label");
+                // The font's line is taller than the band, and a scroll container counts that
+                // overflow; a fixed height keeps the content at five bands.
+                label->set_inline_style_text("height", "50px");
                 tessera::ui::PaintData data;
                 data.kind = tessera::ui::PaintKind::Text;
                 data.text = "Aa";

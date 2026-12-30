@@ -99,6 +99,12 @@ int main() {
     ok &= value_is(view, "text-align", "start");
     ok &= value_is(view, "padding-top", "0");
 
+    // A `Scroll` is a browser's `overflow: auto` div: its children stack, and it scrolls (V-32).
+    const style::ComputedStyle scroll = compute_for("Scroll", "");
+    ok &= value_is(scroll, "display", "block");
+    ok &= value_is(scroll, "overflow-x", "auto");
+    ok &= value_is(scroll, "overflow-y", "auto");
+
     // Headings: bold, Chrome's size and margin per `aria-level` (issue #606).
     const style::ComputedStyle h1 =
         compute_for("Text", "", {{"role", "heading"}, {"aria-level", "1"}});

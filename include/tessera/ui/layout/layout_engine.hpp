@@ -270,6 +270,11 @@ struct LayoutBox {
     // box minus the `padding-*` longhands, NOT `content_insets`, which also counts the border).
     // `Unknown` unless the node paints text and layout measured it; see `TextFit`.
     TextFit text_fit = TextFit::Unknown;
+    // What a scroll container's content extent needs to know about a box (apply_layout): a box
+    // that clips keeps its own descendants' overflow to itself, and an out-of-flow box does not
+    // carry the scroll container's end padding after it. Both fit the struct's padding.
+    bool clips = false;
+    bool out_of_flow = false;
 };
 
 struct LayoutResult {

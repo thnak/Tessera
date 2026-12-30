@@ -36,6 +36,12 @@ float paint_padding_px(const style::ComputedStyle& style, style::PropertyRef nam
     return 0.0f;
 }
 
+// The two style facts `apply_layout` reads from a box.
+void write_overflow_facts(const LayoutNode& node, LayoutBox& box) noexcept {
+    box.clips = node.style.overflow != Overflow::Visible;
+    box.out_of_flow = node.style.position == Position::Absolute;
+}
+
 } // namespace
 
 TextFit measure_text_fit(const LayoutNode& node, const LayoutInput& input, const rhi::Rect& bounds,
@@ -125,6 +131,7 @@ void emit_own_box(LayoutNode& node, const LayoutInput& input, float x, float y,
         box.text_fit = measure_text_fit(node, input, box.bounds, cache);
         node.set_text_fit(box.text_fit);
     }
+    write_overflow_facts(node, box);
     out.push_back(box);
     subtree.push_back(1);
     node.set_box_dirty(false);
@@ -208,6 +215,7 @@ void collect_boxes(LayoutNode& node, const LayoutInput& input, float parent_x, f
         box.text_fit = measure_text_fit(node, input, box.bounds, cache);
         node.set_text_fit(box.text_fit);
     }
+    write_overflow_facts(node, box);
     const std::size_t index = out.size();
     out.push_back(box);
     subtree.push_back(1);
@@ -263,7 +271,8 @@ namespace {
 bool same_box(const LayoutBox& a, const LayoutBox& b) noexcept {
     return a.id == b.id && a.bounds.x == b.bounds.x && a.bounds.y == b.bounds.y &&
            a.bounds.width == b.bounds.width && a.bounds.height == b.bounds.height &&
-           a.content_insets == b.content_insets && a.text_fit == b.text_fit;
+           a.content_insets == b.content_insets && a.text_fit == b.text_fit && a.clips == b.clips &&
+           a.out_of_flow == b.out_of_flow;
 }
 
 // True when a node's box can be left exactly as the previous pass emitted it: nothing below it
@@ -276,7 +285,9 @@ bool can_keep_box(const LayoutNode& node, const LayoutBox& old, float x, float y
            old.content_insets.left == node.layout.inset_left &&
            old.content_insets.top == node.layout.inset_top &&
            old.content_insets.right == node.layout.inset_right &&
-           old.content_insets.bottom == node.layout.inset_bottom;
+           old.content_insets.bottom == node.layout.inset_bottom &&
+           old.clips == (node.style.overflow != Overflow::Visible) &&
+           old.out_of_flow == (node.style.position == Position::Absolute);
 }
 
 // Rewrites `node`'s box at the walk's running `index` and, only when it is dirty or moved,
@@ -327,6 +338,7 @@ bool patch_node(LayoutNode& node, const LayoutInput& input, float parent_x, floa
         fresh.text_fit = measure_text_fit(node, input, fresh.bounds, cache);
         node.set_text_fit(fresh.text_fit);
     }
+    write_overflow_facts(node, fresh);
     if (!same_box(old, fresh)) {
         changed.push_back(static_cast<std::uint32_t>(at));
     }

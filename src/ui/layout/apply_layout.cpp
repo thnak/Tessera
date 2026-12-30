@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/layout/apply_layout.hpp"
+#include "scroll_content.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll_anchor.hpp"
 
@@ -38,8 +39,9 @@ class BoxIndex {
 public:
     // `ordered`: the boxes are exactly the scene's tree order, one per node, so each lookup is the
     // next box and nothing is hashed. Otherwise the table is built once, whatever the order.
-    BoxIndex(const std::vector<LayoutBox>& boxes, bool ordered)
-        : boxes_(boxes),
+    BoxIndex(const LayoutResult& result, bool ordered)
+        : result_(result),
+          boxes_(result.boxes),
           ordered_(ordered) {
         if (!ordered_) {
             build();
@@ -67,6 +69,10 @@ public:
             ++matched_;
         }
         return slot.box;
+    }
+
+    [[nodiscard]] const LayoutResult& layout() const {
+        return result_;
     }
 
     // Distinct ids a node in the tree claimed.
@@ -105,6 +111,7 @@ private:
         return slots_[index];
     }
 
+    const LayoutResult& result_;
     const std::vector<LayoutBox>& boxes_;
     std::size_t cursor_ = 0;
     bool ordered_ = false;
@@ -112,27 +119,6 @@ private:
     std::size_t mask_ = 0;
     std::size_t matched_ = 0;
 };
-
-// Layout-produced scroll content size (scroll-and-gestures-v1 section 2): a scroll container's
-// content is the extent of its children's boxes, in its own content space. Only the `Scroll`
-// element gets it: a VirtualList/VirtualGrid owns its content size (its total extent, which its
-// rows do not fill), and a node whose caller declared a size (the harness fixtures) keeps it.
-void produce_scroll_content(Node& node) {
-    if (!node.scrollable_x() && !node.scrollable_y()) {
-        return;
-    }
-    if (node.element_kind() != ElementKind::Scroll) {
-        return;
-    }
-    float width = 0.0f;
-    float height = 0.0f;
-    for (const auto& child : node.live_children()) {
-        const rhi::Rect& box = child->bounds();
-        width = std::max(width, box.x + box.width);
-        height = std::max(height, box.y + box.height);
-    }
-    node.set_content_size(width, height);
-}
 
 // The used content-box size (issue #1313): the border box, inset by the padding and border layout
 // applied. Transitions to/from intrinsic sizing keywords resolve against it; a negative result from
@@ -177,7 +163,7 @@ void apply_node(Node& node, BoxIndex& boxes, float parent_x, float parent_y,
         apply_node(*child, boxes, box->bounds.x, box->bounds.y, result, resized,
                    ancestor_resized || size_changed);
     }
-    produce_scroll_content(node);
+    produce_scroll_content(node, boxes.layout(), *box);
     apply_scroll_anchor(node, anchor);
 }
 
@@ -206,7 +192,7 @@ LayoutApplyResult apply_impl(const LayoutResult& result, Node& root,
     std::size_t cursor = 0;
     const bool ordered =
         boxes_follow_tree(root, result.boxes, cursor) && cursor == result.boxes.size();
-    BoxIndex boxes(result.boxes, ordered);
+    BoxIndex boxes(result, ordered);
     LayoutApplyResult applied;
     apply_node(root, boxes, 0.0f, 0.0f, applied, resized, false);
     if (result.boxes.size() > boxes.matched()) {
@@ -277,7 +263,7 @@ void apply_changes_node(Node& node, ChangeWalk& walk, std::size_t index, float p
         }
         child_index += walk.result.subtree_boxes[child_index];
     }
-    produce_scroll_content(node);
+    produce_scroll_content(node, walk.result, box);
     apply_scroll_anchor(node, anchor);
 }
 
