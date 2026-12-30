@@ -1208,6 +1208,9 @@ if (TESSERA_X11_FOUND)
             X11::Xtst)
 
         add_test(NAME window_x11_real_input COMMAND window_x11_real_input_tests)
+        # XTEST drives the server's one pointer, focus and keymap: another test's window or input
+        # on the same display would change what this one receives, and it theirs.
+        set_tests_properties(window_x11_real_input PROPERTIES RUN_SERIAL TRUE)
     endif()
 endif()
 

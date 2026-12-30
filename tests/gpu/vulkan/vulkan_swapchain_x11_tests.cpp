@@ -17,7 +17,6 @@
 #include <exception>
 #include <memory>
 #include <string>
-#include <string_view>
 #include <unistd.h>
 #include <utility>
 
@@ -38,35 +37,6 @@ bool expect(bool condition, const char* message) {
         tessera::testing::err() << "vulkan_swapchain_x11: " << message << "\n";
     }
     return condition;
-}
-
-// The HAL keeps its native handles private, so the test locates the window as an external client
-// would and supplies Display* + Window through SwapchainDesc.
-::Window find_window(Display* display, ::Window window, std::string_view title) {
-    char* name = nullptr;
-    if (XFetchName(display, window, &name) != 0 && name != nullptr) {
-        const bool matches = title == name;
-        XFree(name);
-        if (matches) {
-            return window;
-        }
-    }
-
-    ::Window root = 0;
-    ::Window parent = 0;
-    ::Window* children = nullptr;
-    unsigned int child_count = 0;
-    if (XQueryTree(display, window, &root, &parent, &children, &child_count) == 0) {
-        return 0;
-    }
-    ::Window found = 0;
-    for (unsigned int i = 0; i < child_count && found == 0; ++i) {
-        found = find_window(display, children[i], title);
-    }
-    if (children != nullptr) {
-        XFree(children);
-    }
-    return found;
 }
 
 // Presents may report Suboptimal after a successful present; treat that as success in the smoke
@@ -113,7 +83,9 @@ int main() {
         XCloseDisplay(display);
         return 1;
     }
-    const ::Window native = find_window(display, DefaultRootWindow(display), title);
+    // From the HAL, not a root tree walk: another client's window can vanish mid-walk.
+    const auto native =
+        static_cast<::Window>(reinterpret_cast<std::uintptr_t>(window->native_handle().window));
     if (!expect(native != 0, "native window exists")) {
         XCloseDisplay(display);
         return 2;

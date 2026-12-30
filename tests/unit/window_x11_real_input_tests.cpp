@@ -12,6 +12,7 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/key_code.hpp"
+#include "window_x11_support.hpp"
 
 #include <X11/Xlib.h>
 #include <X11/extensions/XTest.h>
@@ -42,32 +43,6 @@ bool expect(bool condition, const char* message) {
 
 bool approx(float value, float expected) {
     return value >= expected - 1.5F && value <= expected + 1.5F;
-}
-
-::Window find_window(Display* display, ::Window window, std::string_view title) {
-    char* name = nullptr;
-    if (XFetchName(display, window, &name) != 0 && name != nullptr) {
-        const bool matches = title == name;
-        XFree(name);
-        if (matches) {
-            return window;
-        }
-    }
-    ::Window root = 0;
-    ::Window parent = 0;
-    ::Window* children = nullptr;
-    unsigned int child_count = 0;
-    if (XQueryTree(display, window, &root, &parent, &children, &child_count) == 0) {
-        return 0;
-    }
-    ::Window found = 0;
-    for (unsigned int i = 0; i < child_count && found == 0; ++i) {
-        found = find_window(display, children[i], title);
-    }
-    if (children != nullptr) {
-        XFree(children);
-    }
-    return found;
 }
 
 // Everything the window queued, pumped until the queue has been quiet for a moment: the server
@@ -426,7 +401,7 @@ int main() {
         XCloseDisplay(display);
         return 1;
     }
-    const ::Window native = find_window(display, DefaultRootWindow(display), desc.title);
+    const ::Window native = tessera::test::native_window(*window);
     if (!expect(native != 0, "native window exists") ||
         !expect(wait_until_viewable(display, native, *platform), "the window becomes viewable")) {
         XCloseDisplay(display);

@@ -9,6 +9,7 @@
 #include "tessera/hal/platform.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/testing/err_stream.hpp"
+#include "window_x11_support.hpp"
 
 #include <X11/Xlib.h>
 // X.h defines `CursorShape` as an object-like macro, which would rewrite the HAL enumerator names;
@@ -153,7 +154,7 @@ int main() {
 
     std::array<WindowEvent, 32> events{};
     // Settle the creation-time configure/expose traffic before the assertions.
-    (void)platform->pump(0.5);
+    tessera::test::deliver(display, *window, *platform);
     (void)window->poll_events(events);
 
     // An unconsumed event still reaches Tessera: a resize the filter observes but lets through
@@ -161,8 +162,7 @@ int main() {
     FilterRecord record;
     window->set_raw_event_filter(&observe_only, &record);
     XResizeWindow(display, native, 480, 320);
-    XSync(display, False);
-    (void)platform->pump(1.0);
+    tessera::test::deliver(display, *window, *platform);
     const std::size_t resize_count = window->poll_events(events);
     if (!expect(record.configure_notify > 0, "the raw filter saw the ConfigureNotify") ||
         !expect(record.every_event_opaque, "every raw event carries the XEvent") ||
@@ -180,7 +180,7 @@ int main() {
         XCloseDisplay(display);
         return 3;
     }
-    (void)platform->pump(1.0);
+    tessera::test::deliver(display, *window, *platform);
     if (!expect(consuming.client_message > 0 && consuming.consumed_client_message,
                 "the raw filter saw and consumed the ClientMessage") ||
         !expect(window->poll_events(events) == 0,
@@ -195,7 +195,7 @@ int main() {
         XCloseDisplay(display);
         return 5;
     }
-    (void)platform->pump(1.0);
+    tessera::test::deliver(display, *window, *platform);
     const std::size_t close_count = window->poll_events(events);
     if (!expect(contains_event(events, close_count, WindowEventType::Close),
                 "an unconsumed ClientMessage becomes a Close")) {

@@ -8,13 +8,13 @@
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/key_code.hpp"
+#include "window_x11_support.hpp"
 
 #include <X11/Xlib.h>
 #include <X11/keysym.h>
 #include <cstdint>
 #include <cstdlib>
 #include <string>
-#include <string_view>
 #include <unistd.h>
 #include <vector>
 
@@ -36,32 +36,6 @@ bool expect(bool condition, const char* message) {
 
 bool approx(float value, float expected) {
     return value >= expected - 0.5F && value <= expected + 0.5F;
-}
-
-::Window find_window(Display* display, ::Window window, std::string_view title) {
-    char* name = nullptr;
-    if (XFetchName(display, window, &name) != 0 && name != nullptr) {
-        const bool matches = title == name;
-        XFree(name);
-        if (matches) {
-            return window;
-        }
-    }
-    ::Window root = 0;
-    ::Window parent = 0;
-    ::Window* children = nullptr;
-    unsigned int child_count = 0;
-    if (XQueryTree(display, window, &root, &parent, &children, &child_count) == 0) {
-        return 0;
-    }
-    ::Window found = 0;
-    for (unsigned int i = 0; i < child_count && found == 0; ++i) {
-        found = find_window(display, children[i], title);
-    }
-    if (children != nullptr) {
-        XFree(children);
-    }
-    return found;
 }
 
 struct Sender {
@@ -116,10 +90,11 @@ struct Sender {
     }
 };
 
-std::vector<InputEvent> drain(tessera::hal::Platform& platform, tessera::ui::InputQueue& queue) {
+// Everything the sender posted is delivered first, so a press and its release are read together.
+std::vector<InputEvent> drain(const Sender& sender, const tessera::hal::Window& window,
+                              tessera::hal::Platform& platform, tessera::ui::InputQueue& queue) {
     std::vector<InputEvent> events;
-    // The wait wakes while the queue holds input; a short bound keeps an input-less run honest.
-    (void)platform.pump(0.5);
+    tessera::test::deliver(sender.display, window, platform);
     InputEvent event;
     while (queue.pop(event)) {
         events.push_back(event);
@@ -127,10 +102,11 @@ std::vector<InputEvent> drain(tessera::hal::Platform& platform, tessera::ui::Inp
     return events;
 }
 
-bool pointer_and_wheel(Sender& sender, tessera::hal::Platform& platform,
-                       tessera::ui::InputQueue& queue, float scale) {
+bool pointer_and_wheel(Sender& sender, const tessera::hal::Window& window,
+                       tessera::hal::Platform& platform, tessera::ui::InputQueue& queue,
+                       float scale) {
     sender.motion(96, 48);
-    std::vector<InputEvent> events = drain(platform, queue);
+    std::vector<InputEvent> events = drain(sender, window, platform, queue);
     if (!expect(events.size() == 1 && events[0].type == InputEventType::PointerMove,
                 "motion becomes one PointerMove") ||
         !expect(approx(events[0].x, 96.0F / scale) && approx(events[0].y, 48.0F / scale),
@@ -139,7 +115,7 @@ bool pointer_and_wheel(Sender& sender, tessera::hal::Platform& platform,
     }
 
     sender.button(ButtonPress, Button1, 96, 48);
-    events = drain(platform, queue);
+    events = drain(sender, window, platform, queue);
     if (!expect(events.size() == 1 && events[0].type == InputEventType::PointerDown &&
                     events[0].button == PointerButton::Left,
                 "button 1 press is a left PointerDown") ||
@@ -147,7 +123,7 @@ bool pointer_and_wheel(Sender& sender, tessera::hal::Platform& platform,
         return false;
     }
     sender.button(ButtonRelease, Button1, 96, 48);
-    events = drain(platform, queue);
+    events = drain(sender, window, platform, queue);
     if (!expect(events.size() == 1 && events[0].type == InputEventType::PointerUp &&
                     events[0].button == PointerButton::Left,
                 "button 1 release is a left PointerUp")) {
@@ -155,7 +131,7 @@ bool pointer_and_wheel(Sender& sender, tessera::hal::Platform& platform,
     }
 
     sender.button(ButtonPress, Button5, 96, 48);
-    events = drain(platform, queue);
+    events = drain(sender, window, platform, queue);
     if (!expect(events.size() == 1 && events[0].type == InputEventType::Wheel &&
                     events[0].dy > 0.0F && events[0].dx == 0.0F,
                 "button 5 is a wheel step down with the web sign")) {
@@ -163,12 +139,14 @@ bool pointer_and_wheel(Sender& sender, tessera::hal::Platform& platform,
     }
     sender.button(ButtonRelease, Button5, 96, 48);
     // A wheel notch has no release: nothing may be queued for it.
-    return expect(drain(platform, queue).empty(), "wheel release produces no event");
+    return expect(drain(sender, window, platform, queue).empty(),
+                  "wheel release produces no event");
 }
 
-bool keyboard(Sender& sender, tessera::hal::Platform& platform, tessera::ui::InputQueue& queue) {
+bool keyboard(Sender& sender, const tessera::hal::Window& window, tessera::hal::Platform& platform,
+              tessera::ui::InputQueue& queue) {
     sender.key(KeyPress, XK_a, 0);
-    std::vector<InputEvent> events = drain(platform, queue);
+    std::vector<InputEvent> events = drain(sender, window, platform, queue);
     if (!expect(events.size() == 2 && events[0].type == InputEventType::KeyDown &&
                     events[0].key == 'A' && !events[0].repeat,
                 "plain a is KeyDown 'A'") ||
@@ -177,7 +155,7 @@ bool keyboard(Sender& sender, tessera::hal::Platform& platform, tessera::ui::Inp
         return false;
     }
     sender.key(KeyRelease, XK_a, 0);
-    events = drain(platform, queue);
+    events = drain(sender, window, platform, queue);
     if (!expect(events.size() == 1 && events[0].type == InputEventType::KeyUp &&
                     events[0].key == 'A',
                 "release is KeyUp 'A'")) {
@@ -185,7 +163,7 @@ bool keyboard(Sender& sender, tessera::hal::Platform& platform, tessera::ui::Inp
     }
 
     sender.key(KeyPress, XK_a, ShiftMask);
-    events = drain(platform, queue);
+    events = drain(sender, window, platform, queue);
     if (!expect(events.size() == 2 && events[1].type == InputEventType::Text &&
                     events[1].text_codepoint == 'A' &&
                     tessera::ui::has_modifier(events[0].modifiers, Modifier::Shift),
@@ -194,7 +172,7 @@ bool keyboard(Sender& sender, tessera::hal::Platform& platform, tessera::ui::Inp
     }
 
     sender.key(KeyPress, XK_a, ControlMask);
-    events = drain(platform, queue);
+    events = drain(sender, window, platform, queue);
     if (!expect(events.size() == 1 && events[0].type == InputEventType::KeyDown &&
                     tessera::ui::has_modifier(events[0].modifiers, Modifier::Control),
                 "ctrl+a is a key event with no text")) {
@@ -202,7 +180,7 @@ bool keyboard(Sender& sender, tessera::hal::Platform& platform, tessera::ui::Inp
     }
 
     sender.key(KeyPress, XK_Left, 0);
-    events = drain(platform, queue);
+    events = drain(sender, window, platform, queue);
     if (!expect(events.size() == 1 && events[0].key == tessera::ui::key::kArrowLeft,
                 "left arrow maps to kArrowLeft and types nothing")) {
         return false;
@@ -212,7 +190,7 @@ bool keyboard(Sender& sender, tessera::hal::Platform& platform, tessera::ui::Inp
     // one repeat KeyDown, not a KeyUp plus a fresh KeyDown.
     sender.key(KeyRelease, XK_b, 0);
     sender.key(KeyPress, XK_b, 0);
-    events = drain(platform, queue);
+    events = drain(sender, window, platform, queue);
     return expect(events.size() == 2 && events[0].type == InputEventType::KeyDown &&
                       events[0].repeat && events[1].type == InputEventType::Text,
                   "release/press pair becomes one repeat KeyDown");
@@ -249,7 +227,7 @@ int main() {
         XCloseDisplay(display);
         return 1;
     }
-    const ::Window native = find_window(display, DefaultRootWindow(display), desc.title);
+    const ::Window native = tessera::test::native_window(*window);
     if (!expect(native != 0, "native window exists")) {
         XCloseDisplay(display);
         return 2;
@@ -260,8 +238,8 @@ int main() {
     Sender sender{display, native};
     const float scale = window->metrics().dpi_scale;
 
-    const bool ok =
-        pointer_and_wheel(sender, *platform, queue, scale) && keyboard(sender, *platform, queue);
+    const bool ok = pointer_and_wheel(sender, *window, *platform, queue, scale) &&
+                    keyboard(sender, *window, *platform, queue);
 
     window->set_input_queue(nullptr);
     window.reset();

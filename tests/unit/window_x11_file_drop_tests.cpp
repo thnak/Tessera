@@ -8,6 +8,7 @@
 #include "tessera/hal/window.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
+#include "window_x11_support.hpp"
 
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
@@ -17,7 +18,6 @@
 #undef CursorShape
 #endif
 
-#include <cstdint>
 #include <cstdlib>
 #include <string>
 #include <vector>
@@ -28,17 +28,19 @@ namespace ui = tessera::ui;
 
 int failures = 0;
 
-void expect(bool condition, const char* message) {
+bool expect(bool condition, const char* message) {
     if (!condition) {
         tessera::testing::err() << "window_x11_file_drop: " << message << "\n";
         ++failures;
     }
+    return condition;
 }
 
 struct Source {
-    explicit Source(::Window target_window)
-        : display(XOpenDisplay(nullptr)),
-          target(target_window) {
+    explicit Source(const tessera::hal::Window& target_window)
+        : app(target_window),
+          display(XOpenDisplay(nullptr)),
+          target(tessera::test::native_window(target_window)) {
         root = DefaultRootWindow(display);
         window = XCreateSimpleWindow(display, root, 0, 0, 10, 10, 0, 0, 0);
         XSetSelectionOwner(display, atom("XdndSelection"), window, CurrentTime);
@@ -55,6 +57,7 @@ struct Source {
     }
 
     long aware_version() const {
+        tessera::test::sync_from_window(app, display);
         Atom type = 0;
         int format = 0;
         unsigned long count = 0;
@@ -99,9 +102,9 @@ struct Source {
         send("XdndPosition", 0, packed, CurrentTime, static_cast<long>(atom("XdndActionCopy")));
     }
 
-    // The next queued event of `type` that concerns the source.
+    // The next event of `type` the window sent to the source. `out` means something only on true.
     bool next(int type, XEvent& out) const {
-        XSync(display, False);
+        tessera::test::sync_from_window(app, display);
         while (XPending(display) > 0) {
             XNextEvent(display, &out);
             if (out.type == type) {
@@ -127,6 +130,7 @@ struct Source {
         XSync(display, False);
     }
 
+    const tessera::hal::Window& app;
     Display* display = nullptr;
     ::Window target = 0;
     ::Window root = 0;
@@ -135,12 +139,13 @@ struct Source {
 
 struct Fixture {
     tessera::hal::Platform& platform;
+    const tessera::hal::Window& window;
     ui::InputQueue& queue;
 
+    // Hands the window everything the source (and the server, on its behalf) has sent.
     void pump() const {
-        for (int i = 0; i < 4; ++i) {
-            (void)platform.pump(0.02);
-        }
+        XSync(tessera::test::window_display(window), False);
+        (void)platform.pump(0.0);
     }
     // The queued file drag events, oldest first; other input (focus) is skipped.
     std::vector<ui::InputEvent> drain() const {
@@ -177,7 +182,9 @@ void test_drop(const Fixture& fixture, Source& source) {
 
     source.send("XdndDrop", 0, CurrentTime, 0, 0);
     fixture.pump();
-    expect(source.next(SelectionRequest, event), "the drop asks for the selection");
+    if (!expect(source.next(SelectionRequest, event), "the drop asks for the selection")) {
+        return; // `event` holds another event: answering it would write to a made-up window
+    }
     source.answer_selection(event.xselectionrequest,
                             "file:///tmp/a%20b.txt\r\nfile:///tmp/c\r\nhttp://x/y\r\n",
                             "text/uri-list");
@@ -229,7 +236,9 @@ void test_bad_source(const Fixture& fixture, Source& source) {
     (void)fixture.drain();
     source.send("XdndDrop", 0, CurrentTime, 0, 0);
     fixture.pump();
-    expect(source.next(SelectionRequest, event), "the selection is requested");
+    if (!expect(source.next(SelectionRequest, event), "the selection is requested")) {
+        return;
+    }
     source.answer_selection(event.xselectionrequest, std::string(ui::kMaxUriListBytes + 100, 'a'),
                             "text/uri-list");
     const auto dropped = fixture.drain();
@@ -239,17 +248,36 @@ void test_bad_source(const Fixture& fixture, Source& source) {
 
     // A source that dies mid-drag: the replies to it fail without killing the process.
     {
-        Source dying(source.target);
+        Source dying(source.app);
         dying.enter("text/uri-list");
         dying.position(2, 2);
+        expect(is(fixture.drain(), ui::InputEventType::FileDragMove), "the dying source arrives");
         XDestroyWindow(dying.display, dying.window);
         XSync(dying.display, False);
-        fixture.pump();
         dying.send("XdndDrop", 0, CurrentTime, 0, 0);
-        fixture.pump();
+        fixture.pump(); // the drop converts a selection whose owner is gone
+        expect(is(fixture.drain(), ui::InputEventType::FileDragLeave),
+               "a dead source ends the drag as a leave");
     }
-    (void)fixture.drain();
-    expect(true, "survived a dead source");
+}
+
+// A source window that never existed, as any client may claim in a message: every request made
+// against it is refused by the server, and none of them may reach the default error handler.
+void test_invalid_source(const Fixture& fixture, Source& source) {
+    const ::Window real = source.window;
+    source.window = 0x1FFFFFFF;
+    source.send("XdndEnter", (5L << 24) | 1, 0, 0, 0); // asks for the type list of that window
+    source.position(4, 4);                             // answers it with a status
+    expect(fixture.drain().empty(), "a source whose types cannot be read offers no files");
+    source.send("XdndDrop", 0, CurrentTime, 0, 0); // answers it with a refusal
+    expect(fixture.drain().empty(), "and drops nothing");
+    source.enter("text/uri-list");
+    source.position(4, 4);
+    expect(is(fixture.drain(), ui::InputEventType::FileDragMove), "inline types are taken");
+    source.send("XdndDrop", 0, CurrentTime, 0, 0);
+    fixture.pump();
+    expect(is(fixture.drain(), ui::InputEventType::FileDragLeave), "the drop ends as a leave");
+    source.window = real;
 }
 
 } // namespace
@@ -277,12 +305,10 @@ int main() {
     }
     ui::InputQueue queue;
     window->set_input_queue(&queue);
-    const auto target =
-        static_cast<::Window>(reinterpret_cast<std::uintptr_t>(window->native_handle().window));
-    const Fixture fixture{*platform, queue};
+    const Fixture fixture{*platform, *window, queue};
     (void)fixture.drain();
 
-    Source source(target);
+    Source source(*window);
     expect(window->supports_file_drop(), "X11 supports file drop");
     expect(source.aware_version() == 0, "a window is not a target until asked");
     source.enter("text/uri-list");
@@ -294,6 +320,7 @@ int main() {
     test_drop(fixture, source);
     test_leave_and_types(fixture, source);
     test_bad_source(fixture, source);
+    test_invalid_source(fixture, source);
 
     window->set_file_drop_enabled(false);
     expect(source.aware_version() == 0, "disabling removes the property");
