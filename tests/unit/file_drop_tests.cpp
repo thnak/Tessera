@@ -178,9 +178,9 @@ bool over(const behavior::DropTargetBehavior& target) {
 
 void refresh(behavior::DropTargetBehavior& target) {
     const std::vector<behavior::ArgValue> args{
-        behavior::make_arg("g"),       behavior::make_arg(false),     behavior::make_handler_arg(1),
-        behavior::make_handler_arg(2), behavior::make_handler_arg(3), behavior::make_handler_arg(4),
-        behavior::make_handler_arg(5)};
+        behavior::make_arg("g"),       behavior::make_arg(false),     behavior::make_arg(""),
+        behavior::make_handler_arg(1), behavior::make_handler_arg(2), behavior::make_handler_arg(3),
+        behavior::make_handler_arg(4), behavior::make_handler_arg(5)};
     target.update(behavior::ArgsView{args});
 }
 
