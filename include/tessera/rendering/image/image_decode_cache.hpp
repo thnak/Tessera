@@ -131,6 +131,11 @@ public:
     [[nodiscard]] DecodeLookup lookup(std::span<const std::uint8_t> bytes, ImageLimits limits = {},
                                       DecodeTarget target = {});
 
+    // The largest cached decode of these bytes at any target, or null: what a paint can show while
+    // the size it wants is still decoding. Stats-neutral, never decodes, applies `limits`.
+    [[nodiscard]] std::shared_ptr<const DecodedImage> largest(std::span<const std::uint8_t> bytes,
+                                                              ImageLimits limits = {}) const;
+
     // Asks the attached disk tier to load this key asynchronously (a no-op without a tier, when
     // the policy refuses persistence, or when the tier already has the read in flight or knows the
     // entry is missing). A completed load arrives through `store_loaded()` and is a normal hit

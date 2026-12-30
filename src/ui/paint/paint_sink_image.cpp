@@ -131,6 +131,11 @@ Batched2DSink::ImageAttempt Batched2DSink::draw_image_attempt(const ImageDraw& d
         case ImageDecodeState::rejected:
             ++image_stats_.decode_pending;
             renderer_->note_layer_degraded();
+            // Another size of this picture stands in until the wanted one lands.
+            decoded_image = image_.decoded->largest(bytes, image_.limits);
+            if (decoded_image != nullptr) {
+                return std::nullopt;
+            }
             return ImageAttempt::pending;
         case ImageDecodeState::failed:
             ++image_stats_.corrupted_assets;

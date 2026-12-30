@@ -167,6 +167,28 @@ DecodeLookup ImageDecodeCache::lookup(std::span<const std::uint8_t> bytes, Image
     return {found->second->image, std::nullopt};
 }
 
+std::shared_ptr<const DecodedImage> ImageDecodeCache::largest(std::span<const std::uint8_t> bytes,
+                                                              ImageLimits limits) const {
+    if (bytes.empty() || bytes.size() > limits.max_input_bytes) {
+        return nullptr;
+    }
+    const std::uint64_t hash = image_content_hash(bytes);
+    std::shared_ptr<const DecodedImage> best;
+    for (const Impl::Entry& entry : impl_->entries) {
+        const DecodedImage& image = *entry.image;
+        if (entry.key.hash != hash || image.source_width > limits.max_width ||
+            image.source_height > limits.max_height ||
+            static_cast<std::uint64_t>(image.source_width) * image.source_height >
+                limits.max_pixels) {
+            continue;
+        }
+        if (best == nullptr || image.width > best->width) {
+            best = entry.image;
+        }
+    }
+    return best;
+}
+
 void ImageDecodeCache::store(std::shared_ptr<const DecodedImage> image, DecodeTarget target,
                              ImageLimits limits, DecodeDiskPolicy policy) {
     if (image == nullptr || image->content_hash == 0) {

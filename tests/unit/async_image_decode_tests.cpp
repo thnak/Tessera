@@ -218,6 +218,27 @@ void sink_paints_a_placeholder_then_draws_after_the_completion() {
     expect(h.decoded.stats().entries == 1, "the decode is in the shared cache");
 }
 
+void sink_draws_a_smaller_decode_while_the_wanted_one_is_pending() {
+    // The same picture already shown small (a card) and now wanted large (a page header): the small
+    // decode stands in instead of a placeholder until the large one lands.
+    SinkHarness h;
+    h.source.set_ready(kUrl, tiny_png());
+    image::DecodedImage small;
+    small.width = 2;
+    small.height = 2;
+    small.source_width = 400;
+    small.source_height = 400;
+    small.rgba.assign(16, 255);
+    small.content_hash = image::image_content_hash(tiny_png());
+    h.decoded.store(std::make_shared<const image::DecodedImage>(std::move(small)),
+                    image::DecodeTarget{2, 2});
+
+    h.sink->draw_image(h.draw());
+    expect(h.sink->image_stats().draws == 1 && h.sink->image_stats().placeholders == 0,
+           "the smaller decode is drawn, not a placeholder");
+    expect(h.sink->image_stats().decode_pending == 1, "and the wanted size is still asked for");
+}
+
 } // namespace
 
 int main() {
@@ -227,5 +248,6 @@ int main() {
     pending_bound_rejects_instead_of_queueing();
     teardown_cancels_without_touching_the_sink();
     sink_paints_a_placeholder_then_draws_after_the_completion();
+    sink_draws_a_smaller_decode_while_the_wanted_one_is_pending();
     return g_failures == 0 ? 0 : 1;
 }
