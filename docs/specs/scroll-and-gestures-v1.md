@@ -40,8 +40,7 @@ struct ScrollState {
 
 - Content is laid out at its intrinsic size; the scroll container clips to the viewport.
 - Scroll offset is a transform, not a relayout; content marks paint/render dirty only.
-- `content_size` comes from layout. For a `Scroll` element it is the browser's scrollable overflow: each child's box plus the container's end padding and border (not for an out-of-flow child), and the boxes of descendants that overflow their parents, up to the first box that clips. A child's end margin is not counted. Changes clamp/retain the offset deterministically.
-- By default a `Scroll` is `display: block; overflow: auto` (the user-agent sheet), so its children stack as in a `div`.
+- `content_size` comes from layout: for a `Scroll` element (by default a `display: block; overflow: auto` box, user-agent sheet) it is the browser's scrollable overflow, i.e. each child's box plus the container's end padding and border (not for an out-of-flow child), and descendants overflowing their parents up to the first box that clips; a child's end margin is not counted. Changes clamp/retain the offset deterministically.
 - Sticky headers/anchors are resolved in the scroll/layout pass; see §6.
 - `Scroll` is the only built-in scrollable container; custom elements manage their own internal
   scroll only if declared (see [`custom-elements-v1.md`](custom-elements-v1.md)).
