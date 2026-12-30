@@ -224,7 +224,9 @@ std::string DevSession::load_state(std::string_view name) {
             }
         }
     }
-    // The stored entries first: the tree reads them while it is built.
+    // The stored entries first: the tree reads them while it is built. They replace the current
+    // ones, so a key the snapshot does not hold reads its default again.
+    host_.storage().clear();
     if (const Json* storage = parsed->find("storage");
         storage != nullptr && storage->as_object() != nullptr) {
         for (const auto& [key, value] : *storage->as_object()) {

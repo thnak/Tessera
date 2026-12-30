@@ -63,6 +63,7 @@ the behavior-options work and are not touched here.
   carries `persist_key` (it does: `clone_statement` copies it); a custom hook declaring its own storage key works per call
   site.
 - The preview evaluator ignores persistence: the cell behaves as plain state at design time.
+  (`tessera_dev` differs: [`dev-tool.md`](../docs/guides/dev-tool.md#state).)
 
 ## Alternatives
 

@@ -95,6 +95,7 @@ void test_session(const fs::path& root) {
     }
     dev::DevSession& session = **opened;
     expect(session.running(), "the project builds");
+    expect(session.save_state("start").empty(), "the start state saves");
     expect(session.click_text("inc").empty(), "inc is clickable");
     expect(session.click_text("rename").empty(), "rename is clickable");
     expect(shows(session, "count 1") && shows(session, "hello zed"), "the handlers ran");
@@ -129,6 +130,9 @@ void test_session(const fs::path& root) {
            "clear forgets cells and storage");
     expect(session.load_state("one").empty(), "the saved state loads");
     expect(shows(session, "count 1") && shows(session, "hello zed"), "and resumes the screen");
+    expect(session.load_state("start").empty() && shows(session, "count 0") &&
+               shows(session, "hello anon"),
+           "a saved state replaces the stored entries too");
 
     const dev::DevReply reply =
         dev::handle_request(session, R"({"id":"5","cmd":"navigate","path":"/item/3"})");

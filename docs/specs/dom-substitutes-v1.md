@@ -245,7 +245,7 @@ The component requires the implicit service `svc::state_storage` (`tessera::appf
 `tessera.state_storage`, header `tessera/appfw/state_storage.hpp`), which the composition root provides over a `Storage`
 (`TestApp`: `provide<StateStorage>(...)` over `files()` and `executor()`). Entry names are `state.<key with bytes outside
 [A-Za-z0-9_-] as %XX>`. IR: `state[].persist = { "key", "format": "raw"|"json" }` ([`ir-v1.md`](ir-v1.md)); a design-time evaluator
-ignores it.
+ignores it, except [`tessera_dev --persist`](../guides/dev-tool.md#state), which keeps these entries in its own folder.
 
 **`useIntersection(ref, { threshold })`** returns `{ visible, ratio }`: the target's `world_bounds()` clipped by every scrolling
 ancestor's, area over area, `visible` when the ratio is above zero and at least `threshold` (default 0). It reads committed
