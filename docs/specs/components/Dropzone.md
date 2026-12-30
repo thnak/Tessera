@@ -8,8 +8,8 @@ component: Dropzone
 family: Form Controls
 tier: 3
 status: current
-implementation: complete (packages/tessera-ui/Dropzone.tsx, dropzone.css)
-verified_by: [gallery_files_runtime, gallery_golden_files_light, gallery_golden_files_dark, gallery_golden_files_high_contrast, gallery_golden_files_rtl]
+implementation: partial (packages/tessera-ui/Dropzone.tsx, dropzone.css; theme goldens not recorded)
+verified_by: [gallery_files_runtime]
 ---
 ```
 
@@ -96,11 +96,11 @@ The limits of a drop (16 files, path rules) and the platforms are in [drag-and-d
 |---|---|---|---|
 | DZ1 to DZ5, AR1 to AR3 | `gallery_files_runtime` | rest, over, disabled, failed | Wrong files, no dialog |
 | DZ6 | `file_drop` (the engine never opens a path) | n/a | Review |
-| AV1 | `gallery_golden_files_*` | rest, invalid, disabled, per theme and RTL | Pixel difference |
+| AV1 | Evidence gap: the `files` page has no recorded goldens yet | rest, invalid, disabled, per theme and RTL | Unreadable theme |
 
 ## 9. Current state
 
-Complete on Win32, X11 and Wayland. Not covered: previews, progress and upload, which are the caller's; a per-file size limit, since a drop carries no size.
+Built for Win32, X11 and Wayland; the theme goldens of the `files` gallery page are not recorded yet. Not covered: previews, progress and upload, which are the caller's; a per-file size limit, since a drop carries no size.
 
 ## 10. Decisions and open questions
 

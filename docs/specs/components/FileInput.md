@@ -9,7 +9,7 @@ family: Form Controls
 tier: 3
 status: current
 implementation: complete (packages/tessera-ui/FileInput.tsx, file-input.css)
-verified_by: [library_forms_inputs, gallery_files_runtime, gallery_golden_files_light]
+verified_by: [library_forms_inputs, gallery_files_runtime]
 ---
 ```
 
@@ -116,7 +116,7 @@ ORD1: disabled and loading both stop the press; disabled additionally dims.
 | FR1 to FR6, AR1 to AR4 (structure, roles, classes) | `library_forms_inputs` (lowers, validates, generates; the sheet styles every class) | rest | Lowering error, an unstyled class, a color literal |
 | Interaction rules | Headless expectations in `packages/tessera-ui/_registration/FileInput.txt` section (c); evidence gap until a runtime test is registered | all | Wrong role, focus or callback |
 | FR1, FR7, FR8 | `gallery_files_runtime` | rest, over, disabled, failed | Wrong file, no dialog |
-| AV1 | `gallery_golden_files_*`, `gallery_golden_fields_*` | rest, filled, invalid, per theme | Pixel difference |
+| AV1 | `gallery_golden_fields_*` | rest, filled, invalid, per theme | Pixel difference |
 | PR1 | Evidence gap: no repaint probe | all | Parent relayout |
 
 ## 9. Current state
