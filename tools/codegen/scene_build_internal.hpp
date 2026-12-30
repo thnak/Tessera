@@ -131,6 +131,12 @@ public:
 
 private:
     bool build_conditional_child(const ir::Node& child, ui::Node& parent, std::size_t depth);
+    [[nodiscard]] bool builds_all_rows(const ir::Node& node) const {
+        return host_ != nullptr && node.kind == ir::NodeKind::VirtualList &&
+               node.item_template != nullptr && node.item_template->loop;
+    }
+    bool apply_focus_group(const ir::Node& node, ui::Node& scene);
+    bool build_all_rows(const ir::Node& node, ui::Node& scene, std::size_t depth);
     bool build_repeated_child(const ir::Node& child, ui::Node& parent, std::size_t depth);
     // A user component instance (ADR in docs/design/preview-component-instances.md): props are
     // evaluated in the caller's scope into a fresh callee scope, the callee's root is built under

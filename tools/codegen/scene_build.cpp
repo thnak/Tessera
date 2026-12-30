@@ -223,7 +223,7 @@ bool seed_component_scope(const ir::Component& component, eval::Scope& scope, st
     // its type, so a component that renders one still builds (#1057).
     // A host answers for its services on every build, so a value that moved (the route) is read.
     for (const ir::Observable& observable : component.observables) {
-        if (observable.member != "state" && host != nullptr) {
+        if (host != nullptr) {
             for (const ir::Service& service : component.services) {
                 if (service.id != observable.service) {
                     continue;

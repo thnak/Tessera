@@ -144,10 +144,21 @@ bool PreviewSession::run_task_action(eval::Scope& scope, const ir::Action& actio
 std::expected<eval::Value, std::string>
 PreviewSession::request_service(const std::string& target, const std::string& method,
                                 const std::vector<eval::Value>& args) {
+    if (const ir::Service* service = options_.host != nullptr ? service_of(target) : nullptr) {
+        if (auto reply = options_.host->request(*service, method, args)) {
+            pending_call_ = reply->pending;
+            return std::move(reply->value);
+        }
+    }
     if (!options_.service_request) {
         return std::unexpected(std::string("no service request function is installed"));
     }
     return options_.service_request(target, method, args);
+}
+
+std::optional<std::expected<eval::Value, std::string>>
+PreviewSession::poll_service(std::uint64_t ticket) {
+    return options_.host != nullptr ? options_.host->poll(ticket) : std::nullopt;
 }
 
 } // namespace tessera::compiler::codegen::cli

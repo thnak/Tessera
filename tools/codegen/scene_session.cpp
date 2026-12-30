@@ -294,6 +294,9 @@ void PreviewSession::run_handler(const std::string& handler_id,
         unrun_.push_back(handler_id);
         return;
     }
+    if (run_native(handler_id, frame, {})) {
+        return;
+    }
     if (actions->empty()) {
         ran_.push_back(handler_id);
         return;

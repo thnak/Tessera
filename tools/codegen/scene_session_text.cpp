@@ -141,7 +141,8 @@ void PreviewSession::attach_text_fields(const SceneBuildResult& built) {
             field->frame = handler.frame;
             if (resolve_body(module_, *frames_[handler.frame].component, handler.handler,
                              field->params, field->actions)) {
-                field->can_run = field->params == nullptr || field->params->empty() ||
+                field->can_run = is_native(handler.handler, handler.frame) ||
+                                 field->params == nullptr || field->params->empty() ||
                                  field->params->front().type == "TextChangeEvent";
             }
             break;
@@ -238,6 +239,11 @@ void PreviewSession::on_text_change(void* context, const ui::Event& event) {
     record.fields.push_back({"value", eval::Value::of_string(value)});
     record.fields.push_back({"target", eval::Value::of_record(std::move(target))});
 
+    if (session.is_native(field->handler_id, field->frame)) {
+        session.run_native(field->handler_id, field->frame,
+                           {eval::Value::of_record(std::move(record))});
+        return;
+    }
     eval::Scope* const frame_scope = session.frames_[field->frame].scope;
     eval::Scope with_params = *frame_scope;
     if (field->params != nullptr && !field->params->empty()) {

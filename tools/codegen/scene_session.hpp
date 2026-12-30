@@ -87,6 +87,8 @@ public:
     // last call (#1318), payload record bound; rebuilds when state changed. True when it rebuilt.
     bool run_animation_handlers();
 
+    // Resumes the async runs whose host calls answered; rebuilds when state moved.
+    bool resume_pending();
     // Effects and timers (ADR-104): a build starts the root component's effects whose deps
     // changed — sync bodies run whole (cleanup of the previous run first), async runs go
     // until their first `await sleep` or an awaited service call through
@@ -339,6 +341,8 @@ private:
     // suspend at an `await` or arm a timer, ADR-104).
     [[nodiscard]] bool run_actions_slice(std::size_t frame, std::span<const ir::Action> actions);
     static void on_prop_call(void* context, const std::string& target, bool has_payload);
+    static void on_prop_payload(void* context, const std::string& target,
+                                std::span<const eval::Value> payload);
     // Attaches every IR behavior to its target nodes; a missing target attaches nothing.
     void attach_behaviors(const SceneBuildResult& built);
     // Recomputes every attached behavior's outputs from the scene's interaction state.
@@ -352,6 +356,12 @@ private:
     // Rebuilds (bounded) until the tree's outputs match the behaviors; replays pointer and press.
     void settle_behavior_outputs();
     static void on_scene_event(void* context, const ui::Event& event);
+    // A `bind::` handler without a preview body is developer C++: the host runs it (true when the
+    // event was dealt with that way).
+    [[nodiscard]] bool is_native(const std::string& handler_id, std::size_t frame) const;
+    bool run_native(const std::string& handler_id, std::size_t frame,
+                    const std::vector<eval::Value>& args);
+    [[nodiscard]] const ir::Service* service_of(const std::string& target) const;
     void run_handler(const std::string& handler_id, const std::vector<ir::Action>* actions,
                      std::size_t frame,
                      const std::vector<std::pair<std::string, eval::Value>>* captures = nullptr);
@@ -369,6 +379,11 @@ private:
     [[nodiscard]] std::expected<eval::Value, std::string>
     request_service(const std::string& target, const std::string& method,
                     const std::vector<eval::Value>& args) override;
+    [[nodiscard]] std::uint64_t take_pending() override {
+        return std::exchange(pending_call_, 0);
+    }
+    [[nodiscard]] std::optional<std::expected<eval::Value, std::string>>
+    poll_service(std::uint64_t ticket) override;
     void start_effects();
     // Sync effects and their timers (ADR-104), defined in `scene_session_timers.cpp`: run one
     // sync effect's cleanup (when owed) and timer disarms, run its body unless the run is
@@ -410,6 +425,7 @@ private:
     // The metadata strings the last build evaluated, which the tree borrows.
     std::deque<std::string> metadata_strings_;
     PreviewCallContext* active_call_ = nullptr;
+    std::vector<eval::Value> payload_; // the arguments of the `callProp` in flight
     StateCarryReport carry_report_;
     std::unique_ptr<ui::Node> root_;
     ui::InputRouter router_;
@@ -462,6 +478,7 @@ private:
     // starts spent so far and the re-entry guard for a run on the stack. The runner owns the
     // session clock of `await sleep` and the failures kept for the host.
     eval::TaskRunner tasks_{evaluator_, *this};
+    std::uint64_t pending_call_ = 0; // the ticket of the call `request_service` just made
     std::vector<PreviewEffectDeps> effect_deps_;
     std::size_t effect_runs_ = 0;
     bool in_effect_drive_ = false;

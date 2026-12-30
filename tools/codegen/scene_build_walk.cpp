@@ -228,6 +228,9 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
         return unsupported("`CustomElement` nodes are not previewed yet") || tolerate();
     case ir::NodeKind::VirtualList:
     case ir::NodeKind::VirtualGrid:
+        if (builds_all_rows(node)) {
+            break; // with a host (the dev session) a list is built whole: build_all_rows
+        }
         return unsupported("a virtual collection (`" + node.id + "`) is not previewed yet") ||
                tolerate();
     case ir::NodeKind::Suspense:
@@ -386,18 +389,8 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
     if (present) {
         scene.set_role(meta);
     }
-    if (!metadata_string(node, "focusGroup", meta, present)) {
+    if (!apply_focus_group(node, scene)) {
         return false;
-    }
-    if (present) {
-        scene.set_focus_group(meta == "horizontal" ? ui::Node::FocusGroup::Horizontal
-                              : meta == "vertical" ? ui::Node::FocusGroup::Vertical
-                              : meta == "grid"     ? ui::Node::FocusGroup::Grid
-                                                   : ui::Node::FocusGroup::Both);
-    } else if (node.props.find("focusGroup") != node.props.end()) {
-        // An expression that evaluated to an empty string is unknown, like any other off-list
-        // value.
-        scene.set_focus_group(ui::Node::FocusGroup::Both);
     }
     if (!metadata_string(node, "tag", meta, present)) {
         return false;
@@ -436,6 +429,9 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
 
     if (instance) {
         return build_instance(node, scene, depth);
+    }
+    if (builds_all_rows(node)) {
+        return build_all_rows(node, scene, depth);
     }
     if (node.text) {
         std::string text;

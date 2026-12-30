@@ -134,10 +134,13 @@ bool PreviewSession::run_actions_slice(std::size_t frame, std::span<const ir::Ac
     PreviewCallContext context{this, frame, active_call_};
     active_call_ = &context;
     evaluator_.set_prop_call_sink(&PreviewSession::on_prop_call, &context);
+    evaluator_.set_prop_payload_sink(&PreviewSession::on_prop_payload, &context);
     const bool ok = evaluator_.run(actions, *frames_[frame].scope).has_value();
     active_call_ = context.outer;
     evaluator_.set_prop_call_sink(
         context.outer != nullptr ? &PreviewSession::on_prop_call : nullptr, context.outer);
+    evaluator_.set_prop_payload_sink(
+        context.outer != nullptr ? &PreviewSession::on_prop_payload : nullptr, context.outer);
     return ok;
 }
 
@@ -152,18 +155,27 @@ bool PreviewSession::run_actions(std::size_t frame, const std::vector<ir::Action
         PreviewCallContext context{this, frame, active_call_};
         active_call_ = &context;
         evaluator_.set_prop_call_sink(&PreviewSession::on_prop_call, &context);
+        evaluator_.set_prop_payload_sink(&PreviewSession::on_prop_payload, &context);
         const bool ok = evaluator_.run(actions, *scope).has_value();
         active_call_ = context.outer;
         evaluator_.set_prop_call_sink(
             context.outer != nullptr ? &PreviewSession::on_prop_call : nullptr, context.outer);
+        evaluator_.set_prop_payload_sink(
+            context.outer != nullptr ? &PreviewSession::on_prop_payload : nullptr, context.outer);
         return ok;
     }
     return run_actions_slice(frame, actions);
 }
 
+void PreviewSession::on_prop_payload(void* context, const std::string&,
+                                     std::span<const eval::Value> payload) {
+    auto* const call = static_cast<PreviewCallContext*>(context);
+    call->session->payload_.assign(payload.begin(), payload.end());
+}
+
 // A `callProp` in a callee's handler: the caller's handler bound to that prop runs against the
-// caller's scope. A payload callback needs a record value the evaluator cannot build, so it is
-// reported rather than run, like a payload-taking handler.
+// caller's scope. Scalar arguments (`(id: int) => ...`, ADR-162) bind to its parameters in order; a
+// record payload needs a value the evaluator cannot build, so that is reported rather than run.
 void PreviewSession::on_prop_call(void* context, const std::string& target, bool has_payload) {
     auto* const call = static_cast<PreviewCallContext*>(context);
     PreviewSession& self = *call->session;
@@ -182,7 +194,10 @@ void PreviewSession::on_prop_call(void* context, const std::string& target, bool
         self.unrun_.push_back(handler_id);
         return;
     }
-    if (has_payload || (params != nullptr && !params->empty())) {
+    const std::vector<eval::Value> payload = std::exchange(self.payload_, {});
+    const std::size_t wanted = params != nullptr ? params->size() : 0;
+    if ((has_payload && (payload.empty() || wanted > payload.size())) ||
+        (!has_payload && wanted != 0)) {
         self.unrun_.push_back(handler_id);
         return;
     }
@@ -200,6 +215,14 @@ void PreviewSession::on_prop_call(void* context, const std::string& target, bool
             caller_scope[name] = value;
         }
     }
+    for (std::size_t i = 0; i < wanted; ++i) {
+        const std::string& name = (*params)[i].name;
+        const auto previous = caller_scope.find(name);
+        shadowed.emplace_back(name, previous != caller_scope.end()
+                                        ? std::optional<eval::Value>(previous->second)
+                                        : std::nullopt);
+        caller_scope[name] = payload[i];
+    }
     // Copy-on-success over the whole caller scope (the loop names above are restored
     // either way): a refused body leaves the caller exactly as it was.
     eval::Scope before_call = caller_scope;
@@ -207,7 +230,8 @@ void PreviewSession::on_prop_call(void* context, const std::string& target, bool
     if (!ran) {
         caller_scope = std::move(before_call);
     }
-    for (auto& [name, previous] : shadowed) {
+    for (auto it = shadowed.rbegin(); it != shadowed.rend(); ++it) {
+        auto& [name, previous] = *it;
         if (previous) {
             caller_scope[name] = std::move(*previous);
         } else {
@@ -235,6 +259,8 @@ void PreviewSession::bind_handler(
     (void)resolve_body(module_, owner, handler_id, slot->params, slot->actions);
     if (slot->actions == nullptr) {
         slot->reason = "no handler or native binding with that id in `" + owner.name + "`";
+    } else if (is_native(handler_id, frame)) {
+        slot->can_run = true;
     } else if (slot->params != nullptr && !slot->params->empty() &&
                !eval::runs_without_payload(*slot->actions, slot->params->front().name) &&
                !(animation_type(event) != nullptr &&

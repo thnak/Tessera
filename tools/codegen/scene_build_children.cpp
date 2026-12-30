@@ -212,6 +212,61 @@ bool Builder::build_repeated_child(const ir::Node& child, ui::Node& parent, std:
     return ok;
 }
 
+// A `VirtualList` for a host that runs a real program: every item (within the preview's item bound)
+// in a scrolling column, each `itemSize` tall and `gap` apart, where the runtime realizes only the
+// visible window of the same layout.
+bool Builder::build_all_rows(const ir::Node& node, ui::Node& scene, std::size_t depth) {
+    const auto pixels = [this, &node](const char* name) -> std::string {
+        const auto found = node.props.find(name);
+        if (found == node.props.end() || !found->second) {
+            return {};
+        }
+        evaluator_.reset_steps();
+        const auto value = evaluator_.evaluate(*found->second, *scope_);
+        if (!value || !value->is_number() || value->number() < 0.0) {
+            return {};
+        }
+        return std::to_string(value->number()) + "px";
+    };
+    scene.set_scrollable_y(true);
+    scene.set_inline_style_text("display", "flex");
+    scene.set_inline_style_text("flex-direction", "column");
+    if (const std::string gap = pixels("gap"); !gap.empty()) {
+        scene.set_inline_style_text("row-gap", result_.strings.emplace_back(gap));
+    }
+    const std::string size = pixels("itemSize");
+    if (!build_repeated_child(*node.item_template, scene, depth)) {
+        return false;
+    }
+    if (!size.empty()) {
+        const std::string& height = result_.strings.emplace_back(size);
+        for (const auto& row : scene.children()) {
+            row->set_inline_style_text("height", height);
+            row->set_inline_style_text("flex-shrink", "0");
+        }
+    }
+    return true;
+}
+
+bool Builder::apply_focus_group(const ir::Node& node, ui::Node& scene) {
+    std::string_view meta;
+    bool present = false;
+    if (!metadata_string(node, "focusGroup", meta, present)) {
+        return false;
+    }
+    if (present) {
+        scene.set_focus_group(meta == "horizontal" ? ui::Node::FocusGroup::Horizontal
+                              : meta == "vertical" ? ui::Node::FocusGroup::Vertical
+                              : meta == "grid"     ? ui::Node::FocusGroup::Grid
+                                                   : ui::Node::FocusGroup::Both);
+    } else if (node.props.find("focusGroup") != node.props.end()) {
+        // An expression that evaluated to an empty string is unknown, like any other off-list
+        // value.
+        scene.set_focus_group(ui::Node::FocusGroup::Both);
+    }
+    return true;
+}
+
 // `<textarea rows>` as the generated component wires it (emit_controlled.cpp): one `em` per line.
 bool Builder::apply_rows(const ir::Node& node, ui::Node& scene) {
     const auto found = node.props.find("rows");

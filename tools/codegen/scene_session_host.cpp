@@ -37,19 +37,61 @@ void PreviewSession::on_service_call(void* context, const std::string& target,
                                      const std::string& method,
                                      const std::vector<eval::Value>& args) {
     auto& self = *static_cast<PreviewSession*>(context);
-    // The running frame's component names the service; a task that resumed later may run under
-    // another frame, so the other components are the fallback.
-    const ir::Service* service = nullptr;
-    if (self.running_frame_ < self.frames_.size()) {
-        service = find_service(*self.frames_[self.running_frame_].component, target);
-    }
-    for (std::size_t index = 0; service == nullptr && index < self.module_.components.size();
-         ++index) {
-        service = find_service(self.module_.components[index], target);
-    }
+    const ir::Service* service = self.service_of(target);
     if (service != nullptr && self.options_.host->call(*service, method, args)) {
         self.dirty_ = true;
     }
+}
+
+// The running frame's component names the service; a task that resumed later may run under
+// another frame, so the other components are the fallback.
+const ir::Service* PreviewSession::service_of(const std::string& target) const {
+    const ir::Service* service = nullptr;
+    if (running_frame_ < frames_.size()) {
+        service = find_service(*frames_[running_frame_].component, target);
+    }
+    for (std::size_t index = 0; service == nullptr && index < module_.components.size(); ++index) {
+        service = find_service(module_.components[index], target);
+    }
+    return service;
+}
+
+bool PreviewSession::is_native(const std::string& handler_id, std::size_t frame) const {
+    if (options_.host == nullptr || !handler_id.starts_with("bind::")) {
+        return false;
+    }
+    const ir::Component& owner = *frames_[frame].component;
+    return std::ranges::any_of(module_.bindings, [&](const ir::Binding& binding) {
+        return binding.id == handler_id && !binding.preview &&
+               (binding.component == owner.name || binding.component == owner.id);
+    });
+}
+
+bool PreviewSession::run_native(const std::string& handler_id, std::size_t frame,
+                                const std::vector<eval::Value>& args) {
+    if (!is_native(handler_id, frame)) {
+        return false;
+    }
+    if (options_.host->native(frames_[frame].component->name,
+                              std::string_view(handler_id).substr(6), args)) {
+        ran_.push_back(handler_id);
+        dirty_ = true;
+    } else {
+        unrun_.push_back(handler_id);
+    }
+    return true;
+}
+
+bool PreviewSession::resume_pending() {
+    const bool was_driving = in_effect_drive_;
+    in_effect_drive_ = true;
+    const bool ran = tasks_.poll();
+    in_effect_drive_ = was_driving;
+    if (dirty_) {
+        dirty_ = false;
+        rebuild();
+    }
+    return ran;
 }
 
 // Seeds the instance scopes from the carried cells by the P4 rule, before the first build.
