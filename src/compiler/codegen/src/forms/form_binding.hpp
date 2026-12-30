@@ -57,7 +57,6 @@ struct FormFieldBinding {
     ControlledInput input{};
     bool on_validate =
         false; // the Field binds `onValidate`: also told when the controller sets the value
-    bool secret = false;         // a secure widget: the Field does not echo the value (ADR-164)
     std::vector<FormRule> rules; // required/validators as data, deduped, declaration order
 };
 
