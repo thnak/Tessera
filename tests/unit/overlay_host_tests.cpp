@@ -163,6 +163,13 @@ void test_non_modal_focus_and_restore() {
     f.host->attach_focus_manager(focus);
     Node* base_button = f.root.children().front()->children().front().get();
     focus.request_focus(base_button);
+    tessera::ui::InputEvent key_down;
+    key_down.type = tessera::ui::InputEventType::KeyDown;
+    focus.note_input(key_down); // opened from the keyboard: first focus and restore are ringed
+    const auto ringed = [&focus] {
+        return tessera::ui::style::has_state(focus.focused()->pseudo_state(),
+                                             tessera::ui::style::PseudoState::FocusVisible);
+    };
 
     OverlaySpec popover = spec("pop", OverlayLayer::Overlay, 120, 0, true);
     popover.focus = tessera::ui::OverlayFocus::Content;
@@ -172,10 +179,12 @@ void test_non_modal_focus_and_restore() {
     f.frame();
     expect(focus.focused() != nullptr && focus.focused()->id() == 120,
            "focus moves to the first focusable node of the content");
+    expect(ringed(), "the first focus of a keyboard-opened overlay shows the ring");
 
     f.host->close_overlay(handle);
     f.frame();
     expect(focus.focused() == base_button, "closing restores the previous focus target");
+    expect(ringed(), "the restored focus shows the ring");
 
     // A user who moved focus elsewhere is not pulled back.
     OverlaySpec again = spec("again", OverlayLayer::Overlay, 122, 0, true);

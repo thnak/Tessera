@@ -256,9 +256,15 @@ void keyboard() {
     std::size_t last = 99;
     h.chart.on_active_changed = [&](std::size_t i) { last = i; };
     expect(h.chart.active() == 0, "the root starts active");
+    tessera::ui::InputEvent key_down;
+    key_down.type = tessera::ui::InputEventType::KeyDown;
+    h.focus.note_input(key_down); // the router notes the arrow press before the chart moves
     expect(h.chart.handle_key(key::kArrowDown) && h.chart.active() == 1 && last == 1,
            "the child key moves to the first child");
     expect(h.focus.focused() == h.chart.node_for(1), "focus follows the active node");
+    expect(tessera::ui::style::has_state(h.chart.node_for(1)->pseudo_state(),
+                                         tessera::ui::style::PseudoState::FocusVisible),
+           "an arrow-key move shows the focus ring");
     expect(h.chart.node_for(1)->tab_index() == 0 && h.chart.node_for(0)->tab_index() == -1,
            "roving tab stop");
     expect(h.chart.handle_key(key::kArrowRight) && h.chart.active() == 2, "next sibling");

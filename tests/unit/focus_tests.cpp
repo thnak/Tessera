@@ -363,15 +363,16 @@ int main() {
         return 13;
     }
 
-    // :focus-visible heuristic: a programmatic request_focus has no modality, so it clears the
-    // ring bit; the caller can re-enable it explicitly.
+    // :focus-visible heuristic: a programmatic request_focus keeps the modality of the last press
+    // (keys above, so the ring shows); the caller can override it explicitly.
     if (!expect(router.focus_manager().request_focus(&first), "focus first programmatically") ||
         !expect(has_state(first.pseudo_state(), PseudoState::Focus),
                 "programmatic focus keeps :focus") ||
-        !expect(!has_state(first.pseudo_state(), PseudoState::FocusVisible),
-                "programmatic focus clears :focus-visible")) {
+        !expect(has_state(first.pseudo_state(), PseudoState::FocusVisible),
+                "programmatic focus after a key sets :focus-visible")) {
         return 14;
     }
+    router.focus_manager().set_focus_visible(false);
     first.clear_dirty(Dirty::Style);
     router.focus_manager().set_focus_visible(true);
     if (!expect(has_state(first.pseudo_state(), PseudoState::FocusVisible),

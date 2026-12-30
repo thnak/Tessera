@@ -313,9 +313,7 @@ bool FocusManager::request_focus(Node* node) {
     if (focused_ == node) {
         node->set_pseudo_state(style::PseudoState::Focus, true);
         move_focus_within(node, node);
-        // A programmatic request has no input modality, so the keyboard ring is cleared unless the
-        // caller re-enables it. This also covers a pointer press on the already-focused node.
-        node->set_pseudo_state(style::PseudoState::FocusVisible, false);
+        // The ring stays as it is: nothing moved. The router clears it for a pointer press.
         // Re-requesting focus also re-reveals the node if the scene scrolled it out of view.
         scroll_into_view(*node);
         return true;
@@ -338,8 +336,8 @@ bool FocusManager::request_focus(Node* node) {
     }
 
     node->set_pseudo_state(style::PseudoState::Focus, true);
-    // Clearing before the Focus event lets the router decide the modality afterwards.
-    node->set_pseudo_state(style::PseudoState::FocusVisible, false);
+    // Before the Focus event, so its handlers see the ring; the router may still override it.
+    node->set_pseudo_state(style::PseudoState::FocusVisible, keyboard_modality_);
     dispatch_focus_event(*node, EventType::Focus);
     // Reveal the node in every scrollable ancestor (innermost to outermost) after the Focus event
     // so handlers that moved or resized it are taken into account. Already-visible nodes change no

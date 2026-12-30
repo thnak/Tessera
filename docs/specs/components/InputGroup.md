@@ -48,7 +48,7 @@ A unit or scheme that is never part of the edited text. It is `TextField` with t
 |---|---|---|
 | FR1 | The addons MUST be drawn inside the same frame as the input and MUST NOT be part of the edited text. | The unit is not data. |
 | FR2 | A non-empty `prefixText` or `suffixText` MUST draw its addon; an empty one MUST draw none. | No empty gutter. |
-| FR3 | The frame MUST show the focus ring while the input has focus (`:focus-within`). | One ring around the unit, not two. |
+| FR3 | The frame MUST show the focus ring while the input has keyboard focus (`:has(:focus-visible)`), and none for pointer focus. | One ring around the unit, not two. |
 | FR4 | A non-empty `error` MUST render as text and mark the frame invalid. | Color is never the only signal. |
 | AV1 | A theme may restyle the frame and addons; it may not move an addon outside the frame. | The grouping is the contract. |
 | PR1 | The component MUST NOT allocate or relayout the surrounding page per keystroke or per repaint beyond its own subtree. | A form of many fields must stay cheap. |
@@ -57,7 +57,7 @@ A unit or scheme that is never part of the edited text. It is `TextField` with t
 |---|---|---|
 | invalid | `tigr-invalid` | `input-group.css` |
 | disabled | `tigr-disabled`, `aria-disabled` | `input-group.css` |
-| focus | `:focus-within` on the frame | `input-group.css` |
+| focus-visible | `:has(:focus-visible)` on the frame | `input-group.css` |
 
 ORD1: disabled beats invalid in presentation (dimmed); the error text still shows.
 

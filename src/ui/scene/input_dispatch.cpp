@@ -208,6 +208,7 @@ InputDispatchResult InputRouter::dispatch_content(Node& root, const InputEvent& 
     }
 
     // Key, text, and sequential focus all need the root to resolve the focused node.
+    focus_manager_.note_input(input); // the focus-visible modality, before any handler runs
     focus_manager_.set_root(root);
     focus_manager_.sync_focus_trap(root); // `focusTrap` scopes (issue #236)
 
@@ -272,10 +273,9 @@ InputDispatchResult InputRouter::dispatch_content(Node& root, const InputEvent& 
             }
         }
 
-        // Default action: Tab moves sequential focus unless a handler prevented it. It runs even
-        // with no focused node, because FocusManager starts traversal at the first (or last)
-        // candidate; a key event itself still needs a focus target to be dispatched. The modal
-        // trap is enforced inside FocusManager.
+        // Default action: Tab moves sequential focus unless a handler prevented it, even with no
+        // focused node (FocusManager starts at the first or last candidate, though a key event
+        // itself needs a target). FocusManager enforces the modal trap.
         if (type == EventType::KeyDown && input.key == key::kTab) {
             if (prevent_default) {
                 result.default_prevented = true;

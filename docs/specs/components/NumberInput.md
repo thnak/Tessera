@@ -33,7 +33,7 @@ change, the same controlled/uncontrolled shape `TextField` uses.
   step buttons.
 - **Does not own:** the parsed text's meaning beyond an `int` (no decimal or localized input; see
   `i18n-v1.md` section on invalid input), the form's validation (`Field`/`Form`), or the focus
-  ring (the stylesheet's `:focus-within`).
+  ring (the stylesheet's `:has(:focus-visible)`, keyboard focus only).
 
 ## 3. Public concepts
 
@@ -70,7 +70,7 @@ change, the same controlled/uncontrolled shape `TextField` uses.
 | invalid | `tni-invalid` (non-empty `error`) | the sheet (danger border) |
 | at bound | `tni-step-off` on the matching step | the sheet (muted glyph) |
 | disabled | `tni-disabled`, `aria-disabled` | the sheet plus the runtime skipping the nodes |
-| focus-visible | `:focus-within` on `tni-row` | the sheet's focus ring |
+| focus-visible | `:has(:focus-visible)` on `tni-row` | the sheet's focus ring |
 
 ## 5. Accessibility rules
 

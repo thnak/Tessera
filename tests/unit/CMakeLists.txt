@@ -405,6 +405,15 @@ tessera_add_test_executable(focus_style_tests TEST focus_style
     SOURCES focus_style_tests.cpp
     LIBS tessera_style_stylesheet)
 
+# The ring is for keyboard focus only (interaction-defaults-v1 section 8), and the library frames
+# that draw it for their input follow.
+tessera_add_test_executable(focus_ring_modality_tests TEST focus_ring_modality
+    SOURCES focus_ring_modality_tests.cpp
+    LIBS tessera_style_stylesheet)
+target_compile_definitions(focus_ring_modality_tests PRIVATE
+    TESSERA_INPUT_GROUP_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/input-group.css"
+    TESSERA_NUMBER_INPUT_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/number-input.css")
+
 # :focus-within (issue #1306): selector, matcher, @supports and the FocusManager ancestor chain.
 tessera_add_test_executable(focus_within_tests TEST focus_within
     SOURCES focus_within_tests.cpp

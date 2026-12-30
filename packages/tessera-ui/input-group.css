@@ -2,7 +2,7 @@
 
 /* The InputGroup look (docs/specs/components/InputGroup.md): the TextField label, one bordered frame
    holding the addons and the borderless input, then helper or error text. The frame draws the border
-   and the focus ring (`:focus-within`); each addon sits on a raised surface divided from the input by
+   and, for keyboard focus only, the focus ring (`:has(:focus-visible)`); each addon sits on a raised surface divided from the input by
    one rule. `tigr-invalid` turns the frame to the danger color. Theme tokens only. */
 
 .tigr {
@@ -42,7 +42,7 @@
   background-color: var(--surface);
 }
 
-.tigr-frame:focus-within {
+.tigr-frame:has(:focus-visible) {
   outline-width: var(--focus-ring-width);
   outline-style: solid;
   outline-color: var(--focus-ring);

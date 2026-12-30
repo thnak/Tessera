@@ -270,18 +270,33 @@ Decided 2026-12-30 (owner, #1325): the focus ring shows for **keyboard focus onl
 text fields included (a browser also rings a text field focused by the pointer; Tessera does not).
 `:focus-visible` carries the ring; `:focus` alone draws none.
 
-Current code (read 2026-12-30):
+A focus move made by code follows the modality of the last press, as the browser's `:focus-visible`
+heuristic does:
 
-- **Matches.** A pointer press and every programmatic `request_focus` clear `:focus-visible`; Tab and
-  Shift+Tab, `focusGroup` arrows, typeahead and menubar keyboard entry set it
-  ([`input_dispatch.cpp`](../../src/ui/scene/input_dispatch.cpp),
-  [`focus.cpp`](../../src/ui/scene/focus.cpp)). Tests: `focus_policy`, `input_dispatch`.
-- **Gap: pointer focus still draws a ring** on the library `InputGroup` and `NumberInput` frames, which
-  style the ring with `:focus-within` (`input-group.css`, `number-input.css`).
-- **Gap: keyboard focus without a ring.** A focus move made through `request_focus` after a key press
-  clears the bit and nothing sets it again: an overlay's first focus and its focus restore on close
-  (`overlay_host.cpp`), a handler's `ref.focus()`, and the arrow keys of the tree chart
-  (`tree_chart.cpp`). Found by reading the code; no test covers either gap.
+| Last press | A programmatic move (overlay first focus and restore, `ref.focus()`, a label press, a chart's arrow keys, `autoFocus`) |
+|---|---|
+| A key, without Control, Alt or Meta | shows the ring |
+| A pointer (mouse, touch, pen) | draws no ring |
+| None yet | draws no ring |
+
+A Control, Alt or Meta chord is an application shortcut and changes nothing. Requesting the node that
+already has focus leaves its ring as it is. A component whose frame draws the ring for a descendant
+(`InputGroup`, `NumberInput`) uses `:has(:focus-visible)`, never `:focus-within`. A text field may still
+style `:focus` (a border color) for pointer focus; the bundled library does not.
+
+Measured against Chromium 159 on 2026-12-30 with Playwright, and where Tessera differs on purpose or
+is narrower:
+
+- Chromium rings a text field focused by the pointer; Tessera does not (decision above).
+- Chromium rings a programmatic focus made before any input; Tessera does not (no keyboard yet).
+- Chromium also turns the ring on when a key is pressed on an element the pointer focused; Tessera
+  leaves it until focus moves or a key navigates.
+- Chromium hands the ring on from the previously focused element; Tessera remembers the last press,
+  which gives the same answer for the cases in the table.
+
+Implemented: `FocusManager::note_input` and `request_focus`
+([`focus.hpp`](../../include/tessera/ui/scene/focus.hpp)). Tests: `focus_ring_modality`, `focus`,
+`focus_policy`, `input_dispatch`, `tree_chart`, `overlay_host`.
 
 ## 9. Hover and press styles
 

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/ui/input.hpp"
+#include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 
 #include <cstdint>
@@ -18,12 +19,13 @@ namespace tessera::ui {
 // it still stores raw pointers and does not observe destruction, so clear focus before destroying
 // a subtree that currently holds it.
 //
-// `FocusVisible` (the `:focus-visible` heuristic bit) is owned here too. `request_focus` always
-// clears it on the node it focuses, because a programmatic request carries no input modality: the
-// caller must call `set_focus_visible(true)` when the focus came from keyboard interaction (the
-// `InputRouter` does this after a Tab/Shift+Tab traversal and leaves it clear for pointer focus).
-// `clear_focus`/`reset` clear both `Focus` and `FocusVisible`; moving focus clears both bits on the
-// previous node. Direct `focus_next`/`focus_previous` calls count as programmatic.
+// `FocusVisible` (the `:focus-visible` heuristic bit) is owned here too: the ring shows for
+// keyboard focus only (interaction-defaults-v1 section 8). The manager remembers the modality of the
+// last press (`note_input`), and a programmatic move (`request_focus`, `focus_next`, a modal
+// restore) keeps it: after a key press the new target shows the ring, after a pointer press or with
+// no input yet it does not. Requesting the node that already has focus leaves its ring as it is.
+// `set_focus_visible` overrides the answer for the current target. `clear_focus`/`reset` clear both
+// `Focus` and `FocusVisible`; moving focus clears both bits on the previous node.
 //
 // `FocusWithin` (`:focus-within`) is set on the focused node and every ancestor. A focus move
 // touches only the nodes whose answer changed (the branch below the common ancestor), so moving
@@ -44,10 +46,24 @@ public:
     // root itself is only accepted after the root is known.
     void set_root(Node& root);
 
+    // Records the modality of a press: a key press makes it keyboard, a pointer press makes it
+    // pointer, every other event leaves it. A Control, Alt or Meta chord is an application shortcut
+    // and not focus navigation, so it changes nothing (as in Chromium). The router calls this
+    // before the event is delivered, so a handler's focus move already sees it.
+    void note_input(const InputEvent& input) {
+        if (input.type == InputEventType::PointerDown) {
+            keyboard_modality_ = false;
+        } else if (input.type == InputEventType::KeyDown && input.key != key::kControl &&
+                   input.key != key::kAlt && input.key != key::kMeta &&
+                   !has_modifier(input.modifiers,
+                                 Modifier::Control | Modifier::Alt | Modifier::Meta)) {
+            keyboard_modality_ = true;
+        }
+    }
+
     // Focuses a visible, attached, focusable node inside the active modal subtree (if any).
     // Invalid requests are rejected without changing the current focus. `Focus` is set on the
-    // target; `FocusVisible` is cleared on it (and on the previous target) because a programmatic
-    // request has no modality.
+    // target, and `FocusVisible` when the last press was a key; it is cleared on the previous one.
     //
     // A successful request also scrolls the node into view: after the Focus event every scrollable
     // ancestor is adjusted (innermost to outermost) so the node's border box is inside that
@@ -135,6 +151,7 @@ private:
     bool move_focus(Node& root, bool forward);
 
     bool trap_owned_ = false;
+    bool keyboard_modality_ = false; // the last press was a key (`note_input`)
     std::string typeahead_prefix_;
     double typeahead_time_s_ = 0.0;
     // Roving-focus group id -> the item that holds its Tab stop (issue #236).
