@@ -61,6 +61,9 @@ struct PointerEventInfo {
     bool ctrl = false;
     bool alt = false;
     bool meta = false;
+    // The handler node's computed `direction` is `rtl`: a handler that turns `x` or an arrow key
+    // into a value mirrors it.
+    bool rtl = false;
 };
 
 struct ClickEvent {
@@ -80,6 +83,7 @@ struct ClickEvent {
     bool ctrl = false;
     bool alt = false;
     bool meta = false;
+    bool rtl = false; // like `PointerEventInfo::rtl`
 };
 
 struct KeyEventInfo {
@@ -93,6 +97,7 @@ struct KeyEventInfo {
     // The handler's node is the event's target (`e.target === e.currentTarget`); false when the
     // key bubbles from a descendant or is captured on its way to one.
     bool at_target = true;
+    bool rtl = false; // like `PointerEventInfo::rtl`
 };
 
 struct FocusEventInfo {
@@ -250,7 +255,8 @@ inline PointerEventInfo pointer_event_info(const Event& event) {
                             modifier_held(event.modifiers, Modifier::Shift),
                             modifier_held(event.modifiers, Modifier::Control),
                             modifier_held(event.modifiers, Modifier::Alt),
-                            modifier_held(event.modifiers, Modifier::Meta)};
+                            modifier_held(event.modifiers, Modifier::Meta),
+                            event.rtl};
 }
 
 inline ClickEvent click_event(const Event& event) {
@@ -266,7 +272,8 @@ inline ClickEvent click_event(const Event& event) {
                       modifier_held(event.modifiers, Modifier::Shift),
                       modifier_held(event.modifiers, Modifier::Control),
                       modifier_held(event.modifiers, Modifier::Alt),
-                      modifier_held(event.modifiers, Modifier::Meta)};
+                      modifier_held(event.modifiers, Modifier::Meta),
+                      event.rtl};
 }
 
 inline KeyEventInfo key_event_info(const Event& event) {
@@ -277,7 +284,8 @@ inline KeyEventInfo key_event_info(const Event& event) {
                         modifier_held(event.modifiers, Modifier::Control),
                         modifier_held(event.modifiers, Modifier::Alt),
                         modifier_held(event.modifiers, Modifier::Meta),
-                        event.phase == EventPhase::Target};
+                        event.phase == EventPhase::Target,
+                        event.rtl};
 }
 
 // True when `info.key` is the W3C `key` value `name` ("Escape", "ArrowDown", " ", "a"). Generated
@@ -304,6 +312,19 @@ inline bool key_is(const KeyEventInfo& info, std::string_view name) {
         {"ArrowUp", key::kArrowUp},
         {"ArrowRight", key::kArrowRight},
         {"ArrowDown", key::kArrowDown},
+        {"Alt", key::kAlt},
+        {"F1", key::kF1},
+        {"F2", key::kF1 + 1},
+        {"F3", key::kF1 + 2},
+        {"F4", key::kF1 + 3},
+        {"F5", key::kF1 + 4},
+        {"F6", key::kF1 + 5},
+        {"F7", key::kF1 + 6},
+        {"F8", key::kF1 + 7},
+        {"F9", key::kF1 + 8},
+        {"F10", key::kF1 + 9},
+        {"F11", key::kF1 + 10},
+        {"F12", key::kF1 + 11},
     };
     for (const Named& entry : kNamed) {
         if (entry.name == name) {

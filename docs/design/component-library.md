@@ -52,7 +52,7 @@ behavior through key-guarded handlers (jsx-subset-v1 section 9.2). Headless evid
 | `DismissableLayer` | `dialog`, Escape closes (`display: none`); focus restore is the composer's; no hook (decision, #643: a key-guarded `setOpen` needs no engine behavior, and `useFocusTrap` already covers the focus half) | done |
 | `FocusScope` | now `useFocusTrap` (#643; wrapper deleted): Tab trapped, focus moves in, previous focus restored on hide | done |
 | `RovingFocus`, `RovingFocusVertical`, `ListNavigation` | now `useListFocus` (#643; wrappers deleted): one Tab stop, arrows wrap, Home/End, `typeahead`; grid navigation is not done | done |
-| `Slider` | `slider` with `aria-valuenow/min/max`; arrows, PageUp/Down, Home/End, clamped; pointer drag maps node-local `e.x` over the width from `onSizeChange` to a step-snapped, clamped value ([common-and-events section 3.1](../specs/jsx-intrinsics-v1/common-and-events.md), #532, #982) | done |
+| `Slider` | `slider` with `aria-valuenow/min/max`; arrows, PageUp/Down, Home/End, clamped; pointer drag maps node-local `e.x` over the thumb's travel (the width from `onSizeChange` less the `thumb` prop) to a step-snapped, clamped value ([common-and-events section 3.1](../specs/jsx-intrinsics-v1/common-and-events.md), #532, #982) | done |
 | `TextFieldState` | `TextInput` with value, `focused` and `touched` state as classes, name and required | done |
 | `Checkbox` | `checkbox`, focusable, `aria-checked` flips on activation, payload-free `onToggle` tells the caller (#544) | done |
 | `Radio` | `radio`, focusable, `aria-checked` is the group's `checked` prop, `onSelect` fires only when unchecked; the group owns the value and a `focusGroup` parent owns the arrows (#544) | done |

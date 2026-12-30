@@ -108,6 +108,7 @@ void append_payload_record_locals(std::string_view record, std::string_view name
         // `e.key == "Escape"` is special-cased in emit_expr through the KeyName local.
         locals.push_back({param + ".key", param, "KeyName"});
         field("repeat", param + ".repeat", "bool");
+        field("rtl", param + ".rtl", "bool");
         // `e.target === e.currentTarget` is special-cased in emit_expr the same way.
         for (const char* node : {".target", ".currentTarget"}) {
             locals.push_back({param + node, param, "KeyTarget",
@@ -133,6 +134,7 @@ void append_payload_record_locals(std::string_view record, std::string_view name
         field("pointerId", "static_cast<int>(" + param + ".pointer_id)", "int");
         field("pointerType", pointer_type_expr(param, record == "ClickEvent"), "string");
         field("button", button_code_expr(param), "int");
+        field("rtl", param + ".rtl", "bool");
         add_modifiers(locals, name);
         return;
     }

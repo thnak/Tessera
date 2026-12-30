@@ -169,7 +169,7 @@ DataGridNavCell {
   position: absolute;
   top: 0px;
   bottom: 0px;
-  right: 0px;
+  inset-inline-end: 0px;
   width: 6px;
   background-color: var(--border);
 }

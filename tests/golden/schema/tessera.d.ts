@@ -108,6 +108,7 @@ export interface PointerEvent {
   ctrl: boolean;
   alt: boolean;
   meta: boolean;
+  rtl: boolean;
 }
 
 export interface ClickEvent {
@@ -134,6 +135,7 @@ export interface KeyEvent {
   meta: boolean;
   target: EventTarget;
   currentTarget: EventTarget;
+  rtl: boolean;
 }
 
 export interface EventTarget {

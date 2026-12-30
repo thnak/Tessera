@@ -12,14 +12,11 @@
   min-height: var(--control-height-compact);
   margin-bottom: var(--space-2);
   cursor: pointer;
-  /* Right-to-left mirrors the whole slider, the pointer with it: `e.x` is read through the
-     transform, so it still counts from the minimum. */
-  transform: scaleX(var(--tessera-dir-sign, 1));
 }
 
-/* Laid out left to right, so the transform above is the only mirroring. */
+/* The row follows `direction`, so it mirrors in a right-to-left page; the component mirrors the
+   pointer position to match. */
 .trs-track {
-  direction: ltr;
   display: flex;
   flex-direction: row;
   align-items: center;

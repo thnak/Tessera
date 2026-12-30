@@ -11,7 +11,8 @@
 // back as `sort`: `"none"`, `"ascending"` or `"descending"`). `resizable` (with a `width` above 0)
 // adds a drag handle at the inline end: a pointer drag, or Left and Right on the focused handle (a
 // step of 16 px), calls `onResize(width)` with the new width clamped to `minWidth`..`maxWidth`.
-// The width is the caller's state, so the header and its cells stay in step.
+// The width is the caller's state, so the header and its cells stay in step. In a right-to-left
+// page the handle is on the left edge and the drags and arrows of both handles mirror.
 //
 // Accessibility: a `columnheader` named `label`; the sort button is named "<label>, sorted
 // ascending|descending" or just the label (the engine has no `aria-sort` consumer yet, so the state
@@ -80,12 +81,13 @@ export function DataGridHeadCell({
           className="tdg-mover"
           onPointerDown={(e: PointerEvent) => setMoving(e.x)}
           onPointerUp={(e: PointerEvent) => {
-            const step = toInt(round((e.x - moving) / (width > 0 ? width : 120)));
+            const towardEnd = e.rtl ? moving - e.x : e.x - moving;
+            const step = toInt(round(towardEnd / (width > 0 ? width : 120)));
             step !== 0 && onMove(step);
           }}
           onKeyDown={(e: KeyEvent) => {
-            e.key === "ArrowLeft" && onMove(-1);
-            e.key === "ArrowRight" && onMove(1);
+            (e.rtl ? e.key === "ArrowRight" : e.key === "ArrowLeft") && onMove(-1);
+            (e.rtl ? e.key === "ArrowLeft" : e.key === "ArrowRight") && onMove(1);
           }}
         >
           <Text aria-hidden={true}>||</Text>
@@ -127,12 +129,15 @@ export function DataGridHeadCell({
             setGrab(e.x);
           }}
           onPointerMove={(e: PointerEvent) => {
-            drag && onResize(clamp(width + toInt(round(e.x - grab)), minWidth, maxWidth));
+            const towardEnd = e.rtl ? grab - e.x : e.x - grab;
+            drag && onResize(clamp(width + toInt(round(towardEnd)), minWidth, maxWidth));
           }}
           onPointerUp={() => setDrag(false)}
           onKeyDown={(e: KeyEvent) => {
-            e.key === "ArrowLeft" && onResize(clamp(width - 16, minWidth, maxWidth));
-            e.key === "ArrowRight" && onResize(clamp(width + 16, minWidth, maxWidth));
+            const narrower = e.rtl ? e.key === "ArrowRight" : e.key === "ArrowLeft";
+            const wider = e.rtl ? e.key === "ArrowLeft" : e.key === "ArrowRight";
+            narrower && onResize(clamp(width - 16, minWidth, maxWidth));
+            wider && onResize(clamp(width + 16, minWidth, maxWidth));
           }}
         ></View>
       )}

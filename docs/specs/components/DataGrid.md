@@ -72,7 +72,7 @@ component instance, #1219; see `samples/gallery/DataGridDemoRow.tsx`).
 | FR1 | The grid MUST hold no data or selection state; every visible change is a prop the caller changed. | Server paging and sorting need the caller to hold them. |
 | FR2 | Clicking a sortable head cell (or Enter or Space on its button) MUST call `onSort` once; the grid MUST show the `sort` it is given (arrow glyph, state in the button name). | One sorted column; the cycle is `next_sort`. |
 | FR3 | A head cell and the body cells of one column MUST be given the same `width`; `0` means an equal share of the free width. | One width state, one re-render. |
-| FR4 | Pointer drag on a handle MUST call `onResize(width + delta)` clamped to `[minWidth, maxWidth]`; Left and Right on the focused handle MUST step 16 px. | A drag adds the pointer delta to the start width. |
+| FR4 | Pointer drag on a handle MUST call `onResize(width + delta)` clamped to `[minWidth, maxWidth]`; Left and Right on the focused handle MUST step 16 px. In a right-to-left page the handle sits at the column's left edge (its inline end), and the drag, the keys and the move handle mirror. | A drag adds the pointer delta to the start width. |
 | FR5 | A row click or Space MUST call `onSelect(rowId)` when `selectable`; Enter MUST call `onActivate(rowId)`. A row never changes its own `selected`. | Selection is by key and the caller's. |
 | FR6 | The select-all check box MUST call `onSelectAll`; its state is `"mixed"` for `"some"`. | The caller counts the rows in view with `SelectionModel::state_of`. |
 | FR7 | `loading` MUST show the loading overlay over the body and set `aria-busy`; `total === 0` and not loading MUST show the empty overlay. | Two distinct empty-ish states. |
@@ -166,7 +166,7 @@ Not done: a distinct `Role::Grid` and platform mapping of `aria-sort`, `aria-row
 on the node; `grid` reuses the table role); a `VirtualList` takes no `focusGroup`, so a virtualized body keeps tab stops and
 `move_cell_cursor` is the model for it; pinned columns do not stay in view under horizontal scrolling (the engine has no sticky
 positioning, so a pinned zone is an ordering and an edge, and the grid does not scroll sideways); pointer drag of a handle is wired
-but only the key path is tested headless; RTL mirroring of the grip (it sits at the physical right edge); a typed row adapter once
+but only the key path is tested headless; a typed row adapter once
 record props exist.
 
 ## 10. Decisions and open questions

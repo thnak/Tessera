@@ -59,16 +59,23 @@ void run_bindings_in_node_space(const Node& node, const Event& event, bool captu
     if (node.event_bindings().empty()) {
         return;
     }
+    // The node's computed `direction`, which the style sync keeps in its scrollbar look.
+    const bool rtl = node.scrollbar_look().rtl;
     rendering::rhi::Mat3 inverse;
-    if (!carries_pointer_position(event.type) || !node.world_transform().try_inverse(inverse)) {
+    const bool mapped =
+        carries_pointer_position(event.type) && node.world_transform().try_inverse(inverse);
+    if (!mapped && !rtl) {
         node.run_event_bindings(event, capture);
         return;
     }
     Event local = event;
-    inverse.transform_point(event.x, event.y, local.x, local.y);
-    const rendering::rhi::Rect& bounds = node.bounds();
-    local.box_width = bounds.width;
-    local.box_height = bounds.height;
+    local.rtl = rtl;
+    if (mapped) {
+        inverse.transform_point(event.x, event.y, local.x, local.y);
+        const rendering::rhi::Rect& bounds = node.bounds();
+        local.box_width = bounds.width;
+        local.box_height = bounds.height;
+    }
     node.run_event_bindings(local, capture);
     // The requests a binding may make on its read-only copy (ADR-100, #1327) are carried back from
     // the node-space copy: end propagation (the gesture capture claim) and suppress the default.

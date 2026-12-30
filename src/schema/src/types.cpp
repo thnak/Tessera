@@ -17,7 +17,7 @@ constexpr TypeField kPointerFields[] = {
     {"x", "float"},      {"y", "float"},       {"width", "float"},
     {"height", "float"}, {"pointerId", "int"}, {"pointerType", "\"mouse\" | \"touch\" | \"pen\""},
     {"button", "int"},   {"shift", "bool"},    {"ctrl", "bool"},
-    {"alt", "bool"},     {"meta", "bool"},
+    {"alt", "bool"},     {"meta", "bool"},     {"rtl", "bool"},
 };
 
 constexpr TypeField kClickFields[] = {
@@ -38,6 +38,7 @@ constexpr TypeField kKeyFields[] = {
     {"key", "string"}, {"code", "string"},        {"repeat", "bool"},
     {"shift", "bool"}, {"ctrl", "bool"},          {"alt", "bool"},
     {"meta", "bool"},  {"target", "EventTarget"}, {"currentTarget", "EventTarget"},
+    {"rtl", "bool"},
 };
 
 constexpr TypeField kTextChangeFields[] = {
@@ -149,12 +150,14 @@ template<std::size_t N> constexpr std::span<const TypeField> fields(const TypeFi
 constexpr std::array<TypeRecord, 21> kTypeRecords{{
     {"PointerEvent", fields(kPointerFields), "",
      "Node-local logical pixels; width/height are the bound node's border box (issue #1729), "
-     "so e.x / e.width is a 0..1 fraction; button 0 left, 1 middle, 2 right."},
+     "so e.x / e.width is a 0..1 fraction; button 0 left, 1 middle, 2 right; rtl is true when the "
+     "bound node's computed direction is right-to-left."},
     {"ClickEvent", fields(kClickFields), "",
      "Fields of PointerEvent; keyboard/assistive clicks use the node center and button 0."},
     {"KeyEvent", fields(kKeyFields), "",
      "W3C key value in `key`, physical code in `code`. `target === currentTarget` is true when the "
-     "handler's node itself holds focus."},
+     "handler's node itself holds focus. `rtl` is true when that node's computed direction is "
+     "right-to-left."},
     {"EventTarget",
      {},
      "",

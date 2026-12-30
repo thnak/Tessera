@@ -324,10 +324,12 @@ void test_roving_focus() {
 }
 
 // Runs the slider key handler and returns `state::own`.
-std::int64_t slide(const ir::Component& slider, std::int64_t start, const char* key) {
+std::int64_t slide(const ir::Component& slider, std::int64_t start, const char* key,
+                   bool rtl = false) {
     eval::Scope scope;
     scope["state::own"] = eval::Value::of_int(static_cast<std::int32_t>(start));
     scope["e.key"] = eval::Value::of_string(key);
+    scope["e.rtl"] = eval::Value::of_bool(rtl);
     scope["prop::min"] = eval::Value::of_int(0);
     scope["prop::max"] = eval::Value::of_int(100);
     scope["prop::step"] = eval::Value::of_int(5);
@@ -349,7 +351,9 @@ eval::Scope drag(const ir::Component& slider, std::size_t index, double x, bool 
     scope["state::own"] = eval::Value::of_int(50);
     scope["state::width"] = eval::Value::of_float(width);
     scope["state::dragging"] = eval::Value::of_bool(dragging);
+    scope["prop::thumb"] = eval::Value::of_float(0.0);
     scope["e.x"] = eval::Value::of_float(x);
+    scope["e.rtl"] = eval::Value::of_bool(false);
     scope["e.width"] = eval::Value::of_float(width);
     scope["prop::min"] = eval::Value::of_int(0);
     scope["prop::max"] = eval::Value::of_int(100);
@@ -402,6 +406,9 @@ void test_slider() {
         check(slide(component, 50, "ArrowRight") == 55, "ArrowRight adds a step");
         check(slide(component, 50, "ArrowUp") == 55, "ArrowUp adds a step");
         check(slide(component, 50, "ArrowLeft") == 45, "ArrowLeft subtracts a step");
+        check(slide(component, 50, "ArrowLeft", true) == 55, "rtl: ArrowLeft adds a step");
+        check(slide(component, 50, "ArrowRight", true) == 45, "rtl: ArrowRight subtracts a step");
+        check(slide(component, 50, "ArrowUp", true) == 55, "rtl: ArrowUp still adds");
         check(slide(component, 50, "PageUp") == 100, "PageUp adds ten steps, clamped");
         check(slide(component, 50, "PageDown") == 0, "PageDown subtracts ten steps, clamped");
         check(slide(component, 98, "ArrowRight") == 100, "the value clamps at max");

@@ -49,11 +49,15 @@ std::string key_name(const ui::KeyEventInfo& info) {
         {ui::key::kArrowUp, "ArrowUp"},
         {ui::key::kArrowRight, "ArrowRight"},
         {ui::key::kArrowDown, "ArrowDown"},
+        {ui::key::kAlt, "Alt"},
     };
     for (const Named& entry : kNamed) {
         if (entry.code == info.key) {
             return entry.name;
         }
+    }
+    if (info.key >= ui::key::kF1 && info.key < ui::key::kF1 + 12) {
+        return "F" + std::to_string(info.key - ui::key::kF1 + 1);
     }
     if (info.key >= 'A' && info.key <= 'Z' && !info.shift) {
         return std::string(1, static_cast<char>(info.key - 'A' + 'a'));
@@ -75,7 +79,8 @@ eval::Value key_record(const ui::KeyEventInfo& info) {
                      {"shift", eval::Value::of_bool(info.shift)},
                      {"ctrl", eval::Value::of_bool(info.ctrl)},
                      {"alt", eval::Value::of_bool(info.alt)},
-                     {"meta", eval::Value::of_bool(info.meta)}};
+                     {"meta", eval::Value::of_bool(info.meta)},
+                     {"rtl", eval::Value::of_bool(info.rtl)}};
     return eval::Value::of_record(std::move(record));
 }
 
@@ -97,7 +102,8 @@ eval::Value pointer_record(const ui::PointerEventInfo& info) {
                      {"shift", eval::Value::of_bool(info.shift)},
                      {"ctrl", eval::Value::of_bool(info.ctrl)},
                      {"alt", eval::Value::of_bool(info.alt)},
-                     {"meta", eval::Value::of_bool(info.meta)}};
+                     {"meta", eval::Value::of_bool(info.meta)},
+                     {"rtl", eval::Value::of_bool(info.rtl)}};
     return eval::Value::of_record(std::move(record));
 }
 

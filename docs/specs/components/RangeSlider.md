@@ -42,8 +42,8 @@ verified_by: [library_forms_inputs, library_controls_style, gallery_slider_point
 | Id | Rule | Reason |
 |---|---|---|
 | FR1 | `low` MUST stay in [min, high] and `high` in [low, max]; thumbs never cross. | Interval invariant. |
-| FR2 | A press MUST move the nearer thumb (low when left of low, high when right of high); a drag keeps moving it. | One track, two thumbs. |
-| FR3 | Arrows, PageUp/PageDown and Home/End on a thumb move that thumb as Slider does, clamped to the other thumb. | Slider keys. |
+| FR2 | A press MUST move the nearer thumb; a drag keeps moving it. The pointer maps over the thumb travel (`width - 2 * thumb`), so a press on the middle of a thumb does not move it. | One track, two thumbs. |
+| FR3 | Arrows, PageUp/PageDown and Home/End on a thumb move that thumb as Slider does, clamped to the other thumb. In a right-to-left page the control mirrors, and so do the pointer and Left and Right. | Slider keys, as a browser. |
 | FR4 | Callbacks MUST fire only when that value changes. | Same as Range. |
 | FR5 | A `disabled` RangeSlider MUST NOT call a callback. | Disabled contract. |
 | FR6 | With `controlled` the shown values MUST be `low` and `high`. | Controlled contract. |
@@ -55,7 +55,7 @@ verified_by: [library_forms_inputs, library_controls_style, gallery_slider_point
 | thumb active | `:active` | `--accent-pressed` border and `--surface-pressed` fill |
 | thumb focus-visible | `:focus-visible` | `--focus-ring` outline at `--focus-ring-width`/`--focus-ring-offset` |
 
-- ORD1: when both thumbs are equal a press at or right of the value moves the high thumb, left of it the low thumb.
+- ORD1: when both thumbs are equal, a press away from them moves the thumb on that side; a press on them waits for the drag: towards the minimum moves the low thumb, towards the maximum the high one.
 - PR1: no allocation on the hot path beyond the handler's own state writes; the pointer and key handlers are pure setter and callback sequences.
 
 ## 5. Accessibility rules
@@ -91,7 +91,7 @@ RangeSlider lowers with its page in `library_forms_inputs` (forms_code_entries: 
 
 ## 9. Current state
 
-Verified through the pipeline and, for the pointer, headless through `gallery_slider_pointer` (press on the track and the fill, drag of each thumb past both ends, right-to-left). Callbacks are not exercised headless. Gaps: no vertical orientation (no `orientation` prop; the TSX maps the pointer on x only); the pointer maps over the whole track width including the thumb widths (as Range), so a press on a thumb near an end can move it by a few steps; a right-to-left page mirrors the slider with a transform, and the arrow keys keep their left-to-right sense there; one callback per thumb.
+Verified through the pipeline and, for the pointer, headless through `gallery_slider_pointer` (press on the track and the fill, drag of each thumb past both ends, a press on a thumb, equal thumbs, right-to-left pointer and keys). Callbacks are not exercised headless. Gaps: no vertical orientation (no `orientation` prop; the TSX maps the pointer on x only); one callback per thumb.
 
 ## 10. Decisions and open questions
 

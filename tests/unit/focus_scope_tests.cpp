@@ -190,6 +190,30 @@ void test_roving_focus() {
     check(focus.focused() == &c, "Shift+Tab re-enters at the item that was last active");
 }
 
+// In a right-to-left group Left is forward and Right is back; Home and End keep their ends.
+void test_roving_focus_right_to_left() {
+    Node root(1);
+    root.set_bounds({0, 0, 200, 200});
+    Node& group = add(root, 2, false);
+    group.set_focus_group(Node::FocusGroup::Horizontal);
+    tessera::ui::ScrollbarLook look;
+    look.rtl = true; // what the style sync records for `direction: rtl`
+    group.set_scrollbar_look(look);
+    Node& a = add(group, 3);
+    Node& b = add(group, 4);
+    add(group, 5);
+    InputRouter router;
+    FocusManager& focus = router.focus_manager();
+    focus.set_root(root);
+    focus.request_focus(&a);
+    press(router, root, key::kArrowLeft);
+    check(focus.focused() == &b, "rtl: ArrowLeft moves to the next item");
+    press(router, root, key::kArrowRight);
+    check(focus.focused() == &a, "rtl: ArrowRight moves back");
+    press(router, root, key::kHome);
+    check(focus.focused() == &a, "rtl: Home is still the first item");
+}
+
 void test_vertical_and_both_axes() {
     Node root(1);
     root.set_bounds({0, 0, 200, 200});
@@ -384,6 +408,7 @@ int main() {
     test_press_focuses_the_nearest_focusable();
     test_nested_scopes();
     test_roving_focus();
+    test_roving_focus_right_to_left();
     test_vertical_and_both_axes();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";

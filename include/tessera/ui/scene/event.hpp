@@ -28,6 +28,9 @@ struct Event {
     // `mutable` because a generated handler asks to stop propagation through the read-only event
     // a binding receives (ADR-100); nothing else about that event is writable.
     mutable bool stopped = false;
+    // The computed `direction` of the node whose generated binding reads this copy is `rtl`
+    // (`run_bindings_in_node_space`); false on the scene event a native listener sees.
+    bool rtl = false;
     std::uint32_t key = 0;
     Modifier modifiers = Modifier::None;
     std::uint32_t text_codepoint = 0;

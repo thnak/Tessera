@@ -14,7 +14,7 @@
 // runtime skip the node for focus and input. Parts: `trng-track`, `trng-fill`, `trng-thumb`,
 // `trng-rest`, from `range.css`; the slider node carries `trng`, plus the primitive's `tsl-disabled` (dimmed in `range.css`) when disabled.
 
-import { useState } from "tessera";
+import { SizeChangeEvent, useState } from "tessera";
 import { Slider } from "./primitives/Slider";
 
 export type RangeProps = {
@@ -41,6 +41,7 @@ export function Range({
   onChange,
 }: RangeProps) {
   const [own, setOwn] = useState<int>(defaultValue);
+  const [thumb, setThumb] = useState<double>(0);
   const current = clamp(controlled ? value : own, min, max);
   return (
     <Slider
@@ -52,6 +53,7 @@ export function Range({
       value={current}
       disabled={disabled}
       className="trng"
+      thumb={thumb}
       onChange={(v: int) => {
         onChange(v);
         setOwn(v);
@@ -59,7 +61,10 @@ export function Range({
     >
       <View className="trng-track">
         <View className="trng-fill" style={{ flexGrow: clamp(current - min, 0, max - min) }}></View>
-        <View className="trng-thumb"></View>
+        <View
+          className="trng-thumb"
+          onSizeChange={(e: SizeChangeEvent) => setThumb(e.width)}
+        ></View>
         <View className="trng-rest" style={{ flexGrow: clamp(max - current, 0, max - min) }}></View>
       </View>
     </Slider>

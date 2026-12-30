@@ -310,8 +310,8 @@ export function CodeEntriesPage() {
             const ir::Component* range = component(*module, "RangeSlider");
             check(range != nullptr, "the RangeSlider component exists");
             if (range != nullptr) {
-                check(range->state.size() == 4,
-                      "RangeSlider keeps low, high, width and active state");
+                check(range->state.size() == 6,
+                      "RangeSlider keeps low, high, width, thumb, active and grab state");
                 check(find_kind(range->root, ir::NodeKind::View) != nullptr,
                       "RangeSlider is a View tree (no intrinsic slider)");
             }

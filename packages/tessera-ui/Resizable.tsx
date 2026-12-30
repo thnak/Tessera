@@ -7,7 +7,8 @@
 // size is in px and clamped to `min` and `max`. Uncontrolled it starts at `size` and follows the drag;
 // with `controlled` the caller owns it and `onResize` reports the request. A drag moves by the
 // pointer's offset inside the handle, which is incremental because the handle moves with the size.
-// The handle is a keyboard slider: arrows step by `step` px, Home and End jump to `min` and `max`.
+// The handle is a keyboard slider: arrows step by `step` px (Left and Right trade places in a
+// right-to-left page, where the handle is on the other side), Home and End jump to `min` and `max`.
 // Parts: `tres`, `tres-body`, `tres-handle`, `tres-grab` and `tres-grip`, from `resizable.css`.
 //
 // Accessibility: the handle is a focusable `slider` named by `label` with `aria-valuenow`,
@@ -68,8 +69,10 @@ export function Resizable({
         }}
         onPointerUp={() => setDragging(false)}
         onKeyDown={(e: KeyEvent) => {
-          const grow = orientation === "vertical" ? e.key === "ArrowDown" : e.key === "ArrowRight";
-          const shrink = orientation === "vertical" ? e.key === "ArrowUp" : e.key === "ArrowLeft";
+          const right = e.rtl ? e.key === "ArrowLeft" : e.key === "ArrowRight";
+          const left = e.rtl ? e.key === "ArrowRight" : e.key === "ArrowLeft";
+          const grow = orientation === "vertical" ? e.key === "ArrowDown" : right;
+          const shrink = orientation === "vertical" ? e.key === "ArrowUp" : left;
           const towardEnd = grow ? step : shrink ? -step : 0;
           const next = e.key === "Home" ? min : e.key === "End" ? max : clamp(
             current + sign * towardEnd,

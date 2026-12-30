@@ -55,6 +55,18 @@ void collect_items(Node& node, std::vector<Node*>& items) {
     }
 }
 
+// In a right-to-left group the inline axis is mirrored, so Left and Right trade places, as for a
+// browser's radio group and the WAI-ARIA menubar and toolbar patterns. The style sync keeps the
+// computed `direction` in the scrollbar look.
+KeyCode inline_key(const Node& group, KeyCode key) {
+    if (!group.scrollbar_look().rtl) {
+        return key;
+    }
+    return key == key::kArrowLeft    ? key::kArrowRight
+           : key == key::kArrowRight ? key::kArrowLeft
+                                     : key;
+}
+
 // Whether `key` moves along the axis of `group`; `forward` and `edge` describe the move.
 bool group_key(Node::FocusGroup group, KeyCode key, bool& forward, bool& edge) {
     const bool horizontal = group != Node::FocusGroup::Vertical;
@@ -288,7 +300,7 @@ bool FocusManager::move_in_focus_group(Node& root, KeyCode key, bool ctrl) {
     // changes nothing for them.
     for (Node* current = focused_; current != nullptr; current = current->parent()) {
         if (current->focus_group() != Node::FocusGroup::None &&
-            group_key(current->focus_group(), key, forward, edge)) {
+            group_key(current->focus_group(), inline_key(*current, key), forward, edge)) {
             group = current;
             break;
         }
@@ -309,7 +321,7 @@ bool FocusManager::move_in_focus_group(Node& root, KeyCode key, bool ctrl) {
         return false;
     }
     if (group->focus_group() == Node::FocusGroup::Grid) {
-        Node* const target = grid_target(items, focused_, key, ctrl);
+        Node* const target = grid_target(items, focused_, inline_key(*group, key), ctrl);
         Node* const before_grid = focused_;
         return target != nullptr && request_focus(target) && focused_ != before_grid;
     }

@@ -48,7 +48,7 @@ Side panels and split views need a user-set size. Resizable owns the handle and 
 |---|---|---|
 | FR1 | The size MUST always be clamped to `[min, max]`. | A drag past a bound must not escape it. |
 | FR2 | A drag MUST change the size by the pointer offset inside the handle (incremental), reversed for `edge="start"`. | The handle moves with the size, so offsets are relative. |
-| FR3 | Arrow keys MUST step by `step` toward the grow/shrink direction; Home and End MUST jump to `min` and `max`. | Keyboard parity with a drag. |
+| FR3 | Arrow keys MUST step by `step` toward the grow/shrink direction (Left and Right trade places in a right-to-left page); Home and End MUST jump to `min` and `max`. | Keyboard parity with a drag. |
 | FR4 | Controlled, the component MUST show `size` and only report through `onResize`. | The caller owns the truth. |
 | FR5 | `onResize` MUST fire only when the size changes. | No redundant updates. |
 | AV1 | A theme may widen the grab zone or restyle the grip; it may not remove the handle. | Reachability. |
@@ -95,10 +95,10 @@ Side panels and split views need a user-set size. Resizable owns the handle and 
 
 ## 9. Current state
 
-Implemented. A drag on the grip is tested in `gallery_slider_pointer`; the captured pointer keeps the drag going outside the handle. A right-to-left page mirrors the handle too, which keeps the drag's sense. Gap: the arrow keys keep their left-to-right sense there.
+Implemented. A drag on the grip is tested in `gallery_slider_pointer`; the captured pointer keeps the drag going outside the handle. A right-to-left page mirrors the handle too, which keeps the drag's sense, and Left and Right trade places.
 
 ## 10. Decisions and open questions
 
 - **DEC1:** offsets are incremental, because the handle moves with the size.
 - **DEC2:** px only in V1.
-- **Open:** right-to-left arrow keys, and a `Splitter` two-pane form.
+- **Open:** a `Splitter` two-pane form.

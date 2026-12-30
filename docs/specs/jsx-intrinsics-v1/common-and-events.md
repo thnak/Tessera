@@ -83,9 +83,9 @@ The field lists are the proposal of this spec; the normative event model is
 
 | Record | Fields (all required) | Used by |
 |---|---|---|
-| `PointerEvent` | `x: float`, `y: float` (logical px in the box space of the node the handler is written on: `(0, 0)` is its top-left corner, so a captured drag can read below 0 or past the width, section 3.1), `width: float`, `height: float` (the border-box extent of that same node from the last layout, issue #1729: `e.x / e.width` is a 0..1 fraction, `0` before any layout), `pointerId: int`, `pointerType: "mouse" \| "touch" \| "pen"`, `button: int` (0 left, 1 middle, 2 right, 3 back, 4 forward, 5 other), `shift: bool`, `ctrl: bool`, `alt: bool`, `meta: bool` | `onPointerDown/Up/Move/Enter/Leave/Cancel` |
+| `PointerEvent` | `x: float`, `y: float` (logical px in the box space of the node the handler is written on: `(0, 0)` is its top-left corner, so a captured drag can read below 0 or past the width, section 3.1), `width: float`, `height: float` (the border-box extent of that same node from the last layout, issue #1729: `e.x / e.width` is a 0..1 fraction, `0` before any layout), `pointerId: int`, `pointerType: "mouse" \| "touch" \| "pen"`, `button: int` (0 left, 1 middle, 2 right, 3 back, 4 forward, 5 other), `shift: bool`, `ctrl: bool`, `alt: bool`, `meta: bool`, `rtl: bool` (the computed `direction` of the handler's node is `rtl`) | `onPointerDown/Up/Move/Enter/Leave/Cancel` |
 | `ClickEvent` | the fields of `PointerEvent`, but `pointerType` also allows `"keyboard"` and `"assistive"`; for those, `x`,`y` are the node center (`width / 2`, `height / 2`) and `button` is `0` | `onClick` |
-| `KeyEvent` | `key: string` (W3C key value: `"Enter"`, `"Escape"`, `"a"`), `code: string`, `repeat: bool`, `shift`, `ctrl`, `alt`, `meta: bool`, and `target`, `currentTarget`, which can only be compared with each other (`e.target === e.currentTarget`: the handler's node itself holds focus) | `onKeyDown`, `onKeyUp` and their `on...Capture` forms |
+| `KeyEvent` | `key: string` (W3C key value: `"Enter"`, `"Escape"`, `"a"`, `"Alt"`, `"F1"` to `"F12"`), `code: string`, `repeat: bool`, `shift`, `ctrl`, `alt`, `meta: bool`, `rtl: bool` (as on `PointerEvent`; `key` is the physical key, so a mirrored control swaps Left and Right itself), and `target`, `currentTarget`, which can only be compared with each other (`e.target === e.currentTarget`: the handler's node itself holds focus) | `onKeyDown`, `onKeyUp` and their `on...Capture` forms |
 | `FocusEvent` | no fields | `onFocus`, `onBlur` |
 | `TextChangeEvent` | `value: string`, `target: TextTarget` | `onChange` |
 | `TextSubmitEvent` | `value: string`, `target: TextTarget` | `onSubmit` of `TextInput`/`TextArea` |
@@ -299,7 +299,7 @@ moves in when it opens, and the focus held before is restored when it hides. `fo
 (`"horizontal"`, `"vertical"`, `"both"` or `"grid"`) makes a `View` a roving-focus group: its focusable
 descendants are one Tab stop (re-entered on the `aria-selected` item or checked radio, else the last
 active item), the arrows of the axis move among
-them and wrap, and Home/End jump to the ends. A literal string is checked at lowering; an expression
+them and wrap, and Home/End jump to the ends. In a right-to-left group Left and Right trade places. A literal string is checked at lowering; an expression
 is applied at run time (dynamic metadata, like `role`) and an unknown value acts as `"both"`. `"grid"`
 roves in two dimensions (ADR-109): the items are grouped into rows by the nearest ancestor with role
 `row`, Left and Right move within a row, Up and Down keep the column, Home/End are the row ends,
@@ -327,7 +327,7 @@ focuses the nearest focusable node around it, so a press on the text of a button
 - The **default actions** run after the last handler, in this order: the editing command of a focused
   text field (Enter's submit included), the context-menu keys, Escape closing the topmost dismissible
   overlay, the click of Enter or Space, application accelerators, copy and select-all, Tab, a
-  `focusGroup` move, key scrolling. So an `onKeyDown` on or above a field sees the text before the
+  `focusGroup` move, key scrolling. F10 and a lone Alt then move focus to the menu bar ([MenuBar](../components/MenuBar.md) FR9). So an `onKeyDown` on or above a field sees the text before the
   edit, and a handler that uses the arrow or page keys inside a scroller prevents the default.
 - A handler that must ignore keys of the controls inside its node tests `e.target === e.currentTarget`.
 
