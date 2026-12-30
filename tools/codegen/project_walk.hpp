@@ -58,6 +58,8 @@ struct WalkUnit {
     // span, when that is what stopped the walk (#1194): the diagnostics document names it instead
     // of the generic "does not analyse" line.
     std::optional<tessera::compiler::jsx::Diagnostic> expansion_error;
+    // The expansion's warnings (an approximated tag, a dropped `<source>`), which stop nothing.
+    std::vector<tessera::compiler::jsx::Diagnostic> expansion_warnings;
 };
 
 // Why the walk stopped. `file` is the project file the failure is in.
@@ -293,6 +295,7 @@ private:
                 failed_ = std::move(unit);
                 return nullptr;
             }
+            unit->expansion_warnings.push_back(diagnostic);
         }
         unit->analyzed =
             rules::analyze_module(*unit->parsed.root, *unit->map, jsx::Limits{}, nullptr,

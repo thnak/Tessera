@@ -82,6 +82,10 @@ int main(int argc, char** argv) {
         tessera::testing::err() << "FAIL: the dropped source is reported as a warning\n";
         failed = true;
     }
+    if (read_file(log).find("TESSERA_JSX_HTML_APPROX") == std::string::npos) {
+        tessera::testing::err() << "FAIL: every warning is printed, not only the first\n";
+        failed = true;
+    }
     if (!fs::exists(work / "out" / "W.g.hpp")) {
         tessera::testing::err() << "FAIL: a warning-only run still writes its output\n";
         failed = true;

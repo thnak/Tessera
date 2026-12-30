@@ -48,7 +48,7 @@ The tag table in `html-aliases.md` gains a status per tag. A tag is never silent
 | Status | Meaning | Diagnostic |
 |---|---|---|
 | **mapped** | Same meaning as in the browser for the attributes it accepts (today's rows) | none |
-| **approximated** | Accepted; one or more documented deviations from the browser that cannot be closed (font metrics, browser-only behavior), listed in the row. **Never used for unfinished work** | `TESSERA_JSX_HTML_APPROX` (warning by default, error when `ui.strict` is set) naming the deviation |
+| **approximated** | Accepted; one or more documented deviations from the browser that cannot be closed (font metrics, browser-only behavior), listed in the row. **Never used for unfinished work** | `TESSERA_JSX_HTML_APPROX` (a warning) naming the deviation |
 | **planned** | Not yet implemented; the row names the issue and the capability it waits for. A tag stays `planned` until it is implemented completely | `TESSERA_JSX_SUBSET_HTML_TAG` with the issue number, as today |
 | **rejected** | No meaningful behavior without a web engine or JS runtime, with the reason | `TESSERA_JSX_SUBSET_HTML_TAG` with the reason |
 | **ignored** (issue #1209) | Accepted with no effect: the tag adds no node and its children pass through | `TESSERA_JSX_HTML_DOCUMENT_TAG` (warning) |
@@ -95,18 +95,14 @@ means beyond the carrier is carried by three existing mechanisms:
 If a tag cannot be carried this way without distorting a carrier (tables are the likely case), the
 ADR that adds it may add a node kind; the rule is only that it needs a decision, not a diagnostic.
 
-### 3. A browser default stylesheet, on by default (resolves Q12)
+### 3. A browser default stylesheet (resolves Q12)
 
-`tessera.json` gets `ui.htmlDefaults`: `"browser"` or `"none"`. The owner chose `"browser"` as the
-default (2026-11-19): a new project, and every project made by a port command or a template, gets
-`"browser"`. A `tessera.json` that predates this key and omits it keeps `"none"`, so no existing
-project or golden changes until its author turns it on. With `"browser"` the compiler adds a bundled stylesheet at the lowest precedence, below
-every author rule and above the engine defaults, that gives the mapped tags the browser's
-user-agent look through the reserved classes of section 2: heading sizes and weights, paragraph and
-list margins and markers, `strong`/`em` weights, link color and underline, form control spacing.
-Author CSS and Tailwind-generated CSS always win. A project written for Tessera that wants the
-bare engine look sets `"none"`. The stylesheet is data, versioned with the tag table, and has its
-own goldens. It does not claim pixel parity with any browser (ADR-036 item 2).
+The mapped tags get the browser's user-agent look through the reserved classes of section 2: heading
+sizes and weights, paragraph and list margins and markers, `strong`/`em` weights, link color and
+underline, form control spacing. Author CSS and Tailwind-generated CSS always win.
+[ADR-063](ADR-063-browser-matching-user-agent-defaults.md) settled how: there is one user-agent
+stylesheet and it always applies, so there is no project setting to choose it. The
+`ui.htmlDefaults` key this section first proposed is dropped (owner, 2026-12-30, #1212).
 
 ### 4. Capabilities the engine needs, by group
 
@@ -134,14 +130,14 @@ port knows before it starts which pages are blocked and by what.
 - The tag table becomes a roadmap as well as a mapping; it must stay accurate (a row says `planned`
   only with a real issue).
 - `approximated` can mislead: a page compiles and looks different. Mitigation: the warning names the
-  deviation, `ui.strict` turns it into an error, and `port-check` lists them.
+  deviation and `port-check` lists them.
 - The reserved class and the bundled stylesheet add a small, versioned surface to maintain, and the
   `tsr-` prefix must be reserved in the stylesheet engine and in `*.module.css` scoping.
 - Several groups need engine properties that do not exist yet (`text-decoration`,
   `vertical-align`, `list-style`, table layout). Their cost is real work in the text and layout
   engines, not in the front end; this ADR commits to the work, not to a date.
-- ADR-039 decision 4 ("an alias adds no default styles") is narrowed: it still holds when
-  `ui.htmlDefaults` is `"none"`.
+- ADR-039 decision 4 ("an alias adds no default styles") is narrowed: the alias injects none, and
+  the user-agent stylesheet (section 3) gives the look.
 
 ## Alternatives
 
@@ -152,19 +148,18 @@ port knows before it starts which pages are blocked and by what.
 - **One IR node kind per HTML tag.** Rejected: it grows the IR (and preview, codegen, goldens) by
   roughly a hundred kinds for a naming convenience; section 2's carriers plus role and class cover
   the meaning, and a real new kind stays possible where a carrier would be distorted.
-- **Turn the browser default stylesheet on for every project.** Rejected for now: it changes the look
-  of existing Tessera projects and their goldens; it is one setting for a port to turn on.
+- **Turn the browser default stylesheet on for every project.** Rejected here at first; ADR-063 later
+  adopted it.
 - **Embed a web view for the hard tags.** Rejected: it breaks ADR-024 and the deterministic golden
   model.
 
 ## Owner answers (2026-11-19)
 
-1. **Browser defaults:** `ui.htmlDefaults` defaults to `"browser"` (section 3). Reading to confirm: a
-   `tessera.json` without the key stays `"none"` so existing projects do not change.
-2. **Severity of `approximated`:** a warning by default and an error when `ui.strict` is set (the
-   proposal, accepted as written). It decides whether a page that compiles with a documented browser
-   deviation fails the build. With the narrowed definition in section 1 (only deviations that cannot
-   be closed, never unfinished work) it fires rarely, and CI can opt into the error.
+1. **Browser defaults:** the `ui.htmlDefaults` setting answered here is dropped (owner, 2026-12-30,
+   #1212); ADR-063's one user-agent stylesheet always applies.
+2. **Severity of `approximated`:** a warning. With the narrowed definition in section 1 (only
+   deviations that cannot be closed, never unfinished work) it fires rarely. The `ui.strict` setting
+   that would have made it an error is dropped (owner, 2026-12-30, #1212).
 3. **Tables: implement completely**, no approximate first slice (group D).
 4. **`a href`: both** internal navigation and external URLs in the first slice (group B).
 5. **What is planned and what is never done** (owner, 2026-11-19): `table`, `select` and `form` (with
@@ -180,5 +175,3 @@ port knows before it starts which pages are blocked and by what.
   group A are the first, since the other groups build on them.
 - ADR-039 is marked amended by this ADR (its status line links here); its decisions 3 and 4 are
   read through section 1 above.
-- Document `ui.htmlDefaults` and `ui.strict` in `project-config-v1.md` with the first slice that
-  implements them.

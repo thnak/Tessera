@@ -2,6 +2,7 @@
 
 // Lowercase-tag alias and library-lowering schema checks (split from schema_tests.cpp).
 
+#include "tessera/compiler/html_approximations.hpp"
 #include "tessera/schema/intrinsics.hpp"
 #include "tessera/schema/style.hpp"
 #include "tessera/testing/err_stream.hpp"
@@ -242,6 +243,21 @@ void test_aliases() {
     check(schema::find_alias_rewrite("div") == nullptr && schema::alias_rewrites().size() == 15,
           "only the rewrite tags have rewrite typings");
 
+    // Issue #1212: the front end names each approximated tag's deviation from this list.
+    std::size_t partial = 0;
+    for (const schema::AliasRow& alias : schema::aliases()) {
+        if (alias.status == schema::AliasStatus::Partial) {
+            ++partial;
+            check(std::any_of(tessera::compiler::kHtmlApproximations.begin(),
+                              tessera::compiler::kHtmlApproximations.end(),
+                              [&alias](const tessera::compiler::HtmlApproximation& row) {
+                                  return row.tag == alias.tag && !row.deviation.empty();
+                              }),
+                  "a partial row names its deviation");
+        }
+    }
+    check(partial == tessera::compiler::kHtmlApproximations.size(),
+          "only partial rows are listed as approximated");
     for (const schema::AliasRow& alias : schema::aliases()) {
         if (alias.status == schema::AliasStatus::Ignored) {
             check(alias.target.empty() && !alias.note.empty(),

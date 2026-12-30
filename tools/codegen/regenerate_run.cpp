@@ -48,12 +48,13 @@ bool check_sources(const std::vector<std::unique_ptr<SourceFile>>& sources, Outc
         // stays in place and the rules would only call it impure. A warning (a `<picture>` source
         // dropped as undecodable, #1299 decision 2) is reported and the run continues; only an
         // error stops it.
-        if (source->expansion_sink != nullptr && !source->expansion_sink->diagnostics().empty()) {
-            const bool error = source->expansion_sink->has_errors();
-            report_diagnostic(outcome, source->path, source->expansion_sink->diagnostics().front());
-            if (error) {
-                outcome.exit_code = 1;
-                return false;
+        if (source->expansion_sink != nullptr) {
+            for (const jsx::Diagnostic& diagnostic : source->expansion_sink->diagnostics()) {
+                report_diagnostic(outcome, source->path, diagnostic);
+                if (diagnostic.severity == jsx::Severity::Error) {
+                    outcome.exit_code = 1;
+                    return false;
+                }
             }
         }
         // Warnings are reported even when the run continues (issue #1559: `ui.hooks.strict: false`

@@ -7,6 +7,7 @@
 
 #include "jsx_test_util.hpp"
 #include "lowering_module_test_util.hpp"
+#include "tessera/compiler/html_approximations.hpp"
 #include "tessera/compiler/ir/ir_json.hpp"
 #include "tessera/compiler/ir/node_kind_traits.hpp"
 #include "tessera/compiler/jsx/hook_expansion.hpp"
@@ -367,10 +368,14 @@ void test_picture() {
                               "candidates: [{ src: \"a.webp\" }] }, { candidates: [{ src: "
                               "\"a.png\" }] }]} />")),
              "a typed source becomes a structured sources group, with the img as the last group");
-    check_eq(out.codes, "", "a typed source lowers without a warning");
-    check_eq(rewrite("<picture><img src=\"a.png\" alt=\"x\" /></picture>").codes, "",
-             "a picture with no source drops nothing");
-    // A single media-less `<source srcSet>` folds onto the `<img>` with no warning.
+    // Issue #1212: every picture that lowers warns once that the tag is approximated.
+    check_eq(out.codes, "TESSERA_JSX_HTML_APPROX;", "a typed source drops nothing");
+    check(!out.error && out.message.find("`<picture>` is approximated: ") == 0 &&
+              out.message.find(tessera::compiler::kPictureDeviation) != std::string::npos,
+          "the warning names the deviation");
+    check_eq(rewrite("<picture><img src=\"a.png\" alt=\"x\" /></picture>").codes,
+             "TESSERA_JSX_HTML_APPROX;", "a picture with no source drops nothing");
+    // A single media-less `<source srcSet>` folds onto the `<img>`.
     const Rewritten folded =
         rewrite("<picture><source srcSet=\"a.png 1x, a@2x.png 2x\" sizes=\"100vw\" />"
                 "<img src=\"a.png\" alt=\"x\" /></picture>");
@@ -378,7 +383,7 @@ void test_picture() {
              dump_module(wrap("<img src=\"a.png\" alt=\"x\" srcSet=\"a.png 1x, a@2x.png 2x\" "
                               "sizes=\"100vw\" />")),
              "a plain srcset source folds onto the img");
-    check_eq(folded.codes, "", "folding a plain source warns nothing");
+    check_eq(folded.codes, "TESSERA_JSX_HTML_APPROX;", "folding a plain source drops nothing");
     rejects("<picture><source srcSet=\"a.webp\" /></picture>", kSvg, "a picture needs an img");
     rejects("<picture><div /><img src=\"a\" alt=\"\" /></picture>", kSvg,
             "a picture holds only source and img");
@@ -389,13 +394,15 @@ void test_picture() {
                                       "<img src=\"a.png\" alt=\"x\" /></picture>");
     check_eq(dropped.dumped, dump_module(wrap("<img src=\"a.png\" alt=\"x\" />")),
              "an undecodable source is dropped and the img remains");
-    check_eq(dropped.codes, "TESSERA_JSX_PICTURE_SOURCE;", "dropping an undecodable source warns");
+    check_eq(dropped.codes, "TESSERA_JSX_HTML_APPROX;TESSERA_JSX_PICTURE_SOURCE;",
+             "dropping an undecodable source warns");
     // A source `type` may carry parameters; the media type before `;` is what is checked, and a
     // decodable type (here WebP) is kept.
     const Rewritten parameterized =
         rewrite("<picture><source srcSet=\"a.webp\" type=\"IMAGE/WEBP; codecs=vp8\" />"
                 "<img src=\"a.png\" alt=\"x\" /></picture>");
-    check(parameterized.codes.empty(), "a decodable type with parameters is kept");
+    check(parameterized.codes == "TESSERA_JSX_HTML_APPROX;",
+          "a decodable type with parameters is kept");
     check(parameterized.dumped.find("image/webp\"") != std::string::npos ||
               parameterized.dumped.find("IMAGE/WEBP") != std::string::npos,
           "the kept source carries its type");
@@ -403,13 +410,13 @@ void test_picture() {
     const Rewritten all_dropped =
         rewrite("<picture><source srcSet=\"a.avif\" type=\"image/avif\" />"
                 "<img src=\"a.png\" alt=\"x\" /></picture>");
-    check_eq(all_dropped.codes, "TESSERA_JSX_PICTURE_SOURCE;",
+    check_eq(all_dropped.codes, "TESSERA_JSX_HTML_APPROX;TESSERA_JSX_PICTURE_SOURCE;",
              "the only remaining case is the img fallback");
     // An `https://` candidate is a network source (#1300) and is kept.
     const Rewritten https =
         rewrite("<picture><source media=\"(min-width: 800px)\" "
                 "srcSet=\"https://example.com/a.png\" /><img src=\"a.png\" alt=\"x\" /></picture>");
-    check(https.codes.empty(), "an https source is kept without a warning");
+    check(https.codes == "TESSERA_JSX_HTML_APPROX;", "an https source is not dropped");
     check(https.dumped.find("https://example.com/a.png") != std::string::npos,
           "the https candidate reaches the sources");
     // #1359: the `<picture>` type filter is per target, and the warning names the source and the
@@ -420,7 +427,7 @@ void test_picture() {
                                          "linux");
     check_eq(linux_drop.dumped, dump_module(wrap("<img src=\"a.png\" alt=\"x\" />")),
              "a target without AVIF drops the AVIF source");
-    check_eq(linux_drop.codes, "TESSERA_JSX_PICTURE_SOURCE;",
+    check_eq(linux_drop.codes, "TESSERA_JSX_HTML_APPROX;TESSERA_JSX_PICTURE_SOURCE;",
              "dropping an AVIF source for the target warns");
     check(!linux_drop.error, "a dropped source with a fallback is a warning, not an error");
     check(linux_drop.message.find("a.avif") != std::string::npos &&
@@ -429,7 +436,8 @@ void test_picture() {
     const Rewritten linux_kept = rewrite("<picture><source srcSet=\"a.webp\" type=\"image/webp\" />"
                                          "<img src=\"a.png\" alt=\"x\" /></picture>",
                                          "linux");
-    check(linux_kept.codes.empty(), "a target that decodes WebP keeps the WebP source");
+    check(linux_kept.codes == "TESSERA_JSX_HTML_APPROX;",
+          "a target that decodes WebP keeps the WebP source");
     const Rewritten no_source_left =
         rewrite("<picture><source srcSet=\"a.avif\" type=\"image/avif\" />"
                 "<img alt=\"x\" /></picture>",
@@ -445,7 +453,8 @@ void test_picture() {
         rewrite("<picture><source srcSet=\"a.png 3q\" /><img src=\"a.png\" alt=\"x\" /></picture>");
     check_eq(malformed.dumped, dump_module(wrap("<img src=\"a.png\" alt=\"x\" />")),
              "a malformed source srcSet keeps the img");
-    check_eq(malformed.codes, "TESSERA_JSX_PICTURE_SOURCE;", "a malformed srcSet warns");
+    check_eq(malformed.codes, "TESSERA_JSX_HTML_APPROX;TESSERA_JSX_PICTURE_SOURCE;",
+             "a malformed srcSet warns");
 
     // A `<source>` outside a `<picture>` is not an HTML tag this subset maps: lowering refuses it.
     const std::string imports = "import { View } from \"tessera\";\n";
@@ -462,7 +471,8 @@ void test_picture() {
                 "srcSet=\"http://example.com/a.png\" /><img src=\"a.png\" alt=\"x\" /></picture>");
     check_eq(url.dumped, dump_module(wrap("<img src=\"a.png\" alt=\"x\" />")),
              "a URL source is dropped and the img remains");
-    check_eq(url.codes, "TESSERA_JSX_PICTURE_SOURCE;", "a URL source warns");
+    check_eq(url.codes, "TESSERA_JSX_HTML_APPROX;TESSERA_JSX_PICTURE_SOURCE;",
+             "a URL source warns");
     check(url.message.find("#1300") != std::string::npos,
           "a URL source's warning points at #1300, not 'malformed'");
 }

@@ -178,8 +178,11 @@ void test_defs_use_caps() {
 }
 
 void test_picture_attributes() {
-    same("<picture key=\"hero\"><img src=\"a.png\" alt=\"x\" /></picture>",
-         "<img src=\"a.png\" alt=\"x\" key=\"hero\" />", "picture's key forwards to its img");
+    const Rewritten keyed =
+        rewrite("<picture key=\"hero\"><img src=\"a.png\" alt=\"x\" /></picture>");
+    check_eq(keyed.dumped, dump_module(wrap("<img src=\"a.png\" alt=\"x\" key=\"hero\" />")),
+             "picture's key forwards to its img");
+    check_eq(keyed.codes, "TESSERA_JSX_HTML_APPROX;", "only the approximation is reported");
     rejects("<picture className=\"pic\"><img src=\"a.png\" alt=\"x\" /></picture>", "`<picture>`",
             "picture rejects attributes other than key");
     rejects("<picture key=\"a\"><img src=\"a.png\" alt=\"x\" key=\"b\" /></picture>", "ambiguous",

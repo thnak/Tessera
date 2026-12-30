@@ -6,6 +6,7 @@
 
 #include "image_target_scope.hpp"
 #include "svg_picture.hpp"
+#include "tessera/compiler/html_approximations.hpp"
 #include "tessera/compiler/image_capabilities.hpp"
 
 #include <algorithm>
@@ -389,6 +390,11 @@ void convert_picture(JsxNode& picture, DiagnosticSink& sink) {
                    picture.span, "keep a decodable source or add a fallback `<img src alt />`");
         return;
     }
+    // `picture` is an approximated row (issue #1212): one warning per element that lowers.
+    sink.report("TESSERA_JSX_HTML_APPROX", Severity::Warning,
+                "`<picture>` is approximated: " + std::string(kPictureDeviation), picture.tag_span,
+                "check the picture on each target; a plain `<img srcSet sizes>` has no such "
+                "difference");
     for (const JsxNode* source : dropped) {
         warn_dropped_source(*source, sink, target);
     }

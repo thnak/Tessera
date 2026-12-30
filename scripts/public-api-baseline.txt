@@ -1575,6 +1575,10 @@ function include/tessera/compiler/css_module/module_scan.hpp tessera::compiler::
 function include/tessera/compiler/css_module/module_scan.hpp tessera::compiler::css_module::scan_module_css
 function include/tessera/compiler/css_module/module_scan.hpp tessera::compiler::css_module::scoped_name
 
+header include/tessera/compiler/html_approximations.hpp
+struct include/tessera/compiler/html_approximations.hpp tessera::compiler::HtmlApproximation
+constant include/tessera/compiler/html_approximations.hpp tessera::compiler::kPictureDeviation
+
 header include/tessera/compiler/image_capabilities.hpp
 struct include/tessera/compiler/image_capabilities.hpp tessera::compiler::ImageTargetDecoders
 function include/tessera/compiler/image_capabilities.hpp tessera::compiler::find_image_target_decoders

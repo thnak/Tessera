@@ -174,9 +174,14 @@ std::vector<DiagnosticRecord> collect_source_diagnostics(std::string_view text,
     }
     // The expansion's own diagnostics come before the rules': a hook that cannot be expanded never
     // reaches them, and its diagnostic is the one the author can act on.
-    if (source.expansion_sink != nullptr && !source.expansion_sink->diagnostics().empty()) {
-        report(source.expansion_sink->diagnostics().front(), source.file);
-        return records;
+    // Its warnings (an approximated tag, a dropped `<source>`) are reported and the run goes on.
+    if (source.expansion_sink != nullptr) {
+        for (const jsx::Diagnostic& diagnostic : source.expansion_sink->diagnostics()) {
+            report(diagnostic, source.file);
+            if (diagnostic.severity == jsx::Severity::Error) {
+                return records;
+            }
+        }
     }
     if (source.analyzed.has_errors()) {
         if (!source.analyzed.diagnostics.empty()) {
@@ -283,6 +288,9 @@ std::string diagnose_project(const ProjectInput& project) {
     std::vector<lowering::ModuleSource> sources;
     sources.reserve(walk.units().size());
     for (const std::unique_ptr<WalkUnit>& unit : walk.units()) {
+        for (const jsx::Diagnostic& warning : unit->expansion_warnings) {
+            records.push_back(to_record(warning, unit->path));
+        }
         sources.push_back(lowering::ModuleSource{unit->path, unit->parsed.root.get(),
                                                  &unit->analyzed, unit->map.get()});
     }

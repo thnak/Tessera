@@ -67,6 +67,17 @@ void test_diagnostics_tool() {
         expect(string_at(document, "file") == "ui/Tag.tsx",
                "mcp_compile: the span file is the one the client sent");
     }
+    // A front-end warning (issue #1212) is reported and hides no later error.
+    {
+        const harness::JsonValue response = call(
+            session, "diagnostics",
+            R"({"source":"export function P() {\n  return <View style={{ padding: 1 }}><picture><img src=\"a.png\" alt=\"\" /></picture></View>;\n}\n"})",
+            "mcp_compile");
+        const std::string text = result_text(response);
+        expect(text.find("TESSERA_JSX_HTML_APPROX") != std::string::npos &&
+                   text.find("TESSERA_IR_UNKNOWN_PROP") != std::string::npos,
+               "mcp_compile: the warning and the error after it are both reported: " + text);
+    }
 }
 
 void test_get_ir_tool() {

@@ -185,7 +185,7 @@ inline const std::vector<Case> kCases = {
             "  return <picture><source srcSet={set} />"
             "<img src=\"a\" alt=\"\" /></picture>;\n"
             "}\n",
-            33, 23, 2),
+            33, 23, 2, 2), // the approximation warning comes with it
     // ADR-124 decision 13: a network call nothing chains or awaits (span: the call).
     fixture("TESSERA_JSX_ASYNC_UNCONSUMED", "async-unconsumed", Entry::kRules,
             "function A() {\n"
@@ -446,6 +446,9 @@ inline const std::vector<Case> kCases = {
             27, 7, 2),
     fixture("TESSERA_REACT_WEB_ANIMATIONS_API", "react-web-animations-api", Entry::kExpression,
             "el.animate(f)", 0, 13),
+    fixture("TESSERA_JSX_HTML_APPROX", "html-approx", Entry::kExpansion,
+            "function A() {\n  return <picture><img src=\"a\" alt=\"\"/></picture>;\n}\n", 25, 7,
+            2),
     // Shim packages (ADR-058 class B, issues #549 and #550): the coverage tables of
     // docs/specs/router-shim-v1.md and store-i18n-shims-v1.md. The pass runs with the expansion.
     fixture("TESSERA_SHIM_FORM", "shim-form", Entry::kExpansion,
