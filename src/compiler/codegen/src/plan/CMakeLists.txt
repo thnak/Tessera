@@ -17,6 +17,7 @@ add_library(tessera_codegen_plan STATIC
     emit_focus_group.cpp
     emit_metadata.cpp
     emit_multi_root.cpp
+    emit_nested.cpp
     emit_static_names.cpp
     emit_virtual_geometry.cpp
     media_sites.cpp)

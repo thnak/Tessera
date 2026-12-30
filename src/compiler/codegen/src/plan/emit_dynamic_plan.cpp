@@ -32,10 +32,16 @@ using plan_detail::starts_with;
 bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
                     bool is_virtual_template_root) {
     const unsigned self = ++ordinal;
+    const std::size_t entry_list = current_list;
     plan.max_ordinal = self;
     switch (node.kind) {
     case ir::NodeKind::VirtualList:
     case ir::NodeKind::VirtualGrid:
+        if (in_template) {
+            return fail(error, "a virtual collection (`" + node.id +
+                                   "`) inside a list template is not supported; a virtual "
+                                   "collection scrolls on its own, so use an eager `.map` here");
+        }
         if (node.condition) {
             return fail(error, "a virtual collection (`" + node.id +
                                    "`) cannot be conditional; wrap it in a container");
@@ -46,20 +52,6 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
         }
         if (!collect_virtual_collection(node, self)) {
             return false;
-        }
-        break;
-    case ir::NodeKind::Component:
-        // Composition is emitted elsewhere; a conditional instance rides the branch-slot path
-        // (compiler-node-state.md 2), a template instance the item record (3). A node that carries
-        // the loop is the template root (a virtual item template root is told apart by the flag).
-        // Issue #1191: a looped instance inside a template is accepted only as the retained
-        // per-item slot-list shape below (a list template that is itself a component instance in
-        // another per-item instance's slot); every other nested loop keeps the rejection.
-        if (node.loop && in_template && !is_virtual_template_root && slot_hosts.empty()) {
-            return fail(error, "a nested list template (`" + node.id +
-                                   "`) is deferred (#1191); v1 generates one list level per "
-                                   "template. Move the inner list into an element outside the "
-                                   "template, or into its own component");
         }
         break;
     case ir::NodeKind::Overlay:
@@ -112,30 +104,21 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
         return fail(error, "the component root cannot be a loop template; wrap the list in a "
                            "container element");
     }
-    // A retained per-item slot list (#1191) registers against the outer template, so its metadata
-    // and text sites land in the inner table with both loop locals visible. Any other loop node
-    // inside a template is a nested template and fails in validate_template_node right after.
-    const bool slot_list_node =
-        node.loop.has_value() && in_template && !slot_hosts.empty() && !is_virtual_template_root;
-    if (slot_list_node) {
-        const SlotHost& host = slot_hosts.back();
-        // Only a list directly in the slot content (the host is its parent) of the template-root
-        // instance is retained; a list wrapped in an element inside the slot is the ordinary
-        // nested template the issue leaves rejected.
-        if (!host.is_template_root || parent_ordinal != host.ordinal ||
-            plan.lists[current_list].is_virtual) {
-            return fail(error, "a nested list template (`" + node.id +
-                                   "`) is deferred (#1191); only a list directly in the slot of "
-                                   "the template's own instance is retained per item. Move the "
-                                   "inner list into an element outside the template, or into "
-                                   "its own component");
-        }
-        if (!collect_slot_list(node, self, parent_ordinal, host)) {
+    // A `.map` inside a list template is an inner list: the outer item's record owns its table.
+    const bool inner_list = node.loop.has_value() && in_template && !is_virtual_template_root;
+    if (inner_list) {
+        if (!collect_inner_list(node, self, parent_ordinal)) {
             return false;
         }
     } else if (node.loop && !is_virtual_template_root &&
                !collect_template(node, self, parent_ordinal)) {
         return false;
+    }
+    if (node.condition && node.presence && !plan.lists.empty() && in_template &&
+        plan.lists[current_list].outer_ordinal != 0) {
+        return fail(error, "`" + node.id +
+                               "` carries presence inside a list that is inside another list; "
+                               "enter and exit animations are not supported at the second level");
     }
     if ((in_template || node.loop) && !validate_template_node(node, self, node.loop.has_value())) {
         return false;
@@ -158,12 +141,7 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
         // .md section 4), so the check sees the enclosing template's locals.
         LocalBindings locals;
         if (in_template && current_list < plan.lists.size()) {
-            const ListTemplate& owner = plan.lists[current_list];
-            locals.push_back(LocalBinding{owner.item, owner.item, owner.element_type});
-            if (!owner.index.empty()) {
-                locals.push_back(
-                    LocalBinding{owner.index, "static_cast<int>(tessera_index)", "int"});
-            }
+            locals = template_locals();
         }
         const ExprEmission condition = emit_expr(*node.condition, component, locals, records);
         if (!condition.error.empty()) {
@@ -180,10 +158,6 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
     group.parent_ordinal = self;
     group.template_ordinal = node.loop ? self : (in_template ? template_ordinal : 0);
     group.slot_host = node.kind == ir::NodeKind::Component;
-    // Issue #1191: a Component host inside a template whose slot content carries a retained
-    // inner list. The retained registration happens when the inner node itself is walked
-    // (after this group is recorded), so the flag is derived from the children below, once
-    // their ordinals are known; see the group fix-up after the child loop.
     bool dynamic_children = false;
     for (const ir::Node& child : node.children) {
         DynamicChild entry;
@@ -205,32 +179,20 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
     if (dynamic_children) {
         plan.groups.push_back(std::move(group));
     }
-    // Issue #1191: the retained registration for a List child happens during that child's own
-    // walk (below), so the group flag is fixed up after the child loop, once ordinals and
-    // registration are both known.
     if (node.loop || in_template) {
         if (painted_text(node) != nullptr && !collect_text_site(node, self)) {
             return false;
         }
     }
     // Recurse in IR order. A template root switches its subtree into template mode; the loop index
-    // binding and the item budget are restored afterwards. A Component node opens a slot host for
-    // its children (#1191): only a host that is itself the template root may carry a retained
-    // inner list, and a nested host inside a retained inner list is one level too deep.
-    // `my_list` names this node's own template slot in the plan (captured now, because a retained
-    // inner list moves `current_list` for its subtree and this node's tail must still find it).
+    // binding and the item budget are restored afterwards. `my_list` names this node's own
+    // template slot in the plan (the walk of an inner list moves `current_list`).
     const bool template_before = in_template;
     const unsigned template_ordinal_before = template_ordinal;
-    const std::size_t list_before = current_list;
-    const std::size_t my_list = node.loop ? current_list : list_before;
-    if (node.loop && !slot_list_node) {
+    const std::size_t my_list = current_list;
+    if (node.loop) {
         in_template = true;
         template_ordinal = self;
-    }
-    bool pushed_host = false;
-    if (node.kind == ir::NodeKind::Component) {
-        slot_hosts.push_back(SlotHost{self, node.loop.has_value() && !slot_list_node, node.slot});
-        pushed_host = true;
     }
     // An instance inside a template (or the template root instance itself) is owned per item.
     if (node.kind == ir::NodeKind::Component && in_template && !plan.lists.empty()) {
@@ -249,20 +211,6 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
         }
         ++group_child;
     }
-    // Issue #1191 fix-up: now that the children are walked, a List entry whose ordinal the
-    // outer template records as retained flags this slot-host group (see the note above).
-    if (dynamic_children && in_template && plan.groups[group_index].slot_host) {
-        if (const ListTemplate* owner = plan.list(template_ordinal); owner != nullptr) {
-            for (const DynamicChild& child : plan.groups[group_index].children) {
-                if (child.kind == DynamicChildKind::List &&
-                    std::find(owner->slot_lists.begin(), owner->slot_lists.end(), child.ordinal) !=
-                        owner->slot_lists.end()) {
-                    plan.groups[group_index].slot_list = true;
-                    break;
-                }
-            }
-        }
-    }
     if (collection && node.item_template != nullptr) {
         // ir-v1 section 3.5: the item template is walked right after its collection node, so its
         // pre-order ordinals and its text sites line up with the generated item builder.
@@ -274,7 +222,7 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
         plan.lists[current_list].subtree_end = ordinal + 1;
         in_template = template_before;
         template_ordinal = template_ordinal_before;
-        current_list = list_before;
+        current_list = entry_list;
     }
     if (suspense && node.fallback != nullptr) {
         // ADR-067 item 2: the fallback subtree is walked right after the content subtree, which is
@@ -291,17 +239,32 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
         plan.lists[my_list].subtree_end = ordinal + 1;
         in_template = template_before;
         template_ordinal = template_ordinal_before;
-        current_list = list_before;
-    }
-    if (pushed_host) {
-        slot_hosts.pop_back();
+        current_list = entry_list;
     }
     return true;
 }
 
+namespace {
+
+// The outer template's side of each inner-list link, filled once every ordinal is known.
+void link_inner_lists(DynamicPlan& plan) {
+    for (const ListTemplate& inner : plan.lists) {
+        if (inner.outer_ordinal == 0) {
+            continue;
+        }
+        for (ListTemplate& outer : plan.lists) {
+            if (outer.ordinal == inner.outer_ordinal) {
+                outer.inner_lists.push_back({inner.ordinal, inner.instance_ordinals});
+            }
+        }
+    }
+}
+
+} // namespace
+
 bool collect_dynamic_plan(const ir::Component& component, std::span<const ir::RecordType> records,
                           DynamicPlan& plan, std::string& error, const ir::IrModule* module) {
-    PlanWalk walk{component, records, plan, error, 0, false, 0, 0, nullptr, {}};
+    PlanWalk walk{component, records, plan, error, 0, false, 0, 0, nullptr};
     walk.module = module;
     if (!walk.walk(component.root, 0, true)) {
         return false;
@@ -351,6 +314,7 @@ bool collect_dynamic_plan(const ir::Component& component, std::span<const ir::Re
         list.presence_group = plan.presence_groups.back().id;
     }
     plan.has_presence = !plan.presence_groups.empty();
+    link_inner_lists(plan);
     return true;
 }
 

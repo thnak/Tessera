@@ -18,7 +18,6 @@ add_library(tessera_codegen_nodes STATIC
     emit_node_behavior.cpp
     emit_node_support.cpp
     emit_overlay.cpp
-    emit_slot_list.cpp
     emit_stage.cpp
     emit_suspense.cpp
     emit_template.cpp)

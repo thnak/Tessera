@@ -12,8 +12,7 @@ add_library(tessera_codegen_children STATIC
     emit_dynamic_helpers.cpp
     emit_item_content.cpp
     emit_lazy_branches.cpp
-    emit_list.cpp
-    emit_presence.cpp
+    emit_list.cpp    emit_presence.cpp
     emit_presence_conditional.cpp
     emit_presence_list.cpp
     emit_presence_list_tick.cpp

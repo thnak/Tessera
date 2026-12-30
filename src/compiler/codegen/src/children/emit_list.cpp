@@ -20,9 +20,11 @@
 #include "emit_virtual.hpp"
 #include "emit_window.hpp"
 #include "expr/emit_expr.hpp"
+#include "expr/value_ops.hpp"
 #include "hooks/emit_item_instances.hpp"
-#include "nodes/emit_slot_list.hpp"
+#include "nodes/emit_node.hpp"
 #include "plan/emit_dynamic_plan_query.hpp"
+#include "plan/emit_nested.hpp"
 #include "plan/emit_virtual_geometry.hpp"
 
 #include <algorithm>
@@ -76,10 +78,15 @@ bool emit_build_item(CppWriter& writer, const ir::Component& component, const ir
     writer.open("std::unique_ptr<tessera::ui::Node> " + component.name + "::build_item_" + ordinal +
                 "(const " + list.element_cpp + "& " + list.item +
                 ", std::size_t tessera_index, std::size_t tessera_id_slot, Item_" + ordinal +
-                "& tessera_out)");
+                "& tessera_out" + outer_params(list) + ")");
     writer.line("(void)" + list.item + ";");
     writer.line("(void)tessera_index;");
     writer.line("(void)tessera_out;");
+    if (list.outer_ordinal != 0) {
+        writer.line("(void)tessera_outer;");
+        writer.line("(void)" + list.outer_item + ";");
+        writer.line("(void)tessera_outer_index;");
+    }
     // The NodeId offset follows the item, not its position: a reused item keeps its ids and a new
     // item takes a slot no live item holds, so ids stay unique across reorders and removals.
     writer.line("tessera_out.id_slot = tessera_id_slot;");
@@ -89,7 +96,13 @@ bool emit_build_item(CppWriter& writer, const ir::Component& component, const ir
     state.locals = &locals;
     state.text_sites = &list.text_sites;
     state.metadata_sites = &list.metadata_sites;
-    state.index_expr = "tessera_id_slot";
+    if (list.outer_ordinal != 0) {
+        // Both levels are in a row's NodeId: the outer item's slot and this row's own.
+        state.index_expr = "tessera_outer.id_slot";
+        state.inner_slot_expr = "tessera_id_slot";
+    } else {
+        state.index_expr = "tessera_id_slot";
+    }
     state.text_out = "tessera_out.texts";
     state.metadata_out = "tessera_out.meta_nodes";
     state.module = &module;
@@ -132,21 +145,31 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
     const std::string item_index = win ? "tessera_lo + tessera_next" : "tessera_next";
     const std::string at_base = win ? "insert_at + tessera_lead" : "insert_at";
     writer.open("void " + component.name + "::apply_list_" + ordinal +
-                "(tessera::ui::Node& parent, std::size_t insert_at)");
+                "(tessera::ui::Node& parent, std::size_t insert_at" + outer_params(list) + ")");
+    emit_inner_preamble(writer, list);
     if (win) {
         writer.line("list_" + ordinal + "_parent_ = &parent;");
         writer.line("list_" + ordinal + "_insert_at_ = insert_at;");
     }
     const ir::Expr& source_expr = *list.node->loop->source;
-    const ExprEmission emission = emit_expr(source_expr, component);
+    const ExprEmission emission = emit_expr(source_expr, component, outer_locals(list), records);
     if (!emission.error.empty()) {
         return fail(error, "the source of `" + list.node->id + "`: " + emission.error);
     }
     // A `Ref` source is read where it is named. A derived source (`listFilter`/`listSlice`) is a
     // cached component member: `apply_state()` refreshes it under the loop's own source mask, and
     // this function only reads it, so an unrelated state change neither recomputes nor re-diffs.
-    const std::string source =
+    std::string source =
         source_needs_cache(source_expr) ? derived_source_member(list.ordinal) : emission.text;
+    if (list.outer_ordinal != 0) {
+        // An inner source depends on the outer item, so it has no component-level cache: a
+        // derived one is computed once here, whenever the outer list is updated.
+        source = emission.text;
+        if (source_needs_cache(source_expr)) {
+            writer.line("const auto tessera_source = " + emission.text + ";");
+            source = "tessera_source";
+        }
+    }
     const std::string key_locals_cpp = "static_cast<int>(tessera_position)";
     const LocalBindings key_locals = list_locals(list, key_locals_cpp);
     const LocalBindings next_locals = list_locals(list, "static_cast<int>(" + item_index + ")");
@@ -285,7 +308,7 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
     writer.line("tessera_id_cursor = tessera_id_slot + 1;");
     writer.line("std::unique_ptr<tessera::ui::Node> tessera_built = build_item_" + ordinal + "(" +
                 list.item + ", " + item_index +
-                ", tessera_id_slot, tessera_next_items[tessera_next]);");
+                ", tessera_id_slot, tessera_next_items[tessera_next]" + outer_args(list) + ");");
     writer.line("tessera_next_items[tessera_next].root = tessera_built.get();");
     writer.line("tessera_next_hashes[tessera_next] = 0;");
     writer.line("tessera_next_set[tessera_next] = false;");
@@ -357,7 +380,7 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
     }
     writer.line("apply_item_" + ordinal + "(tessera_slot, " + list.item + ", " +
                 (win ? "list_" + ordinal + "_first_ + tessera_slot" : std::string("tessera_slot")) +
-                ");");
+                outer_args(list) + ");");
     writer.line("++tessera_slot;");
     writer.close("");
     writer.close("");
@@ -387,16 +410,6 @@ bool emit_list_sources(CppWriter& writer, const ir::Component& component,
                        const std::vector<ComponentInstance>& instances,
                        std::span<const CustomElementSite> custom_elements, std::string& error) {
     for (const ListTemplate& list : plan.lists) {
-        // Issue #1191: a retained inner list has no member builder or table; its rows build
-        // inside the retained walk (emit_slot_list.cpp) and its content pass runs there.
-        const bool retained_inner =
-            std::any_of(plan.lists.begin(), plan.lists.end(), [&](const ListTemplate& outer) {
-                return std::find(outer.slot_lists.begin(), outer.slot_lists.end(), list.ordinal) !=
-                       outer.slot_lists.end();
-            });
-        if (retained_inner) {
-            continue;
-        }
         if (!emit_build_item(writer, component, module, plan, list, adapters, dynamic_text,
                              dynamic_metadata, controlled_inputs, instances, error)) {
             return false;
@@ -444,21 +457,6 @@ bool emit_dynamic_sources(CppWriter& writer, const ir::Component& component,
         if (group.in_template()) {
             if (!emit_item_apply_children(writer, component, module.types, plan, group, error)) {
                 return false;
-            }
-            if (group.slot_list) {
-                // Issue #1191: the retained reconcile for this host's inner list, called from
-                // the host's per-item walk at the List entry.
-                const ListTemplate* outer = plan.list(group.template_ordinal);
-                if (outer == nullptr || outer->slot_lists.empty()) {
-                    return fail(error, "a retained slot-list group has no inner template");
-                }
-                const ListTemplate* inner = plan.list(outer->slot_lists.front());
-                if (inner == nullptr ||
-                    !emit_apply_slot_list(writer, component, module, module.types, plan, *outer,
-                                          *inner, adapters, dynamic_text, dynamic_metadata,
-                                          controlled_inputs, instances, error)) {
-                    return false;
-                }
             }
             continue;
         }

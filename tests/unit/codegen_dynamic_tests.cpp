@@ -313,7 +313,7 @@ void test_rejections() {
         inner.key = ir::make_ref("item");
         inner.loop = ir::Loop{"inner", "", ir::make_ref("state::items")};
         module.components[0].root.children[3].children.push_back(std::move(inner));
-        expect_error(module, "a nested list template is rejected");
+        expect_error(module, "an inner list whose key reads only the outer item is rejected");
     }
     {
         ir::IrModule module = make_dynamic_module();

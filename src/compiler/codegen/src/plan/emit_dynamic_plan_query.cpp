@@ -120,8 +120,16 @@ bool plan_has_presence_children(const DynamicPlan& plan, unsigned parent_ordinal
     return false;
 }
 
-std::string slot_list_table_prefix(unsigned ordinal) {
-    return "slot_list_" + std::to_string(ordinal);
+const ListTemplate* innermost_list(const DynamicPlan& plan, unsigned ordinal) {
+    const ListTemplate* best = nullptr;
+    for (const ListTemplate& list : plan.lists) {
+        if (ordinal >= list.ordinal && ordinal < list.subtree_end &&
+            (best == nullptr ||
+             list.subtree_end - list.ordinal < best->subtree_end - best->ordinal)) {
+            best = &list;
+        }
+    }
+    return best;
 }
 
 std::string branch_member(unsigned ordinal, std::string_view suffix) {
@@ -143,7 +151,8 @@ std::optional<std::int64_t> virtual_integer_literal(const ir::Expr* expr) {
 }
 
 bool list_parks_rows(const ListTemplate& list) {
-    return !list.is_virtual && !list_is_windowed(list) && !list.presence;
+    // An inner list frees a removed row: parking is the filter cache of a component-level list.
+    return !list.is_virtual && !list_is_windowed(list) && !list.presence && list.outer_ordinal == 0;
 }
 
 bool list_is_windowed(const ListTemplate& list) {
@@ -171,11 +180,27 @@ bool plan_has_virtual_lists(const DynamicPlan& plan) {
     return false;
 }
 
+LocalBindings outer_locals(const ListTemplate& list) {
+    LocalBindings locals;
+    if (list.outer_ordinal == 0) {
+        return locals;
+    }
+    locals.push_back(LocalBinding{list.outer_item, list.outer_item, list.outer_element_type});
+    if (!list.outer_index.empty()) {
+        locals.push_back(
+            LocalBinding{list.outer_index, "static_cast<int>(tessera_outer_index)", "int"});
+    }
+    return locals;
+}
+
 LocalBindings list_locals(const ListTemplate& list, std::string_view index_cpp) {
     LocalBindings locals;
     locals.push_back(LocalBinding{list.item, list.item, list.element_type});
     if (!list.index.empty()) {
         locals.push_back(LocalBinding{list.index, std::string(index_cpp), "int"});
+    }
+    for (LocalBinding& local : outer_locals(list)) {
+        locals.push_back(std::move(local));
     }
     return locals;
 }

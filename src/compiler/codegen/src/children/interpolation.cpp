@@ -65,8 +65,9 @@ bool emit_apply_state(CppWriter& writer, const ir::Component& component,
     // the `ListItem` mask (which also carries the template's content). A `Ref` source has no cache
     // and emits nothing here.
     for (const ListTemplate& list : plan.lists) {
-        if (list.is_virtual || list.node == nullptr || !list.node->loop.has_value() ||
-            list.node->loop->source == nullptr || !source_needs_cache(*list.node->loop->source)) {
+        if (list.is_virtual || list.outer_ordinal != 0 || list.node == nullptr ||
+            !list.node->loop.has_value() || list.node->loop->source == nullptr ||
+            !source_needs_cache(*list.node->loop->source)) {
             continue;
         }
         if (open_dirty_gate(writer, plan.dirty, BindingKind::ListSource, list.ordinal, {},

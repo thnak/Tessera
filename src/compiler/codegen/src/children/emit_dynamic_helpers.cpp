@@ -8,6 +8,7 @@
 #include "emit_window.hpp"
 #include "plan/emit_dynamic_plan_query.hpp"
 
+#include <algorithm>
 #include <string>
 
 namespace tessera::compiler::codegen::internal {
@@ -25,17 +26,14 @@ void emit_dynamic_helpers(CppWriter& writer, const DynamicPlan& plan) {
                     "kItemIdStride`.");
         writer.line("constexpr std::uint64_t kItemIdStride = " +
                     std::to_string(plan.max_ordinal + 1) + "ull;");
-        bool has_slot_lists = false;
-        for (const ListTemplate& list : plan.lists) {
-            has_slot_lists = has_slot_lists || !list.slot_lists.empty();
-        }
-        if (has_slot_lists) {
-            // Issue #1191: a retained inner row's id is `uiId + node_id_base_ + outer_slot *
-            // kItemIdStride + inner_slot * kInnerItemIdStride`. Both strides are `max_ordinal + 1`
-            // blocks, but slot counts are unbounded, so the inner multiplier is a wide odd
-            // constant: `outer * stride + inner * wide` is injective in the pair for any slots
-            // that fit a NodeId, where two equal small strides would alias (outer 1, inner 0) with
-            // (outer 0, inner 1). The odd wide factor matches `kNodeIdBaseStride`'s rationale.
+        const bool has_inner_lists =
+            std::any_of(plan.lists.begin(), plan.lists.end(),
+                        [](const ListTemplate& list) { return list.outer_ordinal != 0; });
+        if (has_inner_lists) {
+            // A row of a list inside a list has the id `uiId + node_id_base_ + outer_slot *
+            // kItemIdStride + inner_slot * kInnerItemIdStride`. Slot counts are unbounded, so the
+            // inner multiplier is a wide odd constant: two equal small strides would alias
+            // (outer 1, inner 0) with (outer 0, inner 1).
             writer.line("constexpr std::uint64_t kInnerItemIdStride = " +
                         std::to_string(plan.max_ordinal + 1) + "ull * 0x9E3779B97F4A7C15ull;");
         }

@@ -188,49 +188,69 @@ std::string handler_leaf_param_name(std::string_view path) {
     return name;
 }
 
+namespace {
+
+// The capture of one loop item. A record item the handler reads only through resolvable dotted
+// leaves is captured field-granularly (issue #1239): one capture per leaf, at this position.
+bool capture_item(const ir::Handler& handler, const std::string& name,
+                  const std::string& element_type, const std::string& element_cpp,
+                  std::span<const ir::RecordType> records, std::vector<HandlerCapture>& out,
+                  std::string& error) {
+    if (find_record(records, element_type) == nullptr) {
+        out.push_back({name, element_type, element_cpp, false, "", false});
+        return true;
+    }
+    const std::vector<std::string> reads = handler_dotted_reads(handler, name);
+    bool expand = !reads.empty();
+    for (const std::string& read : reads) {
+        if (read == name || handler_leaf_ir_type(records, element_type, read).empty()) {
+            expand = false;
+            break;
+        }
+    }
+    if (!expand) {
+        out.push_back({name, element_type, element_cpp, false, "", true});
+        return true;
+    }
+    for (const std::string& read : reads) {
+        const std::string leaf_type = handler_leaf_ir_type(records, element_type, read);
+        const std::optional<std::string> cpp = cpp_type(leaf_type, records);
+        if (!cpp) {
+            error = "TESSERA_CODEGEN_UNSUPPORTED: handler `" + handler.id + "` reads `" + read +
+                    "`, whose type `" + leaf_type + "` has no C++ form";
+            return false;
+        }
+        out.push_back({read, leaf_type, *cpp, false, read, false});
+    }
+    return true;
+}
+
+} // namespace
+
 bool resolve_handler_captures(const ir::Handler& handler, const ListTemplate& list,
                               std::vector<HandlerCapture>& out, std::string& error,
                               std::span<const ir::RecordType> records) {
     out.clear();
     for (const std::string& name : handler.captures) {
+        // The list's own names, then, for a list inside a list, the names of the one around it.
+        const std::string* element_type = nullptr;
+        const std::string* element_cpp = nullptr;
         if (name == list.item) {
-            // The item. A record item the handler reads only through resolvable dotted leaves is
-            // captured field-granularly (issue #1239): one capture per leaf, at this position.
-            const bool is_record_item = find_record(records, list.element_type) != nullptr;
-            if (is_record_item) {
-                const std::vector<std::string> reads = handler_dotted_reads(handler, name);
-                bool expand = !reads.empty();
-                for (const std::string& read : reads) {
-                    if (read == name ||
-                        handler_leaf_ir_type(records, list.element_type, read).empty()) {
-                        expand = false;
-                        break;
-                    }
-                }
-                if (expand) {
-                    for (const std::string& read : reads) {
-                        const std::string leaf_type =
-                            handler_leaf_ir_type(records, list.element_type, read);
-                        const std::optional<std::string> cpp = cpp_type(leaf_type, records);
-                        if (!cpp) {
-                            error = "TESSERA_CODEGEN_UNSUPPORTED: handler `" + handler.id +
-                                    "` reads `" + read + "`, whose type `" + leaf_type +
-                                    "` has no C++ form";
-                            return false;
-                        }
-                        out.push_back({read, leaf_type, *cpp, false, read, false});
-                    }
-                    continue;
-                }
-                out.push_back({name, list.element_type, list.element_cpp, false, "", true});
-                continue;
-            }
-            out.push_back({name, list.element_type, list.element_cpp, false, "", false});
-        } else if (!list.index.empty() && name == list.index) {
+            element_type = &list.element_type;
+            element_cpp = &list.element_cpp;
+        } else if (list.outer_ordinal != 0 && name == list.outer_item) {
+            element_type = &list.outer_element_type;
+            element_cpp = &list.outer_element_cpp;
+        } else if ((!list.index.empty() && name == list.index) ||
+                   (!list.outer_index.empty() && name == list.outer_index)) {
             out.push_back({name, "int", "int", true, "", false});
+            continue;
         } else {
             error = "TESSERA_CODEGEN_UNSUPPORTED: handler `" + handler.id + "` reads `" + name +
                     "`, which the list template of `" + list.node->id + "` does not declare";
+            return false;
+        }
+        if (!capture_item(handler, name, *element_type, *element_cpp, records, out, error)) {
             return false;
         }
     }

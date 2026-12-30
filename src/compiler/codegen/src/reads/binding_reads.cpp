@@ -130,9 +130,13 @@ void Walk::node(const ir::Node& node, Template* enclosing) {
     Template* active = enclosing;
     if (node.loop) {
         if (enclosing != nullptr) {
-            // A list inside a list template is deferred by the plan; if it ever appears, assume the
-            // worst rather than guess which of the two sources the inner content follows.
-            enclosing->items->add(nullptr);
+            // A list inside a list is part of the outer list's item content: its source and rows
+            // are reads of the outer list, and its callback names are locals there.
+            enclosing->items->add_local(node.loop->item);
+            if (!node.loop->index.empty()) {
+                enclosing->items->add_local(node.loop->index);
+            }
+            enclosing->items->add(node.loop->source.get());
         } else {
             started.ordinal = self;
             started.locals.push_back(node.loop->item);

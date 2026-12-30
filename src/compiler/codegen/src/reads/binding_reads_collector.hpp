@@ -20,6 +20,10 @@ public:
     ReadCollector(const ir::Component& component, std::span<const std::string> locals,
                   std::span<const ir::RecordType> records = {});
 
+    // A name bound inside the walked template (an inner list's item or index), not a cell.
+    void add_local(std::string name) {
+        locals_.push_back(std::move(name));
+    }
     // A null expression is malformed IR; it reads everything rather than nothing.
     void add(const ir::Expr* expr);
     // Issue #1533: the scoped list folds (`listMap`/`listReduce`, `binding_reads_list.cpp`):

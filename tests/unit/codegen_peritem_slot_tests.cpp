@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: MIT
 
-// Retained per-item slot lists (issue #1191, docs/design/compiler-node-state.md sections 3/6.1):
-// a list directly in the slot of a per-item component instance is retained per outer item --
-// the outer item record owns the inner table, rows build in item mode against it, and the
-// host's per-item walk calls the retained reconcile at the List entry. Shapes the retained
-// table cannot take (derived/windowed sources, lists wrapped in an element, deeper nesting)
-// stay rejected by name. Split from codegen_instances_tests.cpp at the file-size limit; the
-// runtime half is in codegen_slot_runtime.
+// A list inside a list, in the slot of a per-item component instance (issue #1191,
+// docs/design/compiler-node-state.md section 6): the outer item record owns the inner table, and
+// the host's per-item walk reconciles it at the List entry. The same machinery serves a list in an
+// element of the template; the shapes that stay rejected are named. Split from
+// codegen_instances_tests.cpp at the file-size limit; the runtime half is in codegen_slot_runtime
+// and codegen_nested_list_runtime.
 
 #include "codegen_instances_fixture.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
@@ -77,19 +76,18 @@ void test_per_item_slot_lists() {
         check(result.has_value(), "a list in a per-item instance's slot generates (#1191)");
         if (result) {
             const std::string page_source = file_text(*result, "Page.g.hpp");
-            check(contains(page_source, "std::vector<Item_5> slot_list_5_items;"),
-                  "the outer item record owns the retained inner table");
-            check(contains(page_source, "apply_slot_list_5(tessera_out, parent, position,"),
-                  "the slot-host walk calls the retained reconcile at the List entry");
-            check(contains(page_source, "tessera_out.slot_list_5_count"),
-                  "the retained count advances the walk position");
-            check(!contains(page_source, "list_5_items_"),
-                  "no component-level table is declared for a retained list");
+            check(contains(page_source, "std::vector<Item_5> list_5_items;"),
+                  "the outer item record owns the inner table");
+            check(contains(page_source, "apply_list_5(parent, position, tessera_out,"),
+                  "the slot-host walk reconciles the inner list at the List entry");
+            check(contains(page_source, "position += tessera_out.list_5_count;"),
+                  "the inner count advances the walk position");
+            check(!contains(page_source, "std::vector<Item_5> list_5_items_{};"),
+                  "no component-level table is declared for an inner list");
         }
     }
     {
-        // #1191 pin: a list inside an element inside a per-item instance's slot is still a
-        // nested template (only a list directly in the slot is retained).
+        // A list inside an element inside a per-item instance's slot is an inner list too.
         ir::IrModule module = instances_fixture::make_instances_module();
         module.components[1].props.push_back({"children", "children", nullptr, false});
         module.components[1].root.children.push_back(
@@ -102,15 +100,10 @@ void test_per_item_slot_lists() {
         wrap.children.push_back(std::move(inner));
         module.components[0].root.children[1].children.push_back(std::move(wrap));
         const auto result = generate(module);
-        check(!result.has_value(), "a list wrapped in an element in a per-item slot is deferred");
-        if (!result) {
-            check(contains(result.error().front(), "nested list template"),
-                  "the wrapped-inner-list rejection names the nested template");
-        }
+        check(result.has_value(), "a list wrapped in an element in a per-item slot generates");
     }
     {
-        // #1191 pin: a derived-source (`filter`/`slice`) inner list is rejected by name: the
-        // retained table has no component-level derived-source cache.
+        // A derived inner source is computed where it is read: there is no component-level cache.
         ir::IrModule module = instances_fixture::make_instances_module();
         module.components[1].props.push_back({"children", "children", nullptr, false});
         module.components[1].root.children.push_back(
@@ -123,10 +116,9 @@ void test_per_item_slot_lists() {
         inner.key = instances_fixture::ref("inner");
         module.components[0].root.children[1].children.push_back(std::move(inner));
         const auto result = generate(module);
-        check(!result.has_value(), "a derived-source retained list is rejected (#1191)");
-        if (!result) {
-            check(contains(result.error().front(), "must be a list reference"),
-                  "the derived-source rejection names the limitation");
+        if (result) {
+            check(contains(file_text(*result, "Page.g.hpp"), "const auto tessera_source = "),
+                  "a derived inner source is materialized once per update");
         }
     }
     {
@@ -142,20 +134,11 @@ void test_per_item_slot_lists() {
         inner.key = instances_fixture::ref("inner");
         module.components[0].root.children[1].children.push_back(std::move(inner));
         const auto result = generate(module);
-        check(!result.has_value(), "a windowed retained list is rejected (#1191)");
+        check(!result.has_value(), "a windowed inner list is rejected");
         if (!result) {
             check(contains(result.error().front(), "cannot be windowed"),
                   "the windowed rejection names the limitation");
         }
-    }
-    {
-        // A nested list template stays deferred.
-        ir::IrModule module = instances_fixture::make_instances_module();
-        ir::Node nested = instances_fixture::node_of(ir::NodeKind::View, "node::9", "2109", 260);
-        nested.loop = ir::Loop{"inner", std::string(), instances_fixture::ref("state::entries")};
-        nested.key = instances_fixture::ref("inner");
-        module.components[0].root.children[0].children.push_back(std::move(nested));
-        check(!generate(module).has_value(), "a nested list template is deferred");
     }
     {
         // #1220: a component prop named `id` on a per-item instance is that component's prop, not

@@ -80,13 +80,24 @@ void emit_item_context_push(CppWriter& writer, const DynamicPlan& plan,
             continue;
         }
         const std::string table = item_table_prefix(list) + "_items_";
-        writer.open("for (std::size_t tessera_item = 0; tessera_item < " + table +
-                    ".size(); ++tessera_item)");
-        writer.open("if (" + table + "[tessera_item]" + child + " != nullptr)");
-        writer.line(table + "[tessera_item]" + child + "->" + setter + "(*this->" +
-                    context->member + ");");
+        std::string record = table + "[tessera_item]";
+        if (list.outer_ordinal != 0) {
+            const std::string outer = list.outer_table + "_items_";
+            writer.open("for (auto& tessera_group : " + outer + ")");
+            writer.open("for (auto& tessera_row : tessera_group.list_" +
+                        std::to_string(list.ordinal) + "_items)");
+            record = "tessera_row";
+        } else {
+            writer.open("for (std::size_t tessera_item = 0; tessera_item < " + table +
+                        ".size(); ++tessera_item)");
+        }
+        writer.open("if (" + record + child + " != nullptr)");
+        writer.line(record + child + "->" + setter + "(*this->" + context->member + ");");
         writer.close("");
         writer.close("");
+        if (list.outer_ordinal != 0) {
+            writer.close("");
+        }
     }
 }
 

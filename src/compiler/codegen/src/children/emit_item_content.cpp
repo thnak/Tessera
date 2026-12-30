@@ -12,6 +12,7 @@
 #include "nodes/emit_item_captures.hpp"
 #include "plan/emit_dynamic_plan_query.hpp"
 #include "plan/emit_metadata.hpp"
+#include "plan/emit_nested.hpp"
 #include "props/emit_props.hpp"
 
 #include <cstddef>
@@ -30,9 +31,10 @@ bool emit_apply_item(CppWriter& writer, const ir::Component& component,
     const std::string table = item_table_prefix(list);
     writer.open("void " + component.name + "::apply_item_" + ordinal +
                 "(std::size_t tessera_slot, const " + list.element_cpp + "& " + list.item +
-                ", std::size_t tessera_index)");
+                ", std::size_t tessera_index" + outer_params(list) + ")");
     writer.line("(void)" + list.item + ";");
     writer.line("(void)tessera_index;");
+    emit_inner_preamble(writer, list);
     const LocalBindings locals = list_locals(list, "static_cast<int>(tessera_index)");
     // Issue #1199: refresh the item-scoped scene-event adapter values from this item's current
     // loop values before anything else, so a click after a reorder sees the row's new item.
@@ -47,13 +49,14 @@ bool emit_apply_item(CppWriter& writer, const ir::Component& component,
         return false;
     }
     // Per-item child sets next: a branch attaches/detaches inside the item, at its source position.
-    // A retained slot-list host's walk reconciles its inner list at the List entry (#1191).
+    // A walk that holds an inner list reconciles it at the List entry.
     for (const DynamicGroup& group : plan.groups) {
         if (group.template_ordinal != list.ordinal) {
             continue;
         }
         writer.line("apply_item_children_" + std::to_string(group.parent_ordinal) + "(" + table +
-                    "_items_[tessera_slot], " + list.item + ", tessera_index);");
+                    "_items_[tessera_slot], " + list.item + ", tessera_index" + outer_args(list) +
+                    ");");
     }
     // Per-item props of this item's component instances: hash-guarded, so an unchanged item copies
     // nothing (docs/design/compiler-node-state.md section 3).

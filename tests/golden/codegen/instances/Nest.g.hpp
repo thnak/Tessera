@@ -48,10 +48,10 @@ namespace demo {
     struct NestBase;
     namespace Nest_detail {
       
-      // Retained inner list of `node::2` items: one generated row of one outer item's slot.
+      // Generated nodes of one `node::4` item (1 interpolated text node(s), template order).
       struct Item_4 {
         tessera::ui::Node* root = nullptr;
-        std::size_t id_slot = 0; // inner NodeId offset slot
+        std::size_t id_slot = 0; // NodeId offset slot; stable while the item lives
         std::array<tessera::ui::Node*, 1> texts{};
       };
       
@@ -62,14 +62,14 @@ namespace demo {
         std::array<tessera::ui::Node*, 1> texts{};
         // Dynamic child set of `node::2` inside this item.
         tessera::ui::Node* group_parent_2 = nullptr;
-        // Retained `node::4` list in this item's slot (one table per outer item, #1191).
-        std::vector<Item_4> slot_list_4_items;
-        std::vector<std::uint64_t> slot_list_4_hashes;
-        std::vector<bool> slot_list_4_set;
-        std::vector<std::string> slot_list_4_keys;
-        std::size_t slot_list_4_count = 0;
-        std::uint64_t slot_list_4_order_hash = 0;
-        bool slot_list_4_order_set = false;
+        // The `node::4` list inside this item: one keyed table per outer item, freed with it.
+        std::vector<Item_4> list_4_items;
+        std::vector<std::uint64_t> list_4_hashes;
+        std::vector<bool> list_4_set;
+        std::vector<std::string> list_4_keys;
+        std::size_t list_4_count = 0;
+        std::uint64_t list_4_order_hash = 0;
+        bool list_4_order_set = false;
         // Per-item `comp::Frame` instance (pre-order index 2); the item key owns its state.
         std::unique_ptr<Frame> child_2;
       };
@@ -151,10 +151,12 @@ namespace demo {
       // Generated dynamic child paths: deterministic child positions and bounded keyed lists.
       void apply_children_1();
       void apply_item_children_2(Nest_detail::Item_2& tessera_out, const std::string& name, std::size_t tessera_index);
-      void apply_slot_list_4(Nest_detail::Item_2& tessera_out, tessera::ui::Node& parent, std::size_t position, const std::string& name, std::size_t tessera_index);
       std::unique_ptr<tessera::ui::Node> build_item_2(const std::string& name, std::size_t tessera_index, std::size_t tessera_id_slot, Nest_detail::Item_2& tessera_out);
       void apply_item_2(std::size_t tessera_slot, const std::string& name, std::size_t tessera_index);
       void apply_list_2(tessera::ui::Node& parent, std::size_t insert_at);
+      std::unique_ptr<tessera::ui::Node> build_item_4(const std::string& tag, std::size_t tessera_index, std::size_t tessera_id_slot, Nest_detail::Item_4& tessera_out, Nest_detail::Item_2& tessera_outer, const std::string& name, std::size_t tessera_outer_index);
+      void apply_item_4(std::size_t tessera_slot, const std::string& tag, std::size_t tessera_index, Nest_detail::Item_2& tessera_outer, const std::string& name, std::size_t tessera_outer_index);
+      void apply_list_4(tessera::ui::Node& parent, std::size_t insert_at, Nest_detail::Item_2& tessera_outer, const std::string& name, std::size_t tessera_outer_index);
       // ADR-040 dispatch thunks: each calls the same-named member the developer class
       // defines; build() static_asserts that it does (static dispatch, no vtable).
       // Accessors for developer code: names come from the TSX, not the generated fields.
@@ -192,7 +194,7 @@ namespace demo {
       constexpr std::uint64_t kInnerItemIdStride = 5ull * 0x9E3779B97F4A7C15ull;
       // source binding of node::2 reads: state::names.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_source_2 = tessera::ui::DirtyMask<3>::of({0, 2});
-      // list binding of node::2 reads: state::names state::tags (unbounded).
+      // list binding of node::2 reads: state::names state::tags.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_list_2 = tessera::ui::DirtyMask<3>::of({0, 1, 2});
     }
     template <class Self>
@@ -235,126 +237,9 @@ namespace demo {
       const std::size_t slot_start = tessera_out.child_2->slot_index();
       std::size_t position = slot_start;
       ++position; // a static child is attached by build()
-      apply_slot_list_4(tessera_out, parent, position, name, tessera_index);
-      position += tessera_out.slot_list_4_count;
+      apply_list_4(parent, position, tessera_out, name, tessera_index);
+      position += tessera_out.list_4_count;
       (*tessera_out.child_2).set_slot_count(position - slot_start);
-    }
-    template <class Self>
-    void NestBase<Self>::apply_slot_list_4(Nest_detail::Item_2& tessera_out, tessera::ui::Node& parent, std::size_t position, const std::string& name, std::size_t tessera_index) {
-      using namespace Nest_detail;
-      (void)name;
-      (void)tessera_index;
-      // Retained inner list of this item's slot (#1191): reconcile at the walk's deterministic position, over this item's own inner table.
-      std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;
-      std::size_t tessera_inner_pos = 0;
-      for (const std::string& tag : state_tags_) {
-        (void)tag;
-        tessera_order = tessera::ui::effect_hash(tessera_order, std::string_view(tag));
-        ++tessera_inner_pos;
-      }
-      if (!tessera_out.slot_list_4_order_set || tessera_order != tessera_out.slot_list_4_order_hash) {
-        tessera_out.slot_list_4_order_set = true;
-        tessera_out.slot_list_4_order_hash = tessera_order;
-        const std::size_t tessera_old_count = tessera_out.slot_list_4_count;
-        std::vector<std::unique_ptr<tessera::ui::Node>> tessera_old_nodes(tessera_old_count);
-        std::vector<Nest_detail::Item_4> tessera_old_items = std::move(tessera_out.slot_list_4_items);
-        std::vector<std::uint64_t> tessera_old_hashes = std::move(tessera_out.slot_list_4_hashes);
-        std::vector<bool> tessera_old_set = std::move(tessera_out.slot_list_4_set);
-        std::vector<std::string> tessera_old_keys = std::move(tessera_out.slot_list_4_keys);
-        for (std::size_t tessera_s = tessera_old_count; tessera_s-- > 0;) {
-          tessera_old_nodes[tessera_s] = parent.remove_child(*tessera_old_items[tessera_s].root);
-        }
-        tessera::ui::ListKeyIndex tessera_old_index(tessera_old_keys);
-        tessera::ui::ListKeySet tessera_seen_keys(tessera_inner_pos);
-        std::vector<bool> tessera_reused(tessera_old_count);
-        std::vector<std::string> tessera_next_keys(tessera_inner_pos);
-        std::vector<Nest_detail::Item_4> tessera_next_items(tessera_inner_pos);
-        std::vector<std::uint64_t> tessera_next_hashes(tessera_inner_pos);
-        std::vector<bool> tessera_next_set(tessera_inner_pos);
-        std::size_t tessera_next = 0;
-        std::size_t tessera_id_bound = tessera_old_count + tessera_inner_pos + 1;
-        for (std::size_t tessera_s = 0; tessera_s < tessera_old_count; ++tessera_s) {
-          if (tessera_old_items[tessera_s].id_slot >= tessera_id_bound) {
-            tessera_id_bound = tessera_old_items[tessera_s].id_slot + 1;
-          }
-        }
-        std::vector<bool> tessera_id_used(tessera_id_bound);
-        for (std::size_t tessera_s = 0; tessera_s < tessera_old_count; ++tessera_s) {
-          tessera_id_used[tessera_old_items[tessera_s].id_slot] = true;
-        }
-        std::size_t tessera_id_cursor = 0;
-        for (const std::string& tag : state_tags_) {
-          std::string tessera_key = format_value(tag);
-          std::size_t tessera_match = tessera_old_count;
-          if (const std::size_t tessera_claimed = tessera_old_index.take(tessera_key); tessera_claimed != tessera::ui::ListKeyIndex::kNone) {
-            tessera_reused[tessera_claimed] = true;
-            tessera_match = tessera_claimed;
-          }
-          if (tessera_seen_keys.contains(tessera_key)) {
-            TESSERA_LIST_DUPLICATE_KEY(this, "node::4", tessera_key);
-            tessera_key += "#" + std::to_string(tessera_next);
-          }
-          if (tessera_match != tessera_old_count) {
-            tessera_next_items[tessera_next] = std::move(tessera_old_items[tessera_match]);
-            tessera_next_hashes[tessera_next] = tessera_old_hashes[tessera_match];
-            tessera_next_set[tessera_next] = tessera_old_set[tessera_match];
-            parent.insert_child(position + tessera_next, std::move(tessera_old_nodes[tessera_match]));
-          }
-          else {
-            std::size_t tessera_inner_id_slot = tessera_id_cursor;
-            while (tessera_id_used[tessera_inner_id_slot]) {
-                ++tessera_inner_id_slot;
-            }
-            tessera_id_used[tessera_inner_id_slot] = true;
-            tessera_id_cursor = tessera_inner_id_slot + 1;
-            Nest_detail::Item_4& tessera_next_inner = tessera_next_items[tessera_next];
-            std::size_t tessera_inner_index = tessera_next;
-            (void)tessera_inner_index;
-            // `node::4` retained inner row: built in item mode against this item's inner record (#1191).
-            tessera_next_inner.id_slot = tessera_inner_id_slot;
-            // node::4
-            auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1704ull + node_id_base_ + tessera_out.id_slot * kItemIdStride + tessera_inner_id_slot * kInnerItemIdStride));
-            node_4->set_element_kind("Text");
-            tessera_next_inner.texts[0] = node_4.get();
-            tessera_next_inner.root = node_4.get();
-            parent.insert_child(position + tessera_next, std::move(node_4));
-            tessera_next_hashes[tessera_next] = 0;
-            tessera_next_set[tessera_next] = false;
-          }
-          tessera_next_keys[tessera_next] = std::move(tessera_key);
-          tessera_seen_keys.add(tessera_next_keys[tessera_next]);
-          ++tessera_next;
-        }
-        // Publish the new table; vector sizes track the live count.
-        tessera_out.slot_list_4_items = std::move(tessera_next_items);
-        tessera_out.slot_list_4_hashes = std::move(tessera_next_hashes);
-        tessera_out.slot_list_4_set = std::move(tessera_next_set);
-        tessera_out.slot_list_4_keys = std::move(tessera_next_keys);
-        tessera_out.slot_list_4_count = tessera_next;
-      }
-      // Inner content pass: hash-compared per row, so an unchanged row marks nothing dirty.
-      std::size_t tessera_inner_slot = 0;
-      for (const std::string& tag : state_tags_) {
-        if (tessera_inner_slot == tessera_out.slot_list_4_count) {
-          break;
-        }
-        std::uint64_t tessera_hash = tessera::ui::kEffectHashSeed;
-        tessera_hash = tessera::ui::effect_hash(tessera_hash, std::string_view(name));
-        tessera_hash = tessera::ui::effect_hash(tessera_hash, std::string_view(":"));
-        tessera_hash = tessera::ui::effect_hash(tessera_hash, std::string_view(tag));
-        if (!tessera_out.slot_list_4_set[tessera_inner_slot] || tessera_hash != tessera_out.slot_list_4_hashes[tessera_inner_slot]) {
-          tessera_out.slot_list_4_set[tessera_inner_slot] = true;
-          tessera_out.slot_list_4_hashes[tessera_inner_slot] = tessera_hash;
-          std::string tessera_text_0;
-          tessera_text_0 += format_value(name);
-          tessera_text_0 += ":";
-          tessera_text_0 += format_value(tag);
-          tessera::ui::PaintData tessera_paint_0;
-          tessera_paint_0.text = std::move(tessera_text_0);
-          tessera_out.slot_list_4_items[tessera_inner_slot].texts[0]->set_paint_data(std::move(tessera_paint_0));
-        }
-        ++tessera_inner_slot;
-      }
     }
     template <class Self>
     std::unique_ptr<tessera::ui::Node> NestBase<Self>::build_item_2(const std::string& name, std::size_t tessera_index, std::size_t tessera_id_slot, Nest_detail::Item_2& tessera_out) {
@@ -376,7 +261,7 @@ namespace demo {
       node_3->set_element_kind("Text");
       tessera_out.texts[0] = node_3.get();
       slot_2.push_back(std::move(node_3));
-      // node::4 is a retained list template in slot content (#1191): apply_slot_list_4() reconciles it per outer item inside the callee
+      // node::4 is a list template in slot content: apply_list_4() attaches its items inside the callee
       tessera_out.child_2->build(*node_2, std::move(slot_2));
       tessera_out.group_parent_2 = tessera_out.child_2->slot_parent();
       if (this->mounted_) {
@@ -543,6 +428,163 @@ namespace demo {
           break;
         }
         apply_item_2(tessera_slot, name, tessera_slot);
+        ++tessera_slot;
+      }
+    }
+    template <class Self>
+    std::unique_ptr<tessera::ui::Node> NestBase<Self>::build_item_4(const std::string& tag, std::size_t tessera_index, std::size_t tessera_id_slot, Nest_detail::Item_4& tessera_out, Nest_detail::Item_2& tessera_outer, const std::string& name, std::size_t tessera_outer_index) {
+      using namespace Nest_detail;
+      (void)tag;
+      (void)tessera_index;
+      (void)tessera_out;
+      (void)tessera_outer;
+      (void)name;
+      (void)tessera_outer_index;
+      tessera_out.id_slot = tessera_id_slot;
+      // node::4
+      auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(1704ull + node_id_base_ + tessera_outer.id_slot * kItemIdStride + tessera_id_slot * kInnerItemIdStride));
+      node_4->set_element_kind("Text");
+      tessera_out.texts[0] = node_4.get();
+      return node_4;
+    }
+    template <class Self>
+    void NestBase<Self>::apply_item_4(std::size_t tessera_slot, const std::string& tag, std::size_t tessera_index, Nest_detail::Item_2& tessera_outer, const std::string& name, std::size_t tessera_outer_index) {
+      using namespace Nest_detail;
+      (void)tag;
+      (void)tessera_index;
+      // This inner list's table is the outer item's own (one per outer item).
+      [[maybe_unused]] auto& list_4_items_ = tessera_outer.list_4_items;
+      [[maybe_unused]] auto& list_4_hashes_ = tessera_outer.list_4_hashes;
+      [[maybe_unused]] auto& list_4_set_ = tessera_outer.list_4_set;
+      [[maybe_unused]] auto& list_4_keys_ = tessera_outer.list_4_keys;
+      [[maybe_unused]] auto& list_4_count_ = tessera_outer.list_4_count;
+      [[maybe_unused]] auto& list_4_order_hash_ = tessera_outer.list_4_order_hash;
+      [[maybe_unused]] auto& list_4_order_set_ = tessera_outer.list_4_order_set;
+      (void)name;
+      (void)tessera_outer_index;
+      std::uint64_t tessera_hash = tessera::ui::kEffectHashSeed;
+      tessera_hash = tessera::ui::effect_hash(tessera_hash, std::string_view(name));
+      tessera_hash = tessera::ui::effect_hash(tessera_hash, std::string_view(":"));
+      tessera_hash = tessera::ui::effect_hash(tessera_hash, std::string_view(tag));
+      if (!list_4_set_[tessera_slot] || tessera_hash != list_4_hashes_[tessera_slot]) {
+        list_4_set_[tessera_slot] = true;
+        list_4_hashes_[tessera_slot] = tessera_hash;
+        std::string tessera_text_0;
+        tessera_text_0 += format_value(name);
+        tessera_text_0 += ":";
+        tessera_text_0 += format_value(tag);
+        tessera::ui::PaintData tessera_paint_0;
+        tessera_paint_0.text = std::move(tessera_text_0);
+        list_4_items_[tessera_slot].texts[0]->set_paint_data(std::move(tessera_paint_0));
+      }
+    }
+    template <class Self>
+    void NestBase<Self>::apply_list_4(tessera::ui::Node& parent, std::size_t insert_at, Nest_detail::Item_2& tessera_outer, const std::string& name, std::size_t tessera_outer_index) {
+      using namespace Nest_detail;
+      // This inner list's table is the outer item's own (one per outer item).
+      [[maybe_unused]] auto& list_4_items_ = tessera_outer.list_4_items;
+      [[maybe_unused]] auto& list_4_hashes_ = tessera_outer.list_4_hashes;
+      [[maybe_unused]] auto& list_4_set_ = tessera_outer.list_4_set;
+      [[maybe_unused]] auto& list_4_keys_ = tessera_outer.list_4_keys;
+      [[maybe_unused]] auto& list_4_count_ = tessera_outer.list_4_count;
+      [[maybe_unused]] auto& list_4_order_hash_ = tessera_outer.list_4_order_hash;
+      [[maybe_unused]] auto& list_4_order_set_ = tessera_outer.list_4_order_set;
+      (void)name;
+      (void)tessera_outer_index;
+      // Key/order hash first: an unchanged key list allocates nothing and touches no node.
+      std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;
+      std::size_t tessera_position = 0;
+      for (const std::string& tag : state_tags_) {
+        (void)tag;
+        tessera_order = tessera::ui::effect_hash(tessera_order, std::string_view(tag));
+        ++tessera_position;
+      }
+      tessera_order = tessera::ui::effect_hash(tessera_order, static_cast<int>(tessera_position));
+      if (!list_4_order_set_ || tessera_order != list_4_order_hash_) {
+        list_4_order_set_ = true;
+        list_4_order_hash_ = tessera_order;
+        // Detach the current items, keeping their subtrees and per-item content state.
+        // Take over the previous table: its items, hashes and keys become the reuse pool.
+        const std::size_t tessera_old_count = list_4_count_;
+        std::vector<std::unique_ptr<tessera::ui::Node>> tessera_old_nodes(tessera_old_count);
+        std::vector<Nest_detail::Item_4> tessera_old_items = std::move(list_4_items_);
+        std::vector<std::uint64_t> tessera_old_hashes = std::move(list_4_hashes_);
+        std::vector<bool> tessera_old_set = std::move(list_4_set_);
+        std::vector<std::string> tessera_old_keys = std::move(list_4_keys_);
+        for (std::size_t tessera_slot = tessera_old_count; tessera_slot-- > 0;) {
+          tessera_old_nodes[tessera_slot] = parent.remove_child(*tessera_old_items[tessera_slot].root);
+        }
+        // Key lookups by hash: a reorder or a filter must not scan the whole previous table for each item.
+        tessera::ui::ListKeyIndex tessera_old_index(tessera_old_keys);
+        tessera::ui::ListKeySet tessera_seen_keys(tessera_position);
+        // The new table is sized to the source: there is no item cap.
+        std::vector<bool> tessera_reused(tessera_old_count);
+        std::vector<std::string> tessera_next_keys(tessera_position);
+        std::vector<Nest_detail::Item_4> tessera_next_items(tessera_position);
+        std::vector<std::uint64_t> tessera_next_hashes(tessera_position);
+        std::vector<bool> tessera_next_set(tessera_position);
+        std::size_t tessera_next = 0;
+        // Id slots held by any item of the previous table; a new item takes a free one. A surviving item keeps its slot when the table shrinks, so the bound follows the highest slot in use, not the item count.
+        std::size_t tessera_id_bound = tessera_old_count + tessera_position + 1;
+        for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; ++tessera_slot) {
+          if (tessera_old_items[tessera_slot].id_slot >= tessera_id_bound) {
+            tessera_id_bound = tessera_old_items[tessera_slot].id_slot + 1;
+          }
+        }
+        std::vector<bool> tessera_id_used(tessera_id_bound);
+        for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; ++tessera_slot) {
+          tessera_id_used[tessera_old_items[tessera_slot].id_slot] = true;
+        }
+        std::size_t tessera_id_cursor = 0;
+        for (const std::string& tag : state_tags_) {
+          std::string tessera_key = format_value(tag);
+          std::size_t tessera_match = tessera_old_count;
+          if (const std::size_t tessera_claimed = tessera_old_index.take(tessera_key); tessera_claimed != tessera::ui::ListKeyIndex::kNone) {
+            tessera_reused[tessera_claimed] = true;
+            tessera_match = tessera_claimed;
+          }
+          if (tessera_seen_keys.contains(tessera_key)) {
+            TESSERA_LIST_DUPLICATE_KEY(this, "node::4", tessera_key);
+            tessera_key += "#" + std::to_string(tessera_next);
+          }
+          if (tessera_match != tessera_old_count) {
+            // Reuse: the node subtree, its interpolated text pointers, its per-item branch slots and its component instances move to the new slot, so the instance state follows the key across a reorder.
+            tessera_next_items[tessera_next] = std::move(tessera_old_items[tessera_match]);
+            tessera_next_hashes[tessera_next] = tessera_old_hashes[tessera_match];
+            tessera_next_set[tessera_next] = tessera_old_set[tessera_match];
+            parent.insert_child(insert_at + tessera_next, std::move(tessera_old_nodes[tessera_match]));
+          }
+          else {
+            std::size_t tessera_id_slot = tessera_id_cursor;
+            while (tessera_id_used[tessera_id_slot]) {
+                ++tessera_id_slot;
+            }
+            tessera_id_used[tessera_id_slot] = true;
+            tessera_id_cursor = tessera_id_slot + 1;
+            std::unique_ptr<tessera::ui::Node> tessera_built = build_item_4(tag, tessera_next, tessera_id_slot, tessera_next_items[tessera_next], tessera_outer, name, tessera_outer_index);
+            tessera_next_items[tessera_next].root = tessera_built.get();
+            tessera_next_hashes[tessera_next] = 0;
+            tessera_next_set[tessera_next] = false;
+            parent.insert_child(insert_at + tessera_next, std::move(tessera_built));
+          }
+          tessera_next_keys[tessera_next] = std::move(tessera_key);
+          tessera_seen_keys.add(tessera_next_keys[tessera_next]);
+          ++tessera_next;
+        }
+        // Publish the new table; vector sizes track the live count, so no stale slot can match a removed key.
+        list_4_items_ = std::move(tessera_next_items);
+        list_4_hashes_ = std::move(tessera_next_hashes);
+        list_4_set_ = std::move(tessera_next_set);
+        list_4_keys_ = std::move(tessera_next_keys);
+        list_4_count_ = tessera_next;
+      }
+      // Content pass: hash-compared per item, so an unchanged item marks nothing dirty.
+      std::size_t tessera_slot = 0;
+      for (const std::string& tag : state_tags_) {
+        if (tessera_slot == list_4_count_) {
+          break;
+        }
+        apply_item_4(tessera_slot, tag, tessera_slot, tessera_outer, name, tessera_outer_index);
         ++tessera_slot;
       }
     }

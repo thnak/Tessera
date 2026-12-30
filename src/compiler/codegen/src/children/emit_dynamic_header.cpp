@@ -9,9 +9,9 @@
 #include "nodes/emit_flow_figure.hpp"
 #include "nodes/emit_item_captures.hpp"
 #include "nodes/emit_overlay.hpp"
-#include "nodes/emit_slot_list.hpp"
 #include "nodes/emit_stage.hpp"
 #include "plan/emit_dynamic_plan_query.hpp"
+#include "plan/emit_nested.hpp"
 #include "plan/emit_virtual_geometry.hpp"
 #include "props/emit_props.hpp"
 
@@ -65,16 +65,17 @@ void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
         writer.line("inline constexpr float kVirtualEndReachedThrottlePx = 200.0F;");
     }
     writer.line("");
-    emit_retained_inner_item_structs(writer, plan, instances, adapters);
-    for (const ListTemplate& list : plan.lists) {
-        const bool retained_inner =
-            std::any_of(plan.lists.begin(), plan.lists.end(), [&](const ListTemplate& outer) {
-                return std::find(outer.slot_lists.begin(), outer.slot_lists.end(), list.ordinal) !=
-                       outer.slot_lists.end();
-            });
-        if (retained_inner) {
-            continue; // emitted above, before the outer record that holds its table
+    // Inner records first: an outer `Item_<n>` holds their tables by value.
+    std::vector<const ListTemplate*> ordered;
+    for (const bool inner : {true, false}) {
+        for (const ListTemplate& list : plan.lists) {
+            if ((list.outer_ordinal != 0) == inner) {
+                ordered.push_back(&list);
+            }
         }
+    }
+    for (const ListTemplate* entry : ordered) {
+        const ListTemplate& list = *entry;
         writer.line("// Generated nodes of one `node::" + ordinal_text(list.ordinal) + "` item (" +
                     std::to_string(list.text_sites.size()) +
                     " interpolated text node(s), template order).");
@@ -138,21 +139,8 @@ void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
         if (list.presence) {
             writer.line("tessera::ui::PresenceSlot presence;");
         }
-        // Issue #1191: one retained inner-list table per outer item. It lives and dies with this
-        // record, exactly like the per-item instance whose slot it fills, so a removed outer key
-        // drops its inner rows with it and a parked outer row keeps them.
-        for (const unsigned inner_ordinal : list.slot_lists) {
-            const std::string inner = ordinal_text(inner_ordinal);
-            const std::string table = slot_list_table_prefix(inner_ordinal);
-            writer.line("// Retained `node::" + inner +
-                        "` list in this item's slot (one table per outer item, #1191).");
-            writer.line("std::vector<Item_" + inner + "> " + table + "_items;");
-            writer.line("std::vector<std::uint64_t> " + table + "_hashes;");
-            writer.line("std::vector<bool> " + table + "_set;");
-            writer.line("std::vector<std::string> " + table + "_keys;");
-            writer.line("std::size_t " + table + "_count = 0;");
-            writer.line("std::uint64_t " + table + "_order_hash = 0;");
-            writer.line("bool " + table + "_order_set = false;");
+        for (const ListTemplate::InnerList& inner : list.inner_lists) {
+            emit_inner_table_fields(writer, inner.ordinal);
         }
         for (const ComponentInstance& instance : instances) {
             if (instance.template_ordinal != list.ordinal) {
@@ -270,15 +258,8 @@ void emit_dynamic_fields(CppWriter& writer, const DynamicPlan& plan) {
             }
             continue;
         }
-        // Issue #1191: a retained inner list's table lives in the outer item record, so the
-        // component declares no members for it.
-        const bool retained_inner =
-            std::any_of(plan.lists.begin(), plan.lists.end(), [&](const ListTemplate& outer) {
-                return std::find(outer.slot_lists.begin(), outer.slot_lists.end(), list.ordinal) !=
-                       outer.slot_lists.end();
-            });
-        if (retained_inner) {
-            continue;
+        if (list.outer_ordinal != 0) {
+            continue; // the outer item record holds an inner list's table
         }
         writer.line("// `node::" + ordinal + "` keyed list over `" + list.element_type +
                     "` items (bounded item table; reused by key).");
@@ -364,25 +345,12 @@ void emit_dynamic_declarations(CppWriter& writer, const DynamicPlan& plan) {
         // branch slots (docs/design/compiler-node-state.md section 4).
         writer.line("void apply_item_children_" + ordinal_text(group.parent_ordinal) + "(Item_" +
                     ordinal_text(owner->ordinal) + "& tessera_out, const " + owner->element_cpp +
-                    "& " + owner->item + ", std::size_t tessera_index);");
+                    "& " + owner->item + ", std::size_t tessera_index" + outer_params(*owner) +
+                    ");");
         if (plan_has_presence_children(plan, group.parent_ordinal)) {
             writer.line("bool tick_item_presence_" + ordinal_text(group.parent_ordinal) + "(Item_" +
                         ordinal_text(owner->ordinal) +
                         "& tessera_out, double dt, bool style_synced);");
-        }
-        if (group.slot_list) {
-            // Issue #1191: the retained reconcile for this host's inner list, called from the
-            // host's per-item walk at the List entry.
-            const ListTemplate* inner =
-                owner->slot_lists.empty() ? nullptr : plan.list(owner->slot_lists.front());
-            if (inner != nullptr) {
-                writer.line("void apply_slot_list_" + ordinal_text(inner->ordinal) + "(Item_" +
-                            ordinal_text(owner->ordinal) +
-                            "& tessera_out, tessera::ui::Node& parent, std::size_t position, "
-                            "const " +
-                            owner->element_cpp + "& " + owner->item +
-                            ", std::size_t tessera_index);");
-            }
         }
     }
     if (plan.has_idle_branches()) {
@@ -415,23 +383,13 @@ void emit_dynamic_declarations(CppWriter& writer, const DynamicPlan& plan) {
     }
     for (const ListTemplate& list : plan.lists) {
         const std::string ordinal = ordinal_text(list.ordinal);
-        // Issue #1191: a retained inner list builds its rows through the outer builder's item
-        // mode, so it has no member builder of its own; its content pass runs inside the outer
-        // item's pass.
-        const bool retained_inner =
-            std::any_of(plan.lists.begin(), plan.lists.end(), [&](const ListTemplate& outer) {
-                return std::find(outer.slot_lists.begin(), outer.slot_lists.end(), list.ordinal) !=
-                       outer.slot_lists.end();
-            });
-        if (retained_inner) {
-            continue;
-        }
         writer.line("std::unique_ptr<tessera::ui::Node> build_item_" + ordinal + "(const " +
                     list.element_cpp + "& " + list.item +
                     ", std::size_t tessera_index, std::size_t tessera_id_slot, Item_" + ordinal +
-                    "& tessera_out);");
+                    "& tessera_out" + outer_params(list) + ");");
         writer.line("void apply_item_" + ordinal + "(std::size_t tessera_slot, const " +
-                    list.element_cpp + "& " + list.item + ", std::size_t tessera_index);");
+                    list.element_cpp + "& " + list.item + ", std::size_t tessera_index" +
+                    outer_params(list) + ");");
         if (list.is_virtual) {
             writer.line("// Applies the half-open realized window the host computed with");
             writer.line("// tessera::ui::virtualization::ItemGeometry; the table is reused by "
@@ -452,7 +410,8 @@ void emit_dynamic_declarations(CppWriter& writer, const DynamicPlan& plan) {
             continue;
         }
         writer.line("void apply_list_" + ordinal +
-                    "(tessera::ui::Node& parent, std::size_t insert_at);");
+                    "(tessera::ui::Node& parent, std::size_t insert_at" + outer_params(list) +
+                    ");");
     }
     emit_stage_declarations(writer, plan);
     emit_flow_figure_declarations(writer, plan);

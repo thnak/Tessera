@@ -37,31 +37,19 @@ struct PlanWalk {
     unsigned template_ordinal = 0; // the enclosing template's loop-node ordinal while in a template
     std::size_t current_list = 0;  // index into plan.lists while walking a template subtree
     const ir::IrModule* module = nullptr; // resolves multi-root instances (ADR-133)
-    // Issue #1191: the enclosing `Component` hosts whose slot content is being walked, innermost
-    // last. A loop node reached with a host on top is a list directly in that host's slot content;
-    // inside a template it is accepted as a retained per-item slot list only when the host is the
-    // template root (or a direct element child of it is not: see the walk).
-    struct SlotHost {
-        unsigned ordinal = 0; // the host node's pre-order ordinal
-        bool is_template_root = false;
-        std::string slot_name; // the slot the list fills ("" is `children`)
-    };
-    std::vector<SlotHost> slot_hosts;
-
     bool walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
               bool is_virtual_template_root = false);
     bool validate_template_node(const ir::Node& node, unsigned node_ordinal, bool is_template_root);
     bool validate_template_loop(const ir::Node& node, const ir::Loop& loop,
-                                std::string& element_type, std::string& element_cpp);
+                                std::string& element_type, std::string& element_cpp,
+                                const LocalBindings& outer);
     bool collect_template(const ir::Node& node, unsigned node_ordinal, unsigned parent_ordinal);
     bool collect_virtual_collection(const ir::Node& node, unsigned node_ordinal);
     bool collect_text_site(const ir::Node& node, unsigned node_ordinal);
-    // Registers `node` (a loop node directly in a slot host's content) as a retained per-item slot
-    // list of the enclosing template (#1191): validates the loop with the outer locals visible, so
-    // a source, key or item text may read the outer item/index. Returns false with `error` set for
-    // every shape that stays rejected (a windowed or derived-source inner list).
-    bool collect_slot_list(const ir::Node& node, unsigned node_ordinal, unsigned parent_ordinal,
-                           const SlotHost& host);
+    // Registers a loop node inside a list template as an inner list of the current template: its
+    // table lives in the outer item's record, and its source, key and rows also see the outer loop
+    // names. Returns false with `error` set for the shapes that stay unsupported.
+    bool collect_inner_list(const ir::Node& node, unsigned node_ordinal, unsigned parent_ordinal);
     [[nodiscard]] LocalBindings template_locals() const;
 };
 

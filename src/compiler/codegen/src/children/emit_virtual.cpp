@@ -158,11 +158,11 @@ bool emit_apply_virtual(CppWriter& writer, const ir::Component& component,
                 "slot.");
     // A record that owns component instances or item-scoped event adapters (unique_ptr members)
     // moves; a plain one copies.
-    writer.line(
-        std::string("tessera_next_items[tessera_next] = ") +
-        (collection.instance_ordinals.empty() && !template_has_item_captures(collection, adapters)
-             ? "tessera_old_items[tessera_match];"
-             : "std::move(tessera_old_items[tessera_match]);"));
+    writer.line(std::string("tessera_next_items[tessera_next] = ") +
+                (collection.instance_ordinals.empty() && collection.inner_lists.empty() &&
+                         !template_has_item_captures(collection, adapters)
+                     ? "tessera_old_items[tessera_match];"
+                     : "std::move(tessera_old_items[tessera_match]);"));
     writer.line("tessera_next_hashes[tessera_next] = tessera_old_hashes[tessera_match];");
     writer.line("tessera_next_set[tessera_next] = tessera_old_set[tessera_match];");
     writer.line(table + "_->insert_child(tessera_next, "

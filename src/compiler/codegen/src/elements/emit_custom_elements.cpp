@@ -7,6 +7,7 @@
 #include "core/custom_element_scope.hpp"
 #include "emit_custom_elements.hpp"
 #include "events/emit_handler_captures.hpp"
+#include "plan/emit_dynamic_plan_query.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -295,28 +296,6 @@ bool collect_site(const ir::Node& node, unsigned ordinal, const ir::Component& c
     return true;
 }
 
-const ListTemplate* enclosing_list(const DynamicPlan& plan, unsigned ordinal) {
-    const ListTemplate* best = nullptr;
-    for (const ListTemplate& list : plan.lists) {
-        if (ordinal >= list.ordinal && ordinal < list.subtree_end &&
-            (best == nullptr ||
-             list.subtree_end - list.ordinal < best->subtree_end - best->ordinal)) {
-            best = &list;
-        }
-    }
-    return best;
-}
-
-bool retained_inner_list(const DynamicPlan& plan, const ListTemplate& list) {
-    for (const ListTemplate& outer : plan.lists) {
-        if (std::find(outer.slot_lists.begin(), outer.slot_lists.end(), list.ordinal) !=
-            outer.slot_lists.end()) {
-            return true;
-        }
-    }
-    return false;
-}
-
 // The template ordinal whose item group owns this conditional branch ordinal (0: component level).
 unsigned branch_owner_template(const DynamicPlan& plan, unsigned branch_ordinal) {
     for (const DynamicGroup& group : plan.groups) {
@@ -340,15 +319,15 @@ bool walk_sites(const ir::Node& node, const ir::Component& component, const ir::
         branches.push_back(here);
     }
     if (node.kind == ir::NodeKind::CustomElement) {
-        const ListTemplate* list = enclosing_list(plan, here);
-        if (list != nullptr && retained_inner_list(plan, *list)) {
+        const ListTemplate* list = innermost_list(plan, here);
+        if (list != nullptr && list->outer_ordinal != 0) {
             if (pushed) {
                 branches.pop_back();
             }
-            return fail(error, "a `<CustomElement>` inside a retained inner list (`" +
+            return fail(error, "a `<CustomElement>` inside a list that is inside another list (`" +
                                    list->node->id +
-                                   "`) is not supported by generated mounting; move it out of "
-                                   "the nested list");
+                                   "`) is not supported by generated mounting; move it into "
+                                   "its own component");
         }
         CustomElementSite site;
         if (!collect_site(node, here, component, module, list, bindings, site, error)) {

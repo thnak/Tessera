@@ -9,7 +9,6 @@
 #include "emit_composition.hpp"
 #include "emit_flow_figure.hpp"
 #include "emit_node_support.hpp"
-#include "emit_slot_list.hpp"
 #include "emit_stage.hpp"
 #include "forms/emit_forms.hpp" // also brings in form_binding.hpp
 #include "hooks/emit_item_instances.hpp"
@@ -138,10 +137,6 @@ bool emit_slot_child(CppWriter& writer, const ir::Node& child, NodeEmitState& st
         if (list == nullptr) {
             return fail_unsupported(error, "the list template `" + child.id +
                                                "` is missing from the plan");
-        }
-        if (!state.item_out.empty()) {
-            emit_retained_slot_list_entry(writer, child, child_ordinal, *list, state);
-            return true;
         }
         writer.line("// " + child.id + " is a list template in slot content: apply_list_" +
                     std::to_string(child_ordinal) + "() attaches its items inside the callee");

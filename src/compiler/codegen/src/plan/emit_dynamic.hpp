@@ -73,9 +73,6 @@ struct PresenceGroup {
 // generated item count.
 struct DynamicGroup {
     unsigned parent_ordinal = 0;
-    // Issue #1191: this slot host's content carries a retained inner list; its List entry
-    // reconciles per outer item over the inner table in that item's record.
-    bool slot_list = false;
     std::vector<DynamicChild> children;
     // Non-zero when the group's parent is inside a list template: the walk then runs per item, over
     // the item record's own branch slots and group parent, not over the component's members
@@ -191,16 +188,22 @@ struct ListTemplate {
     // animations finish). `presence_group` names its PresenceGroup entry.
     bool presence = false;
     unsigned presence_group = 0;
-    // Issue #1191: a list directly in the slot content of a per-item instance of this template.
-    // Its table lives inside this template's `Item_<n>` record (one table per outer item, the same
-    // ownership the callee instance and its branch slots have) instead of on the component struct,
-    // with its own `Item_<inner>` record. Exactly one level: an inner list inside such a list is
-    // still rejected (#1191). `slot_lists` holds the inner templates; `slot_host_ordinal` is the
-    // per-item instance whose slot the list fills (its `slot_parent()`/`slot_index()` anchor the
-    // walk), and `slot_name` the slot it fills ("" is `children`, ADR-131).
-    std::vector<unsigned> slot_lists;
-    unsigned slot_host_ordinal = 0;
-    std::string slot_name;
+    // Nested lists (docs/design/compiler-node-state.md section 6). An inner list is a `.map` inside
+    // another list's template: its table lives in the outer item's record (one table per outer
+    // item), so it is reconciled, and dies, with that record. `outer_ordinal` is non-zero for an
+    // inner list and the `outer_*` fields carry the enclosing loop's names, which the inner
+    // template sees beside its own. `inner_lists` is the outer template's side of the same link.
+    unsigned outer_ordinal = 0;
+    std::string outer_item;
+    std::string outer_index;
+    std::string outer_element_type;
+    std::string outer_element_cpp;
+    std::string outer_table; // the outer item table prefix (`list_4`, `virtual_3`)
+    struct InnerList {
+        unsigned ordinal = 0;
+        std::vector<unsigned> instance_ordinals;
+    };
+    std::vector<InnerList> inner_lists;
     VirtualEventWiring events;    // collection-level events (virtual collections only)
     VirtualGeometrySpec geometry; // resolved geometry inputs (virtual collections only)
 };
@@ -298,10 +301,5 @@ struct EventAdapter;
 
 // The generated member name for one conditional branch slot (`branch_7_owned_`).
 [[nodiscard]] std::string branch_member(unsigned ordinal, std::string_view suffix);
-
-// Issue #1191: the retained per-item slot-list table prefix inside an outer item record
-// (`slot_list_<inner>_`). An inner list template accepted as slot content of a per-item instance
-// stores its items/hashes/keys/count there, one table per outer item.
-[[nodiscard]] std::string slot_list_table_prefix(unsigned ordinal);
 
 } // namespace tessera::compiler::codegen::internal

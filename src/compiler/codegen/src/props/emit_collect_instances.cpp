@@ -45,13 +45,7 @@ bool collect_instances(const ir::IrModule& module, const ir::Component& owner, c
                        std::vector<ComponentInstance>& instances, std::string& error) {
     const unsigned self = ++ordinal;
     if (node.loop) {
-        // Issue #1191: a retained inner list's loop does not become the owning template for the
-        // instances after it -- they belong to the outer item that owns the retained table, so
-        // the outer template ordinal stands (the plan records the retained list on the outer
-        // template, dynamically, while this collector only sees the IR).
-        if (template_ordinal == 0) {
-            template_ordinal = self;
-        }
+        template_ordinal = self; // the innermost list owns the instances in its rows
     }
     const bool instance = node.kind == ir::NodeKind::Component;
     if (instance) {

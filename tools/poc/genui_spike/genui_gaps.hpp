@@ -86,7 +86,7 @@ export function A() {
     </View>
   );
 })tsx",
-     "", "build:TESSERA_SCENE_UNSUPPORTED"},
+     "", "ok"},
     {"list_of_records_state", "a list of records in state, mapped",
      R"tsx(import { useState } from "tessera";
 type Row = { id: int; name: string };

@@ -86,15 +86,31 @@ inline constexpr std::string_view kListThenSibling = R"(export function One(): N
 }
 )";
 
-// A hidden branch whose subtree the preview cannot build if it were shown (a nested list template,
-// which the preview defers). The shown tree must still build.
+// A list inside a list, the inner one reading both loop variables, as generated code renders it.
+inline constexpr std::string_view kNested = R"(export function Groups(): Node {
+  const [groups, setGroups] = useState<string[]>(["a", "b"]);
+  const [rows, setRows] = useState<string[]>(["x", "y"]);
+  return (
+    <View>
+      {groups.map((group, g) => (
+        <View key={group}>
+          {rows.map((row, i) => <Text key={row}>{`${group}${row}${g}${i}`}</Text>)}
+        </View>
+      ))}
+    </View>
+  );
+}
+)";
+
+// A hidden branch whose subtree the preview cannot build if it were shown (a repeated virtual
+// collection, which the preview does not build). The shown tree must still build.
 inline constexpr std::string_view kHiddenBranch = R"(export function Hidden(): Node {
   const [open, setOpen] = useState<boolean>(false);
   const [rows, setRows] = useState<string[]>(["a"]);
   return (
     <View>
       <Text>Base</Text>
-      {open && <View>{rows.map((row, i) => <View key={i}>{rows.map((cell, j) => <Text key={j}>{cell}</Text>)}</View>)}</View>}
+      {open && <View>{rows.map((row) => <VirtualList key={row} itemSize={24}>{rows.map((cell) => <Text key={cell}>{cell}</Text>)}</VirtualList>)}</View>}
     </View>
   );
 }
@@ -109,7 +125,7 @@ inline constexpr std::string_view kShownBranch = R"(export function Shown(): Nod
   return (
     <View>
       <Text>Base</Text>
-      {open && <View>{rows.map((row, i) => <View key={i}>{rows.map((cell, j) => <Text key={j}>{cell}</Text>)}</View>)}</View>}
+      {open && <View>{rows.map((row) => <VirtualList key={row} itemSize={24}>{rows.map((cell) => <Text key={cell}>{cell}</Text>)}</VirtualList>)}</View>}
     </View>
   );
 }

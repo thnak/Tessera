@@ -6,6 +6,7 @@
 
 #include "emit_item_instances.hpp"
 #include "plan/emit_dynamic_plan_query.hpp"
+#include "plan/emit_nested.hpp"
 
 #include <algorithm>
 #include <string>
@@ -13,6 +14,41 @@
 #include <vector>
 
 namespace tessera::compiler::codegen::internal {
+
+namespace {
+
+// Opens the loops over every live record of `list`, naming the record `tessera_slot`: one loop for
+// a top-level list, the outer records and then this table inside each for an inner list. Returns
+// how many `close_loops` must close.
+unsigned open_record_loop(CppWriter& writer, const ListTemplate& list, bool reverse) {
+    const auto open = [&writer, reverse](const std::string& table, const std::string& index,
+                                         const std::string& record) {
+        if (reverse) {
+            writer.open("for (std::size_t " + index + " = " + table + ".size(); " + index +
+                        "-- > 0;)");
+        } else {
+            writer.open("for (std::size_t " + index + " = 0; " + index + " < " + table +
+                        ".size(); ++" + index + ")");
+        }
+        writer.line("auto& " + record + " = " + table + "[" + index + "];");
+    };
+    if (list.outer_ordinal == 0) {
+        open(item_table_prefix(list) + "_items_", "tessera_item", "tessera_slot");
+        return 1;
+    }
+    open(list.outer_table + "_items_", "tessera_group", "tessera_row");
+    open("tessera_row.list_" + std::to_string(list.ordinal) + "_items", "tessera_item",
+         "tessera_slot");
+    return 2;
+}
+
+void close_loops(CppWriter& writer, unsigned loops) {
+    for (unsigned i = 0; i < loops; ++i) {
+        writer.close("");
+    }
+}
+
+} // namespace
 
 bool plan_has_item_instances(const DynamicPlan& plan) {
     for (const ListTemplate& list : plan.lists) {
@@ -35,21 +71,14 @@ bool instance_has_behaviors(const std::vector<ComponentInstance>& instances, uns
     return false;
 }
 
-void emit_item_teardown(CppWriter& writer, const ListTemplate& list,
-                        const std::vector<ComponentInstance>& instances) {
-    // A removed key drops its record: unmount its component instances (cleanups) and leave the
-    // owner's scheduler before the subtree dies (docs/design/compiler-node-state.md section 3).
-    if (list.instance_ordinals.empty()) {
-        return;
-    }
-    writer.open("for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; "
-                "++tessera_slot)");
-    writer.open("if (tessera_reused[tessera_slot])");
-    writer.line("continue;");
-    writer.close("");
-    for (const unsigned instance_ordinal : list.instance_ordinals) {
-        const std::string field =
-            "tessera_old_items[tessera_slot].child_" + std::to_string(instance_ordinal);
+namespace {
+
+// Unmounts the component instances of one dropped record.
+void emit_record_teardown(CppWriter& writer, const std::vector<unsigned>& ordinals,
+                          const std::vector<ComponentInstance>& instances,
+                          const std::string& record) {
+    for (const unsigned instance_ordinal : ordinals) {
+        const std::string field = record + ".child_" + std::to_string(instance_ordinal);
         writer.open("if (" + field + " != nullptr)");
         if (instance_has_behaviors(instances, instance_ordinal)) {
             writer.line("if (behavior_router_ != nullptr) { " + field + "->detach_behaviors(); }");
@@ -60,6 +89,29 @@ void emit_item_teardown(CppWriter& writer, const ListTemplate& list,
                     "}");
         writer.close("");
     }
+}
+
+} // namespace
+
+void emit_item_teardown(CppWriter& writer, const ListTemplate& list,
+                        const std::vector<ComponentInstance>& instances) {
+    // A removed key drops its record: unmount its component instances (cleanups) and leave the
+    // owner's scheduler before the subtree dies (docs/design/compiler-node-state.md section 3).
+    // A removed outer record takes the instances of its inner rows with it.
+    if (list.instance_ordinals.empty() && !has_inner_instances(list)) {
+        return;
+    }
+    writer.open("for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; "
+                "++tessera_slot)");
+    writer.open("if (tessera_reused[tessera_slot])");
+    writer.line("continue;");
+    writer.close("");
+    const std::string record = "tessera_old_items[tessera_slot]";
+    emit_record_teardown(writer, list.instance_ordinals, instances, record);
+    for_each_inner_instance_row(writer, list, record,
+                                [&](const std::string& row, const std::vector<unsigned>& ordinals) {
+                                    emit_record_teardown(writer, ordinals, instances, row);
+                                });
     writer.close("");
 }
 
@@ -71,10 +123,12 @@ void emit_item_context_seed(CppWriter& writer, const std::vector<ItemContext>& c
     }
 }
 
-void emit_item_revive(CppWriter& writer, const ListTemplate& list,
-                      const std::vector<ComponentInstance>& instances, const std::string& item) {
+namespace {
+
+void emit_record_revive(CppWriter& writer, const std::vector<unsigned>& ordinals,
+                        const std::vector<ComponentInstance>& instances, const std::string& item) {
     // A parked row was unmounted and left the scheduler; it rejoins as a newly built item does.
-    for (const unsigned instance_ordinal : list.instance_ordinals) {
+    for (const unsigned instance_ordinal : ordinals) {
         const std::string field = item + ".child_" + std::to_string(instance_ordinal);
         bool services = false;
         const std::vector<ItemContext>* contexts = nullptr;
@@ -103,6 +157,17 @@ void emit_item_revive(CppWriter& writer, const ListTemplate& list,
         }
         writer.close("");
     }
+}
+
+} // namespace
+
+void emit_item_revive(CppWriter& writer, const ListTemplate& list,
+                      const std::vector<ComponentInstance>& instances, const std::string& item) {
+    emit_record_revive(writer, list.instance_ordinals, instances, item);
+    for_each_inner_instance_row(writer, list, item,
+                                [&](const std::string& row, const std::vector<unsigned>& ordinals) {
+                                    emit_record_revive(writer, ordinals, instances, row);
+                                });
 }
 
 void emit_parked_id_bound(CppWriter& writer, const ListTemplate& list) {
@@ -190,20 +255,12 @@ void emit_item_instance_calls(CppWriter& writer, const DynamicPlan& plan, std::s
                            });
     };
     for (const ListTemplate& list : plan.lists) {
-        const std::string table = item_table_prefix(list) + "_items_";
         for (const unsigned ordinal : list.instance_ordinals) {
             if (only_behaviors != nullptr && !instance_has_behaviors(*only_behaviors, ordinal)) {
                 continue;
             }
             const std::string child = "tessera_slot.child_" + std::to_string(ordinal);
-            if (reverse) {
-                writer.open("for (std::size_t tessera_item = " + table +
-                            ".size(); tessera_item-- > 0;)");
-            } else {
-                writer.open("for (std::size_t tessera_item = 0; tessera_item < " + table +
-                            ".size(); ++tessera_item)");
-            }
-            writer.line("auto& tessera_slot = " + table + "[tessera_item];");
+            const unsigned loops = open_record_loop(writer, list, reverse);
             writer.line("if (" + child + " == nullptr) {");
             writer.indent += 1;
             writer.line("continue;");
@@ -217,7 +274,7 @@ void emit_item_instance_calls(CppWriter& writer, const DynamicPlan& plan, std::s
                 writer.line(child + "->" + std::string(method) + "(" + std::string(argument) +
                             ");");
             }
-            writer.close("");
+            close_loops(writer, loops);
         }
     }
 }
@@ -226,21 +283,18 @@ void emit_item_instance_dispatch(CppWriter& writer, const DynamicPlan& plan,
                                  std::string_view argument,
                                  const std::vector<ComponentInstance>& instances) {
     for (const ListTemplate& list : plan.lists) {
-        const std::string table = item_table_prefix(list) + "_items_";
         for (const unsigned ordinal : list.instance_ordinals) {
             if (!instance_has_behaviors(instances, ordinal)) {
                 continue;
             }
             const std::string child = "tessera_slot.child_" + std::to_string(ordinal);
-            writer.open("for (std::size_t tessera_item = 0; tessera_item < " + table +
-                        ".size(); ++tessera_item)");
-            writer.line("auto& tessera_slot = " + table + "[tessera_item];");
+            const unsigned loops = open_record_loop(writer, list, false);
             writer.line("if (" + child + " != nullptr &&");
             writer.line("    tessera::ui::dispatch_behavior_accelerator_of(*" + child + ", " +
                         std::string(argument) + ")) {");
             writer.line("    return true;");
             writer.line("}");
-            writer.close("");
+            close_loops(writer, loops);
         }
     }
 }

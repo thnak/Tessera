@@ -155,12 +155,11 @@ bool Builder::build_conditional_child(const ir::Node& child, ui::Node& parent, s
 }
 
 bool Builder::build_repeated_child(const ir::Node& child, ui::Node& parent, std::size_t depth) {
-    if (loop_depth_ != 0) {
-        // ir-v1 section 5 allows depth 2, and codegen implements one list level per template
-        // (emit_dynamic_plan.cpp). Reporting the same limit keeps the preview predicting codegen
-        // instead of showing a nested repetition the native build would refuse.
-        return unsupported("a nested list template (`" + child.id +
-                           "`) is deferred; v1 generates one list level per template");
+    if (loop_depth_ >= 2) {
+        // A list inside a list is generated (both loop names bound, as here); a third level is
+        // refused by lowering and codegen (emit_dynamic_plan.cpp), so the preview refuses it too.
+        return unsupported("the list `" + child.id +
+                           "` is three lists deep; v1 generates a list inside a list, not deeper");
     }
     eval::List items;
     if (!detail::evaluate_items(evaluator_, *scope_, child, items, result_.error)) {

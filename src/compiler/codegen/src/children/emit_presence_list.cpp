@@ -9,6 +9,7 @@
 #include "expr/value_ops.hpp"
 #include "hooks/emit_item_instances.hpp"
 #include "plan/emit_dynamic_plan_query.hpp"
+#include "plan/emit_nested.hpp"
 
 #include <cstdint>
 #include <string>
@@ -25,10 +26,11 @@ bool fail(std::string& error, std::string message) {
 
 } // namespace
 
-void emit_presence_item_freeze(CppWriter& writer, const ListTemplate& list,
-                               const std::vector<ComponentInstance>& instances,
-                               const std::string& item) {
-    for (const unsigned instance_ordinal : list.instance_ordinals) {
+namespace {
+
+void freeze_record(CppWriter& writer, const std::vector<unsigned>& ordinals,
+                   const std::vector<ComponentInstance>& instances, const std::string& item) {
+    for (const unsigned instance_ordinal : ordinals) {
         const std::string field = item + ".child_" + std::to_string(instance_ordinal);
         writer.open("if (" + field + " != nullptr)");
         if (instance_has_behaviors(instances, instance_ordinal)) {
@@ -39,10 +41,9 @@ void emit_presence_item_freeze(CppWriter& writer, const ListTemplate& list,
     }
 }
 
-void emit_presence_item_unfreeze(CppWriter& writer, const ListTemplate& list,
-                                 const std::vector<ComponentInstance>& instances,
-                                 const std::string& item) {
-    for (const unsigned instance_ordinal : list.instance_ordinals) {
+void unfreeze_record(CppWriter& writer, const std::vector<unsigned>& ordinals,
+                     const std::vector<ComponentInstance>& instances, const std::string& item) {
+    for (const unsigned instance_ordinal : ordinals) {
         const std::string field = item + ".child_" + std::to_string(instance_ordinal);
         writer.open("if (" + field + " != nullptr)");
         writer.line("if (scheduler_ != nullptr) { " + field + "->attach_scheduler(*scheduler_); }");
@@ -54,14 +55,9 @@ void emit_presence_item_unfreeze(CppWriter& writer, const ListTemplate& list,
     }
 }
 
-void emit_presence_item_cleanup(CppWriter& writer, const ListTemplate& list,
-                                const std::vector<ComponentInstance>& instances,
-                                const std::string& item,
-                                std::span<const CustomElementSite> custom_elements) {
-    if (list_has_custom_elements(custom_elements, list)) {
-        emit_custom_element_item_detach(writer, custom_elements, list, item);
-    }
-    for (const unsigned instance_ordinal : list.instance_ordinals) {
+void cleanup_record(CppWriter& writer, const std::vector<unsigned>& ordinals,
+                    const std::vector<ComponentInstance>& instances, const std::string& item) {
+    for (const unsigned instance_ordinal : ordinals) {
         const std::string field = item + ".child_" + std::to_string(instance_ordinal);
         writer.open("if (" + field + " != nullptr)");
         if (instance_has_behaviors(instances, instance_ordinal)) {
@@ -71,6 +67,42 @@ void emit_presence_item_cleanup(CppWriter& writer, const ListTemplate& list,
         writer.line("if (scheduler_ != nullptr) { " + field + "->detach_scheduler(*scheduler_); }");
         writer.close("");
     }
+}
+
+} // namespace
+
+void emit_presence_item_freeze(CppWriter& writer, const ListTemplate& list,
+                               const std::vector<ComponentInstance>& instances,
+                               const std::string& item) {
+    freeze_record(writer, list.instance_ordinals, instances, item);
+    for_each_inner_instance_row(writer, list, item,
+                                [&](const std::string& row, const std::vector<unsigned>& ordinals) {
+                                    freeze_record(writer, ordinals, instances, row);
+                                });
+}
+
+void emit_presence_item_unfreeze(CppWriter& writer, const ListTemplate& list,
+                                 const std::vector<ComponentInstance>& instances,
+                                 const std::string& item) {
+    unfreeze_record(writer, list.instance_ordinals, instances, item);
+    for_each_inner_instance_row(writer, list, item,
+                                [&](const std::string& row, const std::vector<unsigned>& ordinals) {
+                                    unfreeze_record(writer, ordinals, instances, row);
+                                });
+}
+
+void emit_presence_item_cleanup(CppWriter& writer, const ListTemplate& list,
+                                const std::vector<ComponentInstance>& instances,
+                                const std::string& item,
+                                std::span<const CustomElementSite> custom_elements) {
+    if (list_has_custom_elements(custom_elements, list)) {
+        emit_custom_element_item_detach(writer, custom_elements, list, item);
+    }
+    cleanup_record(writer, list.instance_ordinals, instances, item);
+    for_each_inner_instance_row(writer, list, item,
+                                [&](const std::string& row, const std::vector<unsigned>& ordinals) {
+                                    cleanup_record(writer, ordinals, instances, row);
+                                });
 }
 
 bool emit_presence_list_apply(CppWriter& writer, const ir::Component& component,

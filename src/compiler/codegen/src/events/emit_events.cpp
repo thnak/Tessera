@@ -5,6 +5,7 @@
 #include "emit_event_flow.hpp"
 #include "emit_events.hpp"
 #include "emit_handler_captures.hpp"
+#include "plan/emit_dynamic_plan_query.hpp"
 #include "plan/media_sites.hpp"
 
 #include <algorithm>
@@ -97,15 +98,7 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
     // Issue #1199: the list template this node sits in, when the walk is inside a template. A
     // handler that reads the loop names then binds per item: its adapter's context is the item
     // record's adapter object, not the owner component (emit_item_captures.cpp).
-    const ListTemplate* template_owner = nullptr;
-    if (plan != nullptr) {
-        for (const ListTemplate& list : plan->lists) {
-            if (ordinal >= list.ordinal && ordinal < list.subtree_end) {
-                template_owner = &list;
-                break;
-            }
-        }
-    }
+    const ListTemplate* template_owner = plan != nullptr ? innermost_list(*plan, ordinal) : nullptr;
     const auto controlled =
         std::any_of(controlled_inputs.begin(), controlled_inputs.end(),
                     [&](const ControlledInput& input) { return input.ordinal == ordinal; });

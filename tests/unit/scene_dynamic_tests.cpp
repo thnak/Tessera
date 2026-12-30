@@ -308,8 +308,26 @@ void test_hidden_branch_does_not_fail() {
            "the same subtree reports once it is the shown branch: " + shown.error);
     expect(shown.error.find("TESSERA_SCENE_UNSUPPORTED") != std::string::npos,
            "the shown-branch refusal is the preview's own named diagnostic: " + shown.error);
-    expect(shown.error.find("nested list template") != std::string::npos,
+    expect(shown.error.find("VirtualList") != std::string::npos,
            "the shown-branch refusal names what it cannot build: " + shown.error);
+}
+
+// A list inside a list previews the tree the generated component builds: every inner item of every
+// outer item, with both loop variables bound (codegen_nested_list_runtime is the native side).
+void test_nested_list() {
+    const cli::PreparedScene scene =
+        cli::prepare_scene(test::kNested, test::options_for("ui/Groups.tsx"));
+    expect(scene.error.empty(), "a list inside a list prepares: " + scene.error);
+    if (scene.root == nullptr) {
+        return;
+    }
+    std::string error;
+    const automation::UiSnapshot snapshot = test::snapshot_of(scene, error);
+    const std::vector<std::string> painted = test::texts(snapshot);
+    for (const char* text : {"ax00", "ay01", "bx10", "by11"}) {
+        expect(test::has_text(painted, text),
+               std::string("the inner item paints: ") + text + " in " + test::join(painted));
+    }
 }
 
 // The same source and state produce the same tree: a preview that read a clock or a hash order
@@ -343,6 +361,7 @@ int main() {
     test_empty_list();
     test_sibling_after_list();
     test_hidden_branch_does_not_fail();
+    test_nested_list();
     test_determinism();
     if (g_failures != 0) {
         tessera::testing::err() << "scene_dynamic: " << g_failures << " failure(s)\n";

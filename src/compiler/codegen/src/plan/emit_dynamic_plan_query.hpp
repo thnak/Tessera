@@ -34,7 +34,13 @@ namespace tessera::compiler::codegen::internal {
 [[nodiscard]] bool plan_has_virtual_lists(const DynamicPlan& plan);
 
 // The loop locals of one list template for emitted C++ statements (the item range-for variable and
-// the generated index), shared by the item builder and the content pass.
+// the generated index), shared by the item builder and the content pass. An inner list also sees
+// the loop names of the list it is in (`outer_locals`).
 [[nodiscard]] LocalBindings list_locals(const ListTemplate& list, std::string_view index_cpp);
+// The enclosing loop's names, as an inner list's template reads them (empty for a top-level list).
+[[nodiscard]] LocalBindings outer_locals(const ListTemplate& list);
+
+// The template whose subtree most tightly contains the node `ordinal`, or nullptr.
+[[nodiscard]] const ListTemplate* innermost_list(const DynamicPlan& plan, unsigned ordinal);
 
 } // namespace tessera::compiler::codegen::internal

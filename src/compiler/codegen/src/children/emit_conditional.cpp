@@ -12,6 +12,7 @@
 #include "expr/emit_expr.hpp"
 #include "expr/value_ops.hpp"
 #include "plan/emit_dynamic_plan_query.hpp"
+#include "plan/emit_nested.hpp"
 
 #include <algorithm>
 #include <string>
@@ -49,12 +50,10 @@ struct WalkTarget {
     // the component scope does not trip -Wunused-parameter.
     std::string void_params;
     LocalBindings locals; // loop locals visible to the condition expressions
-    // A per-item walk: a list child inside a list template is the retained slot-list shape
-    // (#1191), reconciled through `apply_slot_list_<n>`; any other nested list was rejected by
-    // the plan.
+    // A per-item walk: a list child is an inner list, reconciled over the item record's table.
     bool item = false;
-    // The outer template ordinal and item-record expression of a per-item walk (`tessera_out`
-    // for `apply_item_children_<p>`); the retained entry needs both to call its reconcile.
+    // The template ordinal and item-record expression of a per-item walk (`tessera_out` for
+    // `apply_item_children_<p>`); an inner list entry needs both.
     unsigned item_template_ordinal = 0;
     std::string item_record;
     // The position the walk starts at: 0, or the callee's Slot index for a slot host (#1171).
@@ -156,26 +155,18 @@ bool emit_entry(CppWriter& writer, const ir::Component& component,
     }
     case DynamicChildKind::List: {
         if (target.item) {
-            // Issue #1191: only a registered retained slot list reconciles here, through its
-            // own member at the entry's deterministic position over the outer item's inner
-            // table. Every other list inside a template keeps the nested-template rejection.
-            const ListTemplate* retained = plan.list(child.ordinal);
-            const ListTemplate* owner = plan.list(target.item_template_ordinal);
-            const bool is_retained = retained != nullptr && owner != nullptr &&
-                                     std::find(owner->slot_lists.begin(), owner->slot_lists.end(),
-                                               child.ordinal) != owner->slot_lists.end();
-            if (!is_retained) {
-                return fail(error, "a nested list template inside a list template is deferred");
+            // An inner list: its table is in this item's record and it reconciles here, at the
+            // entry's deterministic position (the outer list's dirty gate already covers it).
+            const ListTemplate* inner = plan.list(child.ordinal);
+            if (inner == nullptr || inner->outer_ordinal != target.item_template_ordinal ||
+                target.item_record.empty()) {
+                return fail(error, "an inner list reached a per-item walk without its outer "
+                                   "item record; this is an internal codegen error");
             }
-            if (target.item_record.empty()) {
-                return fail(error, "a retained slot list reached a per-item walk without its "
-                                   "outer item record");
-            }
-            writer.line("apply_slot_list_" + std::to_string(child.ordinal) + "(" +
-                        target.item_record + ", parent, position, " + owner->item +
-                        ", tessera_index);");
-            writer.line("position += tessera_out." + slot_list_table_prefix(child.ordinal) +
-                        "_count;");
+            const std::string ordinal = std::to_string(child.ordinal);
+            writer.line("apply_list_" + ordinal + "(parent, position, " + target.item_record +
+                        ", " + inner->outer_item + ", tessera_index);");
+            writer.line("position += " + target.item_record + ".list_" + ordinal + "_count;");
             break;
         }
         const std::string list_ordinal = std::to_string(child.ordinal);
@@ -427,7 +418,7 @@ bool emit_item_apply_children(CppWriter& writer, const ir::Component& component,
     WalkTarget target;
     target.head = "void " + component.name + "::apply_item_children_" + ordinal + "(Item_" +
                   std::to_string(owner->ordinal) + "& tessera_out, const " + owner->element_cpp +
-                  "& " + owner->item + ", std::size_t tessera_index)";
+                  "& " + owner->item + ", std::size_t tessera_index" + outer_params(*owner) + ")";
     target.parent_check = "if (tessera_out.group_parent_" + ordinal + " == nullptr) { return; }";
     target.parent = "*tessera_out.group_parent_" + ordinal;
     target.branch_prefix = "tessera_out.branch_";
@@ -439,10 +430,10 @@ bool emit_item_apply_children(CppWriter& writer, const ir::Component& component,
         target.slot_owner = "(*tessera_out.child_" + ordinal + ")";
     }
     target.void_params = "(void)" + owner->item + ";\n(void)tessera_index;";
-    target.locals.push_back(LocalBinding{owner->item, owner->item, owner->element_type});
-    if (!owner->index.empty()) {
-        target.locals.push_back(
-            LocalBinding{owner->index, "static_cast<int>(tessera_index)", "int"});
+    target.locals = list_locals(*owner, "static_cast<int>(tessera_index)");
+    if (owner->outer_ordinal != 0) {
+        target.void_params +=
+            "\n(void)tessera_outer;\n(void)" + owner->outer_item + ";\n(void)tessera_outer_index;";
     }
     return emit_walk(writer, component, records, plan, group, target, error);
 }

@@ -6,6 +6,7 @@
 
 #include "core/painted_text.hpp"
 #include "emit_dynamic_collect.hpp"
+#include "emit_dynamic_plan_query.hpp"
 #include "emit_dynamic_plan_walk.hpp"
 #include "emit_virtual_geometry.hpp"
 #include "expr/emit_expr.hpp"
@@ -23,17 +24,11 @@
 namespace tessera::compiler::codegen::internal {
 
 LocalBindings PlanWalk::template_locals() const {
-    const ListTemplate& list = plan.lists[current_list];
-    LocalBindings locals;
-    locals.push_back(LocalBinding{list.item, list.item, list.element_type});
-    if (!list.index.empty()) {
-        locals.push_back(LocalBinding{list.index, "static_cast<int>(tessera_index)", "int"});
-    }
-    return locals;
+    return list_locals(plan.lists[current_list], "static_cast<int>(tessera_index)");
 }
 
 bool PlanWalk::validate_template_node(const ir::Node& node, unsigned node_ordinal,
-                                      bool is_template_root) {
+                                      bool /*is_template_root*/) {
     if (node.kind == ir::NodeKind::Slot) {
         return fail(error, "`Slot` inside a list template (" + node.id +
                                ") is deferred; a per-item slot position has no caller content");
@@ -61,27 +56,6 @@ bool PlanWalk::validate_template_node(const ir::Node& node, unsigned node_ordina
         return fail(error, "a conditional node (`" + node.id +
                                "`) inside a virtual item template is deferred; use an eager list");
     }
-    if (node.loop && !is_template_root) {
-        // A retained per-item slot list (#1191) is registered by collect_slot_list before this
-        // validation runs, with its table found through the enclosing template's `slot_lists`;
-        // it is not a nested template in the rejected sense. `current_list` names the template
-        // being validated (the retained template itself while its subtree is walked), so its
-        // owner is found by scanning for the template whose `slot_lists` carry this ordinal.
-        bool retained = false;
-        for (const ListTemplate& candidate : plan.lists) {
-            if (std::find(candidate.slot_lists.begin(), candidate.slot_lists.end(), node_ordinal) !=
-                candidate.slot_lists.end()) {
-                retained = true;
-                break;
-            }
-        }
-        if (!retained) {
-            return fail(error, "a nested list template (`" + node.id +
-                                   "`) is deferred (#1191); v1 generates one list level per "
-                                   "template. Move the inner list into an element outside the "
-                                   "template, or into its own component");
-        }
-    }
     // A conditional inside a template is per-item presence: the item record owns the branch slot
     // (docs/design/compiler-node-state.md section 4). Its expression is validated by walk().
     for (const ir::Ref& ref : component.refs) {
@@ -101,32 +75,41 @@ bool PlanWalk::validate_template_node(const ir::Node& node, unsigned node_ordina
                                        plan.lists[current_list].metadata_sites, error);
 }
 
-// Issue #1191: register a list directly in the slot content of a per-item (template-root)
-// instance as a retained inner template of the enclosing outer list. The inner table lives in the
-// outer item record, so the loop is validated with the outer locals visible: a derived source
-// (which needs the component-level cache) and a windowed loop (which needs the host's scroll
-// sync) stay rejected with the limitation named.
-bool PlanWalk::collect_slot_list(const ir::Node& node, unsigned node_ordinal,
-                                 unsigned parent_ordinal, const SlotHost& host) {
+// A list inside a list template. The inner table lives in the outer item's record, so the loop is
+// validated with the outer names visible; its source may be a member of the outer item or a
+// `filter`/`slice`/`sort` of a component list by one.
+bool PlanWalk::collect_inner_list(const ir::Node& node, unsigned node_ordinal,
+                                  unsigned parent_ordinal) {
     const ir::Loop& loop = *node.loop;
-    if (loop.source == nullptr || loop.source->kind != ir::ExprKind::Ref) {
-        return fail(error, "the loop source of `" + node.id +
-                               "` inside a per-item instance's slot must be a list reference; a "
-                               "`filter`/`slice` source needs the component-level derived-source "
-                               "cache, which a retained per-item list does not have (#1191)");
+    const ListTemplate& outer = plan.lists[current_list];
+    if (outer.outer_ordinal != 0) {
+        return fail(error, "the list `" + node.id +
+                               "` is three lists deep; v1 generates a list inside a list, not "
+                               "deeper. Move the inner list into its own component");
     }
     if (!loop.windowing.empty()) {
         return fail(error, "the list `" + node.id +
-                               "` inside a per-item instance's slot cannot be windowed (#1191); "
-                               "only an eager retained list is generated there -- drop the "
-                               "windowing, or move the list into an element outside the template");
+                               "` is inside another list and cannot be windowed; remove its "
+                               "`windowing` attribute (the outer list may still be windowed)");
     }
-    if (node.kind == ir::NodeKind::Component) {
-        const auto& instances = plan.lists[current_list].instance_ordinals;
-        if (std::find(instances.begin(), instances.end(), node_ordinal) == instances.end()) {
-            return fail(error, "the list template `" + node.id +
-                                   "` inside a per-item instance's slot is a component instance "
-                                   "whose instances are not collected for the outer template");
+    if (node.presence) {
+        return fail(error, "the list `" + node.id +
+                               "` is inside another list and carries presence; enter and exit "
+                               "animations are not supported at the second level");
+    }
+    const auto clashes = [&outer](const std::string& name) {
+        return !name.empty() && (name == outer.item || name == outer.index);
+    };
+    if (clashes(loop.item) || clashes(loop.index)) {
+        return fail(error, "the list `" + node.id +
+                               "` reuses a callback parameter name of the list around it (`" +
+                               outer.item + "`); give the inner parameters their own names");
+    }
+    for (const std::string* name : {&outer.item, &outer.index}) {
+        if (*name == "parent" || *name == "insert_at") {
+            return fail(error, "the callback parameter `" + *name +
+                                   "` of a list that contains a list shadows a generated name; "
+                                   "rename it");
         }
     }
     ListTemplate list;
@@ -135,12 +118,16 @@ bool PlanWalk::collect_slot_list(const ir::Node& node, unsigned node_ordinal,
     list.node = &node;
     list.item = loop.item;
     list.index = loop.index;
-    if (!validate_template_loop(node, loop, list.element_type, list.element_cpp)) {
+    list.outer_ordinal = outer.ordinal;
+    list.outer_item = outer.item;
+    list.outer_index = outer.index;
+    list.outer_element_type = outer.element_type;
+    list.outer_element_cpp = outer.element_cpp;
+    list.outer_table = item_table_prefix(outer);
+    if (!validate_template_loop(node, loop, list.element_type, list.element_cpp,
+                                outer_locals(list))) {
         return false;
     }
-    plan.lists[current_list].slot_lists.push_back(node_ordinal);
-    plan.lists[current_list].slot_host_ordinal = host.ordinal;
-    plan.lists[current_list].slot_name = host.slot_name;
     plan.lists.push_back(std::move(list));
     plan.has_lists = true;
     current_list = plan.lists.size() - 1;
@@ -177,7 +164,8 @@ bool PlanWalk::collect_text_site(const ir::Node& node, unsigned node_ordinal) {
 // source list and its element type, and the key expression. Fills `element_type`/`element_cpp`.
 
 bool PlanWalk::validate_template_loop(const ir::Node& node, const ir::Loop& loop,
-                                      std::string& element_type, std::string& element_cpp) {
+                                      std::string& element_type, std::string& element_cpp,
+                                      const LocalBindings& outer) {
     if (loop.item.empty()) {
         return fail(error, "a list template needs a loop item name");
     }
@@ -198,8 +186,18 @@ bool PlanWalk::validate_template_loop(const ir::Node& node, const ir::Loop& loop
     }
     const ir::Expr* source_ref =
         loop.source == nullptr ? nullptr : ir::list_source_ref(*loop.source);
-    const std::optional<std::string> source_type =
-        loop_source_type(component, *loop.source, records);
+    // A list inside a list may read a member of the outer item (`group.items`) or filter by it,
+    // which only the outer locals can type.
+    std::optional<std::string> source_type;
+    if (!outer.empty()) {
+        if (std::string typed = expr_ir_type_string(*loop.source, component, records, outer);
+            !typed.empty()) {
+            source_type = std::move(typed);
+        }
+    }
+    if (!source_type) {
+        source_type = loop_source_type(component, *loop.source, records);
+    }
     if (!source_type) {
         if (source_ref == nullptr) {
             return fail(error,
@@ -251,6 +249,7 @@ bool PlanWalk::validate_template_loop(const ir::Node& node, const ir::Loop& loop
     if (!loop.index.empty()) {
         locals.push_back(LocalBinding{loop.index, "static_cast<int>(tessera_index)", "int"});
     }
+    locals.insert(locals.end(), outer.begin(), outer.end());
     const ExprEmission key = emit_expr(*node.key, component, locals);
     if (!key.error.empty()) {
         return fail(error, "the key of `" + node.id + "`: " + key.error);
@@ -276,7 +275,7 @@ bool PlanWalk::collect_template(const ir::Node& node, unsigned node_ordinal,
     list.item = loop.item;
     list.index = loop.index;
     list.presence = node.presence.has_value();
-    if (!validate_template_loop(node, loop, list.element_type, list.element_cpp)) {
+    if (!validate_template_loop(node, loop, list.element_type, list.element_cpp, {})) {
         return false;
     }
     plan.lists.push_back(std::move(list));
@@ -319,7 +318,7 @@ bool PlanWalk::collect_virtual_collection(const ir::Node& node, unsigned node_or
     list.node = &item;
     list.item = item.loop->item;
     list.index = item.loop->index;
-    if (!validate_template_loop(item, *item.loop, list.element_type, list.element_cpp)) {
+    if (!validate_template_loop(item, *item.loop, list.element_type, list.element_cpp, {})) {
         return false;
     }
     plan.lists.push_back(std::move(list));
