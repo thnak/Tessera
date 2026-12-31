@@ -36,8 +36,10 @@ struct Pending {
     std::vector<std::string> enum_values;
     std::string enum_message;
     bool numeric_int = false;
-    std::optional<std::int64_t> num_min;
-    std::optional<std::int64_t> num_max;
+    std::optional<double> num_min;
+    std::optional<double> num_max;
+    bool num_min_open = false; // `gt`
+    bool num_max_open = false; // `lt`
     std::string num_message;
 };
 

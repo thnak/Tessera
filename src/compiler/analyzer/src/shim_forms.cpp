@@ -69,19 +69,23 @@ struct Pass {
     }
 
     // `defaultValues: { a: "", b: { c: 1 } }` as ordered dotted pairs.
-    void read_defaults(const Expr& object, const std::string& prefix, FormContext& ctx,
-                       std::set<std::string>& numeric) {
+    void read_defaults(const Expr& object, const std::string& prefix, FormContext& ctx) {
         for (const ObjectProperty& member : object.properties) {
             if (!member.value) {
                 continue;
             }
             const std::string path = prefix.empty() ? member.key : prefix + "." + member.key;
             if (member.value->kind == ExprKind::Object) {
-                read_defaults(*member.value, path, ctx, numeric);
+                read_defaults(*member.value, path, ctx);
             } else if (const auto text = literal_text(*member.value)) {
                 ctx.defaults.emplace_back(path, *text);
                 if (member.value->kind == ExprKind::Number) {
-                    numeric.insert(path);
+                    ctx.defaults_numeric.insert(path);
+                    if (text->find('.') != std::string::npos) {
+                        ctx.defaults_decimal.insert(path);
+                    }
+                } else if (member.value->kind == ExprKind::Boolean) {
+                    ctx.defaults_boolean.insert(path);
                 }
             } else {
                 fail("a `defaultValues` entry must be a string, number or boolean literal",
@@ -90,13 +94,13 @@ struct Pass {
         }
     }
 
-    bool read_options(const Expr& options, FormContext& ctx, std::set<std::string>& numeric) {
+    bool read_options(const Expr& options, FormContext& ctx) {
         for (const ObjectProperty& member : options.properties) {
             if (!member.value) {
                 continue;
             }
             if (member.key == "defaultValues" && member.value->kind == ExprKind::Object) {
-                read_defaults(*member.value, {}, ctx, numeric);
+                read_defaults(*member.value, {}, ctx);
             } else if (member.key == "resolver") {
                 const Expr& call = *member.value;
                 const Expr* schema = nullptr;
@@ -234,7 +238,6 @@ struct Pass {
         ctx.sink = &sink;
         ctx.edits = edits;
         ctx.locals = locals;
-        std::set<std::string> numeric;
         const Expr& call = *statement.init;
         if (statement.kind != StatementKind::Const || statement.object_pattern.empty() ||
             statement.array_pattern || call.operands.size() > 2) {
@@ -245,10 +248,9 @@ struct Pass {
         }
         if (!read_pattern(statement, ctx) || (call.operands.size() == 2 && call.operands[1] &&
                                               (call.operands[1]->kind != ExprKind::Object ||
-                                               !read_options(*call.operands[1], ctx, numeric)))) {
+                                               !read_options(*call.operands[1], ctx)))) {
             return;
         }
-        ctx.defaults_numeric = numeric;
         // The states stand where the hook was.
         std::vector<Statement> states;
         std::vector<std::string> state_texts;

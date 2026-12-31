@@ -6,6 +6,7 @@
 #include "events/emit_controlled.hpp"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -34,7 +35,8 @@ struct FormRule {
         NumMin, // NumericRange with only a lower bound (`number`)
         NumMax, // NumericRange with only an upper bound (`number`)
         OneOf,  // `options`
-        EqualTo // `pattern` holds the other field's name
+        EqualTo, // `pattern` holds the other field's name
+        Decimal  // DecimalRange: `low`/`high`, both optional
     };
     Kind kind = Kind::Required;
     std::int64_t number = 0;            // MinLength/MaxLength/NumMin/NumMax bound
@@ -43,6 +45,9 @@ struct FormRule {
     std::string code{};                 // optional issue code override (`code:` modifier)
     std::string message{};              // optional issue message override (`message:` modifier)
     bool skip_empty = false;            // the `optional` field modifier
+    std::optional<double> low{};        // Decimal bounds (`decMin`/`decGt`, `decMax`/`decLt`)
+    std::optional<double> high{};
+    bool open = false; // the Decimal bound itself is refused (`decGt`/`decLt`)
 };
 
 struct FormFieldBinding {

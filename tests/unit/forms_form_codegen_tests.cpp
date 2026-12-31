@@ -237,6 +237,22 @@ void test_the_extended_rules_are_encoded_as_data() {
           "the one-sided bounds include <cstdint>");
 }
 
+void test_decimal_rules_are_encoded_as_data() {
+    ir::IrModule module = make_forms_module();
+    field_node(module, 0).props["validators"] =
+        forms_codegen_fixture::string_array({"decGt:0.5", "decMax:10"});
+    const std::string source = header_of(module);
+    check(source.find("RuleKind::DecimalRange") != std::string::npos &&
+              source.find("rule.low = 0.5;") != std::string::npos &&
+              source.find("rule.low_open = true;") != std::string::npos &&
+              source.find("rule.high = 10") != std::string::npos &&
+              source.find("rule.high_open") == std::string::npos,
+          "decimal bounds are DecimalRange data");
+    field_node(module, 0).props["validators"] =
+        forms_codegen_fixture::string_array({"decMin:x"});
+    check_rejected(module, "needs a decimal bound", "a malformed decimal bound is rejected");
+}
+
 void test_the_new_rules_are_validated() {
     {
         ir::IrModule module = make_forms_module();
@@ -403,6 +419,7 @@ int main() {
     test_seeds_are_validated();
     test_rules_must_be_static_data();
     test_the_extended_rules_are_encoded_as_data();
+    test_decimal_rules_are_encoded_as_data();
     test_the_new_rules_are_validated();
     test_form_and_callback_shape();
     test_form_submit_prevent_default_shape();

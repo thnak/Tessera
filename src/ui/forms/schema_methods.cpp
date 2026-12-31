@@ -63,25 +63,21 @@ static void number_bound(Diags& out, Pending& p, const std::string& method, cons
         diag(out, Severity::Warning, path, "non_integer_bound", "." + method + " needs a number");
         return;
     }
-    const double raw = args[0].number;
-    if (std::floor(raw) != raw || std::fabs(raw) > 9.0e15) {
+    const double value = args[0].number;
+    if (!std::isfinite(value) || std::fabs(value) > 9.0e15) {
         diag(out, Severity::Warning, path, "non_integer_bound",
-             "." + method + " bound is not an integer; the rule matrix has integer ranges");
+             "." + method + " bound is too large for the rule matrix");
         return;
-    }
-    std::int64_t value = static_cast<std::int64_t>(raw);
-    if (method == "gt") {
-        ++value;
-    } else if (method == "lt") {
-        --value;
     }
     if (args.size() > 1 && !args[1].text.empty()) {
         p.num_message = args[1].text;
     }
     if (method == "min" || method == "gte" || method == "gt") {
         p.num_min = value;
+        p.num_min_open = method == "gt";
     } else {
         p.num_max = value;
+        p.num_max_open = method == "lt";
     }
 }
 
@@ -250,17 +246,47 @@ static void apply_number_method(Diags& out, Pending& p, const std::string& metho
                method == "lt" || method == "lte") {
         number_bound(out, p, method, path, args);
     } else if (method == "positive") {
-        p.num_min = 1;
+        p.num_min = 0;
+        p.num_min_open = true;
     } else if (method == "nonnegative") {
         p.num_min = 0;
+        p.num_min_open = false;
     } else if (method == "negative") {
-        p.num_max = -1;
+        p.num_max = 0;
+        p.num_max_open = true;
     } else if (method == "nonpositive") {
         p.num_max = 0;
+        p.num_max_open = false;
     } else {
         diag(out, Severity::Warning, path, "unsupported_method",
              "." + method + " is not in the supported subset; the constraint is dropped");
     }
+}
+
+// The rule of a `z.number()` chain: an integer range after `.int()` (a fractional bound rounds
+// inward), else a decimal one.
+static SyncRule number_range(const Pending& p) {
+    SyncRule rule;
+    if (p.numeric_int) {
+        rule.kind = RuleKind::NumericRange;
+        rule.minimum = std::numeric_limits<std::int64_t>::min();
+        rule.maximum = std::numeric_limits<std::int64_t>::max();
+        if (p.num_min) {
+            rule.minimum = static_cast<std::int64_t>(p.num_min_open ? std::floor(*p.num_min) + 1.0
+                                                                    : std::ceil(*p.num_min));
+        }
+        if (p.num_max) {
+            rule.maximum = static_cast<std::int64_t>(p.num_max_open ? std::ceil(*p.num_max) - 1.0
+                                                                    : std::floor(*p.num_max));
+        }
+        return rule;
+    }
+    rule.kind = RuleKind::DecimalRange;
+    rule.low = p.num_min.value_or(rule.low);
+    rule.high = p.num_max.value_or(rule.high);
+    rule.low_open = p.num_min && p.num_min_open;
+    rule.high_open = p.num_max && p.num_max_open;
+    return rule;
 }
 
 void finalize(Diags& out, Pending& p, const std::string& path, std::vector<SchemaField>* fields,
@@ -276,14 +302,7 @@ void finalize(Diags& out, Pending& p, const std::string& path, std::vector<Schem
     SchemaField field = std::move(p.field);
     const bool optional = field.optional;
     if (p.base == Base::Number) {
-        if (!p.numeric_int) {
-            diag(out, Severity::Warning, path, "float_number",
-                 "z.number() without .int(): the rule matrix checks integer ranges only");
-        }
-        SyncRule rule;
-        rule.kind = RuleKind::NumericRange;
-        rule.minimum = p.num_min.value_or(std::numeric_limits<std::int64_t>::min());
-        rule.maximum = p.num_max.value_or(std::numeric_limits<std::int64_t>::max());
+        SyncRule rule = number_range(p);
         p.recipes.push_back({rule, {}, p.num_message, false});
     } else if (p.base == Base::Enum) {
         p.recipes.push_back(

@@ -29,7 +29,9 @@
 
 #include <algorithm>
 #include <charconv>
+#include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -63,6 +65,20 @@ std::optional<std::int64_t> non_negative_int(std::string_view text) {
     const char* begin = text.data();
     const auto parsed = std::from_chars(begin, begin + text.size(), value);
     if (parsed.ec != std::errc{} || parsed.ptr != begin + text.size() || value < 0) {
+        return std::nullopt;
+    }
+    return value;
+}
+
+// Mirrors codegen's decimal bound (`form_binding_rules.cpp`).
+std::optional<double> decimal_bound(std::string_view text) {
+    const std::string owned(text);
+    if (owned.empty() || owned.find_first_not_of("+-.0123456789eE") != std::string::npos) {
+        return std::nullopt;
+    }
+    char* end = nullptr;
+    const double value = std::strtod(owned.c_str(), &end);
+    if (end != owned.c_str() + owned.size() || !std::isfinite(value)) {
         return std::nullopt;
     }
     return value;
@@ -157,6 +173,21 @@ bool parse_rules(const SceneFormField& field, const std::vector<SceneFormBinding
             rule.kind = forms::RuleKind::NumericRange;
             rule.minimum = low ? *bound : std::numeric_limits<std::int64_t>::min();
             rule.maximum = low ? std::numeric_limits<std::int64_t>::max() : *bound;
+        } else if (text == "decimal") {
+            rule.kind = forms::RuleKind::DecimalRange;
+        } else if (text.rfind("decMin:", 0) == 0 || text.rfind("decMax:", 0) == 0 ||
+                   text.rfind("decGt:", 0) == 0 || text.rfind("decLt:", 0) == 0) {
+            const std::size_t colon = text.find(':');
+            const auto bound = decimal_bound(std::string_view(text).substr(colon + 1));
+            if (!bound) {
+                why = "`" + text + "` needs a decimal bound";
+                return false;
+            }
+            const bool low = text[3] == 'G' || text[4] == 'i';
+            const bool open = text[3] != 'M';
+            rule.kind = forms::RuleKind::DecimalRange;
+            (low ? rule.low : rule.high) = *bound;
+            (low ? rule.low_open : rule.high_open) = open;
         } else if (text.rfind("oneOf:", 0) == 0) {
             std::string_view rest = std::string_view(text).substr(6);
             while (!rest.empty()) {

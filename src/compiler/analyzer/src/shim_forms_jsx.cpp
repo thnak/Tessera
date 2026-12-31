@@ -172,7 +172,11 @@ private:
                 add(member.key + ":" + *number, message_of(value));
             } else if ((member.key == "min" || member.key == "max") && number) {
                 spec.numeric = true;
-                add(std::string(member.key == "min" ? "numMin:" : "numMax:") + *number,
+                spec.decimal = spec.decimal || number->find('.') != std::string::npos;
+                const bool low = member.key == "min";
+                add((spec.decimal ? std::string(low ? "decMin:" : "decMax:")
+                                  : std::string(low ? "numMin:" : "numMax:")) +
+                        *number,
                     message_of(value));
             } else {
                 ctx_.sink->report(kCode, Severity::Warning,

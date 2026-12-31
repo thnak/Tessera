@@ -57,6 +57,8 @@ namespace forms {
 struct FieldSpec {
     std::string name; // dotted path
     bool numeric = false;
+    bool decimal = false; // numeric without `.int()`: read with parseFloatOr
+    bool boolean = false; // read as `value === "true"`
     bool optional = false;
     std::optional<std::string> initial;
     std::vector<std::string> validators;
@@ -125,6 +127,8 @@ struct FormContext {
     Schema schema; // the zod schema, if the resolver named one
     std::vector<std::pair<std::string, std::string>> defaults; // defaultValues in order
     std::set<std::string> defaults_numeric; // the defaults written as number literals
+    std::set<std::string> defaults_decimal; // of those, the ones with a fraction
+    std::set<std::string> defaults_boolean; // the defaults written as `true`/`false`
     ExprPtr submit_handler;                 // the handleSubmit argument, an identifier or an arrow
     bool submit_seen = false;
     std::vector<std::pair<std::string, std::string>> mirrors; // field name -> mirror state name

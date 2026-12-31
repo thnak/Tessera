@@ -9,6 +9,7 @@
 #include "shim_forms.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -90,6 +91,20 @@ std::optional<std::int64_t> integer_of(const Expr* expr) {
         return std::nullopt;
     }
     return static_cast<std::int64_t>(value);
+}
+
+std::optional<double> number_of(const Expr* expr) {
+    double sign = 1;
+    if (expr != nullptr && expr->kind == ExprKind::Unary && expr->text == "-" &&
+        expr->operands.size() == 1) {
+        sign = -1;
+        expr = expr->operands[0].get();
+    }
+    if (expr == nullptr || expr->kind != ExprKind::Number || !std::isfinite(expr->number) ||
+        std::abs(expr->number) > 9.0e15) {
+        return std::nullopt;
+    }
+    return sign * expr->number;
 }
 
 // The message of a rule: a string argument, or `{ message: "..." }`.
@@ -187,40 +202,77 @@ void string_rule(Builder& b, const Step& step) {
     }
 }
 
-void number_rule(Builder& b, const Step& step, std::optional<std::int64_t>& low,
-                 std::optional<std::int64_t>& high, std::string& low_message,
-                 std::string& high_message, bool& is_int) {
+// One side of a `z.number()` range; `open` is `gt`/`lt` (and `positive`/`negative`).
+struct Bound {
+    std::optional<double> value;
+    bool open = false;
+    std::string message;
+};
+
+struct NumberChain {
+    Bound low;
+    Bound high;
+    bool is_int = false;
+};
+
+void number_rule(Builder& b, const Step& step, NumberChain& chain) {
     const std::string& method = step.method;
-    const auto bound = integer_of(step.arg(0));
-    const std::string message = message_of(step.arg(1));
     if (method == "int") {
-        is_int = true;
+        chain.is_int = true;
+    } else if (method == "finite") {
+        return; // a form value is finite already
     } else if (method == "min" || method == "max" || method == "gt" || method == "gte" ||
                method == "lt" || method == "lte") {
+        const std::optional<double> bound = number_of(step.arg(0));
         if (!bound) {
-            warn(b.context, *step.call, b.spec.name, "." + method + " needs an integer bound");
+            warn(b.context, *step.call, b.spec.name, "." + method + " needs a number bound");
             return;
         }
         const bool lower = method == "min" || method == "gt" || method == "gte";
-        const std::int64_t value = method == "gt"   ? *bound + 1
-                                   : method == "lt" ? *bound - 1
-                                                    : *bound;
-        (lower ? low : high) = value;
-        (lower ? low_message : high_message) = message;
-    } else if (method == "positive") {
-        low = 1;
-        low_message = message_of(step.arg(0));
-    } else if (method == "nonnegative") {
-        low = 0;
-        low_message = message_of(step.arg(0));
-    } else if (method == "negative") {
-        high = -1;
-        high_message = message_of(step.arg(0));
-    } else if (method == "nonpositive") {
-        high = 0;
-        high_message = message_of(step.arg(0));
+        (lower ? chain.low : chain.high) =
+            Bound{bound, method == "gt" || method == "lt", message_of(step.arg(1))};
+    } else if (method == "positive" || method == "nonnegative") {
+        chain.low = Bound{0.0, method == "positive", message_of(step.arg(0))};
+    } else if (method == "negative" || method == "nonpositive") {
+        chain.high = Bound{0.0, method == "negative", message_of(step.arg(0))};
     } else {
         warn(b.context, *step.call, b.spec.name, "." + method + " is not in the supported subset");
+    }
+}
+
+std::string number_spelling(double value) {
+    char buffer[32];
+    const auto written = std::to_chars(buffer, buffer + sizeof(buffer), value);
+    return std::string(buffer, written.ptr);
+}
+
+// After `.int()` a range is `numMin`/`numMax` (a fractional bound rounds inward); without it the
+// field takes any decimal number.
+void number_validators(Builder& b, const NumberChain& chain) {
+    const Bound& low = chain.low;
+    const Bound& high = chain.high;
+    if (chain.is_int) {
+        if (!low.value && !high.value) {
+            b.add("numMin:-2147483648");
+        }
+        if (low.value) {
+            const double edge = low.open ? std::floor(*low.value) + 1 : std::ceil(*low.value);
+            b.add("numMin:" + std::to_string(static_cast<std::int64_t>(edge)), low.message);
+        }
+        if (high.value) {
+            const double edge = high.open ? std::ceil(*high.value) - 1 : std::floor(*high.value);
+            b.add("numMax:" + std::to_string(static_cast<std::int64_t>(edge)), high.message);
+        }
+        return;
+    }
+    if (!low.value && !high.value) {
+        b.add("decimal");
+    }
+    if (low.value) {
+        b.add((low.open ? "decGt:" : "decMin:") + number_spelling(*low.value), low.message);
+    }
+    if (high.value) {
+        b.add((high.open ? "decLt:" : "decMax:") + number_spelling(*high.value), high.message);
     }
 }
 
@@ -261,11 +313,7 @@ bool read_field(Context& context, const Expr& expr, const std::string& path, std
         read_object(context, *shape, path, depth + 1);
         return true;
     }
-    std::optional<std::int64_t> low;
-    std::optional<std::int64_t> high;
-    std::string low_message;
-    std::string high_message;
-    bool is_int = false;
+    NumberChain number;
     if (base == "number") {
         b.spec.numeric = true;
     } else if (base == "enum" || base == "literal") {
@@ -304,7 +352,7 @@ bool read_field(Context& context, const Expr& expr, const std::string& path, std
         } else if (base == "string") {
             string_rule(b, step);
         } else if (base == "number") {
-            number_rule(b, step, low, high, low_message, high_message, is_int);
+            number_rule(b, step, number);
         } else if (base != "enum" && base != "literal" && base != "boolean") {
             continue;
         } else {
@@ -312,18 +360,10 @@ bool read_field(Context& context, const Expr& expr, const std::string& path, std
         }
     }
     if (base == "number") {
-        if (!is_int) {
-            warn(context, expr, path, "z.number() without .int() checks integers only");
-        }
-        if (!low && !high) {
-            b.add("numMin:-2147483648");
-        }
-        if (low) {
-            b.add("numMin:" + std::to_string(*low), low_message);
-        }
-        if (high) {
-            b.add("numMax:" + std::to_string(*high), high_message);
-        }
+        b.spec.decimal = !number.is_int;
+        number_validators(b, number);
+    } else if (base == "boolean") {
+        b.spec.boolean = true;
     }
     if (b.spec.optional) {
         // `optional` skips every rule but `required`, which an optional field never has.

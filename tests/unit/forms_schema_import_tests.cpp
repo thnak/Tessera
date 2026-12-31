@@ -136,9 +136,25 @@ void test_ranges_and_numbers() {
     set("a", "10");
     check(form.field("a")->state == ValidationState::Invalid, "lt(10) excludes 10");
     set("b", "0");
-    check(form.field("b")->state == ValidationState::Invalid, "positive() is >= 1");
-    check(has_diag(schema, "non_integer_bound", "c"), "a float bound is dropped with a diagnostic");
-    check(has_diag(schema, "float_number", "b"), "z.number() without int() warns about integers");
+    check(form.field("b")->state == ValidationState::Invalid, "positive() excludes 0");
+    set("b", "0.25");
+    check(form.field("b")->state == ValidationState::Valid, "and takes a fraction");
+    set("c", "1.4");
+    check(form.field("c")->state == ValidationState::Invalid, "min(1.5) refuses 1.4");
+    set("c", "1.5");
+    check(form.field("c")->state == ValidationState::Valid, "and includes 1.5");
+    set("c", "1e3");
+    check(form.field("c")->state == ValidationState::Invalid, "an exponent is not a form number");
+    check(schema.diagnostics.empty(), "nothing is dropped");
+    const SchemaImport rounded =
+        import_zod_schema("z.object({ n: z.number().int().min(1.5).lt(4.5) })");
+    Form ints;
+    apply_schema(ints, rounded);
+    const auto n = [&ints](std::string_view value) {
+        ints.set_value(*ints.find_field("n"), FormValue::from_string(value));
+        return ints.field("n")->state == ValidationState::Valid;
+    };
+    check(!n("1") && n("2") && n("4") && !n("5"), "int bounds round inward");
     set("d", "");
     check(form.field("d")->state == ValidationState::Valid, "an optional number skips empty");
 }

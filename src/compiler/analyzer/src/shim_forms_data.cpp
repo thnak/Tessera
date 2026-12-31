@@ -89,27 +89,40 @@ struct DataReads {
         if (std::ranges::none_of(ctx.mirrors, [&](const auto& m) { return m.first == field; })) {
             ctx.mirrors.emplace_back(field, state);
         }
-        const bool numeric = ctx.defaults_numeric.contains(field) ||
-                             (ctx.schema.find(field) != nullptr && ctx.schema.find(field)->numeric);
+        const FieldSpec* spec = ctx.schema.find(field);
         ExprPtr cell = make_identifier(state, span);
-        if (!numeric) {
+        if (ctx.defaults_boolean.contains(field) || (spec != nullptr && spec->boolean)) {
+            std::vector<ExprPtr> sides;
+            sides.push_back(std::move(cell));
+            sides.push_back(make_string("true", span));
+            return make_operator(ExprKind::Binary, "===", std::move(sides), span);
+        }
+        const bool decimal =
+            ctx.defaults_decimal.contains(field) || (spec != nullptr && spec->decimal);
+        if (!decimal && !ctx.defaults_numeric.contains(field) &&
+            (spec == nullptr || !spec->numeric)) {
             return cell;
         }
-        auto parse = make_call("parseIntOr", span);
+        auto parse = make_call(decimal ? "parseFloatOr" : "parseIntOr", span);
         parse->operands.push_back(std::move(cell));
-        parse->operands.push_back(make_number(0, "0", span));
+        parse->operands.push_back(make_number(0, decimal ? "0.0" : "0", span));
         parse->height = 3;
         return parse;
     }
 
-    // The codemod spelling of a read: the mirror, or `parseIntOr(mirror, 0)` for a number.
+    // The codemod spelling of a read, matching `read`.
     void record(const Span& at, const Expr& read_expr) {
         if (ctx.edits == nullptr) {
             return;
         }
-        ctx.edits->replace(at, read_expr.kind == ExprKind::Identifier
-                                   ? read_expr.text
-                                   : "parseIntOr(" + read_expr.operands[1]->text + ", 0)");
+        std::string text = read_expr.text;
+        if (read_expr.kind == ExprKind::Call) {
+            text = read_expr.operands[0]->text + "(" + read_expr.operands[1]->text + ", " +
+                   read_expr.operands[2]->text + ")";
+        } else if (read_expr.kind == ExprKind::Binary) {
+            text = "(" + read_expr.operands[0]->text + " === \"true\")";
+        }
+        ctx.edits->replace(at, std::move(text));
     }
 
     void visit(ExprPtr& slot) {

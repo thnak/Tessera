@@ -250,6 +250,30 @@ void test_the_error_block_is_folded_into_the_field() {
     check(lowered.nav != nullptr, "the page lowers with the error block");
 }
 
+void test_fractional_numbers_keep_their_bounds() {
+    Lowered lowered(page("z.object({ price: z.number().min(0.5).lt(10), rate: z.number(), "
+                         "count: z.number().int().min(1.5) })",
+                         "{ resolver: zodResolver(schema) }",
+                         "<input {...register(\"price\")} /><input {...register(\"rate\")} />"
+                         "<input {...register(\"count\")} />"));
+    check(lowered.nav != nullptr, "the page lowers");
+    if (lowered.nav == nullptr) {
+        return;
+    }
+    const auto fields = nodes_of(*lowered.nav, "comp::Field");
+    check(fields.size() == 3, "three Fields");
+    if (fields.size() != 3) {
+        return;
+    }
+    check(list_of(prop(*fields[0], "validators")) ==
+              std::vector<std::string>{"decMin:0.5", "decLt:10"},
+          "a float range keeps its fraction and its open bound");
+    check(list_of(prop(*fields[1], "validators")) == std::vector<std::string>{"decimal"},
+          "a bare z.number() takes any decimal");
+    check(list_of(prop(*fields[2], "validators")) == std::vector<std::string>{"numMin:2"},
+          "a fractional int bound rounds inward");
+}
+
 void test_dropped_schema_constraints_are_warned() {
     const ShimFile file(
         page("z.object({ a: z.string().trim().min(1), b: z.number().int().step(2) })",
@@ -273,6 +297,7 @@ int main() {
     test_the_handler_reads_state_mirrors();
     test_unsupported_forms_are_refused_by_name();
     test_the_error_block_is_folded_into_the_field();
+    test_fractional_numbers_keep_their_bounds();
     test_dropped_schema_constraints_are_warned();
     return finish("shim_forms");
 }

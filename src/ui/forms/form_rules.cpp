@@ -3,6 +3,8 @@
 #include "form_rules.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
 #include <string>
 
 namespace tessera::ui::forms::detail {
@@ -116,6 +118,31 @@ std::optional<std::int64_t> parse_integer(std::string_view text) {
     return negative ? -value : value;
 }
 
+std::optional<double> parse_decimal(std::string_view text) {
+    std::size_t index = text.starts_with('+') || text.starts_with('-') ? 1U : 0U;
+    bool digits = false;
+    bool point = false;
+    for (; index < text.size(); ++index) {
+        if (text[index] >= '0' && text[index] <= '9') {
+            digits = true;
+        } else if (text[index] == '.' && !point) {
+            point = true;
+        } else {
+            return std::nullopt;
+        }
+    }
+    if (!digits) {
+        return std::nullopt;
+    }
+    // The grammar above is checked first, so strtod never sees hex, `inf` or an exponent.
+    const std::string owned(text);
+    const double value = std::strtod(owned.c_str(), nullptr);
+    if (!std::isfinite(value)) {
+        return std::nullopt;
+    }
+    return value;
+}
+
 namespace {
 
 std::optional<RuleIssueTemplate> evaluate_core(const SyncRule& rule, const FormValue& value,
@@ -173,6 +200,25 @@ std::optional<RuleIssueTemplate> evaluate_core(const SyncRule& rule, const FormV
             return issue("numeric_expects_number", "Range rules apply to numeric fields");
         }
         if (*number < rule.minimum || *number > rule.maximum) {
+            return issue("numeric_range", "Out of range");
+        }
+        return std::nullopt;
+    }
+    case RuleKind::DecimalRange: {
+        std::optional<double> number;
+        if (value.kind == FormValueKind::Enum) {
+            number = static_cast<double>(value.enum_value);
+        } else if (value.kind == FormValueKind::String) {
+            number = parse_decimal(value.text);
+            if (!number.has_value()) {
+                return issue("not_numeric", "Not a number");
+            }
+        } else {
+            return issue("numeric_expects_number", "Range rules apply to numeric fields");
+        }
+        const bool below = rule.low_open ? *number <= rule.low : *number < rule.low;
+        const bool above = rule.high_open ? *number >= rule.high : *number > rule.high;
+        if (below || above) {
             return issue("numeric_range", "Out of range");
         }
         return std::nullopt;

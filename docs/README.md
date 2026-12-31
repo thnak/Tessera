@@ -177,6 +177,8 @@ This page is the map and reading order for the framework.
   [`design/overlay-lowering.md`](design/overlay-lowering.md)
 - [`specs/forms-and-validation-v1.md`](specs/forms-and-validation-v1.md) — field state, sync/async
   validation, submit/focus/reset, zod/react-hook-form bridge, shim and codemod (ADR-107)
+- [`specs/forms-bridge-v1.md`](specs/forms-bridge-v1.md) — section 10 of the forms spec: the
+  react-hook-form/zod mapping, schema subset, `FieldArray`, `useForm` lowering and codemod
 - [`specs/navigation-v1.md`](specs/navigation-v1.md) — route table, back stack, guards, modal routes, deep-link/startup integration
 - [`specs/state-updates-v1.md`](specs/state-updates-v1.md) — when a state write takes effect and what handlers, timers and developer C++ read (ADR-153)
 - [`specs/state-restoration-v1.md`](specs/state-restoration-v1.md) — versioned route/window/scroll/focus/draft restoration

@@ -44,6 +44,21 @@ void emit_form_rules(CppWriter& writer, const FormBinding& form, const FormField
                         (low ? "INT64_MAX" : std::to_string(rule.number) + "LL") + ";");
             break;
         }
+        case FormRule::Kind::Decimal:
+            writer.line("rule.kind = tessera::ui::forms::RuleKind::DecimalRange;");
+            if (rule.low) {
+                writer.line("rule.low = " + literal_text(ir::LiteralValue{*rule.low}) + ";");
+                if (rule.open) {
+                    writer.line("rule.low_open = true;");
+                }
+            }
+            if (rule.high) {
+                writer.line("rule.high = " + literal_text(ir::LiteralValue{*rule.high}) + ";");
+                if (rule.open) {
+                    writer.line("rule.high_open = true;");
+                }
+            }
+            break;
         case FormRule::Kind::OneOf:
             writer.line("rule.kind = tessera::ui::forms::RuleKind::OneOf;");
             for (const std::string& option : rule.options) {

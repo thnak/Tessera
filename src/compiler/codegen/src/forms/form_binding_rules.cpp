@@ -7,8 +7,10 @@
 #include "form_binding.hpp"
 
 #include <charconv>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -58,6 +60,21 @@ std::optional<std::int64_t> non_negative_int(std::string_view text) {
     const char* begin = text.data();
     const auto parsed = std::from_chars(begin, begin + text.size(), value);
     if (parsed.ec != std::errc{} || parsed.ptr != begin + text.size() || value < 0) {
+        return std::nullopt;
+    }
+    return value;
+}
+
+// A finite decimal bound: sign, digits, one point, an exponent (the shortest spelling of a large
+// zod bound may use one). from_chars for double is missing from some of the libc++ targets.
+std::optional<double> decimal(std::string_view text) {
+    const std::string owned(text);
+    if (owned.empty() || owned.find_first_not_of("+-.0123456789eE") != std::string::npos) {
+        return std::nullopt;
+    }
+    char* end = nullptr;
+    const double value = std::strtod(owned.c_str(), &end);
+    if (end != owned.c_str() + owned.size() || !std::isfinite(value)) {
         return std::nullopt;
     }
     return value;
@@ -125,6 +142,24 @@ bool parse_validator(std::string_view text, FormRule& rule, std::string& why) {
         if (applied >= 0) {
             return applied == 1;
         }
+    }
+    if (text == "decimal") {
+        rule.kind = FormRule::Kind::Decimal;
+        return true;
+    }
+    for (const std::string_view prefix : {"decMin:", "decMax:", "decGt:", "decLt:"}) {
+        if (text.rfind(prefix, 0) != 0) {
+            continue;
+        }
+        const std::optional<double> bound = decimal(text.substr(prefix.size()));
+        if (!bound) {
+            why = "`" + std::string(text) + "` needs a decimal bound";
+            return false;
+        }
+        rule.kind = FormRule::Kind::Decimal;
+        rule.open = prefix[3] != 'M';
+        (prefix[3] == 'G' || prefix.substr(3, 2) == "Mi" ? rule.low : rule.high) = bound;
+        return true;
     }
     if (text.rfind("oneOf:", 0) == 0) {
         std::string_view rest = text.substr(6);

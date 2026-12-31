@@ -133,6 +133,9 @@ bool Form::add_rule(FieldId id, SyncRule rule) {
     if (rule.kind == RuleKind::NumericRange && rule.minimum > rule.maximum) {
         return false;
     }
+    if (rule.kind == RuleKind::DecimalRange && !(rule.low <= rule.high)) {
+        return false; // also refuses a NaN bound
+    }
     meta.rules.push_back(std::move(rule));
     recompute_sync(static_cast<std::size_t>(id - 1));
     return true;

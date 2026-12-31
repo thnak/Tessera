@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -89,6 +90,7 @@ enum class RuleKind : std::uint8_t {
     EqualTo,      // value equals another field's current value
     Custom,       // caller callback returning nullopt or a stable code/message
     OneOf,        // string value is one of `SyncRule::options` (a zod enum, ADR-107 follow-up)
+    DecimalRange, // a numeric string such as "2.5" within `SyncRule::low`/`high`
 };
 
 struct RuleIssueTemplate {
@@ -104,6 +106,10 @@ struct SyncRule {
     RuleKind kind = RuleKind::Required;
     std::int64_t minimum = 0;           // MinLength bound, NumericRange minimum
     std::int64_t maximum = 0;           // MaxLength bound, NumericRange maximum
+    double low = -std::numeric_limits<double>::infinity(); // DecimalRange bounds; an infinite
+    double high = std::numeric_limits<double>::infinity(); // bound is no bound
+    bool low_open = false;                                 // `low` itself is refused (zod `gt`)
+    bool high_open = false;                                // `high` itself is refused (zod `lt`)
     std::string pattern;                // Pattern glob (bounded by FormConfig::max_pattern_bytes)
     FieldId equal_to = kInvalidFieldId; // EqualTo target
     CustomSyncRule custom;              // Custom rule
