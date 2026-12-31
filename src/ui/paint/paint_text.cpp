@@ -219,7 +219,7 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         line_x = std::max(content_x, line_x);
         const float available_width = std::max(0.0f, content_x + content_width - line_x);
         const bool truncate = text_style.text_overflow == text::TextOverflow::Ellipsis &&
-                              line.width > available_width;
+                              line.width > available_width + text::kTextFitSlack;
         bool identity = false;
         if (!truncate && line.visual_runs.empty()) {
             text::PaintedSegmentCursor cursor(data->text, line.begin, line.end,

@@ -90,12 +90,13 @@ bool computed_values() {
     ok =
         expect(computed_style({{"overflow-wrap", "normal"}}).overflow_wrap == OverflowWrap::Normal,
                "overflow-wrap: normal") &&
-        expect(computed_style({{"overflow-wrap", "anywhere"}}).overflow_wrap == OverflowWrap::Break,
+        expect(computed_style({{"overflow-wrap", "anywhere"}}).overflow_wrap ==
+                   OverflowWrap::Anywhere,
                "overflow-wrap: anywhere") &&
         expect(computed_style({{"word-break", "break-all"}}).word_break == WordBreak::BreakAll,
                "word-break: break-all") &&
         expect(computed_style({{"overflow-wrap", "normal"}, {"word-break", "break-word"}})
-                       .overflow_wrap == OverflowWrap::Break,
+                       .overflow_wrap == OverflowWrap::Anywhere,
                "word-break: break-word is overflow-wrap: anywhere") &&
         expect(computed_style({{"text-wrap", "balance"}}).text_wrap_balance,
                "text-wrap: balance") &&
@@ -145,6 +146,14 @@ bool overflow_wrap_rules() {
                 "the word after an overflowing one wraps to the next line") &&
          ok;
     return ok;
+}
+
+// A box sized to its widest line can come back a few ulps narrow; the word stays whole (#1910).
+bool fit_slack_rules() {
+    const TextStyle style = base_style();
+    const TextLayout layout = wrap("aaaa bbbb", style, 19.99999f);
+    return expect(layout.lines.size() == 2 && layout.lines[0].end == 4 && layout.lines[1].end == 9,
+                  "a width a rounding error short of a word does not split it");
 }
 
 bool word_break_rules() {
@@ -336,6 +345,7 @@ int main() {
     bool ok = true;
     ok = computed_values() && ok;
     ok = overflow_wrap_rules() && ok;
+    ok = fit_slack_rules() && ok;
     ok = word_break_rules() && ok;
     ok = indent_rules() && ok;
     ok = balance_rules() && ok;

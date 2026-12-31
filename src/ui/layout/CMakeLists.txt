@@ -15,6 +15,7 @@ add_library(tessera_layout STATIC
     context/flex_context.cpp
     context/flex_layout.cpp
     context/flex_lines.cpp
+    context/flex_minimum.cpp
     context/flex_position.cpp
     context/grid_auto_repeat.cpp
     context/grid_context.cpp
@@ -25,6 +26,7 @@ add_library(tessera_layout STATIC
     context/layout_node_pool.cpp
     context/layout_tree.cpp
     context/leaf_context.cpp
+    context/min_content.cpp
     context/node_layout_cache.cpp
     context/style_fill.cpp
     context/style_resolve.cpp

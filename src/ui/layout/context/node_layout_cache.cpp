@@ -208,6 +208,7 @@ void NodeLayoutCache::clear_measures() noexcept {
         }
     }
     cursor_ = 0;
+    min_content_width_ = -1.0f;
 }
 
 void NodeLayoutCache::clear() noexcept {
@@ -221,6 +222,7 @@ void NodeLayoutCache::clear() noexcept {
         }
     }
     cursor_ = 0;
+    min_content_width_ = -1.0f;
 }
 
 void NodeLayoutCache::shrink() noexcept {

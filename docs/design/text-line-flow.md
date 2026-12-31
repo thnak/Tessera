@@ -16,8 +16,15 @@ re-measures and re-wraps.
 Tessera has always split a word that is wider than its line, where CSS `normal` lets it overflow.
 Rather than change every existing text, the **initial value of `overflow-wrap` is `break-word`**
 (a deliberate deviation, recorded in the property list) and `overflow-wrap: normal` is the opt-out:
-the unit stays whole and overflows on a line of its own. `anywhere` and `break-word` are one mode
-because V1 computes no min-content size; `word-break: break-word` is the same mode.
+the unit stays whole and overflows on a line of its own. `anywhere` and `break-word` wrap alike; they
+differ in the min-content width that stops a flex row item from shrinking
+([`layout.md`](layout.md)): `break-word` (the initial value) keeps the longest word whole there,
+`anywhere` does not. `word-break: break-word` is `anywhere`.
+
+A run counts as fitting when it is at most 1/64 px wider than its line (`kTextFitSlack`): paint
+wraps a text again at the width of the box layout gave it, and that width is the widest line after
+box arithmetic, which can be a few ulps short. Without the slack a label such as `Xóa hết` painted
+as `Xó / a / hết` (issue #1910).
 
 `word-break: break-all` turns every code point of a line unit into a unit of its own, so the greedy
 fill breaks between any two. Each code point is measured alone, so the line width is the sum of the

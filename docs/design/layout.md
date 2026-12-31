@@ -114,12 +114,22 @@ nearest positioned ancestor (the root's is the viewport), by calling `compute_ch
 inset-derived known dimensions. This replaces the old grid rule that placed absolute children as
 items (ADR-143 delta D2, recorded on the corpus).
 
-Flex items have the automatic minimum size of CSS Flexbox 1 section 4.5 in one case: a column item
-whose size comes from its content (`height` and `flex-basis` auto, `overflow: visible`,
-`min-height` unset) does not shrink below that content, so it overflows its container instead of
-being overlapped by the next sibling. `min-height: 0` or any other `overflow` opts out. Not yet
-applied: the row direction, and items with a declared `height` or `flex-basis`, which still shrink
-past their content.
+Flex items have the automatic minimum size of CSS Flexbox 1 section 4.5, so content overflows its
+container instead of being overlapped or broken:
+
+* **Column** (`context/flex_context.cpp`): an item whose size comes from its content (`height` and
+  `flex-basis` auto, `overflow: visible`, `min-height` unset) does not shrink below that content.
+  Not yet applied to items with a declared `height` or `flex-basis`.
+* **Row** (`context/flex_minimum.cpp`, `context/min_content.cpp`): an item with `overflow: visible`
+  and `min-width` unset is not narrower than its min-content width (the longest word, summed or
+  maximised through the subtree), capped by its own `width` and `max-width`. It applies to shrinking,
+  growing and `flex-wrap` line breaking. `overflow-wrap: anywhere` and `word-break: break-all` or
+  `break-word` lower it to one character; `overflow-wrap: break-word` does not, as in browsers.
+
+`min-width: 0` (`min-height: 0`) or any other `overflow` opts out. Two differences from browsers in
+the min-content walk: a clipping box (`overflow` other than `visible`) contributes only its padding
+and border to its ancestors, where a browser counts its content, and a grid or table counts only its
+widest child.
 
 ### 3.3 Grid
 

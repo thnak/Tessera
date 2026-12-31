@@ -63,6 +63,17 @@ struct LayoutArgs {
 [[nodiscard]] ContextOutput compute_flex(LayoutTree& tree, LayoutNode& node,
                                          const ContextInput& input);
 
+// Automatic minimum size of a row item (flex_minimum.cpp).
+[[nodiscard]] bool has_row_automatic_minimum(const LayoutNode& child) noexcept;
+[[nodiscard]] float row_automatic_minimum(LayoutTree& tree, LayoutNode& child, float inner_width);
+// Whether a relaid-out row item of unchanged size keeps the line's distribution valid.
+[[nodiscard]] bool row_minimum_still_met(LayoutTree& tree, LayoutNode& child, float owner_width);
+// Returns the space the line gained, non-zero only when the container is not `definite_main`.
+[[nodiscard]] float freeze_automatic_minimums(LayoutTree& tree, LayoutNode& node, FlexLine& line,
+                                              FlexDirection main_axis, float owner_width,
+                                              float main_axis_owner_size, float inner_width,
+                                              bool definite_main);
+
 // the old engine's `constrainMaxSizeForMode`.
 inline void constrain_max_size_for_mode(const LayoutNode& node, FlexDirection axis,
                                         float owner_axis_size, float owner_width, SizingMode& mode,
@@ -131,7 +142,8 @@ void resolve_flexible_length(LayoutTree& tree, LayoutNode& node, const LayoutArg
                              float owner_width, float main_axis_owner_size,
                              float available_inner_main_dim, float available_inner_cross_dim,
                              float available_inner_width, float available_inner_height,
-                             bool main_axis_overflows, SizingMode sizing_mode_cross_dim);
+                             bool main_axis_overflows, SizingMode sizing_mode_cross_dim,
+                             bool definite_main);
 
 [[nodiscard]] float calculate_baseline(const LayoutNode& node);
 [[nodiscard]] bool is_baseline_layout(const LayoutNode& node);

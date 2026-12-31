@@ -22,6 +22,9 @@ void distribute_free_space_first_pass(const LayoutNode& node, FlexLine& line,
                                       float available_inner_width) {
     float delta_free_space = 0.0f;
     for (LayoutNode* const child : node.line) {
+        if (child->flex_frozen()) {
+            continue;
+        }
         const float child_flex_basis = bound_axis_within_min_and_max(
             child->style, dimension_of(main_axis), child->computed_flex_basis, main_axis_owner_size,
             owner_width);
@@ -77,8 +80,10 @@ float distribute_free_space_second_pass(LayoutTree& tree, LayoutNode& node, Flex
             child->style, dimension_of(main_axis), child->computed_flex_basis, main_axis_owner_size,
             owner_width);
         float updated_main_size = child_flex_basis;
-        if (is_defined(line.layout.remaining_free_space) &&
-            line.layout.remaining_free_space < 0.0f) {
+        if (child->flex_frozen()) {
+            updated_main_size = row_automatic_minimum(tree, *child, available_inner_width);
+        } else if (is_defined(line.layout.remaining_free_space) &&
+                   line.layout.remaining_free_space < 0.0f) {
             const float shrink_scaled = -resolve_flex_shrink(*child) * child_flex_basis;
             if (shrink_scaled != 0.0f) {
                 float child_size = kUndefined;
@@ -173,7 +178,6 @@ void calculate_flex_line(LayoutTree& tree, LayoutNode& node, const LayoutArgs& a
                          float main_axis_owner_size, float available_inner_width,
                          float available_inner_main_dim, std::size_t& cursor,
                          std::size_t line_count, FlexLine& out) {
-    (void)tree;
     (void)args;
     node.line.clear();
     out = FlexLine{};
@@ -199,19 +203,27 @@ void calculate_flex_line(LayoutTree& tree, LayoutNode& node, const LayoutArgs& a
             ++out.number_of_auto_margins;
         }
         child->line_index = static_cast<std::uint32_t>(line_count);
+        child->set_flex_frozen(false);
         const float child_margin_main =
             margin_for_axis(child->style, main_axis, available_inner_width);
         const float leading_gap = child == first_element ? 0.0f : gap;
         const float flex_basis_with_min_max = bound_axis_within_min_and_max(
             child->style, dimension_of(main_axis), child->computed_flex_basis, main_axis_owner_size,
             available_inner_width);
-        if (size_consumed_including_min + flex_basis_with_min_max + child_margin_main +
-                    leading_gap >
+        // A line breaks on the hypothetical size, which includes the automatic minimum; only a
+        // basis that does not come from the content can be below it.
+        float hypothetical = flex_basis_with_min_max;
+        if (is_node_flex_wrap && is_row(main_axis) && child->style.flex_basis.is_defined() &&
+            has_row_automatic_minimum(*child)) {
+            hypothetical =
+                std::max(hypothetical, row_automatic_minimum(tree, *child, available_inner_width));
+        }
+        if (size_consumed_including_min + hypothetical + child_margin_main + leading_gap >
                 available_inner_main_dim &&
             is_node_flex_wrap && !node.line.empty()) {
             break;
         }
-        size_consumed_including_min += flex_basis_with_min_max + child_margin_main + leading_gap;
+        size_consumed_including_min += hypothetical + child_margin_main + leading_gap;
         out.size_consumed += flex_basis_with_min_max + child_margin_main + leading_gap;
         if (is_node_flexible(*child)) {
             out.layout.total_flex_grow_factors += resolve_flex_grow(*child);
@@ -234,8 +246,13 @@ void resolve_flexible_length(LayoutTree& tree, LayoutNode& node, const LayoutArg
                              float owner_width, float main_axis_owner_size,
                              float available_inner_main_dim, float available_inner_cross_dim,
                              float available_inner_width, float available_inner_height,
-                             bool main_axis_overflows, SizingMode sizing_mode_cross_dim) {
-    const float original_free_space = line.layout.remaining_free_space;
+                             bool main_axis_overflows, SizingMode sizing_mode_cross_dim,
+                             bool definite_main) {
+    // Items raised to their minimum in a content-sized container grow it rather than use up space.
+    const float original_free_space =
+        line.layout.remaining_free_space +
+        freeze_automatic_minimums(tree, node, line, main_axis, owner_width, main_axis_owner_size,
+                                  available_inner_width, definite_main);
     distribute_free_space_first_pass(node, line, main_axis, owner_width, main_axis_owner_size,
                                      available_inner_main_dim, available_inner_width);
     const float distributed = distribute_free_space_second_pass(

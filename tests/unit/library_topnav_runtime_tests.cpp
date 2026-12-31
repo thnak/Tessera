@@ -243,7 +243,7 @@ void test_boundary() {
     // the reserved width exactly, the no-trigger state is also a stable split, so the
     // boundary is only pinned from inside the overflowed state (where the trigger takes
     // its share).
-    const float kOverflowed = 340.0f;
+    const float kOverflowed = 350.0f;
     f.resize(kOverflowed);
     check(inline_labels(f).size() == 2,
           "boundary: two inline in the overflowed state: " + join(inline_labels(f)));

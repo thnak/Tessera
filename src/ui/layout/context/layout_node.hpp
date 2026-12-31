@@ -160,6 +160,15 @@ struct LayoutNode {
         table_flags = static_cast<std::uint8_t>((table_flags & 0xBFU) | (value ? 0x40U : 0U));
     }
 
+    // Whether a flex row's automatic minimum size froze this item in the last distribution
+    // (flex_minimum.cpp), in `table_flags` bit 7, so the node does not grow.
+    [[nodiscard]] bool flex_frozen() const noexcept {
+        return (table_flags & 0x80U) != 0;
+    }
+    void set_flex_frozen(bool value) noexcept {
+        table_flags = static_cast<std::uint8_t>((table_flags & 0x7FU) | (value ? 0x80U : 0U));
+    }
+
     [[nodiscard]] bool is_out_of_flow() const noexcept {
         return style.position == Position::Absolute || style.position == Position::Fixed;
     }

@@ -178,10 +178,12 @@ void calculate_layout_impl(LayoutTree& tree, LayoutNode& node, const LayoutArgs&
             line.layout.remaining_free_space = -line.size_consumed;
         }
         if (!can_skip_flex) {
+            const bool definite_main = !size_based_on_content && is_defined(available_inner_main);
             resolve_flexible_length(tree, node, args, line, main_axis, cross_axis, args.owner_width,
                                     main_axis_owner_size, available_inner_main,
                                     available_inner_cross, available_inner_width,
-                                    available_inner_height, main_axis_overflows, sizing_mode_cross);
+                                    available_inner_height, main_axis_overflows, sizing_mode_cross,
+                                    definite_main);
         }
         justify_main_axis(tree, node, args, line, main_axis, cross_axis, sizing_mode_main,
                           sizing_mode_cross, main_axis_owner_size, args.owner_width,

@@ -182,7 +182,7 @@ TextLayout wrap_with(std::string_view text, const TextStyle& style, const FontMe
         return finalize_bidi(std::move(result), text);
     }
 
-    const float max_width = std::max(0.1f, constraints.max_width);
+    const float max_width = std::max(0.1f, constraints.max_width) + kTextFitSlack;
     const bool collapse_gap = white_space_collapses(style.white_space) && !preserve;
     std::size_t begin = 0;
     while (begin <= text.size()) {

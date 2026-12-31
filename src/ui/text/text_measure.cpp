@@ -102,15 +102,16 @@ void parse_text_flow(const style::ComputedStyle& computed, float font_size, Text
         keyword_is(computed, style::PropertyId::WhiteSpaceCollapse, "preserve")
             ? WhiteSpaceCollapse::Preserve
             : WhiteSpaceCollapse::Collapse;
-    result.overflow_wrap = keyword_is(computed, style::PropertyId::OverflowWrap, "normal")
-                               ? OverflowWrap::Normal
-                               : OverflowWrap::Break;
+    result.overflow_wrap =
+        keyword_is(computed, style::PropertyId::OverflowWrap, "normal")     ? OverflowWrap::Normal
+        : keyword_is(computed, style::PropertyId::OverflowWrap, "anywhere") ? OverflowWrap::Anywhere
+                                                                            : OverflowWrap::Break;
     {
         const bool break_all = keyword_is(computed, style::PropertyId::WordBreak, "break-all");
         const bool break_word = keyword_is(computed, style::PropertyId::WordBreak, "break-word");
         result.word_break = break_all ? WordBreak::BreakAll : WordBreak::Normal;
         if (break_word) {
-            result.overflow_wrap = OverflowWrap::Break;
+            result.overflow_wrap = OverflowWrap::Anywhere;
         }
     }
     result.text_wrap_balance = keyword_is(computed, style::PropertyId::TextWrap, "balance");

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "context/dispatcher.hpp"
+#include "context/flex_internal.hpp"
 #include "context/style_math.hpp"
 
 #include <cstddef>
@@ -191,7 +192,11 @@ const ContextOutput* try_keep_clean_children(LayoutTree& tree, LayoutNode& node,
     for (LayoutNode* const child : dirty) {
         const Size before = child->layout.size;
         const ContextOutput out = compute_child_layout(tree, *child, child->last_layout_input);
-        if (out.size != before) {
+        if (out.size != before ||
+            (node.kind == ContextKind::Flex && is_row_direction(node) &&
+             !flex_detail::row_minimum_still_met(
+                 tree, *child,
+                 child->last_layout_input.parent_size.width.value_or(style_math::kUndefined)))) {
             stable = false;
             break;
         }

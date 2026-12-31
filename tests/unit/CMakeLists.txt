@@ -2427,6 +2427,10 @@ tessera_add_test_executable(flex_auto_minimum_tests TEST flex_auto_minimum
     SOURCES flex_auto_minimum_tests.cpp
     LIBS tessera_style_assign tessera_layout)
 
+tessera_add_test_executable(flex_row_minimum_tests TEST flex_row_minimum
+    SOURCES flex_row_minimum_tests.cpp
+    LIBS tessera_style_assign tessera_layout)
+
 tessera_add_test_executable(built_css_tests TEST built_css
     SOURCES built_css_tests.cpp
     LIBS tessera_layout tessera_style_stylesheet)

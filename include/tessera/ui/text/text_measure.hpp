@@ -97,13 +97,20 @@ enum class TextTransform : std::uint8_t {
     Capitalize,
 };
 
-// CSS `overflow-wrap` (`anywhere` and `break-word` are one mode in V1, which sizes no min-content):
-// Break splits a word wider than its line at the last code point that fits, Normal lets the word
-// overflow on a line of its own. Break is the default and the value 0, because Tessera has always
+// How much wider than its line a run may measure and still fit. Layout sizes a box to its widest
+// line, and the width comes back from box arithmetic a few ulps short; without the slack paint
+// would re-wrap the same text mid-word. Browsers keep layout in units of 1/64 px.
+inline constexpr float kTextFitSlack = 1.0f / 64.0f;
+
+// CSS `overflow-wrap`: Break and Anywhere split a word wider than its line at the last code point
+// that fits, Normal lets the word overflow on a line of its own. The two splitting modes differ
+// only in the min-content width a flex row may shrink an item to: Break (`break-word`) keeps the
+// longest word, Anywhere does not. Break is the default and the value 0, because Tessera has always
 // split an over-long word (docs/design/text-line-flow.md).
 enum class OverflowWrap : std::uint8_t {
     Break,
     Normal,
+    Anywhere,
 };
 
 // CSS `word-break`: BreakAll makes every code point boundary a line break opportunity. `keep-all`
@@ -166,10 +173,10 @@ struct TextStyle {
     // them), as one word for the cache keys.
     [[nodiscard]] constexpr std::uint64_t flow_key() const {
         return static_cast<std::uint64_t>(overflow_wrap) |
-               (static_cast<std::uint64_t>(word_break) << 1U) |
-               (static_cast<std::uint64_t>(text_wrap_balance) << 2U) |
-               (static_cast<std::uint64_t>(max_lines) << 3U) |
-               (static_cast<std::uint64_t>(white_space_collapse) << 19U);
+               (static_cast<std::uint64_t>(word_break) << 2U) |
+               (static_cast<std::uint64_t>(text_wrap_balance) << 3U) |
+               (static_cast<std::uint64_t>(max_lines) << 4U) |
+               (static_cast<std::uint64_t>(white_space_collapse) << 20U);
     }
     WhiteSpace white_space = WhiteSpace::Normal;
     TextTransform text_transform = TextTransform::None;

@@ -8613,6 +8613,7 @@ function include/tessera/ui/text/text_measure.hpp tessera::ui::text::white_space
 function include/tessera/ui/text/text_measure.hpp tessera::ui::text::white_space_trims_edges
 function include/tessera/ui/text/text_measure.hpp tessera::ui::text::white_space_wraps
 function include/tessera/ui/text/text_measure.hpp tessera::ui::text::word_separator_count
+constant include/tessera/ui/text/text_measure.hpp tessera::ui::text::kTextFitSlack
 
 header include/tessera/ui/text/text_measure_cache.hpp
 class include/tessera/ui/text/text_measure_cache.hpp tessera::ui::text::TextMeasureCache

@@ -3,6 +3,7 @@
 TESSERA_STYLE_KEYWORD(TesseraInline, "-tessera-inline")
 TESSERA_STYLE_KEYWORD(Absolute, "absolute")
 TESSERA_STYLE_KEYWORD(All, "all")
+TESSERA_STYLE_KEYWORD(Anywhere, "anywhere")
 TESSERA_STYLE_KEYWORD(Auto, "auto")
 TESSERA_STYLE_KEYWORD(Balance, "balance")
 TESSERA_STYLE_KEYWORD(Baseline, "baseline")

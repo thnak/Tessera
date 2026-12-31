@@ -102,7 +102,7 @@ case text_max_width_wraps_stub viewport=400x300 measurer=stub
 
 case text_max_width_wraps_font viewport=400x300 measurer=font
   1 0 0 400 300 ins=0,0,0,0 fit=U
-  2 0 0 115.734375 130.75 ins=0,0,0,0 fit=O
+  2 0 0 115.734375 130.75 ins=0,0,0,0 fit=F
 
 case text_nowrap_overflows_stub viewport=400x100 measurer=stub
   1 0 0 100 100 ins=0,0,0,0 fit=U

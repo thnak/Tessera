@@ -84,6 +84,15 @@ public:
         return !final_.used && measure_count() == 0;
     }
 
+    // The node's min-content width (context/min_content.hpp), negative when not computed. Both
+    // `clear` and `clear_measures` drop it: any edit at or below the node can change it.
+    [[nodiscard]] float min_content_width() const noexcept {
+        return min_content_width_;
+    }
+    void set_min_content_width(float width) noexcept {
+        min_content_width_ = width;
+    }
+
 private:
     struct Slot {
         ContextKey key;
@@ -100,6 +109,7 @@ private:
     std::unique_ptr<Overflow> overflow_;
     // The next measure slot to replace once all are taken (round robin = oldest first).
     std::uint8_t cursor_ = 0;
+    float min_content_width_ = -1.0f;
 };
 
 } // namespace tessera::ui::layout::ctx
