@@ -141,6 +141,12 @@ bool Builder::note_form_node(const ir::Node& node, std::uint64_t automation_id, 
         if (const auto validated = node.events.find("validate"); validated != node.events.end()) {
             binding.validate = validated->second;
         }
+        for (const char* event :
+             {"onDirty", "onSubmitting", "onSubmitted", "onValid", "onSubmitCount"}) {
+            if (const auto found = node.events.find(event); found != node.events.end()) {
+                binding.state_events.emplace(event, found->second);
+            }
+        }
         if (const ir::Expr* validate_on_submit = find_prop(node, "validateOnSubmit")) {
             const auto* flag = validate_on_submit->kind == ir::ExprKind::Literal
                                    ? std::get_if<bool>(&validate_on_submit->literal)
@@ -180,6 +186,9 @@ bool Builder::note_form_node(const ir::Node& node, std::uint64_t automation_id, 
         SceneFormField field;
         field.name = std::string(*name);
         field.frame = frame_index_;
+        field.node_id = node.id;
+        field.form_value = find_prop(node, "formValue") != nullptr;
+        field.trigger_key = find_prop(node, "triggerKey") != nullptr;
         if (const ir::Expr* required = find_prop(node, "required")) {
             const auto* flag = required->kind == ir::ExprKind::Literal
                                    ? std::get_if<bool>(&required->literal)

@@ -271,6 +271,7 @@ set(_tessera_scene_preview_sources
     # so a `form::submit`/`form::reset` click runs the generated submit/reset path.
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_form.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_form_run.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_form_drive.cpp
     # `onSizeChange` in the preview (ADR-041 item 3, issue #694): the observations, the
     # `SizeChangeEvent` record and the settle loop's relayout hook.
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_size_change.cpp

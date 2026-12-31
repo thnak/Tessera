@@ -48,6 +48,24 @@ Statement make_state(const std::string& state, const std::string& setter, const 
     return cell;
 }
 
+// `const [state, setter] = useState<string[]>([])`
+Statement make_list_state(const std::string& state, const std::string& setter, const Span& span) {
+    auto call = make_call("useState", span);
+    auto list = name_type("", span);
+    list->kind = TypeKind::Array;
+    list->children.push_back(name_type("string", span));
+    call->type_args.push_back(std::move(list));
+    auto empty = std::make_unique<Expr>();
+    empty->kind = ExprKind::Array;
+    empty->span = span;
+    empty->height = 1;
+    call->operands.push_back(std::move(empty));
+    Statement cell = make_const(state, std::move(call), span);
+    cell.names.push_back(setter);
+    cell.array_pattern = true;
+    return cell;
+}
+
 struct Pass {
     Module& module;
     DiagnosticSink& sink;
@@ -147,6 +165,10 @@ struct Pass {
                 ctx.watch_name = binding.local;
             } else if (binding.key == "getValues") {
                 ctx.values_name = binding.local;
+            } else if (binding.key == "setValue") {
+                ctx.set_value_name = binding.local;
+            } else if (binding.key == "trigger") {
+                ctx.trigger_name = binding.local;
             } else if (binding.key == "control") {
                 ctx.control_name = binding.local;
             } else if (binding.key == "formState" && !binding.nested.empty()) {
@@ -169,55 +191,13 @@ struct Pass {
                 }
             } else {
                 fail("`" + binding.key + "` of `useForm` is not supported", binding.span,
-                     "supported: register, handleSubmit, reset, watch, getValues, control, "
-                     "formState { errors, isDirty, isSubmitting, isSubmitted, isValid, submitCount "
-                     "}");
+                     "supported: register, handleSubmit, reset, setValue, trigger, watch, "
+                     "getValues, control, formState { errors, isDirty, isSubmitting, isSubmitted, "
+                     "isValid, submitCount }");
                 return false;
             }
         }
         return true;
-    }
-
-    // `reset()` -> `setKey(key + 1)`; any other use of the name is refused.
-    void rewrite_resets(ModuleItem& item, FormContext& ctx) {
-        if (ctx.reset_name.empty()) {
-            return;
-        }
-        struct Visitor {
-            FormContext& ctx;
-            DiagnosticSink& sink;
-            bool operator()(JsxNode&) const {
-                return true;
-            }
-            bool operator()(Expr& expr) const {
-                if (is_call_of(expr, ctx.reset_name)) {
-                    if (expr.operands.size() != 1) {
-                        sink.error(kCode, "`reset(values)` is not lowered", expr.span,
-                                   "write reset(); the form returns to its defaultValues");
-                        return false;
-                    }
-                    const Span span = expr.span;
-                    if (ctx.edits != nullptr) {
-                        ctx.edits->replace(span,
-                                           ctx.reset_setter + "(" + ctx.reset_state + " + 1)");
-                    }
-                    expr.operands[0] = make_identifier(ctx.reset_setter, span);
-                    std::vector<ExprPtr> sum;
-                    sum.push_back(make_identifier(ctx.reset_state, span));
-                    sum.push_back(make_number(1, "1", span));
-                    expr.operands.push_back(
-                        make_operator(ExprKind::Binary, "+", std::move(sum), span));
-                    expr.height = 4;
-                    return false;
-                }
-                if (expr.kind == ExprKind::Identifier && expr.text == ctx.reset_name) {
-                    sink.error(kCode, "`reset` must be called as `reset()`", expr.span);
-                }
-                return true;
-            }
-        };
-        Visitor visitor{ctx, sink};
-        walk_item(item, visitor);
     }
 
     void rewrite_component(ModuleItem& item) {
@@ -257,6 +237,10 @@ struct Pass {
         if (!ctx.reset_name.empty()) {
             ctx.reset_state = "tsrFormResetKey";
             ctx.reset_setter = "setTsrFormResetKey";
+        }
+        scan_checkboxes(item, ctx);
+        rewrite_form_actions(item, ctx);
+        if (!ctx.reset_name.empty()) {
             states.push_back(make_state(ctx.reset_state, ctx.reset_setter, "int",
                                         make_number(0, "0", span), span));
             state_texts.push_back(state_text(ctx.reset_state, ctx.reset_setter, "int", "0"));
@@ -272,7 +256,6 @@ struct Pass {
             states.push_back(make_handler_statement(flag.handler, flag.setter, kind, span));
             state_texts.push_back(handler_text(flag.handler, flag.setter, kind));
         }
-        rewrite_resets(item, ctx);
         rewrite_field_reads(item, ctx);
         if (ctx.failed) {
             return;
@@ -286,10 +269,34 @@ struct Pass {
                  span);
             return;
         }
+        const auto registered = [&](const std::string& field) {
+            return std::ranges::any_of(ctx.fields,
+                                       [&](const FieldSpec& spec) { return spec.name == field; });
+        };
+        for (const auto& [field, at] : ctx.named) {
+            if (!registered(field)) {
+                fail("the component names `" + field + "`, which no input registers", at);
+                return;
+            }
+        }
+        if (ctx.validate_key) {
+            states.push_back(make_state(kValidateKeyState, kValidateKeySetter, "int",
+                                        make_number(0, "0", span), span));
+            state_texts.push_back(state_text(kValidateKeyState, kValidateKeySetter, "int", "0"));
+        }
+        if (ctx.reset_values) {
+            states.push_back(make_list_state(kResetValuesState, kResetValuesSetter, span));
+            state_texts.push_back(
+                state_text(kResetValuesState, kResetValuesSetter, "string[]", "[]"));
+        }
+        for (const std::string& field : ctx.triggered) {
+            const std::string state = trigger_name(field);
+            states.push_back(
+                make_state(state, mirror_setter(state), "int", make_number(0, "0", span), span));
+            state_texts.push_back(state_text(state, mirror_setter(state), "int", "0"));
+        }
         for (const auto& [field, state] : ctx.mirrors) {
-            const bool registered = std::ranges::any_of(
-                ctx.fields, [&](const FieldSpec& spec) { return spec.name == field; });
-            if (!registered) {
+            if (!registered(field)) {
                 fail("the component reads `" + field + "`, which no input registers", span);
                 return;
             }
@@ -368,7 +375,10 @@ struct Pass {
 void note_forms_import(FormsLocals& locals, std::string_view package, std::string_view name,
                        std::string_view local) {
     if (package == "react-hook-form") {
-        (name == "useForm" ? locals.use_form : locals.controller) = std::string(local);
+        std::string& slot = name == "useForm"    ? locals.use_form
+                            : name == "useWatch" ? locals.use_watch
+                                                 : locals.controller;
+        slot = std::string(local);
     } else if (package == "@hookform/resolvers/zod") {
         locals.zod_resolver = std::string(local);
     } else if (package == "zod") {

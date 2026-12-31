@@ -1264,11 +1264,11 @@ ir::Node component_8_node_2() {
     node.id = "node::2";
     node.ui_id = "16040571258099274163";
     node.source.file = "packages/tessera-ui/Field.tsx";
-    node.source.offset = 2837;
+    node.source.offset = 3187;
     node.source.length = 28;
-    node.source.line = 64;
+    node.source.line = 72;
     node.source.column = 7;
-    node.source.end_line = 64;
+    node.source.end_line = 72;
     node.source.end_column = 35;
     node.component = "comp::FieldLabel";
     node.props.emplace("label", ir::make_ref("prop::label"));
@@ -1281,11 +1281,11 @@ ir::Node component_8_node_3() {
     node.id = "node::3";
     node.ui_id = "12032920139688919361";
     node.source.file = "packages/tessera-ui/Field.tsx";
-    node.source.offset = 2872;
+    node.source.offset = 3222;
     node.source.length = 42;
-    node.source.line = 65;
+    node.source.line = 73;
     node.source.column = 7;
-    node.source.end_line = 65;
+    node.source.end_line = 73;
     node.source.end_column = 49;
     node.component = "comp::FieldStatus";
     node.props.emplace("error", ir::make_ref("prop::error"));
@@ -1299,11 +1299,11 @@ ir::Node component_8_node_4() {
     node.id = "node::4";
     node.ui_id = "12124561143054690926";
     node.source.file = "packages/tessera-ui/Field.tsx";
-    node.source.offset = 2921;
+    node.source.offset = 3271;
     node.source.length = 10;
-    node.source.line = 66;
+    node.source.line = 74;
     node.source.column = 7;
-    node.source.end_line = 66;
+    node.source.end_line = 74;
     node.source.end_column = 17;
     return node;
 }
@@ -1314,11 +1314,11 @@ ir::Node component_8_node_1() {
     node.id = "node::1";
     node.ui_id = "10146996134403813801";
     node.source.file = "packages/tessera-ui/Field.tsx";
-    node.source.offset = 2806;
+    node.source.offset = 3156;
     node.source.length = 137;
-    node.source.line = 63;
+    node.source.line = 71;
     node.source.column = 5;
-    node.source.end_line = 67;
+    node.source.end_line = 75;
     node.source.end_column = 12;
     node.props.emplace("className", ir::make_literal(std::string("field")));
     node.children.push_back(component_8_node_2());
@@ -1333,11 +1333,11 @@ ir::Component make_component_8() {
     component.component_id = "6844064291674359490";
     component.name = "Field";
     component.source.file = "packages/tessera-ui/Field.tsx";
-    component.source.offset = 2594;
-    component.source.length = 356;
-    component.source.line = 50;
+    component.source.offset = 2908;
+    component.source.length = 392;
+    component.source.line = 56;
     component.source.column = 1;
-    component.source.end_line = 69;
+    component.source.end_line = 77;
     component.source.end_column = 2;
     {
         ir::Prop prop;
@@ -1407,6 +1407,22 @@ ir::Component make_component_8() {
         prop.type = "list<string>";
         prop.optional = true;
         prop.default_value = ir::make_array([] { return std::vector<ir::ExprPtr>(); }());
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "formValue";
+        prop.type = "string";
+        prop.optional = true;
+        prop.default_value = ir::make_literal(std::string(""));
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "triggerKey";
+        prop.type = "int";
+        prop.optional = true;
+        prop.default_value = ir::make_literal(std::int64_t{0});
         component.props.push_back(std::move(prop));
     }
     {
@@ -1602,11 +1618,11 @@ ir::Node component_11_node_2() {
     node.id = "node::2";
     node.ui_id = "1127654960336062052";
     node.source.file = "packages/tessera-ui/Form.tsx";
-    node.source.offset = 2723;
+    node.source.offset = 2993;
     node.source.length = 10;
-    node.source.line = 60;
+    node.source.line = 66;
     node.source.column = 33;
-    node.source.end_line = 60;
+    node.source.end_line = 66;
     node.source.end_column = 43;
     return node;
 }
@@ -1617,11 +1633,11 @@ ir::Node component_11_node_1() {
     node.id = "node::1";
     node.ui_id = "14678135247258877049";
     node.source.file = "packages/tessera-ui/Form.tsx";
-    node.source.offset = 2700;
+    node.source.offset = 2970;
     node.source.length = 40;
-    node.source.line = 60;
+    node.source.line = 66;
     node.source.column = 10;
-    node.source.end_line = 60;
+    node.source.end_line = 66;
     node.source.end_column = 50;
     node.props.emplace("className", ir::make_literal(std::string("form")));
     node.children.push_back(component_11_node_2());
@@ -1634,11 +1650,11 @@ ir::Component make_component_11() {
     component.component_id = "6375188264202811166";
     component.name = "Form";
     component.source.file = "packages/tessera-ui/Form.tsx";
-    component.source.offset = 2486;
-    component.source.length = 257;
-    component.source.line = 47;
+    component.source.offset = 2717;
+    component.source.length = 296;
+    component.source.line = 51;
     component.source.column = 1;
-    component.source.end_line = 61;
+    component.source.end_line = 67;
     component.source.end_column = 2;
     {
         ir::Prop prop;
@@ -1674,6 +1690,22 @@ ir::Component make_component_11() {
         prop.type = "bool";
         prop.optional = true;
         prop.default_value = ir::make_literal(false);
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "resetValues";
+        prop.type = "list<string>";
+        prop.optional = true;
+        prop.default_value = ir::make_array([] { return std::vector<ir::ExprPtr>(); }());
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "validateKey";
+        prop.type = "int";
+        prop.optional = true;
+        prop.default_value = ir::make_literal(std::int64_t{0});
         component.props.push_back(std::move(prop));
     }
     {
@@ -4591,7 +4623,7 @@ constexpr std::array<LibraryProp, 3> kProps_7{{
     {.name = "icon", .type = "string", .optional = true},
     {.name = "children", .type = "children", .optional = false},
 }};
-constexpr std::array<LibraryProp, 10> kProps_8{{
+constexpr std::array<LibraryProp, 12> kProps_8{{
     {.name = "name", .type = "string", .optional = true},
     {.name = "label", .type = "string", .optional = true},
     {.name = "value", .type = "string", .optional = true},
@@ -4601,6 +4633,8 @@ constexpr std::array<LibraryProp, 10> kProps_8{{
     {.name = "onValidate", .type = "TextChangeEvent", .optional = false},
     {.name = "error", .type = "string", .optional = true},
     {.name = "errors", .type = "list<string>", .optional = true},
+    {.name = "formValue", .type = "string", .optional = true},
+    {.name = "triggerKey", .type = "int", .optional = true},
     {.name = "children", .type = "children", .optional = false},
 }};
 constexpr std::array<LibraryProp, 2> kProps_9{{
@@ -4614,12 +4648,14 @@ constexpr std::array<LibraryProp, 5> kProps_10{{
     {.name = "errorClass", .type = "string", .optional = true},
     {.name = "hideEmpty", .type = "bool", .optional = true},
 }};
-constexpr std::array<LibraryProp, 11> kProps_11{{
+constexpr std::array<LibraryProp, 13> kProps_11{{
     {.name = "initial", .type = "list<string>", .optional = true},
     {.name = "validate", .type = "callback", .optional = false},
     {.name = "onSubmit", .type = "callback", .optional = false},
     {.name = "resetKey", .type = "int", .optional = true},
     {.name = "validateOnSubmit", .type = "bool", .optional = true},
+    {.name = "resetValues", .type = "list<string>", .optional = true},
+    {.name = "validateKey", .type = "int", .optional = true},
     {.name = "onDirty", .type = "TextChangeEvent", .optional = false},
     {.name = "onSubmitting", .type = "TextChangeEvent", .optional = false},
     {.name = "onSubmitted", .type = "TextChangeEvent", .optional = false},

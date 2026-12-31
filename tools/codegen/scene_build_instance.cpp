@@ -162,12 +162,20 @@ bool Builder::build_instance(const ir::Node& node, ui::Node& host, std::size_t d
         }
         callee_scope["prop::" + prop.name] = std::move(value);
     }
+    if (field_cells_ != nullptr) {
+        if (const auto cells = field_cells_->find(key); cells != field_cells_->end()) {
+            for (const auto& [name, value] : cells->second) {
+                callee_scope[name] = value;
+            }
+        }
+    }
     if (!seed_component_scope(*callee, callee_scope, result_.error, module_, work_, host_)) {
         return false;
     }
 
     SceneInstanceFrame frame;
     frame.key = key;
+    frame.node_id = node.id;
     frame.component = callee;
     frame.parent = frame_index_;
     frame.scope = &callee_scope;

@@ -211,10 +211,10 @@ void test_the_handler_reads_state_mirrors() {
 
 void test_unsupported_forms_are_refused_by_name() {
     const std::string input = "<input {...register(\"a\")} />";
-    expect_code("setValue",
+    expect_code("setError",
                 std::string(kImports) +
                     "export function Nav({ id }: { id: string }) {\n"
-                    "  const { register, setValue } = useForm();\n  return <View />;\n}\n",
+                    "  const { register, setError } = useForm();\n  return <View />;\n}\n",
                 "TESSERA_FORMS_UNSUPPORTED");
     expect_code(
         "a formState member",
@@ -224,12 +224,18 @@ void test_unsupported_forms_are_refused_by_name() {
         "TESSERA_FORMS_UNSUPPORTED");
     expect_code("a useForm option", page("", "{ shouldUnregister: true }", input),
                 "TESSERA_FORMS_UNSUPPORTED");
-    expect_code("reset with values",
-                page("", "{}", input, "  const again = () => reset({ a: \"b\" });\n"),
+    expect_code("reset with a whole record",
+                page("", "{}", input, "  const again = () => reset(saved);\n"),
+                "TESSERA_FORMS_UNSUPPORTED");
+    expect_code("reset of an unknown field",
+                page("", "{}", input, "  const again = () => reset({ nope: \"b\" });\n"),
                 "TESSERA_FORMS_UNSUPPORTED");
     expect_code("data as a whole", page("", "{}", input, {}, "(data) => setSaved(data)"),
                 "TESSERA_FORMS_UNSUPPORTED");
-    expect_code("a checkbox", page("", "{}", "<input type=\"checkbox\" {...register(\"a\")} />"),
+    expect_code("a radio", page("", "{}", "<input type=\"radio\" {...register(\"a\")} />"),
+                "TESSERA_FORMS_UNSUPPORTED");
+    expect_code("a checkbox with its own value",
+                page("", "{}", "<input type=\"checkbox\" checked={true} {...register(\"a\")} />"),
                 "TESSERA_FORMS_UNSUPPORTED");
     expect_code("a duplicate field", page("", "{}", input + input), "TESSERA_FORMS_UNSUPPORTED");
     expect_code("errors in an attribute",
@@ -251,11 +257,12 @@ void test_the_error_block_is_folded_into_the_field() {
 }
 
 void test_fractional_numbers_keep_their_bounds() {
-    Lowered lowered(page("z.object({ price: z.number().min(0.5).lt(10), rate: z.number(), "
-                         "count: z.number().int().min(1.5) })",
-                         "{ resolver: zodResolver(schema) }",
-                         "<input {...register(\"price\")} /><input {...register(\"rate\")} />"
-                         "<input {...register(\"count\")} />"));
+    Lowered lowered(
+        page("z.object({ price: z.number().min(0.5).lt(10), rate: z.number(), "
+             "count: z.number().int().min(1.5) })",
+             "{ resolver: zodResolver(schema) }",
+             "<input type=\"number\" {...register(\"price\")} /><input {...register(\"rate\")} />"
+             "<input {...register(\"count\")} />"));
     check(lowered.nav != nullptr, "the page lowers");
     if (lowered.nav == nullptr) {
         return;
@@ -272,6 +279,53 @@ void test_fractional_numbers_keep_their_bounds() {
           "a bare z.number() takes any decimal");
     check(list_of(prop(*fields[2], "validators")) == std::vector<std::string>{"numMin:2"},
           "a fractional int bound rounds inward");
+}
+
+// The page of the component-driven calls: `setValue`, `trigger`, `reset(values)`, `useWatch`,
+// a checkbox (a select needs the package registry; `samples/forms-rhf` drives one).
+std::string driven_page() {
+    return "import { useForm, useWatch } from \"react-hook-form\";\n"
+           "import { useState } from \"tessera\";\n"
+           "import { Checkbox } from \"tessera-ui/Checkbox\";\n"
+           "export function Nav({ id }: { id: string }) {\n"
+           "  const [saved, setSaved] = useState<string>(\"\");\n"
+           "  const { register, handleSubmit, reset, setValue, trigger, control } = useForm({ "
+           "defaultValues: { name: \"\", agree: false } });\n"
+           "  const agreed = useWatch({ control, name: \"agree\" });\n"
+           "  const fill = () => { setValue(\"name\", id); trigger(); trigger(\"name\"); };\n"
+           "  const clear = () => reset({ name: id });\n"
+           "  return <form onSubmit={handleSubmit((data) => setSaved(data.name))}>"
+           "<input {...register(\"name\")} />"
+           "<input type=\"checkbox\" {...register(\"agree\", { required: true })} />"
+           "<button type=\"button\" onClick={fill}>Fill</button>"
+           "<button type=\"button\" onClick={clear}>Clear</button>"
+           "<span>{agreed ? saved : \"\"}</span></form>;\n}\n";
+}
+
+void test_component_driven_calls_lower_to_props_and_state() {
+    Lowered lowered(driven_page());
+    check(lowered.nav != nullptr, "the page lowers");
+    if (lowered.nav == nullptr) {
+        return;
+    }
+    const auto forms = nodes_of(*lowered.nav, "comp::Form");
+    check(forms.size() == 1 && prop(*forms[0], "resetKey") != nullptr &&
+              prop(*forms[0], "resetValues") != nullptr &&
+              prop(*forms[0], "validateKey") != nullptr,
+          "reset(values) and trigger() are Form props");
+    const auto fields = nodes_of(*lowered.nav, "comp::Field");
+    check(fields.size() == 2, "two Fields");
+    if (fields.size() != 2) {
+        return;
+    }
+    check(prop(*fields[0], "formValue") != nullptr && prop(*fields[0], "triggerKey") != nullptr,
+          "setValue and trigger(name) reach the Field");
+    check(prop(*fields[1], "formValue") != nullptr, "a checkbox writes through formValue");
+    check(list_of(prop(*fields[1], "validators")) == std::vector<std::string>{"oneOf:true"},
+          "required on a checkbox means checked");
+    check(has_state(*lowered.nav, "state::tsrTrigger_name") &&
+              has_state(*lowered.nav, "state::tsrFormResetValues"),
+          "their states exist");
 }
 
 void test_dropped_schema_constraints_are_warned() {
@@ -298,6 +352,7 @@ int main() {
     test_unsupported_forms_are_refused_by_name();
     test_the_error_block_is_folded_into_the_field();
     test_fractional_numbers_keep_their_bounds();
+    test_component_driven_calls_lower_to_props_and_state();
     test_dropped_schema_constraints_are_warned();
     return finish("shim_forms");
 }

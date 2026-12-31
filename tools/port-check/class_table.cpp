@@ -56,8 +56,8 @@ constexpr ClassRow kRows[] = {
      "store-i18n-shims-v1.md section 3: the zustand-shaped store shim"},
     // Forms (ADR-107): the forms shim lowers useForm, register, Controller, handleSubmit,
     // formState, reset and a zod schema onto Form/Field (forms-and-validation-v1.md section 10.4).
-    // The subset is the table there: useFieldArray, watch and the other hook members are rejected
-    // by name.
+    // The subset is the table there: useFieldArray and the other unsupported hook members are
+    // rejected by name.
     {"react-hook-form",
      PortClass::Shim,
      {},

@@ -54,7 +54,8 @@ public:
           module_(module),
           instances_(instances),
           work_(work),
-          host_(limits.host) {
+          host_(limits.host),
+          field_cells_(limits.field_cells) {
         evaluator_.set_work_meter(work_);
         next_node_id_ = limits.first_node_id;
         max_nodes_ = limits.max_nodes;
@@ -219,6 +220,7 @@ private:
     // The build's total work, shared with the evaluators that seed instance state. Null: no cap.
     eval::WorkMeter* work_ = nullptr;
     PreviewHost* host_ = nullptr;
+    const SceneFieldCells* field_cells_ = nullptr;
     // Non-zero inside a callee: a hash of the instance path, mixed into automation ids so two
     // instances of one component do not share the ids of its nodes (and the ids survive a rebuild).
     std::uint64_t salt_ = 0;

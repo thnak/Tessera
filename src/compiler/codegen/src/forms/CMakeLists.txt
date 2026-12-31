@@ -6,6 +6,7 @@
 # (AREAS); see docs/architecture/codegen-areas.md.
 
 add_library(tessera_codegen_forms STATIC
+    emit_form_bound.cpp
     emit_form_buttons.cpp
     emit_form_rules.cpp
     emit_form_state.cpp

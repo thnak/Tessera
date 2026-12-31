@@ -158,6 +158,39 @@ void test_the_output_lowers_to_the_same_ir_as_the_shim() {
     check(shim.fields == codemod.fields, "the same fields and rules");
 }
 
+// #1532: the component-driven calls rewrite to explicit state the compiler accepts again.
+void test_component_driven_calls_round_trip() {
+    const std::string source =
+        "import { useForm, useWatch } from \"react-hook-form\";\n"
+        "import { useState } from \"tessera\";\n"
+        "import { Checkbox } from \"tessera-ui/Checkbox\";\n"
+        "export function Nav({ id }: { id: string }) {\n"
+        "  const [saved, setSaved] = useState<string>(\"\");\n"
+        "  const { register, handleSubmit, reset, setValue, trigger, control } = useForm({ "
+        "defaultValues: { name: \"\", agree: false } });\n"
+        "  const agreed = useWatch({ control, name: \"agree\" });\n"
+        "  const fill = () => { setValue(\"name\", id); trigger(); trigger(\"name\"); };\n"
+        "  const clear = () => reset({ name: id });\n"
+        "  return <form onSubmit={handleSubmit(() => setSaved(id))}>"
+        "<button type=\"button\" onClick={fill}>Fill</button>"
+        "<input {...register(\"name\")} /><input type=\"checkbox\" {...register(\"agree\")} />"
+        "<button type=\"button\" onClick={clear}>Clear</button>"
+        "<span>{agreed ? saved : \"\"}</span></form>;\n}\n";
+    const jsx::FormsCodemodResult result = jsx::codemod_forms(source);
+    check(result.ok() && result.changed, "the codemod accepts setValue, trigger and useWatch");
+    const std::string& text = result.text;
+    check(!contains(text, "react-hook-form") && !contains(text, "useWatch") &&
+              !contains(text, "useForm") && !contains(text, "register("),
+          "no react-hook-form remains");
+    check(contains(text, "formValue={") && contains(text, "resetValues={") &&
+              contains(text, "validateKey={") && contains(text, "triggerKey={"),
+          "the calls become component props");
+    const Facts shim = facts_of(source);
+    const Facts codemod = facts_of(text);
+    check(shim.ok && codemod.ok, "both lower");
+    check(shim.fields == codemod.fields && shim.seeds == codemod.seeds, "the same fields");
+}
+
 void test_a_file_without_forms_is_untouched() {
     const std::string plain =
         "import { useState } from \"tessera\";\nexport function A() { return <View />; }\n";
@@ -167,10 +200,10 @@ void test_a_file_without_forms_is_untouched() {
 
 void test_an_unsupported_form_is_refused_and_not_rewritten() {
     const std::string source = "import { useForm } from \"react-hook-form\";\n"
-                               "export function A() {\n  const { register, setValue } = "
+                               "export function A() {\n  const { register, setError } = "
                                "useForm();\n  return <View />;\n}\n";
     const jsx::FormsCodemodResult result = jsx::codemod_forms(source);
-    check(!result.ok(), "setValue is refused");
+    check(!result.ok(), "setError is refused");
     check(result.text == source && !result.changed, "and the file is left as it was");
     check(!result.diagnostics.empty() &&
               result.diagnostics.front().code == "TESSERA_FORMS_UNSUPPORTED",
@@ -182,6 +215,7 @@ void test_an_unsupported_form_is_refused_and_not_rewritten() {
 int main() {
     test_the_codemod_output_is_the_explicit_form();
     test_the_output_lowers_to_the_same_ir_as_the_shim();
+    test_component_driven_calls_round_trip();
     test_a_file_without_forms_is_untouched();
     test_an_unsupported_form_is_refused_and_not_rewritten();
     return finish("forms_codemod");

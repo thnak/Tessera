@@ -66,12 +66,11 @@ rows) and assigns fresh keys, `reset()` restores the baseline rows.
 
 ### 10.3 Not done
 
-`useFieldArray` (a list editor in the generated Form; the model of section 10.2 exists), `useWatch`,
-`watch` without a literal field name,
-`trigger`, `setFocus`, `setValue`/`getValues`, `mode`/`reValidateMode` (accepted and ignored with a warning: the
-generated form validates on blur and submit), `reset(values)`, async handlers and async zod refinements,
-`FormProvider`/`useFormContext`, non-text controls (a checkbox, radio or select is refused), a typed value
-(`z.infer<typeof schema>` is accepted as a name only).
+`useFieldArray` (a list editor in the generated Form, which names its fields statically; the model of section
+10.2 exists), `watch` without a literal field name, `setFocus`, `mode`/`reValidateMode` (accepted and ignored with a
+warning: the generated form validates on blur and submit), async handlers and async zod refinements,
+`FormProvider`/`useFormContext`, `register` on a radio, range, file, date or time input, the boolean result of
+`trigger`, and a typed value of `z.infer<typeof schema>` itself (it is accepted as a name only).
 
 ### 10.4 The front-end lowering (shim) and the codemod
 
@@ -86,11 +85,17 @@ in a form outside it is `TESSERA_FORMS_UNSUPPORTED` with the accepted form in th
 | `const { register, handleSubmit, reset, control, formState: { errors, isDirty, ... } } = useForm({ resolver, defaultValues })` | states and a `Form` | destructured only; `formState` members: `errors`, `isDirty`, `isSubmitting`, `isSubmitted`, `isValid`, `submitCount` |
 | `<form onSubmit={handleSubmit(fn)}>` | `<Form initial onSubmit={fn} validateOnSubmit ...>` | `initial` lists the registered fields in JSX order, seeded from `defaultValues` (else the schema `.default`, else empty); other `<form>` attributes move to a `View` inside |
 | `<input {...register("a", opts)} />`, `<textarea>` | `<Field name="a" validators={[...]}>` around the input | `opts`: `required`, `minLength`, `maxLength`, `min`, `max` (number or `{ value, message }`), `valueAsNumber`; others warn and are dropped |
+| `<input type="checkbox" {...register("a")} />` | a Field around the `Checkbox` | `formValue` is `"true"`/`"false"`; `required` becomes `oneOf:true`; the file imports `Checkbox` from `tessera-ui/Checkbox`, which needs the library stylesheet to have a size |
+| `<select {...register("a")}>` | a Field around the `HtmlSelect` | needs a `defaultValues` entry; the file imports `HtmlSelect` from `tessera-ui/HtmlSelect` |
 | `<Controller name control render={({ field }) => <input {...field} />} />` | the same Field | `field.*` attributes are removed; `rules` is the `opts` object; only a text widget |
 | `{errors.a && <p>{errors.a.message}</p>}` | removed | the Field renders its own error; `errors` anywhere else is refused |
 | `isDirty`, `isSubmitting`, `isSubmitted`, `isValid`, `submitCount` | states of the same names | set by the Form's `on...` callback props (section 5.2); never during the first build |
 | `watch("a")`, `getValues("a")` | the same mirror state `data.a` reads | one literal field name, registered by an input |
 | `reset()` in a handler or a handler prop | `setTsrFormResetKey(tsrFormResetKey + 1)` | the Form resets on a changed `resetKey`, which restores the defaults and clears touched, dirty, issues, `isSubmitted` and `submitCount` |
+| `reset({ a: x })` (an object literal of registered fields) | `setTsrFormResetValues([...])`, then the reset key | the Form's `resetValues` become the new defaults at that reset |
+| `setValue("a", x)` | the mirror state `tsrValue_a` | the Field's `formValue` writes it into the controller; the options argument is ignored with a warning |
+| `trigger("a")`, `trigger()` | a counter: the Field's `triggerKey`, the Form's `validateKey` | statement position only |
+| `useWatch({ control, name: "a" })` | the same mirror state `watch("a")` reads | one literal field name |
 | `data.a` (also `data.a.b`, or a destructured parameter) in the `handleSubmit` handler | a string state `tsrValue_a`, read through `parseIntOr(..., 0)` for an int field, `parseFloatOr(..., 0.0)` for a decimal one and `=== "true"` for a boolean one | the mirror is set by the Field's `onValidate` on every edit and on a reset; `data` as a whole is refused |
 | `z.object({...})` of `zodResolver(schema)` | each field's `validators` | the const must be in the same file and is removed |
 
@@ -107,7 +112,10 @@ constraint is dropped and checked on the server only, never kept as a no-op.
 
 Behavior differences to know when porting: the Field renders the error text itself; `isSubmitting` is true only
 while an async validator is pending (the submit handler is synchronous); validation timing is blur plus submit
-whatever `mode` says; a submit validates every field (`validateOnSubmit`), as react-hook-form does.
+whatever `mode` says; a submit validates every field (`validateOnSubmit`), as react-hook-form does. State updates of
+one handler are batched, so after `setValue("a", x)` the same handler's `getValues("a")` reads the old value, and a
+`reset()` that follows keeps `x`. A value that `reset(values)` copies from a source that is not secret is not marked
+secret (ADR-164); `setValue` into a secure Field marks its source.
 
 **Codemod.** `tessera_codegen --codemod-forms FILE.tsx` prints the explicit form of a file (or rewrites it with
 `--write`): the same `Form`/`Field` JSX, state declarations and `resetKey` calls the shim produces at compile time,
@@ -120,5 +128,6 @@ Tests: `shim_forms` (the lowered IR and every refusal), `forms_model` (the rule 
 `forms_form_codegen` (the extended rule encoding and the state props), `forms_codemod` (the edits), `port_check`
 (class B), and `forms_rhf`: `samples/forms-rhf` is a real react-hook-form + zod file compiled with
 `tessera_codegen_cli` and driven under `tessera_testing`'s TestApp (field edits as the widget's `TextChange` event, taps, a refused submit per
-rule family, a valid submit, `reset`, the `formState` flags). The test dispatches `TextChange` itself because the form
+rule family, a valid submit, `reset`, the `formState` flags, a checkbox, a select, `setValue`, `trigger`,
+`reset(values)`). The preview session runs the same bindings (`scene_form_drive`). The test dispatches `TextChange` itself because the form
 binding owns the widget's value, so the widget has no text runtime for TestApp's `type_text` (EditText) path to drive.

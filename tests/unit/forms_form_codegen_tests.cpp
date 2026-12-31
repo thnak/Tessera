@@ -248,8 +248,7 @@ void test_decimal_rules_are_encoded_as_data() {
               source.find("rule.high = 10") != std::string::npos &&
               source.find("rule.high_open") == std::string::npos,
           "decimal bounds are DecimalRange data");
-    field_node(module, 0).props["validators"] =
-        forms_codegen_fixture::string_array({"decMin:x"});
+    field_node(module, 0).props["validators"] = forms_codegen_fixture::string_array({"decMin:x"});
     check_rejected(module, "needs a decimal bound", "a malformed decimal bound is rejected");
 }
 

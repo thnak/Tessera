@@ -104,8 +104,8 @@ using CustomSyncRule = std::function<std::optional<RuleIssueTemplate>(const Form
 
 struct SyncRule {
     RuleKind kind = RuleKind::Required;
-    std::int64_t minimum = 0;           // MinLength bound, NumericRange minimum
-    std::int64_t maximum = 0;           // MaxLength bound, NumericRange maximum
+    std::int64_t minimum = 0;                              // MinLength bound, NumericRange minimum
+    std::int64_t maximum = 0;                              // MaxLength bound, NumericRange maximum
     double low = -std::numeric_limits<double>::infinity(); // DecimalRange bounds; an infinite
     double high = std::numeric_limits<double>::infinity(); // bound is no bound
     bool low_open = false;                                 // `low` itself is refused (zod `gt`)

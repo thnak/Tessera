@@ -93,14 +93,15 @@ constexpr Row kRows[] = {
     {kI18next, "createInstance", Unsupported, "there is one LocaleService per app scope"},
 
     {kHookForm, "useForm", Supported,
-     "const { register, handleSubmit, reset, formState: { errors, isDirty } } = useForm({ "
+     "const { register, handleSubmit, reset, setValue, trigger, formState: { errors } } = "
+     "useForm({ "
      "resolver: "
      "zodResolver(schema), defaultValues: { name: \"\" } })"},
     {kHookForm, "Controller", Supported,
      "<Controller name=\"x\" control={control} render={({ field }) => <input {...field} />} />"},
     {kHookForm, "useFieldArray", Unsupported,
      "the list editor lowering is not in this slice; model the rows with a list state"},
-    {kHookForm, "useWatch", Unsupported, "mirror the value in a state set by the input's onChange"},
+    {kHookForm, "useWatch", Supported, "const x = useWatch({ control, name: \"x\" })"},
     {kHookForm, "useFormContext", Unsupported, "pass the values and callbacks as props"},
     {kHookForm, "FormProvider", Unsupported, "pass the values and callbacks as props"},
     {kHookForm, "useController", Unsupported, "use <Controller> or register"},

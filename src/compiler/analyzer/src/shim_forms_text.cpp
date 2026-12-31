@@ -41,7 +41,8 @@ std::string state_text(std::string_view state, std::string_view setter, std::str
            std::string(type) + ">(" + std::string(initial) + ");";
 }
 
-std::string field_open_text(const FieldSpec& spec, std::string_view mirror_handler_name) {
+std::string field_open_text(const FieldSpec& spec, std::string_view mirror_handler_name,
+                            std::string_view form_value, std::string_view trigger) {
     std::string out = "<Field name=" + js_string(spec.name);
     if (spec.has_required) {
         out += " required";
@@ -56,6 +57,12 @@ std::string field_open_text(const FieldSpec& spec, std::string_view mirror_handl
     if (!mirror_handler_name.empty()) {
         out += " onValidate={" + std::string(mirror_handler_name) + "}";
     }
+    if (!form_value.empty()) {
+        out += " formValue={" + std::string(form_value) + "}";
+    }
+    if (!trigger.empty()) {
+        out += " triggerKey={" + std::string(trigger) + "}";
+    }
     return out + ">";
 }
 
@@ -67,6 +74,12 @@ std::string form_attrs_text(const FormContext& context, const std::vector<std::s
     out += "]} validateOnSubmit";
     if (!context.reset_state.empty()) {
         out += " resetKey={" + context.reset_state + "}";
+    }
+    if (context.reset_values) {
+        out += std::string(" resetValues={") + kResetValuesState + "}";
+    }
+    if (context.validate_key) {
+        out += std::string(" validateKey={") + kValidateKeyState + "}";
     }
     for (const FlagState& flag : context.flags) {
         out += " " + flag.prop + "={" + flag.handler + "}";

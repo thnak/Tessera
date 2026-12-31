@@ -102,7 +102,8 @@ private:
                 convert_controller(slot);
                 return;
             }
-            if ((node.tag == "input" || node.tag == "textarea") && registered(node) != nullptr) {
+            if ((node.tag == "input" || node.tag == "textarea" || node.tag == "select") &&
+                registered(node) != nullptr) {
                 convert_input(slot);
                 return;
             }
@@ -138,55 +139,6 @@ private:
         return nullptr;
     }
 
-    // The rules a `register(name, options)` / Controller `rules` object carries.
-    void read_options(const Expr& options, FieldSpec& spec, const std::string& name) {
-        const auto message_of = [&](const Expr& value) {
-            if (value.kind == ExprKind::Object) {
-                const Expr* text = property(value, "message");
-                return text != nullptr ? source_text(*text) : std::string();
-            }
-            return std::string();
-        };
-        const auto add = [&](std::string rule, const std::string& message) {
-            spec.validators.push_back(std::move(rule));
-            if (!message.empty()) {
-                spec.validators.push_back("message:" + message);
-            }
-        };
-        for (const ObjectProperty& member : options.properties) {
-            if (!member.value) {
-                continue;
-            }
-            const Expr& value = *member.value;
-            const Expr* inner = value.kind == ExprKind::Object ? property(value, "value") : &value;
-            const auto number = inner != nullptr ? literal_text(*inner) : std::nullopt;
-            if (member.key == "required") {
-                if (value.kind == ExprKind::Boolean && !value.boolean) {
-                    continue;
-                }
-                spec.has_required = true;
-                add("required", value.kind == ExprKind::String ? value.text : message_of(value));
-            } else if (member.key == "valueAsNumber") {
-                spec.numeric = value.kind == ExprKind::Boolean && value.boolean;
-            } else if ((member.key == "minLength" || member.key == "maxLength") && number) {
-                add(member.key + ":" + *number, message_of(value));
-            } else if ((member.key == "min" || member.key == "max") && number) {
-                spec.numeric = true;
-                spec.decimal = spec.decimal || number->find('.') != std::string::npos;
-                const bool low = member.key == "min";
-                add((spec.decimal ? std::string(low ? "decMin:" : "decMax:")
-                                  : std::string(low ? "numMin:" : "numMax:")) +
-                        *number,
-                    message_of(value));
-            } else {
-                ctx_.sink->report(kCode, Severity::Warning,
-                                  "`" + member.key + "` of field `" + name +
-                                      "` has no rule matrix form; it is dropped",
-                                  member.value->span, "it is checked on the server only");
-            }
-        }
-    }
-
     FieldSpec* claim(const std::string& name, const Span& span) {
         for (const FieldSpec& existing : ctx_.fields) {
             if (existing.name == name) {
@@ -211,13 +163,21 @@ private:
 
     // `open` receives the codemod spelling of the Field's opening tag (empty on failure).
     JsxPtr make_field(const std::string& name, const Expr* options, JsxPtr widget, const Span& span,
-                      std::string& open) {
+                      std::string& open, bool checkbox) {
         FieldSpec* spec = claim(name, span);
         if (spec == nullptr) {
             return widget;
         }
         if (options != nullptr && options->kind == ExprKind::Object) {
-            read_options(*options, *spec, name);
+            read_rule_options(*options, *spec, name, *ctx_.sink);
+        }
+        if (checkbox) {
+            // A checkbox's value is "true"/"false", so `required` means checked.
+            std::ranges::replace(spec->validators, std::string("required"),
+                                 std::string("oneOf:true"));
+            if (!spec->initial) {
+                spec->initial = "false";
+            }
         }
         JsxPtr field = make_element("Field", span);
         field->attributes.push_back(string_attribute("name", name, span));
@@ -240,12 +200,24 @@ private:
             }
         }
         std::string setter;
+        std::string form_value;
         for (const auto& [mirrored, state] : ctx_.mirrors) {
             if (mirrored == name) {
                 setter = mirror_handler(state);
+                if (ctx_.pushed.contains(name)) {
+                    form_value = state;
+                    field->attributes.push_back(
+                        expression_attribute("formValue", make_identifier(state, span), span));
+                }
             }
         }
-        open = field_open_text(*spec, setter);
+        std::string trigger;
+        if (ctx_.triggered.contains(name)) {
+            trigger = trigger_name(name);
+            field->attributes.push_back(
+                expression_attribute("triggerKey", make_identifier(trigger, span), span));
+        }
+        open = field_open_text(*spec, setter, form_value, trigger);
         field->children.push_back(std::move(widget));
         return field;
     }
@@ -261,23 +233,6 @@ private:
         return Span{from, span.end() - from};
     }
 
-    bool text_widget(const JsxNode& node) const {
-        if (node.tag == "textarea" || node.tag == "TextArea" || node.tag == "TextInput") {
-            return true;
-        }
-        if (node.tag != "input") {
-            return false;
-        }
-        for (const JsxAttribute& attribute : node.attributes) {
-            if (attribute.name == "type" && attribute.kind == JsxAttrKind::String &&
-                (attribute.string_value == "checkbox" || attribute.string_value == "radio" ||
-                 attribute.string_value == "file" || attribute.string_value == "range")) {
-                return false;
-            }
-        }
-        return true;
-    }
-
     void convert_input(JsxPtr& slot) {
         JsxNode& node = *slot;
         JsxAttribute* spread = registered(node);
@@ -288,11 +243,11 @@ private:
                  "write register(\"email\")");
             return;
         }
-        if (!text_widget(node)) {
-            fail("`register` on `" + node.tag +
-                     "` is not a text input; the generated form "
-                     "binding wires text edits only",
-                 node.span, "use a text input, or keep the control outside the form state");
+        const WidgetKind kind = widget_kind(node);
+        if (kind == WidgetKind::Other) {
+            fail("`register` on this `" + node.tag + "` is not supported", node.span,
+                 "use a text input, a checkbox or a `<select>`, or keep the control outside the "
+                 "form state");
             return;
         }
         const Expr* options = call.operands.size() > 2 ? call.operands[2].get() : nullptr;
@@ -303,11 +258,13 @@ private:
                       [](const JsxAttribute& a) { return a.kind == JsxAttrKind::Spread; });
         // A spread of `register` was the only one allowed; other attributes stay on the widget.
         rewrite_attributes(node);
+        const std::string bound =
+            kind == WidgetKind::Text ? std::string() : bind_widget(node, name, kind, ctx_);
         std::string open;
-        slot = make_field(name, options, std::move(slot), span, open);
+        slot = make_field(name, options, std::move(slot), span, open, kind == WidgetKind::Checkbox);
         if (!open.empty()) {
             record(Span{span.offset, 0}, open);
-            record(with_blanks_before(spread_span), "");
+            record(with_blanks_before(spread_span), bound);
             record(Span{span.end(), 0}, "</Field>");
         }
     }
@@ -359,21 +316,27 @@ private:
             return field_read;
         });
         const Span widget_span = widget->span;
-        if (!text_widget(*widget)) {
-            fail("a Controller around `" + widget->tag +
-                     "` is not a text input; the generated "
-                     "form binding wires text edits only",
-                 node.span, "wrap a text input");
+        const WidgetKind kind = widget_kind(*widget);
+        if (kind == WidgetKind::Other) {
+            fail("a Controller around `" + widget->tag + "` is not supported", node.span,
+                 "wrap a text input, a checkbox or a `<select>`");
             return;
         }
         rewrite_attributes(*widget);
+        const std::string bound = kind == WidgetKind::Text
+                                      ? std::string()
+                                      : bind_widget(*widget, name_attr->string_value, kind, ctx_);
         const JsxAttribute* rules = find_attribute(node, "rules");
         const Span span = node.span;
         std::string open;
         slot = make_field(name_attr->string_value, rules != nullptr ? rules->expr.get() : nullptr,
-                          std::move(widget), span, open);
+                          std::move(widget), span, open, kind == WidgetKind::Checkbox);
         if (!open.empty() && ctx_.edits != nullptr) {
-            record(span, open + cut_text(source(), widget_span, std::move(removed)) + "</Field>");
+            std::string text = cut_text(source(), widget_span, std::move(removed));
+            if (const std::size_t close = text.rfind("/>"); close != std::string::npos) {
+                text.insert(close, bound.empty() ? std::string() : bound.substr(1) + " ");
+            }
+            record(span, open + text + "</Field>");
         }
     }
 
@@ -471,6 +434,14 @@ private:
         if (!ctx_.reset_state.empty()) {
             form->attributes.push_back(
                 expression_attribute("resetKey", make_identifier(ctx_.reset_state, span), span));
+        }
+        if (ctx_.reset_values) {
+            form->attributes.push_back(expression_attribute(
+                "resetValues", make_identifier(kResetValuesState, span), span));
+        }
+        if (ctx_.validate_key) {
+            form->attributes.push_back(expression_attribute(
+                "validateKey", make_identifier(kValidateKeyState, span), span));
         }
         for (const FlagState& flag : ctx_.flags) {
             form->attributes.push_back(

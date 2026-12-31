@@ -9601,10 +9601,12 @@ prop packages/tessera-ui/Field.tsx Field.children
 prop packages/tessera-ui/Field.tsx Field.defaultValue
 prop packages/tessera-ui/Field.tsx Field.error
 prop packages/tessera-ui/Field.tsx Field.errors
+prop packages/tessera-ui/Field.tsx Field.formValue
 prop packages/tessera-ui/Field.tsx Field.label
 prop packages/tessera-ui/Field.tsx Field.name
 prop packages/tessera-ui/Field.tsx Field.onValidate
 prop packages/tessera-ui/Field.tsx Field.required
+prop packages/tessera-ui/Field.tsx Field.triggerKey
 prop packages/tessera-ui/Field.tsx Field.validators
 prop packages/tessera-ui/Field.tsx Field.value
 part packages/tessera-ui/Field.tsx Field::field-label
@@ -9669,7 +9671,9 @@ prop packages/tessera-ui/Form.tsx Form.onSubmitted
 prop packages/tessera-ui/Form.tsx Form.onSubmitting
 prop packages/tessera-ui/Form.tsx Form.onValid
 prop packages/tessera-ui/Form.tsx Form.resetKey
+prop packages/tessera-ui/Form.tsx Form.resetValues
 prop packages/tessera-ui/Form.tsx Form.validate
+prop packages/tessera-ui/Form.tsx Form.validateKey
 prop packages/tessera-ui/Form.tsx Form.validateOnSubmit
 
 component packages/tessera-ui/Gauge.tsx Gauge

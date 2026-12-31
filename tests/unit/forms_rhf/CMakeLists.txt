@@ -15,11 +15,15 @@ set(_rhf_stage ${CMAKE_CURRENT_BINARY_DIR}/project)
 set(_rhf_gen ${CMAKE_CURRENT_BINARY_DIR}/generated)
 file(GLOB_RECURSE _rhf_inputs CONFIGURE_DEPENDS ${_rhf_src}/ui/*.tsx ${_rhf_src}/tessera.json)
 set(_rhf_outputs "")
-foreach (_name Field Form FieldLabel FieldStatus)
+set(_rhf_library Field Form FieldLabel FieldStatus Checkbox Icon IconGlyph HtmlSelect Select
+    SelectOption)
+foreach (_name ${_rhf_library})
     list(APPEND _rhf_outputs ${_rhf_gen}/${_name}.g.hpp ${_rhf_gen}/${_name}.hpp ${_rhf_gen}/${_name}.cpp)
 endforeach ()
 list(APPEND _rhf_outputs ${_rhf_gen}/SignupPage.g.hpp ${_rhf_gen}/SignupPage.hpp
-     ${_rhf_gen}/SignupPage.cpp)
+     ${_rhf_gen}/SignupPage.cpp ${_rhf_gen}/formsrhf_vector_assets.hpp)
+list(TRANSFORM _rhf_library PREPEND ${_rhf_gen}/ OUTPUT_VARIABLE _rhf_sources)
+list(TRANSFORM _rhf_sources APPEND .cpp)
 
 add_custom_command(
     OUTPUT ${_rhf_outputs}
@@ -34,7 +38,7 @@ add_custom_command(
     VERBATIM)
 
 add_library(tessera_forms_rhf_sample STATIC
-    ${_rhf_gen}/Field.cpp ${_rhf_gen}/Form.cpp ${_rhf_gen}/FieldLabel.cpp ${_rhf_gen}/FieldStatus.cpp
+    ${_rhf_sources}
     ${_rhf_gen}/SignupPage.cpp
     ${_rhf_gen}/SignupPage.g.hpp)
 target_include_directories(tessera_forms_rhf_sample PUBLIC ${_rhf_gen})

@@ -144,6 +144,11 @@ if (TARGET tessera_scene_preview)
     target_link_libraries(scene_form_session_tests PRIVATE tessera_scene_preview tessera_parity_runner)
     add_test(NAME scene_form_session COMMAND scene_form_session_tests)
 
+    # Component-driven form state in the preview (#1532): setValue, trigger, reset(values).
+    add_executable(scene_form_drive_tests scene_form_drive_tests.cpp)
+    target_link_libraries(scene_form_drive_tests PRIVATE tessera_scene_preview tessera_parity_runner)
+    add_test(NAME scene_form_drive COMMAND scene_form_drive_tests)
+
     # Async effects in the preview session (ADR-104): `await sleep` suspends a
     # `useAsyncEffect` run until the session clock advances; a changed dependency cancels
     # the run in flight. Split out of scene_input_tests.cpp at the size limit line; same

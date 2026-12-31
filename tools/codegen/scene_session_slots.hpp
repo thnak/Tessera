@@ -24,6 +24,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -124,6 +125,19 @@ struct PreviewFormState {
     tessera::ui::forms::SubmitResult last_submit;
     // The Field callee frames (`prop::value` etc.), refreshed per rebuild.
     std::vector<std::size_t> field_frames;
+    std::size_t form_frame = static_cast<std::size_t>(-1); // the Form callee frame
+    // What the generated binding keeps to react to a change (forms-bridge-v1.md section 10.4):
+    // the last seen component-driven props and the last reported values and flags.
+    bool live = false; // the first build is done; notifications run from here on
+    std::int64_t reset_key_seen = 0;
+    std::int64_t validate_key_seen = 0;
+    std::vector<std::string> value_seen;      // per field, `formValue`
+    std::vector<std::int64_t> trigger_seen;   // per field, `triggerKey`
+    std::vector<std::string> notified;        // per field, the value `onValidate` last reported
+    std::map<std::string, std::string> flags; // state callback -> the value last reported
+    std::size_t submit_count = 0;
+    bool submitted = false;
+    bool stale = false; // the controller or component state changed since the tree was painted
 };
 
 // One behavior instance per IR `behaviors` entry (ADR-064 item 7); `refresh` re-passes the args.

@@ -16,6 +16,10 @@ import { Children, TextChangeEvent } from "tessera";
 import { FieldLabel } from "./FieldLabel";
 import { FieldStatus } from "./FieldStatus";
 
+// `formValue` and `triggerKey` carry react-hook-form's `setValue` and `trigger("x")` (forms
+// bridge section 10.4): a changed `formValue` is written into the form controller, and every change
+// of `triggerKey` touches the field so its errors show. Neither is drawn.
+//
 // The documented field prop records (forms section 5.1). A default is authored as a destructuring
 // default below: the IR records it as the prop's `default_value`, and codegen initializes the
 // generated field with it. `?` marks exactly the records that may be omitted. `validators` and
@@ -34,6 +38,8 @@ export type FieldProps = {
   onValidate: TextChangeEvent;
   error?: string;
   errors?: string[];
+  formValue?: string;
+  triggerKey?: int;
   children: Children;
 };
 
@@ -57,6 +63,8 @@ export function Field({
   onValidate,
   error = "",
   errors = [],
+  formValue = "",
+  triggerKey = 0,
   children,
 }: FieldProps) {
   return (

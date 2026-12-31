@@ -54,6 +54,7 @@ export function App(): Node {
   const [size, setSize] = useState<bool>(false);
   const [token, setToken] = useStorage("auth.token", "");
   const [checked, setChecked] = useState<string>("");
+  const [preset, setPreset] = useState<string>("");
   return (<View>
     <TextInput aria-label="user" value={user} onChange={(e) => setUser(e.value)} />
     <TextInput aria-label="pass" secure={!shown} value={password}
@@ -66,6 +67,9 @@ export function App(): Node {
     <Form>
       <Field name="key" label="Key" onValidate={(e) => setChecked(e.value)}>
         <TextInput aria-label="key" secure={true} />
+      </Field>
+      <Field name="next" label="Next" formValue={preset}>
+        <TextInput aria-label="next" secure={true} />
       </Field>
     </Form>
     <Text>{checked}</Text>
@@ -168,6 +172,7 @@ void test_marks() {
     expect(secret_of(app->module, "App", "copy") == 1, "a template copy is secret");
     expect(secret_of(app->module, "App", "token") == 1, "a stored copy is secret");
     expect(secret_of(app->module, "App", "checked") == 1, "onValidate of a secure Field is secret");
+    expect(secret_of(app->module, "App", "preset") == 1, "setValue into a secure Field is secret");
     expect(secret_of(app->module, "App", "size") == 0, "a comparison is not a copy");
     expect(secret_of(app->module, "App", "user") == 0, "the user name is not secret");
     expect(report.secret_arguments("demo::AuthService", "login") == 2,
@@ -186,7 +191,7 @@ void test_marks() {
     }
     expect(text.find("state_cell(\"state::user\"") != std::string::npos,
            "snapshot_state() keeps the user name");
-    for (const char* cell : {"password", "copy", "token", "checked"}) {
+    for (const char* cell : {"password", "copy", "token", "checked", "preset"}) {
         expect(text.find(std::string("state_cell(\"state::") + cell) == std::string::npos,
                std::string("snapshot_state() leaves out ") + cell);
     }

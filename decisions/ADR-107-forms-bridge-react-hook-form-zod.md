@@ -88,7 +88,7 @@ Issue #1532 follow-up. The model slice above is unchanged; this adds the front-e
     cannot disagree, and the rest of the file is kept byte for byte. A source that overlaps itself or uses an
     unsupported form is refused with the shim's diagnostics and rewritten not at all.
 12. **port-check.** `react-hook-form`, `zod` and `@hookform/resolvers` are now class B; the unsupported members
-    (`useFieldArray`, `watch`, ...) are named by the coverage table.
+    (`useFieldArray`, ...) are named by the coverage table.
 
 Open questions decided here for the owner to confirm: the `TextChangeEvent` carrier for flag callbacks (a
 dedicated payload record would remove the string encoding), the removal of error blocks instead of mirroring
@@ -96,5 +96,10 @@ them, `mode` ignored with a warning, and `reset()` without arguments only.
 
 ## Follow-up
 
-`useFieldArray` list-editor lowering and `FieldArray` integration in the generated `Form`; `watch`, `trigger`,
-`setValue`; `reset(values)`; typed values; float ranges; non-text controls.
+Landed for #1532: `watch`/`getValues`/`useWatch`, `setValue`, `trigger`, `reset(values)`, typed values, fractional
+zod bounds, checkbox and select. They add no IR kind: component state drives the library components through
+`formValue`/`triggerKey` (`Field`) and `resetValues`/`validateKey` (`Form`), which the generated binding and the
+preview session both apply.
+
+Open: `useFieldArray` list-editor lowering and `FieldArray` integration in the generated `Form`; radio, range, file
+and date controls.

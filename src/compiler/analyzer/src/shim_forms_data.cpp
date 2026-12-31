@@ -85,13 +85,11 @@ struct DataReads {
     bool bad = false;
 
     ExprPtr read(const std::string& field, const Span& span) {
-        std::string state = mirror_name(field);
-        if (std::ranges::none_of(ctx.mirrors, [&](const auto& m) { return m.first == field; })) {
-            ctx.mirrors.emplace_back(field, state);
-        }
+        const std::string state = add_mirror(ctx, field);
         const FieldSpec* spec = ctx.schema.find(field);
         ExprPtr cell = make_identifier(state, span);
-        if (ctx.defaults_boolean.contains(field) || (spec != nullptr && spec->boolean)) {
+        if (ctx.defaults_boolean.contains(field) || ctx.checkboxes.contains(field) ||
+            (spec != nullptr && spec->boolean)) {
             std::vector<ExprPtr> sides;
             sides.push_back(std::move(cell));
             sides.push_back(make_string("true", span));
@@ -198,6 +196,25 @@ struct FieldReads {
 };
 
 } // namespace
+
+std::string trigger_name(std::string_view field) {
+    return "tsrTrigger_" + mirror_name(field).substr(mirror_name({}).size());
+}
+
+std::string add_mirror(FormContext& context, const std::string& field) {
+    std::string state = mirror_name(field);
+    if (std::ranges::none_of(context.mirrors, [&](const auto& m) { return m.first == field; })) {
+        context.mirrors.emplace_back(field, state);
+    }
+    return state;
+}
+
+ExprPtr read_mirror(FormContext& context, const std::string& field, const Span& at) {
+    DataReads reads{context, {}, {}, false};
+    ExprPtr read = reads.read(field, at);
+    reads.record(at, *read);
+    return read;
+}
 
 void rewrite_field_reads(ModuleItem& item, FormContext& context) {
     if (context.watch_name.empty() && context.values_name.empty()) {

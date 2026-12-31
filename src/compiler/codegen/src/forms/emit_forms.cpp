@@ -168,6 +168,7 @@ void emit_form_declarations(CppWriter& writer, const FormPlan& plan) {
         writer.line("// a pristine form does not show its Required rule (forms v1 section 2).");
         writer.line("bool " + form.symbol + "errors_visible_ = false;");
         emit_form_state_members(writer, form);
+        emit_form_bound_members(writer, form);
         for (const FormFieldBinding& field : form.fields) {
             writer.line("// Field `" + comment_text(field.name) + "` (pre-order index " +
                         std::to_string(field.ordinal) + ").");
@@ -347,12 +348,14 @@ bool emit_form_source(CppWriter& writer, const ir::Component& component, const F
         for (const FormFieldBinding& field : form.fields) {
             emit_form_rules(writer, form, field);
         }
+        emit_form_bound_seed(writer, form);
         writer.close("");
         writer.line("");
 
         writer.open("void " + component.name +
                     "::" + form_method(form.ordinal, "apply_form_fields") + "()");
         emit_form_state_prologue(writer, form);
+        emit_form_bound_apply(writer, form);
         for (const FormFieldBinding& field : form.fields) {
             writer.line("// Field `" + comment_text(field.name) +
                         "` resolves value/error/errors from the controller.");

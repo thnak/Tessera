@@ -308,10 +308,12 @@ private:
     bool run_form_action(const std::string& action, std::size_t form_index, std::size_t frame);
     void apply_form_fields(std::size_t form_index);
     void sync_form_fields();
-    bool run_form_callback(const std::string& handler_id, std::size_t frame);
-    [[nodiscard]] std::vector<SceneFormBinding>* form_bindings() noexcept {
-        return &form_bindings_;
-    }
+    // `value` is the payload of a `TextChangeEvent` callback; null for a payload-free one.
+    bool run_form_callback(const std::string& handler_id, std::size_t frame,
+                           const std::string* value = nullptr);
+    void drive_form(std::size_t form_index); // scene_session_form_drive.cpp
+    void reset_form_state(std::size_t form_index);
+    void settle_forms();
     static void on_text_event(void* context, const ui::Event& event);
     static void on_form_submit_action(void* context); // #1140 item 2
     static void on_text_change(void* context, const ui::Event& event);
@@ -437,9 +439,9 @@ private:
     std::vector<std::unique_ptr<PreviewSizeSlot>> size_slots_;
     // One per text field; survives `rebuild()` (matched by automation id).
     std::vector<std::unique_ptr<PreviewTextEdit>> text_fields_;
-    // Issue #1140 item 4: the live library-Form controllers (they survive a rebuild).
-    std::vector<std::unique_ptr<PreviewFormState>> form_states_;
-    std::vector<SceneFormBinding> form_bindings_;
+    std::vector<std::unique_ptr<PreviewFormState>> form_states_; // live Form controllers (#1140)
+    bool forms_settling_ = false;
+    SceneFieldCells form_cells_; // what each Field instance paints from them
     bool text_consumed_ = false;
     long long pending_form_submit_ = -1; // #1140 item 2: Enter asked to submit (-1 = none)
     std::vector<PreviewBehaviorSlot> behaviors_;

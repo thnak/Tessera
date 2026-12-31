@@ -32,9 +32,9 @@ struct FormRule {
         MinLength,
         MaxLength,
         Pattern,
-        NumMin, // NumericRange with only a lower bound (`number`)
-        NumMax, // NumericRange with only an upper bound (`number`)
-        OneOf,  // `options`
+        NumMin,  // NumericRange with only a lower bound (`number`)
+        NumMax,  // NumericRange with only an upper bound (`number`)
+        OneOf,   // `options`
         EqualTo, // `pattern` holds the other field's name
         Decimal  // DecimalRange: `low`/`high`, both optional
     };
@@ -57,6 +57,8 @@ struct FormFieldBinding {
     std::string symbol;          // sanitized name used in generated member names
     unsigned widget_ordinal = 0; // first slot child, or 0 when the Field wraps nothing
     bool text_widget = false;    // the slot root is a TextInput/TextArea (edit wiring is generated)
+    bool form_value = false;     // the Field has `formValue`: a change is written to the controller
+    bool trigger_key = false;    // the Field has `triggerKey`: a change touches the field
     const ir::Node* widget = nullptr; // that slot root; borrowed from the module
     // The settings and member names of a text widget's generated editor, as for an unbound field.
     ControlledInput input{};
@@ -80,6 +82,8 @@ struct FormBinding {
     // callbacks, in the order of `kFormStateProps`, and the `resetKey` prop.
     std::vector<std::string> state_events;
     bool reset_key = false;
+    bool reset_values = false;       // `resetValues`: new defaults applied by a `resetKey` reset
+    bool validate_key = false;       // `validateKey`: a change validates the whole form
     bool state_notify = false;       // any of the above: the binding keeps the notification state
     bool validate_on_submit = false; // `validateOnSubmit`: submit validates untouched fields too
 };

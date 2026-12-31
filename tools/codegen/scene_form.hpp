@@ -45,7 +45,10 @@ struct SceneFormField {
     bool required = false;               // the literal `required` flag
     std::size_t frame = 0;
     std::uint64_t widget = 0;
-    std::string on_validate; // the `onValidate` handler id, empty when the Field binds none
+    std::string on_validate;  // the `onValidate` handler id, empty when the Field binds none
+    std::string node_id;      // the Field instance node id, which names its callee frame
+    bool form_value = false;  // the Field has `formValue`
+    bool trigger_key = false; // the Field has `triggerKey`
 };
 
 // One library `Form` instance of a build: its controller seed data and the callbacks a
@@ -61,6 +64,8 @@ struct SceneFormBinding {
     std::string on_submit;
     std::string validate;
     bool validate_on_submit = false; // the literal `validateOnSubmit` flag
+    // The state callbacks the instance binds (`onDirty`, ...), prop name -> handler id.
+    std::map<std::string, std::string> state_events;
 };
 
 // One `form::submit`/`form::reset` button of a build: the IR action id and the index (into

@@ -251,7 +251,6 @@ bool parse_rules(const SceneFormField& field, const std::vector<SceneFormBinding
 } // namespace
 
 void PreviewSession::attach_forms(const SceneBuildResult& built) {
-    form_bindings_ = built.forms;
     // One state per binding of this build. A controller whose Form instance node id matches a
     // surviving state keeps its values (typed text, touched, errors_visible) across the
     // rebuild; a fresh form seeds below.
@@ -359,12 +358,19 @@ void PreviewSession::attach_forms(const SceneBuildResult& built) {
     for (auto& state_ptr : form_states_) {
         PreviewFormState& state = *state_ptr;
         state.field_frames.assign(state.binding.fields.size(), static_cast<std::size_t>(-1));
+        state.form_frame = static_cast<std::size_t>(-1);
+        for (std::size_t frame_index = 0; frame_index < frames_.size(); ++frame_index) {
+            const SceneInstanceFrame& frame = frames_[frame_index];
+            if (frame.parent == state.binding.frame && frame.node_id == state.binding.node_id) {
+                state.form_frame = frame_index;
+                break;
+            }
+        }
         for (std::size_t index = 0; index < state.binding.fields.size(); ++index) {
             const SceneFormField& field = state.binding.fields[index];
             for (std::size_t frame_index = 0; frame_index < frames_.size(); ++frame_index) {
                 const SceneInstanceFrame& frame = frames_[frame_index];
-                if (frame.parent == field.frame && frame.component != nullptr &&
-                    frame.component->name == "Field") {
+                if (frame.parent == field.frame && frame.node_id == field.node_id) {
                     state.field_frames[index] = frame_index;
                     break;
                 }

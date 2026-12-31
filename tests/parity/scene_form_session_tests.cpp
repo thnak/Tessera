@@ -146,6 +146,17 @@ export function Signup(): Node {
                session.router().focus_manager().focused()->automation_id() != 0,
            "an invalid submit focuses the first invalid field's widget");
 
+    bool error_painted = false;
+    const auto painted_required = [&](const auto& self, const ui::Node& node) -> void {
+        error_painted =
+            error_painted || (node.paint_data() && node.paint_data()->text == "Required");
+        for (const auto& child : node.children()) {
+            self(self, *child);
+        }
+    };
+    painted_required(painted_required, session.root());
+    expect(error_painted, "an invalid submit paints the Field's error");
+
     // Type into the field the invalid submit focused, through the router: the committed edit
     // lands in the widget's edit controller and `sync_form_fields` folds it into the form
     // controller (`set_value`), exactly as the generated edit adapter does natively. A second

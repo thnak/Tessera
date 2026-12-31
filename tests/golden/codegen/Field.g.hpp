@@ -71,6 +71,10 @@ namespace demo {
       std::string prop_error_ = {""};
       // prop `errors`.
       std::vector<std::string> prop_errors_ = {};
+      // prop `formValue`.
+      std::string prop_formValue_ = {""};
+      // prop `triggerKey`.
+      int prop_triggerKey_ = {0};
     private:
       // Component instance `comp::FieldLabel` for the node with pre-order index 2 (the instance owns its own state).
       FieldLabel child_2_;
@@ -123,14 +127,16 @@ namespace demo {
       static constexpr std::size_t kBit_prop_defaultValue_ = 1;
       static constexpr std::size_t kBit_prop_error_ = 2;
       static constexpr std::size_t kBit_prop_errors_ = 3;
-      static constexpr std::size_t kBit_prop_label_ = 4;
-      static constexpr std::size_t kBit_prop_name_ = 5;
-      static constexpr std::size_t kBit_prop_onValidate_ = 6;
-      static constexpr std::size_t kBit_prop_required_ = 7;
-      static constexpr std::size_t kBit_prop_validators_ = 8;
-      static constexpr std::size_t kBit_prop_value_ = 9;
+      static constexpr std::size_t kBit_prop_formValue_ = 4;
+      static constexpr std::size_t kBit_prop_label_ = 5;
+      static constexpr std::size_t kBit_prop_name_ = 6;
+      static constexpr std::size_t kBit_prop_onValidate_ = 7;
+      static constexpr std::size_t kBit_prop_required_ = 8;
+      static constexpr std::size_t kBit_prop_triggerKey_ = 9;
+      static constexpr std::size_t kBit_prop_validators_ = 10;
+      static constexpr std::size_t kBit_prop_value_ = 11;
     private:
-      tessera::ui::DirtyMask<11> dirty_ = tessera::ui::DirtyMask<11>::all();
+      tessera::ui::DirtyMask<13> dirty_ = tessera::ui::DirtyMask<13>::all();
     public:
       // Marks one cell dirty without scheduling (the caller schedules).
       void note_dirty(std::size_t bit);
@@ -160,6 +166,8 @@ namespace demo {
       [[nodiscard]] const std::vector<std::string>& validators() const { return prop_validators_; }
       [[nodiscard]] const std::string& error() const { return prop_error_; }
       [[nodiscard]] const std::vector<std::string>& errors() const { return prop_errors_; }
+      [[nodiscard]] const std::string& formValue() const { return prop_formValue_; }
+      [[nodiscard]] const int& triggerKey() const { return prop_triggerKey_; }
       // Component instance `comp::FieldLabel`: the caller's developer code writes the child's props through it.
       [[nodiscard]] FieldLabel& child_2() { return child_2_; }
       [[nodiscard]] const FieldLabel& child_2() const { return child_2_; }
@@ -171,13 +179,13 @@ namespace demo {
     concept FieldContract = true;
     namespace Field_detail {
       // meta binding of node::1 `className` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<11> kDirty_meta_1_className = tessera::ui::DirtyMask<11>::of({10});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<13> kDirty_meta_1_className = tessera::ui::DirtyMask<13>::of({12});
       // prop binding of node::2 `label` reads: prop::label.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<11> kDirty_prop_2_label = tessera::ui::DirtyMask<11>::of({4, 10});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<13> kDirty_prop_2_label = tessera::ui::DirtyMask<13>::of({5, 12});
       // prop binding of node::3 `error` reads: prop::error.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<11> kDirty_prop_3_error = tessera::ui::DirtyMask<11>::of({2, 10});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<13> kDirty_prop_3_error = tessera::ui::DirtyMask<13>::of({2, 12});
       // prop binding of node::3 `help` reads: prop::value.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<11> kDirty_prop_3_help = tessera::ui::DirtyMask<11>::of({9, 10});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<13> kDirty_prop_3_help = tessera::ui::DirtyMask<13>::of({11, 12});
     }
     template <class Self>
     void FieldBase<Self>::build(tessera::ui::Node& parent) {

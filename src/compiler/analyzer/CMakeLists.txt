@@ -61,6 +61,8 @@ add_library(tessera_jsx_frontend STATIC
     src/shim_query.cpp
     src/shim_timers.cpp
     src/shim_forms.cpp
+    src/shim_forms_actions.cpp
+    src/shim_forms_widgets.cpp
     src/shim_forms_jsx.cpp
     src/shim_forms_data.cpp
     src/form_controls.cpp

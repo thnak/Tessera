@@ -184,7 +184,7 @@ bool Builder::build(const ir::Component& component) {
     // The refs are borrowed for this build only, so the walk can record which scene node each one
     // resolved to (a behavior's target).
     set_component_refs(&component.refs);
-    result_.frames.push_back({"", &component, 0, scope_, {}});
+    result_.frames.push_back({"", {}, &component, 0, scope_, {}});
     return build_node_form(component.root, root_, 0);
 }
 

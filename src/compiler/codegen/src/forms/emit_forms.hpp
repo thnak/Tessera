@@ -60,6 +60,13 @@ void emit_form_state_source(CppWriter& writer, const ir::Component& component,
 void emit_form_field_notify(CppWriter& writer, const FormBinding& form,
                             const FormFieldBinding& field);
 
+// Component-driven values (emit_form_bound.cpp): the last-seen members, their seeding, the new
+// defaults of `reset(values)`, and the `formValue`/`triggerKey`/`validateKey` reactions.
+void emit_form_bound_members(CppWriter& writer, const FormBinding& form);
+void emit_form_bound_seed(CppWriter& writer, const FormBinding& form);
+void emit_form_bound_defaults(CppWriter& writer, const FormBinding& form);
+void emit_form_bound_apply(CppWriter& writer, const FormBinding& form);
+
 // Enter-to-submit wiring (issue #1140 item 2; emit_form_submit.cpp): the first text Field of a
 // Form, the editor-types include, one widget's editor members and buffer sync, its submit
 // trampoline, and the slot-widget editor install.

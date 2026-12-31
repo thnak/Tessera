@@ -60,6 +60,10 @@ namespace demo {
       int prop_resetKey_ = {0};
       // prop `validateOnSubmit`.
       bool prop_validateOnSubmit_ = {false};
+      // prop `resetValues`.
+      std::vector<std::string> prop_resetValues_ = {};
+      // prop `validateKey`.
+      int prop_validateKey_ = {0};
       // prop `onDirty`.
       std::function<void(const tessera::ui::TextChangeEvent&)> prop_onDirty_ = {};
       // prop `onSubmitting`.
@@ -97,10 +101,12 @@ namespace demo {
       static constexpr std::size_t kBit_prop_onSubmitting_ = 6;
       static constexpr std::size_t kBit_prop_onValid_ = 7;
       static constexpr std::size_t kBit_prop_resetKey_ = 8;
-      static constexpr std::size_t kBit_prop_validate_ = 9;
-      static constexpr std::size_t kBit_prop_validateOnSubmit_ = 10;
+      static constexpr std::size_t kBit_prop_resetValues_ = 9;
+      static constexpr std::size_t kBit_prop_validate_ = 10;
+      static constexpr std::size_t kBit_prop_validateKey_ = 11;
+      static constexpr std::size_t kBit_prop_validateOnSubmit_ = 12;
     private:
-      tessera::ui::DirtyMask<12> dirty_ = tessera::ui::DirtyMask<12>::all();
+      tessera::ui::DirtyMask<14> dirty_ = tessera::ui::DirtyMask<14>::all();
     public:
       // Marks one cell dirty without scheduling (the caller schedules).
       void note_dirty(std::size_t bit);
@@ -123,12 +129,14 @@ namespace demo {
       [[nodiscard]] const std::vector<std::string>& initial() const { return prop_initial_; }
       [[nodiscard]] const int& resetKey() const { return prop_resetKey_; }
       [[nodiscard]] const bool& validateOnSubmit() const { return prop_validateOnSubmit_; }
+      [[nodiscard]] const std::vector<std::string>& resetValues() const { return prop_resetValues_; }
+      [[nodiscard]] const int& validateKey() const { return prop_validateKey_; }
     };
     template <class Self>
     concept FormContract = true;
     namespace Form_detail {
       // meta binding of node::1 `className` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<12> kDirty_meta_1_className = tessera::ui::DirtyMask<12>::of({11});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<14> kDirty_meta_1_className = tessera::ui::DirtyMask<14>::of({13});
     }
     template <class Self>
     void FormBase<Self>::build(tessera::ui::Node& parent) {

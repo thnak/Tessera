@@ -241,11 +241,15 @@ private:
             }
         }
         // A form-bound secure widget reports its value through the Field's `onValidate`.
+        // What `formValue` writes into one is as secret as a `value`.
         const Component* const callee = callee_of(node);
         if (callee != nullptr && callee->name == "Field" &&
             std::ranges::any_of(
                 node.children, [&](const Node& child) { return secure_input(component, child); })) {
             taint_param(facts, handler_of(component, node, "onValidate"), 0);
+            if (const auto bound = node.props.find("formValue"); bound != node.props.end()) {
+                source(bound->second.get(), facts);
+            }
         }
         if (node.loop && carries(node.loop->source.get(), facts, nullptr)) {
             add(facts.cells, node.loop->item);

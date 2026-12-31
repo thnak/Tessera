@@ -13,6 +13,7 @@
 #include "scene_session_slots.hpp"
 #include "tessera/ui/scene/focus.hpp"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -39,7 +40,8 @@ void focus_first_focusable(ui::FocusManager& focus, ui::Node* node) {
 
 } // namespace
 
-bool PreviewSession::run_form_callback(const std::string& handler_id, std::size_t frame) {
+bool PreviewSession::run_form_callback(const std::string& handler_id, std::size_t frame,
+                                       const std::string* value) {
     if (handler_id.empty()) {
         return true; // an absent callback prop is a no-op, as in generated code
     }
@@ -49,7 +51,8 @@ bool PreviewSession::run_form_callback(const std::string& handler_id, std::size_
         unrun_.push_back(handler_id);
         return false;
     }
-    if (params != nullptr && !params->empty()) {
+    const bool takes_payload = params != nullptr && !params->empty();
+    if (takes_payload && (value == nullptr || params->front().type != "TextChangeEvent")) {
         // `onSubmit`/`validate` are payload-free (`() => void`); a body that declares a
         // parameter needs a record this evaluator cannot build -- reported, like a
         // payload-taking click handler.
@@ -60,11 +63,26 @@ bool PreviewSession::run_form_callback(const std::string& handler_id, std::size_
         return true;
     }
     // Copy-on-success, as for scene handlers: a refused callback leaves no partial writes.
-    eval::Scope before = *frames_[frame].scope;
-    if (!run_actions(frame, *actions)) {
-        *frames_[frame].scope = std::move(before);
+    eval::Scope* const scope = frames_[frame].scope;
+    eval::Scope with_params = *scope;
+    if (takes_payload) {
+        eval::Record target;
+        target.type = "TextTarget";
+        target.fields.push_back({"value", eval::Value::of_string(*value)});
+        eval::Record record;
+        record.type = "TextChangeEvent";
+        record.fields.push_back({"value", eval::Value::of_string(*value)});
+        record.fields.push_back({"target", eval::Value::of_record(std::move(target))});
+        with_params[params->front().name] = eval::Value::of_record(std::move(record));
+    }
+    if (!run_actions(frame, *actions, &with_params)) {
         unrun_.push_back(handler_id);
         return false;
+    }
+    for (auto& [name, cell] : *scope) {
+        if (const auto found = with_params.find(name); found != with_params.end()) {
+            cell = std::move(found->second);
+        }
     }
     dirty_ = true;
     if (pending_) {
@@ -72,6 +90,22 @@ bool PreviewSession::run_form_callback(const std::string& handler_id, std::size_
     }
     return true;
 }
+
+namespace {
+
+// The cells a Field paints are strings and lists of strings; `eval::Value` has no `==`.
+bool same_cell(const eval::Value& left, const eval::Value& right) {
+    const std::string* text = left.as_string();
+    if (text != nullptr) {
+        return right.as_string() != nullptr && *text == *right.as_string();
+    }
+    const eval::List* first = left.as_list();
+    const eval::List* second = right.as_list();
+    return first != nullptr && second != nullptr && first->size() == second->size() &&
+           std::equal(first->begin(), first->end(), second->begin(), same_cell);
+}
+
+} // namespace
 
 void PreviewSession::apply_form_fields(std::size_t form_index) {
     if (form_index >= form_states_.size()) {
@@ -115,10 +149,17 @@ void PreviewSession::apply_form_fields(std::size_t form_index) {
         // scope, so the refresh writes those cells; the next rebuild paints them. Only a cell
         // the callee declares exists there -- a hand-built Field without the prop keeps the
         // build's own evaluation, exactly as `apply_props` would not invent it.
-        const auto write = [&callee_scope](const std::string& cell, eval::Value value) {
+        eval::Scope& painted = form_cells_[frames_[callee_frame].key];
+        const auto write = [&](const std::string& cell, eval::Value value) {
             const auto found = callee_scope.find(cell);
-            if (found != callee_scope.end()) {
-                found->second = std::move(value);
+            if (found == callee_scope.end()) {
+                return;
+            }
+            found->second = value;
+            const auto [last, inserted] = painted.try_emplace(cell, value);
+            if (inserted || !same_cell(last->second, value)) {
+                last->second = std::move(value);
+                state.stale = true; // the tree was painted before the controller said this
             }
         };
         // A secure widget's value is never handed to the Field, which would show it (ADR-164).
@@ -173,6 +214,8 @@ bool PreviewSession::run_form_action(const std::string& action, std::size_t form
                 }
             }
         }
+        ++state.submit_count;
+        state.submitted = true;
         apply_form_fields(form_index);
         ran_.push_back(action);
         dirty_ = true;
@@ -182,28 +225,7 @@ bool PreviewSession::run_form_action(const std::string& action, std::size_t form
         return ran;
     }
     if (action == "form::reset") {
-        controller.reset();
-        state.errors_visible = false;
-        state.last_submit = {};
-        state.report.clear();
-        apply_form_fields(form_index);
-        // The widget buffers take the seeded values back now (`reset_form_N` repaints every
-        // Field); the rebuild this dirty flag owes re-seeds them from the refreshed cells.
-        for (const SceneFormField& field : state.binding.fields) {
-            if (field.widget == 0) {
-                continue;
-            }
-            const forms::FieldState* field_state = controller.field(field.name);
-            if (field_state == nullptr) {
-                continue;
-            }
-            for (const auto& text_field : text_fields_) {
-                if (text_field != nullptr && text_field->automation_id == field.widget) {
-                    text_field->editor.set_text(field_state->value.text);
-                    break;
-                }
-            }
-        }
+        reset_form_state(form_index);
         ran_.push_back(action);
         dirty_ = true;
         if (pending_) {
@@ -251,7 +273,7 @@ void PreviewSession::sync_form_fields() {
         }
     }
     for (std::size_t form_index = 0; form_index < form_states_.size(); ++form_index) {
-        apply_form_fields(form_index);
+        drive_form(form_index);
     }
 }
 } // namespace tessera::compiler::codegen::cli

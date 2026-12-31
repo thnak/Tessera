@@ -116,6 +116,8 @@ project component (`docs/design/compiler.md` section 11). The documented prop re
 | `onValidate` | `TextChangeEvent` (record) | none | Callback prop: bound through the node's events, not a value |
 | `error` | `string` | `""` | Visible error message |
 | `errors` | `list<string>` | `[]` | Visible error list |
+| `formValue` | `string` | `""` | A changed value is written into the controller (`setValue`, checkbox, select; section 10.4); not drawn |
+| `triggerKey` | `int` | `0` | Each change touches the field so its errors show (`trigger("x")`); not drawn |
 | `children` | `children` | none | The static Children slot for the wrapped widget |
 
 - A value prop assigns the instance's generated prop member before the instance's `build()` runs;
@@ -152,6 +154,8 @@ keeps a `Form` instance member; no state or validation logic lives in the librar
 | `onSubmit` | `callback` | none | Payload-free callback prop; runs only after a successful submit |
 | `resetKey` | `int` | `0` | The controller resets each time the value changes (section 10.4) |
 | `validateOnSubmit` | `bool` | `false` | Literal; submit validates untouched fields too (`require_touched_for_submit = false`) |
+| `resetValues` | `list<string>` | `[]` | `name=value` pairs that become the new defaults at the next `resetKey` change |
+| `validateKey` | `int` | `0` | Each change validates the whole form (`trigger()`) |
 | `onDirty`, `onSubmitting`, `onSubmitted`, `onValid`, `onSubmitCount` | `TextChangeEvent` (callback) | none | Run when the flag changes: `value` is `"1"`/`"0"` (the count is a decimal); never during the first build |
 | `children` | `children` | none | The static Children slot carrying the caller's Fields |
 
@@ -477,7 +481,7 @@ scope ([AGENTS.md](../../AGENTS.md#non-negotiables) rule 8, "V1 scope discipline
   path (section 5.1, Q-09).
 - Field-level vs form-level async validation scheduling: no decision yet.
 - Dynamic field arrays and keyed field identity are defined; large-array performance is open.
-- The generated form binding covers string field values only; typed (bool/enum/int) generated
-  values, dynamic `initial`/`required`/`validators`, and the JSX object-literal `initial` shorthand
+- The generated form binding holds string field values; the `useForm` lowering reads them typed
+  (section 10.4). Dynamic `initial`/`required`/`validators`, and the JSX object-literal `initial` shorthand
   are deferred (section 5.2). Whether a future `FormController` type should wrap the library
   `Form` model for widget/a11y wiring is open; codegen binds the model directly today.

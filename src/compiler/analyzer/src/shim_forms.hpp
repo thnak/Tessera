@@ -29,12 +29,14 @@ namespace tessera::compiler::jsx::shim {
 struct FormsLocals {
     std::string use_form;
     std::string controller;
+    std::string use_watch;
     std::string use_field_array;
     std::string zod_resolver;
     std::string z;
 
     [[nodiscard]] bool any() const {
-        return !use_form.empty() || !controller.empty() || !use_field_array.empty();
+        return !use_form.empty() || !controller.empty() || !use_watch.empty() ||
+               !use_field_array.empty();
     }
 };
 
@@ -118,9 +120,17 @@ struct FormContext {
     std::string handle_name;
     std::string reset_name;
     std::string control_name;
-    std::string watch_name;  // `watch`, empty when not destructured
-    std::string values_name; // `getValues`
+    std::string watch_name;     // `watch`, empty when not destructured
+    std::string values_name;    // `getValues`
+    std::string set_value_name; // `setValue`
+    std::string trigger_name;   // `trigger`
     std::string errors_name;
+    std::set<std::string> pushed;     // fields the component sets: their Field takes `formValue`
+    std::set<std::string> triggered;  // fields `trigger("x")` names: their Field takes `triggerKey`
+    std::set<std::string> checkboxes; // fields whose widget is a checkbox: booleans
+    std::vector<std::pair<std::string, Span>> named; // names the calls use; each must be registered
+    bool reset_values = false; // a `reset(values)`: the Form takes `resetValues`
+    bool validate_key = false; // a `trigger()`: the Form takes `validateKey`
     std::vector<FlagState> flags;
     std::string reset_state; // the resetKey state, empty without `reset`
     std::string reset_setter;
@@ -152,6 +162,32 @@ struct FormContext {
 // `data` parameter (shim_forms.cpp). Records the mirrors in `context`.
 void rewrite_data_reads(Expr& arrow, FormContext& context);
 
+inline constexpr const char* kResetValuesState = "tsrFormResetValues";
+inline constexpr const char* kResetValuesSetter = "setTsrFormResetValues";
+inline constexpr const char* kValidateKeyState = "tsrFormValidateKey";
+inline constexpr const char* kValidateKeySetter = "setTsrFormValidateKey";
+
+// The per-field counter state `trigger("x")` bumps.
+[[nodiscard]] std::string trigger_name(std::string_view field);
+// The mirror state of `field`, added to `context` when it has none yet.
+std::string add_mirror(FormContext& context, const std::string& field);
+// A read of the field's mirror, typed by its schema, defaults or checkbox widget; records the
+// codemod edit for the read at `at`.
+[[nodiscard]] ExprPtr read_mirror(FormContext& context, const std::string& field, const Span& at);
+// `reset`, `setValue`, `trigger` and `useWatch` (shim_forms_actions.cpp).
+void rewrite_form_actions(ModuleItem& item, FormContext& context);
+
+// The controls a registered field can wrap (shim_forms_widgets.cpp).
+enum class WidgetKind : std::uint8_t { Text, Checkbox, Select, Other };
+[[nodiscard]] WidgetKind widget_kind(const JsxNode& node);
+void scan_checkboxes(ModuleItem& item, FormContext& context);
+// The rules a `register(name, options)` / Controller `rules` object carries, added to `spec`.
+void read_rule_options(const Expr& options, FieldSpec& spec, const std::string& name,
+                       DiagnosticSink& sink);
+// Makes `widget` a controlled view of the field's mirror; returns the codemod's attribute text.
+std::string bind_widget(JsxNode& widget, const std::string& field, WidgetKind kind,
+                        FormContext& context);
+
 // Replaces the `watch("x")` and `getValues("x")` reads of `item` with the field's mirror state
 // (shim_forms_data.cpp). Records the mirrors in `context`.
 void rewrite_field_reads(ModuleItem& item, FormContext& context);
@@ -163,7 +199,8 @@ void rewrite_field_reads(ModuleItem& item, FormContext& context);
 [[nodiscard]] std::string state_text(std::string_view state, std::string_view setter,
                                      std::string_view type, std::string_view initial);
 [[nodiscard]] std::string field_open_text(const FieldSpec& spec,
-                                          std::string_view mirror_handler_name);
+                                          std::string_view mirror_handler_name,
+                                          std::string_view form_value, std::string_view trigger);
 [[nodiscard]] std::string form_attrs_text(const FormContext& context,
                                           const std::vector<std::string>& seeds);
 // `outer` of `source` with the `cuts` removed (and the blanks before each cut).

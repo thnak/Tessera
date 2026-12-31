@@ -41,7 +41,8 @@ using InstanceScopes = std::map<std::string, eval::Scope>;
 // One component frame of a built scene: the root component (frame 0) or one instance. A handler
 // runs against its frame's scope, and a `callProp` in it reaches the caller through `callbacks`.
 struct SceneInstanceFrame {
-    std::string key; // empty for the root
+    std::string key;     // empty for the root
+    std::string node_id; // the instance node that built this frame
     const ir::Component* component = nullptr;
     std::size_t parent = 0;       // the caller's frame
     eval::Scope* scope = nullptr; // owned by the `InstanceScopes` (or the caller's scope for 0)
@@ -164,6 +165,11 @@ struct SceneBuildResult {
 // `module` is where a user component instance (`NodeKind::Component`) finds its callee. Without it
 // an instance is reported as unsupported, which is what a caller that has no project gets.
 //
+// What a Field instance's form controller says about it (`prop::value`/`error`/`errors`), by
+// instance key. The walk applies it over the evaluated props, as the generated binding assigns
+// them after `apply_props`.
+using SceneFieldCells = std::map<std::string, eval::Scope>;
+
 // `limits` is the sandbox's half of the build budgets (ADR-122 decision 3): the first node id
 // (a host that mounts under a live node passes a base derived from it), and the node and depth
 // ceilings. The defaults are the preview's own.
@@ -182,6 +188,7 @@ struct SceneBuildLimits {
     // builds source it did not write sets one, because the per-expression budget above multiplies
     // by the number of expressions (ADR-127).
     std::size_t max_total_work = 0;
+    const SceneFieldCells* field_cells = nullptr; // null: no form controller has reported yet
     // The program around the tree (scene_host.hpp), or null. With one, an expression that cannot
     // be evaluated is reported to it and left empty instead of failing the build.
     PreviewHost* host = nullptr;

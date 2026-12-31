@@ -84,11 +84,16 @@ bool parse_field(const ir::Node& node, unsigned ordinal, FormFieldBinding& field
     field.on_validate = node.events.find("onValidate") != node.events.end();
     field.widget_ordinal = node.children.empty() ? 0 : ordinal + 1;
     field.text_widget = !node.children.empty() && is_text_widget(node.children.front());
+    field.form_value = find_prop(node, "formValue") != nullptr;
+    field.trigger_key = find_prop(node, "triggerKey") != nullptr;
     if (!node.children.empty()) {
         const ir::Node& widget = node.children.front();
         field.widget = &widget;
+        // A non-text widget (a select) of a `formValue` Field is controlled by the component
+        // state that `formValue` carries into the controller.
+        const bool controlled = field.form_value && !field.text_widget;
         for (const std::string_view owned : {"value", "defaultValue"}) {
-            if (find_prop(widget, owned) != nullptr) {
+            if (!controlled && find_prop(widget, owned) != nullptr) {
                 return fail(error, "the form-bound Field `" + field.name + "` widget `" +
                                        widget.id + "` sets `" + std::string(owned) +
                                        "`; the Form controller owns the field value");
@@ -193,6 +198,8 @@ bool FormWalk::walk(const ir::Node& node) {
             }
             form.reset_key = node.props.find("resetKey") != node.props.end();
             form.state_notify = !form.state_events.empty() || form.reset_key;
+            form.reset_values = node.props.find("resetValues") != node.props.end();
+            form.validate_key = node.props.find("validateKey") != node.props.end();
             if (const ir::Expr* validate = find_prop(node, "validateOnSubmit")) {
                 const auto* flag = validate->kind == ir::ExprKind::Literal
                                        ? std::get_if<bool>(&validate->literal)

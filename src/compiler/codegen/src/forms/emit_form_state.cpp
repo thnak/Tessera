@@ -85,6 +85,7 @@ void emit_form_state_prologue(CppWriter& writer, const FormBinding& form) {
     writer.line("if (" + instance + " != this->" + form.symbol + "reset_key_seen_) {");
     ++writer.indent;
     writer.line("this->" + form.symbol + "reset_key_seen_ = " + instance + ";");
+    emit_form_bound_defaults(writer, form);
     writer.line("reset_form_" + std::to_string(form.ordinal) + "();");
     writer.line("return;");
     --writer.indent;

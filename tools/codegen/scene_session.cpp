@@ -217,6 +217,7 @@ void PreviewSession::rebuild() {
     }
     SceneBuildLimits limits;
     limits.host = options_.host;
+    limits.field_cells = &form_cells_;
     SceneBuildResult built =
         build_scene(component_, *root_, scope_, &module_, &instance_scopes_,
                     pending_ ? &pending_->session() : nullptr, options_.messages, limits);
@@ -301,6 +302,7 @@ void PreviewSession::rebuild() {
     // dependency a handler just changed, go until their first `await`. Guarded inside
     // `start_effects()` against re-entry from a drive that rebuilt.
     start_effects();
+    settle_forms(); // a form callback changed state during the fold: build again
 }
 
 void PreviewSession::run_handler(const std::string& handler_id,

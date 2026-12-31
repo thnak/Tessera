@@ -28,6 +28,8 @@ import { Children, TextChangeEvent } from "tessera";
 // and `reset()` through the lowering of `useForm`: `resetKey` resets the controller whenever it
 // changes, and the five callbacks (payload `TextChangeEvent`, `value` "1"/"0" or a decimal) run
 // when `isDirty`, `isSubmitting`, `isSubmitted`, `isValid` or `submitCount` changes.
+// `resetValues` (`name=value` pairs, the last `reset(values)`) become the new defaults at the next
+// reset, and every change of `validateKey` validates the whole form (`trigger()`).
 // `validateOnSubmit` makes submit validate untouched fields too (react-hook-form semantics).
 export type FormProps = {
   initial?: string[];
@@ -35,6 +37,8 @@ export type FormProps = {
   onSubmit: () => void;
   resetKey?: int;
   validateOnSubmit?: boolean;
+  resetValues?: string[];
+  validateKey?: int;
   onDirty: TextChangeEvent;
   onSubmitting: TextChangeEvent;
   onSubmitted: TextChangeEvent;
@@ -50,6 +54,8 @@ export function Form({
   onSubmit,
   resetKey = 0,
   validateOnSubmit = false,
+  resetValues = [],
+  validateKey = 0,
   onDirty,
   onSubmitting,
   onSubmitted,
