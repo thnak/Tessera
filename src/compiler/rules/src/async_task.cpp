@@ -9,6 +9,7 @@
 #include "async_steps.hpp"
 #include "async_task.hpp"
 #include "expr_walk.hpp"
+#include "fetch_chain.hpp"
 
 #include <algorithm>
 #include <string>
@@ -262,6 +263,7 @@ void check_async_tasks(Context& ctx) {
             continue;
         }
         TaskChecker(ctx).check_arrow(*info.arrow);
+        arrow_detail::check_awaited_fetches(ctx, *info.arrow);
     }
 }
 
@@ -351,7 +353,7 @@ void collect_awaited_bindings(const Context& ctx, const std::vector<jsx::ExprPtr
 
 bool is_bound_await(const Context& ctx, const Expr& expr) {
     return expr.kind == ExprKind::Const && expr.operands.size() == 1 && expr.operands[0] &&
-           arrow_detail::is_awaited_service_call(ctx, *expr.operands[0]);
+           arrow_detail::is_awaited_call(ctx, *expr.operands[0]);
 }
 
 bool holds_chain_or_await(const Expr& expr) {
@@ -378,7 +380,7 @@ bool block_has_async_step(const Context& ctx, const Expr& block) {
         if (arrow_detail::chain_statement(*statement) ||
             arrow_detail::is_join_statement(*statement) ||
             arrow_detail::is_await_sleep(ctx, *statement) ||
-            arrow_detail::is_awaited_service_call(ctx, *statement) ||
+            arrow_detail::is_awaited_call(ctx, *statement) ||
             is_bound_await(ctx, *statement) ||
             arrow_detail::is_awaited_identifier_statement(*statement) ||
             arrow_detail::is_task_binding_statement(ctx, *statement)) {

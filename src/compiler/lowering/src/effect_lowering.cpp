@@ -152,7 +152,8 @@ std::optional<ir::Action> lower_await_statement(HookState& state, const jsx::Exp
     if (call != nullptr && call->kind == jsx::ExprKind::Call && !call->operands.empty() &&
         call->operands[0] && call->operands[0]->kind == jsx::ExprKind::Member &&
         call->operands[0]->operands.size() == 1 && call->operands[0]->operands[0] &&
-        call->operands[0]->operands[0]->kind == jsx::ExprKind::Identifier) {
+        (call->operands[0]->operands[0]->kind == jsx::ExprKind::Identifier ||
+         is_fetch_start(state, *call->operands[0]->operands[0]))) {
         return lower_await_service_call(state, *call, names);
     }
     if (call != nullptr && call->kind == jsx::ExprKind::Identifier) {
@@ -184,6 +185,11 @@ std::optional<ir::Action> lower_await_statement(HookState& state, const jsx::Exp
 std::optional<ir::Action> lower_await_service_call(HookState& state, const jsx::Expr& call,
                                                    ComponentNames& names) {
     const jsx::Expr& callee = *call.operands[0];
+    // `await fetch(url).then(r => r.json<T>())`: one fetch step (ADR-124, handler_fetch.cpp).
+    if (callee.text == "then" && call.operands.size() == 2 && callee.operands.size() == 1 &&
+        callee.operands[0] && is_fetch_start(state, *callee.operands[0])) {
+        return lower_fetch_step(state, *callee.operands[0], *call.operands[1], names);
+    }
     const rules::Symbol* receiver = state.context.analysis.find(callee.operands[0]->text);
     if (receiver == nullptr || receiver->kind != rules::SymbolKind::Service) {
         fail_hook(state, "TESSERA_IR_UNSUPPORTED",
@@ -237,8 +243,8 @@ bool lower_await_const(HookState& state, const jsx::Expr& statement, ComponentNa
     if (!step) {
         return true;
     }
-    if ((step->method != "call" && step->method != "task") || step->result_type.empty() ||
-        step->result_type == "void") {
+    if ((step->method != "call" && step->method != "task" && step->method != "fetch") ||
+        step->result_type.empty() || step->result_type == "void") {
         fail_hook(state, "TESSERA_IR_UNSUPPORTED",
                   "only an awaited service method or task that returns a value can be bound with "
                   "`const`",

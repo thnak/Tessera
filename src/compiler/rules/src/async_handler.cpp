@@ -98,7 +98,7 @@ private:
             unhandled_ = unhandled_ || !in_try_catch;
             return;
         }
-        if (is_awaited_service_call(ctx_, statement) || is_bound_await(ctx_, statement)) {
+        if (is_awaited_call(ctx_, statement) || is_bound_await(ctx_, statement)) {
             ++steps_;
             unhandled_ = unhandled_ || !in_try_catch;
             if (statement.kind == ExprKind::Const) {
@@ -168,7 +168,7 @@ bool chain_statement(const Expr& expr) {
 bool is_async_handler_statement(const Context& ctx, const Expr& statement) {
     return handler_statement(ctx, statement) || chain_statement(statement) ||
            is_join_statement(statement) || is_await_sleep(ctx, statement) ||
-           is_awaited_service_call(ctx, statement) || is_bound_await(ctx, statement) ||
+           is_awaited_call(ctx, statement) || is_bound_await(ctx, statement) ||
            is_awaited_identifier_statement(statement) ||
            is_task_binding_statement(ctx, statement) || is_try_statement(ctx, statement);
 }

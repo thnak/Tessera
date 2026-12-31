@@ -28,7 +28,7 @@ namespace tessera::compiler::rules::arrow_detail {
 // Reports a malformed `{ keepAlive }` option on a timer/clock call by name.
 void check_timer_options(Context& ctx, const jsx::Expr& arrow);
 [[nodiscard]] bool is_await_sleep(const Context& ctx, const jsx::Expr& expr);
-[[nodiscard]] bool is_awaited_service_call(const Context& ctx, const jsx::Expr& expr);
+[[nodiscard]] bool is_awaited_call(const Context& ctx, const jsx::Expr& expr);
 [[nodiscard]] bool is_try_statement(const Context& ctx, const jsx::Expr& statement);
 // Issue #1533: whether a statement holds a `break`/`continue`/bare `return` anywhere inside it
 // (an `if` branch or a loop body included), for the async naming checks in arrows.cpp.

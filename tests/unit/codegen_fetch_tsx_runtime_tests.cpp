@@ -7,6 +7,7 @@
 // and that unmount cancels the request in flight.
 
 #include "Items.hpp"
+#include "Ping.hpp"
 #include "tessera/appfw/fetch_host.hpp"
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/testing/err_stream.hpp"
@@ -188,6 +189,63 @@ void test_unmount_cancels_the_request() {
     check(rig.app.async_scope().live() == 0, "nothing is left running");
 }
 
+// `await fetch(...)` in an async handler: one request per step, the typed list reaches state, and a
+// failed step goes to the `catch`.
+void test_await_fetch_in_a_handler() {
+    Rig rig;
+    demo::Items items;
+    items.set_folder("f");
+    rig.app.mount(items, *rig.app.services());
+    rig.app.pump_ticks(1);
+    tessera::ui::Node& go = *rig.app.root().children().front()->children()[2];
+    const auto press = [&go] {
+        tessera::ui::Event event;
+        event.type = tessera::ui::EventType::Click;
+        check(go.run_event_bindings(event) == 1, "the inner View has a click binding");
+    };
+    press();
+    rig.app.pump_ticks(1);
+    check(rig.http.calls.size() == 2, "the handler submitted its first request");
+    if (rig.http.calls.size() != 2) {
+        return;
+    }
+    rig.http.answer(1, 200, R"([{"id":7,"name":"seven"}])");
+    rig.app.pump_ticks(1);
+    check_text(text_at(rig.app.root(), 0), "1", "the awaited list reached state");
+    check(rig.http.calls.size() == 3, "the second request follows the first");
+    if (rig.http.calls.size() != 3) {
+        return;
+    }
+    rig.http.answer(2, 200, "ok");
+    rig.app.pump_ticks(1);
+    check_text(text_at(rig.app.root(), 1), "awaited", "the step after the POST ran");
+    press();
+    rig.app.pump_ticks(1);
+    if (rig.http.calls.size() != 4) {
+        check(false, "a finished handler starts again");
+        return;
+    }
+    rig.http.answer(3, 200, "not json");
+    rig.app.pump_ticks(1);
+    check_text(text_at(rig.app.root(), 1), "the response is not JSON", "the catch gets the text");
+    items.unmount();
+}
+
+void test_await_fetch_in_an_effect() {
+    Rig rig;
+    demo::Ping ping;
+    rig.app.mount(ping, *rig.app.services());
+    rig.app.pump_ticks(1);
+    check(rig.http.calls.size() == 1, "the effect submitted its request");
+    if (rig.http.calls.size() != 1) {
+        return;
+    }
+    rig.http.answer(0, 200, "pong");
+    rig.app.pump_ticks(1);
+    check_text(text_at(rig.app.root(), 0), "pong", "the awaited text reached state");
+    ping.unmount();
+}
+
 } // namespace
 
 int main() {
@@ -195,6 +253,8 @@ int main() {
     test_decoded_list_and_post();
     test_failures_reach_catch();
     test_unmount_cancels_the_request();
+    test_await_fetch_in_a_handler();
+    test_await_fetch_in_an_effect();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;

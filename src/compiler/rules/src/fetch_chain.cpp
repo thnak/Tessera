@@ -5,6 +5,7 @@
 // type. Anything else is `TESSERA_JSX_FETCH_FORM` naming the form, never a silent difference from
 // the browser.
 
+#include "expr_walk.hpp"
 #include "fetch_chain.hpp"
 
 #include <algorithm>
@@ -180,6 +181,42 @@ bool is_fetch_call(const Context& ctx, const Expr& expr) {
     return expr.kind == ExprKind::Call && !expr.operands.empty() && expr.operands[0] &&
            expr.operands[0]->kind == ExprKind::Identifier && expr.operands[0]->text == "fetch" &&
            ctx.out.find("fetch") == nullptr;
+}
+
+bool is_fetch_read(const Context& ctx, const Expr& expr) {
+    return expr.kind == ExprKind::Call && expr.operands.size() == 2 && expr.operands[0] &&
+           expr.operands[0]->kind == ExprKind::Member && expr.operands[0]->text == "then" &&
+           expr.operands[0]->operands.size() == 1 && expr.operands[0]->operands[0] &&
+           is_fetch_call(ctx, *expr.operands[0]->operands[0]) && expr.operands[1];
+}
+
+void check_awaited_fetches(Context& ctx, const Expr& arrow) {
+    if (arrow.kind == ExprKind::Unary && arrow.text == "await" && arrow.operands.size() == 1 &&
+        arrow.operands[0]) {
+        const Expr& value = *arrow.operands[0];
+        // The chain under the await, down to what it starts at.
+        const Expr* current = &value;
+        const Expr* first_link = nullptr;
+        while (current->kind == ExprKind::Call && !current->operands.empty() &&
+               current->operands[0] && current->operands[0]->kind == ExprKind::Member &&
+               !current->operands[0]->operands.empty() && current->operands[0]->operands[0]) {
+            first_link = current;
+            current = current->operands[0]->operands[0].get();
+        }
+        if (is_fetch_call(ctx, *current)) {
+            if (first_link != nullptr && first_link != &value) {
+                (void)report(ctx,
+                             "an awaited `fetch` takes only its body read: `await fetch(url)"
+                             ".then(r => r.json<T>())`",
+                             value.span, "move what follows into the next statements");
+            } else {
+                (void)check_fetch(ctx, *current, first_link);
+            }
+            return;
+        }
+    }
+    auto visit = [&](const Expr& child) { check_awaited_fetches(ctx, child); };
+    for_each_child(arrow, visit);
 }
 
 bool check_fetch(Context& ctx, const Expr& call, const Expr* first_link) {

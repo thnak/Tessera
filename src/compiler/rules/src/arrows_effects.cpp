@@ -8,6 +8,7 @@
 #include "async_join.hpp"
 #include "async_task.hpp"
 #include "expr_walk.hpp"
+#include "fetch_chain.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -182,10 +183,12 @@ bool is_await_sleep(const Context& ctx, const Expr& expr) {
            call.operands[1] != nullptr;
 }
 
-// Issue #1524: `await svc.method(args)`; that the method is `async` is service.cpp's rule.
-bool is_awaited_service_call(const Context& ctx, const Expr& expr) {
+// Issue #1524: `await svc.method(args)`; that the method is `async` is service.cpp's rule. ADR-124:
+// `await fetch(url).then(r => r.json<T>())` is the same kind of step (fetch_chain.cpp).
+bool is_awaited_call(const Context& ctx, const Expr& expr) {
     return expr.kind == ExprKind::Unary && expr.text == "await" && expr.operands.size() == 1 &&
-           expr.operands[0] && is_service_call(ctx, *expr.operands[0]);
+           expr.operands[0] &&
+           (is_service_call(ctx, *expr.operands[0]) || is_fetch_read(ctx, *expr.operands[0]));
 }
 
 // A statement of an async effect's try, catch or finally body: a handler statement, an awaited call
@@ -210,10 +213,10 @@ bool is_try_statement(const Context& ctx, const Expr& statement) {
 static bool is_try_body_statement(const Context& ctx, const Expr& statement, bool allow_await) {
     const bool bound = statement.kind == ExprKind::Const && statement.operands.size() == 1 &&
                        statement.operands[0] &&
-                       (is_awaited_service_call(ctx, *statement.operands[0]) ||
+                       (is_awaited_call(ctx, *statement.operands[0]) ||
                         is_awaited_identifier_statement(statement));
     if (allow_await &&
-        (bound || is_awaited_service_call(ctx, statement) ||
+        (bound || is_awaited_call(ctx, statement) ||
          is_awaited_identifier_statement(statement) || is_task_binding_statement(ctx, statement) ||
          is_await_sleep(ctx, statement) || is_join_statement(statement))) {
         return true;

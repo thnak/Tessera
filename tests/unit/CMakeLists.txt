@@ -5248,7 +5248,8 @@ tessera_add_test_executable(shim_timer_sugar_tests TEST shim_timer_sugar
 if (TARGET codegen_fetch_tsx_emit AND TARGET tessera_appfw_net)
     set(_tessera_fetch_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_fetch_tsx)
     add_custom_command(
-        OUTPUT ${_tessera_fetch_tsx_dir}/Items.g.hpp ${_tessera_fetch_tsx_dir}/demo_types.hpp
+        OUTPUT ${_tessera_fetch_tsx_dir}/Items.g.hpp ${_tessera_fetch_tsx_dir}/Ping.g.hpp
+            ${_tessera_fetch_tsx_dir}/demo_types.hpp
         COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_fetch_tsx_dir}
         COMMAND codegen_fetch_tsx_emit ${_tessera_fetch_tsx_dir}
         DEPENDS codegen_fetch_tsx_emit
@@ -5256,6 +5257,7 @@ if (TARGET codegen_fetch_tsx_emit AND TARGET tessera_appfw_net)
     add_executable(codegen_fetch_tsx_runtime_tests
         codegen_fetch_tsx_runtime_tests.cpp
         ${_tessera_fetch_tsx_dir}/Items.g.hpp
+        ${_tessera_fetch_tsx_dir}/Ping.g.hpp
         ${_tessera_fetch_tsx_dir}/demo_types.hpp)
     target_include_directories(codegen_fetch_tsx_runtime_tests PRIVATE
         ${_tessera_fetch_tsx_dir}

@@ -209,6 +209,28 @@ void test_fetch_forms() {
            one("fetch(\"https://a.example\", { body: s })", "r => r.text()"));
     reject("", "TESSERA_JSX_ASYNC_UNHANDLED", "a fetch chain with no error route",
            "<View onClick={() => fetch(\"https://a.example\").then(r => r.text())}/>");
+    // `await fetch`: the call with its body read, in an async handler or effect.
+    const auto handler = [](const std::string& step) {
+        return "<View onClick={async () => { try { " + step +
+               " } catch (e) { setS(e.message); } }}/>";
+    };
+    accept("", "an awaited fetch bound to a local",
+           handler("const t = await " + url + ".then(r => r.text()); setS(t);"));
+    accept("", "an awaited fetch as a statement",
+           handler("await " + url + ".then(r => r.text());"));
+    accept("  useAsyncEffect(async () => {\n"
+           "    const t = await fetch(\"https://a.example\").then(r => r.text());\n"
+           "    setS(t);\n"
+           "  }, []);\n",
+           "an awaited fetch in an effect");
+    reject("", "TESSERA_JSX_FETCH_FORM", "an await of a fetch with no body read",
+           handler("await " + url + ";"));
+    reject("", "TESSERA_JSX_FETCH_FORM", "an await of a fetch with a second step",
+           handler("await " + url + ".then(r => r.text()).then(t => setS(t));"));
+    reject("", "TESSERA_JSX_FETCH_FORM", "an awaited fetch with a URL from state",
+           handler("await fetch(s).then(r => r.text());"));
+    reject("", "TESSERA_JSX_ASYNC_UNHANDLED", "an awaited fetch with no error route",
+           "<View onClick={async () => { await " + url + ".then(r => r.text()); }}/>");
 }
 
 // A declared base admits itself and what continues it at a path or query boundary.

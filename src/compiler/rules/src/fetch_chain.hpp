@@ -15,4 +15,12 @@ namespace tessera::compiler::rules::arrow_detail {
 // Reports every problem; false when the chain cannot be checked further.
 [[nodiscard]] bool check_fetch(Context& ctx, const jsx::Expr& call, const jsx::Expr* first_link);
 
+// Whether `expr` is the one chain link an awaited or joined `fetch` carries, its body read:
+// `fetch(...).then(r => ...)`.
+[[nodiscard]] bool is_fetch_read(const Context& ctx, const jsx::Expr& expr);
+
+// Checks every `await fetch(...)...` in the async arrow `arrow`: the accepted form is the call
+// with its body read and nothing else, `await fetch(url).then(r => r.json<T>())`.
+void check_awaited_fetches(Context& ctx, const jsx::Expr& arrow);
+
 } // namespace tessera::compiler::rules::arrow_detail

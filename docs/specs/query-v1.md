@@ -93,7 +93,9 @@ from the `useResource` slice ([ADR-108](../../decisions/ADR-108-typed-data-layer
 ## 5. `fetch` in handlers and async effects (TSX, issue #1525)
 
 [ADR-075](../../decisions/ADR-075-fetch-shim-and-query-layer.md) section 2 fixes the shape; this is the
-accepted form. It is a chain statement of an event handler or of a `useAsyncEffect` body, with the
+accepted form. It is a chain statement of an event handler or of a `useAsyncEffect` body, or an
+awaited step of an `async` one (`const items = await fetch(url).then(r => r.json<Item[]>());`, which
+takes the body read and no further link), with the
 lifetime, error route and bounds of [ADR-124](../../decisions/ADR-124-promise-style-handler-apis.md):
 
 ```tsx
@@ -120,7 +122,7 @@ accepts a missing member only for `T \| null`, and never truncates into an integ
 union is decoded as a string: its values are not checked. Design-time preview has no network, so the
 step fails into `.catch`; generated code in the interpreted sandbox may not use `fetch`.
 
-Not accepted yet: `await fetch(...)`, `r.ok`/`r.status`/`r.headers`, inferring `T` from a setter or an
+Not accepted yet: `await fetch(url)` without the body read (there is no `Response` value), `r.ok`/`r.status`/`r.headers`, inferring `T` from a setter or an
 `as` cast, a record as `body`, a `fetch` as a `Promise.all` member or as a `queryFn`, and variant types.
 
 ## 6. Testing
