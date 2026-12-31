@@ -442,7 +442,9 @@ const save = async () => {
   `"idempotent": true`; otherwise a second start while it runs is ignored and counted, and the call is not cancelled.
   Unmount cancels the run, and a cancelled run runs no clause. A refused spawn (closed or full scope) is a counted
   `Budget` failure of the host. A parked row's instances are unmounted. While the app is suspended a run waits between
-  its steps (at most 32 runs; [async design](../design/async.md)). Not yet: the epoch drop of a stale resource response, `await` in loops (rejected by decision, ADR-124 owner decision 4).
+  its steps (at most 32 runs; [async design](../design/async.md)). A run given a value that keys a
+  `useResource` of the component drops its response once that key differs (ADR-124 decision 1.7; [async
+  design](../design/async.md)). Not yet: `await` in loops (rejected by decision, ADR-124 owner decision 4).
 
 ## 13. Diagnostics
 

@@ -4,12 +4,14 @@
 #include "emit_async_fetch.hpp"
 #include "emit_async_join.hpp"
 #include "emit_async_slots.hpp"
+#include "emit_async_stale.hpp"
 #include "emit_expr_actions.hpp"
 #include "emit_payload_locals.hpp"
 #include "emit_render_reads.hpp"
 #include "emit_state_set.hpp"
 #include "events/emit_events.hpp"
 #include "expr/emit_expr.hpp"
+#include "tessera/compiler/ir/suspense_reads.hpp"
 
 #include <algorithm>
 #include <optional>
@@ -88,6 +90,12 @@ public:
           has_update_(has_update),
           error_(error) {}
 
+    // The run reads a resource key: emit the locals and closures its steps check.
+    bool keys(std::span<const std::size_t> resources, std::span<const ir::Param> scope) {
+        keyed_ = !resources.empty();
+        return !keyed_ || emit_stale_prologue(writer_, component_, resources, scope, error_);
+    }
+
     bool steps(std::span<const ir::Action> actions, std::vector<ir::Param> scope) {
         // Issue #1533: a loop jump or an early return in an async body would strand the step
         // split (a `break` has no loop here, a `return` would skip the slot finish), so the
@@ -130,6 +138,13 @@ private:
         writer_.line(std::string("if (!co_await ") + kAsyncHost + "->deliver()) {");
         finish_and_return();
         writer_.line("}");
+        if (keyed_) {
+            // ADR-124 decision 1.7: a response for a key that changed is dropped here.
+            writer_.line("if (tessera_stale()) {");
+            writer_.line(std::string("    ") + kAsyncHost + "->note_stale_drop();");
+            finish_and_return();
+            writer_.line("}");
+        }
     }
 
     // The ordinary statements since the last step boundary, then what any handler ends with: the
@@ -161,6 +176,9 @@ private:
             writer_.line("apply_state();");
         }
         writer_.line("schedule_update();");
+        if (keyed_) {
+            writer_.line("tessera_keep_keys();");
+        }
         return true;
     }
 
@@ -363,6 +381,7 @@ private:
     int tries_ = 0;
     int joins_ = 0;
     int fetches_ = 0;
+    bool keyed_ = false;
 };
 
 bool awaits_a_service(std::span<const ir::Action> actions) {
@@ -406,6 +425,9 @@ bool emit_async_handler(CppWriter& writer, const ir::Component& component,
         if (effect.handler == handler.id) {
             body.set_effect(effect.id);
         }
+    }
+    if (!body.keys(ir::resources_read_by(component, handler.actions), reads)) {
+        return false;
     }
     // A service that fails is a value for the host (counted and reported), never an exception into
     // the frame loop; cancellation passes through untouched.

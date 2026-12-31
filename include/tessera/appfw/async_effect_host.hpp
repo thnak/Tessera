@@ -126,6 +126,15 @@ public:
         return ignored_;
     }
 
+    // ADR-124 decision 1.7: a run whose resource key changed under it was dropped. The generated
+    // code counts it here.
+    void note_stale_drop() noexcept {
+        ++stale_dropped_;
+    }
+    [[nodiscard]] std::size_t stale_dropped() const noexcept {
+        return stale_dropped_;
+    }
+
     // ADR-124 decision 4: while the app is suspended, runs wait between their steps
     // (`delivery_gate.hpp`). A host passes its app state on; `BackgroundCoordinator` does it for a
     // host attached to it. Waking posts the waiting runs in order.
@@ -160,6 +169,7 @@ private:
     std::size_t started_ = 0;
     std::size_t refused_ = 0;
     std::size_t ignored_ = 0;
+    std::size_t stale_dropped_ = 0;
     std::size_t failures_ = 0;
     FailureSink sink_ = nullptr;
     void* sink_context_ = nullptr;

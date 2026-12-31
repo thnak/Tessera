@@ -49,11 +49,13 @@ bool marked_resource(const ir::Component& component, std::size_t& index, std::st
     return true;
 }
 
-// The C++ key-writer calls for one resource's key, or false with `error`.
+} // namespace
+
 bool emit_key_fields(CppWriter& writer, const ir::Component& component,
-                     const ir::Resource& resource, std::string& error) {
+                     const ir::Resource& resource, const LocalBindings& locals,
+                     std::string& error) {
     const auto write_value = [&](const std::string& name, const ir::Expr& expr) {
-        const ExprEmission value = emit_expr(expr, component);
+        const ExprEmission value = emit_expr(expr, component, locals);
         if (!value.error.empty()) {
             error = value.error;
             return false;
@@ -75,8 +77,6 @@ bool emit_key_fields(CppWriter& writer, const ir::Component& component,
     }
     return true;
 }
-
-} // namespace
 
 const ir::Service* resource_service(const ir::Component& component, const ir::Resource& resource) {
     for (const ir::Service& service : component.services) {
@@ -107,7 +107,7 @@ bool emit_key_sync(CppWriter& writer, const ir::Component& component, std::strin
         writer.line("if (!" + stem + "_manual_ && provider != nullptr) {");
         ++writer.indent;
         writer.line("tessera::ui::pending::ResourceKey key;");
-        if (!emit_key_fields(writer, component, resource, error)) {
+        if (!emit_key_fields(writer, component, resource, {}, error)) {
             return false;
         }
         writer.line("if (!key.overflow() && !(" + stem + "_keyed_ && key.same_as(" + stem +

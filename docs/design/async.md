@@ -345,6 +345,10 @@ tick:
   under the per-tick budget. `BackgroundCoordinator::attach(host)` passes `Suspended` on. No window driver wires
   a coordinator by itself, as for its timer queue. A parked *row* is not this: its instances are unmounted and
   their runs cancelled.
+- **Stale resource key (ADR-124 decision 1.7).** For a task whose call arguments read a `useResource` key
+  (`ir::resources_read_by`), the generated run keeps the key it was started with and drops itself when the key
+  differs after a step; `eval::TaskRunner` does the same at design time. The rule is
+  [async-data-v1](../specs/async-data-v1.md) section 8.2.
 - **Task-local await (ADR-104 slice 5).** An `async` service call bound with `const pending = api.load(id)` lives in
   the generated coroutine as a lazy `runtime::Task<T>` (`CreateTask`); `await pending` moves and awaits it once
   (`Await` of `method` `task`). The task carries the run's `TaskContext`, so a replaced or unmounted run cancels it

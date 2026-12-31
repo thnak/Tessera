@@ -3,6 +3,7 @@
 #pragma once
 
 #include "core/codegen_internal.hpp"
+#include "expr/emit_expr.hpp"
 #include "plan/emit_dynamic.hpp"
 #include "reads/binding_reads.hpp"
 #include "reads/emit_dirty.hpp"
@@ -51,6 +52,11 @@ void emit_pending_dirty_mark(CppWriter& writer, const std::vector<std::string>& 
 // The service a resource reads from, or null when the component does not declare it.
 [[nodiscard]] const ir::Service* resource_service(const ir::Component& component,
                                                   const ir::Resource& resource);
+// The `key.field(...)` calls of one resource's key, into a `ResourceKey` local named `key`; a name of
+// `locals` reads that local instead of the member.
+[[nodiscard]] bool emit_key_fields(CppWriter& writer, const ir::Component& component,
+                                   const ir::Resource& resource, const LocalBindings& locals,
+                                   std::string& error);
 // `sync_resource_keys()` (provider binding by key) of a component with resources.
 [[nodiscard]] bool emit_key_sync(CppWriter& writer, const ir::Component& component,
                                  std::string& error);

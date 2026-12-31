@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/compiler/eval/task_runner.hpp"
+#include "tessera/compiler/ir/suspense_reads.hpp"
 
 #include <algorithm>
 #include <span>
@@ -75,6 +76,7 @@ bool TaskRunner::start_handler(const ir::Component& component, Scope& scope,
             continue;
         }
         TaskStart task{&scope, &handler, &handler.actions, {}};
+        task.keys = stale_keys(component, handler.actions);
         const Scope& values = source != nullptr ? *source : scope;
         for (const std::string& name : handler.captures) {
             if (const auto found = values.find(name); found != values.end()) {
@@ -126,6 +128,15 @@ bool TaskRunner::resume(std::size_t index) {
     Shadowed shadowed;
     bind_into(scope, task.at.captures, shadowed);
     bind_into(scope, task.locals, shadowed);
+    // ADR-124 decision 1.7, as the native runtime: a key that changed while the run waited.
+    if (!task.key_values.empty() &&
+        !std::ranges::equal(read_keys(task), task.key_values, [](const Value& a, const Value& b) {
+            return identical(a, b);
+        })) {
+        restore(scope, shadowed);
+        ++stale_dropped_;
+        return false;
+    }
     std::string error;
     Step step = Step::Done;
     {
@@ -133,6 +144,9 @@ bool TaskRunner::resume(std::size_t index) {
         evaluator_.reset_steps();
         const Evaluator::Batch batch(evaluator_);
         step = run_block(*task.at.body, task.next, task, error, true);
+    }
+    if (step == Step::Suspended) {
+        task.key_values = read_keys(task);
     }
     restore(scope, shadowed);
     if (step == Step::Suspended) {
@@ -144,6 +158,25 @@ bool TaskRunner::resume(std::size_t index) {
         failures_.push_back(std::move(error));
     }
     return false;
+}
+
+std::vector<const ir::Expr*> stale_keys(const ir::Component& component,
+                                        const std::vector<ir::Action>& body) {
+    std::vector<const ir::Expr*> keys;
+    for (const std::size_t index : ir::resources_read_by(component, body)) {
+        keys.push_back(&component.resources[index].key);
+    }
+    return keys;
+}
+
+std::vector<Value> TaskRunner::read_keys(const Task& task) const {
+    std::vector<Value> values;
+    values.reserve(task.at.keys.size());
+    for (const ir::Expr* key : task.at.keys) {
+        auto value = evaluator_.evaluate(*key, *task.at.scope);
+        values.push_back(value ? std::move(*value) : Value::null());
+    }
+    return values;
 }
 
 void TaskRunner::bind(Task& task, const std::string& name, Value value) {

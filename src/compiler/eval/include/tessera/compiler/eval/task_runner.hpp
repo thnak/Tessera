@@ -66,7 +66,14 @@ struct TaskStart {
     // Names the body reads that are not state (the loop item of a row handler), bound while it
     // runs.
     std::vector<std::pair<std::string, Value>> captures;
+    // The keys of the resources this body reads (`stale_keys`, ADR-124 decision 1.7): a run whose
+    // keys changed while it waited is dropped.
+    std::vector<const ir::Expr*> keys{};
 };
+
+// The key expressions of the resources the calls of `body` read, for `TaskStart::keys`.
+[[nodiscard]] std::vector<const ir::Expr*> stale_keys(const ir::Component& component,
+                                                      const std::vector<ir::Action>& body);
 
 class TaskRunner {
 public:
@@ -116,6 +123,10 @@ public:
     [[nodiscard]] std::size_t ignored() const noexcept {
         return ignored_;
     }
+    // Runs dropped because a resource key they read changed while they waited.
+    [[nodiscard]] std::size_t stale_dropped() const noexcept {
+        return stale_dropped_;
+    }
     // The error text of every run that ended on a failure nothing caught.
     [[nodiscard]] const std::vector<std::string>& failures() const noexcept {
         return failures_;
@@ -148,7 +159,11 @@ private:
         // The calls of the action at `next`, while one of them is unanswered.
         std::vector<Call> waiting{};
         std::vector<TryFrame> tries{}; // innermost first
+        // The values of `at.keys` when the run last stopped, after its own writes.
+        std::vector<Value> key_values{};
     };
+
+    [[nodiscard]] std::vector<Value> read_keys(const Task& task) const;
 
     // Drives the run at `index` once. False when it ended and left the list.
     bool resume(std::size_t index);
@@ -167,6 +182,7 @@ private:
     std::vector<std::string> failures_;
     std::uint64_t now_ms_ = 0;
     std::size_t ignored_ = 0;
+    std::size_t stale_dropped_ = 0;
 };
 
 } // namespace tessera::compiler::eval

@@ -213,7 +213,12 @@ Gap-closure decisions (ids G-n are gaps and Q-n are open questions, listed in [`
 
 ## 8.2 Handler tasks and the epoch rule
 
-A promise-style handler (`.then` chain, `async` handler with `await`, [ADR-124](../../decisions/ADR-124-promise-style-handler-apis.md)) is a handler task owned by one async slot of its component: a fresh run cancels the previous one for an idempotent service method, a non-idempotent method ignores a second start while in flight, and unmount cancels the slot. Continuations run at a tick boundary, never inside the handler, and the writes of one segment cause one update. The stale-response rule of section 8.1 applies unchanged: a completion whose slot generation (or, for a chain that reads a resource key, whose resource epoch) is stale is dropped before its next step. Today the slot generation is the only epoch a chain checks; the resource epoch drop is an open slice of the ADR.
+A promise-style handler (`.then` chain, `async` handler with `await`, [ADR-124](../../decisions/ADR-124-promise-style-handler-apis.md)) is a handler task owned by one async slot of its component: a fresh run cancels the previous one for an idempotent service method, a non-idempotent method ignores a second start while in flight, and unmount cancels the slot. Continuations run at a tick boundary, never inside the handler, and the writes of one segment cause one update. The stale-response rule of section 8.1 applies unchanged: a completion whose slot generation (or, for a chain that reads a resource key, whose resource epoch) is stale is dropped before its next step. A chain "reads a resource key" when a value of that key is an argument of one of its awaited calls (or part of
+a `fetch` request). The run's epoch of that resource is **the value of the key**, not the store's counter: the
+counter also moves when a fetch starts, finishes or is pushed, which would drop a handler's own reply. The key is
+compared after every step, before anything of that step is written, also on the failure route. The run's own
+writes of the key between its steps do not make it stale. A stale run ends without a clause, frees its slot and
+is counted (`stale_dropped()`).
 
 ## 9. Deferred/open questions
 

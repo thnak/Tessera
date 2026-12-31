@@ -100,6 +100,47 @@ constexpr const char* kRunner = "import { useState, useService } from \"tessera\
                                 "  );\n"
                                 "}\n";
 
+// `Folder` keys a resource by `id` (ADR-124 decision 1.7): `open` loads with it, so a response for an
+// id the component has left is dropped; `move` changes the id itself between two steps.
+constexpr const char* kFolder =
+    "import { useState, useService, useResource } from \"tessera\";\n"
+    "export function Folder() {\n"
+    "  const api = useService<Remote>();\n"
+    "  const [id, setId] = useState<int>(1);\n"
+    "  const [status, setStatus] = useState<string>(\"idle\");\n"
+    "  const [done, setDone] = useState<int>(0);\n"
+    "  const feed = useResource(api.load, { id });\n"
+    "  const open = async () => {\n"
+    "    try {\n"
+    "      const name = await api.load(id);\n"
+    "      setStatus(name);\n"
+    "    } catch (e) {\n"
+    "      setStatus(e.message);\n"
+    "    } finally {\n"
+    "      setDone(done + 1);\n"
+    "    }\n"
+    "  };\n"
+    "  const move = async () => {\n"
+    "    try {\n"
+    "      await api.load(id);\n"
+    "      setId(id + 1);\n"
+    "      const length = await api.count(\"moved\");\n"
+    "      setDone(length);\n"
+    "    } catch (e) {\n"
+    "      setStatus(e.message);\n"
+    "    }\n"
+    "  };\n"
+    "  return (\n"
+    "    <View onClick={open}>\n"
+    "      <Text>{status}</Text>\n"
+    "      <Text>{done}</Text>\n"
+    "      <Text>{feed.status}</Text>\n"
+    "      <View onClick={() => setId(id + 1)}><Text>next</Text></View>\n"
+    "      <View onClick={move}><Text>move</Text></View>\n"
+    "    </View>\n"
+    "  );\n"
+    "}\n";
+
 } // namespace
 
 namespace {
@@ -178,8 +219,9 @@ int main(int argc, char** argv) {
     Compiled reader;
     Compiled saver;
     Compiled runner;
+    Compiled folder;
     if (!compile(kReader, manifest, reader) || !compile(kSaver, manifest, saver) ||
-        !compile(kRunner, manifest, runner)) {
+        !compile(kRunner, manifest, runner) || !compile(kFolder, manifest, folder)) {
         return 1;
     }
     const std::vector<lowering::ModuleSource> sources{
@@ -188,7 +230,9 @@ int main(int argc, char** argv) {
         lowering::ModuleSource{"ui/Saver.tsx", saver.parsed.root.get(), saver.analyzed.get(),
                                saver.map.get()},
         lowering::ModuleSource{"ui/Runner.tsx", runner.parsed.root.get(), runner.analyzed.get(),
-                               runner.map.get()}};
+                               runner.map.get()},
+        lowering::ModuleSource{"ui/Folder.tsx", folder.parsed.root.get(), folder.analyzed.get(),
+                               folder.map.get()}};
     lowering::ModuleLoweringResult lowered = lowering::lower_project(sources, "demo");
     if (!lowered) {
         tessera::testing::err() << "lowering: " << lowered.error().front().code << ": "

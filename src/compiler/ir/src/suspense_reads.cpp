@@ -136,7 +136,68 @@ bool reads_state(const Expr* expr, std::string_view target) {
     return false;
 }
 
+// The references `expr` reads, appended to `out`.
+void collect_refs(const Expr* expr, std::vector<std::string_view>& out) {
+    if (expr == nullptr) {
+        return;
+    }
+    if (expr->kind == ExprKind::Ref) {
+        out.push_back(expr->id);
+    }
+    for (const ExprPtr& operand : expr->operands) {
+        collect_refs(operand.get(), out);
+    }
+    for (const TemplatePart& part : expr->parts) {
+        collect_refs(part.expr.get(), out);
+    }
+    for (const RecordField& field : expr->fields) {
+        collect_refs(field.value.get(), out);
+    }
+}
+
+// What the calls of `actions` are given, at any depth.
+void collect_call_reads(std::span<const Action> actions, std::vector<std::string_view>& out) {
+    for (const Action& action : actions) {
+        if (action.kind == ActionKind::Await || action.kind == ActionKind::CreateTask) {
+            for (const ExprPtr& arg : action.args) {
+                collect_refs(arg.get(), out);
+            }
+            if (action.method == "fetch") {
+                collect_refs(action.value.get(), out); // the request body
+            }
+        }
+        for_each_child_list(
+            action, [&out](const std::vector<Action>& list) { collect_call_reads(list, out); });
+    }
+}
+
 } // namespace
+
+std::vector<std::size_t> resources_read_by(const Component& component,
+                                           std::span<const Action> actions) {
+    std::vector<std::size_t> found;
+    if (component.resources.empty()) {
+        return found;
+    }
+    std::vector<std::string_view> reads;
+    collect_call_reads(actions, reads);
+    for (std::size_t index = 0; index < component.resources.size(); ++index) {
+        std::vector<std::string_view> keys;
+        collect_refs(&component.resources[index].key, keys);
+        // A member read of a keyed value, or a whole value whose member keys the resource.
+        const auto related = [](std::string_view a, std::string_view b) {
+            return a == b || (a.size() > b.size() && a.starts_with(b) && a[b.size()] == '.') ||
+                   (b.size() > a.size() && b.starts_with(a) && b[a.size()] == '.');
+        };
+        if (std::ranges::any_of(keys, [&](std::string_view key) {
+                return std::ranges::any_of(
+                    reads, [&](std::string_view read) { return related(read, key); });
+            })) {
+            found.push_back(index);
+        }
+    }
+    return found;
+}
 
 std::optional<std::size_t> resource_keyed_by(const Component& component,
                                              std::string_view state_id) {

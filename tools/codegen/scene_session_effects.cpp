@@ -77,7 +77,8 @@ void PreviewSession::start_effects() {
         }
         const bool was_driving = in_effect_drive_;
         in_effect_drive_ = true;
-        (void)tasks_.start(eval::TaskStart{&scope_, &effect, &handler->actions, {}});
+        (void)tasks_.start(eval::TaskStart{&scope_, &effect, &handler->actions, {},
+                                           eval::stale_keys(component_, handler->actions)});
         in_effect_drive_ = was_driving;
     }
 }

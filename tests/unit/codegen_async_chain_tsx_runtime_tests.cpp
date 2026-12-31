@@ -10,6 +10,7 @@
 // delivered once, unmount cancels the in-flight request, a refused spawn is a counted `Budget`
 // failure, and one segment's writes cause one update.
 
+#include "Folder.hpp"
 #include "Reader.hpp"
 #include "Runner.hpp"
 #include "Saver.hpp"
@@ -274,9 +275,45 @@ void test_a_suspended_app_delivers_at_wake() {
     reader.unmount();
 }
 
+void click_child(tessera::ui::Node& root, std::size_t index) {
+    tessera::ui::Event event;
+    event.type = tessera::ui::EventType::Click;
+    check(root.children().front()->children()[index]->run_event_bindings(event) == 1,
+          "the child has a click binding");
+}
+
+// ADR-124 decision 1.7: the response for a key the component has left is dropped, with no clause; the
+// run's own write of the key does not drop it.
+void test_a_response_for_a_stale_key_is_dropped() {
+    Rig rig;
+    demo::Folder folder;
+    rig.mount(folder);
+    rig.app.pump_ticks(1);
+    click(rig.app.root());
+    rig.app.pump_ticks(1);
+    click_child(rig.app.root(), 3); // next: the key changes while the load is in flight
+    rig.settle(0.4);
+    check_text(text_at(rig.app.root(), 0), "idle", "the stale name never reached state");
+    check_text(text_at(rig.app.root(), 1), "0", "and no clause ran");
+    check(rig.app.async_effect_host().stale_dropped() == 1, "the drop is counted");
+    check(rig.app.async_scope().live() == 0, "the run retired");
+    click(rig.app.root());
+    rig.app.pump_ticks(1);
+    rig.settle(0.3);
+    check_text(text_at(rig.app.root(), 0), "item-2", "the slot is free, and the current key loads");
+    check_text(text_at(rig.app.root(), 1), "1", "with its finally");
+    click_child(rig.app.root(), 4); // move: writes the key between its own steps
+    rig.app.pump_ticks(1);
+    rig.settle(0.6);
+    check_text(text_at(rig.app.root(), 1), "5", "the run's own write does not make it stale");
+    check(rig.app.async_effect_host().stale_dropped() == 1, "nothing else was dropped");
+    folder.unmount();
+}
+
 } // namespace
 
 int main() {
+    test_a_response_for_a_stale_key_is_dropped();
     test_a_suspended_app_delivers_at_wake();
     test_requirements();
     test_chain_values_flow_through_setters();
