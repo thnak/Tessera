@@ -11,8 +11,6 @@
 namespace tessera::ui::lottie {
 namespace {
 
-namespace rhi = rendering::rhi;
-
 // The most time one tick may add beyond the frame it was asked for: a stalled or occluded window
 // resumes where it was instead of jumping.
 constexpr double kMaxStep = 0.25;

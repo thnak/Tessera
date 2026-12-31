@@ -11,12 +11,6 @@
 #include <vector>
 
 namespace tessera::ui::lottie {
-namespace {
-
-namespace path = rendering::path;
-
-} // namespace
-
 // A task still queued does nothing; one running finishes into a job nobody reads.
 void LottieBinding::Impl::drop_job() noexcept {
     if (job != nullptr) {

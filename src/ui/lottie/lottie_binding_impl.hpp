@@ -9,6 +9,7 @@
 #include "lottie_job.hpp"
 #include "lottie_raster.hpp"
 #include "tessera/rendering/path/lottie_animation.hpp"
+#include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/behavior/content_host.hpp"
 #include "tessera/ui/dirty.hpp"
 #include "tessera/ui/lottie/lottie_binding.hpp"
@@ -29,6 +30,9 @@ class IoTaskExecutor;
 } // namespace tessera::runtime
 
 namespace tessera::ui::lottie {
+
+namespace path = rendering::path;
+namespace rhi = rendering::rhi;
 
 struct LottieBinding::Impl final : paint::NodePaintHook, LottieJobOwner {
     // The first child of the element. It dies with the scene around it, which is how the binding

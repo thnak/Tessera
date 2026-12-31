@@ -13,9 +13,6 @@
 namespace tessera::ui::lottie {
 namespace {
 
-namespace rhi = rendering::rhi;
-namespace path = rendering::path;
-
 // The longest raster side: a frame is at most 16 MiB. A larger box stretches the picture.
 constexpr float kMaxRasterSide = 2048.0F;
 // Lottie nodes are built by the engine, not the compiler; their ids only need to be distinct.
