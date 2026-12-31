@@ -9,8 +9,8 @@
 #include "tessera/hal/platform.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/diagnostics.hpp"
-#include "tessera/runtime/timer_queue.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/runtime/timer_queue.hpp"
 #include "tessera/runtime/worker_io_executor.hpp"
 #include "window_async_effects.hpp"
 #include "window_impl.hpp"
@@ -130,7 +130,6 @@ void WindowHost::content_ready() {
         impl_->group->loop_->request_frame();
     }
 }
-
 
 void WindowDevice::set_completion_wake(runtime::CompletionQueue* completions) {
     if (completions == nullptr || platform_ == nullptr) {

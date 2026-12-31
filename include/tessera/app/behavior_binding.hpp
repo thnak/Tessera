@@ -217,9 +217,7 @@ private:
         content.executor = [](void* context) -> runtime::IoTaskExecutor* {
             return static_cast<Host*>(context)->content_executor();
         };
-        content.content_ready = [](void* context) {
-            static_cast<Host*>(context)->content_ready();
-        };
+        content.content_ready = [](void* context) { static_cast<Host*>(context)->content_ready(); };
         return content;
     }
 

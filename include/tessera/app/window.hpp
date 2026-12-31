@@ -314,22 +314,17 @@ public:
     // Queues one input event as if the platform produced it; the next run() pumps it through the
     // same InputPump/InputRouter path as real OS input (automation, tests).
     bool post_input(const ui::InputEvent& event);
-
     // Drains `completions` each tick and wakes the park on a post (the single-window
     // `WindowDevice::set_completion_wake`, #1160). Null detaches; do so before the queue dies.
     void attach_completions(runtime::CompletionQueue* completions);
-
     // The router's focus manager (`ref.focus()`, issue #226); lives as long as the window.
     [[nodiscard]] ui::FocusManager& focus_manager();
-
     // The pump's router, and the hook run after each consumed input batch (UI thread, must not
     // block) with the accelerators that fired; null clears it. Use `bind_behaviors` (#1183).
     [[nodiscard]] ui::InputRouter& input_router();
     [[nodiscard]] ui::behavior::FileDialogHost& file_dialogs(); // `useFileDialog`, lazy
-    // The group's one content thread (`<Lottie>`), lazy; null without a loop. Its completions call
-    // `content_ready`, which asks for a frame.
-    [[nodiscard]] runtime::IoTaskExecutor* content_executor();
-    void content_ready();
+    [[nodiscard]] runtime::IoTaskExecutor* content_executor(); // `<Lottie>`'s thread; lazy, nullable
+    void content_ready(); // from one of its completions: ask for a frame
     // Screen-reader announcements, drained once per driver iteration.
     [[nodiscard]] ui::accessibility::AnnouncementQueue& announcements();
     using InputHook = void (*)(void* user, ui::InputRouter&, std::span<const ui::BindingId> fired);

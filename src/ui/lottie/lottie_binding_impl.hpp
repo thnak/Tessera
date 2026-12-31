@@ -175,7 +175,7 @@ struct LottieBinding::Impl final : paint::NodePaintHook, LottieJobOwner {
     void deliver();
     void arm(double now_s) const;
     void paint_node_content(const Node& node, const rhi::Rect& border_box, float opacity,
-                                                paint::PaintSink& sink) const override;
+                            paint::PaintSink& sink) const override;
 };
 
 } // namespace tessera::ui::lottie

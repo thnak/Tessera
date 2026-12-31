@@ -20,8 +20,8 @@ NodeId g_next_node_id = 0x4C4F545400000000ULL;
 
 } // namespace
 
-void LottieBinding::Impl::paint_node_content(const Node& node, const rhi::Rect& border_box, float opacity,
-                        paint::PaintSink& sink) const {
+void LottieBinding::Impl::paint_node_content(const Node& node, const rhi::Rect& border_box,
+                                             float opacity, paint::PaintSink& sink) const {
     if (&node != host || !loaded || !node.visible() || border_box.width <= 0.0F ||
         border_box.height <= 0.0F || content.device == nullptr) {
         return;

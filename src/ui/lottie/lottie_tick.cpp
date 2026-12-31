@@ -49,8 +49,7 @@ bool LottieBinding::Impl::on_screen() const {
         right = std::min(right, clip.x + clip.width);
         bottom = std::min(bottom, clip.y + clip.height);
     }
-    const bool under_root =
-        content.root == nullptr || top_node == content.root(content.context);
+    const bool under_root = content.root == nullptr || top_node == content.root(content.context);
     return under_root && right > left && bottom > top;
 }
 

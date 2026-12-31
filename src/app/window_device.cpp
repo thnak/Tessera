@@ -95,10 +95,10 @@ WindowDevice::~WindowDevice() {
         loop_->set_device_recovery(nullptr);
     }
     release_presentation();
-    health_.reset();              // a report in flight finishes first
-    fonts_.reset();               // abandons a load still in a read after the executor's deadline
+    health_.reset(); // a report in flight finishes first
+    fonts_.reset();  // abandons a load still in a read after the executor's deadline
     async_->content_executor.reset(); // joins the content thread
-    async_->report_abandonment(); // every pool this group owned is gone by now
+    async_->report_abandonment();     // every pool this group owned is gone by now
 }
 
 bool WindowDevice::register_window(WindowHost& window) noexcept {
