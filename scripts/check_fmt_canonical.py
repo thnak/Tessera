@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 """`tessera_fmt --check` over the shipped Tessera sources (issue #990, ADR-061 section 5).
 
-Scope: every .tsx, .css and tessera.json under samples/ and packages/tessera-ui/. Those files
+Scope: every .tsx, .css and tessera.json under samples/ and packages/tessera-ui/. A sample's
+packages/ is left out: it is the gitignored copy of the library its build stages. Those files
 predate the formatter and goldens read their line numbers, so reformatting them wholesale is its
 own decision. Until it is made this is a ratchet:
 
@@ -34,7 +35,11 @@ def in_scope(root: Path) -> list[str]:
         if not base.is_dir():
             continue
         for path in sorted(base.rglob("*")):
-            if not path.is_file() or SKIP_DIRS & set(path.relative_to(root).parts):
+            parts = path.relative_to(root).parts
+            if not path.is_file() or SKIP_DIRS & set(parts):
+                continue
+            # samples/<name>/packages/: staged by the sample's build, not a shipped source.
+            if parts[0] == "samples" and len(parts) > 3 and parts[2] == "packages":
                 continue
             if path.suffix in SUFFIXES or path.name == "tessera.json":
                 found.append(path.relative_to(root).as_posix())

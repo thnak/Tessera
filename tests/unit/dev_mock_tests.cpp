@@ -320,13 +320,25 @@ void test_session(const fs::path& root) {
            "without a manifest a mock is unbound");
 }
 
+// The sample's tracked sources only. A native build of samples/notes stages a copy of the component
+// library into its gitignored packages/, which the project loader prefers over the checkout's; a
+// copy left from an older build would decide this test.
+void copy_sample(const fs::path& from, const fs::path& to) {
+    fs::create_directories(to);
+    fs::copy_file(from / "tessera.json", to / "tessera.json");
+    for (const char* folder : {"ui", "mocks", "locales"}) {
+        fs::copy(from / folder, to / folder, fs::copy_options::recursive);
+    }
+}
+
 // The example mock of samples/notes over the sample's own screens: its rows show, and Ctrl+S
 // leaves the save error on the status bar.
-void test_notes_sample(const fs::path& state) {
+void test_notes_sample(const fs::path& base) {
     dev::DevOptions options;
-    options.project = fs::path(TESSERA_DEV_MOCK_SAMPLES) / "notes";
+    options.project = base / "notes";
     options.backend = "null";
-    options.state_dir = state;
+    options.state_dir = base / "notes-state";
+    copy_sample(fs::path(TESSERA_DEV_MOCK_SAMPLES) / "notes", options.project);
     auto opened = dev::DevSession::open(options);
     expect(opened.has_value() && (*opened)->running(), "samples/notes builds under its mock");
     if (!opened || !(*opened)->running()) {
@@ -352,7 +364,7 @@ int main() {
     test_language();
     test_refusals();
     test_session(base / "shop");
-    test_notes_sample(base / "notes-state");
+    test_notes_sample(base);
     fs::remove_all(base, ignored);
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";

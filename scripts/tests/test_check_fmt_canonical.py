@@ -35,7 +35,8 @@ class RatchetTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             for rel in ("samples/x/A.tsx", "samples/x/tessera.json", "samples/x/node_modules/B.tsx",
-                        "packages/tessera-ui/c.css", "tools/wiki/d.tsx", "samples/x/readme.md"):
+                        "packages/tessera-ui/c.css", "tools/wiki/d.tsx", "samples/x/readme.md",
+                        "samples/x/packages/tessera-ui/staged.css"):
                 path = root / rel
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("", encoding="utf-8")
