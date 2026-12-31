@@ -159,7 +159,7 @@ it is an IR record of its own, referenced from `events`:
   idempotent replaces its own in-flight run, otherwise a second start while it runs is ignored. `irVersion` stays `1`
   (section 12).
 - `join` (additive, ADR-124 slice 6, `irVersion` stays `1`) is `Promise.all` / `race` / `allSettled` over a literal
-  array: `join` is `all`, `race` or `allSettled` and `children` are the 2 to 8 `await` actions of `method` `call` that start
+  array: `join` is `all`, `race` or `allSettled` and `children` are the 2 to 8 `await` actions of `method` `call` or `fetch` that start
   together (`idempotent` only when every child is). It is one step of the handler task (once against the 8-step bound),
   valid where an `await` is, and needs an error route unless `allSettled`. For `all` and `allSettled` a child's
   `result` / `resultType` names the local its tuple member is bound to (all children or none; a `void` child only in an

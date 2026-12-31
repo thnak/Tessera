@@ -8,6 +8,8 @@
 namespace tessera::compiler::eval {
 namespace {
 
+constexpr const char* kNoFetch = "`fetch` does not run at design time";
+
 // The bound of a settled child's error text (ADR-124 decision 5, as the native runtime).
 constexpr std::size_t kSettledErrorBytes = 256;
 
@@ -195,6 +197,10 @@ bool TaskRunner::ready(std::vector<Call>& calls, bool race) {
 }
 
 TaskRunner::Call TaskRunner::call(const ir::Action& action, const Scope& scope) {
+    if (action.method == "fetch") {
+        // Design time has no network (a join member; an awaited step fails in `run_block`).
+        return {std::unexpected(std::string(kNoFetch))};
+    }
     std::vector<Value> args;
     args.reserve(action.args.size());
     for (const ir::ExprPtr& arg : action.args) {
@@ -241,7 +247,7 @@ TaskRunner::Step TaskRunner::run_block(const std::vector<ir::Action>& actions, s
         Step step = Step::Done;
         if (action.kind == ir::ActionKind::Await && action.method == "fetch") {
             // Design time has no network: the step fails into the chain's `.catch`.
-            error = "`fetch` does not run at design time";
+            error = kNoFetch;
             return Step::Failed;
         }
         if (action.kind == ir::ActionKind::CreateTask) {

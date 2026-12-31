@@ -31,7 +31,8 @@ void validate_join(ValidationContext& context, const ComponentScope& scope, Loca
     bool bad_race = false;
     bool bad_void = false;
     for (const Action& child : action.then_actions) {
-        not_a_call = not_a_call || child.kind != ActionKind::Await || child.method != "call";
+        not_a_call = not_a_call || child.kind != ActionKind::Await ||
+                     (child.method != "call" && child.method != "fetch");
         const bool void_child = child.result_type.empty() || child.result_type == "void";
         bound_child = bound_child || !child.result.empty();
         bad_race =
@@ -40,8 +41,8 @@ void validate_join(ValidationContext& context, const ComponentScope& scope, Loca
         bad_void = bad_void || (void_child && (action.method != "all" || !child.result.empty()));
     }
     if (not_a_call) {
-        context.report("TESSERA_IR_MALFORMED", "every child of a `join` is an awaited service call",
-                       where);
+        context.report("TESSERA_IR_MALFORMED",
+                       "every child of a `join` is an awaited service call or `fetch`", where);
     }
     if (bad_race) {
         context.report("TESSERA_IR_MALFORMED",

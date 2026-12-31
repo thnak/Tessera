@@ -196,6 +196,10 @@ private:
     // `context`.
     bool call_text(const ir::Action& action, const std::string& context,
                    const std::vector<ir::Param>& scope, std::string& call) {
+        if (action.method == "fetch") {
+            return emit_fetch_child(writer_, action, ++fetches_, context, component_, records_,
+                                    scope, call, error_);
+        }
         const ir::Service* service = nullptr;
         for (const ir::Service& candidate : component_.services) {
             if (candidate.id == action.target) {

@@ -46,12 +46,12 @@ std::optional<std::string> decoded_type(std::string_view type,
 
 } // namespace
 
-bool emit_fetch_step(CppWriter& writer, const ir::Action& action, int index,
-                     const ir::Component& component, std::span<const ir::RecordType> records,
-                     std::vector<ir::Param>& scope, std::string& error) {
-    const std::string tag = std::to_string(index);
-    const std::string request = "tessera_request_" + tag;
-    const std::string response = "tessera_response_" + tag;
+namespace {
+
+// The request of one `fetch` step as a `NetRequest` local named `request`.
+bool emit_fetch_request(CppWriter& writer, const ir::Action& action, const std::string& request,
+                        const ir::Component& component, std::span<const ir::Param> scope,
+                        std::string& error) {
     const auto value = [&](const ir::Expr& expr, std::string& out) {
         const ExprEmission emitted = emit_expr(expr, component, payload_field_locals(scope));
         error = emitted.error;
@@ -83,6 +83,43 @@ bool emit_fetch_step(CppWriter& writer, const ir::Action& action, int index,
         }
         writer.line(request + ".body = " + text + ";");
         writer.line(request + ".has_body = true;");
+    }
+    return true;
+}
+
+} // namespace
+
+bool emit_fetch_child(CppWriter& writer, const ir::Action& action, int index,
+                      const std::string& context, const ir::Component& component,
+                      std::span<const ir::RecordType> records, std::span<const ir::Param> scope,
+                      std::string& call, std::string& error) {
+    const std::string request = "tessera_request_" + std::to_string(index);
+    if (!emit_fetch_request(writer, action, request, component, scope, error)) {
+        return false;
+    }
+    const std::string arguments =
+        "(tessera_fetch_host(), " + context + ", std::move(" + request + "))";
+    if (action.item == "text") {
+        call = "tessera::appfw::fetch_text" + arguments;
+        return true;
+    }
+    const std::optional<std::string> type = decoded_type(action.result_type, records);
+    if (!type) {
+        error = "TESSERA_CODEGEN_UNSUPPORTED: `json<T>()` cannot decode `" + action.result_type + "`";
+        return false;
+    }
+    call = "tessera::appfw::fetch_json<" + *type + ">" + arguments;
+    return true;
+}
+
+bool emit_fetch_step(CppWriter& writer, const ir::Action& action, int index,
+                     const ir::Component& component, std::span<const ir::RecordType> records,
+                     std::vector<ir::Param>& scope, std::string& error) {
+    const std::string tag = std::to_string(index);
+    const std::string request = "tessera_request_" + tag;
+    const std::string response = "tessera_response_" + tag;
+    if (!emit_fetch_request(writer, action, request, component, scope, error)) {
+        return false;
     }
     writer.line("auto " + response +
                 " = co_await tessera_fetch_host().fetch(tessera_context, "

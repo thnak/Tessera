@@ -229,6 +229,24 @@ void test_fetch_forms() {
            handler("await " + url + ".then(r => r.text()).then(t => setS(t));"));
     reject("", "TESSERA_JSX_FETCH_FORM", "an awaited fetch with a URL from state",
            handler("await fetch(s).then(r => r.text());"));
+    const std::string member = url + ".then(r => r.text())";
+    accept("", "a join of two fetch calls",
+           handler("const [a, b] = await Promise.all([" + member + ", " + member + "]); setS(a);"));
+    accept("", "a join of a fetch and a service call, chained",
+           "<View onClick={() => Promise.all([" + member +
+               ", api.load(id)]).then(([a, b]) => setS(a)).catch(() => setS(\"x\"))}/>");
+    accept("", "a race of fetch calls",
+           handler("const t = await Promise.race([" + member + ", " + member + "]); setS(t);"));
+    reject("", "TESSERA_JSX_ASYNC_JOIN", "a join member that is a bare fetch",
+           handler("await Promise.all([" + url + ", " + member + "]);"));
+    reject("", "TESSERA_JSX_FETCH_FORM", "a join member with a URL from state",
+           handler("await Promise.all([fetch(s).then(r => r.text()), " + member + "]);"));
+    reject("  useAsyncEffect(async () => {\n"
+           "    try { await Promise.all([fetch(s).then(r => r.text()), " +
+               member +
+               "]); } catch (e) { setS(\"x\"); }\n"
+               "  }, [s]);\n",
+           "TESSERA_JSX_FETCH_FORM", "a join of an effect is checked too");
     reject("", "TESSERA_JSX_ASYNC_UNHANDLED", "an awaited fetch with no error route",
            "<View onClick={async () => { await " + url + ".then(r => r.text()); }}/>");
 }

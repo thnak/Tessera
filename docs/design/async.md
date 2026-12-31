@@ -328,7 +328,8 @@ tick:
   never frees a newer run. A refused spawn is `refuse()`: the slot is freed and a `Budget` failure is counted. Unmount
   cancels every handler slot. Several writes in one segment end with one `apply_state(); schedule_update();`. The
   tests (`codegen_async_chain_tsx_runtime`) drive it on the manual clock with a fake service.
-- **Joins (ADR-124 slice 6).** `Promise.all/race/allSettled([a(), b()])` is one `join` action and one step of the
+- **Joins (ADR-124 slice 6).** `Promise.all/race/allSettled([a(), b()])` over service calls and
+  `fetch` body reads (`appfw::fetch_json` / `fetch_text`, one child task each) is one `join` action and one step of the
   handler task. The generated coroutine creates the child service calls together with the run's `TaskContext` and
   awaits `appfw::join_all` (`runtime::when_all` that rejects with the first failure itself; `all`) or `runtime::when_all` (`allSettled`) or `runtime::when_any_value` (`race`), so the children are the
   run's children: a cancelled run cancels them, and the continuation never runs for a cancelled run.

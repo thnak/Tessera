@@ -123,7 +123,9 @@ union is decoded as a string: its values are not checked. Design-time preview ha
 step fails into `.catch`; generated code in the interpreted sandbox may not use `fetch`.
 
 Not accepted yet: `await fetch(url)` without the body read (there is no `Response` value), `r.ok`/`r.status`/`r.headers`, inferring `T` from a setter or an
-`as` cast, a record as `body`, a `fetch` as a `Promise.all` member or as a `queryFn`, and variant types.
+`as` cast, a record as `body`, a `fetch` as a `queryFn`, and variant types. A `Promise.all`, `race` or
+`allSettled` member may be `fetch(url).then(r => r.json<T>())` (or `.text()`), mixed with service calls
+(a `race` needs one result type).
 
 ## 6. Testing
 

@@ -245,6 +245,22 @@ void count_async_slot(Context& ctx, const Expr& arrow) {
     }
 }
 
+// The joins of an effect's try bodies keep the rules a handler's have (ADR-124 decision 2): the
+// member calls and, for a `fetch` member, its form.
+static void check_effect_joins(Context& ctx, const Expr& statement) {
+    if (const Expr* join = awaited_join(statement)) {
+        (void)check_join(ctx, *join, statement.kind == ExprKind::Const);
+        return;
+    }
+    if (statement.kind == ExprKind::Try && statement.operands.size() == 3) {
+        for (const jsx::ExprPtr& inner : statement.operands[0]->operands) {
+            if (inner) {
+                check_effect_joins(ctx, *inner);
+            }
+        }
+    }
+}
+
 // ADR-104 decision 2: an async effect is an inline body (no native region can hold an `await`)
 // with no cleanup, because the run is cancelled for it on a dependency change and on unmount.
 void check_async_effect(Context& ctx, const EffectInfo& effect) {
@@ -283,6 +299,8 @@ void check_async_effect(Context& ctx, const EffectInfo& effect) {
         for (const jsx::ExprPtr& statement : effect.body->operands) {
             if (statement && chain_statement(*statement)) {
                 (void)check_chain(ctx, *statement, false);
+            } else if (statement) {
+                check_effect_joins(ctx, *statement);
             }
         }
     }

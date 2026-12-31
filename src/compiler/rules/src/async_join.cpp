@@ -3,6 +3,7 @@
 // `Promise.all` / `race` / `allSettled` over a literal array of service calls (ADR-124 slice 6).
 
 #include "async_join.hpp"
+#include "fetch_chain.hpp"
 
 #include <string>
 
@@ -65,7 +66,17 @@ JoinShape check_join(Context& ctx, const Expr& call, bool value_bound) {
                       "move a larger fan-out into a `bind::` method");
     }
     std::string first_type;
+    bool fetches = false;
     for (const jsx::ExprPtr& member : list.operands) {
+        // `fetch(url).then(r => r.json<T>())` is a call with a written type; a `race` over it has
+        // its types compared by lowering, which spells them.
+        if (member && is_fetch_read(ctx, *member)) {
+            if (!check_fetch(ctx, *member->operands[0]->operands[0], member.get())) {
+                return shape;
+            }
+            fetches = true;
+            continue;
+        }
         const services::ManifestMethod* method = nullptr;
         if (member && member->kind == ExprKind::Call && is_service_call(ctx, *member)) {
             const Symbol* symbol = ctx.out.find(member->operands[0]->operands[0]->text);
@@ -77,7 +88,8 @@ JoinShape check_join(Context& ctx, const Expr& call, bool value_bound) {
         }
         if (method == nullptr || !method->async) {
             return reject("every member of `Promise." + kind +
-                              "` is a call of an async method of a `useService` service",
+                              "` is a call of an async method of a `useService` service, or a "
+                              "`fetch(url).then(r => r.json<T>())`",
                           std::string(kForm));
         }
         const bool void_result = method->returns.empty() || method->returns == "void";
@@ -101,7 +113,7 @@ JoinShape check_join(Context& ctx, const Expr& call, bool value_bound) {
     shape.children = list.operands.size();
     shape.tuple = kind != "race";
     shape.can_fail = kind != "allSettled";
-    shape.race_type = first_type;
+    shape.race_type = first_type.empty() && fetches ? "fetched" : first_type;
     return shape;
 }
 

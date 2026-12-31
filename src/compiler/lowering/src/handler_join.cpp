@@ -7,6 +7,7 @@
 
 #include "handler_control_internal.hpp"
 
+#include <algorithm>
 #include <string>
 #include <utility>
 #include <vector>
@@ -50,6 +51,15 @@ std::optional<ir::Action> lower_join_call(HookState& state, const jsx::Expr& cal
         }
         join.idempotent = join.idempotent && child->idempotent;
         join.then_actions.push_back(std::move(*child));
+    }
+    // The analysis compares service result types; a `fetch` member's written type is known here.
+    if (join.method == "race" &&
+        std::ranges::any_of(join.then_actions, [&join](const ir::Action& child) {
+            return child.result_type != join.then_actions.front().result_type;
+        })) {
+        fail_hook(state, "TESSERA_JSX_ASYNC_JOIN", "`Promise.race` needs children of one type",
+                  call.span, "race calls that return the same type");
+        return std::nullopt;
     }
     return join;
 }

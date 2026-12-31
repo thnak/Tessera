@@ -18,4 +18,12 @@ namespace tessera::compiler::codegen::internal {
                                    std::span<const ir::RecordType> records,
                                    std::vector<ir::Param>& scope, std::string& error);
 
+// A `fetch` member of a `Promise` join: writes its request and returns in `call` the expression
+// that starts it as a child task with the run context `context`.
+[[nodiscard]] bool emit_fetch_child(CppWriter& writer, const ir::Action& action, int index,
+                                    const std::string& context, const ir::Component& component,
+                                    std::span<const ir::RecordType> records,
+                                    std::span<const ir::Param> scope, std::string& call,
+                                    std::string& error);
+
 } // namespace tessera::compiler::codegen::internal

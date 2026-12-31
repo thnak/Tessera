@@ -92,4 +92,18 @@ template<typename T> [[nodiscard]] T decode_response(const NetResponse& response
     return out;
 }
 
+// A `fetch` member of a `Promise` join (ADR-124): the request and its body read as one child task of
+// the run, so the join's cancellation cancels the request.
+[[nodiscard]] inline runtime::Task<std::string>
+fetch_text(FetchHost& host, runtime::TaskContext context, NetRequest request) {
+    co_return response_text(co_await host.fetch(context, std::move(request)));
+}
+
+template<typename T>
+[[nodiscard]] runtime::Task<T> fetch_json(FetchHost& host, runtime::TaskContext context,
+                                          NetRequest request) {
+    const NetResponse response = co_await host.fetch(context, std::move(request));
+    co_return decode_response<T>(response);
+}
+
 } // namespace tessera::appfw

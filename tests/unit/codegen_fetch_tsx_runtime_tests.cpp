@@ -7,6 +7,7 @@
 // and that unmount cancels the request in flight.
 
 #include "Items.hpp"
+#include "Pair.hpp"
 #include "Ping.hpp"
 #include "tessera/appfw/fetch_host.hpp"
 #include "tessera/appfw/service_context.hpp"
@@ -246,6 +247,38 @@ void test_await_fetch_in_an_effect() {
     ping.unmount();
 }
 
+// A join of two `fetch` calls: both are in flight together, the tuple reaches the setters, and one
+// failure takes the whole step to the `catch`.
+void test_fetch_join() {
+    Rig rig;
+    demo::Pair pair;
+    rig.app.mount(pair, *rig.app.services());
+    rig.app.pump_ticks(1);
+    click(rig.app.root());
+    rig.app.pump_ticks(2);
+    check(rig.http.calls.size() == 2, "both requests are submitted together");
+    if (rig.http.calls.size() != 2) {
+        return;
+    }
+    rig.http.answer(1, 200, "hello");
+    rig.http.answer(0, 200, R"(["a","b","c"])");
+    rig.app.pump_ticks(3);
+    check_text(text_at(rig.app.root(), 0), "3", "the decoded member reached state");
+    check_text(text_at(rig.app.root(), 1), "hello", "the text member reached state");
+    click(rig.app.root());
+    rig.app.pump_ticks(2);
+    if (rig.http.calls.size() != 4) {
+        check(false, "a finished join starts again");
+        return;
+    }
+    rig.http.calls[2].done(
+        std::unexpected(appfw::NetError{appfw::NetErrorKind::Offline, "no network", 0}));
+    rig.http.answer(3, 200, "late");
+    rig.app.pump_ticks(3);
+    check_text(text_at(rig.app.root(), 1), "offline: no network", "the first failure is caught");
+    pair.unmount();
+}
+
 } // namespace
 
 int main() {
@@ -255,6 +288,7 @@ int main() {
     test_unmount_cancels_the_request();
     test_await_fetch_in_a_handler();
     test_await_fetch_in_an_effect();
+    test_fetch_join();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
