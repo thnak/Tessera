@@ -251,7 +251,7 @@ bool parse_rules(const SceneFormField& field, const std::vector<SceneFormBinding
 } // namespace
 
 void PreviewSession::attach_forms(const SceneBuildResult& built) {
-    // One state per binding of this build. A controller whose Form instance node id matches a
+    // One state per binding of this build. A controller whose Form instance key matches a
     // surviving state keeps its values (typed text, touched, errors_visible) across the
     // rebuild; a fresh form seeds below.
     std::vector<std::unique_ptr<PreviewFormState>> next;
@@ -260,7 +260,7 @@ void PreviewSession::attach_forms(const SceneBuildResult& built) {
         auto state = std::make_unique<PreviewFormState>();
         state->binding = binding;
         for (auto& old : form_states_) {
-            if (old->binding.node_id == binding.node_id) {
+            if (old != nullptr && old->binding.key == binding.key) {
                 // The state itself survives the rebuild (its controller with it); only the
                 // binding snapshot and the per-build field frames are refreshed below.
                 state = std::move(old);

@@ -133,6 +133,7 @@ bool Builder::note_form_node(const ir::Node& node, std::uint64_t automation_id, 
         }
         SceneFormBinding binding;
         binding.node_id = node.id;
+        binding.key = instance_key_ + "/" + node.id + loop_path_;
         binding.frame = frame_index_;
         binding.seeds = std::move(seeds);
         if (const auto submitted = node.events.find("onSubmit"); submitted != node.events.end()) {

@@ -157,9 +157,57 @@ void test_rows_keep_their_field_as_they_move() {
     expect(fields(session) == "gamma beta22! ", "after a rotate, got " + fields(session));
 }
 
+constexpr const char* kFormSource = R"(
+import { Form, Field } from "tessera-ui";
+function Row({ title }: { title: string }) {
+  return (
+    <View>
+      <Form initial={["name=seed"]}>
+        <Field name="name" required><TextInput /></Field>
+      </Form>
+    </View>
+  );
+}
+
+export function Edit(): Node {
+  const [items, setItems] = useState<string[]>(["alpha", "beta", "gamma"]);
+  return (
+    <View>
+      <Button automationId="7001" label="drop" onClick={() => setItems(items.slice(1))} />
+      {items.map((item) => (
+        <Row key={item} title={item} />
+      ))}
+    </View>
+  );
+}
+)";
+
+// A row that owns a `Form`: its controller's value follows the row too.
+void test_a_row_form_follows_its_row() {
+    auto evaluated = cli::evaluate_source(kFormSource, "ui/Preview.tsx", "preview", "Edit");
+    if (!expect(evaluated.has_value(),
+                "the row forms evaluate: " +
+                    (evaluated ? std::string() : evaluated.error().detail))) {
+        return;
+    }
+    const ui::style::CompiledStyleSheet sheet = sheet_for_rows();
+    cli::PreviewSession::Options options;
+    cli::PreviewSession session(evaluated->module, evaluated->selected(), sheet, options);
+    if (!expect(session.built(), "the row forms build: " + session.build_error())) {
+        return;
+    }
+    focus_field(session, 1);
+    key(session, ui::key::kEnd);
+    type(session, "7");
+    expect(fields(session) == "seed seed7 seed ", "beta typed, got " + fields(session));
+    (void)session.click(7001);
+    expect(fields(session) == "seed7 seed ", "after a removal, got " + fields(session));
+}
+
 } // namespace
 
 int main() {
+    test_a_row_form_follows_its_row();
     test_rows_keep_their_field_as_they_move();
     if (failures != 0) {
         tessera::testing::err() << "scene_row_instances: " << failures << " failure(s)\n";

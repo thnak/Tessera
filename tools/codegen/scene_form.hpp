@@ -56,7 +56,10 @@ struct SceneFormField {
 // when the instance binds none. A `form::` button records the index of its owning form here so
 // the session resolves the action without re-walking the tree.
 struct SceneFormBinding {
-    std::string node_id; // the Form instance node id (`node::N`), the session's key
+    std::string node_id; // the Form instance node id (`node::N`)
+    // The session's key: the node id under the path of the component instance that owns the Form,
+    // so two instances of one component keep a controller each.
+    std::string key;
     std::size_t frame = 0;
     // The literal `initial` seeds as `(name, value)` pairs, in declaration order.
     std::vector<std::pair<std::string, std::string>> seeds;
