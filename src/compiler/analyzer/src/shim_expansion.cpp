@@ -5,8 +5,7 @@
 //   const navigate = useNavigate();      ->  const navigate = useService<RouterService>();
 //   navigate("/orders")                  ->  navigate.push("/orders")
 //   navigate(path, { replace: true })    ->  navigate.replace(path)
-//   navigate(-1)                         ->  navigate.back()
-//   navigate(1)                          ->  navigate.forward()
+//   navigate(-1) / navigate(1)           ->  navigate.back() / navigate.forward()
 //   <Link to="/orders">x</Link>          ->  <a href="/orders">x</a>     (also NavLink)
 //   const { pathname } = useLocation();  ->  shim_location.cpp
 // Zustand: shim_store.cpp; forms: shim_forms.cpp. The output is subset code, adding no IR kind.
@@ -103,7 +102,6 @@ private:
         }
     }
 
-    // A store hook's import binds nothing after the rewrite (issue #1113), so its names go.
     void drop_store_imports() {
         if (module_.imported_stores.empty()) {
             return;
@@ -387,8 +385,8 @@ private:
         }
     }
 
-    // `navigate` is stable in react-router and lint rules ask for it in a dependency list; here
-    // it is a service binding, not a value, so it is dropped (the body decides the other names).
+    // `navigate` is stable in react-router and listed as a dependency by lint rules; here it is a
+    // service binding, not a value, so it is dropped.
     void drop_navigate_dependency(Expr& effect) {
         if (effect.operands.size() < 3 || !effect.operands.back() ||
             effect.operands.back()->kind != ExprKind::Array) {
