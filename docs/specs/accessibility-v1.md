@@ -133,6 +133,7 @@ announce(message, priority);   // polite/assertive
 - Overlay/menu/tooltip/toast roles and announcements.
 - Virtualized/custom element semantics and realization.
 - Text scale/high contrast/reduced motion layout goldens (reference images, [`golden-tests-v1.md`](golden-tests-v1.md)).
+- Tier 1 (gating, Linux lane): `atspi_click_demo*` (`tests/a11y/`) reads the real provider of `click_demo` over a private accessibility bus on X11 against `tests/a11y/scenarios/click_demo.scenario`: registration, tree (role, name, states, actions, window bounds), `DoAction`, focus events in Tab order, resize, clean close, no bus, and a removed accessible name. Windows tier 1 is not written yet.
 - Platform bridge tests with real screen readers (Windows/NVDA, Linux/Orca, both screen readers; mobile is deferred, see section 11).
 - Missing names/roles/actions are CI failures.
 
@@ -362,10 +363,10 @@ target). Everything is deterministic and testable without a bus daemon.
 | Codec | `tessera/dbus/wire.hpp`, `src/dbus/{wire,reader,message}.cpp` | Full alignment table, signature validation, `MessageWriter`/`MessageReader`, and `parse_message`. Every value is written/read at its D-Bus alignment and bounds-checked against the enclosing container; an array's declared length must match its elements. Caps: 512 bytes of text, 4 KiB of header fields, 256 KiB of body, 16 nested containers. Errors are `WireError` values. |
 | Auth | `tessera/dbus/auth.hpp`, `src/dbus/auth.cpp` | SASL `EXTERNAL`: NUL + `AUTH EXTERNAL <hex uid>`, then `OK`/`REJECTED`/`ERROR`/`DATA` handling, optional `NEGOTIATE_UNIX_FD` (a refusal falls back to a plain connection), then `BEGIN`. Partial lines are buffered; lines are capped at 4 KiB. |
 | Mapping | `atspi_mapping.*` | Role id/name table (`AtspiRole`), the two-word `AtspiState` set, interface list, action names, text content, `AtspiValue`, component layer, and `/org/a11y/atspi/accessible/<index>` paths. |
-| Dispatch | `atspi_bridge.*`, `atspi_methods.cpp` | Answers `Accessible` (`GetName`, `GetDescription`, `GetRole`, `GetRoleName`, `GetState`, `GetInterfaces`, `GetChildCount`, `GetChildren`, `GetChildAtIndex`, `GetParent`, `GetIndexInParent`, `GetApplication`, `GetAttributes` (`level`, from `aria-level`), `GetRelationSet`, `GetAccessibleId`, `Contains`), `Application` (`GetLocale`, `GetApplicationBusAddress`, `GetName`, `GetVersion`, `GetToolkitName`, `GetId`), `Action` (`GetActionCount`, `GetActions`, `GetActionName`, `GetActionDescription`, `GetKeyBinding`, `DoAction`), `Component` (`GetExtents`, `GetPosition`, `GetSize`, `GetLayer`, `GetMDIZOrder`, `GetAlpha`, `GrabFocus`, `Contains`), `Text` (`GetCharacterCount`, `GetText`, `GetTextAtOffset`, `GetCaretOffset`, `SetCaretOffset`, `GetNSelections`, `GetSelectionCount`, `GetSelection`, `SetSelection`), and `Value` (`GetCurrentValue`, `SetCurrentValue`, `GetMinimumValue`, `GetMaximumValue`, `GetMinimumIncrement`). Unknown object/method/arguments return `UnknownObject`/`UnknownMethod`/`InvalidArgs`. |
-| Events | `atspi_events.*` | Bounded (64) coalescing queue keyed by `(kind, node, detail)`; state/property/bounds/visible-data factories; one `org.a11y.atspi.Event.Object` signal (`siiva{sv}`) per delivered event. |
-| Properties | `atspi_properties.cpp` | Serves `org.freedesktop.DBus.Properties` `Get`/`GetAll` from a fixed table: Accessible (`Name`, `Description`, `Parent`, `ChildCount`, `Interfaces`, `AccessibleId`), Application (`Name`, `ToolkitName`, `Version`, `AtspiVersion`, `Id`, `Locale`), Text (`CharacterCount`, `CaretOffset`), and Value (`CurrentValue`, `MinimumValue`, `MaximumValue`, `MinimumIncrement`). An unknown interface or property is `InvalidArgs`; `GetAll` emits the table order, which is stable. |
-| Session | `atspi_session.*` | Owns the two connections and runs the handshake: session address -> UNIX connect -> SASL `EXTERNAL` -> `org.freedesktop.DBus.Hello` -> `org.a11y.Bus.GetAddress` at `/org/a11y/bus` -> connect/auth the accessibility bus -> `Hello` -> `org.a11y.atspi.Registry.RegisterEvent` for `object:state-changed`, `object:property-change`, and `object:bounds-changed`. Every step is a byte-driven state machine returning a typed `SessionError`; it never waits on a reply that has not arrived and never throws. Handshake calls are correlated by `reply_serial` against a bounded table, and an unroutable reply is `UnexpectedReply`. |
+| Dispatch | `atspi_bridge.*`, `atspi_methods.cpp` | Answers `Accessible` (`GetName`, `GetDescription`, `GetRole`, `GetRoleName`, `GetLocalizedRoleName`, `GetState`, `GetInterfaces`, `GetChildCount`, `GetChildren`, `GetChildAtIndex`, `GetParent`, `GetIndexInParent`, `GetApplication`, `GetAttributes` (`level`, from `aria-level`), `GetRelationSet`, `GetAccessibleId`, `Contains`), `Application` (`GetLocale`, `GetApplicationBusAddress`, `GetName`, `GetVersion`, `GetToolkitName`, `GetId`), `Action` (`GetActions`, `GetName`, `GetLocalizedName`, `GetDescription`, `GetKeyBinding`, `DoAction`), `Component` (`GetExtents`, `GetPosition`, `GetSize`, `GetLayer`, `GetMDIZOrder`, `GetAlpha`, `GrabFocus`, `Contains`), `Text` (`GetCharacterCount`, `GetText`, `GetTextAtOffset`, `GetCaretOffset`, `SetCaretOffset`, `GetNSelections`, `GetSelectionCount`, `GetSelection`, `SetSelection`), `Value` (`GetCurrentValue`, `SetCurrentValue`, `GetMinimumValue`, `GetMaximumValue`, `GetMinimumIncrement`), and `org.freedesktop.DBus.Peer.Ping` on any path. A plain root is the `application` object, named after the window title. Unknown object/method/arguments return `UnknownObject`/`UnknownMethod`/`InvalidArgs`. |
+| Events | `atspi_events.*` | Bounded (64) coalescing queue keyed by `(kind, node, detail)`; state/property/bounds/visible-data factories; one `org.a11y.atspi.Event.Object` signal (`siiva{sv}`) per delivered event. `publish` diffs the new tree against the old one (`atspi_publish_events.cpp`): focus, checked/selected/expanded/enabled/invalid states, name, value and bounds. |
+| Properties | `atspi_properties.cpp` | Serves `org.freedesktop.DBus.Properties` `Get`/`GetAll` from a fixed table: Accessible (`Name`, `Description`, `Parent`, `ChildCount`, `Interfaces`, `AccessibleId`), Application (`Name`, `ToolkitName`, `Version`, `AtspiVersion`, `Id`, `Locale`), Action (`NActions`), Text (`CharacterCount`, `CaretOffset`), and Value (`CurrentValue`, `MinimumValue`, `MaximumValue`, `MinimumIncrement`). `Set` accepts `Application.Id` and `Value.CurrentValue`. An unknown interface or property is `InvalidArgs`; `GetAll` emits the table order, which is stable. |
+| Session | `atspi_session.*` | Owns the two connections and runs the handshake: session address -> UNIX connect -> SASL `EXTERNAL` -> `org.freedesktop.DBus.Hello` -> `org.a11y.Bus.GetAddress` at `/org/a11y/bus` -> connect/auth the accessibility bus -> `Hello` -> `org.a11y.atspi.Socket.Embed` of the application root on the registry, whose answer is the root's parent (the registry may call in before it answers). Every step is a byte-driven state machine returning a typed `SessionError`; it never waits on a reply that has not arrived and never throws. Handshake calls are correlated by `reply_serial` against a bounded table, and an unroutable reply is `UnexpectedReply`. |
 
 `pump(timeout_ms)` is the single I/O entry point: it reads at most four 4 KiB chunks, frames
 complete messages from a bounded accumulator, answers handshake replies, dispatches AT method calls
@@ -386,7 +387,7 @@ Known limits of this slice, with the deferred integration:
 
 - The session has no reconnect/backoff: a closed or failed connection stays terminal until a host
   calls `start()` again, which reconnects from the session bus.
-- `Properties` is a static read-only table: `Set` and `PropertiesChanged` are not served.
+- `PropertiesChanged`, `ChildrenChanged`, `TextChanged` and the `Cache` interface are not served (libatspi logs one `GetItems` warning and walks the tree instead). `GetExtents` reports window coordinates for every coordinate type.
 - Text offsets are Unicode code-point offsets, converted at the bridge boundary (mid-code-point byte offsets floor). The snapshot's per-node selection payload is in UTF-8 bytes; `GetSelection` reports this accessible's own segment (0 or 1), and `SetCaretOffset`/`SetSelection` queue clamped byte-offset requests for the UI thread.
 - `Value` reports the snapshot's textual value against a fixed 0..100 range with a 1 increment,
   because the snapshot does not carry ARIA `valuemin`/`valuemax` yet.
@@ -538,7 +539,7 @@ Normative rules:
 3. **Windows.** `UiaHost::set_host_handle(window.accessibility_host_handle())` →
    `window.set_accessibility_root(make_window_root_provider(*uia))` → `start()`. A null handle token
    (X11, offscreen) means "no native host element", never an error.
-4. **Linux.** `AtspiBridge` + `AtspiSession::start()`. The session's own worker thread runs the
+4. **Linux.** `AtspiBridge` + `AtspiSession::start()` (a lazy tree starts it on the first tick, after one build, so the registry never announces an application with no root). The bridge wakes the parked UI loop (`hal::Platform::wake`) for a first client call, a queued action and the session's end. The session's own worker thread runs the
    handshake and every bus read/write; the UI thread only calls `publish`/`take_actions` (short
    mutex, bounded) and polls the atomic phase. The tick path never calls `pump`/`pump_sync` and never
    waits on the bus.
@@ -584,16 +585,7 @@ window driver below is `samples/click-demo` (`--windowed`); on Linux use the equ
 - [ ] Close the window with a screen reader attached: clean exit, no crash dialog, no multi-second
       stall. Accessibility off (non-Windows, or a forced failed start) keeps the window usable.
 
-Linux AT-SPI equivalent (manual; no libatspi/glib link, so a generic client is enough):
+Linux needs no manual tree, action, focus, resize or no-bus steps: `atspi_click_demo*` (section 9)
+runs them in CI. What Orca says aloud is still checked by hand until the tier 2 transcripts exist.
 
-```bash
-./build/dev/samples/click-demo/click_demo --windowed &
-accerciser &   # or: busctl --user tree org.a11y.atspi.Registry
-```
 
-- [ ] With an accessibility bus and Orca running (Super+Alt+S), the window is announced on focus.
-- [ ] Accerciser's tree shows the root, `Button` and `TextInput` with names, roles and bounds that
-      match the window; `Action.DoAction` on the button changes the app state.
-- [ ] Tab traversal announces each focusable node; resizing updates `Component.GetExtents`.
-- [ ] With no accessibility bus the app still starts, prints one `TESSERA_A11Y_UNSUPPORTED: atspi:
-      ...` line and stays fully interactive. Closing the window leaves no stuck worker thread.

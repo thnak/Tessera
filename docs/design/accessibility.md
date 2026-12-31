@@ -66,7 +66,8 @@ Snapshots, events, and queued actions are the only things that cross the bridge 
 
 `AtspiSession` owns the two connections and the handshake that turns a bus address into a served
 object tree: session-bus connect/auth/`Hello`, `org.a11y.Bus.GetAddress`, accessibility-bus
-connect/auth/`Hello`, then `Registry.RegisterEvent`. The session releases the session-bus connection
+connect/auth/`Hello`, then `Socket.Embed`, which puts the application under the registry's
+desktop (`Registry.RegisterEvent` is what a listening screen reader calls). The session releases the session-bus connection
 as soon as the registry has named the accessibility bus, because AT-SPI2 objects are only served
 there. All I/O is one byte-driven state machine on a single owned worker thread
 ([ADR-021](../../decisions/ADR-021-async-runtime.md)): `pump` reads a bounded number of bytes,
@@ -96,14 +97,15 @@ The host side is wired end to end:
 - **Dirty cadence.** `mark_dirty()` is set from the semantics/layout/focus changes; `tick()` builds
   and publishes a snapshot only when dirty, so a static window does no build, no publish, and no
   bridge wake. Actions queued by the provider are drained in the same tick, bounded per tick.
-- **Lazy tree (AT-SPI).** The window driver sets `AccessibilityHostConfig::lazy_tree`: until the
-  first client method call reaches one of the bridge's objects (`AtspiBridge::demanded()`; a
-  `Peer` or `Introspectable` probe does not count), a dirty tick builds and publishes nothing, so a
-  desktop with no screen reader does not rebuild the whole tree on every restyled frame (a hover
-  was one walk of every node). The first call waits on the bridge thread, up to 500 ms, for the
-  first publish, which the UI thread makes on its next tick (the settled loop ticks at least every
-  50 ms); the latch never resets. Off by default, so an embedder or test that reads the tree
-  without a client keeps the eager behaviour.
+- **Lazy tree (AT-SPI).** The window driver sets `AccessibilityHostConfig::lazy_tree`: the first
+  tick builds once and only then registers, so a client always finds a root. Until the first client
+  method call reaches one of the bridge's objects (`AtspiBridge::demanded()`; a `Peer` or
+  `Introspectable` probe and the registry's `Set` do not count), a dirty tick builds and publishes
+  nothing, so a desktop with no screen reader does not rebuild the whole tree on every restyled
+  frame (a hover was one walk of every node). The first call wakes the UI loop (a settled loop
+  parks without a deadline) and waits on the bridge thread, up to 500 ms, for a fresh publish,
+  falling back to the retained tree; the latch never resets. Off by default, so an embedder or test
+  that reads the tree without a client keeps the eager behaviour.
 - **Events.** A dirty publish is diffed against the last tree: one root `ChildrenInvalidated`, one
   event per parent whose child list changed (`Reordered` when only the order moved), property
   changes for name/value/help text/enabled/selected/bounds, and one focus event when the focused

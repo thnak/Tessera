@@ -54,6 +54,7 @@ jobs:
             glslc glslang-tools libx11-dev xvfb xauth x11-utils libcurl4-openssl-dev \
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
             gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+            at-spi2-core dbus \
             gdb
           python3 -m pip install --user "clang-format==$(cat tools/format-version.txt)"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
@@ -167,6 +168,9 @@ jobs:
             --require gallery_golden_high_contrast_focus \
             --require gallery_golden_safe_area_fold_dark \
             --require harness_frame_capture \
+            --require atspi_click_demo \
+            --require atspi_click_demo_unnamed_button \
+            --require atspi_click_demo_no_bus \
             --forbid-text "validation layer not available"
 
       # Release-build outputs, published so a run can be reviewed without a rebuild: the golden

@@ -70,6 +70,10 @@ LANE_MATRIX: Dict[str, Dict[str, object]] = {
             "gallery_golden_high_contrast_focus",
             "gallery_golden_safe_area_fold_dark",
             "harness_frame_capture",
+            # The real AT-SPI provider read by a real client over a private bus (issue #1816).
+            "atspi_click_demo",
+            "atspi_click_demo_unnamed_button",
+            "atspi_click_demo_no_bus",
         ],
         "allow_skip": {},
         "forbid_text": ["validation layer not available"],

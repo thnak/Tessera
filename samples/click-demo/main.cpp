@@ -24,10 +24,13 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <vector>
 
 #ifndef TESSERA_SAMPLE_FONT
@@ -48,6 +51,8 @@ struct Args {
     bool click = false;
     bool windowed = false;
     bool hidden = false;
+    // The accessibility test's negative fixture (tests/a11y/atspi): the Button loses its name.
+    bool unnamed_button = false;
     int frames = 0;
     int width = 380;
     int height = 260;
@@ -167,7 +172,34 @@ int run_capture(const Args& args, click_demo::DemoScene& scene) {
     return 0;
 }
 
+// The AT-SPI bridge's worker threads still alive (Linux names them `tessera-atspi`).
+int atspi_workers() {
+    int count = 0;
+    std::error_code error;
+    for (const auto& task : std::filesystem::directory_iterator("/proc/self/task", error)) {
+        std::ifstream comm(task.path() / "comm");
+        std::string name;
+        std::getline(comm, name);
+        count += name == "tessera-atspi" ? 1 : 0;
+    }
+    return count;
+}
+
+// Shows that keyboard input reached the scene, for a test that cannot use accessibility to see it.
+void report_focus(void* /*context*/, const tessera::ui::Event& /*event*/) {
+    std::cout << "click-demo: focus Button" << std::endl;
+}
+
 int run_window(const Args& args, click_demo::DemoScene& scene) {
+    Node* button = find_kind(scene.root, "Button");
+    if (button != nullptr) {
+        (void)button->bind_event(tessera::ui::EventType::Focus, &report_focus);
+    }
+    if (args.unnamed_button && button != nullptr && button->paint_data()) {
+        tessera::ui::PaintData paint = *button->paint_data();
+        paint.text.clear();
+        button->set_paint_data(std::move(paint));
+    }
     tessera::app::WindowOptions options;
     options.title = "Tessera click-demo";
     options.width = static_cast<std::uint32_t>(args.width);
@@ -175,16 +207,21 @@ int run_window(const Args& args, click_demo::DemoScene& scene) {
     options.visible = !args.hidden;
     options.vsync = true;
     options.font_path = args.font;
-    tessera::app::WindowHost host(scene.root, click_demo::demo_stylesheet(), options,
-                                  &scene.scheduler);
-    if (!host.available()) {
-        std::cout << "click-demo: skipped (no window backend or presentation surface)\n";
-        return 0;
+    tessera::app::WindowFrameStats stats;
+    {
+        tessera::app::WindowHost host(scene.root, click_demo::demo_stylesheet(), options,
+                                      &scene.scheduler);
+        if (!host.available()) {
+            std::cout << "click-demo: skipped (no window backend or presentation surface)\n";
+            return 0;
+        }
+        // Behavior hooks (usePressFeedback and the like) need their owner to attach and refresh
+        // them.
+        auto behaviors = tessera::app::bind_behaviors(host, scene.demo);
+        (void)behaviors;
+        stats = host.run(static_cast<std::uint32_t>(args.frames));
     }
-    // Behavior hooks (usePressFeedback and the like) need their owner to attach and refresh them.
-    auto behaviors = tessera::app::bind_behaviors(host, scene.demo);
-    (void)behaviors;
-    const tessera::app::WindowFrameStats stats = host.run(static_cast<std::uint32_t>(args.frames));
+    std::cout << "click-demo: atspi-workers=" << atspi_workers() << "\n";
     std::cout << "click-demo: frames=" << stats.frames << " presented=" << stats.presented
               << " idle_waits=" << stats.idle_waits << " input=" << stats.input_events
               << " hidden=" << (args.hidden ? "yes" : "no") << "\n";
@@ -215,6 +252,8 @@ Args parse_args(int argc, char** argv) {
             args.click = true;
         } else if (arg == "--windowed") {
             args.windowed = true;
+        } else if (arg == "--unnamed-button") {
+            args.unnamed_button = true;
         } else if (arg == "--hidden") {
             args.hidden = true;
         } else if (arg == "--help" || arg == "-h") {

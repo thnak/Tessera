@@ -196,8 +196,7 @@ VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json ctest --preset ci
 | `a11y_uia_bridge` | MTA bridge: publication, action ring overflow, thread ownership |
 | `a11y_uia_bridge_lifecycle` | init/start/stop ordering, init failure as a value, bounded wait with a blocked pump, restart |
 | `a11y_uia_provider` | provider projection from the bridge thread: tree, bounds, actions |
-| `a11y_uia_com` | Windows-only: real COM provider vtable properties/patterns (Windows only) |
-| `a11y_uia_com_nav` | Windows-only: navigation/hit-test/focus/shutdown on the COM provider (Windows only) |
+| `a11y_uia_com`, `a11y_uia_com_nav` | Windows-only: the real COM provider's vtable properties/patterns; navigation, hit test, focus, shutdown |
 | `a11y_uia_compile_check` | Windows-only: ids static_asserted against the SDK headers and the static link resolves (Windows only) |
 | `compiler_limits` | deterministic resource-limit stress corpus: file/token/depth/diagnostic/component bounds, excerpt caps, determinism |
 | `jsx_diagnostics_registry` | diagnostic-code registry: one minimal fixture per analyzer code (code, byte span, line:column, bounded message), source-emission drift check, explicit skip list, byte-compared golden; every stable `TESSERA_JSX_*`/`TESSERA_REACT_*` code pinned by a fixture or explicit skip (59 codes / 53 fixtures / 6 skips) and frozen in `tests/golden/jsx/diagnostics-registry.txt` |
@@ -210,6 +209,7 @@ VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json ctest --preset ci
 | `manifest_stages` | stage/entry rules, compute rejection, unknown/duplicate stage, version mismatch |
 | `manifest_errors` | stable error tokens/paths/offsets, repeated-parse determinism, loader failures |
 | `manifest_build_step` | `tools/shaders/manifest.json` loads; a broken copy yields the typed error; batched2d layout/bindings/push constants match Vertex2D and the GLSL |
+| `atspi_click_demo`, `_unnamed_button`, `_no_bus` | Linux with a DISPLAY: a real AT-SPI client reads `click_demo` over a private accessibility bus (needs `at-spi2-core`, `dbus`; `xvfb-run -a ctest -R atspi`) |
 | `a11y_dbus_address` | session-bus address parse: percent decoding, unix path/abstract, unsupported transports |
 | `a11y_dbus_transport` | `Transport` seam + loopback pair rules (no sleeping, bounded buffers) |
 | `a11y_dbus_wire` | wire codec golden bytes: alignment table, signatures, header fields, BE input |
@@ -219,9 +219,9 @@ VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json ctest --preset ci
 | `a11y_atspi_events` | bounded coalescing event queue keyed by (kind, node, detail) |
 | `a11y_atspi_bridge` | Accessible/Application/Component dispatch and error replies |
 | `a11y_atspi_bridge_events` | Action/Text/Value dispatch, deferred action requests, one signal per event |
-| `a11y_atspi_session` | handshake byte replay: SASL, Hello, GetAddress, a11y bus, RegisterEvent, serial dispatch |
+| `a11y_atspi_session` | handshake byte replay: SASL, Hello, GetAddress, a11y bus, Socket.Embed, serial dispatch |
 | `a11y_atspi_session_pump` | worker start/stop join, restart, zero-budget timeout, close before/after Ready, determinism |
-| `a11y_atspi_properties` | read-only `Properties` Get/GetAll typing/order, InvalidArgs/UnknownMethod, malformed body |
+| `a11y_atspi_properties` | `Properties` Get/GetAll/Set typing and order, InvalidArgs/UnknownMethod, malformed body |
 
 ## 2.1 GPU tests
 

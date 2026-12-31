@@ -1,0 +1,31 @@
+# samples/click-demo (samples/compiler-demo/Demo.tsx) as assistive technology must see it.
+# Notation: tests/a11y/atspi/atspi_scenario.hpp. Bounds are window coordinates; the window is
+# 380x260 and the sample's root box is 24px of padding taller than it.
+title Tessera click-demo
+action button "Add" -> Count: 1
+tab button "Add"
+tab textbox ""
+resize 500 300
+[initial]
+application "Tessera click-demo" states=enabled,sensitive,showing,visible actions= bounds=0,0,380,284
+  filler "" states=enabled,sensitive,showing,visible actions= bounds=20,24,340,192
+    label "Count: 0" states=enabled,sensitive,showing,visible actions= bounds=40,44,300,22
+    label "Name: " states=enabled,sensitive,showing,visible actions= bounds=40,74,300,22
+    button "Add" states=enabled,focusable,sensitive,showing,visible actions=click bounds=40,104,120,36
+    textbox "" states=editable,enabled,focusable,sensitive,showing,visible actions= bounds=40,150,234,46
+[after-action]
+application "Tessera click-demo" states=enabled,sensitive,showing,visible actions= bounds=0,0,380,284
+  filler "" states=enabled,sensitive,showing,visible actions= bounds=20,24,340,221
+    label "Count: 1" states=enabled,sensitive,showing,visible actions= bounds=40,44,300,22
+    label "Name: " states=enabled,sensitive,showing,visible actions= bounds=40,74,300,22
+    button "Add" states=enabled,focusable,sensitive,showing,visible actions=click bounds=40,104,120,36
+    textbox "" states=editable,enabled,focusable,sensitive,showing,visible actions= bounds=40,150,234,46
+    label "Positive" states=enabled,sensitive,showing,visible actions= bounds=40,196,300,22
+[after-resize]
+application "Tessera click-demo" states=enabled,sensitive,showing,visible actions= bounds=0,0,500,324
+  filler "" states=enabled,sensitive,showing,visible actions= bounds=80,24,340,221
+    label "Count: 1" states=enabled,sensitive,showing,visible actions= bounds=100,44,300,22
+    label "Name: " states=enabled,sensitive,showing,visible actions= bounds=100,74,300,22
+    button "Add" states=enabled,focusable,sensitive,showing,visible actions=click bounds=100,104,120,36
+    textbox "" states=editable,enabled,focusable,focused,sensitive,showing,visible actions= bounds=100,150,234,46
+    label "Positive" states=enabled,sensitive,showing,visible actions= bounds=100,196,300,22
