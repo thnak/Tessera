@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-// The ADR-165 example: a list of plain values.
+// A list of plain values written with `FieldArray` (ADR-165, decisions/ADR-165-field-arrays.md):
+// rows are ordinary JSX, and the submit handler reads `data.friends`. Run by
+// tests/unit/field_array_app under tessera_testing's TestApp.
 
 import { useState } from "tessera";
 import { Field } from "tessera-ui/Field";
@@ -10,12 +12,13 @@ import { Form } from "tessera-ui/Form";
 export function FriendsPage() {
   const [sent, setSent] = useState<int>(0);
   const [got, setGot] = useState<string>("");
+  const save = (data) => {
+    setSent(sent + 1);
+    setGot(data.friends.reduce((all, one) => `${all}${one},`, ""));
+  };
   return (
     <View>
-      <Form initial={{ friends: ["jared", "ian", "brent"] }} onSubmit={(data) => {
-        setSent(sent + 1);
-        setGot(data.friends.reduce((all, one) => `${all}${one},`, ""));
-      }}>
+      <Form initial={{ friends: ["jared", "ian", "brent"] }} onSubmit={save}>
         <FieldArray name="friends">
           {(friends) => (
             <View automationId="4000">
@@ -44,9 +47,7 @@ export function FriendsPage() {
             </View>
           )}
         </FieldArray>
-        <button type="submit" automationId="4002">
-          Submit
-        </button>
+        <button type="submit" automationId="4002">Submit</button>
       </Form>
       <Text automationId="4003">{`sent ${sent}`}</Text>
       <Text automationId="4004">{got}</Text>

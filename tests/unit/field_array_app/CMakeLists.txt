@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 #
-# ADR-165 field arrays: the ADR example compiled by the real front end and driven under
+# ADR-165 field arrays: the ADR example (samples/field-array) and a record list compiled by the real front end and driven under
 # tessera_testing's TestApp. Host-only: the generated sources come from the target-built
 # `tessera_codegen_cli`, which a cross build cannot run.
 
@@ -9,9 +9,11 @@ if (CMAKE_CROSSCOMPILING OR NOT TARGET tessera_codegen_cli)
 endif ()
 
 set(_array_src ${CMAKE_CURRENT_SOURCE_DIR})
+set(_array_sample ${PROJECT_SOURCE_DIR}/samples/field-array) # the ADR example
 set(_array_stage ${CMAKE_CURRENT_BINARY_DIR}/project)
 set(_array_gen ${CMAKE_CURRENT_BINARY_DIR}/generated)
-file(GLOB _array_inputs CONFIGURE_DEPENDS ${_array_src}/ui/*.tsx ${_array_src}/tessera.json)
+file(GLOB _array_inputs CONFIGURE_DEPENDS ${_array_src}/ui/*.tsx ${_array_sample}/ui/*.tsx
+     ${_array_src}/tessera.json)
 # The `tessera.json` `packages` entry is project-relative, so the bundled library is staged beside
 # a copy of the project, as a new app's CMakeLists does.
 set(_array_components AccountsPage AccountsPageAccountsRow Field FieldArray FieldArrayRow
@@ -27,6 +29,7 @@ endforeach ()
 add_custom_command(
     OUTPUT ${_array_outputs}
     COMMAND ${CMAKE_COMMAND} -E make_directory ${_array_gen}
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${_array_sample}/ui ${_array_stage}/ui
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${_array_src}/ui ${_array_stage}/ui
     COMMAND ${CMAKE_COMMAND} -E copy ${_array_src}/tessera.json ${_array_stage}/tessera.json
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_SOURCE_DIR}/packages/tessera-ui

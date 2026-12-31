@@ -25,9 +25,7 @@ export function AccountsPage() {
             <View automationId="5000">
               {accounts.map((account, index) => (
                 <View key={account.id}>
-                  <Field name={`accounts.${index}.user`}>
-                    <TextInput automationId="5101" />
-                  </Field>
+                  <Field name={`accounts.${index}.user`}><TextInput automationId="5101" /></Field>
                   <Field name={`accounts.${index}.pass`} required={true}>
                     <TextInput automationId="5102" secure={true} />
                   </Field>
@@ -46,12 +44,8 @@ export function AccountsPage() {
             </View>
           )}
         </FieldArray>
-        <button type="submit" automationId="5002">
-          Submit
-        </button>
-        <button type="reset" automationId="5004">
-          Reset
-        </button>
+        <button type="submit" automationId="5002">Submit</button>
+        <button type="reset" automationId="5004">Reset</button>
       </Form>
       <Text automationId="5003">{`sent ${sent}`}</Text>
       <Text automationId="5005">{got}</Text>
