@@ -73,9 +73,10 @@ bool evaluate_items(eval::Evaluator& evaluator, const eval::Scope& scope, const 
 }
 
 bool evaluate_item_key(eval::Evaluator& evaluator, const eval::Scope& scope, const ir::Node& node,
-                       bool& present, std::uint64_t& key, std::string& error) {
+                       bool& present, std::uint64_t& key, std::string& text, std::string& error) {
     present = false;
     key = 0;
+    text.clear();
     if (!node.key) {
         // Every looped node has a key (ir-v1 section 5 requires one), so reaching here without one
         // is an internal error; an item with no identity cannot be told apart from another item.
@@ -94,6 +95,13 @@ bool evaluate_item_key(eval::Evaluator& evaluator, const eval::Scope& scope, con
     // literal. A string key is matched by the generated key table instead, and carries no `itemKey`
     // here either, so the two sides agree on which items have a numeric identity.
     const std::int32_t* whole = value->as_int();
+    if (const std::string* named = value->as_string()) {
+        text = *named;
+    } else if (whole != nullptr) {
+        text = std::to_string(*whole);
+    } else if (const double* number = value->as_float()) {
+        text = std::to_string(*number);
+    }
     if (whole == nullptr) {
         return true;
     }

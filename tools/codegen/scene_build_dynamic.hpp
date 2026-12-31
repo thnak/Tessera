@@ -58,9 +58,11 @@ inline constexpr std::size_t kMaxPreviewItems = 1000;
 // root only when its C++ form is an integer (emit_list.cpp, `numeric_item_key`). `present` is false
 // for a key of any other type, which is a string key: it has no `itemKey` on either side, so it is
 // a stated omission rather than a failure. An evaluator *failure* is reported instead, because a
-// key the language cannot evaluate is not the same thing as a string key.
+// key the language cannot evaluate is not the same thing as a string key. `text` is the key of any
+// scalar type, which is what an item's identity across rebuilds is (the generated key table), and
+// stays empty for any other value.
 [[nodiscard]] bool evaluate_item_key(eval::Evaluator& evaluator, const eval::Scope& scope,
                                      const ir::Node& node, bool& present, std::uint64_t& key,
-                                     std::string& error);
+                                     std::string& text, std::string& error);
 
 } // namespace tessera::compiler::codegen::cli::detail

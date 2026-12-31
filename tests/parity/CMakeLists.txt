@@ -149,6 +149,11 @@ if (TARGET tessera_scene_preview)
     target_link_libraries(scene_form_drive_tests PRIVATE tessera_scene_preview tessera_parity_runner)
     add_test(NAME scene_form_drive COMMAND scene_form_drive_tests)
 
+    # ADR-165 slice 0: a text field in a per-item component instance, as rows move.
+    add_executable(scene_row_instances_tests scene_row_instances_tests.cpp)
+    target_link_libraries(scene_row_instances_tests PRIVATE tessera_scene_preview tessera_parity_runner)
+    add_test(NAME scene_row_instances COMMAND scene_row_instances_tests)
+
     # Async effects in the preview session (ADR-104): `await sleep` suspends a
     # `useAsyncEffect` run until the session clock advances; a changed dependency cancels
     # the run in flight. Split out of scene_input_tests.cpp at the size limit line; same

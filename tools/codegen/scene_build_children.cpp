@@ -30,6 +30,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -178,8 +179,11 @@ bool Builder::build_repeated_child(const ir::Node& child, ui::Node& parent, std:
     const int saved_depth = loop_depth_;
     loop_depth_ = saved_depth + 1;
     bool ok = true;
-    // The item index joins the instance path, so two instances of one repeated template differ.
+    // The item key joins the instance path, so two instances of one repeated template differ and an
+    // instance's state follows its key through an insert, removal or reorder, as the generated
+    // keyed list does. A repeated key is told apart by its position, as there.
     const std::string saved_path = loop_path_;
+    std::unordered_set<std::string> seen_keys;
     for (std::size_t index = 0; ok && index < items.size(); ++index) {
         const std::size_t before = parent.children().size();
         {
@@ -187,15 +191,20 @@ bool Builder::build_repeated_child(const ir::Node& child, ui::Node& parent, std:
             // a loop-local reference (ir-v1 section 5), so it is only resolvable with the item
             // bound.
             LoopScope locals(*scope_, *child.loop, items[index], static_cast<std::int32_t>(index));
-            loop_path_ = saved_path + "#" + std::to_string(index);
             bool present = false;
             std::uint64_t key = 0;
-            if (!detail::evaluate_item_key(evaluator_, *scope_, child, present, key,
+            std::string text;
+            if (!detail::evaluate_item_key(evaluator_, *scope_, child, present, key, text,
                                            result_.error) &&
                 !tolerate()) {
                 ok = false;
                 break;
             }
+            if (text.empty() || !seen_keys.insert(text).second) {
+                text += "#" + std::to_string(index);
+            }
+            // Length first, so a key that holds `/` or `#` cannot spell another item's path.
+            loop_path_ = saved_path + "#" + std::to_string(text.size()) + ":" + text;
             if (!build_node_form(child, parent, depth + 1)) {
                 ok = false;
                 break;

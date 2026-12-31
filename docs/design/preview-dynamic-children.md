@@ -117,15 +117,17 @@ matched through a generated key table. The preview publishes `set_item_key()` un
 the two sides agree on which items carry a numeric key. A **string** key therefore has no `itemKey` on
 either side; that is a stated omission, not a divergence.
 
+A component instance inside a list is identified by its path, and a list step of that path is the
+item's **key** (any string or number; a repeated key is told apart by position), so the instance's
+state, its automation and node ids, its text field and its `Form` controller follow the item through an
+insert, removal or reorder, as in the generated keyed list. Unlike the generated list, the session
+keeps the state of a removed key without bound.
+
 ## 6. What is still not evaluated
 
-Unchanged by this note: user component instances, `CustomElement`, virtual collections (`VirtualList`,
+Unchanged by this note: `CustomElement`, virtual collections (`VirtualList`,
 `VirtualGrid`), `Slot` positions, a third list level, and inline-span `Text`. Animating enter/leave
 is out of scope. Each is a named `TESSERA_SCENE_UNSUPPORTED` carrying the node id, so a page reports
 *why* rather than showing an empty screen.
 
-`scene_state.hpp`'s note that a list-item key extension to `(componentId, itemKey, cellId)` is deferred
-**stays deferred**, and the reason is now checkable rather than assumed: preview items have no state
-cells of their own, because the IR has no per-item `useState` and the carry key therefore has nothing
-to key on. Per-item *component instances* are what would need it, and those are one of the constructs
-this slice still refuses.
+`scene_state.hpp` carries the cells of an instance across a source edit by the same path.
