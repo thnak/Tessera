@@ -160,9 +160,7 @@ bool AtspiBridge::handle_action(const ParsedMessage& call, A11yIndex index,
     const std::string& member = call.header.member;
     const std::uint32_t count = atspi_action_count(node);
 
-    if (member == "GetActionCount") {
-        start_reply(call.header, "i").write_int32(static_cast<std::int32_t>(count));
-    } else if (member == "GetActions") {
+    if (member == "GetActions") {
         MessageWriter& writer = start_reply(call.header, "a(sss)");
         writer.write_array('(', [&node, count](MessageWriter& array) {
             for (std::uint32_t action = 0; action < count; ++action) {
@@ -173,7 +171,7 @@ bool AtspiBridge::handle_action(const ParsedMessage& call, A11yIndex index,
                 });
             }
         });
-    } else if (member == "GetActionName" || member == "GetActionDescription" ||
+    } else if (member == "GetName" || member == "GetLocalizedName" || member == "GetDescription" ||
                member == "GetKeyBinding") {
         MessageReader reader(call.body);
         const std::int32_t action = reader.read_int32();
@@ -182,7 +180,8 @@ bool AtspiBridge::handle_action(const ParsedMessage& call, A11yIndex index,
         }
         const bool valid = action >= 0 && action < static_cast<std::int32_t>(count);
         MessageWriter& writer = start_reply(call.header, "s");
-        writer.write_string(member == "GetActionName" && valid
+        const bool is_name = member.ends_with("Name");
+        writer.write_string(is_name && valid
                                 ? atspi_action_name(node, static_cast<std::uint32_t>(action))
                                 : std::string_view{});
     } else if (member == "DoAction") {
@@ -232,7 +231,7 @@ bool AtspiBridge::handle_component(const ParsedMessage& call, A11yIndex index,
     } else if (member == "GetLayer") {
         start_reply(call.header, "u").write_uint32(static_cast<std::uint32_t>(atspi_layer(node)));
     } else if (member == "GetMDIZOrder") {
-        start_reply(call.header, "i").write_int32(0);
+        start_reply(call.header, "n").write_int16(0);
     } else if (member == "GetAlpha") {
         start_reply(call.header, "d").write_double(1.0);
     } else if (member == "GrabFocus") {

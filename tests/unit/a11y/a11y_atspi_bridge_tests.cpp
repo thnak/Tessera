@@ -260,13 +260,30 @@ bool text_and_value(AtspiBridge& bridge) {
 
 bool action_requests(AtspiBridge& bridge) {
     {
-        const Exchange result = exchange(
-            bridge, Call{path_of(1), std::string(kActionInterface), "GetActionCount", "", {}});
-        if (!is_return(result, "i")) {
+        const Exchange result =
+            exchange(bridge, Call{path_of(1), std::string(kActionInterface), "GetName", "i",
+                                  [](MessageWriter& writer) { writer.write_int32(0); }});
+        if (!is_return(result, "s")) {
             return false;
         }
         MessageReader reader(result.reply->body);
-        if (!expect(reader.read_int32() == 1, "button action count")) {
+        if (!expect_equal(reader.read_string(), "click", "button action name")) {
+            return false;
+        }
+    }
+    {
+        const Exchange result = exchange(bridge, Call{path_of(1), "org.freedesktop.DBus.Properties",
+                                                      "Get", "ss", [](MessageWriter& writer) {
+                                                          writer.write_string(kActionInterface);
+                                                          writer.write_string("NActions");
+                                                      }});
+        if (!is_return(result, "v")) {
+            return false;
+        }
+        MessageReader reader(result.reply->body);
+        const auto signature = reader.read_variant_signature();
+        if (!expect(signature && *signature == "i" && reader.read_int32() == 1,
+                    "button action count")) {
             return false;
         }
     }

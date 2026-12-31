@@ -22,6 +22,8 @@ constexpr std::array<std::string_view, 6> kAccessibleProperties{
 constexpr std::array<std::string_view, 6> kApplicationProperties{
     "Name", "ToolkitName", "Version", "AtspiVersion", "Id", "Locale"};
 constexpr std::array<std::string_view, 2> kTextProperties{"CharacterCount", "CaretOffset"};
+constexpr std::string_view kActionCountProperty = "NActions";
+constexpr std::array<std::string_view, 1> kActionProperties{kActionCountProperty};
 constexpr std::array<std::string_view, 4> kValueProperties{"CurrentValue", "MinimumValue",
                                                            "MaximumValue", "MinimumIncrement"};
 constexpr std::array<std::string_view, 6> kTableProperties{
@@ -36,6 +38,9 @@ std::span<const std::string_view> property_names(std::string_view interface) {
     }
     if (interface == kApplicationInterface) {
         return kApplicationProperties;
+    }
+    if (interface == kActionInterface) {
+        return kActionProperties;
     }
     if (interface == kTextInterface) {
         return kTextProperties;
@@ -123,6 +128,16 @@ bool AtspiBridge::write_property_value(MessageWriter& writer, A11yIndex index,
         } else {
             return false;
         }
+        return true;
+    }
+    if (interface == kActionInterface) {
+        const std::uint32_t count = atspi_action_count(node);
+        if (count == 0 || property != kActionCountProperty) {
+            return false;
+        }
+        writer.write_variant("i", [count](MessageWriter& value) {
+            value.write_int32(static_cast<std::int32_t>(count));
+        });
         return true;
     }
     if (interface == kTextInterface) {
