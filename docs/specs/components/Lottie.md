@@ -155,7 +155,8 @@ still raster), and not a Video (decoded media with audio and a media service).
 | FR10, AV2 | `lottie` | `contain` and `fill`; golden contact sheet `tests/golden/lottie/square_sheet.png` |
 | AR1, AR2 | `codegen_lottie_tsx_runtime` | A labelled element is an image |
 
-Not covered by a test: FR9 cache reuse, PR1 allocation, PR4, PR5, `cover`, device loss.
+Not covered by a test: FR9 cache reuse, PR1 allocation, PR4, PR5, `cover`, recovery of a real
+device (`lottie_binding` only calls the device-lost hook).
 
 ## 9. Current state
 
