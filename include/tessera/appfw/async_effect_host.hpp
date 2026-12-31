@@ -25,6 +25,7 @@
 #pragma once
 
 #include "tessera/appfw/async_join.hpp"
+#include "tessera/appfw/delivery_gate.hpp"
 #include "tessera/appfw/service_id.hpp"
 #include "tessera/appfw/task_scope.hpp"
 #include "tessera/runtime/async.hpp"
@@ -125,7 +126,33 @@ public:
         return ignored_;
     }
 
+    // ADR-124 decision 4: while the app is suspended, runs wait between their steps
+    // (`delivery_gate.hpp`). A host passes its app state on; `BackgroundCoordinator` does it for a
+    // host attached to it. Waking posts the waiting runs in order.
+    void set_suspended(bool suspended) {
+        if (suspended) {
+            gate_.shut();
+        } else {
+            gate_.open();
+        }
+    }
+    [[nodiscard]] bool suspended() const noexcept {
+        return gate_.is_shut();
+    }
+    // What a generated run awaits after each step; false ends the run.
+    [[nodiscard]] DeliveryGate::Delivery deliver() noexcept {
+        return gate_.wait();
+    }
+    // Runs waiting now, and runs dropped because more than `kParkedCompletions` waited.
+    [[nodiscard]] std::size_t parked() const noexcept {
+        return gate_.parked();
+    }
+    [[nodiscard]] std::size_t parked_dropped() const noexcept {
+        return gate_.dropped();
+    }
+
 private:
+    DeliveryGate gate_;
     TaskScope* scope_;
     runtime::Clock* clock_;
     runtime::TimerQueue* timers_;

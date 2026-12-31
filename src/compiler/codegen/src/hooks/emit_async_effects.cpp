@@ -117,11 +117,21 @@ public:
             if (!ok) {
                 return false;
             }
+            if (action.kind != ir::ActionKind::Try) {
+                gate_step();
+            }
         }
         return flush(actions.subspan(begin), scope);
     }
 
 private:
+    // After a step: a suspended app holds the run here until it is back (ADR-124 decision 4).
+    void gate_step() {
+        writer_.line(std::string("if (!co_await ") + kAsyncHost + "->deliver()) {");
+        finish_and_return();
+        writer_.line("}");
+    }
+
     // The ordinary statements since the last step boundary, then what any handler ends with: the
     // derived values refresh and an update is requested, because the run is not inside a flush.
     bool flush(std::span<const ir::Action> actions, const std::vector<ir::Param>& scope) {
@@ -288,6 +298,12 @@ private:
         writer_.line("    " + error_var + " = std::string(tessera_ex.what());");
         writer_.line("} catch (...) {");
         writer_.line("    " + error_var + " = std::string(\"unknown error\");");
+        writer_.line("}");
+        // A failure waits like a value does: its clauses write state too.
+        writer_.line("if (" + error_var + ") {");
+        ++writer_.indent;
+        gate_step();
+        --writer_.indent;
         writer_.line("}");
         if (action.has_catch) {
             writer_.line("if (" + error_var + ") {");

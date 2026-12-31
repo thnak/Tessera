@@ -15,6 +15,7 @@
 
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace {
 
@@ -236,9 +237,69 @@ void test_uncaught_failure_is_counted_and_kept_bounded() {
     check(rig.host.failures() == 2, "the failure counter still increments");
 }
 
+// A run shaped like a generated one: a step, then the gate, then the setter.
+Task<void> gated_body(TaskContext context, AsyncEffectHost& host, std::vector<int>& order, int id) {
+    const auto slept = co_await tessera::runtime::delay(context, 0.5);
+    if (!slept) {
+        co_return;
+    }
+    if (!co_await host.deliver()) {
+        order.push_back(-id);
+        co_return;
+    }
+    order.push_back(id);
+}
+
+void test_a_suspended_app_holds_runs_and_delivers_in_order() {
+    Rig rig;
+    AsyncEffectSlot first;
+    AsyncEffectSlot second;
+    AsyncEffectSlot gone;
+    std::vector<int> order;
+    check(rig.host.spawn(gated_body(rig.host.begin(first), rig.host, order, 1)), "spawned");
+    check(rig.host.spawn(gated_body(rig.host.begin(second), rig.host, order, 2)), "spawned");
+    check(rig.host.spawn(gated_body(rig.host.begin(gone), rig.host, order, 3)), "spawned");
+    rig.pump();
+    rig.host.set_suspended(true);
+    rig.advance(1.0);
+    check(order.empty() && rig.host.parked() == 3, "no run goes on while suspended");
+    rig.host.cancel(gone);
+    rig.pump();
+    check(rig.host.parked() == 2, "a cancelled run stops waiting");
+    rig.host.set_suspended(false);
+    check(order.empty(), "waking only posts the runs");
+    rig.pump();
+    check(order == std::vector<int>{1, 2}, "they go on in the order their steps completed");
+    check(rig.host.parked_dropped() == 0 && rig.scope.live() == 0, "nothing is left");
+}
+
+void test_the_wait_list_is_bounded() {
+    constexpr int kRuns = static_cast<int>(tessera::appfw::kParkedCompletions) + 2;
+    Rig rig{TaskScopeConfig{kRuns}};
+    std::vector<AsyncEffectSlot> slots(static_cast<std::size_t>(kRuns));
+    std::vector<int> order;
+    for (int i = 0; i < kRuns; ++i) {
+        AsyncEffectSlot& slot = slots[static_cast<std::size_t>(i)];
+        check(rig.host.spawn(gated_body(rig.host.begin(slot), rig.host, order, i + 1)), "spawned");
+    }
+    rig.pump();
+    rig.host.set_suspended(true);
+    rig.advance(1.0);
+    check(rig.host.parked() == tessera::appfw::kParkedCompletions, "at most 32 runs wait");
+    check(rig.host.parked_dropped() == 2, "the drops are counted");
+    check(order == std::vector<int>{-1, -2}, "the oldest are dropped and told so");
+    rig.host.set_suspended(false);
+    rig.pump();
+    check(order.size() == static_cast<std::size_t>(kRuns) && order[2] == 3 && order.back() == kRuns,
+          "the rest go on, oldest first");
+    check(rig.scope.live() == 0, "nothing is left");
+}
+
 } // namespace
 
 int main() {
+    test_a_suspended_app_holds_runs_and_delivers_in_order();
+    test_the_wait_list_is_bounded();
     test_a_run_proceeds_in_steps_on_the_clock();
     test_cancel_before_the_next_step_runs_nothing_more();
     test_cancel_before_the_first_step();

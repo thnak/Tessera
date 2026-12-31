@@ -337,6 +337,14 @@ tick:
   through). A `race` gives its children a `JoinScope` token linked to the run's, cancelled when the winner resolved
   and on any exit of the step, so the losers stop and the run's token is untouched. `appfw/async_join.hpp` is included
   by `async_effect_host.hpp`. The tests (`codegen_async_join_tsx_runtime`) drive all five forms on the manual clock.
+- **Suspended app (ADR-124 decision 4).** A generated run `co_await`s `AsyncEffectHost::deliver()` after each
+  step, and after a failed one, before anything writes state. While `set_suspended(true)` the run waits in the
+  host's `DeliveryGate`; the request itself completes. At most `kParkedCompletions` (32) runs wait per host (the
+  parked app or surface). One more drops the oldest, counted in `parked_dropped()`: it ends without a clause, and
+  frees its slot. `set_suspended(false)` posts the waiting runs in the order their steps completed, so they drain
+  under the per-tick budget. `BackgroundCoordinator::attach(host)` passes `Suspended` on. No window driver wires
+  a coordinator by itself, as for its timer queue. A parked *row* is not this: its instances are unmounted and
+  their runs cancelled.
 - **Task-local await (ADR-104 slice 5).** An `async` service call bound with `const pending = api.load(id)` lives in
   the generated coroutine as a lazy `runtime::Task<T>` (`CreateTask`); `await pending` moves and awaits it once
   (`Await` of `method` `task`). The task carries the run's `TaskContext`, so a replaced or unmounted run cancels it

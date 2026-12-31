@@ -21,6 +21,7 @@
 
 #pragma once
 
+#include "tessera/appfw/async_effect_host.hpp"
 #include "tessera/appfw/lifecycle.hpp"
 #include "tessera/appfw/task_scope.hpp"
 #include "tessera/runtime/timer_queue.hpp"
@@ -77,6 +78,12 @@ public:
     [[nodiscard]] std::optional<std::uint32_t> register_scope(BackgroundRegistration registration);
     bool unregister(std::uint32_t id);
 
+    // Optional and borrowed, like the timer queue: `Suspended` holds the async runs of `host` between
+    // their steps (ADR-124 decision 4) until the app leaves it.
+    void attach(AsyncEffectHost& host) noexcept {
+        async_host_ = &host;
+    }
+
     // Feeds the state the app just entered. Idempotent for a repeated state.
     void on_app_state(AppState state);
 
@@ -112,6 +119,7 @@ private:
     void leave_suspended();
 
     runtime::TimerQueue* timers_ = nullptr;
+    AsyncEffectHost* async_host_ = nullptr;
     std::unique_ptr<Slot[]> slots_;
     std::size_t capacity_ = 1;
     std::size_t count_ = 0;

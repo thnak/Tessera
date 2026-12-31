@@ -254,9 +254,30 @@ void test_a_refused_run_is_a_budget_failure() {
     runner.unmount();
 }
 
+// ADR-124 decision 4: a suspended app lets the request complete but runs nothing of what follows.
+void test_a_suspended_app_delivers_at_wake() {
+    Rig rig;
+    demo::Reader reader;
+    rig.mount(reader);
+    rig.app.pump_ticks(1);
+    click(rig.app.root());
+    rig.app.pump_ticks(1);
+    rig.app.async_effect_host().set_suspended(true);
+    rig.settle(1.0);
+    check_text(text_at(rig.app.root(), 1), "idle", "no setter ran while suspended");
+    check(rig.remote.counts == 0 && rig.app.async_effect_host().parked() == 1,
+          "the run waits after its first step");
+    rig.app.async_effect_host().set_suspended(false);
+    rig.settle(0.6);
+    check_text(text_at(rig.app.root(), 1), "ok", "the chain went on after the wake");
+    check(rig.remote.counts == 1 && rig.app.async_scope().live() == 0, "and finished");
+    reader.unmount();
+}
+
 } // namespace
 
 int main() {
+    test_a_suspended_app_delivers_at_wake();
     test_requirements();
     test_chain_values_flow_through_setters();
     test_error_route_and_finally();

@@ -96,6 +96,9 @@ void BackgroundCoordinator::enter_suspended() {
     if (timers_ != nullptr) {
         timers_->set_paused(true);
     }
+    if (async_host_ != nullptr) {
+        async_host_->set_suspended(true);
+    }
     for (std::size_t index = 0; index < capacity_; ++index) {
         Slot& slot = slots_[index];
         if (slot.used && slot.registration.policy != BackgroundPolicy::Continue &&
@@ -110,6 +113,9 @@ void BackgroundCoordinator::leave_suspended() {
     suspended_ = false;
     if (timers_ != nullptr) {
         timers_->set_paused(false);
+    }
+    if (async_host_ != nullptr) {
+        async_host_->set_suspended(false);
     }
 }
 

@@ -146,6 +146,25 @@ bool registration_is_bounded_and_unregister_stops_actions() {
     return ok;
 }
 
+// ADR-124 decision 4: the coordinator passes `Suspended` on to an attached async host.
+bool suspend_holds_an_attached_async_host() {
+    bool ok = true;
+    runtime::ManualClock clock;
+    runtime::TimerQueue timers(4);
+    runtime::CompletionQueue queue(8);
+    appfw::TaskScope scope(clock, queue);
+    appfw::AsyncEffectHost host(scope, clock, timers, queue);
+    appfw::BackgroundCoordinator background;
+    background.attach(host);
+    background.on_app_state(AppState::Hidden);
+    ok = expect(!host.suspended(), "Hidden holds nothing") && ok;
+    background.on_app_state(AppState::Suspended);
+    ok = expect(host.suspended(), "Suspended holds the runs") && ok;
+    background.on_app_state(AppState::Active);
+    ok = expect(!host.suspended(), "leaving Suspended wakes them") && ok;
+    return ok;
+}
+
 } // namespace
 
 int run_background_tests() {
@@ -154,6 +173,7 @@ int run_background_tests() {
     suspend_cancels_only_non_continue_scopes();
     suspend_pauses_timers_and_resume_fires_overdue();
     hidden_does_not_pause_timers();
+    suspend_holds_an_attached_async_host();
     registration_is_bounded_and_unregister_stops_actions();
     return failures - before;
 }
