@@ -48,6 +48,9 @@ LINUX_REQUIRED = [
     "gallery_golden_high_contrast_focus",
     "gallery_golden_safe_area_fold_dark",
     "harness_frame_capture",
+    "atspi_click_demo",
+    "atspi_click_demo_unnamed_button",
+    "atspi_click_demo_no_bus",
 ]
 
 WINDOWS_REQUIRED = [
