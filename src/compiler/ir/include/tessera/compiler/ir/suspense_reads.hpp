@@ -44,8 +44,8 @@ struct SuspenseReads {
                                                            std::string_view state_id);
 
 // The resources a handler task reads: those whose key names a value that an awaited call, a
-// `fetch` or a `Task<T>` of `actions` is given (ADR-124 decision 1.7). A run of such a task is stale
-// once the key differs from the one it read. Ascending indices into `Component::resources`.
+// `fetch` or a `Task<T>` of `actions` is given (ADR-124 decision 1.7). A run of such a task is
+// stale once the key differs from the one it read. Ascending indices into `Component::resources`.
 [[nodiscard]] std::vector<std::size_t> resources_read_by(const Component& component,
                                                          std::span<const Action> actions);
 

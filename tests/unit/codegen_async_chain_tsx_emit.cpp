@@ -100,8 +100,8 @@ constexpr const char* kRunner = "import { useState, useService } from \"tessera\
                                 "  );\n"
                                 "}\n";
 
-// `Folder` keys a resource by `id` (ADR-124 decision 1.7): `open` loads with it, so a response for an
-// id the component has left is dropped; `move` changes the id itself between two steps.
+// `Folder` keys a resource by `id` (ADR-124 decision 1.7): `open` loads with it, so a response for
+// an id the component has left is dropped; `move` changes the id itself between two steps.
 constexpr const char* kFolder =
     "import { useState, useService, useResource } from \"tessera\";\n"
     "export function Folder() {\n"
@@ -255,7 +255,8 @@ int main(int argc, char** argv) {
     Compiled folder;
     Compiled rows;
     if (!compile(kReader, manifest, reader) || !compile(kSaver, manifest, saver) ||
-        !compile(kRunner, manifest, runner) || !compile(kFolder, manifest, folder) || !compile(kRows, manifest, rows)) {
+        !compile(kRunner, manifest, runner) || !compile(kFolder, manifest, folder) ||
+        !compile(kRows, manifest, rows)) {
         return 1;
     }
     const std::vector<lowering::ModuleSource> sources{

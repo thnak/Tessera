@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 
+#include "core/emit_locals.hpp"
 #include "emit_async_effects.hpp"
 #include "emit_async_fetch.hpp"
 #include "emit_async_join.hpp"
 #include "emit_async_params.hpp"
 #include "emit_async_slots.hpp"
 #include "emit_async_stale.hpp"
-#include "core/emit_locals.hpp"
 #include "emit_expr_actions.hpp"
 #include "emit_payload_locals.hpp"
 #include "emit_render_reads.hpp"

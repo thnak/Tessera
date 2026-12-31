@@ -78,8 +78,8 @@ public:
     [[nodiscard]] std::optional<std::uint32_t> register_scope(BackgroundRegistration registration);
     bool unregister(std::uint32_t id);
 
-    // Optional and borrowed, like the timer queue: `Suspended` holds the async runs of `host` between
-    // their steps (ADR-124 decision 4) until the app leaves it.
+    // Optional and borrowed, like the timer queue: `Suspended` holds the async runs of `host`
+    // between their steps (ADR-124 decision 4) until the app leaves it.
     void attach(AsyncEffectHost& host) noexcept {
         async_host_ = &host;
     }

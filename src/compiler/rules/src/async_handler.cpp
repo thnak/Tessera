@@ -229,10 +229,11 @@ void check_async_handler(Context& ctx, const Expr& arrow) {
     }
     // The event has finished dispatching by the time the first step runs.
     if (const jsx::Expr* call = find_event_control(arrow)) {
-        ctx.error(kSubset,
-                  "`preventDefault()` and `stopPropagation()` have no effect in an async handler or "
-                  "chain: it runs after the event was dispatched",
-                  call->span, "keep them in a synchronous handler");
+        ctx.error(
+            kSubset,
+            "`preventDefault()` and `stopPropagation()` have no effect in an async handler or "
+            "chain: it runs after the event was dispatched",
+            call->span, "keep them in a synchronous handler");
         return;
     }
     if (arrow.is_async && !is_handler_body(ctx, arrow)) {

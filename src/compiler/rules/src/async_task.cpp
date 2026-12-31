@@ -380,8 +380,7 @@ bool block_has_async_step(const Context& ctx, const Expr& block) {
         if (arrow_detail::chain_statement(*statement) ||
             arrow_detail::is_join_statement(*statement) ||
             arrow_detail::is_await_sleep(ctx, *statement) ||
-            arrow_detail::is_awaited_call(ctx, *statement) ||
-            is_bound_await(ctx, *statement) ||
+            arrow_detail::is_awaited_call(ctx, *statement) || is_bound_await(ctx, *statement) ||
             arrow_detail::is_awaited_identifier_statement(*statement) ||
             arrow_detail::is_task_binding_statement(ctx, *statement)) {
             return true;

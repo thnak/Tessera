@@ -57,8 +57,8 @@ std::optional<AsyncRunParams> async_run_params(const ir::Handler& handler,
         out.prologue.push_back("(void)" + name + ";");
     }
     for (std::size_t i = 0; i < handler.params.size(); ++i) {
-        const auto* const view = std::ranges::find(kViewFields, handler.params[i].type,
-                                                   &ViewFields::record);
+        const auto* const view =
+            std::ranges::find(kViewFields, handler.params[i].type, &ViewFields::record);
         if (view == kViewFields.end()) {
             continue;
         }

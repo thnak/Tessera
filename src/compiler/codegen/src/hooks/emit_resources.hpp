@@ -52,8 +52,8 @@ void emit_pending_dirty_mark(CppWriter& writer, const std::vector<std::string>& 
 // The service a resource reads from, or null when the component does not declare it.
 [[nodiscard]] const ir::Service* resource_service(const ir::Component& component,
                                                   const ir::Resource& resource);
-// The `key.field(...)` calls of one resource's key, into a `ResourceKey` local named `key`; a name of
-// `locals` reads that local instead of the member.
+// The `key.field(...)` calls of one resource's key, into a `ResourceKey` local named `key`; a name
+// of `locals` reads that local instead of the member.
 [[nodiscard]] bool emit_key_fields(CppWriter& writer, const ir::Component& component,
                                    const ir::Resource& resource, const LocalBindings& locals,
                                    std::string& error);

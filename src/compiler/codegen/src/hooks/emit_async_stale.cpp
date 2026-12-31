@@ -7,8 +7,8 @@
 namespace tessera::compiler::codegen::internal {
 
 bool emit_stale_prologue(CppWriter& writer, const ir::Component& component,
-                         std::span<const std::size_t> resources,
-                         std::span<const ir::Param> scope, std::string& error) {
+                         std::span<const std::size_t> resources, std::span<const ir::Param> scope,
+                         std::string& error) {
     const auto name = [](std::size_t index) { return "tessera_key_" + std::to_string(index); };
     // One block per key, filling the `ResourceKey` local `key`.
     const auto fill = [&](std::size_t index, const std::string& declare,

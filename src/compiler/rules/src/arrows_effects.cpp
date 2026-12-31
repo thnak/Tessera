@@ -216,9 +216,9 @@ static bool is_try_body_statement(const Context& ctx, const Expr& statement, boo
                        (is_awaited_call(ctx, *statement.operands[0]) ||
                         is_awaited_identifier_statement(statement));
     if (allow_await &&
-        (bound || is_awaited_call(ctx, statement) ||
-         is_awaited_identifier_statement(statement) || is_task_binding_statement(ctx, statement) ||
-         is_await_sleep(ctx, statement) || is_join_statement(statement))) {
+        (bound || is_awaited_call(ctx, statement) || is_awaited_identifier_statement(statement) ||
+         is_task_binding_statement(ctx, statement) || is_await_sleep(ctx, statement) ||
+         is_join_statement(statement))) {
         return true;
     }
     return is_try_statement(ctx, statement) || handler_statement(ctx, statement);

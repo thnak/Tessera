@@ -55,7 +55,7 @@ Task<void> two_step_body(TaskContext context, int& stage, double seconds) {
 
 struct Rig {
     ManualClock clock{0.0};
-    TimerQueue timers{8};
+    TimerQueue timers{64}; // above kParkedCompletions, for the bound test
     CompletionQueue completions{64};
     TaskScope scope;
     AsyncEffectHost host;

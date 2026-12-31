@@ -283,8 +283,8 @@ void click_child(tessera::ui::Node& root, std::size_t index) {
           "the child has a click binding");
 }
 
-// ADR-124 decision 1.7: the response for a key the component has left is dropped, with no clause; the
-// run's own write of the key does not drop it.
+// ADR-124 decision 1.7: the response for a key the component has left is dropped, with no clause;
+// the run's own write of the key does not drop it.
 void test_a_response_for_a_stale_key_is_dropped() {
     Rig rig;
     demo::Folder folder;

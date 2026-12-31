@@ -137,9 +137,8 @@ bool TaskRunner::resume(std::size_t index) {
     bind_into(scope, task.locals, shadowed);
     // ADR-124 decision 1.7, as the native runtime: a key that changed while the run waited.
     if (!task.key_values.empty() &&
-        !std::ranges::equal(read_keys(task), task.key_values, [](const Value& a, const Value& b) {
-            return identical(a, b);
-        })) {
+        !std::ranges::equal(read_keys(task), task.key_values,
+                            [](const Value& a, const Value& b) { return identical(a, b); })) {
         restore(scope, shadowed);
         ++stale_dropped_;
         return false;

@@ -55,7 +55,10 @@ void Instance::start_effects() {
             tasks_.fail("the effect has no handler");
             continue;
         }
-        (void)tasks_.start(eval::TaskStart{&scope_, &effect, &handler->actions, {},
+        (void)tasks_.start(eval::TaskStart{&scope_,
+                                           &effect,
+                                           &handler->actions,
+                                           {},
                                            eval::stale_keys(component, handler->actions)});
     }
 }

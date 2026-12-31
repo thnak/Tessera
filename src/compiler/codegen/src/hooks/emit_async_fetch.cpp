@@ -105,7 +105,8 @@ bool emit_fetch_child(CppWriter& writer, const ir::Action& action, int index,
     }
     const std::optional<std::string> type = decoded_type(action.result_type, records);
     if (!type) {
-        error = "TESSERA_CODEGEN_UNSUPPORTED: `json<T>()` cannot decode `" + action.result_type + "`";
+        error =
+            "TESSERA_CODEGEN_UNSUPPORTED: `json<T>()` cannot decode `" + action.result_type + "`";
         return false;
     }
     call = "tessera::appfw::fetch_json<" + *type + ">" + arguments;

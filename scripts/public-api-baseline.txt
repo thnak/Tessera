@@ -407,10 +407,16 @@ class include/tessera/appfw/cookie_jar.hpp tessera::appfw::CookieHttpService
 class include/tessera/appfw/cookie_jar.hpp tessera::appfw::CookieJar
 struct include/tessera/appfw/cookie_jar.hpp tessera::appfw::CookieJarConfig
 
+header include/tessera/appfw/delivery_gate.hpp
+class include/tessera/appfw/delivery_gate.hpp tessera::appfw::DeliveryGate
+constant include/tessera/appfw/delivery_gate.hpp tessera::appfw::kParkedCompletions
+
 header include/tessera/appfw/fetch_host.hpp
 class include/tessera/appfw/fetch_host.hpp tessera::appfw::FetchError
 class include/tessera/appfw/fetch_host.hpp tessera::appfw::FetchHost
 function include/tessera/appfw/fetch_host.hpp tessera::appfw::decode_response
+function include/tessera/appfw/fetch_host.hpp tessera::appfw::fetch_json
+function include/tessera/appfw/fetch_host.hpp tessera::appfw::fetch_text
 function include/tessera/appfw/fetch_host.hpp tessera::appfw::response_text
 function include/tessera/appfw/fetch_host.hpp tessera::appfw::url_part
 
