@@ -176,8 +176,8 @@ keeps a `Form` instance member; no state or validation logic lives in the librar
   dynamic list is rejected (`TESSERA_CODEGEN_UNSUPPORTED`) because seeding is a one-time build-time
   contract. `list<string>` is the canonical IR encoding; the front end rewrites an object literal
   (`initial={{ email: "", age: 1 }}`, string, number and boolean literals) into those pairs, so the
-  generated app and the preview see one shape. Any other value, including an array (a field array
-  seed, ADR-165), is `TESSERA_SHIM_FORM`.
+  generated app and the preview see one shape. Any other value, including an array that no
+  `FieldArray` of the Form takes as its rows (ADR-165), is `TESSERA_SHIM_FORM`.
 - **Rules are data, never generated evaluation.** A form-bound Field's `required` must be a literal
   bool and `validators` a literal string array. Codegen encodes `required`, `minLength:N`,
   `maxLength:N`, `pattern:GLOB`, `numMin:N`/`numMax:N` (integer bounds), `decimal`/`decMin:X`/`decMax:X`/`decGt:X`/`decLt:X` (decimal bounds), `oneOf:A|B|C` (at most 32), `equalTo:FIELD` (a field of the same Form) as `tessera::ui::forms::SyncRule` records and calls

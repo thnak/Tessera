@@ -66,10 +66,17 @@ baseline set at construction or `reset_to(rows)`; `reset_to` is atomic (a bad ro
 rows) and assigns fresh keys; `reset()` restores the baseline rows, also under fresh keys, so
 nothing bound to a removed row can be matched again.
 
+In TSX the model is the library `FieldArray` with a render function
+([ADR-165](../../decisions/ADR-165-field-arrays.md), sample
+[`samples/field-array`](../../samples/field-array/)). Implemented: `append`, `insert`, `remove`,
+`length`, submit validation of the rows, `reset`, and `data.<array>` in the submit handler, in
+generated apps and the preview.
+
 ### 10.3 Not done
 
-`useFieldArray` (a list editor in the generated Form, which names its fields statically; the model of section
-10.2 exists), `watch` without a literal field name, `setFocus`, `mode`/`reValidateMode` (accepted and ignored with a
+The `useFieldArray` hook of react-hook-form (shim and codemod), the `prepend`, `move`, `swap`,
+`update` and `replace` methods of the render function, focus on `append`, the arrays in
+`isDirty`/`isValid`, a schema's `min`/`max` message, `useWatch` of an array, `watch` without a literal field name, `setFocus`, `mode`/`reValidateMode` (accepted and ignored with a
 warning: the generated form validates on blur and submit), async handlers and async zod refinements,
 `FormProvider`/`useFormContext`, `register` on a radio, range, file, date or time input, the boolean result of
 `trigger`, and a typed value of `z.infer<typeof schema>` itself (it is accepted as a name only).
