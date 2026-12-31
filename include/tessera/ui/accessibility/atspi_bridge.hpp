@@ -20,6 +20,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace tessera::ui::a11y {
@@ -87,7 +88,8 @@ public:
     explicit AtspiBridge(BridgeConfig config = {});
 
     // UI thread: publish the latest snapshot. The copy is bounded by kMaxNodes and does not
-    // allocate per node beyond one vector.
+    // allocate per node beyond one vector. Against the tree it replaces, it queues the focus,
+    // state, name, value and bounds events (atspi_publish_events.cpp).
     void publish(const A11ySnapshot& snapshot);
     // UI thread: queue a semantic event (bounded, coalescing).
     [[nodiscard]] bool post_event(const A11yEvent& event);
@@ -190,6 +192,8 @@ private:
 
     // Appends a `(so)` accessible reference for `index`; kInvalidIndex writes the null reference.
     void write_reference(MessageWriter& writer, A11yIndex index);
+    // Queues the events that `next` implies over the retained tree. Caller holds `mutex_`.
+    void post_tree_events(const A11ySnapshot& next);
     [[nodiscard]] A11yIndex parent_of(A11yIndex index) const;
     [[nodiscard]] bool queue_action(const ActionRequest& request);
     void write_event_signal(const A11yEvent& event, std::vector<std::uint8_t>& out);
@@ -213,6 +217,8 @@ private:
     std::size_t action_head_ = 0;
     std::size_t action_count_ = 0;
     std::string bus_name_;
+    // (node id, previous index) of the retained tree, sorted; reused between publishes.
+    std::vector<std::pair<NodeId, A11yIndex>> previous_ids_;
     std::string path_buffer_;
     std::atomic<std::uint32_t> serial_{1};
     MessageWriter writer_;

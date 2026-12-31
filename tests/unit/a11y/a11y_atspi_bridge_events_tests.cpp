@@ -7,7 +7,9 @@
 #include "a11y_atspi_fixture.hpp"
 #include "tessera/testing/err_stream.hpp"
 
+#include <array>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -120,6 +122,53 @@ bool empty_batch(AtspiBridge& bridge) {
            expect(out.empty(), "no bytes");
 }
 
+// A republished tree says what changed: focus, a renamed node, a resized one.
+bool publish_posts_tree_events() {
+    AtspiBridge bridge;
+    bridge.publish(make_snapshot()); // node 2 (the field) is focused
+    if (!expect(bridge.pending_events() == 0, "the first tree posts nothing")) {
+        return false;
+    }
+    A11ySnapshot next = make_snapshot();
+    next.nodes[1].states = tessera::ui::a11y::State::Focusable | tessera::ui::a11y::State::Focused;
+    next.nodes[2].states = tessera::ui::a11y::State::Focusable;
+    next.nodes[1].name_mut().fill('\0');
+    next.nodes[1].name_mut()[0] = 'X';
+    next.nodes[0].bounds.width = 300.0f;
+    bridge.publish(next);
+    std::vector<std::uint8_t> out;
+    if (!expect(bridge.emit_events(out) == 4, "four events")) {
+        return false;
+    }
+    struct Expected {
+        std::uint16_t node;
+        std::string_view member;
+        std::string_view detail;
+        std::int32_t detail1;
+    };
+    constexpr std::array<Expected, 4> kExpected{{{2, "StateChanged", "focused", 0},
+                                                 {1, "StateChanged", "focused", 1},
+                                                 {0, "BoundsChanged", "", 0},
+                                                 {1, "PropertyChange", "accessible-name", 0}}};
+    std::size_t offset = 0;
+    for (const Expected& expected : kExpected) {
+        const auto parsed = tessera::ui::a11y::parse_message(std::span(out).subspan(offset));
+        if (!expect(parsed.has_value(), "signal parses") ||
+            !expect_equal(parsed->header.member, expected.member, "member") ||
+            !expect_equal(parsed->header.path, path_of(expected.node), "path")) {
+            return false;
+        }
+        MessageReader reader(parsed->body);
+        if (!expect_equal(reader.read_string(), expected.detail, "detail") ||
+            !expect(reader.read_int32() == expected.detail1, "detail1")) {
+            return false;
+        }
+        offset += parsed->consumed;
+    }
+    bridge.publish(next);
+    return expect(bridge.pending_events() == 0, "an unchanged tree posts nothing");
+}
+
 } // namespace
 
 // A live region speaking reaches D-Bus as `Announcement` (accessibility-v1 section 8).
@@ -177,6 +226,9 @@ int main() {
     }
     if (!announcements_reach_dbus(bridge)) {
         return 6;
+    }
+    if (!publish_posts_tree_events()) {
+        return 7;
     }
     tessera::testing::out() << "a11y_atspi_bridge_events: ok\n";
     return 0;

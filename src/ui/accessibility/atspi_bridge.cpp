@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -50,6 +51,7 @@ void AtspiBridge::publish(const A11ySnapshot& snapshot) {
             (void)post_announcements(spoken);
         }
     }
+    post_tree_events(snapshot);
     // A plain copy keeps the bridge thread free of scene/shared_ptr lifetime rules; the builder
     // already bounds the snapshot at kMaxNodes, and publishing happens on dirty changes, not
     // frames.
@@ -365,8 +367,21 @@ void AtspiBridge::write_event_signal(const A11yEvent& event, std::vector<std::ui
     writer_.write_string(detail);
     writer_.write_int32(event.detail1);
     writer_.write_int32(event.detail2);
-    writer_.write_variant(
-        "s", [&event](MessageWriter& value) { value.write_string(event_value(event)); });
+    if (event.kind == EventKind::BoundsChanged) {
+        // `any_data` of a bounds change is the new rectangle, as at-spi2-atk sends it.
+        const auto& bounds = snapshot_.nodes[event.node].bounds;
+        writer_.write_variant("(iiii)", [&bounds](MessageWriter& value) {
+            value.write_struct([&bounds](MessageWriter& rect) {
+                rect.write_int32(static_cast<std::int32_t>(std::lround(bounds.x)));
+                rect.write_int32(static_cast<std::int32_t>(std::lround(bounds.y)));
+                rect.write_int32(static_cast<std::int32_t>(std::lround(bounds.width)));
+                rect.write_int32(static_cast<std::int32_t>(std::lround(bounds.height)));
+            });
+        });
+    } else {
+        writer_.write_variant(
+            "s", [&event](MessageWriter& value) { value.write_string(event_value(event)); });
+    }
     writer_.write_array('{', [](MessageWriter&) {});
     if (!writer_.end_message()) {
         return;

@@ -24,6 +24,7 @@ set(TESSERA_A11Y_SOURCES
     atspi_bridge.cpp
     atspi_methods.cpp
     atspi_properties.cpp
+    atspi_publish_events.cpp
     # AT-SPI2 Text offsets are Unicode code points, not UTF-8 bytes (atspi_text_offsets.hpp); the
     # conversion reuses the text layer's code-point helpers, hence the include/link below.
     atspi_text_offsets.cpp

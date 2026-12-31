@@ -43,6 +43,10 @@ std::expected<PumpResult, SessionError> AtspiSession::pump(int timeout_ms) {
 
     if (!result.closed && phase() == SessionPhase::Ready) {
         result.events += bridge_.emit_events(out_);
+        if (bridge_.pending_events() > 0) {
+            // One pump sends one bounded batch; do not park with the rest still queued.
+            wake_worker();
+        }
     }
     if (!result.closed) {
         const auto written = flush();
