@@ -177,9 +177,23 @@ void test_diagnostics() {
           "the missing import is named");
 }
 
+// ADR-165 decision 1: `initial` as an object literal becomes the `name=value` seed list (the
+// generated app and the preview cover the values); anything but literal data is refused.
+void test_form_initial_object_literal() {
+    check_eq(rewrite_code("<form initial={{ email: 'a', age: -1, on: true }} />"), "",
+             "literal values are accepted");
+    for (const char* bad :
+         {"<form initial={{ friends: ['jared'] }} />", "<form initial={{ a: draft }} />",
+          "<form initial={{ ...base }} />", "<form initial={{ 'a=b': 'x' }} />"}) {
+        check_eq(rewrite_code(bad), "TESSERA_SHIM_FORM",
+                 std::string("a seed that is not literal data is refused: ") + bad);
+    }
+}
+
 } // namespace
 
 int main() {
+    test_form_initial_object_literal();
     test_select_static();
     test_select_dynamic();
     test_handlers_and_inputs();

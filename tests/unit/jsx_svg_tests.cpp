@@ -2,8 +2,9 @@
 //
 // The `svg` and `picture` rewrite of the front end (ADR-059 group F, issue #545): an `<svg>` of
 // basic shapes folds into one `Path`, a feature a `Path` cannot carry is a diagnostic that names
-// it, and `<picture>` keeps its `<img>`. Each rewrite is checked as "becomes the module of the
-// form it stands for", and each rejection carries its stable code.
+// it, and `<picture>` keeps its `<img>`. A `<Form>`'s object-literal `initial` is checked the same
+// way. Each rewrite is checked as "becomes the module of the form it stands for", and each
+// rejection carries its stable code.
 
 #include "jsx_test_util.hpp"
 #include "lowering_module_test_util.hpp"

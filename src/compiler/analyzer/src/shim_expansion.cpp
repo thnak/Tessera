@@ -12,6 +12,7 @@
 // Zustand: shim_store.cpp; forms: shim_forms.cpp. The output is subset code, adding no IR kind.
 
 #include "form_controls.hpp"
+#include "form_initial.hpp"
 #include "shim_blocker.hpp"
 #include "shim_forms.hpp"
 #include "shim_i18n.hpp"
@@ -73,6 +74,7 @@ private:
         shim::rewrite_timer_hooks(module_, sink_);
         shim::rewrite_query_hooks(module_, sink_);
         shim::rewrite_forms(module_, sink_, forms_);
+        shim::rewrite_form_initial(module_, sink_);
         shim::rewrite_search_params(module_, sink_, search_params_local_);
         shim::rewrite_navigate_elements(module_, sink_, navigate_element_local_);
         shim::rewrite_navigator(module_, sink_);

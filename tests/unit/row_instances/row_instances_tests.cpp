@@ -379,6 +379,8 @@ void test_leaving_a_field_touches_it() {
     // ever calling `set_form_focus`.
     click(app, *app.find(kBlurSave));
     testing::expect_eq(sent(), std::string("sent 0"), "an untouched form does not submit");
+    testing::expect_eq(std::string(app.find(kBlurSecond)->paint_data()->text), std::string("two"),
+                       "the object literal `initial` seeds the field");
     testing::expect(focused(app) == app.find(kBlurFirst), "the first invalid field takes focus");
     type(app, "a");
     click(app, *app.find(kBlurSecond));

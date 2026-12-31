@@ -11,7 +11,7 @@ export function BlurForm() {
   const [sent, setSent] = useState<int>(0);
   return (
     <View>
-      <Form onSubmit={() => setSent(sent + 1)}>
+      <Form initial={{ first: "", second: "two" }} onSubmit={() => setSent(sent + 1)}>
         <Field name="first" required={true}>
           <TextInput automationId="3301" />
         </Field>

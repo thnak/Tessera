@@ -173,8 +173,10 @@ keeps a `Form` instance member; no state or validation logic lives in the librar
   creates every Field declared in the tree even when `initial` omits it, and maps the controller
   `FieldId`s back to the generated Field members. `initial` must be a literal string array; a
   dynamic list is rejected (`TESSERA_CODEGEN_UNSUPPORTED`) because seeding is a one-time build-time
-  contract. IR v1 has no record type, so the JSX object literal `initial={{ email: "" }}` is not
-  lowered yet; `list<string>` is the canonical IR encoding of those pairs.
+  contract. `list<string>` is the canonical IR encoding; the front end rewrites an object literal
+  (`initial={{ email: "", age: 1 }}`, string, number and boolean literals) into those pairs, so the
+  generated app and the preview see one shape. Any other value, including an array (a field array
+  seed, ADR-165), is `TESSERA_SHIM_FORM`.
 - **Rules are data, never generated evaluation.** A form-bound Field's `required` must be a literal
   bool and `validators` a literal string array. Codegen encodes `required`, `minLength:N`,
   `maxLength:N`, `pattern:GLOB`, `numMin:N`/`numMax:N` (integer bounds), `decimal`/`decMin:X`/`decMax:X`/`decGt:X`/`decLt:X` (decimal bounds), `oneOf:A|B|C` (at most 32), `equalTo:FIELD` (a field of the same Form) as `tessera::ui::forms::SyncRule` records and calls
@@ -464,8 +466,7 @@ accessibility wiring are not part of this slice.
 - **Deferrals:** cross-field dependencies beyond `equal_to`, localized messages, accessibility
   error wiring/announcements, server-side validation, form-level async rules, debounce/dedup,
   conditional fields, field arrays/keyed identity, typed (non-string) generated field values,
-  dynamic `initial`/`required`/`validators`, an object-literal `initial` (needs object-literal
-  lowering; `list<string>` pairs are the interim encoding), widget wrappers around a Field's input,
+  dynamic `initial`/`required`/`validators`, widget wrappers around a Field's input,
   and widgets/generated bindings beyond the text edit path.
 
 ## 10. react-hook-form and zod bridge (ADR-107, #1532)
@@ -488,6 +489,6 @@ scope ([AGENTS.md](../../AGENTS.md#non-negotiables) rule 8, "V1 scope discipline
 - Field-level vs form-level async validation scheduling: no decision yet.
 - Dynamic field arrays and keyed field identity are defined; large-array performance is open.
 - The generated form binding holds string field values; the `useForm` lowering reads them typed
-  (section 10.4). Dynamic `initial`/`required`/`validators`, and the JSX object-literal `initial` shorthand
-  are deferred (section 5.2). Whether a future `FormController` type should wrap the library
+  (section 10.4). Dynamic `initial`/`required`/`validators` are deferred
+  (section 5.2). Whether a future `FormController` type should wrap the library
   `Form` model for widget/a11y wiring is open; codegen binds the model directly today.

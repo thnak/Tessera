@@ -420,7 +420,7 @@ export function Pair(): Node {
   const [sent, setSent] = useState<string>("no");
   return (
     <View>
-      <Form onSubmit={() => setSent("yes")}>
+      <Form initial={{ first: "", second: "two" }} onSubmit={() => setSent("yes")}>
         <Field name="first" required><TextInput automationId="3301" /></Field>
         <Field name="second"><TextInput automationId="3302" /></Field>
         <button type="submit" automationId="3303">Save</button>
