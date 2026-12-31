@@ -330,10 +330,6 @@ useAsyncEffect(async () => {
   await sleep(delayMs);
   setStatus("saved");
 }, [delayMs], (e) => setError(e.message));
-useEffect(() => {
-  void run();
-  async function run() { setStatus("saving"); await sleep(delayMs); setStatus("saved"); }
-}, [delayMs]);
 ```
 
 - **Form.** `useAsyncEffect(async () => { ... }, [deps], onError?)` is a component-body statement: a parameterless
@@ -346,6 +342,7 @@ useEffect(() => {
   `await sleep(ms)` (`ms` pure; `sleep` is the global unless shadowed). Each `await` is a step boundary. No `bind::`
   region (it cannot hold an `await`), no `await` inside an `if` or another arrow, no `await` of anything but `sleep`, a
   service call or a task local, and no cleanup: `TESSERA_JSX_SUBSET_ASYNC` or `TESSERA_REACT_EFFECT_RETURN`.
+- **Awaiting a `fetch`.** `const t = await fetch(url).then(r => r.text());` ([`query-v1.md`](query-v1.md) section 5).
 - **Awaiting a service.** `await api.load(id);` and `const r = await api.load(id);` on a method the manifest declares
   `"async": true` ([`services-manifest-v1.md`](services-manifest-v1.md) section 2); async must be awaited and sync cannot
   (`TESSERA_REACT_SERVICE_ASYNC`). `r` is a local of later statements (scalar, record, list; `r.field` reads a field),
@@ -370,9 +367,8 @@ useEffect(() => {
   level or in a try body and is awaited once there (an outer binding may be awaited inside a try body), never read as
   a value, and never left unawaited; errors follow the same `try`/`catch`/`onError`/host route, and a task that returns
   no value cannot be bound with `const` (`TESSERA_JSX_SUBSET_ASYNC` or `TESSERA_JSX_ASYNC_TYPE`).
-- **Boundary route.** `AsyncEffectFailureRoute` installs the host's failure sink over a `BoundaryTable`: an uncaught
-  async failure becomes an `Async` report (fallback, onError; a removed boundary is dropped with a diagnostic). A
-  compiled error-boundary root that registers the route itself is still pending.
+- **Boundary route.** `AsyncEffectFailureRoute` turns an uncaught failure into a `BoundaryTable` `Async` report; no
+  compiled error-boundary root registers it by itself yet.
 
 ### 12.3 Async handlers and promise chains (ADR-124)
 
@@ -395,29 +391,29 @@ const save = async () => {
                       .catch(e => setError(e.message)).finally(() => setBusy(false))} />
 ```
 
-- **`async` handler.** `const f = async () => { ... }` (a declared handler) or `onX={async () => { ... }}`: a block
-  body of handler statements, `await svc.m(...)` / `const r = await svc.m(...)`, `await sleep(ms)`, `try/catch/finally` (with
-  `await` in the try body only) and chains. Parameters are plain names, as for a synchronous handler (the event, or what a callback prop passes);
-  the run keeps its own copies of them and of the list values the handler reads. A step local may not take a
-  parameter's name, and `preventDefault()` / `stopPropagation()` are `TESSERA_JSX_SUBSET_ASYNC` (the event is
-  dispatched before the first step). No destructured parameter and no `bind::` region. One slot per call site:
+- **`async` handler.** `const f = async () => { ... }` (a declared handler) or `onX={async () => { ... }}`: a block body
+  of handler statements, `await svc.m(...)` / `const r = await svc.m(...)`, `await sleep(ms)`, `try/catch/finally` (with
+  `await` in the try body only) and chains. Parameters are plain names, as for a synchronous handler (the event, or what
+  a callback prop passes); the run keeps its own copies of them and of the list values the handler reads. A step local
+  may not take a parameter's name, and `preventDefault()` / `stopPropagation()` are `TESSERA_JSX_SUBSET_ASYNC` (the
+  event is dispatched before the first step). No destructured parameter and no `bind::` region. One slot per call site:
   the rows of a list share it. `async` anywhere else is `TESSERA_JSX_SUBSET_ASYNC`.
 - **Chain.** A top-level statement `svc.m(a).then(r => ...)...`: at most one `.catch`, one trailing `.finally`, `.then`
-  steps before the `.catch`. A `.then` callback is an arrow of setter and service calls, or one arrow whose whole body is
-  the next async service call (`r => svc.next(r)`), whose result the following `.then` receives. The parameter type is
-  the manifest's result type; a step that returns no value has no parameter. Locals of the enclosing handler are not
-  visible in a step (read state or props). A `useAsyncEffect` statement may be a chain too, with its own `.catch`. A `fetch` chain: [`query-v1.md`](query-v1.md) section 5. `.then(setter)` is not accepted.
+  steps before the `.catch`. A `.then` callback is an arrow of setter and service calls, or one arrow whose whole body
+  is the next async service call (`r => svc.next(r)`), whose result the following `.then` receives. The parameter type
+  is the manifest's result type; a step that returns no value has no parameter. Locals of the enclosing handler are not
+  visible in a step (read state or props). A `useAsyncEffect` statement may be a chain too, with its own `.catch`. A
+  `fetch` chain: [`query-v1.md`](query-v1.md) section 5. `.then(setter)` is not accepted.
 - **Join (`Promise.all`, `Promise.race`, `Promise.allSettled`).** Over a **literal array of 2 to 8 calls of async
-  service methods or `fetch(url).then(r => r.json<T>())` / `.text()`**, as `await Promise.all([a.x(), b.y()])` (a statement, or the initializer of a `const`) in an
-  `async` handler or in a `try` body, or as the base of a chain, `Promise.all([...]).then(([a, b]) => ...).catch(...)`.
-  It is **one step** of the handler task, however many children: the children start together under the run's token
-  and are cancelled with it. The result is typed (ADR-124 decision 3):
-  - `all` and `allSettled` resolve to a fixed-arity tuple, **destructured with one name per call**:
-    `const [a, b] = await Promise.all([...])` or `.then(([a, b]) => ...)`. This array pattern (plain names, no holes,
-    defaults, rest or nesting) is the only array destructuring the subset has; anywhere else it is
-    `TESSERA_JSX_SUBSET_STATEMENT` (or `TESSERA_JSX_SUBSET_ASYNC` over a value that is not a join). Binding the tuple to
-    one name, or the wrong number of names, is `TESSERA_JSX_ASYNC_TYPE`. `all` may have void children when its result
-    is not bound.
+  service methods or `fetch(url).then(r => r.json<T>())` / `.text()`**, as `await Promise.all([a.x(), b.y()])` (a
+  statement, or the initializer of a `const`) in an `async` handler or in a `try` body, or as the base of a chain,
+  `Promise.all([...]).then(([a, b]) => ...).catch(...)`. It is **one step** of the handler task, however many children:
+  the children start together under the run's token and are cancelled with it. The result is typed (decision 3):
+  - `all` and `allSettled` resolve to a fixed-arity tuple, **destructured with one name per call**: `const [a, b] =
+    await Promise.all([...])` or `.then(([a, b]) => ...)`. This array pattern (plain names, no holes, defaults, rest or
+    nesting) is the only array destructuring the subset has; anywhere else it is `TESSERA_JSX_SUBSET_STATEMENT` (or
+    `TESSERA_JSX_SUBSET_ASYNC` over a value that is not a join). Binding the tuple to one name, or the wrong number of
+    names, is `TESSERA_JSX_ASYNC_TYPE`. `all` may have void children when its result is not bound.
   - `race` needs children of one result type and resolves to the winner's value: `const first = await
     Promise.race([...])` or `.then(first => ...)`. The losers are cancelled once the winner resolved (a token linked to
     the run's, so the run itself is untouched). A void child is `TESSERA_JSX_ASYNC_JOIN`.
@@ -433,21 +429,20 @@ const save = async () => {
 - **Error route.** A failing step needs a `.catch` or an enclosing `try` with a `catch` (`TESSERA_JSX_ASYNC_UNHANDLED`);
   an error boundary is not one, and there is no run-time unhandled rejection. A `try` with no step inside is
   `TESSERA_JSX_SUBSET_STATEMENT`; an `await` in `catch`/`finally`, or a chain in `.finally`, is `SUBSET_ASYNC`.
-- **Optional results, rejected forms.** `?.` on a non-`optional<T>` result warns `TESSERA_JSX_ASYNC_TYPE`; `new Promise`,
-  `Promise.resolve`/`Promise.reject`, `for await`, `async function*` and a handler `setTimeout` are `TESSERA_JSX_SUBSET_ASYNC`.
+- **Optional results.** `?.` on a non-`optional<T>` result warns `TESSERA_JSX_ASYNC_TYPE`.
 - **Bounds.** 8 steps in one chain or async handler and 8 async handlers or chains per component:
   `TESSERA_JSX_ASYNC_DEPTH`. A malformed chain (second `.catch`, `.finally` not last, `.then` after `.catch`, a
   two-argument `.then`, a callback that is not an arrow): `TESSERA_JSX_ASYNC_CHAIN`. A step with no derivable type (a
   parameter after a step that returns nothing, a `.then` body that is not setter calls or one async call):
   `TESSERA_JSX_ASYNC_TYPE`.
-- **Lifetime.** The event starts the task and returns; the first step runs at the next completion drain, never inside the
-  handler. A new start of the same site cancels the previous run (latest wins) when every awaited method is
+- **Lifetime.** The event starts the task and returns; the first step runs at the next completion drain, never inside
+  the handler. A new start of the same site cancels the previous run (latest wins) when every awaited method is
   `"idempotent": true`; otherwise a second start while it runs is ignored and counted, and the call is not cancelled.
   Unmount cancels the run, and a cancelled run runs no clause. A refused spawn (closed or full scope) is a counted
   `Budget` failure of the host. A parked row's instances are unmounted. While the app is suspended a run waits between
-  its steps (at most 32 runs; [async design](../design/async.md)). A run given a value that keys a
-  `useResource` of the component drops its response once that key differs (ADR-124 decision 1.7; [async
-  design](../design/async.md)). Not yet: `await` in loops (rejected by decision, ADR-124 owner decision 4).
+  its steps (at most 32 runs; [async design](../design/async.md)). A run given a value that keys a `useResource` of the
+  component drops its response once that key differs (ADR-124 decision 1.7; [async design](../design/async.md)). Not
+  yet: `await` in loops (rejected by decision, ADR-124 owner decision 4).
 
 ## 13. Diagnostics
 

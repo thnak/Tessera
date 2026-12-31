@@ -4,7 +4,7 @@
 - Date: 2026-12-09
 - Area: compiler
 - Issues: #1567, #1571
-- Evidence: Accepted with owner decisions recorded; slices 0-6 landed in the analyzer/IR/lowering/codegen and [async design](../docs/design/async.md) covers the lifetime model, with `fetch` chains and remaining slices open.
+- Evidence: Accepted with owner decisions recorded; slices 0-6 landed in the analyzer/IR/lowering/codegen and [async design](../docs/design/async.md) covers the lifetime model, with `fetch`, joins, suspension, the stale-key drop and handler parameters landed; the sample page is open.
 - Related: [ADR-075](ADR-075-fetch-shim-and-query-layer.md) (the `fetch` shim; the `.then`/`.catch` chain is the V1 surface),
   [ADR-104](ADR-104-timers-and-async-in-effects.md) (`useAsyncEffect`, `AsyncEffectHost`), [ADR-111](ADR-111-handler-language-gaps.md)
   (handler language gaps), [ADR-115](ADR-115-use-mutation.md) (`useMutation`), [ADR-021](ADR-021-async-runtime.md) (async runtime),
@@ -208,14 +208,14 @@ spike #1570 is the same machinery with a tighter policy:
 No normative line becomes false by accepting this ADR; they become **incomplete**. Each edit lands with its slice.
 
 - [x] `docs/specs/jsx-subset-v1-jsx.md` line 214 (the `async`/`await`/`yield`/generators/promises row): list the allowed forms and link this ADR; keep `yield`, generators and `new Promise` rejected.
-- [~] same file, section 12.2: add handlers (`async` handler functions, handler `try/catch`), chains, `Promise.all/race/allSettled`; remove "`async` and `await` are rejected everywhere else"; replace the "Not yet" list with this ADR's slices. (done 2026-12-10 for handlers, `try/catch`, service chains and `Promise.*` in section 12.3; `fetch` remains)
+- [x] same file, section 12.2: add handlers (`async` handler functions, handler `try/catch`), chains, `Promise.all/race/allSettled`; remove "`async` and `await` are rejected everywhere else"; replace the "Not yet" list with this ADR's slices. (done 2026-12-10 for handlers, `try/catch`, service chains and `Promise.*` in section 12.3; `fetch` done 2026-12-31)
 - [x] same file, section 13: add the new `TESSERA_JSX_ASYNC_*` codes.
 - [x] `docs/specs/ir-v1.md` sections 2 and 2.1: additive `chain` and `join` actions, `async` on a handler, `AsyncError` type; irVersion stays 1. (done 2026-12-10: the handler `async` and await `idempotent` flags; a `chain` is the existing `try`/`await` actions, `join` landed with slice 6; there is no `AsyncError` IR type, the error value is the catch variable text)
 - [x] `decisions/ADR-075-fetch-shim-and-query-layer.md`: the line "Not accepted ... `await`/`async`" and the alternatives entry "Accept await/async" point to this ADR.
 - [x] `decisions/ADR-104-timers-and-async-in-effects.md` Follow-up (1): `await` of `Task<T>` and `onError` are decided here.
 - [x] `decisions/ADR-111-handler-language-gaps.md`: add a one-line pointer in Context (async statements in handlers).
 - [x] `docs/design/async.md` and `docs/specs/async-data-v1.md`: a short section on handler tasks, the slot, the epoch rule, and the parked policy; `resource-lifecycle-v1.md` states the parked-row cancel rule. (done 2026-12-10 for `docs/design/async.md`; `async-data-v1.md` section 8.2 and `resource-lifecycle-v1.md` section 7 done 2026-12-10)
-- [~] `docs/specs/jsx-intrinsics-v1/react-compat.md` and the ADR-058 server-data row: `fetch` chains and `await` rows. (done 2026-12-10 for handlers and service chains; `fetch` rows remain)
+- [x] `docs/specs/jsx-intrinsics-v1/react-compat.md` and the ADR-058 server-data row: `fetch` chains and `await` rows. (done 2026-12-10 for handlers and service chains, 2026-12-31 for `fetch`)
 - [x] `docs/specs/services-manifest-v1.md`: result type and error kinds an async method may produce.
 - [x] `docs/specs/services-manifest-v1.md` section 2: the `"idempotent"` flag (default false) and its effect on a chain (decision 12); ADR-050 manifest text points to it.
 - [x] the subset spec sentence "`<T>` required for a number literal" (`useState`): correct it to the lowering, integer spelling is `int`, decimal spelling is `float` (find it with a search for "number literal" in `docs/specs/jsx-subset-v1*.md`).
@@ -255,11 +255,23 @@ and the await `idempotent` flag, `irVersion` stays 1), the validator rules, and 
 (slot, latest wins or ignore-while-running by the manifest flag, cancel on unmount, `Budget` refusal), tested by
 `codegen_async_chain_tsx_runtime`. Slice 6 landed `Promise.all/race/allSettled` over literal arrays (the `join` action, `TESSERA_JSX_ASYNC_JOIN`, array destructuring for the tuple; see the note on slice 6 below). Slice 4 (`fetch` chains,
 query-v1.md section 5) and the chain part of slice 5 (service and `fetch` chains in `useAsyncEffect`) landed on
-2026-12-23. Open: `await fetch` and `fetch` in a join, the suspended-app queue of 32 completions
-and the resource epoch drop of decision 1.7 (the slot generation is the only epoch today), async handlers with
-parameters, and the remaining spec migration of the checklist. Design-time semantics (slice 2) and the sandbox run
-path (slice 7) landed as one `eval::TaskRunner` shared by the preview session and GenUi
-([async design](../docs/design/async.md)); parked rows cancel because parking unmounts the row's instances.
+2026-12-23. Design-time semantics (slice 2) and the sandbox run path (slice 7) landed as one `eval::TaskRunner`
+shared by the preview session and GenUi ([async design](../docs/design/async.md)); parked rows cancel because
+parking unmounts the row's instances. On 2026-12-31: `await fetch(url).then(r => r.json<T>())`, `fetch` members of
+`Promise.*`, the bounded wait list of a suspended app, the resource-key drop of decision 1.7 and async handlers with
+parameters. Open: the gallery or sample page of slice 8.
+
+How three rules are built, where the text above leaves a choice:
+
+- **Epoch (decision 1.7).** The store's epoch counter also moves when a fetch starts, finishes or is pushed, so
+  comparing it would drop a handler's own reply. The run compares the **value of the resource key** it read
+  ([async-data-v1](../docs/specs/async-data-v1.md) section 8.2). A chain reads a resource when a value of its key
+  is given to one of its calls.
+- **Suspended queue (decision 4).** The 32 are counted per `AsyncEffectHost`, the owner that is parked. A slot waits
+  for one step at a time, so one component instance (8 slots) can never reach the bound alone. The run that is
+  dropped ends without a clause and frees its slot.
+- **`await fetch`.** Only with its body read; there is no `Response` value, so `await fetch(url)` alone is
+  `TESSERA_JSX_FETCH_FORM`.
 
 0. **Early slice, analyzer only (decision 13).** `TESSERA_JSX_ASYNC_UNCONSUMED`: an unconsumed network or async service call is an error; corpus goldens and `corpus_measure` updated in this slice. The genui sandbox keeps its own check until it lands.
 1. **Analyzer.** Parse and classify the forms; step typing; limits; diagnostics. Tests: `analyzer_async_chain` (one accepted and one rejected fixture per table row), corpus
