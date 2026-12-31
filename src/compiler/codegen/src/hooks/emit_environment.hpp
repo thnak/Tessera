@@ -27,6 +27,12 @@ namespace tessera::compiler::codegen::internal {
 // TESSERA_HOOK_PROVIDER_MISSING (#1559).
 [[nodiscard]] bool check_environment_providers(const ir::Component& component, std::string& error);
 
+// True when the host pushes at least one of its values, so it joins the scheduler's set.
+[[nodiscard]] bool joins_environment(const ir::Component& component);
+
+// The thunks and `attach_environment`/`detach_environment` (emit_environment_attach.cpp).
+void emit_environment_registration(CppWriter& writer, const ir::Component& component);
+
 // The private fields and the public setter/accessor declarations.
 void emit_environment_declarations(CppWriter& writer, const ir::Component& component,
                                    const ir::IrModule& module);

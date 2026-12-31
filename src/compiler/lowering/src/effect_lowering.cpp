@@ -68,6 +68,8 @@ std::optional<std::string> dependency_id(const rules::ComponentAnalysis& analysi
         return prefixed("anim::", name);
     case rules::SymbolKind::Observable:
         return prefixed("obs::", name);
+    case rules::SymbolKind::Environment:
+        return prefixed("env::", name);
     default:
         return std::nullopt;
     }

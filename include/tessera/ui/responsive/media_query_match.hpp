@@ -32,6 +32,11 @@ public:
     // Parses `query` once. Returns false when the text is not a media query list, in which case
     // `matches` is always false.
     bool parse(std::string_view query) {
+        if (parsed_ && query == text_) {
+            return valid_; // the host asks on every media change: no re-parse, no allocation
+        }
+        parsed_ = true;
+        text_ = query;
         const style::MediaQueryParseResult parsed = style::parse_media_query_list(query);
         if (!parsed.ok) {
             queries_ = {};
@@ -54,6 +59,8 @@ public:
 
 private:
     style::MediaQueryList queries_{};
+    std::string text_;
+    bool parsed_ = false;
     bool valid_ = false;
 };
 

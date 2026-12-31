@@ -116,7 +116,7 @@ void check_listed(Context& ctx, EffectInfo& effect, const Expr& array,
             }
         }
         const Symbol* symbol = member ? nullptr : ctx.out.find(name);
-        if (!member && (symbol == nullptr || !is_dependency_kind(symbol->kind))) {
+        if (!member && (symbol == nullptr || !is_dependency(ctx, *symbol))) {
             const std::string what = symbol == nullptr
                                          ? "is not declared in this component"
                                          : "is " + std::string(kind_text(symbol->kind));

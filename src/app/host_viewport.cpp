@@ -144,6 +144,7 @@ void AppHost::Impl::apply_viewport(ui::Dirty dirty_mask) {
     // before the style pass that will paint it (issue #692). A resize inside one class returns
     // immediately, so it costs no walk of the consumer set.
     push_size_class();
+    push_media();
     if (!cascade_moves) {
         // No breakpoint was crossed: every rule that applied still applies, so the boxes re-lay out
         // against the new viewport and the cascade is left alone (a layout pass, not a re-resolve).
@@ -177,6 +178,7 @@ void AppHost::Impl::apply_fold(const hal::FoldInfo& fold) {
     }
     const bool cascade_moves = media_answer_can_change(media_context, next);
     media_context = next;
+    push_media();
     pipeline->layout_motion().snap_next(); // a fold change lands at once, like a resize
     if (cascade_moves) {
         apply_style_generation(ui::Dirty::Style | ui::Dirty::Paint | ui::Dirty::Render);

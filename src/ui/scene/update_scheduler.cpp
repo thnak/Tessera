@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/ui/responsive/environment_set.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <algorithm>
@@ -300,6 +301,13 @@ UpdateFlushStats UpdateScheduler::flush() {
     total_.passes += stats.passes;
     total_.pass_limit_hit = total_.pass_limit_hit || stats.pass_limit_hit;
     return stats;
+}
+
+const std::shared_ptr<responsive::EnvironmentSet>& UpdateScheduler::environment() {
+    if (environment_ == nullptr) {
+        environment_ = std::make_shared<responsive::EnvironmentSet>();
+    }
+    return environment_;
 }
 
 } // namespace tessera::ui

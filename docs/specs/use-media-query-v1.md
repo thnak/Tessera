@@ -61,11 +61,16 @@ or `tests/unit/codegen_environment_tests.cpp` (the generated surface).
    cross the query costs one comparison and no re-render (ADR-041 decision 6).
 8. **The query is parsed once per update.** The generated base holds one parsed matcher per hook, so
    a per-frame evaluation is one walk over the parsed list rather than a re-parse.
-9. **The host supplies the context.** The component does not read the window: the host calls
-   `set_environment_<name>_context(const style::MediaContext&)` with the same context the cascade
-   resolves against, so a headless test drives the hook with a plain struct.
-10. **No hidden global state.** The hook holds one parsed matcher and one boolean. It registers no
-    listener and reads no clock.
+9. **The host supplies the context.** The component does not read the window: the host pushes the
+   same context the cascade resolves against on every resize, color-scheme, reduced-motion and fold
+   change. A generated component joins the set of its `UpdateScheduler` in `attach_scheduler` and
+   leaves in `detach_scheduler` or on destruction, and the host bound to that scheduler pushes to
+   it, in whichever order the two happen: an app writes no wiring. A headless test may still call
+   `set_environment_<name>_context(const style::MediaContext&)` with a plain struct.
+10. **No hidden global state.** The hook holds one parsed matcher and one boolean, and reads no
+    clock.
+11. **An effect may list the value.** `[wide]` is a dependency like a state variable, and an effect
+    that reads it must list it.
 
 ## 5. Accessibility
 
@@ -101,6 +106,7 @@ or `tests/unit/codegen_environment_tests.cpp` (the generated surface).
 | 8 | `test_media_query_surface` (`matcher_.parse(...)` once, `matcher_.matches(context)` per push) |
 | 9 | `test_media_query_surface` (`set_environment_wide_context`) |
 | 10 | the whole file: every test builds its own context and asserts no shared state |
+| 9, 11 | `codegen_media_query_runtime_tests` (a built component, resize, scheme, reduced motion, effects) |
 
 ## 8. What this hook does not do
 

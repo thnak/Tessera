@@ -414,6 +414,11 @@ struct AppHost::Impl {
     // after every size change; a component that reads no environment value registers nothing, so
     // the set stays empty and a push is one loop over zero entries.
     ui::responsive::EnvironmentSet environment;
+    // The scheduler's set, which the generated components join; every push goes to both.
+    std::shared_ptr<ui::responsive::EnvironmentSet> scheduled;
+    void bind_environment(AppHost& host, ui::UpdateScheduler* next);
+    void push_environment(std::string_view provider, std::string_view value);
+    void push_media();
     // The class last pushed, so a resize inside one class does not walk the set at all.
     ui::responsive::SizeClass pushed_size_class = ui::responsive::SizeClass::Compact;
     // Pushes the current size class to every `useBreakpoint()` consumer (host_environment.cpp).

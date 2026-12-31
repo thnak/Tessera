@@ -39,6 +39,7 @@ void AppHost::set_appearance(const hal::AppearancePreference& appearance) {
             next.color_scheme != state.media_context.color_scheme ||
             next.prefers_reduced_motion != state.media_context.prefers_reduced_motion;
         state.media_context = next;
+        state.push_media();
         if (media_moved && state.base_prepared) {
             // Re-evaluating every rule is the only correct response: the same node can resolve a
             // different computed style without its own dirty flag (the documented reason a

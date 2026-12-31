@@ -275,8 +275,9 @@ void emit_environment_declarations(CppWriter& writer, const ir::Component& compo
             // query against it, so the hook and the cascade share one evaluator (issue #631).
             writer.line("void set_environment_" + env.name +
                         "_context(const tessera::ui::style::MediaContext& context);");
-            // The query is parsed once per component update, not per frame.
             writer.line("void parse_environment_" + env.name + "();");
+            writer.line("static void set_environment_" + env.name +
+                        "_media(void* context, const tessera::ui::style::MediaContext& media);");
             continue;
         }
         if (env.provider == "id") {
@@ -294,6 +295,10 @@ void emit_environment_declarations(CppWriter& writer, const ir::Component& compo
     // without the host knowing what a component is.
     writer.line("void attach_environment(tessera::ui::responsive::EnvironmentSet& values);");
     writer.line("void detach_environment(tessera::ui::responsive::EnvironmentSet& values);");
+    if (joins_environment(component)) {
+        // Joined in attach_scheduler, left in detach_scheduler or on destruction.
+        writer.line("tessera::ui::responsive::EnvironmentRegistration environment_registration_;");
+    }
 }
 
 bool emit_environment_definitions(CppWriter& writer, const ir::Component& component,
@@ -409,68 +414,7 @@ bool emit_environment_definitions(CppWriter& writer, const ir::Component& compon
         writer.close("");
         writer.line("");
     }
-    // One consumer per value, each with its own thunk so the provider and the field are fixed at
-    // compile time (no map lookup, no string compare on the frame path). A media-query hook has no
-    // string push, so it registers no consumer: the host calls its context setter directly. A
-    // `useId` value is derived from the instance identity, so it has no provider to join either.
-    for (const ir::Environment& env : component.environment) {
-        if (env.provider == "media_query" || env.provider == "id" ||
-            env.provider.rfind("context:", 0) == 0) {
-            continue;
-        }
-        writer.open("void " + component.name + "::set_environment_" + env.name +
-                    "_thunk(void* context, std::string_view value)");
-        // `useReducedMotion()` pushes the words `true`/`false` through the same string set, so
-        // the consumer table has one shape; the thunk is where the bool is recovered.
-        const std::string argument =
-            env.provider == "reduced_motion" ? "value == \"true\"" : "std::string(value)";
-        writer.line("static_cast<" + component.name + "*>(context)->set_environment_" + env.name +
-                    "(" + argument + ");");
-        writer.close("");
-        writer.line("");
-    }
-    // A component with no push consumer leaves the set untouched: say so, or -Wunused-parameter
-    // fails the generated file under -Werror.
-    const bool has_consumer = std::any_of(
-        component.environment.begin(), component.environment.end(), [](const ir::Environment& env) {
-            return !(env.provider == "media_query" || env.provider == "id" ||
-                     env.provider.rfind("context:", 0) == 0);
-        });
-    const std::string values_param = std::string(has_consumer ? "" : "[[maybe_unused]] ") +
-                                     "tessera::ui::responsive::EnvironmentSet& values";
-    // #1236: the definitions share the declarations' writable test, so a writable base stores and
-    // clears the set pointer around mount.
-    const bool writable = std::any_of(component.environment.begin(), component.environment.end(),
-                                      [](const ir::Environment& env) { return env.writable; });
-    writer.open("void " + component.name + "::attach_environment(" + values_param + ")");
-    if (writable) {
-        // The set outlives the component (it is the host's), and detach_environment clears this.
-        writer.line("environment_ = &values;");
-    }
-    for (const ir::Environment& env : component.environment) {
-        if (env.provider == "media_query" || env.provider == "id" ||
-            env.provider.rfind("context:", 0) == 0) {
-            continue;
-        }
-        writer.line("values.attach(tessera::ui::responsive::EnvironmentConsumer{\"" + env.provider +
-                    "\", &" + component.name + "::set_environment_" + env.name + "_thunk, this});");
-    }
-    writer.close("");
-    writer.line("");
-    writer.open("void " + component.name + "::detach_environment(" + values_param + ")");
-    if (writable) {
-        writer.line("environment_ = nullptr;");
-    }
-    for (const ir::Environment& env : component.environment) {
-        if (env.provider == "media_query" || env.provider == "id" ||
-            env.provider.rfind("context:", 0) == 0) {
-            continue;
-        }
-        writer.line("values.detach(tessera::ui::responsive::EnvironmentConsumer{\"" + env.provider +
-                    "\", &" + component.name + "::set_environment_" + env.name + "_thunk, this});");
-    }
-    writer.close("");
-    writer.line("");
+    emit_environment_registration(writer, component);
     return true;
 }
 

@@ -19,6 +19,10 @@ namespace tessera::compiler::rules {
 // Setters, refs, handlers, locals and the props object are not.
 [[nodiscard]] bool is_dependency_kind(SymbolKind kind);
 
+// The same for one symbol: also a host-pushed environment value (`useMediaQuery`,
+// `useBreakpoint`, `useTheme`, `useReducedMotion`), which changes while the component lives.
+[[nodiscard]] bool is_dependency(const Context& ctx, const Symbol& symbol);
+
 // Adds what a read of `name` requires to `required`, inlining locals. `visiting` stops a local that
 // mentions itself and must be empty at the top-level call.
 // With `resource_reads` a read of `feed.status`, `feed.data` or `feed.error` (a `useResource`

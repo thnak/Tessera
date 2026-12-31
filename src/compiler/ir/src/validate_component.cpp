@@ -303,8 +303,7 @@ void ComponentChecker::check_effects_and_refs() {
         declare(effect.id, "effect::", effect.source);
         validate_span(context, effect.source, "effect `" + effect.id + "`");
         for (const auto& dep : effect.deps) {
-            if (!reference_resolves(scope, {}, dep) || starts_with(dep, "ref::") ||
-                starts_with(dep, "env::")) {
+            if (!reference_resolves(scope, {}, dep) || starts_with(dep, "ref::")) {
                 context.report("TESSERA_IR_UNRESOLVED",
                                "effect `" + effect.id + "` depends on `" + dep +
                                    "`, which is not a prop, state variable or animated value",

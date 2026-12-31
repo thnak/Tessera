@@ -3,11 +3,15 @@
 #pragma once
 
 #include "tessera/ui/responsive/size_class.hpp"
+#include "tessera/ui/style/query/media_query.hpp"
 
 #include <algorithm>
 #include <cstddef>
+#include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace tessera::ui::responsive {
@@ -21,6 +25,13 @@ struct EnvironmentConsumer {
     // The provider this consumer reads (`breakpoint`, `theme`), so a push for one provider never
     // reaches a consumer of another.
     std::string_view provider;
+    Fn set = nullptr;
+    void* context = nullptr;
+};
+
+// A `useMediaQuery` consumer: it evaluates its own parsed query against the host's media context.
+struct EnvironmentMediaConsumer {
+    using Fn = void (*)(void* context, const style::MediaContext& media);
     Fn set = nullptr;
     void* context = nullptr;
 };
@@ -58,6 +69,44 @@ public:
             }
         }
         consumers_.push_back(consumer);
+        // A component mounted after the host pushed starts at the value in force, not at the
+        // field's initial one.
+        for (const auto& [provider, value] : values_) {
+            if (provider == consumer.provider && consumer.set != nullptr) {
+                consumer.set(consumer.context, value);
+            }
+        }
+    }
+
+    void attach(const EnvironmentMediaConsumer& consumer) {
+        for (const EnvironmentMediaConsumer& existing : media_consumers_) {
+            if (existing.context == consumer.context && existing.set == consumer.set) {
+                return;
+            }
+        }
+        media_consumers_.push_back(consumer);
+        if (media_ && consumer.set != nullptr) {
+            consumer.set(consumer.context, *media_);
+        }
+    }
+
+    // Every registration of one component.
+    void detach_all(const void* context) {
+        std::erase_if(consumers_,
+                      [context](const EnvironmentConsumer& c) { return c.context == context; });
+        std::erase_if(media_consumers_, [context](const EnvironmentMediaConsumer& c) {
+            return c.context == context;
+        });
+    }
+
+    // The media context changed (size, scheme, reduced motion, fold): every query re-evaluates.
+    void push_media(const style::MediaContext& media) {
+        media_ = media;
+        for (const EnvironmentMediaConsumer& consumer : media_consumers_) {
+            if (consumer.set != nullptr) {
+                consumer.set(consumer.context, *media_);
+            }
+        }
     }
 
     void detach(const EnvironmentConsumer& consumer) {
@@ -98,6 +147,7 @@ public:
     // generated setter is equality-gated turns an unchanged value into a no-op, so a resize that
     // stays inside one class costs one string comparison per consumer and no re-render.
     std::size_t push(std::string_view provider, std::string_view value) {
+        retain(provider, value);
         std::size_t pushed = 0;
         for (const EnvironmentConsumer& consumer : consumers_) {
             if (consumer.provider != provider || consumer.set == nullptr) {
@@ -119,9 +169,50 @@ public:
     }
 
 private:
+    void retain(std::string_view provider, std::string_view value) {
+        for (auto& entry : values_) {
+            if (entry.first == provider) {
+                entry.second = value;
+                return;
+            }
+        }
+        values_.emplace_back(std::string(provider), std::string(value));
+    }
+
+    std::vector<std::pair<std::string, std::string>> values_; // the last push per provider
+    std::optional<style::MediaContext> media_;
+    std::vector<EnvironmentMediaConsumer> media_consumers_;
     std::vector<EnvironmentConsumer> consumers_; // attach order
     RequestFn request_ = nullptr;
     void* request_context_ = nullptr;
+};
+
+// A component's registration in a set it joined through its scheduler: leaving the scene (or being
+// destroyed) takes its consumers out, whichever of the component and the window dies first.
+class EnvironmentRegistration {
+public:
+    EnvironmentRegistration() = default;
+    EnvironmentRegistration(const EnvironmentRegistration&) = delete;
+    EnvironmentRegistration& operator=(const EnvironmentRegistration&) = delete;
+    ~EnvironmentRegistration() {
+        reset();
+    }
+
+    void bind(const std::shared_ptr<EnvironmentSet>& set, const void* context) {
+        reset();
+        set_ = set;
+        context_ = context;
+    }
+    void reset() {
+        if (const std::shared_ptr<EnvironmentSet> set = set_.lock()) {
+            set->detach_all(context_);
+        }
+        set_.reset();
+    }
+
+private:
+    std::weak_ptr<EnvironmentSet> set_;
+    const void* context_ = nullptr;
 };
 
 } // namespace tessera::ui::responsive

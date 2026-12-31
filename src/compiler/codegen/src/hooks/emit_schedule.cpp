@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "core/emit_common.hpp"
+#include "emit_environment.hpp"
 #include "emit_item_instances.hpp"
 #include "emit_schedule.hpp"
 #include "plan/emit_dynamic_plan_query.hpp"
@@ -171,6 +172,11 @@ bool emit_schedule_definitions(CppWriter& writer, const ir::IrModule& module,
         writer.line("};");
     }
     writer.line("scheduler.attach(update_ticket_);");
+    if (joins_environment(component)) {
+        // `useBreakpoint`, `useMediaQuery`, ... are live with no wiring by the app.
+        writer.line("environment_registration_.bind(scheduler.environment(), this);");
+        writer.line("attach_environment(*scheduler.environment());");
+    }
     for (const ComponentInstance& instance : instances) {
         if (instance.in_template()) {
             continue; // the item record owns it; the item path attaches it below
@@ -213,6 +219,9 @@ bool emit_schedule_definitions(CppWriter& writer, const ir::IrModule& module,
     }
     if (item_instances || plan.has_lazy_branches() || plan_has_presence(plan)) {
         writer.line("scheduler_ = nullptr;");
+    }
+    if (joins_environment(component)) {
+        writer.line("environment_registration_.reset();");
     }
     writer.line("scheduler.detach(update_ticket_);");
     // An unmount inside a handler: the open batch must not commit into a destroyed component.

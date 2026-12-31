@@ -56,6 +56,18 @@ bool is_dependency_kind(SymbolKind kind) {
            kind == SymbolKind::Observable;
 }
 
+bool is_dependency(const Context& ctx, const Symbol& symbol) {
+    if (symbol.kind != SymbolKind::Environment) {
+        return is_dependency_kind(symbol.kind);
+    }
+    return std::any_of(
+        ctx.out.environment.begin(), ctx.out.environment.end(), [&](const EnvironmentInfo& info) {
+            return info.name == symbol.name &&
+                   (info.provider == "media_query" || info.provider == "breakpoint" ||
+                    info.provider == "theme" || info.provider == "reduced_motion");
+        });
+}
+
 // Adds what a read of `name` requires. Locals are inlined by lowering (decision 8), so a read of
 // a local requires what the local reads. `visiting` stops a local that mentions itself.
 void add_required(const Context& ctx, const std::string& name, std::vector<std::string>& required,
@@ -83,7 +95,7 @@ void add_required(const Context& ctx, const std::string& name, std::vector<std::
     if (symbol == nullptr) {
         return;
     }
-    if (is_dependency_kind(symbol->kind)) {
+    if (is_dependency(ctx, *symbol)) {
         if (!contains(required, name)) {
             required.push_back(name);
         }

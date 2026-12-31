@@ -155,8 +155,8 @@ void test_declarations() {
         "effect may depend on a prop",
         [](auto& m) { list(m).effects[0].deps.push_back("prop::start"); }, "");
     expect(
-        "effect cannot depend on an environment value",
-        [](auto& m) { list(m).effects[0].deps.push_back("env::theme"); }, kUnresolved);
+        "effect may depend on an environment value",
+        [](auto& m) { list(m).effects[0].deps.push_back("env::theme"); }, "");
     expect(
         "effect handler binding of another component",
         [](auto& m) { m.bindings[1].component = "comp::Row"; },

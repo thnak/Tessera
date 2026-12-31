@@ -1618,6 +1618,7 @@ if (TESSERA_BUILD_TESTS)
                     FEATURES cxx_std_23)
 
                 include(${CMAKE_CURRENT_LIST_DIR}/late_mount_tests.cmake)
+                include(${CMAKE_CURRENT_LIST_DIR}/media_query_tests.cmake)
                 include(${CMAKE_CURRENT_LIST_DIR}/nested_list_tests.cmake)
 
                 # #1046, `t()` from TSX: a component that reads three messages through the

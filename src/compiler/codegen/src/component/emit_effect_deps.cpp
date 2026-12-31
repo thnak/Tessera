@@ -8,6 +8,7 @@
 #include "core/emit_record_hash.hpp"
 #include "emit_effect_deps.hpp"
 #include "hooks/emit_behavior_options.hpp"
+#include "hooks/emit_environment.hpp"
 #include "hooks/emit_observables.hpp"
 #include "hooks/emit_resources.hpp"
 #include "tessera/compiler/ir/numeric_types.hpp"
@@ -47,6 +48,14 @@ bool dep_member(const ir::Component& component, const ir::IrModule& module, std:
             member = member_name(state.id);
             type = *mapped;
             is_record = resolve_record(state.type);
+            return true;
+        }
+    }
+    for (const ir::Environment& env : component.environment) {
+        if (env.id == dep) {
+            member = member_name(env.id);
+            type = environment_cpp_type(env, module.types);
+            is_record = false;
             return true;
         }
     }

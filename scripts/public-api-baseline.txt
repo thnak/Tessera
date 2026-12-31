@@ -7134,8 +7134,10 @@ constant include/tessera/ui/qr/qr_code.hpp tessera::ui::kQrQuietZone
 constant include/tessera/ui/qr/qr_code.hpp tessera::ui::kQrViewBox
 
 header include/tessera/ui/responsive/environment_set.hpp
+class include/tessera/ui/responsive/environment_set.hpp tessera::ui::responsive::EnvironmentRegistration
 class include/tessera/ui/responsive/environment_set.hpp tessera::ui::responsive::EnvironmentSet
 struct include/tessera/ui/responsive/environment_set.hpp tessera::ui::responsive::EnvironmentConsumer
+struct include/tessera/ui/responsive/environment_set.hpp tessera::ui::responsive::EnvironmentMediaConsumer
 
 header include/tessera/ui/responsive/media_query_match.hpp
 class include/tessera/ui/responsive/media_query_match.hpp tessera::ui::responsive::MediaQueryMatcher
@@ -7789,6 +7791,7 @@ function include/tessera/ui/scene/text_wrap.hpp tessera::ui::paint_wraps
 header include/tessera/ui/scene/update_scheduler.hpp
 class include/tessera/ui/scene/update_scheduler.hpp tessera::ui::Node
 class include/tessera/ui/scene/update_scheduler.hpp tessera::ui::UpdateScheduler
+class include/tessera/ui/scene/update_scheduler.hpp tessera::ui::responsive::EnvironmentSet
 struct include/tessera/ui/scene/update_scheduler.hpp tessera::ui::RouteDriver
 struct include/tessera/ui/scene/update_scheduler.hpp tessera::ui::UpdateFlushStats
 struct include/tessera/ui/scene/update_scheduler.hpp tessera::ui::UpdateTicket

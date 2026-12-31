@@ -305,6 +305,7 @@ AppHost::~AppHost() {
     // The root outlives the host (capture_frame reuses one scene across hosts), and the host owns
     // the window geometry: take its width and height declarations back before the host dies.
     if (impl_) {
+        impl_->bind_environment(*this, nullptr); // the scheduler's set may outlive this host
         impl_->root.remove_inline_style("width");
         impl_->root.remove_inline_style("height");
         // The selection bridge borrows this host's styles and clipboard: destroy its state
@@ -485,6 +486,7 @@ void AppHost::set_update_scheduler(ui::UpdateScheduler* scheduler) {
         scheduler->set_reduced_motion(true);
     }
     impl_->configure_presence(scheduler);
+    impl_->bind_environment(*this, scheduler);
 }
 
 bool AppHost::reduced_motion() const {

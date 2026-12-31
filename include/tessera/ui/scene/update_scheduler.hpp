@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <thread>
 #include <vector>
 
@@ -13,6 +14,9 @@ namespace tessera::ui {
 
 class Node;
 class UpdateScheduler;
+namespace responsive {
+class EnvironmentSet;
+}
 
 // One per generated component. A setter marks its ticket; the scheduler runs the component's
 // `update()` once at the next flush. The ticket must keep a stable address between `attach` and
@@ -138,6 +142,10 @@ public:
     [[nodiscard]] const RouteDriver& route_driver() const {
         return route_driver_;
     }
+    // The environment consumers (`useBreakpoint`, `useMediaQuery`, ...) of the components on this
+    // scheduler; a generated component joins it in `attach_scheduler` and the window's host pushes
+    // to it, in whichever order the two happen. Created on first use.
+    [[nodiscard]] const std::shared_ptr<responsive::EnvironmentSet>& environment();
     void reserve(std::size_t components);
 
     // Registers `ticket` (idempotent). `detach` removes it and clears its queued mark; both are
@@ -263,6 +271,7 @@ private:
     bool reduced_motion_ = false;
     WakeFn wake_ = nullptr;
     RouteDriver route_driver_;
+    std::shared_ptr<responsive::EnvironmentSet> environment_;
     void* wake_context_ = nullptr;
     UpdateFlushStats total_;
     std::uint64_t pass_limit_hits_ = 0;
